@@ -142,7 +142,12 @@ func run_screens() -> void:
 	main.run.phase = "upgrade"; main.go(); await look("the anvil")
 	main.run.phase = "camp"; main.go(); await look("the camp")
 	main.run.pool[0].head = 2
-	main.show_pool(); await look("the inventory")
+	main.show_pool(); await look("the deck")
+	main.overlays_close_all()
+	main.run.slots = main.run.pool.size() - int(Run.DECK().size)
+	main.run.phase = "reward"; main.run.offer = Run.makeOffer(main.run, "win"); main.go(); await frames(3)
+	main.screen._take_building(0); await look("a swap")
+	main.run.offer = null; main.run.slots = 4
 	main.overlays_close_modals(); await frames()
 
 func battle() -> void:

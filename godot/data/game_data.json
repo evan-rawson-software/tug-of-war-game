@@ -1177,7 +1177,7 @@
    "headMax": 2,
    "campLife": 1
   },
-  "BAG": {"w": 10, "h": 6, "start": [6, 5], "tiles": 6, "price": 40, "priceStep": 15, "perShop": 2},
+  "DECK": {"size": 8, "most": 4, "price": 60, "priceStep": 30},
   "RELICS": [
    {"id": "r_humans", "tag": "Humans", "name": "Lion Banner"},
    {"id": "r_dwarves", "tag": "Dwarves", "name": "Anvil Sigil"},
@@ -1233,7 +1233,7 @@
   ],
   "TIERS": [
    {"id": "spoils", "name": "Spoils of War", "text": "Elites and the mid-run boss carry a relic you can win.", "relics": ["r_lone", "r_pennant", "r_skyhook"]},
-   {"id": "rubble", "name": "Dead Weight", "text": "Rubble fills 8 tiles of your inventory.", "shapes": [["####", "####"], ["###", "###", ".##"], ["###", "###", "##."], ["####", "###.", "#..."], ["####", ".###", "...#"]]},
+   {"id": "weight", "name": "Dead Weight", "text": "Your deck holds 1 building less.", "slots": 1},
    {"id": "sight", "name": "Watchful Foes", "text": "Enemies see your base and build against it.", "dig": 0.8},
    {"id": "weary", "name": "Weary Champions", "text": "From the mid-run boss on, your top damage dealer sits out the next battle."},
    {"id": "twin", "name": "Twin Crowns", "text": "The last boss has both boss rules."}

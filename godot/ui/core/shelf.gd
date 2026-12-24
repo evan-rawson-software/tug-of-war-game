@@ -16,10 +16,10 @@ var tiles: Array = []
 var sel := -1
 var inspector: Container = null      # filled with the chosen card's sheet and actions
 var empty_text := ""
-var other := Callable()              # fills the inspector while no card is chosen (the inventory beside the shelf)
+var other := Callable()              # fills the inspector while no card is chosen (another shelf's card, see fill)
 
 # items: [{def | name + icon, foot, poor, sold, badge, detail: Callable -> Control, actions: Callable -> Array}]
-# o: {columns, width, sel, inspector, empty}
+# o: {columns, width, sel, inspector, empty, quiet (true: the inspector stays as it is until a card is chosen)}
 func setup(list: Array, o := {}) -> GridContainer:
 	items = list
 	columns = int(o.get("columns", maxi(1, list.size())))
@@ -47,7 +47,7 @@ func setup(list: Array, o := {}) -> GridContainer:
 		# with a controller each card shows as it is reached, where the shelf shows them; where the screen itself acts on the chosen
 		# card (`chosen`), only A chooses one
 		if inspector != null: t.focus_entered.connect(func(): if Engine.get_main_loop().root.get_node("GameSettings").pad_mode: select(i, false))
-	select(int(o.get("sel", -1)), false)
+	if not o.get("quiet", false): select(int(o.get("sel", -1)), false)
 	return self
 
 func select(i: int, user: bool) -> void:
@@ -64,11 +64,20 @@ func _show(i: int) -> void:
 	for c in inspector.get_children():
 		c.queue_free()
 	shown.emit(i)
-	if i < 0 or i >= items.size():
-		if other.is_valid(): other.call(inspector)
-		elif empty_text != "":
-			inspector.add_child(Kit.label(empty_text, "Ink", true))
-		return
+	if i >= 0 and i < items.size(): fill(inspector, i)
+	elif other.is_valid(): other.call(inspector)
+	elif empty_text != "": inspector.add_child(Kit.label(empty_text, "Ink", true))
+
+# two shelves that share an inspector (the wares and the deck under them): a card chosen on one lets go of the other's
+func share(b: Node) -> void:
+	for p in [[self, b], [b, self]]:
+		p[0].other = func(box: Container): if p[1].sel >= 0: p[1].fill(box, p[1].sel)
+		p[0].shown.connect(func(i): if i >= 0 and i == p[0].sel: p[1].drop())
+func drop() -> void:
+	sel = -1
+	for t in tiles: t.selected = false
+
+func fill(box: Container, i: int) -> void:
 	var it: Dictionary = items[i]
 	var v := Kit.vbox(10)
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -88,7 +97,7 @@ func _show(i: int) -> void:
 			v.add_child(h)
 	elif it.has("actions"):
 		v.add_child(Kit.spacer(0, 72))   # the room the chosen card's button takes, so the sheet doesn't jump
-	inspector.add_child(v)
+	box.add_child(v)
 
 func tile(i: int) -> Control:
 	return tiles[i] if i >= 0 and i < tiles.size() else null

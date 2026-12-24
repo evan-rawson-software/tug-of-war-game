@@ -11,7 +11,7 @@ const FROM := [2, 7, 10, 12]   # the event floors that lead to battles
 func fresh(seed_value: int, ids := ["u_shadow", "e_shadow", "o_shadow", "u_storm", "h_storm"]) -> Dictionary:
 	var r := Run.newRun(seed_value)
 	r.pool = []
-	r.bag.open = 48
+	r.slots = 40
 	for id in ids: Run.addToPool(r, id)
 	Run.leave(r)
 	return r
@@ -218,15 +218,23 @@ func _duel() -> bool:
 		ok(not Run.pick(r, "prize", 5) and not Run.pick(r, "prize", -2), "one of yours")
 		ok(Run.pick(r, "prize", 2) and r.pool.size() == 6, "taken")
 		var c: Dictionary = r.pool[5]
-		ok(c.key != had.key and c.id == had.id and c.head == had.head and c.faction == had.faction and c.element == had.element and c.get("roll") == had.get("roll") and c.at != had.at, "a true copy with a place of its own")
+		ok(c.key != had.key and c.id == had.id and c.head == had.head and c.faction == had.faction and c.element == had.element and c.get("roll") == had.get("roll"), "a true copy under a key of its own")
 		ok(r.phase == "reward" and Run.skip(r), "then the usual reward")
-	# a full inventory: it can be left
+	# a full deck: it can be left, or one sold for it
 	var f := fresh(3)
 	dare(f, "duel")
 	Run.finishBattle(f, true)
 	if f.offer.get("relics") != null: Run.pick(f, "relic", 0)
-	f.bag.open = 0
-	ok(Run.needsRoom(f) and not Run.pick(f, "prize", 0) and Run.pick(f, "prize", -1) and f.pool.size() == 5 and f.offer.prize == null, "no room: leave it")
+	f.slots = f.pool.size() - int(Run.DECK().size)
+	ok(Run.needsRoom(f) and not Run.pick(f, "prize", 0) and Run.pick(f, "prize", -1) and f.pool.size() == 5 and f.offer.prize == null, "the deck is full: leave it")
+	f = fresh(3)
+	dare(f, "duel")
+	Run.finishBattle(f, true)
+	if f.offer.get("relics") != null: Run.pick(f, "relic", 0)
+	f.slots = f.pool.size() - int(Run.DECK().size)
+	var out: String = f.pool[1].key
+	var id: String = f.offer.prize[0].id
+	ok(Run.pick(f, "prize", 0, out) and f.pool.size() == 5 and Run.entry(f, out) == null and f.pool[-1].id == id and f.phase == "reward", "or sell one for it")
 	return true
 
 func _headsman() -> bool:

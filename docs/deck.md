@@ -1,0 +1,61 @@
+# The deck
+
+A plain set of the building copies you own, with a size limit (Evan, 2026-12-24, passing on a friend's question, "why am I having to
+fit pieces in my inventory and again in the battle screen?": "I suggest keeping it for the battle but changing the inventory back to
+just a set of pieces to be brought into battle and not in a grid. We should bring back the deck size limitation now"). Shapes are
+fitted in battle and nowhere else. All of the deck comes to every battle. It replaced a grid you packed your buildings into
+(2026-12-21 to 24; the decisions are in `docs/design-decisions.md`).
+
+## Rules (`godot/run/run.gd`)
+
+- The deck holds `Run.deckSize(run)` buildings: 8 when a run begins, plus the places bought at markets, less one from difficulty tier 2
+  up (Dead Weight).
+- With a full deck a new building means selling one or skipping it (Evan: "Sell or skip"). One step does both: `Run.pick` and
+  `Run.shopBuy` take the key of the building to sell (`out`), pay its sale and take the new one, or change nothing at all.
+  `Run.canSwap(run, key, id)` says which may go.
+- Selling pays half the price, any time between battles (not in the starting shop, nor while a battle is set up). Never the last
+  building that sends units, unless the one coming in sends some.
+- Every market sells one more place ("Bigger deck") until a run has bought all it may.
+- Never stuck: every reward can be skipped, full or not.
+
+| Setting (`RUN.DECK` in `godot/data/game_data.json`) | Value | |
+|---|---|---|
+| `size` | 8 | buildings the deck holds when a run begins |
+| `most` | 4 | places one run can buy |
+| `price`, `priceStep` | 60, 30 | crowns for the first place, and how much more each later one costs |
+
+The numbers sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes. To try others: `sims.gd -- 'patch={"DECK": {"size": 10}}'`.
+
+Sizes tried with `godot/bots/sims.gd` on 2026-12-24, the same runs each, a fifth with no
+commander and a fifth with each of the four:
+
+| Deck | Runs | Runs won | Buildings owned at the end | Offers left at a full deck | Sold | Places bought |
+|---|---|---|---|---|---|---|
+| the grid it replaced | 200 | 47.0% | 9.4 | 1.3 a run | 2.9 | |
+| 6 | 200 | 37.5% | 7.0 | 2.6 a run | 4.0 | 1.0 |
+| **8** | 400 | 49.8% | 8.6 | 1.5 a run | 3.6 | 0.7 |
+| 10 | 400 | 48.8% | 10.3 | 0.8 a run | 2.8 | 0.5 |
+
+- 8 and 10 are the same within chance (5 points either way over 400 runs). 8 is in because the limit is felt: nearly twice as many offers mean
+  a choice between selling and skipping. At 8 the four commanders and no commander all won 48 to 52% of 80 runs.
+- 6 is too few: a run can't both answer the enemy and reach its faction and element bonuses.
+
+## Data
+
+- `run.slots` is how many places the run has bought. A run's `pool` is the deck, in the order it was won.
+- `Run.buyBlock` says `'full'` when only a sale stands in the way.
+- A run saved with the grid keeps every building: `Run.upgradeSave` gives it a place for each lot of room it bought, and more if it owns
+  more than that.
+
+## On screen (`godot/ui/core/deck_view.gd`, `deck_window.gd`)
+
+- The top bar's button says how full it is (`Deck 7/8`) and opens it. Both shops show the deck under their wares.
+- A card for each building, an empty place for each one it could still hold, and stones in the place Dead Weight takes. A small drawing
+  of the building's footprint sits in the corner of its picture, since that matters in battle. The chosen one's sheet stands beside them
+  with its Sell button, which asks once.
+- A full deck turns Take and Buy into "Swap one out": a window with the new building and your deck. Choose one of yours and Swap; on a
+  reward, Skip is there too. Nothing marks which sale is wise (Evan, 2026-12-23: "No, leave it").
+- Controller: `docs/controls.md`.
+
+Tests: `godot/tests/deck_test.gd` (rules, old saves, never stuck), `run_test.gd`, `tiers_test.gd` and `coop_test.gd` beside it,
+`deck_checks` and `sheet_checks` in `godot/ui/tests/ui_run_test.gd`. Pictures: `godot/ui/tools/deck_shots.gd`.

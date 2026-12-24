@@ -1,12 +1,11 @@
 # How good a copy's stat roll is, at a glance (Evan, 2026-12-22: "how close to the maximum rolls each building is ... color
 # coding"): a frame in the roll's colour, worst to best red, grey, white, green, blue, orange and holographic, and seven
 # pips with one more lit for each step up, so the colour is never the only sign. Lay it over a building's picture,
-# a card, an inventory tile or a battle button; it takes no mouse. Used only for buildings that are, or could be, yours.
+# a card or a battle button; it takes no mouse. Used only for buildings that are, or could be, yours.
 #   RollMark.new().setup(def.get("roll"))                    a frame and pips along the bottom edge
 #   RollMark.new().setup(roll, {"pip": 5, "line": 2})        smaller, for tiles and buttons
 #   RollMark.new().setup(roll, {"line": 0})               the pips alone (pips_size() is the room they need)
-#   o: pip (size of one pip), line (frame width, 0: none), radius, pips_top (pips along the top edge instead),
-#      loops (closed outlines to frame in place of the rectangle, for the inventory's shapes), pips_in (the part the pips sit in)
+#   o: pip (size of one pip), line (frame width, 0: none), radius, pips_top (pips along the top edge instead)
 extends Control
 
 const Run := preload("res://godot/run/run.gd")
@@ -21,15 +20,12 @@ var pip := 8.0
 var line := 4.0
 var radius := 8.0
 var pips_top := false
-var loops: Array = []
-var pips_in := Rect2()
 var _t := 0.0
 var _shown := -1.0
 
 func setup(roll, o := {}) -> Control:
 	rank = Run.rollRank(roll)
 	pip = float(o.get("pip", pip)); line = float(o.get("line", line)); radius = float(o.get("radius", radius)); pips_top = bool(o.get("pips_top", false))
-	loops = o.get("loops", []); pips_in = o.get("pips_in", Rect2())
 	name = "RollMark"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -86,14 +82,13 @@ func _draw() -> void:
 	_shown = _t
 	if line > 0:
 		var r := Rect2(Vector2.ZERO, size).grow(-line * 0.5 - 1.0)
-		for pts in loops if not loops.is_empty() else [_outline(r, minf(radius, minf(r.size.x, r.size.y) * 0.3))]: _frame(pts)
+		_frame(_outline(r, minf(radius, minf(r.size.x, r.size.y) * 0.3)))
 	if pip <= 0: return
 	var n := COLS.size()
 	var gap := pip * 1.35
 	var w := gap * (n - 1) + pip
-	var inr := pips_in if pips_in.has_area() else Rect2(Vector2.ZERO, size)
-	var mx := inr.get_center().x
-	var y: float = inr.position.y + line + pip * 0.95 if pips_top else inr.end.y - line - pip * 0.95
+	var mx := size.x / 2
+	var y: float = line + pip * 0.95 if pips_top else size.y - line - pip * 0.95
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.09, 0.06, 0.05, 0.88)
 	box.set_corner_radius_all(int(pip * 0.8))

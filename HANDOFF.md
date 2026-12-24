@@ -66,7 +66,7 @@ A whole run plays, and all of this is on `main`:
 
 - The starting shop, the War Map, 48 shaped buildings with Warband models, the new battle HUD and RTS controls, and Evan's notes applied to every screen, all from 2026-12-21 and 22. Partners (bonuses for touching buildings) and economy buildings are gone.
 - Every copy you own can be placed once per battle, the whole deck comes along, and each copy has its own rolled health and damage with a colour for how good the roll is.
-- Your buildings sit in an inventory grid in their real shapes. Room is limited and more is bought at markets (`docs/inventory.md`).
+- Your deck is a plain set of buildings with a size limit; all of it comes to every battle, and a full one means selling or skipping (`docs/deck.md`).
 - Upgrade paths, unit abilities, head starts capped at 2 levels, two acts with rest sites, 12 tag relics and 5 rule relics (Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm, Lone Banner).
 - Co-op by Steam lobby or local network. Echoes. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
 

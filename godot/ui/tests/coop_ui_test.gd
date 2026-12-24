@@ -397,6 +397,7 @@ func _play() -> void:
 					var i := rng.randi_range(0, s.shelf.items.size() - 1)
 					s.shelf.select(i, true); await frames(1)
 					if is_instance_valid(s) and s == main.screen: s._take_index(i)
+					await _swap()
 				await _settle()
 			"map":
 				if c.votes[c.me] != null or run.phase != "map": continue
@@ -433,8 +434,9 @@ func _play() -> void:
 					continue
 				for i in items.size():
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.5:
-						main.screen._buy(i); bought = i; break
-				if bought >= 0:   # nothing goes out when the building has no room; a guest's buy waits for its own answer, not for any new view (another player's can come first)
+						main.screen._buy(i); bought = i
+						await _swap(); break
+				if bought >= 0:   # a guest's buy waits for its own answer, not for any new view (another player's can come first)
 					if main.coop._pend: await _wait_for(func(): return main.screen_name != "shop" or main.run.shop.items[bought].sold)
 					else: await frames(3)
 				else:
@@ -463,6 +465,16 @@ func _play() -> void:
 				await _settle()
 			"title":
 				errors.append("fell back to the title mid-run"); _finish(); return
+
+# with a full deck, one of mine goes for what was picked (deck_window.gd)
+func _swap() -> void:
+	await frames(2)
+	var w = main.deck_window()
+	if w == null: return
+	var can: Array = main.run.pool.filter(func(e): return Run.canSwap(main.run, e.key, Sim.base_id(w.take.def)))
+	w.deck.select(w.deck.keys.find(can[rng.randi_range(0, can.size() - 1)].key), true); await frames(1)
+	if is_instance_valid(w): w._take()   # a partner's step may have closed it meanwhile
+	await frames(1)
 
 # this player's own starting shop: their own stock and their commander's crowns, whatever the others buy; everyone rerolls or not, buys
 # something and begins

@@ -7,7 +7,6 @@ extends RefCounted
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Run := preload("res://godot/run/run.gd")
-const Bag := preload("res://godot/run/bag.gd")
 const Echo := preload("res://godot/steam/echo_store.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const Smart := preload("res://godot/bots/smart_bot.gd")
@@ -21,8 +20,8 @@ const DEFAULTS := {
 	"reroll": 0.08,     # swaps a market's buildings while the best one is worth less than this (-1: never)
 	"per": 0.15,        # the starting shop: what one more building is worth
 	"keep": 0.0,        # the starting shop: what 100 crowns kept for the run are worth
-	"spare": 8,         # it buys room at a market while fewer free tiles than this are left
-	"room": true,       # buys room at markets at all
+	"spare": 1,         # it buys a place in the deck at a market while fewer than this are free
+	"slots": true,      # buys places at markets at all
 	"force": "",        # a building it starts with, never sells and builds around
 	"ban": "",          # a building it never takes
 	"head_to": "",      # a building that gets every head start
@@ -56,9 +55,9 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 		match run.phase:
 			"reward":
 				if off.get("relics") != null and off.relics.size(): Run.pick(run, "relic", r.pick(off.relics.size()))
-				elif off.get("prize") != null: # no room for it: leave it
+				elif off.get("prize") != null: # the deck is full: leave it
 					if not (off.prize.size() and Run.pick(run, "prize", r.pick(off.prize.size()))): Run.pick(run, "prize", -1)
-				elif not (off.buildings.size() and Run.pick(run, "building", r.pick(off.buildings.size()))): Run.skip(run) # no room for it
+				elif not (off.buildings.size() and Run.pick(run, "building", r.pick(off.buildings.size()))): Run.skip(run) # the deck is full
 			"map":
 				if o.has("pool"): assign(run, o.pool)
 				var to := Run.reachable(run)
@@ -143,7 +142,6 @@ var bot: Smart
 var r: Value.Rand
 var run: Dictionary
 var forced := ""       # the key of the building "force" gave it
-var _packed := {}   # building ids and open tiles -> where they go, or null
 
 func _init(options := {}) -> void:
 	GD.ensure()
@@ -155,37 +153,18 @@ func rate(id: String) -> float:
 func worth(roll) -> float:
 	return o.roll * (sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0)) - 1) + (float(o.aether) if Run.isAether(roll) else 0.0) if roll != null else 0.0
 
-# ----- the inventory: it packs everything again when a building has no free place as things lie, as a player would -----
-func packed(ids: Array, open: int) -> Variant:
-	var tiles := 0
-	for id in ids: tiles += Bag.shape(GD.DEF[id]).size()
-	if tiles > open - Bag.rubble(run).size(): return null
-	var k := ",".join(ids) + "|" + str(open)
-	if not _packed.has(k): _packed[k] = Bag.pack(ids.map(func(id): return GD.DEF[id]), open, 12, Bag.rubble(run))
-	return _packed[k]
+# ----- the deck -----
 func pool_ids(but = null) -> Array:
 	return run.pool.filter(func(e): return e.key != but).map(func(e): return e.id)
-# the layout that makes room for a building, or null when none is needed or none is found
-func layout_for(id: String) -> Variant:
-	if Bag.spot(run, id) != null: return null
-	var at = packed(pool_ids() + [id], int(run.bag.open))
-	if at == null: return null
-	var l := {"new": at[run.pool.size()]}
-	for i in run.pool.size(): l[run.pool[i].key] = at[i]
-	return l
-func fits(id: String, but = null) -> bool:
-	return (but == null and Bag.spot(run, id) != null) or packed(pool_ids(but) + [id], int(run.bag.open)) != null
-func free_tiles() -> int:
-	var n := Bag.open_tiles(run).size()
-	for e in run.pool: n -= Bag.shape(GD.DEF[e.id]).size()
-	return n
-# can it take this building, maybe by selling a worse one? null: no; "": it fits; else the key to sell first
+func free_slots() -> int:
+	return Run.deckSize(run) - run.pool.size()
+# can it take this building, maybe by selling a worse one? null: no; "": there is a place; else the key to sell for it
 func room_for(id: String, roll) -> Variant:
-	if fits(id): return ""
+	if not Run.deckFull(run): return ""
 	var v := rate(id) + worth(roll) - 0.02
 	var spawners: int = run.pool.filter(func(e): return Run.isSpawner(e.id)).size()
 	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + (float(o.aether) if e.element == GD.AETHER else 0.0) + 0.06 * int(e.head) + (0.02 if Run.isSpawner(e.id) else 0.0)
-	var c: Array = run.pool.filter(func(e): return val.call(e) < v and not (Run.isSpawner(e.id) and spawners <= 2 and not Run.isSpawner(id)) and fits(id, e.key))
+	var c: Array = run.pool.filter(func(e): return val.call(e) < v and not (Run.isSpawner(e.id) and spawners <= 2 and not Run.isSpawner(id)))
 	return Sim.ssort(c, func(a, b): return val.call(a) - val.call(b))[0].key if c.size() else null
 
 # ----- choices -----
@@ -220,16 +199,14 @@ func best_building(ids: Array, rolls: Array) -> Array:
 
 func take(rec: Dictionary, what: Callable, id: String, roll) -> void:
 	var k = room_for(id, roll)
-	if k != "":
-		Run.shopSell(run, k)
-		rec.sold += 1
-	var ok: bool = what.call(layout_for(id))
+	if k != "": rec.sold += 1
+	var ok: bool = what.call(k if k != "" else null)
 	assert(ok, "the bot could not take " + id)
 
-# kept for sims.gd: buildings seen in rewards and markets, and how many of them no way of packing the inventory holds
+# kept for sims.gd: buildings seen in rewards and markets, and how many of them while the deck was full
 func note_cards(rec: Dictionary, ids: Array) -> void:
 	rec.cards[0] += ids.size()
-	rec.cards[1] += ids.filter(func(id): return not fits(id)).size()
+	if Run.deckFull(run): rec.cards[1] += ids.size()
 
 # which of these pool entries gets a head start
 func head_for(keys: Array) -> Variant:
@@ -264,7 +241,7 @@ func reward(rec: Dictionary) -> void:
 			return
 		var g := best_building(can_take.map(func(k): return off.prize[k].id), can_take.map(func(k): return off.prize[k].get("roll")))
 		var j: int = can_take[g[1]]
-		take(rec, func(l): return Run.pick(run, "prize", j, l), off.prize[j].id, off.prize[j].get("roll"))
+		take(rec, func(out): return Run.pick(run, "prize", j, out), off.prize[j].id, off.prize[j].get("roll"))
 		return
 	if not off.has("counted"):   # once for each offer, as it first shows
 		off.counted = true
@@ -281,13 +258,13 @@ func reward(rec: Dictionary) -> void:
 		return
 	var b := best_building(can.map(func(i): return off.buildings[i]), can.map(func(i): return rolls[i]))
 	var i: int = can[b[1]]
-	take(rec, func(l): return Run.pick(run, "building", i, l), off.buildings[i], rolls[i])
+	take(rec, func(out): return Run.pick(run, "building", i, out), off.buildings[i], rolls[i])
 
-# the best set of buildings the starting crowns buy, with at least one spawner, and room for all of it
+# the best set of buildings the starting crowns buy, with at least one spawner, and a place for each
 func start_shop() -> void:
 	var it: Array = run.shop.items
 	var best := [-1e9, []]
-	var own := pool_ids()
+	var free := free_slots()
 	for m in range(1, 1 << it.size()):
 		var price := 0.0
 		var ix := []
@@ -295,7 +272,7 @@ func start_shop() -> void:
 			if m >> i & 1:
 				price += it[i].price
 				ix.append(i)
-		if price > run.crowns: continue
+		if price > run.crowns or ix.size() > free: continue
 		var v := 0.0
 		var sp := 0
 		var carry := -9.0
@@ -312,9 +289,9 @@ func start_shop() -> void:
 		v -= 0.15 * maxi(0, ix.size() - sp - 2)
 		if air: v += 0.1
 		v += carry + o.per * ix.size() + o.keep * (run.crowns - price) / 100.0
-		if v > best[0] and packed(own + ix.map(func(i): return it[i].id), int(run.bag.open)) != null: best = [v, ix]
+		if v > best[0]: best = [v, ix]
 	for i in Sim.ssort(best[1], func(x, y): return int(Run.isSpawner(it[y].id)) - int(Run.isSpawner(it[x].id))):
-		var ok := Run.shopBuy(run, i, layout_for(it[i].id))
+		var ok := Run.shopBuy(run, i)
 		assert(ok or forced != "", "the bot could not buy " + it[i].id)
 
 # ----- relics and bargains -----
@@ -357,8 +334,8 @@ func dare_worth(id: String) -> float:
 	var prize := 1.0
 	match id:
 		"hourglass": prize = 0.9 if run.crowns < 60 else 0.6
-		"headsman": prize = 1.0 if free_tiles() >= 6 else 0.7   # else it has to sell for the room
-		"duel": prize = 1.0 if free_tiles() >= 5 else 0.4
+		"headsman": prize = 1.0 if free_slots() >= 1 else 0.7   # else it has to sell one for it
+		"duel": prize = 1.0 if free_slots() >= 1 else 0.4
 		"oath":
 			var can := Run.oathCan(run)
 			if can.size() < int(Run.CFG().oathKeep): return -1.0
@@ -383,10 +360,8 @@ func market(rec: Dictionary) -> void:
 	var it: Array = run.shop.items
 	rec.aether[0] += it.filter(func(x): return Run.isAether(x.get("roll"))).size()
 	note_relics(rec, "first market" if run.shopsSeen == 1 else "market", it.filter(func(x): return x.kind == "relic").map(func(x): return x.id))
-	if o.room:
-		for q in int(Bag.cfg().perShop):
-			var i := _find(it, func(x): return x.kind == "room" and not x.sold)
-			if free_tiles() < o.spare and i >= 0 and Run.shopBuy(run, i): rec.room += 1
+	var slot := _find(it, func(x): return x.kind == "slot" and not x.sold)
+	if o.slots and free_slots() < int(o.spare) and slot >= 0 and Run.shopBuy(run, slot): rec.slots += 1
 	# Ilvane turns a building of another element to her main one
 	var tune := _find(it, func(x): return x.kind == "retune")
 	if tune >= 0 and Run.canRetune(run, tune):
@@ -404,7 +379,7 @@ func market(rec: Dictionary) -> void:
 			continue
 		if can.size() and b[0] > (-0.1 if run.pool.size() < int(o.aim) else 0.03):
 			var i: int = can[b[1]]
-			take(rec, func(l): return Run.shopBuy(run, i, l), it[i].id, it[i].get("roll"))
+			take(rec, func(out): return Run.shopBuy(run, i, out), it[i].id, it[i].get("roll"))
 		break
 	for k in 3:
 		var tags := {}
@@ -447,7 +422,6 @@ func play(seed_value: int) -> Dictionary:
 	r = Value.Rand.new(seed_value)
 	bot.path_rand = Value.Rand.new(seed_value + 77777)
 	run = Run.newRun(seed_value * 31337, int(o.tier), o.commander)
-	_packed.clear()
 	run.relics.append_array(o.relics)
 	if o.force != "":
 		var e = Run.addToPool(run, o.force)
@@ -465,7 +439,7 @@ func play(seed_value: int) -> Dictionary:
 	return close_record(rec)
 
 static func new_record(seed_value: int) -> Dictionary:
-	return {"seed": seed_value, "battles": [], "full": 0, "room": 0, "rerolls": 0, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "aether": [0, 0]}   # Aether buildings offered, and owned at the end
+	return {"seed": seed_value, "battles": [], "full": 0, "slots": 0, "rerolls": 0, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "aether": [0, 0]}   # Aether buildings offered, and owned at the end
 
 func close_record(rec: Dictionary) -> Dictionary:
 	rec.result = run.result
@@ -473,7 +447,7 @@ func close_record(rec: Dictionary) -> Dictionary:
 	rec.aether[1] = run.pool.filter(func(e): return e.element == GD.AETHER).size()
 	rec.relics = run.relics.duplicate()
 	rec.lives = int(run.lives)
-	rec.open = int(run.bag.open)
+	rec.size = Run.deckSize(run)
 	return rec
 
 # one choice at a reward, a market, an event or a rest site; false when the run waits for something else

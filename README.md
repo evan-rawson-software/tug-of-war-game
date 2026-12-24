@@ -60,7 +60,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 
 | Folder | What it does |
 |---|---|
-| `sim/`, `run/` | The battle rules, and the run's: map, offers, markets, the inventory grid, co-op. |
+| `sim/`, `run/` | The battle rules, and the run's: map, offers, markets, the deck and its limit, co-op. |
 | `data/` | `game_data.json`: every number, building, card text, relic and name. Edit it by hand; `docs/numbers.md` explains each one. `training_echoes.json` is made by `bots/make_echoes.gd`. |
 | `bots/` | Bots that play whole runs without a screen: win rates (`sims.gd`), training Echoes (`make_echoes.gd`) and the roster page (`make_roster.gd`). Not in the exported game. |
 | `ui/` | The run's screens, menus, Settings, the Guide, Run history, music and the War Map. |

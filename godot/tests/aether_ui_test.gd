@@ -1,4 +1,4 @@
-# Aether on the screens: its tooltip, the counts on cards, sheets, relics and the Turncoat's Oath, the inventory, Run history, and the
+# Aether on the screens: its tooltip, the counts on cards, sheets, relics and the Turncoat's Oath, the deck, Run history, and the
 # battle's own text. The rules are in aether_test.gd. Needs --instant (all.gd gives it).
 extends "res://godot/tests/test.gd"
 
@@ -116,7 +116,7 @@ func _relics() -> void:
 func _screens() -> void:
 	main.run = Run.newRun(11)
 	var r: Dictionary = main.run
-	r.bag.open = 40; r.shop = null; r.at = r.map.floors[0][0].id
+	r.slots = 4; r.shop = null; r.at = r.map.floors[0][0].id
 	for x in [["h_fire"], ["d_fire"], ["u_frost"], ["o_earth", [10, 5, 1]]]: Run.addToPool(r, x[0], x[1] if x.size() > 1 else null)
 	var key: String = r.pool[3].key
 	ok(Tip.line(A).ends_with("counts as Fire"), "the run says what it counts for now: " + Tip.line(A))
@@ -136,12 +136,11 @@ func _screens() -> void:
 		gs.changed.emit("access")
 		flows.append(sky.material.get_shader_parameter("flow"))
 	ok(flows == [1.0, 0.0, 1.0], "Calm effects hold the sky still: %s" % [flows])
-	# with no room it waits in the inventory, still Aether
-	var bag: Control = load("res://godot/ui/core/bag_view.gd").new()
-	bag.setup(main, {"cell": 60, "side": true})
-	bag.hold("de_light", [5, 5, 1])
-	ok(bag.def_of("new").element == A and is_same(bag.def_of("new"), Run.offerDef("de_light", [5, 5, 1])), "an Aether building waiting for room stays Aether")
-	bag.free(); main.bag_loose = {}
+	# with a full deck it stands beside yours in the deck window, still Aether
+	r.slots = r.pool.size() - int(Run.DECK().size)
+	main.screen._take_building(1)
+	ok(main.deck_window()._new.def.element == A and said(main.deck_window()._new) == ["3 → 4"], "an Aether building waiting for a swap stays Aether")
+	main.deck_window().free(); r.slots = 4
 	# the Turncoat's Oath: Aether is what it is now, never what it can become
 	r.offer = null; r.phase = "event"
 	r.event = {"kind": "retag", "title": "The Turncoat's Oath", "keys": r.pool.map(func(e): return e.key), "tags": GD.FACTIONS + GD.ELEMENTS}

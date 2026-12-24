@@ -2,7 +2,6 @@
 # Arguments: first seed, runs with real battles, runs with coin-flip battles, maps. The coin-flip runs reach every ending quickly.
 extends "res://godot/tests/test.gd"
 
-const Bag := preload("res://godot/run/bag.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
 
@@ -28,8 +27,8 @@ func run() -> bool:
 	if real >= 5 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
 		for k in ["headBattles", "pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsKept", "picks", "skips",
-				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "roomBuys", "retags", "eventUps", "bargains", "upgradeNodes", "eliteRelics", "variantBattles",
-				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campHead", "campShop", "noRoom", "soldForRoom"]:
+				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "slotBuys", "retags", "eventUps", "bargains", "upgradeNodes", "eliteRelics", "variantBattles",
+				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campHead", "campShop", "noRoom", "soldForRoom", "swaps"]:
 			ok(counts.has(k), "never exercised: " + k)
 	return _acts() and _lost_relic()
 
@@ -169,7 +168,7 @@ func _sound(r: Dictionary) -> void:
 	ok(is_finite(r.crowns) and r.crowns >= 0, "crowns %s" % r.crowns)
 	ok(_unique(r.pool.map(func(e): return e.key)), "pool keys are unique")
 	ok(_unique(r.relics), "relics are unique")
-	ok(Bag.valid(r, Bag.layout_of(r)), "every building has its place in the inventory")
+	ok(r.pool.size() <= Run.deckSize(r) and int(r.slots) <= int(Run.DECK().most), "no more buildings than the deck holds")
 	ok(is_finite(r.tower.hp) and is_finite(r.tower.dmg), "tower numbers")
 	for e in r.pool:
 		if e.get("roll") != null: ok(_good_roll(e.roll) and Run.hasRoll(e.roll), "a kept roll: %s" % [e.roll])
@@ -242,7 +241,7 @@ func _reward(r: Dictionary, g: Value.Rand) -> void:
 		var i := g.pick(o.prize.size())
 		var id: String = o.prize[i].id
 		if Run.pick(r, "prize", i): ok(r.pool.size() == n + 1 and r.pool[-1].id == id and o.prize == null and r.phase == "reward", "take the prize")
-		else: ok(Run.Bag.spot(r, id) == null and Run.pick(r, "prize", -1) and r.pool.size() == n and r.phase == "reward", "no room for it: leave it")
+		else: ok(Run.deckFull(r) and Run.pick(r, "prize", -1) and r.pool.size() == n and r.phase == "reward", "no room for it: leave it")
 		did("dareBuildings")
 		return
 	if o.kind == "loss": ok(o.buildings.all(func(id): return GD.DEF[id].rarity == "Bronze"), "a loss offers only Bronze")
@@ -260,15 +259,25 @@ func _reward(r: Dictionary, g: Value.Rand) -> void:
 	if o.buildings.size():
 		var i := g.pick(o.buildings.size())
 		var n: int = r.pool.size()
-		if Bag.spot(r, o.buildings[i]) != null:
+		if not Run.deckFull(r):
 			ok(Run.pick(r, "building", i) and r.pool.size() == n + 1, "pick a building")
 			did("picks")
 			return
 		did("noRoom")
 		ok(not Run.pick(r, "building", i) and r.pool.size() == n and Run.needsRoom(r), "no room: refused, and nothing changed")
-		if n > 3 and g.next() < 0.5:
+		var k := g.next()
+		if n > 3 and k < 0.3:
 			_sell(r, g, "soldForRoom")
 			return
+		if k < 0.6:
+			var out: String = r.pool[g.pick(n)].key
+			var c0: float = r.crowns
+			var v := Run.sellValue(r, out)
+			if Run.canSwap(r, out, o.buildings[i]):
+				ok(Run.pick(r, "building", i, out) and r.pool.size() == n and Run.entry(r, out) == null and r.crowns == c0 + v and r.phase == "map", "sell one and take the other")
+				did("swaps")
+				return
+			ok(not Run.pick(r, "building", i, out) and r.pool.size() == n and r.crowns == c0, "the last unit building stays")
 	ok(Run.skip(r), "skip when nothing can be taken")
 	did("skips")
 
@@ -306,7 +315,7 @@ func _market(r: Dictionary, g: Value.Rand) -> void:
 		var deal: bool = x.get("cheap", false)
 		if not Run.shopBuy(r, i): continue
 		did("shopBuys")
-		if x.kind != "building": did({"relic": "relicsBought", "tower": "towerBuys", "room": "roomBuys"}[x.kind])
+		if x.kind != "building": did({"relic": "relicsBought", "tower": "towerBuys", "slot": "slotBuys"}[x.kind])
 		if deal:
 			did("dealsTaken")
 			if C.firstShopOneDeal: ok(not it.any(func(y): return y.get("cheap", false) and not y.sold), "one deal only: the others go back to full price")
@@ -392,7 +401,7 @@ func _rewards() -> void:
 		var o: Dictionary = r.offer
 		ok(o.buildings.slice(0, 3) == was and _unique(o.buildings) and o.buildings.size() == (C.midboss.goldChoices if kind == "midboss" else C.offerSize) and o.rolls.size() == o.buildings.size()
 			and not o.has("upgrades") and not o.has("rerollCost") and not o.has("counterId"), "an old save's reward: " + kind)
-		Bag.grow(r, 99)
+		r.slots = 40
 		ok(not Run.pick(r, "upgrade", 0) and Run.pick(r, "building", o.buildings.size() - 1) and r.phase == "map", "and it can be taken")
 
 func _battle(r: Dictionary, g: Value.Rand, forced: bool) -> void:
@@ -473,11 +482,11 @@ func _acts() -> bool:
 	ok(not Run.pick(r, "building", 0) and not Run.skip(r), "the relic comes first")
 	var relic: String = o.relics[1]
 	ok(Run.pick(r, "relic", 1) and relic in r.relics and r.phase == "reward", "the relic is taken")
-	Bag.grow(r, 99)
+	r.slots = 40
 	ok(Run.pick(r, "building", 2) and r.pool.any(func(e): return e.id == o.buildings[2]) and r.phase == "map", "the Gold building is taken")
 	# owning every Gold building changes nothing: another copy of any of them can be the prize
 	r = _fresh(12)
-	Bag.grow(r, 99)
+	r.slots = 40
 	for id in golds:
 		if not r.pool.any(func(e): return e.id == id):
 			r.pool.append({"key": "k%d" % r.nextKey, "id": id, "head": 0, "faction": GD.DEF[id].faction, "element": GD.DEF[id].element})

@@ -80,7 +80,7 @@ func enter(o := {}) -> void:
 	var rv := Kit.vbox(10)
 	var deck_w := cols * (pw + 8) + 74
 	_board(rv, 60, deck_w, false)
-	rv.add_child(Kit.label("Inventory", "InkHeading"))
+	rv.add_child(Kit.label("Deck", "InkHeading"))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.custom_minimum_size.y = minf(ceilf(n / float(cols)) * (pw * 0.62 + 50 * ts + 8) - 8, 560 - _down)

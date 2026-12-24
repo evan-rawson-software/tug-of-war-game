@@ -1,4 +1,4 @@
-# The run's top bar: lives as hearts, crowns, the inventory (opens its grid), and the menu on the right, which holds Settings.
+# The run's top bar: lives as hearts, crowns, your deck and how full it is, and the menu on the right, which holds Settings.
 # A dark stone shelf in a brass rim. Relics taken stand as icons in a row under its left end, each with its name and
 # effect on hover, on controller focus, and on a tap; there is no row while you have none (Evan, 2026-12-22).
 extends Control
@@ -57,8 +57,8 @@ func build() -> void:
 	c.set_meta("tut", "crowns")
 	h.add_child(c)
 	h.add_child(_sep())
-	_deck = Kit.btn("Inventory", "icon", func(): if main: main.show_pool())
-	_deck.icon = Icons.glyph("grid", Color("#f4e4c1"), 48)
+	_deck = Kit.btn("Deck", "icon", func(): if main: main.show_pool())
+	_deck.icon = Icons.glyph("deck", Color("#f4e4c1"), 48)
 	_deck.tooltip_text = "Your buildings"
 	_deck.set_meta("tut", "pool")
 	h.add_child(_deck)
@@ -93,9 +93,10 @@ func _sep() -> Control:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
 
-func refresh(run: Dictionary, inventory := _deck.visible) -> void:
+func refresh(run: Dictionary, deck := _deck.visible) -> void:
 	if run.is_empty(): return
-	_deck.visible = inventory
+	_deck.visible = deck
+	_deck.text = "Deck %d/%d" % [run.pool.size(), Run.deckSize(run)]
 	var c = Run.commander(run)
 	_lead.visible = c != null
 	_lead_room.visible = c != null

@@ -62,8 +62,8 @@ func _go() -> void:
 					main.set_meta(n.type, true)
 					main.screen._scout(n.id); await shot("tier_map_" + n.type)
 					main.screen._close_sheet()
-	if want("bag"):
-		main.go(); main.show_pool(); await shot("tier_inventory")
+	if want("deck"):
+		main.go(); main.show_pool(); await shot("tier_deck")
 		main.overlays_close_all()
 	if want("end"):
 		main.run.commander = "magra"

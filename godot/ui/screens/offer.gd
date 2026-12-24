@@ -4,7 +4,6 @@ extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
-const Bag := preload("res://godot/run/bag.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 
@@ -62,7 +61,7 @@ func enter(_d := {}) -> void:
 		defs.append(d)
 		var brings := TagCounts.brings(run, d)
 		_items.append({"def": d, "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true}),
-			"actions": func(): return [_take_btn("Take" if Bag.spot(run, bl[i]) != null else "Make room", func(): _take_building(i))]})
+			"actions": func(): return [_take_btn(_take_word(), func(): _take_building(i))]})
 	col.add_child(section("Take one building", _raised(o)))
 	shelf = Shelf.new()
 	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 200, "columns": mini(_items.size(), 5)})
@@ -89,7 +88,7 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 		var brings := TagCounts.brings(run, d)
 		_items.append({"def": d, "brings": brings, "foot": "Lv %d" % main.starts_at(p) if int(p.head) else "",
 			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "title": main.pool_title(p), "level": main.starts_at(p), "gold": true}),
-			"actions": func(): return [_take_btn("Take" if Bag.spot(run, p.id) != null else "Make room", func(): _take_prize(i))]})
+			"actions": func(): return [_take_btn(_take_word(), func(): _take_prize(i))]})
 	col.add_child(section("Copy one of your buildings" if o.dare == "duel" else "Take a Gold building"))
 	shelf = Shelf.new()
 	var w := 196 if n <= 5 else 150
@@ -101,9 +100,7 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 
 func _take_prize(i: int) -> void:
 	var p: Dictionary = main.run.offer.prize[i]
-	if Bag.spot(main.run, p.id) != null: _pick("prize", i)
-	else: main.show_pool({"id": p.id, "label": "Take", "act": "pick", "args": ["prize", i],
-		"roll": p.roll.slice(0, 2) + [1] if p.element == GD.AETHER and Run.hasRoll(p.get("roll")) else p.get("roll")})
+	_take_as("prize", i, Run.defFor(p), p)
 
 func _back_to_map() -> void:
 	main.run.phase = "map"
@@ -125,16 +122,23 @@ func _take_btn(text: String, fn: Callable) -> Button:
 	b.custom_minimum_size = Vector2(420, 72)
 	return b
 
-# a building goes to the snuggest free place in the inventory; with none, the inventory opens with it waiting to be placed
 func _take_building(i: int) -> void:
-	var id = main.run.offer.buildings[i]
-	if Bag.spot(main.run, id) != null: _pick("building", i)
-	else:
-		var t := {"id": id, "label": "Take", "act": "pick", "args": ["building", i]}
-		var rolls = main.run.offer.get("rolls")
-		if rolls != null: t.roll = rolls[i]
-		if main.run.offer.get("canSkip", false): t.skip = main.run.offer.skipValue
-		main.show_pool(t)
+	_take_as("building", i, _items[i].def, null)
+
+# with a full deck one of yours goes for it (deck_window.gd)
+func _take_word() -> String: return "Swap one out" if Run.deckFull(main.run) else "Take"
+func _take_as(what: String, i: int, d: Dictionary, e) -> void:
+	if not Run.deckFull(main.run):
+		_pick(what, i)
+		return
+	var m := main   # the window outlives this screen when a partner's step draws it again
+	var still := func():
+		var o = m.run.get("offer")
+		if m.run.phase != "reward" or o == null or (o.get("prize") != null) != (what == "prize"): return false
+		return o.prize.size() > i and Run.defFor(o.prize[i]).id == d.id if what == "prize" else o.buildings.size() > i and o.buildings[i] == Run.Sim.base_id(d)
+	var t := {"def": d, "title": main.pool_title(e), "level": main.starts_at(e), "price": 0, "act": "pick", "args": [what, i], "still": still}
+	if what == "building" and main.run.offer.get("canSkip", false): t.skip = main.run.offer.skipValue
+	main.show_pool(t)
 
 func _pick(what: String, i: int) -> void:
 	main.run_act("pick", [what, i])

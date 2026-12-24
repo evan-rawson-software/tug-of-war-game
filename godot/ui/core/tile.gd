@@ -19,13 +19,13 @@ var _foot: Label
 var _stamp: Label
 var _strip: ColorRect
 
-# a small card's name in a small window (ui_theme.gd least()): in the narrower type of the text, nearer the card's edges,
+# a small card's name, or any in a small window (ui_theme.gd least()): in the narrower type of the text, nearer the card's edges,
 # and a longest word that is still too wide is set a little narrower rather than broken
 func _small_name(nm: Label, w: float) -> void:
 	var f: Font = Theme_.font("body_bold")
 	var px := Theme_.least(int(clampf(w / 8.5, 17, 24)))
 	_face.add_theme_stylebox_override("panel", Theme_.sbt("card.png", 20, Vector4(6, 12, 6, 12)))
-	_pic.custom_minimum_size.y = minf(_pic.custom_minimum_size.y, w * 0.5)
+	_pic.custom_minimum_size.y = minf(_pic.custom_minimum_size.y, w * (0.5 if def else 0.39))   # a relic may have its count under a long name
 	nm.custom_minimum_size.x = w - 14
 	var longest := 0.0
 	for word in nm.text.split(" "): longest = maxf(longest, f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
@@ -36,7 +36,7 @@ func _small_name(nm: Label, w: float) -> void:
 	nm.add_theme_font_override("font", f)
 	nm.add_theme_font_size_override("font_size", px)
 
-# o: {def | name+icon+rarity_col, foot (text), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, brings (Kit.badges; on a relic just its count)}
+# o: {def | name+icon+rarity_col, foot (text), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
@@ -80,6 +80,13 @@ func setup(o: Dictionary) -> Button:
 		if pics: _pic.texture = pics.picture(def)
 		if aether: AetherSky.behind(_pic, {"zoom": w / 170.0})
 		_pic.add_child(RollMark.new().setup(def.get("roll"), {"pip": clampf(w / 22.0, 6.0, 10.0)}))
+		if o.get("plan", false):
+			var fp := Kit.footprint(def, int(clampf(w / 15.0, 8, 12)))
+			fp.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			fp.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			fp.offset_right = -8; fp.offset_top = 8
+			fp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_pic.add_child(fp)
 	else:
 		_pic.texture = o.get("icon")
 		_pic.custom_minimum_size.y = w * 0.5
@@ -88,7 +95,7 @@ func setup(o: Dictionary) -> Button:
 	var nm := Kit.label(def.name if def else str(o.get("name", "")), "CardName", true, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.custom_minimum_size = Vector2(w - 28, 0)
 	nm.max_lines_visible = 2
-	if Theme_.shrink > 0.0 and w < 180.0: _small_name(nm, w)
+	if w < 130.0 or Theme_.shrink > 0.0 and w < 180.0: _small_name(nm, w)
 	else: nm.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 9.2, 14, 22)), "display"))
 	nm.add_theme_constant_override("line_spacing", -4)
 	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -177,6 +184,15 @@ func set_added(on: bool) -> void:
 	c.name = "Added"
 	c.position = Vector2(custom_minimum_size.x - 34, -12)
 	add_child(c)
+
+# it sits out the next battle (difficulty tier Weary Champions): dimmed, with the tier's moon on it
+func rest() -> void:
+	_pic.self_modulate = Color(0.5, 0.52, 0.68)
+	var moon := Kit.icon(Icons.tier("weary", 96), int(custom_minimum_size.x * 0.3))
+	moon.name = "Resting"
+	moon.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pic.add_child(moon)
 
 func set_selected(v: bool) -> void:
 	selected = v

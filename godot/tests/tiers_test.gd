@@ -2,7 +2,6 @@
 # survive saving, and what a player has unlocked outlives old, lost and broken files.
 extends "res://godot/tests/test.gd"
 
-const Bag := preload("res://godot/run/bag.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
 const Progress := preload("res://godot/ui/core/progress.gd")
@@ -18,7 +17,7 @@ class Files extends Node:   # stands in for SteamService
 		return true
 
 func run() -> bool:
-	return _normal() and _spoils() and _rubble() and _sight() and _weary() and _twin() and _whole_runs() and _progress()
+	return _normal() and _spoils() and _weight() and _sight() and _weary() and _twin() and _whole_runs() and _progress()
 
 func fights(r: Dictionary, type: String) -> Array:
 	var out := []
@@ -27,7 +26,7 @@ func fights(r: Dictionary, type: String) -> Array:
 
 # puts a run in front of a stop, with these buildings
 func at_stop(r: Dictionary, n: Dictionary, ids: Array) -> void:
-	r.bag.open = Bag.total()
+	r.slots = 40
 	r.pool = []
 	for id in ids: ok(Run.addToPool(r, id) != null, "room for " + id)
 	r.shop = null
@@ -37,7 +36,7 @@ func at_stop(r: Dictionary, n: Dictionary, ids: Array) -> void:
 func _normal() -> bool:
 	for s in 40:
 		var a := Run.newRun(s)
-		ok(Run.tierOf(a) == 0 and not a.has("tier") and not a.bag.has("rubble") and Run.resting(a) == null, "a normal run has no tier")
+		ok(Run.tierOf(a) == 0 and not a.has("tier") and Run.deckSize(a) == int(Run.DECK().size) and Run.resting(a) == null, "a normal run has no tier")
 		var b := Run.newRun(s, 5)
 		for n in fights(b, "elite") + fights(b, "midboss"): n.enemy.erase("relic")
 		ok(JSON.stringify(a.map) == JSON.stringify(b.map) and JSON.stringify(a.shop) == JSON.stringify(b.shop), "a tier changes neither the map nor the first shop")
@@ -110,20 +109,22 @@ func _spoils() -> bool:
 	ok(mid.enemy.relic == p.relics[0], "a stop you have reached keeps what it carried")
 	return true
 
-func _rubble() -> bool:
-	var places := {}
+# Dead Weight: fewer places in the deck, from its tier up, whatever you buy
+func _weight() -> bool:
+	var size := int(Run.DECK().size)
+	var less := int(Run.TIERS()[1].slots)
+	ok(Run.TIERS()[1].id == "weight" and less > 0 and Run.deckSize(Run.newRun(1, 1)) == size, "the tier before has the whole deck")
+	ok(("%d building" % less) in Run.TIERS()[1].text, "its line says how many")
 	for s in 400:
-		var r := Run.newRun(s, 2)
-		var t := Bag.rubble(r)
-		places[str(t)] = true
-		var o := Bag.open_tiles(r)
-		ok(t.size() == 8 and o.size() == Bag.start_open() - 8 and t.all(func(c): return not o.has(c) and c.x >= 0 and c.y >= 0 and c.x < int(Bag.cfg().start[0]) and c.y < int(Bag.cfg().start[1])), "eight tiles of the start block")
-		ok(range(r.shop.items.size()).any(func(i): return Run.isSpawner(r.shop.items[i].id) and Run.buyBlock(r, i) == ""), "a spawner to buy that fits (seed %d)" % s)
-		ok(Bag.rubble(saved(r)) == t, "saved")
-	ok(places.size() > 60, "it lies in many places (%d)" % places.size())
+		var r := Run.newRun(s, 2 + s % 4)
+		ok(Run.deckSize(r) == size - less and Run.deckSize(saved(r)) == size - less, "fewer places, saved too")
+		ok(range(r.shop.items.size()).any(func(i): return Run.isSpawner(r.shop.items[i].id) and Run.buyBlock(r, i) == ""), "a spawner to buy (seed %d)" % s)
 	var g := Run.newRun(1, 2)
-	Bag.grow(g, 99)
-	ok(Bag.open_tiles(g).size() == Bag.total() - 8 and Bag.room_left(g) == 0, "room never clears it")
+	for n in range(1, int(Run.DECK().most) + 1):
+		g.slots = n
+		ok(Run.deckSize(g) == size - less + n, "bought places never lift it")
+	while Run.addToPool(g, "h_fire") != null: pass
+	ok(g.pool.size() == size - less + int(g.slots) and Run.deckFull(g), "and it is full that much sooner")
 	return true
 
 func _sight() -> bool:

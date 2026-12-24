@@ -30,7 +30,7 @@ func run() -> bool:
 	ok(olds.is_empty() and Store.data().echoes.size() > 0, "the game would drop %d of its %d training Echoes: make them again with godot/bots/make_echoes.gd" % [olds.size(), Store.data().echoes.size()])
 	# docs/numbers.md explains every number there is
 	var doc := FileAccess.get_file_as_string("res://docs/numbers.md")
-	for k in G.keys() + GD.RUN.RUN_CFG.keys() + GD.RUN.BAG.keys() + GD.COOP_CFG.keys(): ok("`%s`" % k in doc or ".%s`" % k in doc, "docs/numbers.md does not explain " + k)
+	for k in G.keys() + GD.RUN.RUN_CFG.keys() + GD.RUN.DECK.keys() + GD.COOP_CFG.keys(): ok("`%s`" % k in doc or ".%s`" % k in doc, "docs/numbers.md does not explain " + k)
 	return true
 
 # ---- every number on a card against the rules ----

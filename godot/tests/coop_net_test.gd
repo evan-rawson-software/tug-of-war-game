@@ -275,6 +275,10 @@ func _decide() -> void:
 	elif p != 0 and not sent:
 		create_timer(0.3).timeout.connect(_decide)
 
+# a full deck sells one for the building it takes
+func _out(v: Dictionary) -> Variant:
+	return v.pool[rng.randi_range(0, v.pool.size() - 1)].key if Run.deckFull(v) else null
+
 # the scripted choice for this view
 func _choose(v: Dictionary) -> Array:
 	var c: Dictionary = v.coop
@@ -291,7 +295,7 @@ func _choose(v: Dictionary) -> Array:
 			if o.get("prize") != null: return ["pick", ["prize", rng.randi_range(0, o.prize.size() - 1) if rng.randf() < 0.5 else -1]]
 			var x := rng.randf()
 			if x < 0.15 and o.canSkip: return ["skip", []]
-			if o.buildings.size(): return ["pick", ["building", rng.randi_range(0, o.buildings.size() - 1)]]
+			if o.buildings.size(): return ["pick", ["building", rng.randi_range(0, o.buildings.size() - 1), _out(v)]]
 			return ["skip", []] if o.canSkip else []
 		"map":
 			if c.votes[me] != null: return []
@@ -308,7 +312,7 @@ func _choose(v: Dictionary) -> Array:
 					if it.kind == "retune":
 						for e in v.pool: if Run.canRetune(v, i, e.key, "Storm"): return ["shopRetune", [i, e.key, "Storm"]]
 						continue
-					if not it.sold and float(v.crowns) >= float(it.price): return ["shopBuy", [i]]
+					if not it.sold and float(v.crowns) >= float(it.price): return ["shopBuy", [i, _out(v) if it.kind == "building" else null]]
 			return ["leave", []]
 		"event":
 			var ev = v.event
