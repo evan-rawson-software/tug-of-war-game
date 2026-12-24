@@ -16,7 +16,7 @@ const TIPS := [
 	"From round {ot}, overtime makes every unit on both sides hit harder each round.",
 	"A tower upgrade raises its maximum life and damage, but does not heal it.",
 	"The tower's first upgrade gives it an element: it counts toward that bonus, and its shots carry it.",
-	"At level 3 the tower takes a faction, and counts as one more building of it.",
+	"At Lv 3 your tower gives +1 to a faction you pick.",
 	"Click a stop on the map to see who you would fight there.",
 	"The starting shop has one free reroll.",
 	"Relics come from elites, shops and the mid-run boss, who also pays a Gold building.",

@@ -140,7 +140,7 @@ func _screen() -> void:
 	ok(ctl.tower_side().towerLvl == 3 and ctl.picking_faction() and not ctl.picking_element() and ctl.has_selection() and ctl.hint_line() == "", "level 3 opens the pick")
 	var x: Array = ctl.faction_choices()
 	ok(x.map(func(c): return c.fa) == ["Humans", "Dwarves"], "Humans and Dwarves")
-	ok(x[0].from == 1 and x[0].to == 2 and x[0].on and "Discipline" in x[0].text and "You bring 2." in x[0].tip, "Humans 1 to 2 switches Discipline on: %s" % x[0].text)
+	ok(x[0].from == 1 and x[0].to == 2 and x[0].on and "Discipline" in x[0].text and "2 in your deck." in x[0].tip, "Humans 1 to 2 switches Discipline on: %s" % x[0].text)
 	ok(x[1].from == 0 and x[1].to == 1 and not x[1].on and "At 2" in x[1].text, "Dwarves 0 to 1 doesn't: %s" % x[1].text)
 	ctl.deselect()
 	ok(not ctl.picking_faction() and "faction" in ctl.hint_line(), "Later: a reminder stays")

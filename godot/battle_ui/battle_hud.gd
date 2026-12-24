@@ -652,7 +652,7 @@ func _commands() -> Array:
 		var head := "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl]
 		if el != "": head += "%s %s\n" % [UI.img("e_" + el, 16), CT.tower_shot(el)]
 		var fa: String = ctl.tower_side().towerFa
-		if fa != "": head += "%s Counts as one %s building.\n" % [UI.img("f_" + fa, 16), fa]
+		if fa != "": head += "%s +1 %s\n" % [UI.img("f_" + fa, 16), fa]
 		var part := 1.0
 		if s.cmd != null and ctl.players() == 1:   # what the commander's tower deals now
 			part = Sim.cmdV(s, "towerPart", 1.0)
@@ -660,7 +660,7 @@ func _commands() -> Array:
 		out[9] = {"btn": tower_btn, "key": "T", "glyph": "tower", "cap": "Max" if tc == null else UI.coin(tc, 12), "badge": "Lv%d" % tl, "enabled": tc != null and s.gold >= tc,
 			"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max life (no heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
 		if tl < int(Sim.C("towerElementAt")): out[9].tip += "\n[color=#b8ad99]%s[/color]" % ("Then pick its element." if el == "" else "Then it counts as one %s building." % el)
-		elif tl < int(Sim.C("towerFactionAt")): out[9].tip += "\n[color=#b8ad99]%s[/color]" % ("Then pick a faction." if tl + 1 == int(Sim.C("towerFactionAt")) else "At level %d, pick a faction." % int(Sim.C("towerFactionAt")))
+		elif tl < int(Sim.C("towerFactionAt")): out[9].tip += "\n[color=#b8ad99]%s[/color]" % ("Lv %d: pick a faction, +1 to its bonus." % int(Sim.C("towerFactionAt")))
 		if ctl.can_retune() and out[10] == null:
 			out[10] = {"btn": _named_cmd("TowerElement"), "key": Keys.label("TowerElement"), "pic": "e_" + el, "cap": "Element", "short": "", "enabled": true, "sel": ctl.picking_element(),
 				"tip": "[b][color=#f0cf85]Tower's element[/color][/b]  [color=#ffe08a](%s)[/color]\nChange it before round 1 starts." % Keys.label("TowerElement"),
@@ -1002,7 +1002,7 @@ func _tower_refresh() -> void:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			b.pressed.connect(func(): x.act.call())
 			b.mouse_entered.connect(func():
-				if _box_short: for y in tower_picks(): if y.name == x.name: _show_tip_for(b, y.tip))
+				for y in tower_picks(): if y.name == x.name and y.has("short") and (_box_short or not y.on): _show_tip_for(b, y.tip))
 			b.mouse_exited.connect(func(): _hide_tip_for(b))
 			var t := UI.rich(14.5, Color("#e6dcc6"), 2); t.name = "Text"
 			t.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1013,7 +1013,7 @@ func _tower_refresh() -> void:
 	_box_texts(picks)
 	(func(): _fit_boxes.call_deferred(picks)).call_deferred()   # once the boxes have their size, still before they are drawn
 
-# many choices, or large writing in a small window: each box only names the bonus, and the rest is on hover
+# many choices, or large writing in a small window: every box only names the bonus, and the rest is on hover
 var _box_short := false
 func _fit_boxes(picks: Array) -> void:
 	if _box_short or tower_pick.get_child_count() != picks.size() or not picks.all(func(x): return x.has("short")): return
@@ -1026,7 +1026,7 @@ func _box_texts(picks: Array) -> void:
 		var t: RichTextLabel = tower_pick.get_child(i).get_node("Text")
 		t.offset_left = UI.px(3 if _box_short else 10); t.offset_right = -t.offset_left
 		t.text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img(x.pic, 20), x.name,
-			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if _box_short else x.text]
+			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if x.has("short") and (_box_short or not x.on) else x.text]   # a choice that unlocks nothing yet only names what it is on the way to
 
 func _details_refresh() -> void:
 	var def = ctl.info_def()
@@ -1148,7 +1148,7 @@ func refresh(_force := false) -> void:
 		tf.visible = st.sides[i].towerFa != ""
 		if tf.visible:
 			tf.texture = UI.icon_tex("f_" + st.sides[i].towerFa); tf.mouse_filter = Control.MOUSE_FILTER_PASS
-			tf.tooltip_text = "Counts as one %s building" % st.sides[i].towerFa
+			tf.tooltip_text = "+1 " + st.sides[i].towerFa
 			tf.accessibility_name = st.sides[i].towerFa
 	(tower_foe.find_child("Name", true, false) as Label).text = st.enemy.name if st.get("lord") != null else "Enemy"
 	_round_refresh()

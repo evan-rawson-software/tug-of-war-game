@@ -694,7 +694,7 @@ func faction_choices() -> Array:
 		var step := 2 if to <= 2 else (4 if to <= 4 else 6)
 		return {"fa": fa, "from": n, "to": to, "on": [2, 4, 6].any(func(x): return n < x and to >= x), "text": text,
 			"short": "%s[b]%s[/b]" % ["At %d: " % step if to < step else "", Tags.bonus_name(fa, step)],
-			"tip": "[b][color=%s]%s  %d → %d[/color][/b]\nYou bring %d. %s" % [GOLD_T, fa, n, to, int(has.get(fa, 0)), text]})
+			"tip": "[b][color=%s]%s  %d → %d[/color][/b]\n%d in your deck. %s" % [GOLD_T, fa, n, to, int(has.get(fa, 0)), text]})
 
 # the six picks: [{el, from, to: your count now and with the tower, on: it switches a step of the bonus on, text, tip}]
 # before round 1 nothing stands yet, so for Ilvane: [{el, brought: how many different ones you bring, on: it is the one now, text, tip}]
