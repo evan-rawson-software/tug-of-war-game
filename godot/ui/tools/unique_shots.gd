@@ -128,6 +128,8 @@ func _go() -> void:
 		await shot("battle-stag")
 		for u in ctl.st.units:   # Widow's Lantern's light, as a unit stands up again
 			if u.side == 0: Sim.ab(ctl.st, "relight", u, u, 0.6)
-		await create_timer(0.2).timeout
+		Engine.time_scale = 0.05   # (software drawing is slower than the effect)
+		await create_timer(0.25).timeout
 		await shot("relight")
+		Engine.time_scale = 1.0
 	quit()

@@ -375,6 +375,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 			var sl := rich(says, "InkRich")
 			sl.name = "Depends"
 			v.add_child(sl)
+			if not tight: v.add_theme_constant_override("separation", 9)   # room for the line more
 		grown = Uniques.grow(def, Uniques.empty(mine, def, o.get("gold", false)))
 	if def.get("unit") != null:
 		var u: Dictionary = Sim.arrivalUnit(def.unit, int(o.get("level", 1)))

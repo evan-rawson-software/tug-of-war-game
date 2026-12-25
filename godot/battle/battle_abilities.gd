@@ -14,7 +14,7 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.6, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
-	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.6}
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9}
 const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap"]
 
 var fx                     # battle_fx.gd
@@ -423,8 +423,11 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 			_ring(A.x, A.z, R, R, Color("#fff3b0"), 1 - k)
 		"relight":
 			var R := 0.5 + 0.7 * _ease(k)
-			_ring(A.x, A.z, R, R, Color("#ffd98a"), 1 - k); _glow_ground(A.x, A.z, 1.5, 1.5, Color("#ffcf7a"), al * 0.6)
-			_beam(Vector3(A.x, 0.0, A.z), Vector3(A.x, 2.6 * _ease(minf(1.0, k * 2.5)), A.z), 0.5, Color("#ffe9b8"), al * 0.45)
+			var up := 3.4 * _ease(minf(1.0, k * 2.5))
+			_ring(A.x, A.z, R, R, Color("#fff0c4"), 1 - k); _glow_ground(A.x, A.z, 1.8, 1.8, Color("#ff9d2e"), al * 0.8)
+			for i in 6:   # a soft pillar of light, thinner toward its top
+				var y := up * i / 5.0
+				_glow(Vector3(A.x, y, A.z), 1.7 - 0.16 * i, Color("#ffa53a"), al * 0.7); _glow(Vector3(A.x, y, A.z), 0.7 - 0.07 * i, Color("#fff6dc"), al * 0.8)
 		"song":  # rings of sound roll off her, two notes rise swaying, and a ring closes on the enemy the tower is to strike
 			var r = _live(units, f.get("id")); var x: float = r.x if r != null else A.x; var z: float = r.z if r != null else A.z
 			for i in 3:
