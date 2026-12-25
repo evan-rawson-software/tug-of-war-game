@@ -18,6 +18,8 @@ relic needs its script and its two pictures (with `mipmaps/generate=true` in the
    that disc, about .8 across, with one or two points past the ring; some of the disc must show on both sides. No other relic has a round plate behind it.
 5. **It is as good as the units**: wedges and keels, tapered strokes, black between shapes, a turn of 15 to 30 degrees that shows its depth, gold (`metal`) as the trim that ties the set together.
 
+6. **Boons** (an Endless run's, `boon_<id>`, `Icons.boon()`) are made the same way and stand on `crest()`: a six-sided plate in a gold frame, a colour of its own for each, so that none is taken for a relic.
+
 Light comes from the upper left. `field` is the `col` colour (cloth that doesn't sway), `el` / `dark` / `glow` the element's. The vertex value `free` (paint_free, 1 heart to 0 edge) cuts `el` into its bands of colour.
 
 ## How they were tried
