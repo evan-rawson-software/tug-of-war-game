@@ -98,13 +98,15 @@ func _maps(first: int, n: int) -> bool:
 				if x.floor > 0: ok(floors[x.floor - 1].any(func(p): return x.id in p.next), "a stop with no way in" + at)
 				if x.get("enemy") == null: continue
 				var e: Dictionary = x.enemy
-				# tougher after the mid-run boss (Evan, 2026-12-22: "Yes, make them tougher"; 2026-12-23: "Make them tougher"), the last boss one level less
-				ok((1 if e.adv.peak == null else int(e.adv.peak.level)) == (1 if x.floor <= mid.floor else 2 if x.type == "boss" else 3), "the level the strongest spawner arrives at, floor %d%s" % [x.floor + 1, at])
-				# an elite there opens with it, whatever else it opens with (Evan, 2026-12-24: "Yes, make them tougher")
-				if x.type == "elite" and x.floor > mid.floor: ok(e.opening[0] == e.adv.peak.id and e.opening[1] != e.opening[0] and e.pool.has(e.opening[1]), "a late elite opens with its strongest spawner" + at)
+				# tougher after the mid-run boss (Evan, 2026-12-22: "Yes, make them tougher"; 2026-12-23: "Make them tougher"; 2026-12-24: "The run was too easy")
+				ok((1 if e.adv.peak == null else int(e.adv.peak.level)) == (1 if x.floor < mid.floor else 2 if x.type in ["midboss", "boss"] else 3), "the level the strongest spawner arrives at, floor %d%s" % [x.floor + 1, at])
+				# the mid-run boss and an elite after him open with it, whatever else they open with (Evan, 2026-12-24: "Yes, make them tougher")
+				if x.type == "midboss" or x.type == "elite" and x.floor > mid.floor: ok(e.opening[0] == e.adv.peak.id and e.opening[1] != e.opening[0] and e.pool.has(e.opening[1]), "the mid-run boss or a late elite opens with its strongest spawner" + at)
 				else: ok(Run.BASE(e.opening[0]).unit.kind == "melee" or not e.pool.any(func(id): return Run.isSpawner(id) and Run.BASE(id).unit.kind == "melee"), "any other enemy opens with a melee spawner" + at)
 				# a little less gold up to the mid-run boss (Evan, 2026-12-23: "Weaken enemies")
 				ok(e.adv.income == (C.firstHalfIncome if x.floor <= mid.floor else 0.0), "the gold it earns a round, floor %d%s" % [x.floor + 1, at])
+				# stronger units after him, but for the last boss (Evan, 2026-12-24: "The run was too easy")
+				ok(e.adv.units == ((C.stages[1].units if x.type == "battle" else C.elite.units) if x.floor > mid.floor and x.type != "boss" else 0.0), "its units' strength, floor %d%s" % [x.floor + 1, at])
 				ok(e.pool.size() == e.poolSize, "an enemy with %d buildings, not %d" % [e.pool.size(), e.poolSize])
 				ok(e.poolSize in (C.stages.map(func(t): return int(t.poolSize)) if x.type == "battle" else [int((C.midboss if x.type == "midboss" else C.boss if x.type == "boss" else C.elite.early if x.floor < mid.floor else C.elite).poolSize)]), "pool size of a stop of type " + x.type + at)
 				ok(e.pool.filter(Run.isSpawner).size() >= 2, "an enemy has at least 2 spawners" + at)
@@ -541,7 +543,7 @@ func _fight(st: Dictionary, g: Value.Rand, ids: Array, head: Dictionary) -> bool
 		Value.build(st, g, ids)
 		for sd: Sim.SideState in st.sides:
 			for b: Sim.Building in sd.placed:
-				ok(b.level < GD.CFG.pathLevel or b.path != null, "a building at level %d without a path (side %d)" % [b.level, sd.idx])
+				ok(b.level < GD.CFG.pathLevel or b.path != null or b.both, "a building at level %d without a path (side %d)" % [b.level, sd.idx])
 				if b.path != null: did("enemyPaths" if sd.idx else "pathPicks")
 				if sd.idx == 0 and b.placedRound == st.round: ok(b.level >= 1 + head.get(b.def.id, 0), "the level it arrives at")
 		Sim.startRound(st)

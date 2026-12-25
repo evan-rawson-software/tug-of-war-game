@@ -408,7 +408,7 @@ func _stand_in(s: int) -> void:
 			ok(side.placed.size() > 0, "nobody builds the base of the player who left")
 		else: ok(had == 0 and side.placed.is_empty(), "a player who is there builds for themselves")
 	ok(side.placed.size() >= 3 and side.placed.any(func(b): return b.level > 1), "it grows (%d buildings)" % side.placed.size())
-	ok(side.placed.all(func(b): return b.level < GD.CFG.pathLevel or b.path != null), "with its paths picked")
+	ok(side.placed.all(func(b): return b.level < GD.CFG.pathLevel or b.path != null or b.both), "with its paths picked")
 
 # ---- the lane grows with the team, and its one tower starts with a tower's life for every player ----
 func _sizes() -> void:
@@ -510,7 +510,7 @@ func _fight(st: Dictionary, n: int, g: Value.Rand) -> void:
 			ok(is_finite(sd.gold) and is_finite(sd.towerHp), "gold and tower life are numbers")
 	ok(out == 0, "units outside the lane or with the wrong owner: %d" % out)
 	for k in n:
-		for b: Sim.Building in st.sides[2 * k].placed: ok(b.level < GD.CFG.pathLevel or b.path != null, "a co-op player's building with no path")
+		for b: Sim.Building in st.sides[2 * k].placed: ok(b.level < GD.CFG.pathLevel or b.path != null or b.both, "a co-op player's building with no path")
 
 func _build(st: Dictionary, si: int, g: Value.Rand) -> void:
 	var side: Sim.SideState = st.sides[si]

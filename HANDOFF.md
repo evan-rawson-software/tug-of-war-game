@@ -70,7 +70,7 @@ A whole run plays, and all of this is on `main`:
 - Upgrade paths, unit abilities, upgrades between battles that reroll a building's stats at a better colour, two acts with rest sites, 12 tag relics and 17 rule relics (`docs/design-decisions.md` lists them).
 - Co-op by Steam lobby or local network. Echoes. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
 
-The ordinary test bot wins 47% of whole runs (400 runs with `godot/bots/sims.gd`, 2026-12-24, on the 13-floor map); the aim is 45 to 50%. `docs/balance-pass-4.md` has every building's win rate and what that pass changed; the easier start and tougher end that came after it are in `docs/design-decisions.md`.
+The ordinary test bot wins 45% of whole runs (400 runs with `godot/bots/sims.gd`, 2026-12-25, after the enemy retune); the aim is 45 to 50%. `docs/balance-pass-4.md` has every building's win rate and what that pass changed; the easier start and tougher end that came after it are in `docs/design-decisions.md`.
 
 Everything built on branches is in: the two new factions, copies and rolls, the inventory, the Mason's Court build area, the unit looks and balance pass 4. Evan was asleep for these merges ("just merge everything and I'll review it when I get up", 2026-12-22), so his review of them comes first.
 

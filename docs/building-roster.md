@@ -20,9 +20,9 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 ## Count bonuses and level-6 perks
 - Humans, Discipline. At 2: Human units take 20% less damage. At 4: All your units take 45% less damage. At 6, Veterans: your units get +6% health and damage for each round they survive.
 - Elves, Swiftness. At 2: Elf units move and attack 25% faster. At 4: All your units move and attack 60% faster. At 6, Double Strike: every 3rd attack hits twice.
-- Dwarves, Master Craft. At 2: Dwarf buildings cost 30% less to upgrade. At 4: All your buildings cost 55% less to upgrade. At 6, Masterwork: buildings you place start at Lv 2.
-- Orcs, Warband. At 2: Orc units get +10% health and damage. At 4: All your units get +27% health and damage. At 6, War Drums: every 3rd round, your buildings spawn 1 more unit.
-- Undead, Reanimation. At 2: Undead units have a 30% chance to revive as a Skeleton. At 4: All your units have a 75% chance to revive as a Skeleton. At 6, Bone Colossus: every 30 deaths on either side, a giant joins your army.
+- Dwarves, Master Craft. At 2: Dwarf buildings cost 20% less to upgrade. At 4: All your buildings cost 35% less to upgrade. At 6, Masterwork: buildings you place start at Lv 2.
+- Orcs, Warband. At 2: Orc units get +15% health and damage. At 4: All your units get +45% health and damage. At 6, War Drums: every 3rd round, your buildings spawn 1 more unit.
+- Undead, Reanimation. At 2: Undead units have a 40% chance to revive as a Skeleton. At 4: All your units have an 85% chance to revive as a Skeleton. At 6, Bone Colossus: every 30 deaths on either side, a giant joins your army.
 - Demons, Terror. At 2: Enemies near your Demon units deal 20% less damage. At 4: Enemies near any of your units deal 45% less damage. At 6, Hellgate: every 3rd round, a Greater Demon joins your army.
 - Beastkin, Open Range. At 2: Beastkin units deal +3% damage per empty tile next to their building (max +24%). At 4: All your units deal +8% damage per empty tile next to their building (max +64%). At 6, Stampede: every 3rd round, your units move and attack twice as fast for the first 5s.
 - Automata, Assembly Line. At 2: Automata units get +8% health and damage per copy of their building. At 4: All your units get +22% health and damage per copy of their building. At 6, Overclock: once a battle, a new copy starts at the level of its best copy.
@@ -31,7 +31,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Storm, Chain Lightning. At 2: Storm units have a 25% chance to hit 2 more enemies for 50% damage. At 4: All your units have a 60% chance to hit 2 more enemies for 50% damage. At 6, Thunderhead: every 3s, lightning hits the enemy with the most health.
 - Earth, Stoneskin. At 2: Earth units spawn with a shield worth 25% of their health. At 4: All your units spawn with a shield worth 60% of their health. At 6, Living Stone: shields refill every round.
 - Shadow, Evasion. At 2: Shadow units dodge 20% of attacks. At 4: All your units dodge 45% of attacks. At 6, Ambush: after a dodge, the next attack deals ×2 damage.
-- Light, Divine Shield. At 2: Light units survive their first killing blow and take no damage for 1.5s. At 4: All your units survive their first killing blow and take no damage for 4s. At 6, Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies.
+- Light, Divine Shield. At 2: Light units survive their first killing blow and take no damage for 1s. At 4: All your units survive their first killing blow and take no damage for 2.5s. At 6, Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies.
 
 ## Humans
 
@@ -188,7 +188,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 ## Undead
 
 **Cinder Crypt** (Fire, spawner, Bronze, 4 tiles, 50 gold)
-- Unit: 2 x Cinder Ghoul, melee, Slashing damage, Medium armor. Health 190, damage 15 every 1.2s, range 2.5, speed 5.
+- Unit: 2 x Cinder Ghoul, melee, Slashing damage, Medium armor. Health 220, damage 15 every 1.2s, range 2.5, speed 5.
 - Ability: Cinderburst: Explodes on death, hitting up to 3 enemies.
 - Path A, Bigger blast: The explosion is 50% bigger and deals +50% damage. Grows 25% of 0.5 per level after 4.
 - Path B, Ash cloud: The explosion makes up to 3 enemies miss 30% of their attacks for 3s. Grows 25% of 0.3 per level after 4.
@@ -206,7 +206,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Withering touch: Enemies hit can't heal for 3s. Grows 25% of 3 per level after 4.
 
 **Boneyard** (Earth, spawner, Silver, 6 tiles, 75 gold)
-- Unit: 1 x Bonehurler, siege, Siege damage, Medium armor. Health 200, damage 45 every 3.4s, range 22, speed 3.5.
+- Unit: 1 x Bonehurler, siege, Siege damage, Medium armor. Health 200, damage 55 every 3.4s, range 22, speed 3.5.
 - Ability: Grave shot: 50% splash damage to 2 more enemies. Its kills become your Skeletons. Can't hit flyers.
 - Path A, Bone shrapnel: Its Skeletons explode on death, hitting up to 3 enemies. Grows 25% of 20 per level after 4.
 - Path B, Plague shot: Shots leave a poison cloud for 3s. Grows 25% of 3 per level after 4.
@@ -218,7 +218,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Phase: Dodges 30% of Piercing and Slashing attacks. Grows 25% of 0.3 per level after 4.
 
 **Pale Sanctum** (Light, spawner, Bronze, 5 tiles, 50 gold)
-- Unit: 1 x Pale Priest, caster, Magic damage, Unarmored armor. Health 90, damage 12 every 1.6s, range 14, speed 5.
+- Unit: 1 x Pale Priest, caster, Magic damage, Unarmored armor. Health 120, damage 12 every 1.6s, range 14, speed 5.
 - Ability: Mend: Each attack also heals the most hurt ally nearby.
 - Path A, Mass mend: Also heals 2 more allies for 50%. Grows 25% of 0.5 per level after 4.
 - Path B, Dark rite: Healed allies deal +20% damage for 2s. Grows 25% of 0.2 per level after 4.
@@ -340,7 +340,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 ## Summoned units
 - The Headsman: melee, Slashing damage, Heavy armor. Health 700, damage 55 every 1.6s.
 - The Ashen Warlord: melee, Slashing damage, Heavy armor. Health 1, damage 60 every 1.4s.
-- Skeleton: melee, Slashing damage, Unarmored armor. Health 40, damage 5 every 1.1s.
+- Skeleton: melee, Slashing damage, Unarmored armor. Health 60, damage 8 every 1.1s.
 - Flung Goblin: melee, Slashing damage, Unarmored armor. Health 30, damage 5 every 1s.
 - Bone Colossus: melee, Siege damage, Heavy armor. Health 900, damage 45 every 1.6s.
 - Greater Demon: melee, Magic damage, Heavy armor. Health 700, damage 50 every 1.5s.

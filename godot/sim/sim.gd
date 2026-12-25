@@ -741,6 +741,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		var s: SideState = sides[i]
 		s.tagBonus = x.get("tagBonus")
 		s.bonusIncome = orf(x.get("income"), 0.0)
+		s.edge = 1 + orf(x.get("units"), 0.0)   # stronger units, health and damage
 		s.gold += orf(x.get("gold"), 0.0)
 		if i < 2:
 			s.towerHp += orf(x.get("towerHp"), 0.0)
@@ -760,7 +761,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 			if cmdV(s, "towerEl"): s.towerEl = mostElement(s.loadout, s.tagBonus)
 	for s in sides:
 		s.twists = st.twists
-		if s.idx % 2: s.edge = 1 + float(GD.COOP_CFG.foeStats[n - 1])   # stronger enemies for bigger teams (Evan, 2026-12-23)
+		if s.idx % 2: s.edge += float(GD.COOP_CFG.foeStats[n - 1])   # stronger enemies for bigger teams (Evan, 2026-12-23)
 		if n > 1 and truthy(opts.get("sunder")):
 			s.strip = s.idx >> 1
 			if s.idx % 2: s.edge += float(GD.COOP_CFG.sunderFoe)

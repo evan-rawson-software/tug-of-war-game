@@ -163,7 +163,7 @@ func _parley() -> void:
 	var plain := spec("e_frost")
 	battle(two + ["e_frost", "q_parley"])
 	var more := spec("e_frost")
-	ok(is_equal_approx(more.hp / plain.hp, 1.1), "the Orc bonus reaches an Elf's units (%.3f)" % (more.hp / plain.hp))
+	ok(is_equal_approx(more.hp / plain.hp, 1 + float(GD.CFG.warband)), "the Orc bonus reaches an Elf's units (%.3f)" % (more.hp / plain.hp))
 	var elf := Sim.makeUnit(st, 0, more, 5.0, b("e_frost").uid, "Elves", "Frost", false)
 	ok(Sim.has(s, "Humans", elf) and not Sim.has(s, "Fire", elf), "Humans' too, but no element's")
 	path("q_parley", ""); var lvl: float = spec("e_frost").hp / more.hp

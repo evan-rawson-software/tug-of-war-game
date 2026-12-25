@@ -812,14 +812,15 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 	var startLevel: int = int(st.startLevel) if Sim.truthy(st.get("startLevel")) else int(Sim.orf(_stage_for(f).get("startLevel"), 1.0))
 	var peakLv: int = 1 + int(floorf(float(f - int(C.peakFrom)) / float(C.peakEvery))) if f >= int(C.peakFrom) else 0
 	if node.type != "boss" and int(node.floor) > mid: peakLv += int(C.secondHalfPeak)
+	peakLv += int(Sim.orf(st.get("peak"), 0.0))
 	var sortedSp = Sim.ssort(spawners, func(a, b):
 		var d = spawnerPower(BASE(b)) - spawnerPower(BASE(a))
 		if d != 0:
 			return d
 		return -1.0 if a < b else 1.0)
 	var peakId = sortedSp[0] if sortedSp.size() else null
-	# elites after the mid-run boss open with it, instead of getting to it when they can
-	if st.get("peakOpens", false) and peakLv and peakId != null and int(node.floor) > mid:
+	# the mid-run boss, and elites after him, open with it instead of getting to it when they can
+	if st.get("peakOpens", false) and peakLv and peakId != null:
 		if melee == peakId: melee = second
 		second = melee; melee = peakId
 	var name: String
@@ -840,6 +841,7 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 				elements.append(el); break
 	var adv = {"towerHp": float(C.advTowerHp) * steps, "towerDmg": float(C.advTowerDmg) * steps, "startLevel": startLevel,
 		"income": float(C.firstHalfIncome) if int(node.floor) <= mid else 0.0,
+		"units": float(st.get("units", 0.0)),
 		"peak": {"id": peakId, "level": startLevel + peakLv} if (peakLv and peakId != null) else null}
 	var rules: Array = GD.RUN.BOSS_RULES
 	return {
@@ -1146,7 +1148,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 		match dare.id:
 			"duel":   # your deck as you bring it: copies, rolls, head starts and relics, against the same tower and wits
 				s.enemy.merge(mirror(run, defs), true)
-				for k in ["startLevel", "peak"]: enemyOpts.erase(k)
+				for k in ["startLevel", "peak", "units"]: enemyOpts.erase(k)
 				enemyOpts.head = headStarts(entries, defs)
 				var tags := tagBonus(run)
 				for t in enemyOpts.get("tagBonus", {}): tags[t] = tags.get(t, 0) + enemyOpts.tagBonus[t]

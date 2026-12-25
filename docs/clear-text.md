@@ -169,14 +169,14 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Elves 2 | units move and attack 25% faster | Elf units move and attack 25% faster |
 | Elves 4 | whole army, 45% | All your units move and attack 60% faster |
 | Elves 6 | Double Strike: every third attack hits twice | Double Strike: every 3rd attack hits twice |
-| Dwarves 2 | building upgrades cost 30% less | Dwarf buildings cost 30% less to upgrade |
-| Dwarves 4 | whole army, 45% | All your buildings cost 55% less to upgrade |
+| Dwarves 2 | building upgrades cost 30% less | Dwarf buildings cost 20% less to upgrade |
+| Dwarves 4 | whole army, 45% | All your buildings cost 35% less to upgrade |
 | Dwarves 6 | Masterwork: every building you place arrives at level 2 | Masterwork: buildings you place start at Lv 2 |
-| Orcs 2 | spawners produce 1 extra unit | Orc units get +10% health and damage |
-| Orcs 4 | whole army, units 20% stronger | All your units get +27% health and damage |
+| Orcs 2 | spawners produce 1 extra unit | Orc units get +15% health and damage |
+| Orcs 4 | whole army, units 20% stronger | All your units get +45% health and damage |
 | Orcs 6 | War Drums: every third round spawners trigger twice | War Drums: every 3rd round, your buildings spawn 1 more unit |
-| Undead 2 | 30% chance a dead unit rises as a skeleton | Undead units have a 30% chance to revive as a Skeleton |
-| Undead 4 | whole army, 55% | All your units have a 75% chance to revive as a Skeleton |
+| Undead 2 | 30% chance a dead unit rises as a skeleton | Undead units have a 40% chance to revive as a Skeleton |
+| Undead 4 | whole army, 55% | All your units have an 85% chance to revive as a Skeleton |
 | Undead 6 | Bone Colossus: every 30 deaths on the lane builds a giant | Bone Colossus: every 30 deaths on either side, a giant joins your army |
 | Demons 2 | enemies near your units deal 20% less damage | Enemies near your Demon units deal 20% less damage |
 | Demons 4 | whole army, 35% | Enemies near any of your units deal 45% less damage |
@@ -202,8 +202,8 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Shadow 2 | units dodge 20% of attacks | Shadow units dodge 20% of attacks |
 | Shadow 4 | whole army, 35% | All your units dodge 45% of attacks |
 | Shadow 6 | Ambush: after a dodge the next attack deals double damage | Ambush: after a dodge, the next attack deals ×2 damage |
-| Light 2 | the first killing blow on each unit is survived | Light units survive their first killing blow and take no damage for 1.5s |
-| Light 4 | whole army, and unhurt for 3 seconds after | All your units survive their first killing blow and take no damage for 4s |
+| Light 2 | the first killing blow on each unit is survived | Light units survive their first killing blow and take no damage for 1s |
+| Light 4 | whole army, and unhurt for 3 seconds after | All your units survive their first killing blow and take no damage for 2.5s |
 | Light 6 | Radiant Burst: surviving a killing blow heals allies and hurts enemies nearby | Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies |
 
 ## Relics, events, boss rules, twists, tiers, commanders
@@ -217,8 +217,8 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Mixed Ranks Pennant, short | +4% dmg per spawner kind | +4% damage per unit type |
 | Skyhook Charm | your melee units can hit flying units. | your melee units can hit flyers. |
 | Skyhook Charm, short | Melee hits flyers | Melee units hit flyers |
-| Lone Banner | a spawner with no copies in your base spawns 1 extra unit every 3 rounds. | buildings you have only one of spawn 1 more unit every 3 rounds. |
-| Lone Banner, short | +1 unit every 3 rounds | Only copy: +1 unit every 3 rounds |
+| Lone Banner | a spawner with no copies in your base spawns 1 extra unit every 3 rounds. | buildings you have only one of spawn 1 more unit every 5 rounds. |
+| Lone Banner, short | +1 unit every 3 rounds | Only copy: +1 unit every 5 rounds |
 | The Thrown Gauntlet | Win and take 2 relics. | Win: 2 relics. |
 | The Thrown Gauntlet, + | Win your next battle and take 2 relics | Win: 2 relics |
 | The Thrown Gauntlet, − | That battle is an elite | The enemy is an elite |
