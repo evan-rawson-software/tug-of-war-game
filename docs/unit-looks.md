@@ -171,6 +171,6 @@ battle screen with the HUD and the report `res://godot/battle_ui/tools/lord_shot
 `godot --path . res://godot/battle/looks_demo.tscn -- --art=warband --mode sheet --units paladin,nightblade --out <dir>` draws
 units at levels 1, 3, 5, 7 and 10. Other modes: `rolls` (one level, worst roll to best), `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe`, `--rolls`, `--full` (the full models) and `--clip <seconds>`.
 `traits` shows each unit plain and with each trait, `brawl` a fight with traits on five squads; `--with <n>` gives every n-th unit one (`crowd`, `bench`). On the battle
-screen with its HUD: `res://godot/battle_ui/battle_screen.tscn -- --shots <dir> --traits`.
+screen with its HUD: `res://godot/battle_ui/battle_screen.tscn -- --shots <dir> --trait-fight`.
 `--aether <n>` makes every n-th unit an Aether one. `pair` shows each unit as it is and as Aether side by side; `buildings` and `cardpics`
 do the same for `--buildings h_light,o_fire`.

@@ -119,7 +119,7 @@ func _battle() -> void:
 		var a := fight(own(id, t.id))
 		ok(a.spec.traits.has(t.id), t.id + " reaches the unit")
 		var five = Sim.effectiveSpec(a.side, a.b, 5)
-		if t.id == "volatile": ok(near(five.traits.volatile.dmg / a.spec.traits.volatile.dmg, five.hp / a.spec.hp) and a.spec.traits.volatile.dmg == 40, "the explosion grows with the level")
+		if t.id == "volatile": ok(near(five.traits.volatile.dmg / a.spec.traits.volatile.dmg, five.hp / a.spec.hp) and a.spec.traits.volatile.dmg == 22, "the explosion grows with the level")
 		else: ok(five.traits[t.id] == a.spec.traits[t.id], t.id + " is the same at every level")
 	# two units facing each other, one of each side
 	var duel := func(t: String) -> Array:
@@ -144,7 +144,7 @@ func _battle() -> void:
 	d[1].hp = d[1].maxHp * 0.5
 	had = d[1].hp
 	Sim.hitUnit(d[0], d[1], d[2])
-	ok(near(d[1].hp - had, (d[2].maxHp - d[2].hp) * 0.25), "heals for a quarter of its damage")
+	ok(near(d[1].hp - had, (d[2].maxHp - d[2].hp) * 0.3), "heals for 30% of its damage")
 	d = duel.call("freezing")
 	for k in 3: Sim.hitUnit(d[0], d[1], d[2])
 	ok(d[2].frozenT == 0 and not d[2].dead, "not before the 4th")

@@ -194,7 +194,7 @@ static func _unique(a: Array) -> bool:
 
 # offered: a third number, 1, marks an Aether building (a kept roll has two)
 static func _offered_roll(roll) -> bool:
-	return roll is Array and (roll.size() == 2 or Run.isAether(roll) and roll.size() == 3) and _good_roll(roll.slice(0, 2))
+	return roll is Array and (roll.size() == 2 or Run.isAether(roll) and roll.size() == 3 or roll.size() == 4 and Run.TRAIT(roll[3]) != null and not Run.isAether(roll) and Run.rollRank(roll) <= int(Run.CFG().traitRank)) and _good_roll(roll.slice(0, 2))
 
 static func _good_roll(roll) -> bool:
 	return roll is Array and roll.size() == 2 and roll.all(func(x): return Run.isStep(int(x)))
