@@ -120,7 +120,7 @@ func _screens() -> void:
 	main.run = Run.newRun(11)
 	var r: Dictionary = main.run
 	r.slots = 4; r.shop = null; r.at = r.map.floors[0][0].id
-	for x in [["h_fire"], ["d_fire"], ["u_frost"], ["o_earth", [10, 5, 1]]]: Run.addToPool(r, x[0], x[1] if x.size() > 1 else null)
+	for x in [["h_fire"], ["d_fire"], ["u_frost"], ["o_earth", [6, 3, 1]]]: Run.addToPool(r, x[0], x[1] if x.size() > 1 else null)
 	var key: String = r.pool[3].key
 	ok(Tip.line(A).ends_with("counts as Fire"), "the run says what it counts for now: " + Tip.line(A))
 	# a reward: what it would count for once it is yours. A second Frost makes a tie, so the Aether building joins it: 3 at once
@@ -162,7 +162,7 @@ func _screens() -> void:
 	ok(said(b) == ["3 → 2"] and "→" in words(s._side), "and what is lost: %s" % [said(b)])
 	# the Hollow Star: a building before and after, what it will count for, the bonus that switches on, and the health it costs
 	var was: Array = r.pool
-	r.pool = [own("h_fire"), own("d_fire"), own("u_frost"), own("o_earth", null, [15, 10]), own("b_fire", A)]
+	r.pool = [own("h_fire"), own("d_fire"), own("u_frost"), own("o_earth", null, [9, 6]), own("b_fire", A)]
 	r.eventsMet = []
 	r.event = Run.eventFor(r, {"kind": "star", "title": GD.RUN.STAR.name})
 	main.go()
@@ -183,7 +183,7 @@ func _screens() -> void:
 	var hp: float = GD.DEF.o_earth.unit.hp
 	var deal := func() -> Array: return nodes(main.screen._shelf.inspector).filter(func(n): return n.name == "Deal")[0].get_children()
 	var terms: Array = deal.call()
-	ok(terms.map(func(l): return l.text) == ["Health %d → %d" % [roundi(hp * 1.15), roundi(hp * (115 - Run.starCost()) / 100.0)], "+10% damage against all"], "what it costs and what it gains: %s" % [terms.map(func(l): return l.text)])
+	ok(terms.map(func(l): return l.text) == ["Health %d → %d" % [roundi(hp * 1.09), roundi(hp * (109 - Run.starCost()) / 100.0)], "+10% damage against all"], "what it costs and what it gains: %s" % [terms.map(func(l): return l.text)])
 	ok(terms[0].get_theme_font_size("font_size") == terms[1].get_theme_font_size("font_size") and terms[0].get_theme_color("font_color").r > 0.6 and terms[1].get_theme_color("font_color").g > 0.4, "one as big as the other, in red and green")
 	ok(is_equal_approx(terms[0].global_position.y, terms[1].global_position.y), "side by side")
 	ok("\n".join(words(box)).count("against all") == 1 and "Counts as" in words(box), "the gain is said once: %s" % [words(box)])

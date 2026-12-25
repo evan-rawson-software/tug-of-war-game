@@ -53,7 +53,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `levelUnitWorth` | Levels add no units (Evan, 2026-12-18), so each one also gives this share of one unit's worth of strength, spread over the spawner's units. |
 | `milestoneEvery`, `loadout` | Not used any more. |
 | `sellLater` | The share of gold back for a building placed in an earlier round. |
-| `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; the sizes are placeholders). |
+| `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; about a third stronger again since 2026-12-24: "Yes, do both"; the sizes are placeholders). |
 | `discipline`, `discipline4`, `veteran` | Humans: damage taken; what survivors gain each round. |
 | `swiftness`, `swiftness4` | Elves: speed. |
 | `masterCraft`, `masterCraft4` | Dwarves: what upgrades cost. |
@@ -131,7 +131,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `winCrowns`, `eliteCrowns`, `lossCrowns`, `skipValue` | Crowns for a win, extra for an elite, for a loss, and for skipping a reward. |
 | `rerollBase`, `rerollStep` | A market reroll's price, and what each later one adds. It resets at each market (Evan: "Keep resetting"). |
 | `weights`, `eliteWeights` | How often each rarity is offered. |
-| `rollMax`, `rollStep`, `rollRanks` | Stat rolls: up to 40% either way (Evan), in steps of 5; how good a roll must be for each colour, worst to best. |
+| `rollMax`, `rollSteps`, `rollRanks` | Stat rolls: up to 25% either way (Evan, 2026-12-24; 40% before), in 8 even steps each way, rounded to whole percents; how good a roll must be for each colour, worst to best. The steps set how rare each colour is, `rollMax` only what it is worth. |
 | `uniqueChance` | How many runs hold a unique building (2 in 3). |
 | `uniqueFrom`, `uniqueLate` | It lies in the first market or elite reward. From this floor on (0 is the first) it may also turn up in any other battle's reward, with this chance; the mid-run boss has it if nothing else did. |
 | `aetherChance` | How often a building on offer comes as Aether in place of its own element (Evan: 1%). |

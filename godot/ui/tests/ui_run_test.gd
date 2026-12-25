@@ -456,7 +456,7 @@ func reroll_checks() -> void:
 	w.close(); await frames(2)
 	ok(reroll_window() == null and main.screen_name == "offer", "closed, over the reward")
 	# nothing left to better
-	for p in main.run.pool: p.roll = [40, 40]
+	for p in main.run.pool: p.roll = [25, 25]
 	main.run.phase = "camp"; main.go(); await frames(3)
 	ok(main.screen.find_child("CampTemper", true, false).disabled, "a rest site with only perfect rolls greys Upgrade out")
 	root.get_node("GameSettings").pad_mode = false
@@ -756,7 +756,7 @@ func sheet_checks() -> void:
 	for size in ["normal", "large", "xlarge"]:
 		gs.access.text = size; main.apply_theme()
 		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
-			main.run.pool = []; Run.addToPool(main.run, "h_fire"); Run.addToPool(main.run, d.id, [40, 40])   # the first so that this one can be sold
+			main.run.pool = []; Run.addToPool(main.run, "h_fire"); Run.addToPool(main.run, d.id, [25, 25])   # the first so that this one can be sold
 			main.run.pool[1].head = 1   # its sheet has a line more
 			main.show_pool(); await frames(1)
 			var w = main.deck_window()

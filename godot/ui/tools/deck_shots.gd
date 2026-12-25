@@ -28,7 +28,7 @@ func shot(name: String) -> void:
 	print("shot ", path)
 
 # rolls of all seven ranks
-const ROLLS := [[40, 40], [20, 28], [-32, -28], [-4, 4], [36, 28], [-16, -12], [12, 16]]
+const ROLLS := [[25, 25], [13, 18], [-20, -18], [-3, 3], [23, 18], [-10, -8], [8, 10]]
 var _nth := 0
 
 func own(ids: Array, heads := {}) -> void:

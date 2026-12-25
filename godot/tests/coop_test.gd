@@ -292,7 +292,7 @@ func _events() -> void:
 			var odd: Dictionary = coop.runs[1 + s % (n - 1)]
 			match how:   # one of the team can't take everything
 				"small": odd.pool = odd.pool.slice(0, 2)
-				"full", "left": for e in odd.pool: e.roll = [40, 40]
+				"full", "left": for e in odd.pool: e.roll = [25, 25]
 				"dared": odd.dare = {"id": "duel", "stops": [], "keys": []}
 				"aether": for e in odd.pool: e.element = GD.AETHER
 			if how == "left": odd.crowns = 0   # nor do their crowns hold it back
