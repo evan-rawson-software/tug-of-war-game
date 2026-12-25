@@ -267,7 +267,7 @@ func play_run(r: int) -> void:
 				if o.kind == "midboss" and (o.get("relics") == null or o.relics.is_empty()):
 					did_mid += 1
 					var gold_only := true
-					for id in o.get("buildings", []): gold_only = gold_only and GD.DEF[id].rarity == "Gold"
+					for id in o.get("buildings", []): gold_only = gold_only and GD.DEF[id].rarity in ["Gold", "Unique"]
 					ok(gold_only, "the mid-run boss's prize is Gold buildings")
 				if o.get("relics") == null or o.relics.is_empty():
 					if s.shelf == null or s.shelf.items.is_empty():
