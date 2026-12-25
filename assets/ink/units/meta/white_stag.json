@@ -1,0 +1,73 @@
+{
+ "slug": "white_stag",
+ "hit": 14,
+ "abilityHit": 14,
+ "actions": {
+  "idle": 96,
+  "walk": 28,
+  "attack": 32,
+  "ability": 33,
+  "die": 60
+ },
+ "tier": 2,
+ "element": "Frost",
+ "groups": {
+  "base": 7202,
+  "W_0": 152,
+  "E_Frost_0": 868,
+  "E_Fire_0": 732,
+  "E_Fire_1": 1196,
+  "E_Fire_2": 940,
+  "E_Frost_1": 580,
+  "E_Frost_2": 400,
+  "E_Storm_0": 628,
+  "E_Storm_1": 2464,
+  "E_Storm_2": 588,
+  "E_Earth_0": 380,
+  "E_Earth_1": 1056,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 668,
+  "E_Shadow_1": 1136,
+  "E_Shadow_2": 920,
+  "E_Light_0": 872,
+  "E_Light_1": 1076,
+  "E_Light_2": 920,
+  "E_Aether_0": 178,
+  "E_Aether_1": 280,
+  "E_Aether_2": 254
+ },
+ "top": 3.8,
+ "mounts": {},
+ "tris": [
+  8070,
+  8650,
+  9050
+ ],
+ "light": [
+  3910,
+  4300,
+  4580
+ ],
+ "palette": {
+  "own": [
+   "#fbf6ee",
+   "#b9b2d2",
+   "#514a78"
+  ],
+  "ownD": [
+   "#6d6790",
+   "#3f3a62",
+   "#1a1630"
+  ],
+  "hide": [
+   "#dcd5e4",
+   "#8f88b2",
+   "#3d3763"
+  ],
+  "bone": [
+   "#fff1cf",
+   "#c79f72",
+   "#5b3a3c"
+  ]
+ }
+}
