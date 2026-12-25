@@ -58,7 +58,7 @@ func run() -> bool:
 		ok(bu.slug_of(u) == s, "%s is drawn as %s, not with its own model" % [u.name, bu.slug_of(u)])
 	for b in GD.UNIQUE_BUILDINGS:   # with its own model, or the one it borrows (lent.gd)
 		if b.get("unit") == null: continue
-		var s := bu.slug_of(b.unit)
+		var s: String = bu.slug_of(b.unit)
 		if s == b.unit.name.to_lower().replace(" ", "_"): units[s] = b.unit
 		else: ok(s in index or only_v2.has(s), b.unit.name + " borrows a model that isn't there")
 	_champions()

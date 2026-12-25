@@ -73,6 +73,7 @@ func _go() -> void:
 	main.chronicle.path = "user://uniques_ui/chronicle.json"
 	root.add_child(main)
 	await frames()
+	main.instant = true
 	main.run = Run.newRun(424242); run = main.run
 	await cards()
 	lines()

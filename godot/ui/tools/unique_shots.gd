@@ -6,7 +6,7 @@ extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-const Kit := preload("res://godot/ui/core/kit.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 const DECK := [["b_fire", [10, 5]], ["b_shadow", [-10, 15]], ["d_frost", [20, 0]], ["u_fire", [5, 10]], ["b_storm", [0, 25]]]
 
 var main: Node
@@ -126,6 +126,8 @@ func _go() -> void:
 		await create_timer(3.5).timeout
 		scr.hud.hide_banner()
 		await shot("battle-stag")
-		await create_timer(2.5).timeout
-		await shot("battle-stag-2")
+		for u in ctl.st.units:   # Widow's Lantern's light, as a unit stands up again
+			if u.side == 0: Sim.ab(ctl.st, "relight", u, u, 0.6)
+		await create_timer(0.2).timeout
+		await shot("relight")
 	quit()
