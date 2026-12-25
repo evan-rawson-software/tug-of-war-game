@@ -9,6 +9,7 @@ const RT := preload("res://godot/tests/scripted.gd")
 
 const DIR := "user://coop_save_test"
 var saves := Saves.new(DIR)
+var fights := {}        # the same for the start of a fight; and how many had a dare on them
 var seen := {}          # [players, kind of stop] -> how often the run was saved there and opened again
 
 static func _put(path: String, text: String) -> void:
@@ -20,9 +21,12 @@ func run() -> bool:
 	var first := int(args[0]) if args.size() else 1
 	for n in [2, 3, 4]:
 		for s in int(args[1]) if args.size() > 1 else 7: _twice(n, first + s)
+		for kind in ["battle", "elite", "midboss", "boss"]:
+			ok(fights.get([n, kind], 0) > 0, "%d players: never saved as a fight begins: %s" % [n, kind])
 		for kind in ["start", "battle", "elite", "midboss", "shop", "upgrade", "event", "camp"]:
 			ok(seen.get([n, kind], 0) > 0, "%d players: never saved after a %s" % [n, kind])
-	print("saved and opened: ", seen)
+	print("saved and opened: ", seen, ", as a fight begins: ", fights)
+	ok(fights.get("dare", 0) > 0 and fights.get("team dare", 0) > 0, "never into a fight with a Challenge or a team's dare on it")
 	_files()
 	_other_versions()
 	_seats()
@@ -58,6 +62,7 @@ func _trace(n: int, s: int, again: bool) -> Array:
 	var state := [Coop.newCoop(s * 1000 + n, ["Evan", "Sam", "Ana", "Lee"].slice(0, n), leads)]
 	var fresh := [true]
 	var dice := []
+	var into_fight := [-1]
 	var save := func():
 		var c: Dictionary = state[0]
 		out.append([_where(c), RT.canon(Coop.toSave(c))])
@@ -77,7 +82,13 @@ func _trace(n: int, s: int, again: bool) -> Array:
 				state[0] = r.coop
 				ok(r.coop.runs.all(func(x): return is_same(x.map, r.coop.map) and is_same(x.tower, r.coop.tower)), "one map and one tower for all")
 				var at := _where(state[0]).get_slice(" ", 0)
-				seen[[n, at]] = seen.get([n, at], 0) + 1
+				var into: bool = state[0].phase == "loadout"
+				var tally := fights if into else seen
+				tally[[n, at]] = tally.get([n, at], 0) + 1
+				if into:
+					var dares: Array = state[0].runs.map(func(x): return Run.dareAt(x, Run.node(x, x.at))).filter(func(x): return x != null)
+					if dares.size(): fights.dare = fights.get("dare", 0) + 1
+					if dares.any(func(x): return Run.EVENT(x.id) != null and Run.EVENT(x.id).get("team", false)): fights["team dare"] = fights.get("team dare", 0) + 1
 			dice = range(n).map(func(p): return Value.Rand.new(hash([s, out.size(), p]) & 0xFFFFFF))
 		var c: Dictionary = state[0]
 		if c.phase == "battle":
@@ -96,6 +107,7 @@ func _trace(n: int, s: int, again: bool) -> Array:
 				moved = Coop.act(c, p, "vote", [to[hash([s, c.visited.size(), p]) % to.size()]], save)
 			else: moved = _step(c, p, dice[p])
 			if moved: break
+		if moved and c.phase == "loadout" and c.visited.size() != into_fight[0]: into_fight[0] = c.visited.size(); save.call()   # as coop_session.gd does
 		if not moved: ok(false, "nobody can move in %s" % _where(c)); break
 	stop_done = Callable()
 	out.append(["the end", RT.canon(state[0].runs[0].battles) + str(state[0].result)])
@@ -129,16 +141,33 @@ func _files() -> void:
 		_put(DIR + "/x.json", bad[k])
 		var l := saves.list().filter(func(x): return x.id == "x")
 		ok(l.size() == 1 and l[0].why == Saves.DAMAGED and l[0].when > 0 and saves.open("x").why == Saves.DAMAGED and not saves.open("x").has("coop"), "a damaged file (%s): %s" % [k, l])
-	_put(DIR + "/x.json", good.replace("\"format\":1", "\"format\":2"))
+	_put(DIR + "/x.json", good.replace("\"format\":1", "\"format\":3"))
 	ok(saves.open("x").why == Saves.NEWER, "a later version's file")
 	_put(DIR + "/x.json", good.replace("\"format\":1", "\"format\":0"))
 	ok(saves.open("x").why == Saves.OLDER, "an older one's")
+	ok(good.contains("\"format\":1") and not saves.list().filter(func(x): return x.id == "a")[0].head.fight, "on the map it is written so older versions can read it")
+	var f := _at_vote(3, 3)
+	for p in 3: Coop.act(f, p, "vote", [Coop.reachable(f)[0]])
+	_write("f", f)
+	ok(f.phase == "loadout" and FileAccess.get_file_as_string(DIR + "/f.json").contains("\"format\":2") and saves.open("f").head.fight and saves.open("f").coop.phase == "loadout", "at the start of a fight not, and it says so")
+	saves.remove("f")
+	_put(DIR + "/a.json", good.replace("\"fight\":false,", ""))   # as it was written before fights were saved
+	ok(saves.open("a").why == Saves.DAMAGED, "the head is part of what is checked")
+	_put(DIR + "/a.json", _old(good))
+	ok(saves.open("a").why == Saves.OK and saves.open("a").coop.phase == "vote" and not saves.list().filter(func(x): return x.id == "a")[0].head.has("fight"), "a run saved before that goes on")
 	_put(DIR + "/a.json.tmp", "half")   # the game stopped while it wrote
 	ok(saves.list().size() == 3 and saves.open("a").why == Saves.OK, "a half-written copy doesn't count")
 	saves.remove("x"); saves.remove("a")
 	ok(saves.list().map(func(x): return x.id) == ["b"] and not FileAccess.file_exists(DIR + "/a.json.tmp"), "only what is removed goes")
 	ok(not Saves.new("user://coop_save_test/b.json/no").write("a", c, _people(3), "enet", false, "x"), "a folder that can't be written is said")
 	ok(Saves.new_id() != Saves.new_id(), "every run has a file of its own")
+
+# a file as the game wrote it before the start of a fight was saved: nothing about a fight in its head
+func _old(text: String) -> String:
+	var d: Dictionary = JSON.parse_string(text)
+	d.head.erase("fight")
+	d.sum = Saves._sum(d.head, d.state)
+	return JSON.stringify(d)
 
 # ---- a run from another version of the game goes on if everything in it is still there ----
 func _other_versions() -> void:

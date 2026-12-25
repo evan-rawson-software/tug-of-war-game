@@ -229,12 +229,13 @@ func _save_row(x: Dictionary, of := 1) -> Control:
 	for c in h.get_children(): c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return h
 
-# how far a saved run got: its floor and its lives
+# how far a saved run got: its floor and its lives, and whether it goes on with a battle
 func _progress(head: Dictionary) -> Control:
 	var h := Kit.hbox(18, [Kit.label("Floor %d of %d" % [head.floor, head.floors], "InkBold")])
 	var hearts := Kit.hbox(2)
 	for i in int(Run.CFG().lives): hearts.add_child(Kit.icon(Icons.run_icon("heart" if i < head.lives else "heart_lost", 96), 34))
 	h.add_child(hearts)
+	if head.get("fight", false): h.add_child(Kit.label("Battle restarts", "Ink"))
 	return h
 
 func _show_saves() -> void:
