@@ -78,7 +78,7 @@ func _go() -> void:
 		market("q_lantern"); main.go(); await settle(1.0)
 		await shot("market-lantern")
 	if want("sheet"):
-		for id in ["q_stag", "q_lantern"]:
+		for id in GD.UNIQUE_BUILDINGS.map(func(b): return b.id):
 			reward(id); main.go(); await settle(1.0)
 			var p: Control = main.screen._box
 			await shot("sheet-" + id.substr(2), Rect2(p.global_position, p.size).grow(24))
