@@ -377,8 +377,11 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 			lines.add_child(line)
 		v.add_child(lines)
 	if trait_id != "": v.add_child(TraitMark.line(trait_id))
-	var tight: bool = o.get("tight", false) or on.size() > (1 if str(o.get("title", "")) == "" else 0)   # the fullest cards, and co-op under the team's strip (o.tight): the rest stands closer, so the sheet shows without scrolling
-	if tight: v.add_theme_constant_override("separation", 6 if trait_id == "" or not full_up else 3)
+	var titled: bool = str(o.get("title", "")) != ""
+	var tight: bool = o.get("tight", false) or on.size() > (0 if titled else 1)   # the fullest cards, and co-op under the team's strip (o.tight): the rest stands closer, so the sheet shows without scrolling
+	var tighter: bool = trait_id != "" and (tight or on.size() > 0 or titled)   # and the trait's line is one more
+	tight = tight or tighter or trait_id != "" and str(o.get("extra", "")) != ""
+	if tight: v.add_theme_constant_override("separation", 3 if tighter else 6)
 	var bb := CT.ability_bb(def)
 	var stage: UnitStage = null
 	if def.get("unit") != null:
@@ -386,7 +389,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
-		if tight: stage.custom_minimum_size *= 0.5 if (o.get("tight", false) or trait_id != "") and on.size() > 1 else 0.7
+		if tight: stage.custom_minimum_size *= 0.5 if (o.get("tight", false) or trait_id != "") and on.size() > 1 or o.get("tight", false) and tighter else 0.7
 		row.add_child(stage)
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL

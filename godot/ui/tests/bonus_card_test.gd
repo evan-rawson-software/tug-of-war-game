@@ -54,6 +54,7 @@ func says(at: String, want: Array) -> void:
 	ok(acts.size() > 0 and acts.all(func(b): return not b.get_global_rect().grow(-1).intersects(shown().get_global_rect())), at + ": the button is clear of the sheet")
 
 # every building in this screen's own inspector, with both its bonuses switched on at each step
+# (and, with a trait, one bonus or none: the unit's picture is bigger then)
 func all_fit(at: String, extra: String, titles: Array, under_strip := false) -> void:
 	var sc := shown()
 	for c in sc.get_children():
@@ -73,6 +74,17 @@ func all_fit(at: String, extra: String, titles: Array, under_strip := false) -> 
 				ok(lines(sh).size() == 2, "%s: %s at %d says both bonuses" % [at, d.name, step])
 				var over := sh.get_combined_minimum_size().y - sc.size.y
 				if over > worst[0]: worst = [over, "%s at %d%s" % [d.name, step, " with \"%s\"" % title if title != "" else ""]]
+				sc.remove_child(sh); sh.queue_free()
+	for title in titles:
+		for d in GD.BUILDINGS.filter(func(b): return Run.traitsFor(b.id).size() > 0):
+			var def: Dictionary = Run.offerDef(d.id, [0, 5, 0, Run.traitsFor(d.id)[0].id])
+			for brings in [{}, {d.faction: [1, 2]}, {d.element: [1, 2], d.faction: [2, 3]}]:
+				var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": brings, "gold": true, "extra": extra, "title": title, "tight": under_strip})
+				sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				sc.add_child(sh)
+				await frames(2)
+				var over := sh.get_combined_minimum_size().y - sc.size.y
+				if over > worst[0]: worst = [over, "%s with %s and %d counts%s" % [d.name, def.trait, brings.size(), " with \"%s\"" % title if title != "" else ""]]
 				sc.remove_child(sh); sh.queue_free()
 	ok(worst[0] <= (48 if under_strip else 0), "%s: %s stands %d too high" % [at, worst[1], worst[0]])
 

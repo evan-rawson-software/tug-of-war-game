@@ -879,7 +879,7 @@ func _cmd_refresh() -> void:
 		var inset := UI.px(4) if sel and mark else 0
 		if mark: mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, inset)
 		for corner in ["Key", "Badge"]: (b.get_node(corner) as Label).position.y = UI.px(CORNER_Y) + inset   # and stay clear of its pips
-		if b.has_node("TraitBadge"): (b.get_node("TraitBadge") as Control).position.y = UI.px(CORNER_Y) + inset
+		if b.has_node("TraitBadge"): (b.get_node("TraitBadge") as Control).position = Vector2(UI.px(CELL - TRAIT_PX - 3) - inset, UI.px(CORNER_Y) + inset)
 		(b.get_node("Cap") as Control).offset_top = -_cap_h() - inset; (b.get_node("Cap") as Control).offset_bottom = -UI.px(2) - inset   # and the price of its lower edge
 		var g: Glyph = b.get_node("Glyph")
 		if e.has("pic"):
@@ -1131,7 +1131,7 @@ func _unit_refresh() -> void:
 	unit_roll.visible = u.rolled
 	if u.rolled: unit_roll.show_roll(u.roll)
 	unit_stats.text = u.stats
-	unit_does.text = (u.ability + u.traits.map(func(t): return "\n" + TraitMark.line_bb(t, _img_px(19))).reduce(func(a, l): return a + l, "")).strip_edges()
+	unit_does.text = (u.ability + u.traits.map(func(t): return "\n" + TraitMark.line_bb(t, _img_px(17))).reduce(func(a, l): return a + l, "")).strip_edges()
 	unit_does.visible = unit_does.text != ""
 	# its level and what it gained, then the statuses abilities left on it, with seconds left
 	var chips: Array = u.chips.duplicate()

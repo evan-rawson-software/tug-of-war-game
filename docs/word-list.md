@@ -42,7 +42,8 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | challenge | an event with a harder battle and a prize | dare, bargain, oath |
 | Forge, Camp, Challenge | the map's upgrade stop, rest stop and named challenge | Tempering Anvil, Vigil Fire, Proving Ground |
 | Bad, Poor, Average, Good, Great, Superb, Perfect | a roll, worst to best | Cracked, Dull, Fair, Fine, Choice, Masterful, Flawless |
-| bonus | what 2, 4 or 6 different buildings of a faction or element give | trait, tag |
+| bonus | what 2, 4 or 6 different buildings of a faction or element give | tag |
+| trait | the one special a building can be found with: Thorns, Shielded, Volatile, Freezing, Vampiric. Its name is enough on a card | quirk, affix, modifier |
 | teammate | the other players in co-op | partner, ally (allies are units) |
 | allies, enemies | units | friends, foes |
 | front line, back line | back line = ranged, caster and siege units | |

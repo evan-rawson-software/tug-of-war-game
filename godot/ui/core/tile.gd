@@ -167,6 +167,10 @@ func setup(o: Dictionary) -> Button:
 		var bl := Kit.label(o.badge, "Glyph")
 		var bp := Kit.panel("StoneHi", bl)
 		bp.position = Vector2(w * 0.5 - 50, -16)
+		if TraitMark.of(def) != "" and w < 180:   # on a small card, out of the trait's corner
+			bp.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			bp.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			bp.offset_left = 6; bp.offset_right = 6; bp.offset_top = -16
 		bp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bl.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 		add_child(bp)

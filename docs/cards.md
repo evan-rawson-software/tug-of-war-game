@@ -68,6 +68,30 @@ It is on every sheet (first in the row under the name), on cards from 138 wide (
 window ("Good → Superb"), and in battle in the details panel and the build cards' tooltips. The small cards of your deck in a market and
 the battle's build buttons have no room for it: their sheet or tooltip says it. `godot/ui/tests/roll_word_test.gd` checks every name.
 
+**The trait mark** (`godot/ui/core/trait_mark.gd`). A building found with a trait (`RUN.TRAITS`) wears a six-sided badge in the top left
+corner of its picture: a dark glyph on the trait's own colour. Factions and elements are round, damage types square and armor a shield, so the
+shape says "trait", and the glyph tells them apart without colour. The colours keep clear of the roll's.
+
+| Trait | Badge |
+|---|---|
+| Thorns | a thorny stem on yellow-green |
+| Shielded | a half-dark shield on violet |
+| Volatile | a blast on yellow |
+| Freezing | a snowflake with branched arms on ice blue |
+| Vampiric | two fangs on rose |
+
+- **Cards:** the badge always, and the trait's word on a dark tag beside the roll's word. In a small window the tags close in, and a card with
+  no room for both words keeps the badge alone.
+- **Sheets:** the word beside the roll's, and one line, "Thorns: Melee attackers take 40% of their damage back.". A card that switches on two
+  bonuses leaves the word to that line, so the sheet still fits without scrolling.
+- **Upgrades** keep the trait, so the upgrade list, its window and the run's end show it too.
+- **Battle:** the badge in the top right corner of the build button, over the armor; the line in the tooltip, the details and the unit's
+  panel. While a path is picked the details show only the badge and the word. A unit's trait is never a chip as well.
+- **Tooltip and screen readers:** the badge says the whole line and is named by its word.
+
+A new trait needs a colour and a glyph in `trait_mark.gd`, a word in `battle_controller.gd` `TRAIT` and its numbers in `cards_test.gd`; the tests
+fail without them. Pictures: `godot/ui/tools/trait_shots.gd`, and `screen_shots.gd --traits` for the battle.
+
 **Hover.** With a mouse, hovering a tile shows its sheet in the inspector without selecting it; leaving brings the chosen
 one back. Controllers have no hover.
 

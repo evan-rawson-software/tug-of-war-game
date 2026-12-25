@@ -52,6 +52,7 @@ func _run() -> void:
 	for id in GD.DEF:
 		var u = GD.DEF[id].get("unit")
 		if u != null: for k in u.traits: ok(Ctl.TRAIT.has(k), "%s's %s has a name" % [u.name, k])
+	for t in load("res://godot/run/run.gd").TRAITS(): ok(Ctl.TRAIT.get(t.id) == t.name, "%s has its name" % t.id)
 	for id in GD.SUMMONS:
 		for k in GD.SUMMONS[id].traits: ok(Ctl.TRAIT.has(k), "%s's %s has a name" % [id, k])
 
@@ -267,9 +268,41 @@ func _run() -> void:
 	# a click through a list still reaches the field
 	for l in [hud.bonuses, hud.scouting]: ok(l.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the list itself lets clicks through")
 
+	# a building found with a trait: its badge on the button, its line once in the tooltip, the details and the unit's panel, and no chip
+	await _traits(s, Ctl, Sim)
+
 	# the command letters
 	var K = load("res://godot/battle_ui/keys.gd").KEY
 	for id in K: ok(not K[id] in [KEY_W, KEY_A, KEY_S, KEY_D], id + " is not on WASD")
 	Ctl.speed = kept; Ctl.save_prefs()
 	print("hud test: %s" % ("OK" if fails == 0 else "%d failures" % fails))
 	quit(1 if fails else 0)
+
+func _traits(s: Node, Ctl, Sim) -> void:
+	var Run = load("res://godot/run/run.gd"); var TraitMark = load("res://godot/ui/core/trait_mark.gd")
+	var ctl = s.ctl; var hud = s.hud
+	for t in Run.TRAITS():
+		var def: Dictionary = Run.offerDef("h_frost", [0, 0, 0, t.id])
+		var set_: Dictionary = Ctl.sample_setup(7); set_.playerIds = [def.id, "h_fire"]
+		s.start(set_, {"record": {}}); await frames()
+		var card: Control = hud.cards[def.id].button
+		var badge: Control = card.get_node_or_null("TraitBadge")
+		ok(badge != null and card.get_global_rect().encloses(badge.get_global_rect()) and hud.cards["h_fire"].button.get_node_or_null("TraitBadge") == null, t.id + ": its badge is on its button alone")
+		var once := func(where: String, text: String): ok(text.count(t.text) == 1 and text.count(t.name + ":") == 1, "%s: %s says it once: %s" % [t.id, where, text])
+		ctl.side().gold = 900.0; ctl.pick_card(def.id); await frames()
+		once.call("the details", hud.details_ability.text)
+		once.call("the tooltip", hud._commands()[0].tip)
+		var cells: Array = ctl.ok_cells().keys()
+		ctl.place_at(ctl.anchor_for(cells[0].x, cells[0].y)); await frames()
+		var b = ctl.side().placed[0]
+		ctl.select_building(b.uid); await frames()
+		ok(not ctl.info().chips.any(func(c): return c.t == t.name), t.id + ": no chip repeats it on the building")
+		b.level = 3; hud.refresh(); await frames()
+		ok(ctl.info().picking and TraitMark.word_bb(t.id) in hud.details_head.text, t.id + ": while a path is picked the head has its word")
+		ctl.deselect(); ctl.start_round()
+		for i in 200:
+			if ctl.st.units.any(func(u): return u.side == 0): break
+			Sim.tick(ctl.st, Sim.C("dt"))
+		ctl.select_unit(ctl.st.units.filter(func(u): return u.side == 0)[0].id); hud.refresh(); await frames()
+		once.call("the unit's panel", hud.unit_does.text)
+		ok(not ctl.unit_info().chips.any(func(c): return c.t == t.name), t.id + ": no chip repeats it on the unit")
