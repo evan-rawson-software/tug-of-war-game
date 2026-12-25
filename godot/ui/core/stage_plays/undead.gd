@@ -17,7 +17,7 @@ const PLAYS := {
 	"u_earth": {"secs": 3.8, "shows": ["grave"], "cast": [{"who": "me", "x": -4.2, "z": -0.6}, {"who": "dummy", "x": 3.0, "z": 1.4, "life": 1}, {"who": "dummy", "x": 4.8, "z": -0.9, "life": 3}]},
 	# a skeleton's burst is small beside the shot, so the dummies it is to fell have very little life
 	"u_earthA": {"secs": 3.6, "shows": ["grave", "cinder"], "view": [{"x": 7.4, "z": 2.8}], "cast": [{"who": "me", "x": -4.2, "z": -0.6}, {"who": "dummy", "x": 2.0, "z": 1.4, "life": 1}, {"who": "e_shadow", "x": 5.4, "z": 0.4, "foe": true, "still": true, "life": 0.4, "dmg": 0.3, "set": {"cd": 1.6}},
-		{"who": "dummy", "x": 5.6, "z": 2.6, "life": 0.19}, {"who": "dummy", "x": 4.6, "z": -1.2, "life": 0.19}]},
+		{"who": "dummy", "x": 5.6, "z": 2.6, "life": 0.19}, {"who": "dummy", "x": 5.1, "z": -1.2, "life": 0.19}]},
 	"u_earthB": {"secs": 3.6, "shows": ["burst"], "cast": [{"who": "me", "x": -4.2, "z": -0.6}, {"who": "dummy", "x": 3.0, "z": 1.5, "life": 1.6}, {"who": "dummy", "x": 3.6, "z": -0.8, "life": 1.1}]},
 	"u_shadow": {"secs": 3.8, "shows": ["harvest"], "cast": [{"who": "me", "x": -3.0, "z": -1.2, "still": true}, {"who": "dummy", "x": 2.4, "z": 1.0, "life": 2}, {"who": "dummy", "x": 3.0, "z": -1.4, "life": 6}, {"who": "me", "x": -4.4, "z": 1.6, "at": 1.4}]},
 	"u_shadowA": {"secs": 2.9, "shows": ["harvest"], "cast": [{"who": "me", "x": -3.0, "z": -1.2, "still": true}, {"who": "me", "x": -3.0, "z": 1.6, "still": true}, {"who": "dummy", "x": 2.2, "z": 2.0, "life": 2}, {"who": "dummy", "x": 2.4, "z": -1.6, "life": 2}, {"who": "dummy", "x": 3.0, "z": 0.2, "life": 4}]},

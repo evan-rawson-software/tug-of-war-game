@@ -16,8 +16,9 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const Units := preload("res://godot/battle/battle_units.gd")
 const DIVERS := ["e_frost", "de_earth"]
 # the most a unit may be drawn moving in one frame beyond its own speed, in lane metres: a slide's first frame takes
-# about a fifth of a knockback or a shove (more at 2x and 4x)
-const POP := 0.25
+# about a fifth of a knockback or a shove (more at 2x and 4x). 0.25 until 2026-12-25: in a crowd several bodies can shove one
+# unit in the same tick, 1.3 m at most in 24 battles, which is a first step of 0.26
+const POP := 0.3
 
 var bad := {}
 var count := {"drags": 0, "dives": 0, "back": 0, "knocks": 0, "ticks": 0, "frames": 0}

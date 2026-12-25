@@ -74,6 +74,9 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `splashCap` | A splash hits at most this many, the main target included (Evan, fourth playtest: 3). |
 | `meetGap` | The front lines count as met when they are this close. |
 | `sight` | How far up and down the lane a unit looks for an enemy to go for, unless it strikes further. It sees across the whole width. |
+| `sideStep` | Whom a unit goes for: a metre across the lane counts for this share of one along it, so an enemy level with it at the side comes before one further on. |
+| `siegeTime` | For how many seconds after a unit on the ground struck a tower the flyers of its army go for that tower too, and the other side's flyers come home. |
+| `flyBack` | How many metres a flyer turns back to a fight at its own front line. |
 | `foeTime` | How many seconds a unit remembers who shot it from range. That long it goes for the shooter, however far off, when nothing in its reach can hurt it. |
 | `supportDmg`, `supportStep`, `supportCap` | What an aura adds to the damage of the spawners it touches, what each level adds, and the most all auras together give (Evan, fifth playtest: supports multiply the carry). |
 | `overtimeFrom`, `overtimePush` | Overtime: from this round on, every unit deals this much more damage each round (Evan, ninth playtest: "Earlier and smaller", round 8 and 10%). |
