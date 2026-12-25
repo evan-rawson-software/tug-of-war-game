@@ -245,7 +245,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | Placeholder or default | Value | What it does |
 |---|---|---|
 | `COOP_CFG.laneWiden` | 0.75 | Each extra player widens the lane by three quarters of its solo width: 1.75×, 2.5× and 3.25× for 2, 3 and 4 players (was 0.5) |
-| `COOP_CFG.laneLengthen` | 25%, 35%, 45% | How much longer the lane is with 2, 3 and 4 players. Picked so that co-op battles last about as long as solo ones (below) |
+| `COOP_CFG.laneLengthen` | 8%, 15%, 22% (25%, 35%, 45% while solo's lane was 100 long) | How much longer than solo's the lane is with 2, 3 and 4 players: 130, 138 and 146 (were 125, 135 and 145). More than that brought long standoffs back (below, "Stronger towers and a longer lane") |
 | `COOP_CFG.foeTowerGrow` | 0 | The enemy's one tower has the same life as in solo |
 | `COOP_CFG.foeStats` | 3%, 4%, 4% (6%, 10%, 13% until the map got shorter; 2% for two until round 30 became the last) | More health and damage for the enemy's units with 2, 3 and 4 players, summoned ones too, but not the last boss himself (`SideState.edge`). The map's pop-up says it beside the number of enemy bases |
 | `COOP_CFG.sunderFoe` | 8% | How much stronger still the enemy's units are on a Sundered Field; the map's pop-up adds it to `foeStats` |
