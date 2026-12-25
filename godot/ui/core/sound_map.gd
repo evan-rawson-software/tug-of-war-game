@@ -27,7 +27,7 @@ const ABILITY := {
 	"grave": ["bones", 0.9], "reassemble": ["bones", 1.0], "dive": ["dive", 1.0], "gdive": ["dive", 1.0],
 }
 # the battle's other effects: a tower's shot, lightning jumping between units, lightning from the sky
-const EFFECT := {"tshot": ["bolt", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0]}
+const EFFECT := {"tshot": ["bolt", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0], "horn": ["horn", 1.0]}
 
 static func attack(type: String, element, name: String) -> String:
 	if UNIT.has(name): return UNIT[name]

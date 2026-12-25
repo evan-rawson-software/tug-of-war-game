@@ -130,7 +130,10 @@ func _numbers() -> void:
 		agree(k + " bonus", GD.BONUS_INFO[k][1], BONUS[k][0])
 		agree(k + " bonus at 4", GD.BONUS_INFO[k][2], BONUS[k][1])
 		agree(k + " bonus at 6", GD.BONUS_INFO[k][3], BONUS[k][2])
-	var RELICS := {"r_lattice": [G.latticeReach], "r_pennant": [pc(G.pennantStep)], "r_lone": [G.loneN, G.loneEvery], "r_stakes": [G.stakesTiles]}
+	var RELICS := {"r_lattice": [G.latticeReach], "r_pennant": [pc(G.pennantStep)], "r_lone": [G.loneN, G.loneEvery], "r_stakes": [G.stakesTiles],
+		"r_both": [G.pathLevel], "r_hermit": [pc(G.hermit)], "r_mason": [pc(G.mason)], "r_twin": [pc(1 - G.twinCost)], "r_loan": [G.loanGold, G.loanBack], "r_satchel": [pc(G.satchel)],
+		"r_vulture": [pc(G.vulture)], "r_keystone": [pc(G.keystone)], "r_horn": [pc(G.hornAt), pc(G.hornHp)],
+		"r_drill": [pc(G.drill)], "r_hammer": [G.hammerFrom, pc(1 - G.hammerCost)]}
 	for r in GD.RUN.RELICS.filter(func(x): return x.has("rule")):
 		agree(r.name, r.text, RELICS.get(r.id, []))
 		agree(r.name + " label", r.short, RELICS.get(r.id, []))

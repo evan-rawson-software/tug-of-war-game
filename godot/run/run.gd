@@ -853,15 +853,45 @@ static func relicWeight(run: Dictionary, r: Dictionary) -> int:
 			for d in defs:
 				if d.kind == "spawner": kinds[d.unit.kind] = true
 			return int(kinds.size() >= 2)
+		"twin": return int(defs.any(func(d): return defs.filter(func(x): return Sim.base_id(x) == Sim.base_id(d)).size() > 1))
+		"vulture": return int(Sim.tagCounts(defs).get("Frost", 0) >= 2 or defs.any(hampers))
+		"drill":
+			var types := {}
+			for d in defs:
+				if d.kind == "spawner": types[d.unit.kind] = types.get(d.unit.kind, 0) + 1
+			return int(types.size() and types.values().max() >= 3)
 	return 1
+
+# whether a building's units slow, stun, freeze or burn enemies by themselves (Vulture's Eye)
+static func hampers(d: Dictionary) -> bool:
+	return d.kind == "spawner" and ["slow", "quake", "burn", "charge", "snare", "trail", "trample"].any(func(k): return Sim.truthy(d.unit.traits.get(k)))
+
+# the relics a run can still be offered
+static func freeRelics(run: Dictionary) -> Array:
+	return RELICS().filter(func(r): return not run.relics.has(r.id))
 
 # n relics you don't have, `lean` of them drawn by relicWeight, in no telling order; never the one called `but`
 static func drawRelics(run: Dictionary, n: int, lean: int, but = null) -> Array:
-	var free: Array = RELICS().filter(func(r): return not run.relics.has(r.id) and r.id != but)
+	var free: Array = freeRelics(run).filter(func(r): return r.id != but)
+	if int(CFG().relicTagMax) < n: return _mixed(run, free, n, lean, but)
 	if lean <= 0:
 		return shuffle(run, free).slice(0, n)
 	var out := drawWeighted(run, free.filter(func(r): return relicWeight(run, r) > 0), mini(lean, n), func(r): return relicWeight(run, r))
 	out.append_array(shuffle(run, free.filter(func(r): return _index_same(out, r) < 0)).slice(0, n - out.size()))
+	return shuffle(run, out)
+
+# an offer with no more than relicTagMax relics that count as one more building. Those are drawn by how many buildings you own of their
+# faction or element; `lean` of the offer in all is of use to your buildings, and the rest can be any relic that changes a rule. Only
+# when one kind runs out does the other fill its place
+static func _mixed(run: Dictionary, free: Array, n: int, lean: int, but = null) -> Array:
+	var most := int(CFG().relicTagMax) - int(but != null and RELIC(but) != null and RELIC(but).has("tag"))
+	var tags := free.filter(func(r): return r.has("tag"))
+	var rules := shuffle(run, free.filter(func(r): return r.has("rule")))
+	var out := drawWeighted(run, tags.filter(func(r): return relicWeight(run, r) > 0), mini(most, n), func(r): return relicWeight(run, r))
+	for r in rules:
+		if out.size() < mini(lean, n) and relicWeight(run, r) > 0: out.append(r)
+	for r in rules + shuffle(run, tags):
+		if out.size() < n and _index_same(out, r) < 0: out.append(r)
 	return shuffle(run, out)
 
 static func makeOffer(run: Dictionary, kind: String) -> Dictionary:
@@ -1123,7 +1153,7 @@ static func relicPrize(run: Dictionary, n: Dictionary) -> Array:
 	var dare = dareAt(run, n)
 	dare = dare.id if dare != null else ""
 	if n.type != "elite" and n.type != "midboss" and dare != "sundered": return [0, 0]
-	var of := mini(int(C.eliteRelicChoices), RELICS().filter(func(r): return not run.relics.has(r.id)).size())
+	var of := mini(int(C.eliteRelicChoices), freeRelics(run).size())
 	return [mini(int(C.gauntletRelics) if dare == "gauntlet" or dare == "sundered" and n.type == "elite" else 1, of), of]
 
 static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
@@ -1218,7 +1248,7 @@ static func makeShop(run: Dictionary) -> Dictionary:
 		items = cheap + items
 	for it in items:
 		it.roll = rollFor(run)
-	var free = RELICS().filter(func(r): return not run.relics.has(r.id))
+	var free = freeRelics(run)
 	var picked: Array
 	if first: # the cheap relic changes a rule, one your buildings can use when the first market leans; the other is open
 		var rules: Array = shuffle(run, free.filter(func(r): return Sim.truthy(r.get("rule"))))

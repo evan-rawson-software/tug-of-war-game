@@ -398,7 +398,7 @@ func _beam(a: Vector3, b: Vector3, thick: float, c: Color) -> void:
 
 # ---------- reading the battle's effects ----------
 func _on_fx(f: Dictionary, units, towers: Array) -> void:
-	if f.k in ["zap", "bolt"]: heard.emit(f.k, Vector3(L.wx(f.pos if f.has("pos") else f.b.pos), 1.0, L.wz(f.lat if f.has("lat") else f.b.lat)))
+	if f.k in ["zap", "bolt", "horn"]: heard.emit(f.k, Vector3(L.wx(f.pos if f.has("pos") else f.b.pos), 1.0, L.wz(f.lat if f.has("lat") else f.b.lat)))
 	match f.k:
 		"ab":
 			abilities.start(f, units)
@@ -415,6 +415,9 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			flash(Vector3(x, 0.6, z), Color("#cfe8ff"), 3.2, 0.3); sparks(Vector3(x, 0.3, z), Color("#e6f3ff"), 18, 7, 0.45, 0.11, -9, 1)
 			puffs(Vector3(x, 0.2, z), Color("#b9ad98"), 6, 0.7, 0.8, 1.2, 0.6, 0.5)
 			scars.thunder(x, z)
+		"horn":   # the relic Last Horn, over the tower that blows it
+			var at := Vector3(L.wx(f.pos), 3.0, 0)
+			flash(at, Color("#ffd86a"), 4.5, 0.6); sparks(at, Color("#ffe9a8"), 30, 7, 0.9, 0.13, -3, 2)
 		"burst":
 			var x := L.wx(f.pos); var z := L.wz(f.lat); var c := Color(f.c); var fire: bool = f.c == "#F28A3C"
 			flash(Vector3(x, 0.9, z), c, 1.8, 0.25); sparks(Vector3(x, 0.6, z), c, 16 if fire else 12, 5.0 if fire else 3.0, 0.5 if fire else 0.8, 0.1, -3.0 if fire else 1.5, 1.4)
