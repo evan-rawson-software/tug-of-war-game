@@ -458,9 +458,60 @@ def loss_i(r):
     return air(sat(y,1.3),.2,.7,3000)
 ALT4={'howl':[('Warrior','A shout from the chest'),('Raider','High and fierce'),('Beast','Rougher, from a bigger throat')],
 'loss':[('Trombone','With a hand over the bell'),('Tuba','Lower and slower'),('War horn','The round horn, out of breath')]}
+# ---------- tower shot, as an arrow (Evan, 2026-12-25: "An arrow being shot") ----------
+def cord(r,sec,f0,ring,bright=1.,bend=.12,settle=.03,buzz=0.,n=26):
+    # a bowstring stopping: it starts sharp, while it is still pulled tight, and settles; the high partials die first
+    t=T(sec); g=1+bend*np.exp(-t/settle); y=np.zeros(len(t)); p=r.u(.12,.2)
+    for h in range(1,n+1):
+        if f0*h>9000: break
+        a=abs(np.sin(np.pi*h*p))/h**(1.25/bright); y+=a*np.sin(2*np.pi*np.cumsum(f0*h*np.sqrt(1+.0006*h*h)*g)/SR+r.u(0,6.28))*np.exp(-6.91*t*(1+.075*h/bright)/ring)
+    if buzz: y=y*(1-buzz)+buzz*nz(np.tanh(3*nz(y)))*np.abs(y).max()*np.exp(-t/(ring*.3))          # the string slapping the stave as it swings
+    y[:24]*=np.linspace(0,1,24); return nz(y)
+def fly(r,sec,hi,lo,w=.55,peak=.03,fall=.09,flut=0.,rate=60.):
+    # the arrow leaving: a thin rush of air whose pitch drops as it goes away, the feathers fluttering
+    x=noise(r,sec,lambda t,f: np.clip(t/peak,0,1)**1.4*np.exp(-np.maximum(0,t-peak)/fall)*np.clip((sec-t)/(sec*.3),0,1)*(hump(f,lo+(hi-lo)*np.exp(-t/(sec*.32)),w)+.22*hump(f,2.3*(lo+(hi-lo)*np.exp(-t/(sec*.32))),w)))*slow(r,sec,50,.18)
+    if flut: t=T(sec)[:len(x)]; x=x*(1-flut+flut*(.5+.5*np.sin(2*np.pi*np.cumsum(rate*slow(r,sec,12,.12)[:len(x)])/SR)))
+    return nz(x)
+def bolt_d(r):
+    # a longbow: a deep string thrums once, then the arrow rushes off, its feathers fluttering
+    s=.62; y=np.zeros(n_(s)); f=r.u(104,118)
+    add(y,hp(cord(r,.34,f,r.u(.20,.25),1.35,.16,.03,.25),110,1),0,.55); add(y,wood(r,.14,r.u(250,300),.06,8,.7),0,.5); add(y,thump(r,.12,190,105,.015,.06,420,1.),0,.35)
+    add(y,burst(r,.05,600,4200,.0008,.028),0,.75); add(y,click(r,1.4,1300,9000),0,.45); add(y,fly(r,.42,4300,1300,.65,.055,.085,.45,r.u(52,64)),.008,.85)
+    return air(sat(y,1.15),.10)
+def bolt_e(r):
+    # a quick, dry snap: the string cracks against the guard and the arrow is already gone
+    s=.3; y=np.zeros(n_(s)); add(y,click(r,1.8,1100,10000),0,.7); add(y,burst(r,.05,900,5200,.0005,.022),0,.9); add(y,wood(r,.09,r.u(560,700),.028,8,.85),0,.65); add(y,burst(r,.07,260,900,.0008,.03),0,.5)
+    add(y,fly(r,.19,6200,2600,.55,.022,.04),.006,.8); return air(y,.05,.2)
+def bolt_f(r):
+    # a whistling arrow: the string lets go, then a breathy whistle that drops as the arrow flies away
+    s=.62; y=np.zeros(n_(s)); L=.46; t=T(L); f0=r.u(1950,2200); c=lambda q: f0*(.56+.44*np.exp(-q/.17))
+    f=c(t)*slow(r,L,30,.012); ph=2*np.pi*np.cumsum(f)/SR; e=np.clip(t/.07,0,1)**1.6*np.exp(-np.maximum(0,t-.08)/.10)*np.clip((L-t)/.12,0,1)*(.72+.28*np.sin(2*np.pi*r.u(38,46)*t))
+    add(y,nz((np.sin(ph)+.14*np.sin(2*ph))*slow(r,L,90,.45)*e),.012,.34)
+    add(y,nz(noise(r,L,lambda q,k: np.clip(q/.06,0,1)**1.4*np.exp(-np.maximum(0,q-.06)/.10)*(hump(k,c(q),.16)+.30*hump(k,c(q)*2.02,.3)))),.012,.40); add(y,fly(r,.40,4600,1500,.6,.05,.08,.4,56),.008,.42)
+    add(y,burst(r,.05,600,4200,.0008,.026),0,.85); add(y,click(r,1.3,1300,9000),0,.55); add(y,wood(r,.1,r.u(340,420),.045,7,.75),0,.55); add(y,cord(r,.18,r.u(150,175),.11,1.2,.14,.02),0,.35)
+    return air(y,.10,.35)
+def bolt_g(r):
+    # a giant bow on the wall: thick wooden arms crack forward, the frame knocks back and a heavy shaft tears off
+    s=.75; y=np.zeros(n_(s)); add(y,wood(r,.22,r.u(150,185),.085,11,.95),0,.7); add(y,wood(r,.16,r.u(390,470),.05,10,.95),.002,.7); add(y,thump(r,.2,150,68,.02,.10,420,1.6),0,.55); add(y,burst(r,.11,180,2600,.001,.055),0,.9); add(y,click(r,2.2,900,8000),0,.6)
+    add(y,wood(r,.12,r.u(500,640),.04,9,.9),r.u(.05,.062),.36); add(y,burst(r,.05,400,2400,.001,.028),.056,.26)
+    add(y,fly(r,.48,3000,900,.8,.075,.10,.4,r.u(34,42)),.010,1.15); return air(sat(y,1.3),.12,.45,4000)
+def bolt_h(r):
+    # a bright, springy twang: mostly string
+    s=.55; y=np.zeros(n_(s)); f=r.u(196,214); a=cord(r,.46,f,r.u(.50,.58),1.8,.20,.045,.12); t=T(.46); a=a*(1-.35*(.5-.5*np.cos(2*np.pi*r.u(17,20)*t))*np.clip(t/.05,0,1))
+    add(y,lp(a,5200,1),0,.85); add(y,burst(r,.03,900,4500,.0006,.016),0,.5); add(y,click(r,1.,1500,9000),0,.35); add(y,wood(r,.08,r.u(430,520),.03,7,.8),0,.3); add(y,fly(r,.26,4400,1700,.55,.035,.06),.008,.34)
+    return air(y,.08)
+def bolt_i(r):
+    # three archers on the wall: three arrows loosed a blink apart
+    s=.6; y=np.zeros(n_(s)); at=0.
+    for k in range(3):
+        g=[1.,.8,.9][k]*r.u(.9,1.08); f=r.u(135,185); add(y,cord(r,.16,f,.10,1.1,.14,.02),at,.42*g); add(y,burst(r,.045,600,4200,.0006,.024),at,.7*g); add(y,click(r,1.3,1200,9000),at,.45*g); add(y,wood(r,.1,r.u(330,520),.035,7,.75),at,.45*g)
+        add(y,fly(r,.32,r.u(3600,5200),r.u(1300,1800),.55,.045,.07,.4,r.u(50,70)),at+.006,.62*g); at+=r.u(.055,.078)
+    return air(y,.09)
+ALT5={'bolt':[('Longbow','A deep string, then the arrow rushing off'),('Quick snap','A dry crack, and the arrow is gone'),('Whistling arrow','A light string, then a whistle that drops as it flies'),
+ ('Giant bow','Heavy wooden arms slam and a thick shaft tears off'),('Springy twang','Mostly string, bright and bouncy'),('Three arrows','Three archers shoot a blink apart')]}   # letters d to i
 def atake(n,l,v): return fin(globals()[n+'_'+l](Rng([v+1,sum(map(ord,n+l))])))
 if __name__=='__main__':
     import soundfile as sf,sys,os; os.makedirs('../alt',exist_ok=True)
     for n in sys.argv[1:] or ALT4:
-        for l in 'ghi' if n in ALT4 else 'def':
+        for l in 'ghi' if n in ALT4 else 'defghi' if n in ALT5 else 'def':
             for v in range(3): sf.write(f'../alt/{n}_{l}_{v}.wav',atake(n,l,v),SR,subtype='PCM_16')

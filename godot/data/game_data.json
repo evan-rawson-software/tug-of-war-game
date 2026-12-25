@@ -45,7 +45,7 @@
   "gridStart": 5,
   "unlockPerRound": 3,
   "upBase": 0.6,
-  "upStep": 0.8,
+  "upStep": 0.5,
   "upgradeStat": 0.4,
   "sellLater": 0.5,
   "loadout": 6,
