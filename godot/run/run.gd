@@ -1694,6 +1694,8 @@ static func fromSave(r: Dictionary) -> Dictionary:
 	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen", "tier", "slots"]:
 		if r.get(k) != null and typeof(r[k]) == TYPE_FLOAT: r[k] = int(r[k])
 	r.visited = r.visited.map(func(x): return int(x))
+	for o in [r.get("offer"), r.get("shop")]:
+		if o != null and o.get("unique") != null: o.unique = int(o.unique)
 	if r.get("tower") != null: r.tower.bought = int(r.tower.get("bought", 0))
 	if r.get("battles") != null:
 		r.battles.won = int(r.battles.won); r.battles.lost = int(r.battles.lost)
