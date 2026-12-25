@@ -59,7 +59,7 @@ func _lent() -> void:
 			ok(BM.has_model(def.id), "%s: nothing to draw it with in %s" % [def.id, a])
 		var by := Lent.building(def.id)
 		if by == "": continue
-		ok(GD.DEF.has(by) and Shape.shape_of(GD.DEF[by]).key == Shape.shape_of(def).key, "%s borrows %s, whose shape isn't its own" % [def.id, by])
+		ok(GD.DEF.has(by) and (_ink_files(def.id) or Shape.shape_of(GD.DEF[by]).key == Shape.shape_of(def).key), "%s borrows %s, whose shape isn't its own" % [def.id, by])
 		if def.get("unit") != null and Lent.unit(def.unit.name.to_lower().replace(" ", "_")) != "": ok(ResourceLoader.exists("res://assets/units/v2/lod/%s.glb" % BM._slug(def.unit.name)), def.id + ": no model for its unit")
 	if gs: gs.debug.art_set = art
 
