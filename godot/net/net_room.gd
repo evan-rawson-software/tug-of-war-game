@@ -272,7 +272,7 @@ func _lobby() -> void:
 	agreed = players.map(func(x): return x.agree and not x.gone)
 	was = players.map(func(x): return x.was)
 	back = players.map(func(x): return x.back)
-	var show := {} if saved.is_empty() else {"floor": saved.floor, "floors": saved.floors, "lives": saved.lives}
+	var show := {} if saved.is_empty() else {"floor": saved.floor, "floors": saved.floors, "lives": saved.lives, "fight": saved.get("fight", false)}
 	for i in range(1, players.size()):
 		if here[i]: _send(players[i].peer, {"t": "lobby", "names": n, "code": code, "ready": r, "leaders": led, "here": here, "agreed": agreed, "saved": show, "was": was, "back": back})
 	lobby.emit(n, code, r, led)
