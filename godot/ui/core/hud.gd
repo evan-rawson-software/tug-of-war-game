@@ -1,6 +1,7 @@
 # The run's top bar: lives as hearts, crowns, your deck and how full it is, and the menu on the right, which holds Settings.
 # A dark stone shelf in a brass rim. Relics taken stand as icons in a row under its left end, each with its name and
 # effect on hover, on controller focus, and on a tap; there is no row while you have none (Evan, 2026-12-22).
+# In an Endless run the bar also holds its boons, each with how many you have, and the floor you are on.
 extends Control
 
 const Kit := preload("res://godot/ui/core/kit.gd")
@@ -8,6 +9,7 @@ const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+const BoonUI := preload("res://godot/ui/core/boon_ui.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const RELIC := 48                # a relic icon's side
 const FACE := 82                 # the commander's portrait, a little taller than the bar
@@ -22,6 +24,9 @@ var _deck: Button
 var _row: HBoxContainer          # the relic icons
 var _tier: HBoxContainer         # the difficulty tier's rules, on a run that has one
 var _rests: HBoxContainer        # the building that sits out the next battle (tier Weary Champions)
+var _boons: HBoxContainer        # an Endless run's boons, one icon for each kind
+var _floor: HBoxContainer        # and its floor
+var _boons_of = null             # the seed of the run they are from
 var _run := {}
 var _shown: Array = []           # the relics the row shows
 var _known := false              # false until the first refresh, so a loaded run's relics don't all flash as new
@@ -64,10 +69,17 @@ func build() -> void:
 	h.add_child(_deck)
 	_rests = Kit.hbox(0)
 	h.add_child(_rests)
+	_boons = Kit.hbox(8)
+	_boons.name = "Boons"
+	h.add_child(_boons)
 	h.add_child(Kit.spacer(0, 0, true))
 	_tier = Kit.hbox(6)
 	_tier.name = "Tier"
 	h.add_child(_tier)
+	_floor = Kit.chip(Icons.loop(96), "", "Value", 42, " ")
+	_floor.name = "Floor"
+	_floor.get_child(1).add_theme_font_size_override("font_size", 34)
+	h.add_child(_floor)
 	var menu := Kit.btn("Menu", "icon", func(): if main: main.open_pause())
 	menu.icon = Icons.glyph("menu", Color("#f4e4c1"), 48)
 	h.add_child(menu)
@@ -120,7 +132,7 @@ func refresh(run: Dictionary, deck := _deck.visible) -> void:
 		create_tween().tween_property(_crowns, "modulate", Color.WHITE, 0.6)
 	_last_crowns = cr
 	for ch in _tier.get_children() + _rests.get_children(): ch.queue_free()
-	for t in Run.TIERS().slice(0, Run.tierOf(run)):
+	for t in Run.tierRules(run):
 		_tier.add_child(Kit.icon(Icons.tier(t.id, 96), 42, "%s: %s" % [t.name, t.text]))
 	var tired = Run.entry(run, Run.resting(run))
 	if tired != null:
@@ -132,11 +144,54 @@ func refresh(run: Dictionary, deck := _deck.visible) -> void:
 		pic.add_child(moon)
 		_rests.add_child(pic)
 	_run = run
+	_floor.visible = Run.endless(run)
+	if _floor.visible:
+		_floor.get_child(1).text = "Floor %d" % maxi(1, Run.floorsReached(run))
+		_floor.tooltip_text = "Loop %d" % Run.loopOf(run)
+	_show_boons()
 	_show_relics(run.relics)
 
 # how much room the relic row takes under the bar: the screens' left column starts that much lower (screen.gd)
 static func relic_room(run: Dictionary) -> int:
 	return 0 if run.get("relics", []).is_empty() else RELIC + 14
+
+func _show_boons() -> void:
+	var now := BoonUI.owned(_run)
+	var same: bool = _boons_of == _run.get("seed")   # a run just loaded has nothing new to show
+	_boons_of = _run.get("seed")
+	_boons.visible = not now.is_empty()
+	var was := {}   # what the bar shows
+	for b in _boons.get_children(): was[str(b.name)] = int(b.get_meta("n"))
+	if now.size() == was.size() and now.all(func(id): return was.get(id) == BoonUI.have(_run, id)): return
+	_hide_tip()
+	for b in _boons.get_children():
+		_boons.remove_child(b)
+		b.queue_free()
+	for id in now:
+		var n := BoonUI.have(_run, id)
+		var b := Kit.btn("", "clear")
+		b.name = id
+		b.set_meta("n", n)
+		b.custom_minimum_size = Vector2(62, 52)
+		var ic := Kit.icon(Icons.boon(id, 96), 48)
+		ic.position = Vector2(2, 1)
+		ic.size = Vector2(48, 48)
+		b.add_child(ic)
+		BoonUI.count(ic, n)
+		_tips(b, _show_boon_tip.bind(id, b))
+		_boons.add_child(b)
+		if same and was.get(id, 0) < n: _flash(b)
+
+# a new one shows itself
+func _flash(b: Control) -> void:
+	if Kit.calm(): return
+	b.modulate = Color(2.2, 1.9, 1.2)
+	create_tween().bind_node(b).tween_property(b, "modulate", Color.WHITE, 0.5)
+
+func _tips(b: BaseButton, show: Callable) -> void:
+	for sg in [b.mouse_entered, b.focus_entered, b.pressed]: sg.connect(show)
+	b.mouse_exited.connect(func(): if not b.has_focus(): _hide_tip())
+	b.focus_exited.connect(_hide_tip)
 
 func _show_relics(ids: Array) -> void:
 	if ids == _shown: return
@@ -196,13 +251,23 @@ func _show_tip(id: String, at: Control) -> void:
 	if r and r.get("tag"): said += "\n" + TagCounts.bonus_now(r.tag, TagCounts.relic_brings(_run, id)[r.tag][0])
 	var t := Kit.rich(said, "InkRich")
 	t.custom_minimum_size.x = 400
+	_slip(t, "RelicTip", Vector2(at.global_position.x - global_position.x, _row.position.y + RELIC + 8))
+
+func _slip(t: RichTextLabel, named: String, at: Vector2) -> void:
 	_tip = Kit.panel("Parchment", t)
-	_tip.name = "RelicTip"
+	_tip.name = named
 	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip.z_index = 20
 	add_child(_tip)
-	_tip.position = Vector2(at.global_position.x - global_position.x, _row.position.y + RELIC + 8)
+	_tip.position = at
+
+# a boon's name and what all you have of it do together
+func _show_boon_tip(id: String, at: Control) -> void:
+	_hide_tip()
+	var t := Kit.rich("[b]%s[/b]\n%s" % [Run.BOON(id).name, BoonUI.text(id, BoonUI.have(_run, id))], "InkRich")
+	t.custom_minimum_size.x = 340
+	_slip(t, "BoonTip", Vector2(at.global_position.x - global_position.x, 96))
 
 func _show_lead() -> void:
 	_hide_tip()
