@@ -8,7 +8,7 @@ extends Control
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Run := preload("res://godot/run/run.gd")
 
-const WHERE := {"battle": "You'll resume on the map, before this battle.", "stop": "You'll resume on the map, before this stop.",
+const WHERE := {"battle": "You'll resume at the start of this battle.", "stop": "You'll resume on the map, before this stop.",
 	"rewards": "You'll resume at your last rewards.", "earlier": "You'll resume on the map, before the last stop."}
 
 var main: Node

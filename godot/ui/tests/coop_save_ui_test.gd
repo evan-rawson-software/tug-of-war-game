@@ -115,6 +115,12 @@ func vote(k := 0) -> void:
 	await until(func(): return h.coop.votes.count(null) <= 1)
 	main.travel(to)
 
+# everyone is ready, and the battle screen opens
+func fight() -> bool:
+	return await until(func():
+		for s in friends.values(): if not s.over and not s.view.is_empty() and s.view.coop.phase == "loadout": s.act("ready", [s.view.pool.map(func(e): return e.key)])
+		return main.battle_node != null, 20.0)
+
 func out() -> void:
 	press("ConfirmLeave")
 	ok(await until(func(): return main.coop == null and main.screen_name == "title"), "back on the title")
@@ -160,12 +166,12 @@ func _go() -> void:
 	main.overlays_close_all()
 	await vote()
 	ok(await until(func(): return main.coop.coop.phase in ["loadout", "battle"]), "to a battle")
-	ok("before this battle" in leave_text(), "in a battle: " + texts(main.top_overlay()))
+	ok("You'll resume at the start of this battle." in leave_text(), "in a battle: " + texts(main.top_overlay()))
 	main.overlays_close_all()
 	ok(await until(func():
 		for s in friends.values(): if s.view.coop.phase == "loadout": s.act("ready", [s.view.pool.map(func(e): return e.key)])
 		return main.screen_name == "standin"), "the battle opens")
-	ok("before this battle" in leave_text(), "in the fight: " + texts(main.top_overlay()))
+	ok("You'll resume at the start of this battle." in leave_text(), "in the fight: " + texts(main.top_overlay()))
 	main.overlays_close_all()
 	main.finish_standin(true)
 	ok(await until(func(): return main.screen_name == "offer"), "its rewards")
@@ -257,13 +263,49 @@ func _go() -> void:
 	ok(await until(func(): return main.screen_name == "offer" and friends.Sam.view.get("phase") == "reward"), "at the rewards it was left at (%s)" % main.screen_name)
 	ok(main.run.coop.names == ["Evan", "Sam", "Ana"] and main.run.battles.won == 1 and main.run.visited.size() == 1, "the same run")
 	await shot("7 resumed")
+
+	# into the next battle, out of it by the menu, and back: the same battle, not the map (Evan, 2026-12-25: "Yes, same fight")
+	main.force_standin = false   # on the real battle screen
+	var h = main.coop
+	var near := func(): return Coop.reachable(h.coop).filter(func(i): return Run.isFight(Run.node(h.coop.runs[0], i)))
+	while true:   # past the stops that lie before it
+		for r in h.coop.runs: r.phase = "map"; r.offer = null; r.shop = null; r.event = null
+		Coop.sync(h.coop, h._stop_done); h._changed()
+		if near.call().size(): break
+		Coop.travel(h.coop, Coop.reachable(h.coop)[0])
+	ok(await until(func(): return main.screen_name == "map"), "on to the map")
+	var floors: String = "Floor %d of 13" % (h.coop.visited.size() + 1)
+	ok(not "Battle restarts" in texts(), "nothing about a battle there")
+	await vote(Coop.reachable(h.coop).find(near.call()[0]))
+	ok(await fight(), "the battle opens")
+	var foe: String = Run.node(main.run, main.run.at).enemy.name
+	ok("You'll resume at the start of this battle." in leave_text(), "in the fight: " + texts(main.top_overlay()))
+	await shot("9 leaving a battle")
+	await out()
+	main.show_screen("coop", {}, true)
+	await process_frame
+	ok(floors in texts(find("Saved")) and "Battle restarts" in texts(find("Saved")), "the co-op screen says so: " + texts(find("Saved")))
+	find("Saved").find_children("Resume", "Button", true, false)[0].pressed.emit()
+	ok(await until(func(): return main.coop != null and main.coop.code != ""), "its room opens")
+	friends = {}
+	for k in ["Sam", "Ana"]:
+		friend(k).join_steam_lobby(k, main.coop.steam_lobby())
+		ok(await until(func(): return main.coop.room.here.count(true) == friends.size() + 1), k + " is back")
+		friends[k].set_lobby_ready(true)
+	ok(await until(func(): return not find("StartRun").disabled) and "Battle restarts" in texts(find("Progress")), "and the room: " + texts(find("Progress")))
+	ok(friends.Sam.room.saved.get("fight", false), "the friends' too")
+	await shot("10 the battle restarts")
+	press("StartRun")
+	ok(await fight() and main.run.coop.phase == "battle" and Run.node(main.run, main.run.at).enemy.name == foe and main.battle_node.ctl.st.round == 1, "straight into that battle, from its start (%s)" % main.screen_name)
+	await shot("11 back in the battle")
+	main.force_standin = true
 	main.coop_leave()
 	await until(func(): return main.coop == null and cloud.lobby_of(me.id) == 0)
 
 	# saves that can't be opened
 	var good := FileAccess.get_file_as_string(DIR + "/save/coop/%s.json" % ids[0])
 	put("zz", "half a fi")
-	put("zy", good.replace("\"format\":1", "\"format\":2"))
+	put("zy", good.replace("\"format\":1", "\"format\":3"))
 	main.show_screen("coop", {}, true)
 	await process_frame
 	press("AllSaves")
