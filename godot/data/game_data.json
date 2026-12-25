@@ -6,6 +6,11 @@
   "dt": 0.05,
   "milestoneEvery": 3,
   "levelUnitWorth": 0.3333333333333333,
+  "lonelyMax": 0.6,
+  "lanternHp": 0.5,
+  "beggarEvery": 3,
+  "beggarN": 1,
+  "beggarCost": 1.5,
   "startGold": 150,
   "baseIncome": 40,
   "incomeGrowth": 5,
@@ -1021,6 +1026,48 @@
    }
   }
  ],
+ "UNIQUE_BUILDINGS": [
+  {
+   "id": "q_stag", "name": "The White Stag", "faction": "Beastkin", "element": "Frost", "kind": "spawner", "rarity": "Unique", "cost": 50, "unique": true, "look": "b_earth",
+   "shape": ["##", "##"],
+   "unit": {"name": "White Stag", "look": "b_frost", "n": 1, "hp": 295, "dmg": 20, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"lonely": 0.2}},
+   "card": {"name": "Last of its kind", "text": "+20% health and damage per empty place in your deck (max +60%)."},
+   "paths": {
+    "A": {"name": "Great antlers", "text": "Hits up to 2 more enemies beside the target for 50% damage.", "v": 0.5, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Winter's end", "text": "On death, freezes up to 3 nearby enemies for 2s.", "v": 2, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "q_lantern", "name": "Widow's Lantern", "faction": "Undead", "element": "Light", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "h_shadow",
+   "shape": ["#", "#"],
+   "aura": {"traits": {}},
+   "card": {"name": "Vigil", "text": "Units that revive come back as themselves at 50% health, not as Skeletons."},
+   "paths": {
+    "A": {"name": "Bright flame", "text": "They come back at 75% health.", "v": 0.75, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Last light", "text": "They take no damage for 1.5s after reviving.", "v": 1.5, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "q_parley", "name": "The Parley Stone", "faction": "Humans", "element": "Earth", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "e_earth",
+   "shape": ["##"],
+   "aura": {"traits": {}},
+   "card": {"name": "Truce", "text": "Your faction bonuses at 2 affect all your units. Faction bonuses at 4 and 6 are off."},
+   "paths": {
+    "A": {"name": "Alliance", "text": "All your units have +4% health and damage per active faction bonus.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Safe passage", "text": "Units from adjacent buildings have a 20% health shield that refills each round.", "v": 0.2, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "a_frost",
+   "shape": ["###", "###"],
+   "aura": {"traits": {}},
+   "card": {"name": "Rabble", "text": "Every 3rd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade."},
+   "paths": {
+    "A": {"name": "Rags to riches", "text": "Units from Bronze buildings have +10% health and damage.", "v": 0.1, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Thick skins", "text": "Units from Bronze buildings take 20% less damage from ranged and caster units.", "v": 0.2, "fit": {"base": 0.8, "ranged": 1}, "grow": true}
+   }
+  }
+ ],
  "SUMMONS": {
   "headsman": {"name": "The Headsman", "rad": 1.6, "hp": 700, "dmg": 55, "ivl": 1.6, "rng": 3, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"splash": {"r": 2.5, "pct": 0.6}, "unstoppable": true}},
   "warlord": {
@@ -1095,6 +1142,9 @@
    "aetherChance": 0.01,
    "traitChance": 0.1667,
    "traitRank": 2,
+   "uniqueChance": 0.67,
+   "uniqueFrom": 2,
+   "uniqueLate": 0.5,
    "rollRanks": [
     {"name": "Bad", "at": 0},
     {"name": "Poor", "at": 0.25},
@@ -1106,7 +1156,7 @@
    ],
    "shopBuildings": 3,
    "shopRelics": 2,
-   "price": {"Bronze": 40, "Silver": 60, "Gold": 90},
+   "price": {"Bronze": 40, "Silver": 60, "Gold": 90, "Unique": 60},
    "relicPrice": 80,
    "eliteRelicChoices": 3,
    "firstShopCheap": 20,

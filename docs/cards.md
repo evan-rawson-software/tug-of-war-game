@@ -92,6 +92,14 @@ shape says "trait", and the glyph tells them apart without colour. The colours k
 A new trait needs a colour and a glyph in `trait_mark.gd`, a word in `battle_controller.gd` `TRAIT` and its numbers in `cards_test.gd`; the tests
 fail without them. Pictures: `godot/ui/tools/trait_shots.gd`, and `screen_shots.gd --traits` for the battle.
 
+**Unique buildings** (`"unique": true`, `GD.UNIQUE_BUILDINGS`; `godot/ui/core/uniques.gd`). A dark card with a gold frame, a crown on its corner and
+the word "Unique" where the roll's word goes; no pips, no rarity gem. On the sheet one more line says what it depends on as your deck is now
+("Empty places in your deck: 3 (+75%)"), and the numbers under it, and on its card in battle, already count it. A new unique adds its case to `line()`, and
+to `grow()` if its unit's numbers move. The first time one is on a shelf it is shown for about 2 seconds (`unique_reveal.gd`; any press skips it, shorter and
+still with Calm effects), and a co-op team reads who found it. Until it has a model of its own, `look` in `game_data.json` names the building whose model it is
+drawn with (`godot/battle/lent.gd`): one of the same shape, since each model stands on a plinth made for its shape. Its own files go before that, so once they are in, remove `look`.
+Test: `godot/ui/tests/uniques_ui_test.gd`. Pictures: `godot/ui/tools/unique_shots.gd`.
+
 **Hover.** With a mouse, hovering a tile shows its sheet in the inspector without selecting it; leaving brings the chosen
 one back. Controllers have no hover.
 

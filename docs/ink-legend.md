@@ -13,8 +13,8 @@ saves are the same with every set.
 
 | File | What it is |
 |---|---|
-| `assets/ink/units/<slug>.glb` | the 48 units, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
-| `assets/ink/buildings/<id>.glb` | the 52 buildings and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
+| `assets/ink/units/<slug>.glb` | the 48 units and the White Stag, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
+| `assets/ink/buildings/<id>.glb` | the 52 buildings, the unique ones (`q_…`) and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
 | `assets/ink/towers/` | `tower_0` to `tower_6`, six states each (`d0` to `d5`), `bits.glb` (crystal, ring, studs, flame, stones, what each element grows), `meta/`, `sun/` |
 | `assets/ink/base/` | the border round the build area and what lies on closed tiles |
 | `godot/ink/ink.gd` | reads the models, puts a look's mesh together, makes its materials, keeps its colours right |
@@ -69,6 +69,11 @@ building needs `Ink.grade()`.
 
 Nothing has to be listed anywhere: the game finds a model by its name. One without an ink model is drawn with its Warband one, so a new unit still
 needs that (its clips and the frames its blows land on come from there).
+
+**Unique buildings** (`GD.UNIQUE_BUILDINGS`: `q_stag`, `q_lantern`) wear Gold metal and have models of their own only here. In Warband and Classic they borrow the
+building and the unit named under `look` in the data (`godot/battle/lent.gd`). So the White Stag has no Warband model: its script `units/white_stag.py` makes its own
+bones and clips, and the test compares its full copy with its light one instead. They can't be upgraded at the Forge, but still level up in a battle, so all three level
+steps are used.
 
 ## Tools
 

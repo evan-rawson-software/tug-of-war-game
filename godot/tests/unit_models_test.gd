@@ -56,6 +56,11 @@ func run() -> bool:
 		ok(FileAccess.file_exists(dir + "/lod/%s.glb" % s), u.name + " has no light model")
 		ok(BU.HIT.has(s), u.name + " has no hit frame in battle_units.gd HIT")
 		ok(bu.slug_of(u) == s, "%s is drawn as %s, not with its own model" % [u.name, bu.slug_of(u)])
+	for b in GD.UNIQUE_BUILDINGS:   # with its own model, or the one it borrows (lent.gd)
+		if b.get("unit") == null: continue
+		var s: String = bu.slug_of(b.unit); var own: String = b.unit.name.to_lower().replace(" ", "_")
+		if s == own or Ink.has_unit(own): units[own] = b.unit
+		if s != own: ok(s in index or only_v2.has(s), b.unit.name + " borrows a model that isn't there")
 	_champions()
 	for s in BU.HIT: ok(s in index or only_v2.has(s), "hit frame for an unknown model " + s)
 	for s in index:
@@ -358,9 +363,13 @@ func _ink_unit(who: String, slug: String, k: BU.Kind) -> void:
 	for i in 2:
 		var n: int = Ink.mesh(L, own, tier, i * 2, 1).surface_get_array_index_len(0) / 3
 		ok(n <= (BOSS_LIGHT[0] if slug == BOSS else INK_LIGHT[i]), "%s: light model has %d triangles at level %d" % [who, n, i * 9 + 1])
-	# it moves as its Warband model does: the same clips, as long, its blows on the same frames; the full and the light copy alike
-	var old: Node = (load(dir + "/v2/lod/%s.glb" % slug) as PackedScene).instantiate(); var o: AnimationPlayer = old.find_child("AnimationPlayer", true, false)
-	var was = JSON.parse_string(FileAccess.get_file_as_string(dir + "/v2/meta/%s.json" % slug))
+	# it moves as its Warband model does: the same clips, as long, its blows on the same frames; the full and the light copy alike. (A unique's unit has none:
+	# then only the two copies are held against each other)
+	var there := ResourceLoader.exists(dir + "/v2/lod/%s.glb" % slug)
+	var old: Node = (load(dir + "/v2/lod/%s.glb" % slug if there else Ink.unit_path(slug, false)) as PackedScene).instantiate(); var o: AnimationPlayer = old.find_child("AnimationPlayer", true, false)
+	var was = JSON.parse_string(FileAccess.get_file_as_string(dir + "/v2/meta/%s.json" % slug)) if there else J
+	for a in ["idle", "walk", "attack", "ability", "die"]: ok(there or o.has_animation(a), "%s: no %s clip" % [who, a])
+	ok(there or (J.get("hit") != null and J.get("abilityHit") != null), who + ": its meta json doesn't say when its blows land")
 	for q in ["hit", "abilityHit", "slam", "roar"]: ok(J.get(q) == was.get(q), "%s: %s is on frame %s, not %s" % [who, q, J.get(q), was.get(q)])
 	var fn: Node = Ink.unit_scene(Ink.unit_path(slug, true))[0].instantiate(); var ln: Node = k.scene.instantiate()
 	var fa: AnimationPlayer = fn.find_child("AnimationPlayer", true, false); var la: AnimationPlayer = ln.find_child("AnimationPlayer", true, false)

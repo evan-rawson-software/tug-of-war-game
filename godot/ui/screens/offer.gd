@@ -66,7 +66,7 @@ func enter(_d := {}) -> void:
 			"actions": func(): return [_take_btn(_take_word(), func(): _take_building(i))]})
 	col.add_child(_heading("Take 1 building"))
 	shelf = Shelf.new()
-	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 200, "columns": mini(_items.size(), 5)})
+	shelf.setup(_items, {"inspector": _box, "sel": int(o.unique) if o.get("unique") != null else 0, "width": 200, "columns": mini(_items.size(), 5)})
 	shelf.set_meta("tut", "rewardCards")
 	col.add_child(centered(shelf))
 	main.stage.show_scene("spoils", {"defs": defs}, "offer%d@%s%s" % [int(run.seed), str(run.at), o.kind])

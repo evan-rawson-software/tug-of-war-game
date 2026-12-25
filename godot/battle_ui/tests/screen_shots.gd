@@ -7,14 +7,9 @@
 # doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards;
 # --ashfall the last boss's gate bursting, your best building burning and the report after it (film it with Godot's
 # --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
-<<<<<<< HEAD
 # colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --traits buildings found with a trait: their cards, a tooltip, the details, the paths, a unit; --text 1.3 the same with the Extra large text; --match how a building fares against
-=======
-# colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --traits a fight with a trait on five of your buildings (--safe, --calm; --level 6; --crowd 3 more of everybody); --types the damage and armor types: cards picked and pointed at, a
-# placed building, a unit in combat; --text 1.3 the same with the Extra large text; --match how a building fares against
->>>>>>> 1e15354afa336d8a4ad1e0ff33f753af52cda7cd
-# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads;
+# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads (and in co-op with --coop);
 # --last the warnings before the last round, and a battle it decides (with --coop, --players 4, --twist fog, --lose).
 extends Node
 
@@ -35,6 +30,7 @@ func _riven_shots(pre: String) -> void:
 	var setup: Dictionary = ctl.setup.duplicate(true)
 	setup.opts.twists = ["riven"]
 	setup.enemy.name = GD.RUN.NAMES.midboss
+	if "--coop" in OS.get_cmdline_user_args(): setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
 	scr.start(setup, {"record": {}})
 	await _wait(1.5)
 	scr.hud.hide_banner()
@@ -211,8 +207,8 @@ func run(s, out_dir: String, args: Array) -> void:
 	if "--rolls" in args:
 		await _roll_shots(pre)
 		return
-	if "--traits" in args:
-		await _trait_shots(pre, args)
+	if "--trait-fight" in args:
+		await _trait_fight(pre, args)
 		return
 	if "--base" in args:
 		await _base_shots(pre, args)
@@ -657,7 +653,7 @@ func _roll_shots(pre: String) -> void:
 
 # [building, its trait, x, y, turn]
 const FOUND := [["h_earth", "shielded"], ["d_earth", "thorns"], ["o_earth", "volatile"], ["h_fire", "freezing"], ["e_frost", "vampiric"], ["h_light", ""], ["e_light", ""]]
-func _trait_shots(pre: String, args: Array) -> void:
+func _trait_fight(pre: String, args: Array) -> void:
 	var Run := load("res://godot/run/run.gd")
 	if "--safe" in args or "--calm" in args: scr.set_access({"colorblind": "--safe" in args, "calm": "--calm" in args}); pre += "safe_"
 	var setup: Dictionary = ctl.setup.duplicate(true)

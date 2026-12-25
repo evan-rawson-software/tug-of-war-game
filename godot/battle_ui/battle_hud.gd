@@ -47,7 +47,7 @@ signal card_pressed(id: String)
 signal place_pressed
 signal usual_view_pressed
 
-const RCOL := {"Bronze": "#D29A63", "Silver": "#C9CDD6", "Gold": "#E8B84F"}
+const RCOL := {"Bronze": "#D29A63", "Silver": "#C9CDD6", "Gold": "#E8B84F", "Unique": "#E0AC4A"}
 # the console's sizes (design pixels, scaled by UI.k): the side wings stand taller than the middle, as RTS consoles do
 const SIDE_H := 250.0
 const MID_H := 204.0
@@ -546,7 +546,7 @@ func _build_shelf() -> void:
 			var sky := AetherSky.behind(b, {"radius": UI.px(4), "zoom": 0.6 * UI.k, "strength": 0.8, "inset": UI.px(7.5)})
 			sky.show_behind_parent = false
 			b.move_child(sky, 0)
-		b.add_child(RollMark.new().setup(def.get("roll"), {"pip": UI.px(4.6), "line": UI.px(2.2), "radius": UI.px(6), "pips_top": true}))
+		b.add_child(RollMark.new().setup(def, {"pip": UI.px(4.6), "line": UI.px(2.2), "radius": UI.px(6), "pips_top": true}))
 		_put_trait(b, def)
 		var strip := ColorRect.new(); strip.color = Color(RCOL.get(def.get("rarity", "Bronze"), "#D29A63")); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		strip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); strip.offset_top = -UI.px(4); strip.offset_bottom = -UI.px(1); strip.offset_left = UI.px(10); strip.offset_right = -UI.px(10)
@@ -642,7 +642,7 @@ func _commands() -> Array:
 				var pr: float = ctl.price(def)
 				var own: int = ctl.owned(def)
 				var hs: int = ctl.head_start(id)
-				var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s   %s   %s\n" % [def.name, key, RollMark.word_bb(RollMark.Run.rollRank(def.get("roll"))) + "   ", _tags(def, 18),
+				var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s   %s   %s\n" % [def.name, key, RollMark.word_bb(RollMark.of(def)) + "   ", _tags(def, 18),
 					Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 				var ct: Dictionary = ctl.card_text(def)
 				if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
@@ -1094,7 +1094,7 @@ func _details_refresh() -> void:
 	var b = ctl.shown()
 	portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.fs(20 / UI.boost), def.name]
-	head += RollMark.word_bb(RollMark.Run.rollRank(def.get("roll"))) + "   "
+	head += RollMark.word_bb(RollMark.of(def)) + "   "
 	if ctl.info().picking and TraitMark.of(def) != "": head += TraitMark.img(TraitMark.of(def), _img_px(19)) + " " + TraitMark.word_bb(TraitMark.of(def)) + "   "   # else its line is under the ability
 	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level
 	head += "%s  %s" % [_tags(def, 19), Icons.footprint_bb(ctl.cells_of(def, b), UI.px(8))]
@@ -1178,8 +1178,8 @@ func _fill_twists() -> void:
 		if t.id == "riven": _make_roads(p)
 		else: twist_chips.add_child(p)
 
-# Split Lane, in the build phase: how many spawners each team sends down each road, either side of the twist's name. A press picks
-# that road for the card in hand or the building selected
+# Split Lane: how many spawners each team sends down each road, either side of the twist's name, also while they fight (Evan,
+# 2026-12-25: "Yes, keep them up"). In the build phase a press picks that road for the card in hand or the building selected
 var roads: HBoxContainer
 func _make_roads(name_chip: Control) -> void:
 	roads = HBoxContainer.new(); roads.name = "Roads"; roads.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1211,8 +1211,8 @@ func _road_icon(l: int, px: float) -> TextureRect:
 
 func _roads_refresh() -> void:
 	if roads == null or not is_instance_valid(roads): return
-	for l in 2: roads.get_node("Road%d" % l).visible = ctl.st.phase == "build"
-	if ctl.st.phase != "build": return
+	for l in 2: roads.get_node("Road%d" % l).visible = ctl.st.phase != "over"
+	if ctl.st.phase == "over": return
 	var n: Array = ctl.road_counts()
 	var on: int = ctl.road() if ctl.can_road() else -1
 	for l in 2:

@@ -387,8 +387,8 @@ class InkBuilding:
     """bid: its id in game_data.json. U.tiles: [(x, y)] of its tiles' middles; U.at(col, row); U.tier, U.element. ground: the plinth's top (a palette slot)."""
     def __init__(self, bid, ground='fur', plinth=True, seed=11, shape=None, tier=None, element=None):
         self.F = Forge(seed); self.id = self.slug = bid; self.pal = {}
-        b = next((q for q in DATA['BUILDINGS'] + DATA['COMMANDER_BUILDINGS'] if q['id'] == bid), None) or {'shape': shape, 'rarity': 'Bronze', 'element': 'Light'}
-        self.rows = shape or b['shape']; self.w, self.h = len(self.rows[0]), len(self.rows); self.tier = tier if tier is not None else ['Bronze', 'Silver', 'Gold'].index(b['rarity']); self.element = element or b['element']
+        b = next((q for q in DATA['BUILDINGS'] + DATA['COMMANDER_BUILDINGS'] + DATA.get('UNIQUE_BUILDINGS', []) if q['id'] == bid), None) or {'shape': shape, 'rarity': 'Bronze', 'element': 'Light'}
+        self.rows = shape or b['shape']; self.w, self.h = len(self.rows[0]), len(self.rows); self.tier = tier if tier is not None else {'Bronze': 0, 'Silver': 1}.get(b['rarity'], 2); self.element = element or b['element']
         self.cells = [(c, r) for r, row in enumerate(self.rows) for c, ch in enumerate(row) if ch == '#']; self.tiles = [self.at(*c) for c in self.cells]
         front = min(c for c, r in self.cells if r == self.h - 1); x, y = self.at(front, self.h - 1); self.door = V((x - .25, y - .28, 0))       # where the unit at the door stands: keep a circle of .2 round it clear, up to .9 high (or move it: U.door = V((x, y, z)), U.guard = his height)
         self.door_r = .16; self.guard = .85

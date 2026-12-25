@@ -171,6 +171,10 @@
   "takes": 3,
   "db": 2.3
  },
+ "ui_unique": {
+  "takes": 1,
+  "db": -3.4
+ },
  "ui_upgrade": {
   "takes": 3,
   "db": -7.8

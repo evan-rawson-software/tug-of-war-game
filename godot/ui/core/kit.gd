@@ -13,6 +13,7 @@ const UnitStage := preload("res://godot/ui/core/unit_stage.gd")
 const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
+const Uniques := preload("res://godot/ui/core/uniques.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 
@@ -207,9 +208,9 @@ static func ribbon(title: String, sub := "", colour := "red", beside: Control = 
 
 # a picture of one of your buildings with its roll's colour round it (roll_mark.gd)
 static func deck_pic(def: Dictionary, tex: Texture2D, px := 48) -> TextureRect:
-	var t := icon(tex, px, RollMark.title(def.get("roll")))
+	var t := icon(tex, px, RollMark.title(def))
 	if def.element == GD.AETHER: AetherSky.behind(t, {"radius": minf(8.0, px * 0.12), "zoom": clampf(px / 150.0, 0.45, 1.0)})
-	t.add_child(RollMark.new().setup(def.get("roll"), {"pip": clampf(px / 13.0, 4.0, 8.0), "line": clampf(px / 18.0, 2.0, 4.0)}))
+	t.add_child(RollMark.new().setup(def, {"pip": clampf(px / 13.0, 4.0, 8.0), "line": clampf(px / 18.0, 2.0, 4.0)}))
 	TraitMark.on(t, def, int(clampf(px * 0.32, 24, 56)))
 	return t
 
@@ -241,7 +242,7 @@ static func badges(def: Dictionary, px := 34, foot := false, brings := {}, count
 			h.add_child(small)
 	if brings.has(el): _brought(h, el, brings[el], px)
 	if def.kind == "aura" and not (aether and brings.has(el)) and not (brings.size() and [def.faction, el].all(func(t): return brings.has(t) and brings[t][0] > 0)): h.add_child(icon(Icons.brass("aura", px * 2), px, CT.AURA_TIP))
-	if brings.is_empty(): h.add_child(icon(Icons.rarity(def.rarity, px * 2), px, def.rarity + " rarity"))
+	if brings.is_empty() and not def.get("unique", false): h.add_child(icon(Icons.rarity(def.rarity, px * 2), px, def.rarity + " rarity"))
 	if foot:
 		h.add_child(spacer(8))
 		h.add_child(footprint(def))
@@ -337,7 +338,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		tv.add_child(rich(o.title, "InkRich"))
 	var counts_as = counted(o.get("brings", {})) if def.element == GD.AETHER else null
 	var bd := badges(def, 36, true, {}, counts_as)
-	var rw := RollMark.tag(Run.rollRank(def.get("roll")), Theme_.least(22))   # its roll in a word, right under the name
+	var rw := RollMark.tag(RollMark.of(def), Theme_.least(22))   # its roll in a word, right under the name
 	bd.add_child(rw); bd.move_child(rw, 0)
 	bd.add_child(spacer(4)); bd.move_child(bd.get_child(-1), 1)
 	var trait_id := TraitMark.of(def)
@@ -384,6 +385,16 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	if tight: v.add_theme_constant_override("separation", 3 if tighter else 6)
 	var bb := CT.ability_bb(def)
 	var stage: UnitStage = null
+	var grown := 1.0
+	if Uniques.is_one(def):   # what it depends on, as your deck is now
+		var mine := Uniques.my_run()
+		var says := Uniques.line(mine, def, o.get("gold", false), o.get("brings", {}))
+		if says != "":
+			var sl := rich(says, "InkRich")
+			sl.name = "Depends"
+			v.add_child(sl)
+			if not tight: v.add_theme_constant_override("separation", 9)   # room for the line more
+		grown = Uniques.grow(def, Uniques.empty(mine, def, o.get("gold", false)))
 	if def.get("unit") != null:
 		var u: Dictionary = Sim.arrivalUnit(def.unit, int(o.get("level", 1)))
 		var row := hbox(16)
@@ -410,10 +421,10 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		st.add_theme_constant_override("h_separation", 20); st.add_theme_constant_override("v_separation", 6)
 		st.mouse_filter = Control.MOUSE_FILTER_PASS
 		var rl = def.get("roll")
-		st.add_child(rolled(chip(Icons.heart(), str(roundi(u.hp)), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
+		st.add_child(rolled(chip(Icons.heart(), str(roundi(u.hp * grown)), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.at), u.at, "InkBold", 30, CT.arm_tip(u.at)))
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
-		st.add_child(rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage, every %ss" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
+		st.add_child(rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg * grown), CT.num(u.ivl)], "InkBold", 30, "Damage, every %ss" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt)))
 		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
 		v.add_child(st)

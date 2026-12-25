@@ -256,14 +256,17 @@ func _reward(r: Dictionary, g: Value.Rand) -> void:
 		else: ok(Run.deckFull(r) and Run.pick(r, "prize", -1) and r.pool.size() == n and r.phase == "reward", "no room for it: leave it")
 		did("dareBuildings")
 		return
-	if o.kind == "loss": ok(o.buildings.all(func(id): return GD.DEF[id].rarity == "Bronze"), "a loss offers only Bronze")
+	var one := func(id): return Run.isUnique(id)
+	ok(o.buildings.filter(one).size() == int(o.has("unique")) and (not o.has("unique") or o.buildings[o.unique] == r.unique and o.rolls[o.unique] == null), "a unique has its place and no roll")
+	if o.has("unique"): did("uniques")
+	if o.kind == "loss": ok(o.buildings.all(func(id): return GD.DEF[id].rarity == "Bronze" or one.call(id)), "a loss offers only Bronze")
 	if o.kind == "midboss" and not o.has("counted"):   # the mid-run boss's prize: a relic (taken above), then a Gold building
 		o.counted = true
 		did("midbossPrizes")
 		var left := GD.BUILDINGS.filter(func(b): return b.rarity == "Gold").size()
-		ok(o.buildings.all(gold) and o.buildings.size() == mini(int(C.midboss.goldChoices), left), "the mid-run boss's prize is Gold buildings")
+		ok(o.buildings.all(func(id): return gold.call(id) or one.call(id)) and o.buildings.size() == mini(int(C.midboss.goldChoices), left), "the mid-run boss's prize is Gold buildings")
 	ok(_unique(o.buildings), "no building twice in one offer")
-	ok(o.rolls.size() == o.buildings.size() and o.rolls.all(_offered_roll), "every building on offer has its roll")
+	ok(o.rolls.size() == o.buildings.size() and range(o.rolls.size()).all(func(i): return _offered_roll(o.rolls[i]) or o.get("unique") == i), "every building on offer has its roll")
 	if o.canSkip and g.next() < 0.12:
 		ok(Run.skip(r), "skip")
 		did("skips")
@@ -425,7 +428,7 @@ func _market(r: Dictionary, g: Value.Rand) -> void:
 func _market_reroll(r: Dictionary) -> void:
 	var C := Run.CFG()
 	var it: Array = r.shop.items
-	var stays := func(x): return x.kind != "building" or x.sold
+	var stays := func(x): return x.kind != "building" or x.sold or Run.isUnique(x.id)
 	var was: Array = it.duplicate(true)
 	var c0: float = r.crowns
 	var cost := Run.shopRerollCost(r)
@@ -582,7 +585,7 @@ func _acts() -> bool:
 	ok(Run.finishBattle(r, true) and r.phase == "reward" and r.lives == lives, "the mid-run boss is beaten")
 	var o: Dictionary = r.offer
 	ok(o.kind == "midboss" and r.crowns == c0 + C.winCrowns + C.midboss.crowns and r.stats.midbossWon == 1, "the mid-run boss's crowns")
-	ok(o.relics.size() == C.eliteRelicChoices and o.buildings.size() == C.midboss.goldChoices and o.buildings.all(func(id): return id in golds), "relics, then Gold buildings")
+	ok(o.relics.size() == C.eliteRelicChoices and o.buildings.size() == C.midboss.goldChoices and o.buildings.all(func(id): return id in golds or Run.isUnique(id)), "relics, then Gold buildings")
 	ok(not Run.pick(r, "building", 0) and not Run.skip(r), "the relic comes first")
 	var relic: String = o.relics[1]
 	ok(Run.pick(r, "relic", 1) and relic in r.relics and r.phase == "reward", "the relic is taken")

@@ -28,6 +28,7 @@ const Trim := preload("res://godot/battle_ui/building_trim.gd")
 const BU := preload("res://godot/battle/battle_units.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
 const Ink := preload("res://godot/ink/ink.gd")
+const Lent := preload("res://godot/battle/lent.gd")
 const WB_DIR := "res://assets/buildings/v2/"
 const Y0 := 0.165            # the plinth's top, where a Warband model's origin goes
 const GUARD_H := 0.85        # the unit at the door: most of a tile tall
@@ -63,8 +64,15 @@ static func _load() -> void:
 	_parts = JSON.parse_string(f.get_as_text())
 
 static func has_model(id: String) -> bool:
+	return _own(_drawn(id))
+static func _own(id: String) -> bool:
 	_load()
 	return _parts.has(id) or not _meta(id).is_empty() or _inked(id)
+
+# the building whose model is drawn for this one: its own, or for a unique without one the building that lends it (lent.gd)
+static func _drawn(id: String) -> String:
+	var by := Lent.building(id)
+	return id if by == "" or _own(id) else by
 
 # whether a building is drawn with its Warband model: with Warband art, with Ink Legend's where it has no model of that yet, and
 # always for the Beastkin and Automata, which have no Classic drawing
@@ -74,7 +82,7 @@ static func _painted(id: String) -> bool:
 # how tall a building stands (tile units, before the board's scale), for labels and badges over it
 static func top_of(def: Dictionary) -> float:
 	_load()
-	var id: String = def.get("base", def.id)
+	var id: String = _drawn(str(def.get("base", def.id)))
 	if _inked(id): return Y0 + _ink_top(id)
 	var p = _parts.get(id, _parts.get("h_earth"))
 	if _painted(id):
@@ -88,7 +96,7 @@ static func _made_for(id: String, def: Dictionary) -> bool:
 
 static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	_load()
-	var id: String = def.get("base", def.id)
+	var id: String = _drawn(str(def.get("base", def.id)))
 	var wid := id
 	if not _parts.has(id): id = "d_storm" if def.kind == "aura" else "h_earth"
 	var lv: int = clampi(int(o.get("lv", 1)), 0, 12)
@@ -380,7 +388,9 @@ static func _wb_top(id: String, M: Dictionary) -> float:
 	return float(m.top) if m.get("top") != null and float(m.top) > 0 else (M.aabb as AABB).end.y
 
 static func _slug(unit_name: String) -> String:
-	return unit_name.to_lower().strip_edges().replace(" ", "_")
+	var s := unit_name.to_lower().strip_edges().replace(" ", "_")
+	var by := Lent.unit(s)
+	return s if by == "" or (art() == "ink" and Ink.has_unit(s)) or ResourceLoader.exists("res://assets/units/v2/lod/%s.glb" % s) else by
 
 # a unit's Warband model for the door (its light copy, else its full model, else its Classic light copy)
 static func _unit_model(slug: String) -> Dictionary:
@@ -489,9 +499,11 @@ static func _white() -> Texture2D:
 static func prefetch(defs: Array) -> void:
 	_load()
 	for d in defs:
-		if d is Dictionary and _inked(str(d.get("base", d.id))): _ink_model(str(d.get("base", d.id)), d, 1, 0, "", {"roll": 0.0}).free(); continue
-		if not d is Dictionary or not _painted(str(d.get("base", d.id))): continue
-		_warband(str(d.get("base", d.id)), false)
+		if not d is Dictionary: continue
+		var id := _drawn(str(d.get("base", d.id)))
+		if _inked(id): _ink_model(id, d, 1, 0, "", {"roll": 0.0}).free(); continue
+		if not _painted(id): continue
+		_warband(id, false)
 		if d.get("unit") != null: _unit_model(_slug(str(d.unit.name)))
 
 # ---------- materials ----------

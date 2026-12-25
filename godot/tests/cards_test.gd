@@ -399,7 +399,7 @@ func _bonus_lines() -> void:
 	# the words of docs/word-list.md: none of the old ones comes back
 	var old := RegEx.create_from_string("(?i)\\b(spawners?|touching|dare|temper|(?<!per )seconds?|arrives?|enemy tower life)\\b|\\d m\\b")
 	var say := func(where: String, t): ok(old.search(str(t)) == null, "%s: \"%s\" has an old word (docs/word-list.md)" % [where, t])
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
 		for t in [b.card.text, b.paths.A.text, b.paths.B.text]: say.call(b.id, t)
 	for k in GD.BONUS_INFO: say.call(k, " ".join(GD.BONUS_INFO[k]))
 	for x in GD.RUN.RELICS + GD.RUN.TWISTS + GD.RUN.TIERS + GD.RUN.BOSS_RULES + GD.RUN.EVENTS + GD.RUN.TRAITS: say.call(x.id, " ".join(["text", "short", "gain", "cost"].map(func(f): return str(x.get(f, "")))))
@@ -408,7 +408,7 @@ func _sheets() -> void:
 	var Kit = load("res://godot/ui/core/kit.gd")   # loaded here: it needs the autoloads
 	var kind_tip := RegEx.create_from_string("Spawner:|(Melee|Ranged|Caster|Siege|Flying): ")
 	var size := RegEx.create_from_string("\\d ?[×x] ?\\d")
-	for b in GD.BUILDINGS:
+	for b in GD.BUILDINGS + GD.UNIQUE_BUILDINGS:
 		# partners were removed (Evan, 2026-12-21)
 		ok(not (b.has("adj") or b.has("adjText") or b.has("auraAdj")), b.id + ": the data has a partner field again")
 		var sheet: Control = Kit.sheet(b)

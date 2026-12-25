@@ -10,6 +10,7 @@ const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
+const Uniques := preload("res://godot/ui/core/uniques.gd")
 
 var def = null             # building definition, or null for a relic or tower card
 var selected := false: set = set_selected
@@ -19,6 +20,8 @@ var _pic: TextureRect
 var _foot: Label
 var _stamp: Label
 var _strip: ColorRect
+var _ink := Pal.INK        # what it is written in: light on a unique's dark card (_crown())
+var _ink_poor := Pal.INK_RED
 
 # a card this wide has room for its roll's word under the longest name (in a small window the writing is larger); a smaller one leaves it
 # to the sheet
@@ -84,7 +87,7 @@ func setup(o: Dictionary) -> Button:
 		var pics: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Main/Pictures")
 		if pics: _pic.texture = pics.picture(def)
 		if aether: AetherSky.behind(_pic, {"zoom": w / 170.0})
-		_pic.add_child(RollMark.new().setup(def.get("roll"), {"pip": clampf(w / 22.0, 6.0, 10.0)}))
+		_pic.add_child(RollMark.new().setup(def, {"pip": clampf(w / 22.0, 6.0, 10.0)}))
 		TraitMark.on(_pic, def, int(clampf(w * 0.27, 32, 54)))
 		if o.get("plan", false):
 			var fp := Kit.footprint(def, int(clampf(w / 15.0, 8, 12)))
@@ -110,7 +113,7 @@ func setup(o: Dictionary) -> Button:
 	if def and has_word(w):
 		v.add_theme_constant_override("separation", 2)
 		var px := Theme_.least(int(clampf(w / 11.0, 14, 18)))
-		var word := RollMark.tag(RollMark.Run.rollRank(def.get("roll")), px)
+		var word := RollMark.tag(RollMark.of(def), px)
 		v.add_child(word if TraitMark.of(def) == "" else _words(word, TraitMark.tag(TraitMark.of(def), px), px, w))
 	if def:
 		var bc := Control.new()   # the row may run into the card's margins, so it never makes the card wider
@@ -144,6 +147,7 @@ func setup(o: Dictionary) -> Button:
 	_foot = Kit.label("", "InkBold", false, HORIZONTAL_ALIGNMENT_CENTER)
 	_foot.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
 	v.add_child(_foot)
+	if Uniques.is_one(def): _crown(v, w, w < 130.0 or Theme_.shrink > 0.0 and w < 180.0)
 	set_foot(str(o.get("foot", "")), bool(o.get("poor", false)))
 	if o.has("to_rank"):
 		var to := Kit.hbox(5, [Kit.label("→", "InkBold"), RollMark.tag(int(o.to_rank), Theme_.least(int(clampf(w / 11.0, 14, 18)))) if has_word(w) else RollMark.pips(int(o.to_rank), clampf(w / 20.0, 6.0, 9.0)), Kit.label("+" if int(o.to_rank) < RollMark.HOLO else "", "InkBold")])
@@ -177,6 +181,19 @@ func setup(o: Dictionary) -> Button:
 	Kit.juice(self, 1.05)
 	pressed.connect(func(): Kit.sfx("page"))
 	return self
+
+# a unique building's card: dark, with a crown on its corner (uniques.gd)
+func _crown(v: Control, w: float, small: bool) -> void:
+	_ink = Color("#ffe9b8"); _ink_poor = Color("#ff9a86")
+	_strip.color = Color.TRANSPARENT
+	_face.add_theme_stylebox_override("panel", Uniques.face(6 if small else 12, 12))
+	for l in v.find_children("*", "Label", true, false):
+		if not l.has_theme_stylebox_override("normal"): l.add_theme_color_override("font_color", _ink)
+	var c := Kit.icon(Uniques.crown(128), int(clampf(w * 0.26, 34, 60)))
+	c.name = "Crown"
+	c.position = Vector2(-0.24, -0.3) * c.custom_minimum_size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
 
 # an Aether building whose faction and element both show a count: with what it counts for that is too much for one row, so it takes two;
 # a small card has no room for two and leaves what it counts for to the sheet and the tooltip
@@ -216,7 +233,7 @@ func _words(roll: Control, trait_: Control, px: int, w: float) -> Control:
 
 func set_foot(text: String, poor := false) -> void:
 	_foot.text = text
-	_foot.add_theme_color_override("font_color", Pal.INK_RED if poor else Pal.INK)
+	_foot.add_theme_color_override("font_color", _ink_poor if poor else _ink)
 
 func set_stamp(text: String) -> void:
 	_stamp.text = text

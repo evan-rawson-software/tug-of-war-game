@@ -24,14 +24,14 @@ static var on := ON
 const TRAINING_PATH := "res://godot/data/training_echoes.json"   # made by godot/bots/make_echoes.gd
 # bump when sim.gd or run.gd change how a battle plays in a way the numbers in game_data.json don't show;
 # godot/tests/echoes_test.gd fails when the training Echoes no longer replay, as a reminder
-const SIM_VERSION := 20
+const SIM_VERSION := 21
 const CFG := {
 	# matching steps (placeholders): floors apart, and the strength gap as a share of your strength
 	"steps": [{"floors": 0, "gap": 0.15}, {"floors": 0, "gap": 0.30}, {"floors": 1, "gap": 0.15}],
 	"maxBrought": 60,   # more copies than any inventory holds: a bound on Echoes from elsewhere
 	"pickFrom": 5,      # placeholder: picks at random among this many of the newest matches
 	"keepOwn": 60,      # placeholder: your own Echoes kept on this device
-	"rarity": {"Bronze": 1, "Silver": 2, "Gold": 3},   # placeholder strength formula
+	"rarity": {"Bronze": 1, "Silver": 2, "Gold": 3, "Unique": 3},   # placeholder strength formula
 	"trait": 0.35,      # placeholder: about what one roll colour adds
 	"roll": 1.25,       # placeholder, the same: what a perfect roll adds, and the worst takes away
 }

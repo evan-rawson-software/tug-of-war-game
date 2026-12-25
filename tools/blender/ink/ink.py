@@ -52,8 +52,8 @@ class InkUnit(K.Unit):
         self.old = old_script(old or slug, patch)
         super().__init__(slug, self.old['BONES'])
         self.F = Forge(seed, reset=False); self.kits = {}; self.pal = {}
-        self.actions = None; b = [q for q in DATA['BUILDINGS'] + DATA['COMMANDER_BUILDINGS'] if (q.get('unit') or {}).get('name', '').lower().replace(' ', '_') == slug]
-        self.tier = tier if tier is not None else (['Bronze', 'Silver', 'Gold'].index(b[0]['rarity']) if b else 0); self.element = b[0]['element'] if b else 'Shadow'
+        self.actions = None; b = [q for q in DATA['BUILDINGS'] + DATA['COMMANDER_BUILDINGS'] + DATA.get('UNIQUE_BUILDINGS', []) if (q.get('unit') or {}).get('name', '').lower().replace(' ', '_') == slug]
+        self.tier = tier if tier is not None else ({'Bronze': 0, 'Silver': 1}.get(b[0]['rarity'], 2) if b else 0); self.element = b[0]['element'] if b else 'Shadow'
     def use(self, group=None, bone=None):
         """What follows goes in this group and follows this bone."""
         if group: F.g = group
