@@ -3,7 +3,7 @@ Her gown is the roof of a small crypt, lifted in a pointed arch on every side; h
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_undead import *
 from build_humans import lay, lay_pt, small, standard, weigh
-U = InkBuilding('q_lantern', ground='dirt', shape=['#', '#'], tier=2, element='Light'); keep(F.new[:], 3); U.use('base')
+U = InkBuilding('q_lantern', ground='dirt'); keep(F.new[:], 3); U.use('base')
 U.palette(stone=GRAVEST, dirt=SOIL, skin=('#f4ecdc', '#b9a9bf', '#54465f'), skinD=('#a08da8', '#6f5f7c', '#3a2e47'), clothD=('#46384f', '#2a2036', '#110c19'), hair=('#2d2436', '#1b1524', '#0c0911')); U.door_r = 0
 def tab(q, x):
     """A smooth curve through a table [(x, y ...)], x falling."""

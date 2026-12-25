@@ -1,5 +1,6 @@
 # A unique building (GD.UNIQUE_BUILDINGS) and its unit are drawn with another's models until they have their own: "look" in game_data.json
-# is the id of the building that lends them. Their own files go before it, so once those are in, "look" can go.
+# is the id of the building that lends them. Their own files go before it. The ones made so
+# far are Ink Legend's only, so "look" stays for the other two art sets.
 extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")

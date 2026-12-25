@@ -3,7 +3,7 @@ in points, its neck a white pillar; the antlers over it are a grove, hung with t
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_beastkin import *
 from race_beastkin_ink import hoof
-U = InkBuilding('q_stag', ground='leaf', shape=['##', '##'], tier=2, element='Frost'); U.use('base'); U.guard = .80; U.door = V((-.70, -.72, 0)); U.door_r = .17
+U = InkBuilding('q_stag', ground='leaf'); U.use('base'); U.guard = .80; U.door = V((-.70, -.72, 0)); U.door_r = .17
 U.palette(own=('#fbf6ee', '#b9b2d2', '#514a78'), ownD=('#6d6790', '#3f3a62', '#1a1630'), hide=('#dcd5e4', '#8f88b2', '#3d3763'), bone=('#fff1cf', '#d4b184', '#6a4a48'), leaf=('#c9d6d8', '#8494ae', '#38406a'), stone=('#b9b6cc', '#77739a', '#322e52'))
 # ------------------------------------------------------------------ the body, curled round the pool. Side +1 of the spine looks out, -1 to the pool
 B = Lodge([(-.52, .46, 1.06, .40, .34), (-.22, .60, .92, .34, .33), (.18, .62, .86, .32, .33), (.52, .46, .90, .32, .35), (.66, .06, .88, .32, .33), (.60, -.28, .60, .26, .24)], nt=14, p=1.2, hem=.06)

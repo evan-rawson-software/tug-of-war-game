@@ -19,7 +19,7 @@ def bones(B):
     return {k: (out[k][0], tuple(out[k][1])) for k in order}
 _leg = leg
 def leg(U, b, rings, *a): return _leg(U, b, [(q[0], q[1], q[2], q[3] * 1.18, q[4] * 1.14, q[5] * 1.14, q[6]) for q in rings], *a)       # a little sturdier than drawn, for the battle's distance
-U = InkUnit('white_stag', bones, old='rimehorn', tier=2); U.element = 'Frost'
+U = InkUnit('white_stag', bones, old='rimehorn')
 U.palette(own=('#fbf6ee', '#b9b2d2', '#514a78'), ownD=('#6d6790', '#3f3a62', '#1a1630'), hide=('#dcd5e4', '#8f88b2', '#3d3763'), bone=('#fff1cf', '#c79f72', '#5b3a3c'))
 H = U.H; SD = ((-1, '_R'), (1, '_L'))
 
