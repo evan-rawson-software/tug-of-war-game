@@ -127,9 +127,9 @@ func spec(id: String) -> Dictionary: return Sim.effectiveSpec(s, b(id))
 
 func _stag() -> void:
 	battle(["q_stag"])
-	ok(is_equal_approx(spec("q_stag").hp, 295) and is_equal_approx(spec("q_stag").dmg, 20) and spec("q_stag").n == 1, "a full deck: 1 plain stag")
+	ok(is_equal_approx(spec("q_stag").hp, 340) and is_equal_approx(spec("q_stag").dmg, 22) and spec("q_stag").n == 1, "a full deck: 1 plain stag")
 	battle(["q_stag"], {"rules": {"empty": 3}})
-	ok(is_equal_approx(spec("q_stag").hp, 295 * 1.75) and is_equal_approx(spec("q_stag").dmg, 20 * 1.75), "3 empty places: +75%")
+	ok(is_equal_approx(spec("q_stag").hp, 340 * 1.3) and is_equal_approx(spec("q_stag").dmg, 22 * 1.3), "3 empty places: +30%")
 	path("q_stag", "A"); ok(is_equal_approx(spec("q_stag").traits.shatter, 0.5), "Great antlers")
 	path("q_stag", "B"); ok(is_equal_approx(spec("q_stag").traits.deathFreeze, 2), "Winter's end")
 
