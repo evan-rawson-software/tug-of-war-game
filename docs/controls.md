@@ -65,7 +65,7 @@ and the buttons show the letter printed there.
 | R, U, Z, C, M, Delete or Backspace | Turn, upgrade, path A, path B, move, sell | Delete: Age of Empires IV |
 | G, T, F | Gold mine, tower, start the round | |
 | 1 to 6 (tower with no element yet) | Pick the tower's element; T opens the pick again, Esc leaves it for later | |
-| L (Split Lane battles) | The other lane for the card in hand or the building selected. So does a press on a building's lane arrow, or on a lane under the round | |
+| L (Split Lane battles) | The other lane for the card in hand or the building selected, like the Lane button | |
 | 1 to 8 (tower at level 3 with no faction yet) | Pick the tower's faction, the same way | |
 | V (Ilvane, round 1) | Open or close the pick of her tower's element; 1 to 6 change it | |
 | X | The next unit on the lane, in a fight and in the build phase | |

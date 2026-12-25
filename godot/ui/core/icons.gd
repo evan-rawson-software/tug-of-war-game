@@ -47,20 +47,14 @@ const RUN := {
 	"floor": "<svg viewBox=\"0 0 20 20\"><path d=\"M3 17h14M5 17V9l5-5 5 5v8\" fill=\"#3a3440\" stroke=\"#D9A441\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><path d=\"M8.5 17v-4h3v4\" fill=\"none\" stroke=\"#D9A441\" stroke-width=\"1.2\"/></svg>",
 }
 
-# rule relics have their own marks, viewBox 0 0 20 20
+# the dares met at events have their own marks, viewBox 0 0 20 20
 const RULE_ICON := {
-	"r_lattice": "<path d=\"M10 2 18 10 10 18 2 10Z\" fill=\"#2F5E7A\" stroke=\"#BFE3F5\"/><path d=\"M10 4v12M4 10h12M6 6l8 8M14 6l-8 8\" stroke=\"#BFE3F5\" stroke-width=\".9\"/>",
-	"r_pennant": "<path d=\"M4 2v16\" stroke=\"#C9B58A\" stroke-width=\"1.8\"/><path d=\"M5 3l12 3.5L5 10z\" fill=\"#3E6FB0\" stroke=\"#F0E3C0\" stroke-width=\".8\"/><path d=\"M5 5.3l7.6 1.2L5 7.7z\" fill=\"#C8463A\"/><path d=\"M5 6.5l3.8 0 -3.8 1.2z\" fill=\"#E8C14A\"/>",
-	"r_stakes": "<path d=\"M3 17 8 5l1.6.7L4.6 17.7z\" fill=\"#C89B5E\" stroke=\"#5a3a1a\" stroke-width=\".7\"/><path d=\"M17 17 12 5l-1.6.7L15.4 17.7z\" fill=\"#C89B5E\" stroke=\"#5a3a1a\" stroke-width=\".7\"/><path d=\"M5.5 9.5h9\" stroke=\"#F3D98E\" stroke-width=\"1.3\"/><path d=\"M10 9.5v4.5l3-1.5-3-1.5\" fill=\"#d6483c\" stroke=\"#7a1e16\" stroke-width=\".5\"/>",
-	"r_skyhook": "<path d=\"M10 2v7\" stroke=\"#C9D3DC\" stroke-width=\"1.8\"/><path d=\"M10 9c-4 0-5 3-5 5a4 4 0 0 0 8 0\" fill=\"none\" stroke=\"#E8EEF3\" stroke-width=\"2\"/><path d=\"M13 14l2-2.5M13 14l-2.5-1\" stroke=\"#E8EEF3\" stroke-width=\"1.6\"/><path d=\"M3 4l3 1.5L3 7M17 4l-3 1.5L17 7\" fill=\"none\" stroke=\"#8FB8D6\" stroke-width=\"1.3\"/>",
-	# the dares met at events
 	"oath": "<path d=\"M10 1.800 17 4.500v5.200c0 4.200-3 7-7 8.500-4-1.500-7-4.300-7-8.500V4.500z\" fill=\"#2F5E7A\" stroke=\"#BFE3F5\" stroke-width=\"1.100\"/><circle cx=\"10\" cy=\"6.800\" r=\"1.900\" fill=\"#F0CF85\"/><circle cx=\"7\" cy=\"11.300\" r=\"1.900\" fill=\"#F0CF85\"/><circle cx=\"13\" cy=\"11.300\" r=\"1.900\" fill=\"#F0CF85\"/>",
 	"duel": "<ellipse cx=\"10\" cy=\"8\" rx=\"5.200\" ry=\"6.300\" fill=\"#BFE3F5\" stroke=\"#D9A441\" stroke-width=\"1.700\"/><path d=\"M7 9.500l4.500-5M8.500 11.500l4.500-5\" stroke=\"#fff\" stroke-width=\"1.200\"/><path d=\"M10 14.500v4M7.500 18.500h5\" stroke=\"#D9A441\" stroke-width=\"1.900\" stroke-linecap=\"round\"/>",
 	"headsman": "<path d=\"M13.500 2.500 6 18\" stroke=\"#8a5a2c\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M12.800 3.500C9 1.500 5 3 3.500 6.500c2 .3 3.700 1.600 4.500 3.800 1.800.300 3.200-.700 3.800-2.300z\" fill=\"#c9d3dc\" stroke=\"#20242a\" stroke-width=\".8\"/><path d=\"M3.500 6.500c2 .3 3.700 1.600 4.500 3.800\" stroke=\"#d6483c\" stroke-width=\"1.300\" fill=\"none\"/>",
 	"hourglass": "<path d=\"M5 2.500h10M5 17.500h10\" stroke=\"#D9A441\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M6 3.500h8c0 3.500-3 4.500-3 6.500s3 3 3 6.500H6c0-3.500 3-4.500 3-6.500s-3-3-3-6.500z\" fill=\"#efe6d0\" stroke=\"#5a4a2c\" stroke-width=\".8\"/><path d=\"M10 11c.8 1.500 2.800 2 2.800 5H7.200c0-3 2-3.500 2.800-5z\" fill=\"#ff7a2a\"/><path d=\"M7.500 5.500h5L10 8.500z\" fill=\"#d6483c\"/>",
 	"sundered": "<path d=\"M1.500 5.500 7.500 3l1 4-1.500 2.500 1.500 3-1.500 4.500-5.500-2z\" fill=\"#8a9a5a\" stroke=\"#20242a\" stroke-width=\".8\"/><path d=\"M18.500 5.500 12.500 3l-1 4 1.500 2.500-1.500 3 1.500 4.500 5.500-2z\" fill=\"#8a9a5a\" stroke=\"#20242a\" stroke-width=\".8\"/><path d=\"M10 2.500l-.600 4.500 1 2.500-1 3.500.600 4.500\" stroke=\"#ff7a2a\" stroke-width=\"1.300\" fill=\"none\"/>",
 	"gauntlet": "<path d=\"M5 17.500v-5L3.500 8.500 5.500 7.500 7 10V3.800a1.200 1.200 0 0 1 2.400 0V8 3a1.200 1.200 0 0 1 2.400 0v5-4.200a1.200 1.200 0 0 1 2.400 0V9l.3-2.200a1.100 1.100 0 0 1 2.200.3L16 12.500l-1.500 2v3z\" fill=\"#8b929c\" stroke=\"#20242a\" stroke-width=\".8\"/><path d=\"M5 14.500h9.500\" stroke=\"#D9A441\" stroke-width=\"1.500\"/>",
-	"r_lone": "<path d=\"M6 2v16\" stroke=\"#C9B58A\" stroke-width=\"1.8\"/><path d=\"M7 3h10l-3 3.5 3 3.5H7z\" fill=\"#B23A2E\" stroke=\"#F3A79C\" stroke-width=\".8\"/>",
 }
 
 # the painted map-stop badges: face colour and glyph on a 24 grid
@@ -228,19 +222,14 @@ static func run_icon(name: String, px := 40) -> Texture2D:
 		s = "<svg viewBox=\"0 0 32 32\">" + s + "</svg>"
 	return from_svg("run/" + name, s, px)
 
+# a relic: a picture of its Ink Legend model (docs/relic-icons.md). The one for small sizes (px, twice what shows, up to 96) has a heavier pen.
+# An event's dare has a drawn mark instead (RULE_ICON)
+const RELICS := "res://godot/ui/relics/"
 static func relic(id: String, px := 40) -> Texture2D:
+	var p := RELICS + ("small/" if px <= 96 else "") + id + ".png"
+	if ResourceLoader.exists(p): return load(p)
 	if RULE_ICON.has(id):
 		return from_svg("rel/" + id, "<svg viewBox=\"0 0 20 20\">" + RULE_ICON[id] + "</svg>", px)
-	# a faction's or element's relic: a cut gem in its colour with its mark, so a row of them can be told apart
-	for tag in Pal.FCOL.keys() + Pal.ECOL.keys():
-		if id == "r_" + tag.to_lower():
-			var c: Color = Pal.FCOL.get(tag, Pal.ECOL.get(tag))
-			if Pal.ECOL.has(tag): c = c.darkened(0.35)
-			var svg := "<svg viewBox=\"0 0 32 32\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"%s\"/><stop offset=\"1\" stop-color=\"%s\"/></linearGradient></defs>" % [_hex(c.lightened(0.25)), _hex(c.darkened(0.4))]
-			svg += "<path d=\"M10 2h12l8 8v12l-8 8H10l-8-8V10z\" fill=\"url(#g)\" stroke=\"#f0cf85\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/>"
-			svg += "<path d=\"M10 2l2.5 5h7L22 2M30 10l-5 2.500v7l5 2.500M22 30l-2.500-5h-7L10 30M2 22l5-2.500v-7L2 10M12.500 7L7 12.500M19.500 7l5.500 5.500M25 19.500L19.500 25M12.500 25L7 19.500\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".28\" stroke-width=\".8\"/>"
-			svg += "<g transform=\"translate(6.6 6.6) scale(.78)\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\" stroke=\"#1a0e04\" stroke-opacity=\".7\" stroke-width=\"4.6\"/><path d=\"%s\" stroke=\"#fff6dc\" stroke-width=\"2.5\"/></g></svg>" % [GLY[tag], GLY[tag]]
-			return from_svg("rel/" + id, svg, px)
 	return run_icon("relic", px)
 
 # a painted map-stop badge: gold rim, the kind's colour, a cream glyph; lit adds a warm halo; past fades it

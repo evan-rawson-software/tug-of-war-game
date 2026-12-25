@@ -1163,18 +1163,6 @@ func next_level() -> String:
 		return "%s %d → [b]%d[/b]   %s %s → [b]%s[/b]" % [Look.img("s_hp", 16), roundi(a.hp), roundi(nx.hp), Look.img("s_dmg", 16), _r1(a.dmg), _r1(nx.dmg)]
 	return "%s +%s → [b]+%s[/b]" % [Look.img("s_dmg", 16), CT.pct1((Sim.supportMult(b.level) - 1) * Sim.supRoll(b.def)), CT.pct1((Sim.supportMult(b.level + 1) - 1) * Sim.supRoll(b.def))]
 
-# the two upgrade paths as two boxes with "or" between them (only one can be picked), for a rich text;
-# their letters are the command card's two buttons
-func paths_boxes(def: Dictionary) -> String:
-	var ps: Array = CT.path_lines(def)
-	if ps.size() < 2: return ""
-	var pad := Look.px(8)
-	var t := "[color=%s]Pick one at Lv %d[/color]\n[table=3]" % [MUTE_T, int(Sim.C("pathLevel"))]
-	for i in 2:
-		if i: t += "[cell padding=%d,%d,%d,0][b]or[/b][/cell]" % [pad, pad * 2, pad]
-		t += "[cell expand=1 border=#b8913f bg=#00000059 padding=%d,%d,%d,%d][b][color=%s]%s: %s[/color][/b]\n%s[/cell]" % [pad, pad / 2, pad, pad / 2, GOLD_T, ps[i][0], ps[i][1], ps[i][2]]
-	return t + "[/table]"
-
 # the tiles under a building: the card being placed as it is turned now, or a placed one
 func cells_of(def: Dictionary, b = null) -> Array:
 	if b == null: return CT.cells_of(def, rot)

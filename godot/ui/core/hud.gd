@@ -158,9 +158,9 @@ func _show_relics(ids: Array) -> void:
 		back.add_theme_stylebox_override("panel", _slot())
 		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(Kit.full(back))
-		var ic := Kit.icon(Icons.relic(id, 96), RELIC - 12)
+		var ic := Kit.icon(Icons.relic(id, 96), RELIC - 8)
 		b.add_child(Kit.full(ic))
-		ic.offset_left = 6; ic.offset_top = 6; ic.offset_right = -6; ic.offset_bottom = -6
+		ic.offset_left = 4; ic.offset_top = 4; ic.offset_right = -4; ic.offset_bottom = -4
 		b.mouse_entered.connect(_show_tip.bind(id, b))
 		b.focus_entered.connect(_show_tip.bind(id, b))
 		b.pressed.connect(_show_tip.bind(id, b))

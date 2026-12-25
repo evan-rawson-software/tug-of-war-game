@@ -1357,9 +1357,10 @@ func play_battle(r: int) -> void:
 			ok(main.overlays.get_child_count() == 0, "the pause menu closes")
 			did_quit = true
 			break
+		var was: int = ctl.st.round
 		scr.hud.start_btn.pressed.emit()
-		await frames(1)
-		ok(ctl.st.phase == "combat", "Start round starts the round")
+		await frames(1)   # a slow frame plays up to two seconds: units left at a tower can end the battle in it
+		ok(ctl.st.phase != "build" or ctl.st.round > was, "Start round starts the round (%s, round %d, %s, %s)" % [ctl.st.phase, ctl.st.round, ctl.held().size(), ctl.hint])
 		if battles == 1 and rounds == 1:
 			for a in ["lane", "roundTimer", "speed"]: ok(main.guide._present(a), "the Guide finds %s in combat" % a)
 		if not did_hold and rounds == 1:

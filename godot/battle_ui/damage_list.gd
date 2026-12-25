@@ -3,7 +3,7 @@
 # that says what it counts: yours on the left, on the right the enemy's you have met; the unit's picture (an aura's building, which
 # has none), a bar in its team's colour and the number, no names. Three buttons change what is counted: damage dealt, damage taken,
 # healing. The numbers are this round's (Building.round_counts() in godot/sim/sim.gd).
-# While building it shows the last round's top rows at the right of the selected building, with that building framed.
+# While building, the last round's top rows pop up from a selected building's "last round" chip, with that building framed (build_box.gd).
 #
 # Behind the number, on your own rows only: "Strong" in green for units that are strong against this enemy, "Weak" in red (Evan,
 # 2026-12-24: "Use the words", for the arrows that stood there: they read as "my damage fell"). The word comes from what
@@ -140,7 +140,7 @@ func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 		var mine := all.filter(func(r): return r.mine)
 		if mine.size() and not rows[0].has(mine[0]) and rows[0].size() == LAST: rows[0][LAST - 1] = mine[0]
 	wide = not last and rows.any(func(l): return l.filter(func(r): return r.def != null).size() >= ROWS or l.size() > ROWS)
-	lines = LAST if last else (clampi(ceili(maxi(rows[0].size(), rows[1].size()) / 2.0), ROWS - 1, MOST) if wide else ROWS)
+	lines = maxi(1, rows[0].size()) if last else (clampi(ceili(maxi(rows[0].size(), rows[1].size()) / 2.0), ROWS - 1, MOST) if wide else ROWS)
 	for i in 3:
 		_tabs[i].visible = not last
 		_tabs[i].focus_mode = Control.FOCUS_ALL if pad else Control.FOCUS_NONE
@@ -149,10 +149,9 @@ func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 	if _over and is_instance_valid(_over) and _over.visible: tip_wanted.emit(_over, _tip(_over))
 	queue_redraw()
 
-# is there a last round to show beside the selected building's page, and room for it? Extra large text needs the page's whole width
-func fits_beside(c) -> bool:
-	return UI.text_k < 1.2 and c.sel_uid != 0 and c.building(c.sel_uid) != null and not c.info().picking \
-		and c.st.round > 1 and c.shown_side().placed.any(func(b): return b.round_counts()[0] > 0.0)
+# is there a last round to show for the building selected?
+func has_last(c) -> bool:
+	return c.sel_uid != 0 and c.building(c.sel_uid) != null and c.st.round > 1 and c.shown_side().placed.any(func(b): return b.round_counts()[0] > 0.0)
 
 # [1 up, -1 down or 0 none, what its tip says]
 func _word(r: Dictionary, m: int) -> Array:

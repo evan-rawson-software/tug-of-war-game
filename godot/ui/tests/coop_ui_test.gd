@@ -580,7 +580,10 @@ func _look(scr, ctl) -> void:
 	await frames(2)
 	if ctl.st.phase == "over" or not ctl.looking(): return   # the round began or ended meanwhile
 	_ok(ctl.look == p and scr.board.models.size() == ctl.st.sides[2 * p].placed.size(), "the partner's base is on show")
-	scr.hud.partners.picked.emit(p)
+	var back: Button = scr.hud.command("LookBack")
+	_ok(back != null, "a button back to your own base")
+	if back == null: return
+	back.pressed.emit()
 	await frames(1)
 	_ok(not ctl.looking(), "and yours again")
 

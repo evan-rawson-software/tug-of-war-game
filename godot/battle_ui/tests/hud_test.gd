@@ -26,6 +26,14 @@ func all_text(n: Node) -> String:
 	for c in n.get_children(): t += all_text(c)
 	return t
 
+# the box is on the screen with everything in it, over the hand and clear of the map, Fight and the lists
+func fits(hud, what: String) -> void:
+	var box: Rect2 = hud.mid_panel.get_global_rect()
+	ok(Rect2(Vector2.ZERO, hud.root.size).encloses(box), "%s fits the screen (%s)" % [what, box])
+	ok(hud.details.get_combined_minimum_size().y <= hud.details.size.y + 1.0, what + ": the page fits the box")
+	for c in [hud.map_panel, hud.box.hand, hud.box.corner, hud.box.tags.mine.panel, hud.box.tags.tower.panel, hud.quit_btn, hud.gold_panel, hud.scouting]:
+		ok(not c.is_visible_in_tree() or c.size.x < 3 or not c.get_global_rect().grow(-1).intersects(box), "%s is clear of %s (%s, %s)" % [what, c.name, box, c.get_global_rect()])
+
 func _run() -> void:
 	var Ctl = load("res://godot/battle_ui/battle_controller.gd")
 	var Sim = load("res://godot/sim/sim.gd"); var GD = load("res://godot/sim/game_data.gd"); GD.ensure()
@@ -100,11 +108,9 @@ func _run() -> void:
 		var b = ctl.side().placed[0]
 		while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 9999.0; ctl.upgrade()
 		await frames(1)
-		ok(ctl.info().picking and hud.details_paths.visible and hud.details_paths.text.contains(def.paths.A.name) and hud.details_paths.text.contains(def.paths.B.name), id + ": both paths show when it's time to pick")
+		ok(ctl.info().picking and hud.box.path_row.is_visible_in_tree() and hud.box.paths[0].name.text.contains(def.paths.A.name) and hud.box.paths[1].name.text.contains(def.paths.B.name) and hud.command("PathA") != null and hud.command("PathB") != null and hud.command("Upgrade") == null, id + ": both paths show when it's time to pick")
 		await frames(2)
-		var used: float = hud.details.get_combined_minimum_size().y
-		var room: float = hud.details.get_parent().size.y
-		ok(used <= room + 1.0, "%s: the path pick fits the console (%d of %d)" % [id, used, room])
+		fits(hud, id + ": the path pick")
 	print("most words in the console: ", worst)
 
 	# a window as small as the Steam Deck's shows its text a little larger, and it still fits; so does Large text there
@@ -124,8 +130,8 @@ func _run() -> void:
 			var b = ctl.side().placed[0]
 			while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 9999.0; ctl.upgrade()
 			await frames()
-			ok(hud.details.get_combined_minimum_size().y <= hud.details.get_parent().size.y + 1.0, "%s: the path pick fits a small window too, text %s (%d of %d)" % [id, tx, hud.details.get_combined_minimum_size().y, hud.details.get_parent().size.y])
-			for e in hud._cmds: ok(e == null or e.btn.get_node("Cap").get_content_width() <= e.btn.size.x, "%s: a price or caption fits its button, text %s" % [id, tx])
+			fits(hud, "%s: the path pick in a small window, text %s" % [id, tx])
+			for e in hud._cmds: ok(e == null or e.btn.get_node("Cap").get_content_width() <= e.btn.size.x and e.btn.get_global_rect().size.y > 10, "%s: a price or caption fits its button, text %s" % [id, tx])
 	s.set_access({}); root.size = Vector2i(1920, 1080); await frames()
 	ok(UI.boost == 1.0 and hud.income_label.get_theme_font_size("normal_font_size") == small, "and is as it was in a big one")
 

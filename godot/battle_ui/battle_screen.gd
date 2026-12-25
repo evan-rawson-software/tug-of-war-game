@@ -96,7 +96,7 @@ func _ready() -> void:
 	view.fx.heard.connect(_on_heard)
 	view.fx.ability_used.connect(func(id): hud.unit_ability(id))
 	shots = Shots.new(); shots.name = "ModelShots"; shots.units = view.units; add_child(shots)
-	hud = Hud.new(); hud.name = "BattleHUD"; hud.ctl = ctl; hud.shots = shots; hud.view = view
+	hud = Hud.new(); hud.name = "BattleHUD"; hud.ctl = ctl; hud.shots = shots; hud.view = view; hud.board = board
 	if shell != null: hud.quit_label = "Menu"
 	var gs := get_node_or_null("/root/GameSettings")
 	if gs:   # which prompts to show, from the first frame on
@@ -544,8 +544,13 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventKey and _field_key(e): get_viewport().set_input_as_handled(); return
 	if not ctl.is_build(): return
 	var fo := get_viewport().gui_get_focus_owner()
-	if fo and hud.shelf.is_ancestor_of(fo) and e.is_action_pressed("ui_cancel") and ctl.has_selection():
+	if fo and hud.is_command(fo) and e.is_action_pressed("ui_cancel") and ctl.has_selection():
 		ctl.deselect(); _to_board(); get_viewport().set_input_as_handled()
+	elif fo and hud.is_command(fo) and e.is_action_pressed("ui_up") and not e is InputEventKey and hud.box.is_low(fo):
+		var up: Control = hud.box.up_from(fo, hud._cmds)
+		if up: up.grab_focus()
+		else: _to_board()
+		get_viewport().set_input_as_handled()
 
 # the arrow keys belong to the camera here, not to the focus: with Shift they move the board's tile cursor, and Tab goes
 # to the HUD's buttons. (A controller's D-pad still moves the cursor and the focus.) True when the key was one of these.
@@ -801,7 +806,7 @@ func _focus_details() -> void:
 	var box: Button = hud.pick_box(0)
 	if box: box.grab_focus(); return
 	for n in ["PathA", "Upgrade", "Move"]:
-		var b := hud.shelf.find_child(n, true, false) as Button
+		var b: Button = hud.command(n)
 		if b and not b.disabled: b.grab_focus(); return
 
 # the focused button left the card (an element or a path was picked, or the paths took the Upgrade button's place): the focus stays
@@ -923,11 +928,6 @@ func _tap(p: Vector2, keep := false) -> void:
 		if _double and ctl.carried() != null: return   # a double click doesn't swap two buildings and swap them back
 		_place_ghost(keep)
 		return
-	if ctl.is_build() and not ctl.looking() and ctl.riven():   # a press on a building's lane marker switches it
-		var uid: int = board.road_near(cam, p, UI.px(24 if _touch else 14))
-		if uid:
-			if ctl.sel_uid != uid: ctl.select_building(uid)
-			ctl.flip_road(); return
 	if ctl.is_build() or ctl.looking():
 		var what := _pick_for(p, true)
 		if what != NOTHING:
@@ -936,7 +936,7 @@ func _tap(p: Vector2, keep := false) -> void:
 	if ctl.is_build():
 		var c: Vector2i = board.cell_at(cam, p)
 		if c.x >= 0: ctl.cell_tap(c.x, c.y)
-		elif ctl.sel_unit >= 0: ctl.deselect()
+		elif ctl.sel_unit >= 0 or ctl.sel_uid: ctl.deselect()   # a click on the grass closes the box
 		return
 	if ctl.st.phase != "combat": return
 	# the units near the tap, nearest first; tapping the same spot again steps through a stack
@@ -964,7 +964,7 @@ func set_access(o: Dictionary) -> void:
 # ---------- the Guide's anchors ----------
 # the HUD control behind a Guide step's target, if it is one (the Guide frames it and listens for its press)
 const GUIDE_NODES := {"towers": "TowerYou", "gold": "Gold", "mine": "GoldMine", "tower": "TowerUpgrade", "startRound": "StartRound",
-	"roundTimer": "RoundTimer", "shelf": "Shelf", "buildMenu": "Shelf", "buildCard": "Shelf", "details": "Details", "strip": "Strip",
+	"roundTimer": "RoundTimer", "shelf": "Hand", "buildMenu": "Hand", "buildCard": "Hand", "details": "Details", "strip": "Strip",
 	"speed": "Speed", "bonuses": "Bonuses", "unitInfo": "UnitCard", "reportDamage": "ReportDamage", "report": "Scroll"}
 
 func tutorial_control(target: String) -> Control:

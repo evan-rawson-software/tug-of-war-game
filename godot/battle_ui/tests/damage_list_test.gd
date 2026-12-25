@@ -206,18 +206,21 @@ func beside() -> void:
 	ok(ctl.is_build() and not list.is_visible_in_tree(), "building again: gone while nothing is selected")
 	for k in mine.size(): mine[k].dmgDone = mine[k].was[0] + mine[k].over + 100.0 * (k + 1)
 	ctl.select_building(mine[0].uid); hud.refresh(true); await frames()
-	ok(list.is_visible_in_tree() and list.last and list.title() == "Damage last round" and hud.details.is_visible_in_tree(), "the last round shows beside a selected building")
+	list = hud.box.last_list
+	var chip: Control = hud.details_chips.get_children().filter(func(c): return c.get_child(0).text.contains("last round"))[0]
+	ok(not list.is_visible_in_tree() and chip.get_child(0).text.contains(ctl.fmt(mine[0].round_counts()[0])), "a selected building says what it did last round")
+	chip.mouse_entered.emit(); await frames()
+	ok(list.is_visible_in_tree() and list.last and list.title() == "Damage last round" and hud.details.is_visible_in_tree(), "and all of them show when you point at it")
 	ok(list.rows[1].is_empty() and list.rows[0].size() <= list.LAST, "yours only, five at most")
 	ok(row(0, mine[0].def.name).get("mine", false) and list.rows[0].filter(func(r): return r.mine).size() == 1, "with that building framed")
 	ok(not list._tabs[0].visible, "without the buttons")
-	inside("the last round")
+	ok(hud.box.last_pop.get_global_rect().encloses(list.get_global_rect()) and not hud.box.last_pop.get_global_rect().intersects(hud.mid_panel.get_global_rect()), "over the box")
+	chip.mouse_exited.emit(); await frames(1); ok(not list.is_visible_in_tree(), "gone with the mouse")
+	chip.mouse_entered.emit()
 	ctl.pick_card(ctl.loadout_ids()[0]) if ctl.loadout_ids().size() else ctl.deselect()
 	hud.refresh(true); await frames(); ok(not list.is_visible_in_tree(), "not beside a card in the hand")
 	ctl.deselect()
-	scr.set_access({"text": 1.3}); await frames(); list = hud.damage
-	ctl.select_building(mine[0].uid); hud.refresh(true); await frames()
-	ok(not list.is_visible_in_tree() and hud.details.is_visible_in_tree(), "with Extra large text the page keeps its whole width")
-	scr.set_access({}); await frames(); list = hud.damage; ctl.deselect()
+	list = hud.damage
 
 # many buildings, in every window and text size
 func sizes() -> void:

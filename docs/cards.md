@@ -85,8 +85,8 @@ shape says "trait", and the glyph tells them apart without colour. The colours k
 - **Sheets:** the word beside the roll's, and one line, "Thorns: Melee attackers take 50% of their damage back.". A card that switches on two
   bonuses leaves the word to that line, so the sheet still fits without scrolling.
 - **Upgrades** keep the trait, so the upgrade list, its window and the run's end show it too.
-- **Battle:** the badge in the top right corner of the build button, over the armor; the line in the tooltip, the details and the unit's
-  panel. While a path is picked the details show only the badge and the word. A unit's trait is never a chip as well.
+- **Battle:** the badge on the right of the picture on your card, under the faction and element; the line in the tooltip, the details and the unit's
+  panel. A unit's trait is never a chip as well.
 - **Tooltip and screen readers:** the badge says the whole line and is named by its word.
 
 A new trait needs a colour and a glyph in `trait_mark.gd`, a word in `battle_controller.gd` `TRAIT` and its numbers in `cards_test.gd`; the tests
