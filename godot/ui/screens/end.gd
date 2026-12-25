@@ -1,5 +1,7 @@
 # The end of a run: Run won or Run lost over the fallen tower, one line with the difficulty and what beat you, the battles won and lost,
 # the floors climbed and crowns earned, the tower's upgrades and relics if there are any, and the Deck in pictures.
+# An Endless run always ends in a loss, so its title is the floor it reached, with "New best!" or the best one under it, and its board has the
+# bosses beaten and the boons instead of the floors.
 # Main menu or New run. In co-op Play again takes you back to the room with whoever else wants to (Evan, 2026-12-24: "Yes, add the button"):
 # everyone presses it for themselves, a tick stands by those who have, and the button counts them.
 extends "res://godot/ui/core/screen.gd"
@@ -7,6 +9,7 @@ extends "res://godot/ui/core/screen.gd"
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
+const BoonUI := preload("res://godot/ui/core/boon_ui.gd")
 
 var _new: Button
 var _bar: Control
@@ -18,6 +21,7 @@ func music() -> String: return "victory" if main.run.get("result") == "won" else
 func enter(o := {}) -> void:
 	var run: Dictionary = main.run
 	var won: bool = run.get("result") == "won"
+	var endless := Run.endless(run)
 	var bt: Dictionary = run.get("battles", {"won": 0, "lost": 0})
 	var foe = null
 	for row in run.map.floors:
@@ -28,13 +32,13 @@ func enter(o := {}) -> void:
 	var top := Kit.vbox(-8)
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_top = 12; top.offset_bottom = 240
-	var t := Kit.label("Run won" if won else "Run lost", "Title", false, HORIZONTAL_ALIGNMENT_CENTER)
+	var t := Kit.label("Floor %d" % Run.floorsReached(run) if endless else ("Run won" if won else "Run lost"), "Title", false, HORIZONTAL_ALIGNMENT_CENTER)
 	t.add_theme_font_size_override("font_size", 110)
-	if not won: t.add_theme_color_override("font_color", Color("#e8a090"))
+	if not won and not endless: t.add_theme_color_override("font_color", Color("#e8a090"))
 	top.add_child(t)
 	var line := _line(run, won)
 	if line != null: top.add_child(line)
-	if line != null and run.get("coop") != null: _down = 60
+	if line != null and run.get("coop") != null: _down = int(60 * GameSettings.text_scale() ** 2)
 	add_child(top)
 	if not Kit.calm() and not again:
 		t.pivot_offset = Vector2(960, 60)
@@ -55,7 +59,8 @@ func enter(o := {}) -> void:
 		v.add_child(row)
 	var g := GridContainer.new(); g.columns = 2
 	g.add_theme_constant_override("h_separation", 50); g.add_theme_constant_override("v_separation", 12)
-	for s in [["Battles won", str(int(bt.won))], ["Battles lost", str(int(bt.lost))], ["Floors climbed", str(run.visited.size())], ["Crowns earned", str(int(run.get("stats", {}).get("crownsEarned", 0)))]]:
+	for s in [["Battles won", str(int(bt.won))], ["Battles lost", str(int(bt.lost))], ["Bosses beaten", str(int(run.get("stats", {}).get("bosses", 0)))] if endless else ["Floors climbed", str(run.visited.size())],
+			["Crowns earned", str(int(run.get("stats", {}).get("crownsEarned", 0)))]]:
 		var c := Kit.vbox(0)
 		c.custom_minimum_size.x = 180
 		c.add_child(Kit.label(s[0], "InkSmall"))
@@ -69,11 +74,20 @@ func enter(o := {}) -> void:
 	if float(tower.get("hp", 0)) > 0: tb.add_child(Kit.chip(Icons.glyph("walls", Pal.INK, 80), "+%d" % int(tower.hp), "InkBold", 40, "Tower health"))
 	if float(tower.get("dmg", 0)) > 0: tb.add_child(Kit.chip(Icons.glyph("arrows", Pal.INK, 80), "+%d" % int(tower.dmg), "InkBold", 40, "Tower damage"))
 	if tb.get_child_count(): v.add_child(tb)
+	var boons := BoonUI.owned(run)
+	if not boons.is_empty():
+		var bb := Kit.hbox(24)
+		bb.name = "Boons"
+		for id in boons:
+			var pic := Kit.icon(Icons.boon(id, 96), 62, "%s: %s" % [Run.BOON(id).name, BoonUI.text(id, BoonUI.have(run, id))])
+			BoonUI.count(pic, BoonUI.have(run, id), 22)
+			bb.add_child(pic)
+		v.add_child(bb)
 	if not run.relics.is_empty():
 		var rr := HFlowContainer.new()
 		rr.add_theme_constant_override("h_separation", 10); rr.add_theme_constant_override("v_separation", 10)
-		for id in run.relics:
-			rr.add_child(Kit.icon(Icons.relic(id, 96), 56, Run.describeRelic(id)))
+		for id in run.relics:   # an Endless run can end with all of them
+			rr.add_child(Kit.icon(Icons.relic(id, 96), 56 if run.relics.size() <= 21 else 40, Run.describeRelic(id)))
 		v.add_child(rr)
 	# the Deck, on the right
 	var ts: float = GameSettings.text_scale()
@@ -161,10 +175,15 @@ class Tick extends Control:
 		draw_polyline(at, Color(0.06, 0.03, 0.02, 0.9), 7.0 * u, true)
 		draw_polyline(at, Pal.GOOD, 3.8 * u, true)
 
-# the difficulty (co-op has only the one) and, after a loss, what beat you in the last battle
+# the difficulty (co-op has only the one), or whether an Endless run went further than any before it, and, after a loss, what beat you in the last battle
 func _line(run: Dictionary, won: bool) -> Control:
 	var h := Kit.hbox(18)
-	if run.get("coop") == null:
+	if Run.endless(run):
+		var new: bool = main.progress.is_best(run)
+		var c := Kit.chip(Icons.loop(96), "New best!" if new else "Best: floor %d" % main.progress.best_of(run), "Subhead" if new else "Sub", 36, Run.ENDLESS().name)
+		c.name = "Best"
+		h.add_child(c)
+	elif run.get("coop") == null:
 		var tier: int = Run.tierOf(run)
 		var t: Dictionary = Run.TIERS()[tier - 1] if tier else {"id": "normal", "name": "Normal"}
 		h.add_child(Kit.chip(Icons.tier(t.id, 96), t.name, "Sub", 36, "Difficulty"))

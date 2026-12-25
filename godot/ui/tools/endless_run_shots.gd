@@ -54,4 +54,33 @@ func _go() -> void:
 		main.screen.choose(main.screen.ENDLESS()); await shot("choose_endless_first")
 		P.best.magra = {"floor": 31, "won": 17, "seed": 1}
 		main.screen.choose(main.screen.ENDLESS()); await shot("choose_endless")
+	if want("end"):
+		main.new_run(0, "magra", true)
+		_far(main.run, 2)
+		main.beaten = "Beaten by Deepwood Pact's Wisps"
+		main.run.result = "lost"; main.run.phase = "over"
+		main.go(); await shot("end_new_best")
+		P.best.magra = {"floor": 31, "won": 17, "seed": 1}
+		main.show_screen("end", {}, true); await shot("end_best")
+		main.run.relics = Run.RELICS().map(func(x): return x.id)
+		main.run.slots = 4
+		while Run.addToPool(main.run, ["h_fire", "d_earth", "o_storm"][main.run.pool.size() % 3]) != null: pass
+		main.run.coop = {"n": 2, "me": 0, "names": ["Evan", "Sam"], "leaders": ["magra", "odrane"], "phase": "over"}
+		main.run.tower = {"hp": 400.0, "dmg": 20.0}
+		main.show_screen("end", {}, true); await shot("end_coop_most")
+		main.to_title()
 	quit()
+
+# a run this many loops on, with what it would have by then
+func _far(r: Dictionary, loops: int) -> void:
+	r.shop = null; r.phase = "map"; r.slots = 2
+	for i in loops - 1: Run.nextLoop(r)
+	r.visited = r.map.floors.slice(0, 5).map(func(row): return int(row[0].id))
+	r.at = r.visited[-1]
+	r.battles = {"won": 14, "lost": 3}
+	r.lives = 1
+	r.stats.merge({"crownsEarned": 1240.0, "bosses": loops - 1}, true)
+	r.boons = {"vigor": 2, "might": 1, "tribute": 12}
+	r.relics = Run.RELICS().slice(0, 9).map(func(x): return x.id)
+	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow", "h_earth"]: Run.addToPool(r, id)
+	Run.leave(r)
