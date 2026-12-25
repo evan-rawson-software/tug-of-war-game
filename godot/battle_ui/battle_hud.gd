@@ -695,7 +695,7 @@ func _build_commands() -> Array:
 				"tip": "[b][color=#f0cf85]Place %s again[/color][/b]  [color=#ffe08a](%s)[/color]" % [def.name, key]}
 			n += 1
 			continue
-		if own: tipt += "\n[color=#d8cbb0]%d placed · each copy costs more[/color]" % own
+		if own: tipt += "\n[color=#d8cbb0]%d placed%s[/color]" % [own, "" if s.rules.get("twin") else " · each copy costs more"]
 		if hs > 0: tipt += "\n[color=#9fe0a0]Starts at Lv %d[/color]" % (1 + hs)
 		out[n] = {"btn": c.button, "key": "" if picking else key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else ("[color=#9fe0a0]%s[/color]" if less else "%s")) % UI.coin(pr, 16), "enabled": true,
 			"at": "hand", "sel": ctl.sel_card == id, "poor": s.gold < pr, "badge": ("Lv%d" % (1 + hs)) if hs > 0 else "", "tip": tipt}

@@ -178,7 +178,7 @@ func _grouped(rows: Array) -> Array:
 		var g: Dictionary = by[r.name]
 		g.n += 1
 		for k in ["dmg", "taken", "healed", "kills", "sup"]: g[k] += r[k]
-		if r.level: g.tip.append("Level %d" % r.level + (", %s" % r.path_name if r.path != null else ""))
+		if r.level: g.tip.append("Level %d" % r.level + (", %s" % r.path_name if r.path_name != "" else ""))
 		if r.get("burnt", false): g.burnt = true; g.tip.append("Burned by Ashfall")
 	return by.values()
 

@@ -147,12 +147,23 @@ func _battle() -> void:
 	Sim.hitUnit(d[0], d[1], d[2])
 	ok(near(d[1].hp - had, (d[2].maxHp - d[2].hp) * 0.45), "heals for 45% of its damage")
 	d = duel.call("freezing")
-	Sim.hitUnit(d[0], d[1], d[2], {"m": 1.0, "first": true, "lock": 0, "spear": false})
+	Sim.hitUnit(d[0], d[1], d[2], {"m": 1.0, "lock": 0, "spear": false})
 	ok(d[2].frozenT == 3.0, "its first hit freezes for 3s")
-	d = duel.call("freezing")
-	for k in 5: Sim.hitUnit(d[0], d[1], d[2], {"m": 1.0, "first": false, "lock": 0, "spear": false})
+	d[2].frozenT = 0.0
+	for k in 5: Sim.hitUnit(d[0], d[1], d[2], {"m": 1.0, "lock": 0, "spear": false})
 	ok(d[2].frozenT == 0, "and only that one")
+	d = duel.call("freezing")
+	d[2].invT = 1.0
+	Sim.hitUnit(d[0], d[1], d[2])
+	d[2].invT = 0.0
+	ok(d[2].frozenT == 0, "a blow that doesn't land freezes nobody")
+	Sim.hitUnit(d[0], d[1], d[2])
+	ok(d[2].frozenT == 3.0, "and the next one, its first hit, does")
 	d = duel.call("volatile")
 	had = d[2].hp
 	Sim.kill(d[0], d[1], d[2], {})
 	ok(d[1].dead and d[2].hp < had, "explodes when it dies")
+	d = duel.call("volatile")
+	d[2].hp = 1.0
+	Sim.kill(d[0], d[1], d[2], {})
+	ok(d[2].dead and d[0].sides[0].placed[0].kills == 1, "its building gets the kill")

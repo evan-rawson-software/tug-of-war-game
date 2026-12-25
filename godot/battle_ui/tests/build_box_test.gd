@@ -51,6 +51,7 @@ func run() -> bool:
 	await process_frame
 	ctl = scr.ctl
 	await _plays()
+	await _numbers()
 	await _pad()
 	await _fits()
 	return true
@@ -99,6 +100,38 @@ func _plays() -> void:
 	ok(hud.command("GoldMine").disabled and hud.command("TowerUpgrade").disabled and not hud.command("StartRound").disabled, "without gold neither can be bought")
 
 # every button can be reached from every other with the D-pad, and up from the box or the hand leads back to the board
+# what the box promises is what the next level gives, whatever stands beside it (critic pass 23)
+func _numbers() -> void:
+	await open()
+	for y in int(Sim.C("gridH")):
+		for x in int(Sim.C("gridW")): ctl.side().unlocked[Vector2i(x, y)] = true
+	var b = Sim.place(ctl.st, 0, "h_fire", 0, 0)
+	ctl.select_building(b.uid); await frames()
+	var strip_: Callable = func(t: String) -> String: return RegEx.create_from_string("\\[[^\\]]*\\]").sub(t, "", true)
+	var up: Callable = func() -> int: return int(strip_.call(ctl.next_level()).get_slice("→", 1).strip_edges().get_slice(" ", 0))
+	var now: Callable = func() -> int: return roundi(Sim.effectiveSpec(ctl.side(), b).hp) * (int(Sim.effectiveSpec(ctl.side(), b).n) if Sim.champions(ctl.side()).has(b) else 1)
+	var said: int = up.call()
+	ctl.upgrade(); await frames()
+	ok(said == now.call(), "the next level's health: %d, %d" % [said, now.call()])
+	ctl.side().loadout.append_array([GD.DEF.c_dais, GD.DEF.q_beggar, GD.DEF.q_parley])
+	var dais = null
+	for at in ctl.side().unlocked:
+		if dais == null: dais = Sim.place(ctl.st, 0, "c_dais", at.x, at.y)
+		if dais != null and not Sim.champions(ctl.side()).has(b): Sim.sell(ctl.st, 0, dais.uid); dais = null
+	ok(dais != null and Sim.champions(ctl.side()).has(b), "a champion")
+	said = up.call()
+	ctl.upgrade(); await frames()
+	ok(said == now.call(), "and a champion's, for the whole group: %d, %d" % [said, now.call()])
+	ctl.select_building(dais.uid); await frames()
+	ok("+0%" in ctl.next_level() and "+10%" in ctl.next_level(), "an aura's health too: " + strip_.call(ctl.next_level()))
+	for id in ["q_beggar", "q_parley"]:
+		var q = null
+		for at in ctl.side().unlocked:
+			if q == null: q = Sim.place(ctl.st, 0, id, at.x, at.y)
+		ok(q != null and not ctl.lonely_aura(q), id + " works on the whole base, wherever it stands")
+	b.both = true; b.level = 4; b.path = null
+	ok(b.def.paths.A.name in ctl._credit_row(b).path_name and b.def.paths.B.name in ctl._credit_row(b).path_name, "both paths in the report with Master's Blueprint")
+
 func _pad() -> void:
 	await open()
 	var b = await put("h_fire")

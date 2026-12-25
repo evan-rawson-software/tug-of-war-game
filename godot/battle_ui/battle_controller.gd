@@ -616,7 +616,7 @@ func select_building(uid: int) -> void:
 	cell_tap(c.x, c.y)
 
 func lonely_aura(b) -> bool:
-	if b == null or b.def.kind != "aura": return false
+	if b == null or b.def.kind != "aura" or Sim.base_id(b.def) in ["q_beggar", "q_parley"]: return false   # those two work on the whole base
 	for n in Sim.auraTouch(shown_side(), b):
 		if n.def.kind == "spawner": return false
 	return true
@@ -1090,7 +1090,7 @@ func info() -> Dictionary:
 		var sp := strip()
 		out.picking = not looking() and (sp.get("pending", false) or sp.get("at_pick", false))
 		if not b.held and lonely_aura(b): chip.call("No effect here", "Put it next to a building that spawns units.", true)
-		for p in (["A", "B"] if Sim.hasBoth(b, b.level) else [b.path] if b.path != null else []): chip.call("[b]%s:[/b] %s" % [p, def.paths[p].name], def.paths[p].text)
+		for p in _paths_of(b): chip.call("[b]%s:[/b] %s" % [p, def.paths[p].name], def.paths[p].text)
 		if def.get("unit") != null:
 			var spec = Sim.effectiveSpec(s, b)
 			var sup = spec.get("sup")
@@ -1117,6 +1117,9 @@ func info() -> Dictionary:
 		for x in CT.path_lines(def): tip.append("[b][color=%s]%s: %s[/color][/b]\n%s" % [GOLD_T, x[0], x[1], x[2]])
 		chip.call("Lv %d paths" % int(Sim.C("pathLevel")), "\n".join(tip))
 	return out
+
+# the paths a placed building has: one, both with Master's Blueprint, or none yet
+func _paths_of(b) -> Array: return ["A", "B"] if Sim.hasBoth(b, b.level) else [b.path] if b.path != null else []
 
 # the round a sleeping building wakes in (the Titan's Cradle), 0 for one that sends its units now
 func wakes(def: Dictionary) -> int:
@@ -1160,8 +1163,10 @@ func next_level() -> String:
 	if b == null: return ""
 	if b.def.get("unit") != null:
 		var a = Sim.effectiveSpec(side(), b); var nx = Sim.effectiveSpec(side(), b, b.level + 1)
+		if Sim.champions(side()).has(b):   # one for the whole group, as in info()
+			a = a.merged({"hp": a.hp * a.n, "dmg": a.dmg * a.n}, true); nx = nx.merged({"hp": nx.hp * nx.n, "dmg": nx.dmg * nx.n}, true)
 		return "%s %d → [b]%d[/b]   %s %s → [b]%s[/b]" % [Look.img("s_hp", 16), roundi(a.hp), roundi(nx.hp), Look.img("s_dmg", 16), _r1(a.dmg), _r1(nx.dmg)]
-	return "%s +%s → [b]+%s[/b]" % [Look.img("s_dmg", 16), CT.pct1((Sim.supportMult(b.level) - 1) * Sim.supRoll(b.def)), CT.pct1((Sim.supportMult(b.level + 1) - 1) * Sim.supRoll(b.def))]
+	return "%s +%d%% → [b]+%d%%[/b]   %s +%s → [b]+%s[/b]" % [Look.img("s_hp", 16), 10 * (b.level - 1), 10 * b.level, Look.img("s_dmg", 16), CT.pct1((Sim.supportMult(b.level) - 1) * Sim.supRoll(b.def)), CT.pct1((Sim.supportMult(b.level + 1) - 1) * Sim.supRoll(b.def))]
 
 # the tiles under a building: the card being placed as it is turned now, or a placed one
 func cells_of(def: Dictionary, b = null) -> Array:
@@ -1370,8 +1375,8 @@ func unit_info() -> Dictionary:
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
 	# its building's path, once the unit came out with it: its own card still has the number the path changed ("Heals for 30%")
 	var path := ""
-	if src != null and src.path != null and int(_came_at.get(u.id, src.level)) >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name:
-		path = "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[src.path].name, src.def.paths[src.path].text]
+	if src != null and int(_came_at.get(u.id, src.level)) >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name:
+		for p in _paths_of(src): path += "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[p].name, src.def.paths[p].text]
 	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
 		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d) + path, "traits": found, "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty() and not Uniques.is_one(from), "roll": from.get("roll")}
@@ -1525,7 +1530,7 @@ static func _resists(dt: String) -> String:
 func _credit_row(b) -> Dictionary:
 	var c: Array = b.counts()
 	var aura: bool = b.def.kind == "aura"
-	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": b.def.paths[b.path].name if b.path != null else "",
+	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": ", ".join(_paths_of(b).map(func(p): return b.def.paths[p].name)),
 		"dmg": 0.0 if aura else c[0], "gate": b.gate, "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def,
 		"dt": b.def.unit.dt if b.def.get("unit") != null else "", "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
 

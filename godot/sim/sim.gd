@@ -51,6 +51,7 @@ class Unit:
 	var se = null
 	var cd: float = 0.0
 	var first: bool = true
+	var hasHit: bool = false   # one of its hits has landed
 	var atk: int = 0
 	var growth: float = 0.0
 	var slowT: float = 0.0
@@ -292,6 +293,7 @@ class Building:
 	var deal: bool = false   # Magra: bought as its round's first, for less
 	var placedRound: int = 1
 	var spent: float = 0.0
+	var price: float = 0.0   # the part of it paid to place it
 	var harvest: int = 0
 	var dmgDone: float = 0.0
 	var supDone: float = 0.0
@@ -1075,7 +1077,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	var b = Building.new()
 	b.uid = side.nextUid; side.nextUid += 1
 	b.def = def; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = rt
-	b.level = 1; b.placedRound = st.round; b.spent = price
+	b.level = 1; b.placedRound = st.round; b.spent = price; b.price = price
 	b.both = truthy(side.rules.get("both")) and def.kind == "spawner"
 	if riven(st): b.strip = lane if lane == 0 or lane == 1 else laneFor(side)
 	for c in tiles(def, rt):
@@ -1162,7 +1164,19 @@ static func byUid(side: SideState, uid) -> Building:
 	return null
 
 static func sellValue(st: Dictionary, b: Building, _side = null) -> float:
-	return b.spent if b.placedRound == st.round else floorf(b.spent * C("sellLater"))
+	var twin = cheapTwin(st, b)
+	var paid: float = b.spent if twin == null else b.spent - b.price + twin.price
+	return paid if b.placedRound == st.round else floorf(paid * C("sellLater"))
+
+# Twin Seal: a copy costs less only while the one that cost the full price stands. So selling that one gives back what the cheapest copy left
+# cost, and that copy counts as paid in full from then on (sell): without this, selling the first and placing it again gave gold
+static func cheapTwin(st: Dictionary, b: Building):
+	var out = null
+	for s: SideState in st.sides:
+		if not truthy(s.rules.get("twin")) or not s.placed.any(func(o): return is_same(o, b)): continue
+		for o: Building in s.placed:
+			if not is_same(o, b) and base_id(o.def) == base_id(b.def) and o.price < b.price and (out == null or o.price < out.price): out = o
+	return out
 
 static func sell(st: Dictionary, si: int, uid: int) -> bool:
 	var side: SideState = st.sides[si]
@@ -1170,6 +1184,9 @@ static func sell(st: Dictionary, si: int, uid: int) -> bool:
 	if st.phase != "build" or b == null:
 		return false
 	side.gold += sellValue(st, b, side)
+	var twin = cheapTwin(st, b)
+	if twin != null:
+		twin.spent += b.price - twin.price; twin.price = b.price
 	if b.deal and b.placedRound == st.round: side.dealUsed = false   # taken back: the next one is the first again
 	for k in side.cells.keys():
 		if side.cells[k] == uid:
@@ -2284,6 +2301,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		m *= 1 - tgt.consP
 	if tgt.lord: m *= 1 + overtimePush(st.round)   # his life is the tower's, so overtime counts
 	if att != null:
+		if (tgt.slowT > 0 or tgt.stunT > 0 or tgt.frozenT > 0 or tgt.burnT > 0) and not fl.get("tick", false) and st.sides[att.owner].rules.has("vulture"): m *= 1 + C("vulture")   # each enemy hit for itself
 		if att.weakT > 0: m *= 0.75
 		m *= terror(st, att)
 		if truthy(T.get("shieldWall")) and (att.kind == "ranged" or att.kind == "caster"): m *= 1 - float(T.shieldWall)
@@ -2369,8 +2387,8 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				if c != null:
 					c.sf = "Undead"
 	if att == null and fl != null and fl.has("count"): fl.count.kills += 1
-	if att != null and att.dead and fl.get("direct", false):
-		# a shot that outlived its shooter: the building still gets the kill
+	if att != null and att.dead:
+		# a shot that outlived its shooter, its blast as it died (Volatile), or what it sent back with its last breath (Thorns): the building still gets the kill
 		countOf(st.sides[att.owner], att).kills += 1
 	if att != null and not att.dead:
 		var as_: SideState = st.sides[att.owner]
@@ -2526,8 +2544,8 @@ static func setDot(tgt: Unit, u: Unit, dps: float) -> void:
 		tgt.dotBy = u
 	tgt.dotT = 3
 
-# what one blow of u's at tgt carries, settled as it is struck or shot: {m: what u's damage is multiplied by, first: whether it is
-# u's first attack, lock: Lock on's count}. What depends on how the target is when it lands is in hitUnit()
+# what one blow of u's at tgt carries, settled as it is struck or shot: {m: what u's damage is multiplied by, lock:
+# Lock on's count}. What depends on how the target is when it lands is in hitUnit()
 static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	var as_: SideState = st.sides[u.owner]
 	var T: Dictionary = u.traits
@@ -2579,7 +2597,7 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	if u.howlT > 0: m *= 1 + u.howlP
 	m *= 1 + overtimePush(st.round)
 	m *= lastStand(st, as_)
-	return {"m": m, "first": u.first, "lock": u.lockRow, "spear": spear}
+	return {"m": m, "lock": u.lockRow, "spear": spear}
 
 # a blow lands on tgt; b: what it carries, or nothing for one struck and landing now
 static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> void:
@@ -2591,7 +2609,6 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 	if truthy(T.get("execute")) and tgt.hp < tgt.maxHp * 0.3:
 		m *= 2
 		ab(st, "execute", u, tgt, 0.3)
-	if as_.rules.has("vulture") and (tgt.slowT > 0 or tgt.stunT > 0 or tgt.frozenT > 0 or tgt.burnT > 0): m *= 1 + C("vulture")
 	var melee = u.rng <= 4
 	if melee and tgt.markT > 0: m *= 1.3
 	var base = u.dmg * m
@@ -2637,14 +2654,16 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 	if truthy(T.get("wildfire")) and truthy(T.get("burn")):
 		var o = nearestN(st, tside, tp, C("wildfireR"), 1, tgt)
 		if o.size(): setBurn(o[0], u, 3, u.dmg * 0.15 * float(T.wildfire))
-	if b.first and truthy(T.get("charge")):
+	var landed: bool = not u.hasHit   # its first hit is the first that lands: a dodge doesn't use up a stun or a freeze
+	u.hasHit = true
+	if landed and truthy(T.get("charge")):
 		stun(tgt, float(T.charge))
 		ab(st, "charge", u, u, 0.3, {"b": tp})
 		if truthy(T.get("clap")):
 			for e in nearestN(st, tside, tp, 2, splashCap - 1, tgt): stun(e, float(T.clap))
-	if b.first and truthy(T.get("frostbite")): freeze(tgt, float(T.frostbite))
+	if landed and truthy(T.get("frostbite")): freeze(tgt, float(T.frostbite))
 	if truthy(T.get("frozenSolid")) and u.nh % 4 == 0: freeze(tgt, float(T.frozenSolid))
-	if b.first and truthy(T.get("freezing")): freeze(tgt, float(T.freezing))
+	if landed and truthy(T.get("freezing")): freeze(tgt, float(T.freezing))
 	if truthy(T.get("wither")): tgt.witherT = maxf(tgt.witherT, float(T.wither))
 	if truthy(T.get("bleed")): setDot(tgt, u, done * float(T.bleed) / 3)
 	if truthy(T.get("poison")): setDot(tgt, u, done * float(T.poison) / 3)
@@ -2751,6 +2770,7 @@ static func hitTower(st: Dictionary, u: Unit, d: float) -> void:
 	var es: SideState = st.sides[1 - u.side]
 	var over := clampf(d - es.towerHp, 0.0, d)
 	es.towerHp -= d
+	u.hasHit = true
 	as_.towerDmgRound += d
 	as_.towerDmgTotal += d
 	as_.dealt[u.dt] += d

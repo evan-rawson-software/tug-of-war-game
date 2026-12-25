@@ -94,6 +94,19 @@ func _gold() -> void:
 	ok(near(Sim.cost(s, s.loadout[0]), GD.DEF.h_fire.cost), "the first costs the same")
 	put(s.loadout[0].id, 0, 0)
 	ok(near(Sim.cost(s, s.loadout[1]), Sim.jround(GD.DEF.h_fire.cost * (1 + C.copyStep) * C.twinCost)), "the copy costs less")
+	# the full price stays in the base whichever copy is sold, so selling the first and placing it again gives no gold
+	put(s.loadout[1].id, 3, 0)
+	var had: float = s.gold
+	Sim.sell(st, 0, s.placed[0].uid)
+	put(s.loadout[0].id, 0, 0)
+	ok(near(s.gold, had), "sold and placed again: %s gold, then %s" % [had, s.gold])
+	ok(near(s.placed[0].spent + s.placed[1].spent, GD.DEF.h_fire.cost + Sim.jround(GD.DEF.h_fire.cost * (1 + C.copyStep) * C.twinCost)), "and both have cost what they cost before")
+	for b in s.placed: b.placedRound = 0
+	had = s.gold
+	var first: Sim.Building = s.placed[0] if s.placed[0].price > s.placed[1].price else s.placed[1]
+	Sim.sell(st, 0, first.uid)
+	put(first.def.id, first.x, first.y)
+	ok(s.gold <= had, "nor in a later round")
 
 	s = battle(["hammer"], ["h_fire"])
 	var q := put("h_fire", 0, 0)
@@ -147,6 +160,13 @@ func _blows() -> void:
 		b.set(k, 1.0)
 		ok(near(blow(a, b), plain * (1 + C.vulture)), "more to one with " + k)
 		b.set(k, 0.0)
+	var c := unit(1, 51.0)
+	a.traits = {"splash": {"r": 3.0, "pct": 0.5}}
+	c.slowT = 1.0
+	var hp := c.hp
+	ok(near(blow(a, b), plain), "none for a slowed neighbour")
+	ok(near(hp - c.hp, plain * 0.5 * (1 + C.vulture)), "which takes more of the splash itself: %s" % (hp - c.hp))
+	a.traits = {}
 	a.slowT = 1.0
 	ok(near(blow(b, a), 100 * float(GD.TYPE_TABLE.Slashing.Medium)), "the enemy hasn't the relic")
 
