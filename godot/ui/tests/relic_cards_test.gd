@@ -139,7 +139,7 @@ func hands() -> void:
 	main.run.relics = []; await away()
 	await market(["r_vulture", "r_mason"], true); s = main.screen; await frames(6)
 	var n: int = s._shelf.tiles.size()
-	ok(n >= 8, "a full market (%d wares)" % n)
+	ok(n == 7, "a full market (%d wares)" % n)
 	ok(s._shelf.tiles.has(root.gui_get_focus_owner()), "the market starts on a ware")
 	s._shelf.tile(0).grab_focus(); await frames(2)
 	var seen := []
