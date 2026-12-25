@@ -10,6 +10,7 @@ const PARTS := {
 	"aether_ui_test": [["--instant"]],
 	"coop_net_test": [["--only", "instant b"], ["--only", "instant,"], ["--only", "lockstep"], ["--only", "clock"]],
 	"small_screen_test": [["--instant"]],
+	"relic_cards_test": [["--instant"]],
 	"team_counts_test": [["--instant"]],
 	"coop_test": [["runs"], ["votes"]],
 	"coop_resume_test": [["teams"], ["cases"]],

@@ -14,6 +14,7 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 - Build menu: unaffordable buildings dim, and each shows how many you own.
 - Action strip: Upgrade is the gold primary button; a ✕ cancels placing or deselects; the placing hint now says when you can't afford the building.
 - Bonuses: each shows its 2 / 4 / 6 steps as pips, lit as reached (the trait tracker used in autobattlers).
+- A relic's card says what it does in one line under its name (Evan, 2026-12-25: "Yes, add the line"), after an elite and in the market: `short` in game_data.json, 50 characters at most; a faction's or element's relic says "Counts as 1 Fire building" (`Run.relicShort`). The sheet beside the cards doesn't say it again: it has the big picture, the name and only what the line leaves out (`more`). Everywhere else (the run bar, the map, run history) the full sentence, `text`. `godot/ui/tests/relic_cards_test.gd` checks that every line fits.
 - A relic that adds to a faction or element says in one line what that bonus does (Evan, 2026-12-23: "When choosing relics, if they affect a bonus, say what the bonus does"): the step it brings you to ("**Evasion**, whole army: units dodge 45% of attacks."), else the next one ("**At 4: ...**"), and nothing past 6. The same line stands at the Turncoat's Oath and under a relic you own. `TagCounts.bonus_line` makes it from `BONUS_INFO`, so change the words there.
 - "Your bonuses" and "Enemy units seen" panels can be collapsed.
 - Unit inspector: an Ally or Enemy tag, and a ✕ close button.

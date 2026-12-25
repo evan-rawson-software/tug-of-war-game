@@ -18,7 +18,7 @@ var inspector: Container = null      # filled with the chosen card's sheet and a
 var empty_text := ""
 var other := Callable()              # fills the inspector while no card is chosen (another shelf's card, see fill)
 
-# items: [{def | name + icon, foot, poor, sold, badge, detail: Callable -> Control, actions: Callable -> Array}]
+# items: [{def | name + icon + line, width, height, foot, poor, sold, badge, detail: Callable -> Control, actions: Callable -> Array}]
 # o: {columns, width, sel, inspector, empty, quiet (true: the inspector stays as it is until a card is chosen)}
 func setup(list: Array, o := {}) -> GridContainer:
 	items = list
@@ -31,7 +31,7 @@ func setup(list: Array, o := {}) -> GridContainer:
 		var it: Dictionary = list[i]
 		var t := Tile.new()
 		var to := it.duplicate()
-		to.width = o.get("width", 196)
+		to.width = it.get("width", o.get("width", 196))
 		t.setup(to)
 		add_child(t)
 		tiles.append(t)

@@ -20,6 +20,7 @@ var _pic: TextureRect
 var _foot: Label
 var _stamp: Label
 var _strip: ColorRect
+var _lined := false
 var _ink := Pal.INK        # what it is written in: light on a unique's dark card (_crown())
 var _ink_poor := Pal.INK_RED
 
@@ -35,22 +36,26 @@ func _small_name(nm: Label, w: float) -> void:
 	_face.add_theme_stylebox_override("panel", Theme_.sbt("card.png", 20, Vector4(6, 12, 6, 12)))
 	_pic.custom_minimum_size.y = minf(_pic.custom_minimum_size.y, w * (0.47 if def else 0.39))   # a relic may have its count under a long name
 	nm.custom_minimum_size.x = w - 14
-	var longest := 0.0
-	for word in nm.text.split(" "): longest = maxf(longest, f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var wide := func(g: Font) -> float: return Array(nm.text.split(" ")).map(func(t): return g.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x).max()
+	var longest: float = wide.call(f)
 	if longest > w - 14:
 		var v: FontVariation = f.duplicate()
 		v.variation_transform = Transform2D(Vector2((w - 16) / longest, 0), Vector2(0, 1), Vector2.ZERO)
+		for k in 4:   # narrower letters can keep the room they had: close them up until the word fits
+			if wide.call(v) <= w - 14: break
+			v.spacing_glyph = -k - 1
 		f = v
 	nm.add_theme_font_override("font", f)
 	nm.add_theme_font_size_override("font_size", px)
 
-# o: {def | name+icon+rarity_col, foot (text), to_rank (in place of it: the least roll rank an upgrade gives it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
+# o: {def | name+icon+rarity_col, line (what a relic does, under its name), height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var w: float = o.get("width", 214)
-	var h: float = w * 1.52
+	var h: float = o.get("height", w * 1.52)
+	var line := str(o.get("line", ""))
 	custom_minimum_size = Vector2(w, h)
 	clip_contents = false
 	def = o.get("def")
@@ -99,17 +104,35 @@ func setup(o: Dictionary) -> Button:
 	else:
 		_pic.texture = o.get("icon"); _pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # drawn larger than it shows
 		_pic.custom_minimum_size.y = w * 0.5
-		var pad := Kit.spacer(0, int(w * 0.08)); v.add_child(pad)
+		if line == "": v.add_child(Kit.spacer(0, int(w * 0.08)))
 	v.add_child(_pic)
 	var nm := Kit.label(def.name if def else str(o.get("name", "")), "CardName", true, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.custom_minimum_size = Vector2(w - 28, 0)
 	nm.max_lines_visible = 2
-	if w < 130.0 or Theme_.shrink > 0.0 and w < 180.0: _small_name(nm, w)
+	var small := w < 130.0 or Theme_.shrink > 0.0 and w < 180.0
+	if small: _small_name(nm, w)
 	else: nm.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 9.2, 14, 22)), "display"))
 	nm.add_theme_constant_override("line_spacing", -4)
 	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	v.add_child(nm)
+	if line != "":
+		_lined = true
+		_pic.custom_minimum_size.y = h * 0.33 if w >= 200 else 43.0   # and what the words leave free
+		_pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_pic.size_flags_stretch_ratio = 3.0
+		if w < 200: v.add_theme_constant_override("separation", 2)
+		nm.size_flags_vertical = Control.SIZE_FILL
+		var ln := Kit.label(line, "Ink", true, HORIZONTAL_ALIGNMENT_CENTER)
+		ln.name = "Line"
+		ln.custom_minimum_size = Vector2(w - (14 if small else 28), 0)
+		ln.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		ln.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		ln.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 10.0, 17, 23))))
+		ln.add_theme_constant_override("line_spacing", -3)
+		v.add_child(ln)
+	elif o.has("height"):   # a taller card: a larger picture
+		_pic.custom_minimum_size.y += h - w * 1.52 - 30
 	if def and has_word(w):
 		v.add_theme_constant_override("separation", 2)
 		var px := Theme_.least(int(clampf(w / 11.0, 14, 18)))
@@ -147,7 +170,7 @@ func setup(o: Dictionary) -> Button:
 	_foot = Kit.label("", "InkBold", false, HORIZONTAL_ALIGNMENT_CENTER)
 	_foot.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
 	v.add_child(_foot)
-	if Uniques.is_one(def): _crown(v, w, w < 130.0 or Theme_.shrink > 0.0 and w < 180.0)
+	if Uniques.is_one(def): _crown(v, w, small)
 	set_foot(str(o.get("foot", "")), bool(o.get("poor", false)))
 	if o.has("to_rank"):
 		var to := Kit.hbox(5, [Kit.label("→", "InkBold"), RollMark.tag(int(o.to_rank), Theme_.least(int(clampf(w / 11.0, 14, 18)))) if has_word(w) else RollMark.pips(int(o.to_rank), clampf(w / 20.0, 6.0, 9.0)), Kit.label("+" if int(o.to_rank) < RollMark.HOLO else "", "InkBold")])
@@ -233,6 +256,7 @@ func _words(roll: Control, trait_: Control, px: int, w: float) -> Control:
 
 func set_foot(text: String, poor := false) -> void:
 	_foot.text = text
+	if _lined: _foot.visible = text != ""   # the line has its room
 	_foot.add_theme_color_override("font_color", _ink_poor if poor else _ink)
 
 func set_stamp(text: String) -> void:

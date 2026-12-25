@@ -11,6 +11,8 @@ const TeamCounts := preload("res://godot/ui/core/team_counts.gd")
 
 var _shelf: Shelf
 var _order: Array = []
+var _relic_w := 178   # a relic's card, wider than the others
+var _tall := false    # a small window's larger writing: the cards are taller
 var deck: DeckView
 
 func shows_hud() -> bool: return true
@@ -28,7 +30,15 @@ func enter(_d := {}) -> void:
 	col.add_child(Kit.spacer(0, 0, true))
 	var box := make_inspector()
 	var tight := items.size() > 7
-	_stock(items, {"inspector": box, "columns": items.size(), "width": mini(138 if tight else 152, (1196 - 10 * (items.size() - 1)) / items.size()), "gap": 10 if items.size() > 8 else (12 if tight else 14)})
+	# a relic says what it does on its card, which takes a wider one; the others share the rest
+	var gap := 10 if items.size() > 8 else (12 if tight else 14)
+	var relics := items.filter(func(x): return x.kind == "relic").size()
+	_tall = relics > 0 and Theme_.shrink > 0.0
+	if _tall: col.offset_bottom = -60   # beside the Leave button, in a window that is taller for its width
+	_relic_w = 172 if items.size() > 8 else 178
+	var w := 152 if not tight else 138
+	if relics < items.size(): w = mini(w, (1196 - gap * (items.size() - 1) - relics * _relic_w) / (items.size() - relics))
+	_stock(items, {"inspector": box, "columns": items.size(), "width": w, "gap": gap})
 	_shelf.set_meta("tut", "shopWares")
 	col.add_child(centered(_shelf))
 	col.add_child(Kit.spacer(0, 0, true))
@@ -112,7 +122,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "tight": under_strip() > 0, "extra": _deal_line(it), "brings": w.brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true})
 	elif it.kind == "relic":
 		var r = Run.RELIC(it.id)
-		w.name = r.name; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
+		w.name = r.name; w.line = Run.relicShort(it.id); w.width = _relic_w; w.height = 214; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
 		w.brings = TagCounts.relic_brings(main.run, it.id) if not it.sold else {}
 		w.detail = func(): return _relic_detail(it)
 	elif it.kind == "retune":
@@ -127,6 +137,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		w.name = "Tower " + ("walls" if it.id == "hp" else "arrows")
 		w.icon = Icons.glyph("walls" if it.id == "hp" else "arrows", Color("#5a3a0c"), 160, 1.8); w.rarity_col = Pal.BRASS
 		w.detail = func(): return _tower_detail(it)
+	if _tall: w.height = 300
 	return w
 
 # the wares for the market scene: each building with its definition
@@ -144,9 +155,9 @@ func _deal_line(it: Dictionary) -> String:
 	return "[color=#8a5a14][b]Usually %d crowns.%s[/b][/color]" % [int(full), " You can buy only 1 deal." if C.firstShopOneDeal else ""]
 
 func _relic_detail(it: Dictionary) -> Control:
-	var v := Kit.vbox(12, [main.relic_sheet(it.id, 110, {} if it.sold else TagCounts.relic_brings(main.run, it.id))])
+	var v := Kit.vbox(12, [main.relic_sheet(it.id, {} if it.sold else TagCounts.relic_brings(main.run, it.id))])
 	var dl := _deal_line(it)
-	if dl != "": v.add_child(Kit.rich(dl, "InkRich"))
+	if dl != "": v.add_child(Kit.rich("[center]%s[/center]" % dl, "InkRich"))
 	return v
 
 func _slot_detail(it: Dictionary) -> Control:

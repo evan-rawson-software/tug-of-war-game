@@ -43,11 +43,11 @@ func enter(_d := {}) -> void:
 		for i in o.relics.size():
 			var id: String = o.relics[i]
 			var r = Run.RELIC(id)
-			_items.append({"name": r.name, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id),
+			_items.append({"name": r.name, "line": Run.relicShort(id), "height": 330, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id),
 				"detail": _relic_detail.bind(id), "actions": func(): return [_take_btn("Take", func(): _pick("relic", i))]})
 		col.add_child(_heading("Take 2 relics" if int(Sim.orf(o.get("relicPicks"), 1.0)) > 1 else "Take 1 relic"))
 		shelf = Shelf.new()
-		shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 200})
+		shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 240})
 		col.add_child(centered(shelf))
 		main.stage.show_scene("spoils", {"defs": [], "relics": o.relics}, "relics%d@%s/%d" % [int(run.seed), str(run.at), o.relics.size()])
 		_wire()
@@ -174,7 +174,7 @@ func _crown(b: Button) -> Button:
 	return b
 
 func _relic_detail(id: String) -> Control:
-	return main.relic_sheet(id, 110, TagCounts.relic_brings(main.run, id))
+	return main.relic_sheet(id, TagCounts.relic_brings(main.run, id))
 
 func default_focus() -> Control:
 	return shelf.tile(maxi(0, shelf.sel)) if shelf else null

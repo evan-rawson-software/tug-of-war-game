@@ -439,27 +439,17 @@ func deck_window() -> Control:
 		if c is DeckWindow and not c.is_queued_for_deletion(): return c
 	return null
 
-# a relic: its picture, its name and what it does
+# a relic chosen on a shelf: a big picture, its name and what its card leaves out (docs/ui-wording.md)
 # brings: what it takes your count of its faction or element to (TagCounts.relic_brings)
-func relic_sheet(id: String, px := 110, brings := {}) -> Control:
+func relic_sheet(id: String, brings := {}) -> Control:
 	var r = Run.RELIC(id)
-	var nm: String = r.name if r else id
-	var top := Kit.hbox(16)
-	var ic := Kit.icon(Icons.relic(id, 192), px)
-	ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	top.add_child(ic)
-	var tv := Kit.vbox(4)
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tv.add_child(Kit.label(nm, "InkHeading", true))
-	var txt := Run.describeRelic(id).trim_prefix(nm + ": ")
-	tv.add_child(Kit.label(txt.substr(0, 1).to_upper() + txt.substr(1), "Ink", true))
+	var v := Kit.vbox(12, [Kit.icon(Icons.relic(id, 192), 220), Kit.label(r.name if r else id, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER)])
+	if Run.relicMore(id) != "": v.add_child(Kit.label(Run.relicMore(id), "Ink", true, HORIZONTAL_ALIGNMENT_CENTER))
 	for tag in brings:
 		var n := Kit.brought(tag, brings[tag], 22, true)
 		if n:
-			n.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			tv.add_child(n)
-	top.add_child(tv)
-	var v := Kit.vbox(12, [top])
+			n.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			v.add_child(n)
 	for tag in brings:
 		if brings[tag][1] < brings[tag][0]: continue   # Aether moved away from it: the count says so
 		var line := TagCounts.bonus_line(tag, brings[tag])

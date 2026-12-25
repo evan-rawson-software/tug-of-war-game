@@ -133,7 +133,7 @@ static func commander(id) -> Variant:
 # recorded under other numbers is never fought. Always read from the file, so a test's own numbers don't count.
 static func fingerprint() -> String:
 	var d := read()
-	var words := ["name", "text", "card", "look", "motto", "towerText", "baseText", "NAMES"]
+	var words := ["name", "text", "short", "more", "card", "look", "motto", "towerText", "baseText", "NAMES"]
 	var bare := func(v, me: Callable):
 		if v is Array: return v.map(func(x): return me.call(x, me))
 		if not v is Dictionary: return v
