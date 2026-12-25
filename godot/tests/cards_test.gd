@@ -139,6 +139,13 @@ func _numbers() -> void:
 	var TWISTS := {"tight": func(v): return [v.start * v.start], "ley": func(v): return [pc(v.dmg)], "fog": func(v): return [v.range], "scorch": func(v): return [pc(v.hp)],
 		"strike": func(v): return [v.cost], "veins": func(v): return [v.gold], "banners": func(v): return [v.n], "crumble": func(v): return [pc(v.life)], "riven": func(v): return [v.lanes]}
 	for t in GD.RUN.TWISTS: agree(t.name, t.text, TWISTS[t.id].call(t.v) if TWISTS.has(t.id) else [])
+	# the traits a building can be found with (RUN.TRAITS), against what they give and, where sim.gd keeps the number, what they do
+	var give := func(id): return GD.RUN.TRAITS.filter(func(t): return t.id == id)[0].gives[id]
+	var TRAITS := {"thorns": [pc(give.call("thorns"))], "shielded": [pc(give.call("shielded"))], "volatile": [cap], "freezing": [S.fourth, give.call("freezing")], "vampiric": [pc(give.call("vampiric"))]}
+	for t in GD.RUN.TRAITS:
+		ok(TRAITS.has(t.id), t.id + ": add its numbers to TRAITS")
+		agree(t.name, t.text, TRAITS.get(t.id, []))
+		ok(t.text.length() <= 60 and t.name.length() <= 8, "%s: %d characters (one line on a sheet, one word on a card)" % [t.name, t.text.length()])
 	agree("the boss's second phase", GD.RUN.BOSS_PHASE.text, [pc(G.gateAt)])
 
 # ---- the numbers sim.gd keeps to itself, measured by playing them out ----
@@ -246,6 +253,7 @@ func _measure() -> Dictionary:
 			break
 	# blows that do something every so often
 	S.after = first({"aftershock": 1.0}, func(b): return b.stunT > 0)
+	S.fourth = first({"freezing": 1.0}, func(b): return b.frozenT > 0)
 	S.solid = first({"frozenSolid": 1.0}, func(b): return b.frozenT > 0)
 	# Frost rounds: every 5th shot in a row freezes, also once Lock on's bonus is at its most
 	field()
@@ -394,7 +402,7 @@ func _bonus_lines() -> void:
 	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 		for t in [b.card.text, b.paths.A.text, b.paths.B.text]: say.call(b.id, t)
 	for k in GD.BONUS_INFO: say.call(k, " ".join(GD.BONUS_INFO[k]))
-	for x in GD.RUN.RELICS + GD.RUN.TWISTS + GD.RUN.TIERS + GD.RUN.BOSS_RULES + GD.RUN.EVENTS: say.call(x.id, " ".join(["text", "short", "gain", "cost"].map(func(f): return str(x.get(f, "")))))
+	for x in GD.RUN.RELICS + GD.RUN.TWISTS + GD.RUN.TIERS + GD.RUN.BOSS_RULES + GD.RUN.EVENTS + GD.RUN.TRAITS: say.call(x.id, " ".join(["text", "short", "gain", "cost"].map(func(f): return str(x.get(f, "")))))
 
 func _sheets() -> void:
 	var Kit = load("res://godot/ui/core/kit.gd")   # loaded here: it needs the autoloads

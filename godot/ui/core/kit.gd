@@ -12,6 +12,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 const UnitStage := preload("res://godot/ui/core/unit_stage.gd")
 const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 
@@ -209,6 +210,7 @@ static func deck_pic(def: Dictionary, tex: Texture2D, px := 48) -> TextureRect:
 	var t := icon(tex, px, RollMark.title(def.get("roll")))
 	if def.element == GD.AETHER: AetherSky.behind(t, {"radius": minf(8.0, px * 0.12), "zoom": clampf(px / 150.0, 0.45, 1.0)})
 	t.add_child(RollMark.new().setup(def.get("roll"), {"pip": clampf(px / 13.0, 4.0, 8.0), "line": clampf(px / 18.0, 2.0, 4.0)}))
+	TraitMark.on(t, def, int(clampf(px * 0.32, 24, 56)))
 	return t
 
 # colours a number on a stat sheet by its own roll
@@ -338,7 +340,19 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	var rw := RollMark.tag(Run.rollRank(def.get("roll")), Theme_.least(22))   # its roll in a word, right under the name
 	bd.add_child(rw); bd.move_child(rw, 0)
 	bd.add_child(spacer(4)); bd.move_child(bd.get_child(-1), 1)
-	tv.add_child(bd)
+	var trait_id := TraitMark.of(def)
+	var full_up: bool = o.get("brings", {}).values().filter(switches_on).size() > 1   # two bonuses take the room: the trait has its line, but not its word up here too
+	if trait_id == "" or full_up: tv.add_child(bd)
+	else:   # its trait in a word beside the roll's; where that leaves no room for the badges, they stand under the two words
+		bd.remove_child(rw)
+		var gap := bd.get_child(0); bd.remove_child(gap); gap.free()
+		var flow := HFlowContainer.new()
+		flow.name = "Words"
+		flow.mouse_filter = Control.MOUSE_FILTER_PASS
+		flow.add_theme_constant_override("h_separation", 12); flow.add_theme_constant_override("v_separation", 6)
+		flow.add_child(hbox(4, [rw, TraitMark.tag(trait_id, Theme_.least(22))]))
+		flow.add_child(bd)
+		tv.add_child(flow)
 	var br := HFlowContainer.new()
 	br.add_theme_constant_override("h_separation", 14)
 	br.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -362,8 +376,9 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 			line.name = "Bonus" + tag
 			lines.add_child(line)
 		v.add_child(lines)
+	if trait_id != "": v.add_child(TraitMark.line(trait_id))
 	var tight: bool = o.get("tight", false) or on.size() > (1 if str(o.get("title", "")) == "" else 0)   # the fullest cards, and co-op under the team's strip (o.tight): the rest stands closer, so the sheet shows without scrolling
-	if tight: v.add_theme_constant_override("separation", 6)
+	if tight: v.add_theme_constant_override("separation", 6 if trait_id == "" or not full_up else 3)
 	var bb := CT.ability_bb(def)
 	var stage: UnitStage = null
 	if def.get("unit") != null:
@@ -371,7 +386,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
-		if tight: stage.custom_minimum_size *= 0.5 if o.get("tight", false) and on.size() > 1 else 0.7
+		if tight: stage.custom_minimum_size *= 0.5 if (o.get("tight", false) or trait_id != "") and on.size() > 1 else 0.7
 		row.add_child(stage)
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL

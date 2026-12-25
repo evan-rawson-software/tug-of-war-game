@@ -4,11 +4,13 @@
 #   TraitMark.icon(id, px)      the badge as a texture        TraitMark.colour(id)   its colour
 #   TraitMark.badge(id, px)     the badge as a control, with its tooltip
 #   TraitMark.tag(id, px)       the word on a dark tag, beside RollMark.tag()
-#   TraitMark.line_bb(id)       "Thorns: Melee attackers take 40% of their damage back."
+#   TraitMark.on(pic, def, px)  the badge in the top left corner of a building's picture (nothing without a trait)
+#   TraitMark.line(id)          its icon and "Thorns: Melee attackers take 40% of their damage back.", for a sheet; line_bb() for the battle's rich text
 extends RefCounted
 
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
+const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 
 # apart from the roll colours (roll_mark.gd COLS: red, grey, white, green, blue, orange, pink) and from each other
 const COLS := {"thorns": Color("#bccb3c"), "shielded": Color("#b3a4ff"), "volatile": Color("#ffd42a"), "freezing": Color("#84ecff"), "vampiric": Color("#e8618f")}
@@ -43,3 +45,77 @@ static func icon(id: String, px := 64) -> Texture2D:
 	if g.L != "": svg += "<path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"2.600\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" % [g.L, ink]
 	if g.F != "": svg += "<path d=\"%s\" fill=\"%s\" fill-rule=\"evenodd\"/>" % [g.F, ink]
 	return Icons.from_svg("trait/" + id, svg + "</g></svg>", px)
+
+# a building definition's trait, "" for none
+static func of(def) -> String: return str(def.get("trait", "")) if def != null else ""
+
+static func badge(id: String, px := 32) -> TextureRect:
+	var t := TextureRect.new()
+	t.name = "TraitBadge"
+	t.texture = icon(id, px * 2)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE   # first, or the texture's own size would be its least
+	t.custom_minimum_size = Vector2(px, px)
+	t.size = Vector2(px, px)
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.tooltip_text = tip(id)
+	t.accessibility_name = word(id)
+	t.mouse_filter = Control.MOUSE_FILTER_PASS
+	return t
+
+static func on(pic: Control, def, px: int) -> void:
+	if of(def) == "": return
+	var b := badge(of(def), px)
+	b.position = Vector2.ONE * -roundf(px * 0.12)   # a little over the roll's frame
+	pic.add_child(b)
+
+# its colour is light, so it is written on the same dark tag as the roll's word
+static func tag(id: String, px := 20) -> PanelContainer:
+	var l := Label.new()
+	l.text = word(id)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("font", Theme_.font("body_bold"))
+	l.add_theme_font_size_override("font_size", px)
+	l.add_theme_color_override("font_color", colour(id))
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.09, 0.06, 0.05)
+	box.set_corner_radius_all(int(px * 0.35))
+	box.content_margin_left = px * 0.45; box.content_margin_right = px * 0.45
+	var p := PanelContainer.new()
+	p.name = "TraitWord"
+	p.add_theme_stylebox_override("panel", box)
+	p.tooltip_text = tip(id)
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER; p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	p.add_child(l)
+	return p
+
+# the one line on a sheet
+static func line(id: String) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.name = "TraitLine"
+	h.add_theme_constant_override("separation", 6)
+	h.mouse_filter = Control.MOUSE_FILTER_PASS
+	var b := badge(id, 26)   # the longest line just fits a reward's sheet beside it
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(b)
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true; r.fit_content = true; r.scroll_active = false
+	r.theme_type_variation = "InkRich"
+	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	r.mouse_filter = Control.MOUSE_FILTER_PASS
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.text = "[b]%s:[/b] %s" % [word(id), text(id)]
+	h.add_child(r)
+	return h
+
+# ---------- in the battle's rich text (dark panels) ----------
+# a RichTextLabel finds a picture by its path, so the drawn one is given one (as icons.gd footprint_bb). size: in pixels
+static func img(id: String, size: int) -> String:
+	var t := icon(id, 64)
+	if t.resource_path == "": t.take_over_path("res://drawn/trait_%s.tex" % id)
+	return "[img=%dx%d]%s[/img]" % [size, size, t.resource_path]
+
+static func word_bb(id: String) -> String: return "[b][color=#%s]%s[/color][/b]" % [colour(id).to_html(false), word(id)]
+static func line_bb(id: String, size: int) -> String:
+	return "%s [b][color=#%s]%s:[/color][/b] %s" % [img(id, size), colour(id).to_html(false), word(id), text(id)]

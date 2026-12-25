@@ -218,6 +218,7 @@ func _fill_side() -> void:
 	if pick.tag != null: d[pick.axis] = pick.tag
 	var top := Kit.hbox(14)
 	top.add_child(Kit.icon(main.pictures.picture(Run.defFor(p)), 150))
+	Kit.TraitMark.on(top.get_child(0), d, 48)
 	var tv := Kit.vbox(6)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER

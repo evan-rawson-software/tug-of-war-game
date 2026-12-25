@@ -37,6 +37,7 @@ const TRAIT := {
 	"quake": "Quake", "howl": "Howl", "snare": "Trap", "spears": "Set spears", "challenge": "Taunt", "feast": "Bone feast", "stomp": "Brimstone stomp",
 	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Decoy", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
+	"thorns": "Thorns", "shielded": "Shielded", "volatile": "Volatile", "freezing": "Freezing", "vampiric": "Vampiric",   # found with the building (RUN.TRAITS)
 }
 const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
@@ -1183,6 +1184,10 @@ func trait_words(t) -> Array:
 		if TRAIT.has(k): out.append(TRAIT[k])
 	return out
 
+# the traits a unit has from the building it came out of (RUN.TRAITS), by id: the panel gives each its icon and line, so they are no chips
+func found_traits(t) -> Array:
+	return Run.TRAITS().map(func(x): return x.id).filter(func(k): return t is Dictionary and Sim.truthy(t.get(k)))
+
 # ---------- rule relics' markers ----------
 # {by: {uid: [relic ids]}, pennant: {kinds, pct} or null}. Skyhook: melee spawners. Lone Banner: spawners with no
 # copies. Lattice: an aura and a building touching only on a diagonal corner.
@@ -1357,14 +1362,15 @@ func unit_info() -> Dictionary:
 	var chips := []
 	if src != null: chips.append({"t": lv(_came_at.get(u.id, src.level)), "tip": "From %s" % src.def.name, "warn": false})
 	var own := trait_words(def.unit.get("traits", {})) if not def.is_empty() else []
-	for w in trait_words(u.traits):
+	var found := found_traits(u.traits)   # each has its own line, so it is no chip
+	for w in trait_words(u.traits.keys().filter(func(k): return not (k in found))):
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
 	# its building's path, once the unit came out with it: its own card still has the number the path changed ("Heals for 30%")
 	var path := ""
 	if src != null and src.path != null and int(_came_at.get(u.id, src.level)) >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name:
 		path = "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[src.path].name, src.def.paths[src.path].text]
 	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
-		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d) + path, "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
+		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d) + path, "traits": found, "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty(), "roll": from.get("roll")}
 
 # the building that sent this unit out, as its owner has it, when buildings roll on its side; {} for a summoned one, a

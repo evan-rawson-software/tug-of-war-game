@@ -1,7 +1,7 @@
 # The line on a building card that says what a bonus does, where taking the card switches that bonus on (Evan, 2026-12-24: "Add the
 # bonus line"), on the real screens (rewards, a market, the starting shop, co-op rewards) at a desktop's and the Steam Deck's size:
 # one line for each bonus switched on and none for a count that only climbs, the line is the bonus's own words, and with two at
-# once every building's sheet still shows whole, clear of its button (in co-op, under the team's strip, the tallest scroll by a line).
+# once every building's sheet still shows whole, clear of its button (in co-op, under the team's strip, the tallest scroll by a line, or two with a trait).
 # Run: godot --headless --path . -s godot/ui/tests/bonus_card_test.gd -- --instant
 extends SceneTree
 
@@ -62,7 +62,9 @@ func all_fit(at: String, extra: String, titles: Array, under_strip := false) -> 
 	for step in [2, 4, 6]:
 		for title in titles:
 			for d in GD.BUILDINGS:
-				var def: Dictionary = Run.offerDef(d.id, [10, 10])
+				var can: Array = Run.traitsFor(d.id)   # with a trait where it can have one: its words and its line are more to fit
+				can.sort_custom(func(a, b): return a.text.length() > b.text.length())
+				var def: Dictionary = Run.offerDef(d.id, [0, 5, 0, can[0].id] if can.size() else [10, 10])
 				var n := [step - 1, step]
 				var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": {d.faction: n, d.element: n}, "gold": true, "extra": extra, "title": title, "tight": under_strip})
 				sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -72,7 +74,7 @@ func all_fit(at: String, extra: String, titles: Array, under_strip := false) -> 
 				var over := sh.get_combined_minimum_size().y - sc.size.y
 				if over > worst[0]: worst = [over, "%s at %d%s" % [d.name, step, " with \"%s\"" % title if title != "" else ""]]
 				sc.remove_child(sh); sh.queue_free()
-	ok(worst[0] <= (24 if under_strip else 0), "%s: %s stands %d too high" % [at, worst[1], worst[0]])
+	ok(worst[0] <= (48 if under_strip else 0), "%s: %s stands %d too high" % [at, worst[1], worst[0]])
 
 func text_of(tag: String, step: int) -> String:
 	var i: Array = GD.BONUS_INFO[tag]

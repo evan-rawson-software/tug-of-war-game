@@ -1,12 +1,14 @@
 # A building's roll in a word, "Great" or "Bad", in its frame's own colour (Evan, 2026-12-24: "Yes, show the word"), wherever the frame
 # is and there is room: every rank's word and colour, on the dark tag it can be read on; under the name on a card, with every building's
 # name, and never taller or wider for it; small cards leave it to the sheet; on every sheet, beside the badges, inside its width.
+# The same for a trait's word beside it (trait_mark.gd): every trait's, on every width of card, with its badge on the picture always.
 # Run: godot --headless --path . -s godot/ui/tests/roll_word_test.gd -- --instant
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Mark := preload("res://godot/ui/core/roll_mark.gd")
+const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const Small := preload("res://godot/ui/tools/small_text.gd")
 
 const ROLLS := [[-40, -40], [-16, -12], [0, 0], [12, 16], [28, 28], [36, 36], [40, 40]]   # one of each rank
@@ -29,6 +31,59 @@ func light(c: Color) -> float:
 	var l := c.srgb_to_linear()
 	return 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
 
+# the traits' colours can be read on their tag, and told from the rolls' and from each other's
+func _trait_looks() -> void:
+	var ground: Color = Color("#e8d9b5").blend(Color(0.09, 0.06, 0.05))
+	var far := func(a: Color, b: Color) -> float: return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
+	var ids: Array = Run.TRAITS().map(func(t): return t.id)
+	ok(TraitMark.COLS.keys() == ids and TraitMark.GLYPH.keys() == ids, "every trait has its colour and its glyph")
+	for id in ids:
+		var c: Color = TraitMark.colour(id)
+		ok((light(c) + 0.05) / (light(ground) + 0.05) >= 4.5, "%s can be read on its tag" % id)
+		for r in Mark.COLS: ok(far.call(c, r) > 0.25, "%s is told from a roll's colour (%.2f)" % [id, far.call(c, r)])
+		for x in ids: ok(x == id or far.call(c, TraitMark.colour(x)) > 0.25, "%s is told from %s" % [id, x])
+		var b := TraitMark.badge(id, 32)
+		ok(b.tooltip_text == "%s: %s" % [Run.TRAIT(id).name, Run.TRAIT(id).text] and b.accessibility_name == Run.TRAIT(id).name and b.size == Vector2(32, 32), "%s's badge says what it is: %s" % [id, b.tooltip_text])
+		b.free()
+
+func _traits(win: String, hold: Control, Tile, UITheme, Kit) -> void:
+	for w in [200, 176, 152, 150, 138] + ([122] if UITheme.shrink == 0.0 else []):
+		var tiles := []
+		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+			for t in Run.traitsFor(d.id):
+				var def: Dictionary = Run.offerDef(d.id, ROLLS[tiles.size() % 3] + [0, t.id])
+				var c = Tile.new()
+				c.setup({"def": def, "width": w, "brings": {d.faction: [1, 2], d.element: [1, 2]}} if w != 150 else {"def": def, "width": w, "to_rank": 5})
+				hold.add_child(c); tiles.append([c, "%s, card %d wide, %s with %s" % [win, w, d.name, t.name], t.id])
+		await frames(4)
+		var words := 0
+		for t in tiles:
+			var card: Control = t[0]
+			var badge: Control = card.find_child("TraitBadge", true, false)
+			ok(badge != null and badge.size.x >= 32 and card.get_global_rect().grow(4).encloses(badge.get_global_rect()), t[1] + ": the badge is on its picture")
+			var tag: Control = card.find_child("TraitWord", true, false)
+			if tag != null:
+				words += 1
+				ok(tag.get_child(0).text == TraitMark.word(t[2]) and card.get_global_rect().grow(-4).encloses(tag.get_global_rect()), "%s: the word is on the card (%s in %s)" % [t[1], tag.get_global_rect(), card.get_global_rect()])
+				ok(not tag.get_global_rect().intersects(card.find_child("RollWord", true, false).get_global_rect()), t[1] + ": the two words stand apart")
+				for s in Small.walk(tag): ok(UITheme.shrink == 0.0 or s.caps >= UITheme.LEAST - 0.01, "%s: \"%s\" is %.1f pixels tall" % [t[1], s.text, s.caps])
+			var face: Control = card._face
+			ok(face.get_combined_minimum_size().y <= card.size.y + 0.5 and face.get_combined_minimum_size().x <= card.size.x + 0.5, "%s: it still fits its card (%s in %s)" % [t[1], face.get_combined_minimum_size(), card.size])
+			card.queue_free()
+		if w == 200 or UITheme.shrink == 0.0 and w >= 138: ok(words == tiles.size(), "%s, card %d wide: %d of %d say their trait" % [win, w, words, tiles.size()])
+		if not Tile.has_word(w): ok(words == 0, "%s, card %d wide: no room for words" % [win, w])
+	# a sheet: one line with the trait's text, and its word beside the roll's
+	for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+		for t in Run.traitsFor(d.id):
+			var def: Dictionary = Run.offerDef(d.id, [0, 0, 0, t.id])
+			var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": {d.faction: [1, 2], d.element: [2, 3]}})
+			var line: Control = sh.find_child("TraitLine", true, false)
+			ok(line != null and line.get_child(1).text == "[b]%s:[/b] %s" % [t.name, t.text], "%s: the sheet of %s says what %s does" % [win, d.name, t.name])
+			var tag: Control = sh.find_child("TraitWord", true, false)
+			ok(tag != null and tag.get_index() == 1 and tag.get_parent().get_child(0).name == "RollWord", "%s: the sheet of %s says %s beside the roll" % [win, d.name, t.name])
+			ok(tag != null and tag.get_parent().get_parent().get_children().all(func(x): return x.get_combined_minimum_size().x <= 540 - 170 - 14), "%s: %s with %s: the rows under the name fit" % [win, d.name, t.name])
+			sh.free()
+
 func _go() -> void:
 	var Kit = load("res://godot/ui/core/kit.gd"); var Tile = load("res://godot/ui/core/tile.gd"); var UITheme = load("res://godot/ui/theme/ui_theme.gd")
 	var steam: Node = root.get_node("SteamService")
@@ -39,6 +94,7 @@ func _go() -> void:
 	main.instant = true
 	root.add_child(main)
 	await frames()
+	_trait_looks()
 	for r in 7:
 		ok(Run.rollRank(ROLLS[r]) == r, "roll %s is of rank %d" % [ROLLS[r], r])
 		var t: Control = Mark.tag(r)
@@ -77,6 +133,7 @@ func _go() -> void:
 				ok(face.get_combined_minimum_size().y <= t[0].size.y + 0.5 and face.get_combined_minimum_size().x <= t[0].size.x + 0.5, "%s: it still fits its card (%s in %s)" % [t[1], face.get_combined_minimum_size(), t[0].size])
 				for s in Small.walk(tags[0]): ok(UITheme.shrink == 0.0 or s.caps >= UITheme.LEAST - 0.01, "%s: \"%s\" is %.1f pixels tall" % [t[1], s.text, s.caps])
 				t[0].queue_free()
+		await _traits(win, hold, Tile, UITheme, Kit)
 		# the sheets, in a panel as wide as the inspector's
 		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 			for r in [2, 6]:

@@ -8,6 +8,7 @@ const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 
 var def = null             # building definition, or null for a relic or tower card
@@ -84,6 +85,7 @@ func setup(o: Dictionary) -> Button:
 		if pics: _pic.texture = pics.picture(def)
 		if aether: AetherSky.behind(_pic, {"zoom": w / 170.0})
 		_pic.add_child(RollMark.new().setup(def.get("roll"), {"pip": clampf(w / 22.0, 6.0, 10.0)}))
+		TraitMark.on(_pic, def, int(clampf(w * 0.27, 32, 54)))
 		if o.get("plan", false):
 			var fp := Kit.footprint(def, int(clampf(w / 15.0, 8, 12)))
 			fp.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -107,7 +109,9 @@ func setup(o: Dictionary) -> Button:
 	v.add_child(nm)
 	if def and has_word(w):
 		v.add_theme_constant_override("separation", 2)
-		v.add_child(RollMark.tag(RollMark.Run.rollRank(def.get("roll")), Theme_.least(int(clampf(w / 11.0, 14, 18)))))
+		var px := Theme_.least(int(clampf(w / 11.0, 14, 18)))
+		var word := RollMark.tag(RollMark.Run.rollRank(def.get("roll")), px)
+		v.add_child(word if TraitMark.of(def) == "" else _words(word, TraitMark.tag(TraitMark.of(def), px), px, w))
 	if def:
 		var bc := Control.new()   # the row may run into the card's margins, so it never makes the card wider
 		bc.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -182,6 +186,29 @@ func _roomier(b: BoxContainer, w: float) -> BoxContainer:
 		b.remove_child(c); low.add_child(c)
 	for r in [b, low]: r.alignment = BoxContainer.ALIGNMENT_CENTER
 	return Kit.vbox(1, [b, low])
+
+# the roll's word and the trait's side by side; the row may run into the card's margins, as the badges' does. With no room for both the
+# trait is left to its badge
+func _words(roll: Control, trait_: Control, px: int, w: float) -> Control:
+	var long := 3.0   # by the font: the tags don't know their size before they are on the screen
+	for t in [RollMark.word(RollMark.Run.rollRank(def.get("roll"))), TraitMark.word(TraitMark.of(def))]: long += Theme_.font("body_bold").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + px * 0.9 + 1
+	var h := Kit.hbox(3, [roll, trait_])
+	if long > w - 12:   # large writing in a small window: the tags close in on their words first
+		long -= px * 0.9
+		for p in [roll, trait_]:
+			var box: StyleBoxFlat = p.get_theme_stylebox("panel")
+			box.content_margin_left = px * 0.225; box.content_margin_right = px * 0.225
+	if long > w - 12:
+		h.remove_child(trait_); trait_.free()
+		roll.get_theme_stylebox("panel").content_margin_left = px * 0.45; roll.get_theme_stylebox("panel").content_margin_right = px * 0.45
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(h)
+	h.set_anchors_preset(Control.PRESET_CENTER)
+	h.grow_horizontal = Control.GROW_DIRECTION_BOTH; h.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var tall := func(): c.custom_minimum_size.y = h.get_combined_minimum_size().y
+	h.minimum_size_changed.connect(tall)
+	return c
 
 func set_foot(text: String, poor := false) -> void:
 	_foot.text = text

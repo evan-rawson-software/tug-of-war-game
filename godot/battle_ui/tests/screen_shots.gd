@@ -8,7 +8,7 @@
 # --ashfall the last boss's gate bursting, your best building burning and the report after it (film it with Godot's
 # --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
 # colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
-# placed building, a unit in combat; --text 1.3 the same with the Extra large text; --match how a building fares against
+# placed building, a unit in combat; --traits buildings found with a trait: their cards, a tooltip, the details, the paths, a unit; --text 1.3 the same with the Extra large text; --match how a building fares against
 # the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads;
 # --last the warnings before the last round, and a battle it decides (with --coop, --players 4, --twist fog, --lose).
 extends Node
@@ -181,6 +181,10 @@ func run(s, out_dir: String, args: Array) -> void:
 	if "--types" in args:
 		if "--text" in args: scr.set_access({"text": float(args[args.find("--text") + 1])}); pre += "text_"
 		await _type_shots(pre)
+		return
+	if "--traits" in args:
+		if "--text" in args: scr.set_access({"text": float(args[args.find("--text") + 1])}); pre += "text_"
+		await _trait_shots(pre)
 		return
 	if "--match" in args:
 		await _match_shots(pre, args)
@@ -467,6 +471,45 @@ func _type_shots(pre: String) -> void:
 	ctl.next_unit()
 	scr.hud.hide_banner()
 	await _shot(pre + "types_3_unit")
+
+const TRAITS := [["h_frost", "thorns"], ["d_frost", "shielded"], ["h_storm", "volatile"], ["o_shadow", "freezing"], ["d_fire", "vampiric"], ["h_shadow", ""]]
+func _trait_shots(pre: String) -> void:
+	var Run := load("res://godot/run/run.gd")
+	var defs := TRAITS.map(func(x): return Run.offerDef(x[0], [0, 5, 0] + ([x[1]] if x[1] != "" else [])))
+	var setup: Dictionary = ctl.setup.duplicate()
+	setup.playerIds = defs.map(func(d): return d.id)
+	setup.opts = setup.opts.merged({"player": setup.opts.player.merged({"head": {defs[2].id: 2}}, true)}, true)   # one with a head start
+	scr.start(setup, {"record": {}})
+	var s = ctl.side()
+	s.gold = 900.0
+	await _wait(3.0)
+	scr.hud.hide_banner()
+	ctl.pick_card(defs[0].id)
+	scr.hud._show_tip(scr.hud.cards[defs[0].id].button)
+	await _wait(0.3)
+	await _shot(pre + "traits_1_card")
+	scr.hud._hide_tip(scr.hud.cards[defs[0].id].button)
+	Sim.setBase(ctl.st, 0, {"b": MIDGAME})
+	for b in s.placed:
+		for d in defs: if d.base == Sim.base_id(b.def): b.def = d
+	scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
+	for b in s.placed:
+		if b.def.get("trait", "") == "volatile": ctl.select_building(b.uid)
+	await _wait(0.4)
+	await _shot(pre + "traits_2_placed")
+	for b in s.placed:
+		if b.def.get("trait", "") == "volatile": b.level = 3
+	scr.hud.refresh()
+	await _wait(0.3)
+	await _shot(pre + "traits_3_path")
+	ctl.deselect()
+	ctl.start_round()
+	await _run_to(7.0)
+	for u in ctl.st.units:
+		if u.side == 0 and not u.dead and u.traits.has("volatile"): ctl.select_unit(u.id)
+	scr.hud.hide_banner()
+	await _wait(0.3)
+	await _shot(pre + "traits_4_unit")
 
 # the build area: a base in round 5, some tiles still closed, the next ones staked out, the gold mine at level 3
 const MIDGAME := [["h_storm", 1, 1, 0, 2, 0], ["de_light", 4, 1, 1, 3, 0], ["d_frost", 1, 3, 2, 1, 0], ["o_shadow", 2, 4, 0, 2, 0]]

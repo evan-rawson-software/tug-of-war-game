@@ -37,6 +37,7 @@ const Keys := preload("res://godot/battle_ui/keys.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 
@@ -541,6 +542,7 @@ func _build_shelf() -> void:
 			sky.show_behind_parent = false
 			b.move_child(sky, 0)
 		b.add_child(RollMark.new().setup(def.get("roll"), {"pip": UI.px(4.6), "line": UI.px(2.2), "radius": UI.px(6), "pips_top": true}))
+		_put_trait(b, def)
 		var strip := ColorRect.new(); strip.color = Color(RCOL.get(def.get("rarity", "Bronze"), "#D29A63")); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		strip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); strip.offset_top = -UI.px(4); strip.offset_bottom = -UI.px(1); strip.offset_left = UI.px(10); strip.offset_right = -UI.px(10)
 		b.add_child(strip)
@@ -555,6 +557,16 @@ func _build_shelf() -> void:
 		b.pressed.connect(func(): ctl.select_card(id); card_pressed.emit(id))
 		cards[id] = {"button": b, "price": b.get_node("Cap"), "owned": b.get_node("Badge"), "pic": pic, "def": def}
 	if shots and not shots.ready_one.is_connected(_on_shot): shots.ready_one.connect(_on_shot)
+
+# the trait a building was found with: its badge in the top right corner, over the armor; a head start's level moves in beside it
+const TRAIT_PX := 19.0
+func _put_trait(b: Button, def: Dictionary) -> void:
+	if TraitMark.of(def) == "": return
+	var t := TraitMark.badge(TraitMark.of(def), UI.px(TRAIT_PX))
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE   # the button's own tooltip says it
+	t.position = Vector2(UI.px(CELL - TRAIT_PX - 3), UI.px(CORNER_Y))
+	b.add_child(t)
+	(b.get_node("Badge") as Label).offset_right = -UI.px(TRAIT_PX + 3)
 
 # the art set changed (Settings > Debug): the cards show the other set's pictures (rendered as they come)
 func refresh_pictures() -> void:
@@ -633,7 +645,7 @@ func _commands() -> Array:
 					Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 				var ct: Dictionary = ctl.card_text(def)
 				if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
-				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
+				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + _trait_line(def) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
 				if def.get("unit") != null: # its damage and armor by name; what they are good and bad against shows beside the enemies met
 					var u: Dictionary = ctl.card_unit(def)
 					tipt += "\n%s %s   %s %s" % [UI.img("k_" + str(u.dt), 17), u.dt, UI.img("k_" + str(u.at), 17), CT.arm_name(u.at)]
@@ -867,6 +879,7 @@ func _cmd_refresh() -> void:
 		var inset := UI.px(4) if sel and mark else 0
 		if mark: mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, inset)
 		for corner in ["Key", "Badge"]: (b.get_node(corner) as Label).position.y = UI.px(CORNER_Y) + inset   # and stay clear of its pips
+		if b.has_node("TraitBadge"): (b.get_node("TraitBadge") as Control).position.y = UI.px(CORNER_Y) + inset
 		(b.get_node("Cap") as Control).offset_top = -_cap_h() - inset; (b.get_node("Cap") as Control).offset_bottom = -UI.px(2) - inset   # and the price of its lower edge
 		var g: Glyph = b.get_node("Glyph")
 		if e.has("pic"):
@@ -1071,18 +1084,24 @@ func _details_refresh() -> void:
 	portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.fs(20 / UI.boost), def.name]
 	head += RollMark.word_bb(RollMark.Run.rollRank(def.get("roll"))) + "   "
+	if ctl.info().picking and TraitMark.of(def) != "": head += TraitMark.img(TraitMark.of(def), _img_px(19)) + " " + TraitMark.word_bb(TraitMark.of(def)) + "   "   # else its line is under the ability
 	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level
 	head += "%s  %s" % [_tags(def, 19), Icons.footprint_bb(ctl.cells_of(def, b), UI.px(8))]
 	details_head.text = head
 	var x: Dictionary = ctl.info()
 	details_stats.text = x.stats
-	details_ability.text = x.ability
+	details_ability.text = x.ability + _trait_line(def)
 	details_paths.visible = x.picking          # both paths side by side, only while one can be picked
 	details_paths.text = ctl.paths_boxes(def) if x.picking else ""
 	details_ability.visible = not x.picking    # the paths take its room (each says what it changes)
 	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.shown_side().top))
 	_fill_chips(details_chips, [] if x.picking else x.chips)
 	details_chips.visible = not x.picking and not x.chips.is_empty()
+
+# "Thorns: Melee attackers take 40% of their damage back." on a line of its own, with its icon; "" for a building without a trait
+func _trait_line(def: Dictionary) -> String:
+	return "\n" + TraitMark.line_bb(TraitMark.of(def), _img_px(19)) if TraitMark.of(def) != "" else ""
+static func _img_px(size: float) -> int: return UI.px(size * UI.text_k * UI.boost)   # as UI.img
 
 # a building's faction and element, and the aura mark on the few that send no units
 func _tags(def: Dictionary, px: float) -> String:
@@ -1112,8 +1131,8 @@ func _unit_refresh() -> void:
 	unit_roll.visible = u.rolled
 	if u.rolled: unit_roll.show_roll(u.roll)
 	unit_stats.text = u.stats
-	unit_does.text = u.ability
-	unit_does.visible = u.ability != ""
+	unit_does.text = (u.ability + u.traits.map(func(t): return "\n" + TraitMark.line_bb(t, _img_px(19))).reduce(func(a, l): return a + l, "")).strip_edges()
+	unit_does.visible = unit_does.text != ""
 	# its level and what it gained, then the statuses abilities left on it, with seconds left
 	var chips: Array = u.chips.duplicate()
 	if pad_mode and u.element != null: chips.append(_element_chip(u.element, u.top, u.side == 1))
