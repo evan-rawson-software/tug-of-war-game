@@ -28,6 +28,7 @@ func run() -> bool:
 		await _who_may_come()
 		await _friend_goes_first()
 		await _host_drops()
+		await _same_fight()
 		await _local_network()
 	return true
 
@@ -234,8 +235,8 @@ func _who_may_come() -> void:
 # ---- what the question before leaving says ----
 func _where() -> void:
 	var s := Session.new()
-	for x in [[[2, "vote"], 2, "vote", "here"], [[2, "vote"], 3, "battle", "battle"], [[2, "vote"], 3, "loadout", "battle"], [[2, "vote"], 3, "prep", "stop"],
-			[[2, "prep"], 2, "vote", "rewards"], [[2, "prep"], 3, "battle", "rewards"],
+	for x in [[[2, "vote"], 2, "vote", "here"], [[2, "vote"], 3, "prep", "stop"],
+			[[3, "loadout"], 3, "loadout", "battle"], [[3, "loadout"], 3, "battle", "battle"], [[2, "prep"], 2, "vote", "rewards"], [[2, "prep"], 3, "battle", "rewards"],
 			[[2, "vote"], 3, "vote", "earlier"], [[2, "vote"], 4, "battle", "earlier"], [[2, "vote"], 4, "prep", "earlier"],   # somebody left at stop 3, so it wasn't saved
 			[[], 3, "battle", ""], [[2, "prep"], 2, "over", ""]]:
 		s.saved_at = x[0]
@@ -281,20 +282,24 @@ func _host_drops() -> void:
 	await until(func(): return here.Sam.would_resume() == "here")
 	# the first battle begins
 	await _play(h, func(): return h.coop.phase == "loadout" or h.coop.phase == "battle")
-	ok(h.would_resume() == "battle", "a battle left half way starts over")
+	ok(h.would_resume() == "battle" and _saved()[0].head.fight, "a battle left half way starts over")
 	h.act("ready", [h.view.pool.map(func(e): return e.key)])
 	await until(func(): here.Sam.act("ready", [here.Sam.view.pool.map(func(e): return e.key)]); return h.coop.phase == "battle")
 	ok(await until(func(): return here.Sam.view.coop.phase == "battle") and here.Sam.would_resume() == "battle", "the friend sees it too")
+	var fight := RT.canon(h.battle.setup)
 	var before := _saved()
 	here.Sam.room.SILENT = 0.5
 	h.process_mode = Node.PROCESS_MODE_DISABLED   # gone, without a goodbye
 	ok(await until(func(): return here.Sam.over) and here.Sam.lost and said.Sam == "Lost the connection to the host.", "the friend is told: %s" % said.get("Sam", ""))
-	ok(_saved()[0].id == before[0].id and _saved()[0].head.floor == 0, "the save is from before the battle")
+	ok(_saved()[0].id == before[0].id and _saved()[0].head.floor == 1, "the save is from the battle's start")
 	cloud.leave(svc.Evan.get_player_id(), cloud.lobby_of(svc.Evan.get_player_id()))
 	h.over = true
 	await _evening()
 	h = await _resume(2, before[0].id)
-	ok(h.coop.phase == "vote" and h.coop.battle == 0 and h.coop.battles == {"won": 0, "lost": 0}, "back on the map, before it")
+	ok(here.Sam.room.saved.fight and h.coop.phase == "loadout" and h.coop.battle == 0 and h.coop.battles == {"won": 0, "lost": 0}, "back at that battle, not on the map")
+	ok(not h.act("vote", [Coop.reachable(h.coop)[0]]) and h.coop.votes == [null, null], "there is no other road to take")
+	await _play_ready(h)
+	ok(RT.canon(h.battle.setup) == fight and h.coop.battle == 1, "it is the very same battle")
 	# a battle that was lost stays lost, also when the host stops right after it
 	await _play(h, func(): return h.coop.phase == "battle")
 	h.settle_battle(false)
@@ -312,6 +317,50 @@ func _host_drops() -> void:
 	ok(h.would_resume() == "", "and nothing says it is saved")
 	h.leave()
 	ok(await until(func(): return here.Sam.over) and said.Sam == "The host closed the room.", "nor to the friend: %s" % said.Sam)
+
+# into the fight: everyone is ready, and nobody settles it
+func _play_ready(h: Session) -> void:
+	ok(await until(func():
+		for s in here.values(): if not s.over and s.started and s.view.coop.phase == "loadout": _choices(s)
+		return h.coop.phase == "battle" and here.values().all(func(s): return s.over or s.view.coop.phase == "battle")), "the battle begins")
+
+# ---- leaving any fight on purpose, twice: the same fight again each time, on every kind of stop, also for a team that had lost a friend ----
+func _same_fight() -> void:
+	await _new_team()
+	var h := await _start(3, 12)
+	var met := {}
+	for step in 40:
+		if not await _play(h, func(): return h.coop.phase == "loadout") or h.view.coop.phase == "over": break
+		var kind: String = Run.node(h.coop.runs[0], h.coop.at).type
+		if met.has(kind):   # won, on to the next
+			await _play_ready(h); h.settle_battle(true); continue
+		met[kind] = true
+		var gone: bool = met.size() == 2
+		if gone:   # a friend leaves as it begins, the others go on: that changes nothing
+			here.Ana.leave()
+			ok(await until(func(): return h.held() and here.Sam.held()), "the others are asked")
+			h.agree(true); here.Sam.agree(true)
+			ok(await until(func(): return h.coop.away[2] and not here.Sam.held()), "and go on")
+		var at = h.coop.at
+		var lives: int = h.coop.lives
+		var floor_: int = h.coop.visited.size()
+		var fight := ""
+		for i in 2:
+			await _play_ready(h)
+			if i: ok(RT.canon(h.battle.setup) == fight, "%s: the very same battle" % kind)
+			fight = RT.canon(h.battle.setup)
+			ok(here.values().all(func(s): return s.over or s.would_resume() == "battle"), "%s: everyone is told so" % kind)
+			h.leave()
+			await until(func(): return here.values().all(func(s): return s.over))
+			await _evening()
+			var l := _saved()
+			ok(l.size() == 1 and l[0].head.fight and l[0].head.floor == floor_, "%s: saved at its start" % kind)
+			h = await _resume(3, l[0].id)
+			ok(h.coop.phase == "loadout" and h.coop.at == at and h.coop.lives == lives and h.coop.away == [false, false, false], "%s: back at it, with everyone" % kind)
+		await _play_ready(h)
+		h.settle_battle(true)
+	ok(met.size() == 4 and h.coop.phase == "over", "every kind of fight: %s, %s" % [met.keys(), h.coop.phase])
+	ok(_saved().is_empty(), "and no save is left")
 
 # ---- without Steam ----
 func _local_network() -> void:

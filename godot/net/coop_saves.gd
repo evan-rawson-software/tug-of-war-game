@@ -1,7 +1,7 @@
 # Saved co-op runs (Evan, 2026-12-24: "Allow coop games to be saved and resumed at a later date with the same people. Auto save after
 # each encounter. The host should be the one who has the save"). One file for each run, in the host's save folder and nowhere
 # else: not in Steam Cloud, where an older copy could bring a lost battle back. coop_session.gd writes it when the whole team is done with
-# a stop and as a battle ends, and removes it when the run is over.
+# a stop, as a battle begins (Evan, 2026-12-25, asked whether leaving a fight should bring you back to that same fight: "Yes, same fight") and as it ends, and removes it when the run is over.
 # The file is JSON: a head the co-op screen lists (who, how far, when) and the state, which is Godot's own encoding of the co-op state,
 # zipped, so every number comes back exactly as it was and the run draws the same rewards, markets and rolls again. `sum` tells a damaged file.
 # It also says who may take which seat again (seat_for).
@@ -11,7 +11,7 @@ const Coop := preload("res://godot/run/coop.gd")
 const Codec := preload("res://godot/net/net_codec.gd")
 const Service := preload("res://godot/steam/steam_service.gd")
 
-const FORMAT := 1   # raise it when an older game couldn't read the file, or this one can't read older files
+const FORMAT := 2   # raise it when an older game couldn't read the file. 2: the start of a battle; every other save is still written as 1
 const OK := "ok"
 const DAMAGED := "damaged"
 const NEWER := "newer"
@@ -35,8 +35,9 @@ func write(id: String, coop: Dictionary, players: Array, kind: String, public: b
 		"players": players.map(func(x): return {"name": x.name, "steam": str(x.steam), "key": x.key}),
 		"leaders": coop.runs.map(func(r): return r.get("commander")),
 		"floor": coop.visited.size(), "floors": coop.map.floors.size(), "lives": int(coop.lives),
+		"fight": coop.phase == "loadout",   # it goes on with the battle on that floor
 	}
-	return Service._write_text(_path(id), JSON.stringify({"format": FORMAT, "head": head, "state": state, "sum": _sum(head, state)}))
+	return Service._write_text(_path(id), JSON.stringify({"format": FORMAT if head.fight else 1, "head": head, "state": state, "sum": _sum(head, state)}))
 
 # the head as it reads back from the file: its numbers are floats by then
 static func _sum(head: Dictionary, state: String) -> String:
@@ -52,7 +53,7 @@ func remove(id: String) -> void:
 func _read(id: String) -> Dictionary:
 	var d = _json(FileAccess.get_file_as_string(_path(id)))
 	if typeof(d) != TYPE_DICTIONARY or typeof(d.get("format")) != TYPE_FLOAT: return {"why": DAMAGED}
-	if d.format != FORMAT: return {"why": NEWER if d.format > FORMAT else OLDER}
+	if d.format > FORMAT or d.format < 1: return {"why": NEWER if d.format > FORMAT else OLDER}
 	var h = d.get("head"); var st = d.get("state")
 	if typeof(h) != TYPE_DICTIONARY or typeof(st) != TYPE_STRING or str(d.get("sum")) != _sum(h, st): return {"why": DAMAGED}
 	h.id = id   # the file's name counts

@@ -50,11 +50,11 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `levelUnitWorth` | Levels add no units (Evan, 2026-12-18), so each one also gives this share of one unit's worth of strength, spread over the spawner's units. |
 | `milestoneEvery`, `loadout` | Not used any more. |
 | `sellLater` | The share of gold back for a building placed in an earlier round. |
-| `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; the sizes are placeholders). |
+| `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; about a third stronger again since 2026-12-24: "Yes, do both"; the sizes are placeholders). |
 | `discipline`, `discipline4`, `veteran` | Humans: damage taken; what survivors gain each round. |
 | `swiftness`, `swiftness4` | Elves: speed. |
 | `masterCraft`, `masterCraft4` | Dwarves: what upgrades cost. |
-| `warband`, `warband4`, `warDrumsEvery` | Orcs: how much more health and damage units have with two and with four different Orc buildings; every how many rounds buildings spawn twice. |
+| `warband`, `warband4`, `warDrumsEvery`, `warDrumsN` | Orcs: how much more health and damage units have with two and with four different Orc buildings; with six, every how many rounds each building spawns more units, and how many. |
 | `reanimChance`, `reanimChance4`, `colossusDeaths` | Undead: the chance to rise as a skeleton; deaths for a Bone Colossus. |
 | `terror`, `terror4`, `terrorRange`, `hellgateEvery` | Demons: damage enemies near them deal, and how near; every how many rounds a Greater Demon comes. |
 | `openStep`, `openCap`, `openStep4`, `openCap4`, `stampedeEvery`, `stampedeTime`, `stampedeMult` | Beastkin: damage for each empty tile next to the spawner, and the most it gives; Stampede's rounds, seconds and speed. |
@@ -128,8 +128,10 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `winCrowns`, `eliteCrowns`, `lossCrowns`, `skipValue` | Crowns for a win, extra for an elite, for a loss, and for skipping a reward. |
 | `rerollBase`, `rerollStep` | A market reroll's price, and what each later one adds. It resets at each market (Evan: "Keep resetting"). |
 | `weights`, `eliteWeights` | How often each rarity is offered. |
-| `rollMax`, `rollStep`, `rollRanks` | Stat rolls: up to 40% either way (Evan), in steps of 5; how good a roll must be for each colour, worst to best. |
+| `rollMax`, `rollSteps`, `rollRanks` | Stat rolls: up to 25% either way (Evan, 2026-12-24; 40% before), in 8 even steps each way, rounded to whole percents; how good a roll must be for each colour, worst to best. The steps set how rare each colour is, `rollMax` only what it is worth. |
 | `aetherChance` | How often a building on offer comes as Aether in place of its own element (Evan: 1%). |
+| `traitChance`, `traitRank` | How often a building that spawns units comes with a trait (one in six), and the best colour it can then have, counted from 0: a trait or a high roll, never both. |
+| `RUN.TRAITS` | The traits: what each `gives` its units (`thorns`: the share of a melee hit sent back; `shielded`: a shield as a share of health; `volatile`: the explosion's radius and damage at level 1, growing with the level; `freezing`: seconds, every 4th hit; `vampiric`: the share of its damage it heals) and the buildings it `never` comes on, since they do the same already. |
 | `shopBuildings`, `shopRelics`, `price`, `relicPrice`, `sellPct`, `minPool` | Markets: what is for sale and for how much, what a sale pays back, and the last building you can't sell. |
 | `firstShopCheap`, `firstShopDeals`, `firstShopRelic`, `firstShopOneDeal` | The first market's cheap buildings and relic (Evan, eighth and ninth playtests). |
 | `eliteRelicChoices` | Relics to pick from after an elite (Evan: "Pick of three"). |
@@ -138,7 +140,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `upgradeRanks` | An upgrade between battles rolls a building's health and damage again: how many colours better the new roll is at least (Evan, 2026-12-24: "reroll it's stats at a higher rarity"). |
 | `campLife` | Lives back at a rest site. |
 | `eventWeights` | How often each dare comes up at an event, beside `old` (an upgrade or a new tag, split by `eventUpgradeChance`). 0 takes that one out of the game; with every dare at 0 events are as they were. A run meets each dare once. |
-| `RUN.STAR` | The Hollow Star, the event that turns a building to Aether: `health`, the points of its health roll the building gives up (in steps of `rollStep`; an aura loses half as much of its effect), and `weight`, how often it comes up beside `eventWeights`; 0 takes it out of the game. |
+| `RUN.STAR` | The Hollow Star, the event that turns a building to Aether: `health`, the points of its health roll the building gives up (in the steps of a roll; an aura loses half as much of its effect), and `weight`, how often it comes up beside `eventWeights`; 0 takes it out of the game. |
 | `gauntletRelics`, `oathKeep`, `hourglassRounds`, `hourglassCrowns` | The Thrown Gauntlet: relics you take from the elite. The Oath of Three: how many buildings fight. The Burning Hourglass: the rounds your tower lasts, losing an equal share of its life after each, and the crowns. |
 | `headsmanHp`, `headsmanGrow` | The Headsman's health: at the first floor, and more for each floor after it. The rest of him is `SUMMONS.headsman` (its `hp` is not used); `CFG.headsmanRound` is the round he comes in. |
 | `relicLean` | How many places of a relic offer lean toward what you own: `win` of the 3 after an elite or the mid-run boss, `shop` of a market's 2, and `first` 1 when the first market's cheap relic must be one your buildings can use. 0 is an open draw. |

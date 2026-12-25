@@ -121,7 +121,7 @@ run = {
   v, seed, rng,                       // rng: a number state, not a closure
   phase,                              // 'start-shop' | 'map' | 'loadout' | 'reward' | 'shop' | 'event' | 'upgrade' | 'camp' | 'over'
   lives, crowns,                      // crowns: run currency (placeholder name)
-  pool: [{ key, id, head, faction, element, roll }], // key unique per entry; id = base building id; roll: [health, damage] in percent; head: levels more it arrives at, only in a run saved before 2026-12-24
+  pool: [{ key, id, head, faction, element, roll, trait }], // key unique per entry; id = base building id; roll: [health, damage] in percent; head: levels more it arrives at, only in a run saved before 2026-12-24
   relics: [relicId],
   tower: { hp, dmg, bought },         // permanent starting-stat bonuses from shops
   map: { floors: [[node]] }, at, visited: [nodeId],
@@ -227,8 +227,9 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `eventUpgradeChance` | 50% | Share of events that are upgrades (else tag change; always tag change if nothing can take one) |
 | `upgradeRanks` | 2 | How many colours better, at least, an upgrade rolls a building's health and damage (Evan, 2026-12-24: "at a higher rarity") |
 | `CFG.pathLevel`, `CFG.pathGrow` | level 4, +25% | The level that picks the path; after it, each level adds 25% of the path's number (paths with no number don't grow) |
-| `rollMax`, `rollStep`, `rollRanks` | 40%, 5%, seven ranks | How far a building on offer rolls, in what steps, and the ranks a roll earns |
+| `rollMax`, `rollSteps`, `rollRanks` | 25%, 8 steps each way, seven ranks | How far a building on offer rolls, in how many steps, and the ranks a roll earns. A run saved when rolls went to 40% keeps each roll's step, so its colour, at today's size (`run.rollMax` marks one that is up to date) |
 | `aetherChance` | 1% | How often a building on offer comes as Aether. The offer's roll then holds a third number, 1; once owned, the copy's `element` is `Aether`. It is drawn from the run's own random state without moving it, so a seed's offers are otherwise the same |
+| `traitChance`, `traitRank` | 1 in 6, Average | How often a building on offer comes with a trait, and the best colour it can then have (a trait or a high roll, never both; an upgrade may raise it later and leaves the trait). The offer's roll then holds a fourth thing, the trait's id; once owned it is the copy's `trait`. Drawn like Aether, so a seed offers the same buildings |
 
 Run screens (Claude's choices):
 
@@ -346,13 +347,13 @@ The Sundered Field (2026-12-24, on the version with 6% for two and the deck of 8
 
 Evan, 2026-12-24: "Allow coop games to be saved and resumed at a later date with the same people. Auto save after each encounter. The host should be the one who has the save". The rest is Claude's:
 
-- **When:** when the whole team is done with a stop (a battle's rewards, a market, the Forge, a camp, an event, the starting shops), before the votes for the next one count, and as a battle ends, with its rewards still to pick. So a lost battle stays lost, and a battle or a stop left half way starts over from the map. A small "Saved" shows in the top bar. The menu says where the team will go on before anyone leaves.
+- **When:** when the whole team is done with a stop (a battle's rewards, a market, the Forge, a camp, an event, the starting shops), before the votes for the next one count, as a battle begins, and as it ends, with its rewards still to pick. So a lost battle stays lost, a battle left half way starts over, and any other stop left half way starts over from the map. Going on with the same battle is Evan's choice (2026-12-25, asked whether leaving a co-op fight should bring you back to that same fight: "Yes, same fight"): a losing fight can't be left for another road. It holds for every battle, both bosses and those with a Challenge's dare too, however the team stopped: by the menu, with the host's game closed or its computer off. The enemies, their numbers and the decks are the same; the buildings placed in it are gone. The co-op screen and the room say "Battle restarts" beside the floor, and the run opens in that battle. The save counts from the moment the vote is in, also when a friend had left at the stop before. A small "Saved" shows in the top bar. The menu says where the team will go on before anyone leaves.
 - **Where:** one file for each run in the host's save folder (`save/coop/`), beside the solo run's. Not in Steam Cloud: an older copy from there could bring a lost battle back. A new run always gets a new file, and nothing ever replaces another run's. The file goes when the run is over. Deleting one asks twice.
 - **What:** the whole co-op state in Godot's own binary encoding, so every number is exactly what it was, the state of every random draw too: the same offers, markets, events and map rolls come after a resume (`godot/tests/coop_save_test.gd` plays whole runs both ways). Speed votes begin at ×1 again.
 - **The same people:** each player gets their own seat back, with their own deck and commander. Over Steam the Steam account decides, whatever the player's name or computer. On a local network it is a number the game keeps in its settings, then the Steam account if there is one, then the same name. Anyone else is told whose run it is.
 - **Without a friend:** the run can start without someone once everyone who is there presses "Continue without Sam (1/2)"; somebody coming or going asks again. The host alone may do it too. The AI plays for the missing one, who can join later that evening or on another day. What the AI picks at the stop where it takes over isn't saved over the last save, so a team that stops there finds that friend's choices still open.
 - **Where it opens:** a Steam room again (public if it was), or the local network when it was played there or Steam isn't running.
-- **Other versions:** a run saved by another version of the game goes on if every building and commander in it still exists. A damaged file, or one that can't go on, says so and can only be deleted. `FORMAT` in the file is for changes of the file itself.
+- **Other versions:** a run saved by another version of the game goes on if every building and commander in it still exists. A damaged file, or one that can't go on, says so and can only be deleted. `FORMAT` in the file is for changes of the file itself. A save at the start of a battle is 2, all others are still written as 1: older versions open those, and say of a 2 that a newer version saved it. Runs saved before 2026-12-25 go on as they were, from the map or their rewards.
 
 ### A missing player (`coop_session.gd`, `godot/run/ally_ai.gd`, `godot/ui/core/hold_panel.gd`)
 

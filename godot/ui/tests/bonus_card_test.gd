@@ -65,7 +65,7 @@ func all_fit(at: String, extra: String, titles: Array, under_strip := false) -> 
 			for d in GD.BUILDINGS:
 				var can: Array = Run.traitsFor(d.id)   # with a trait where it can have one: its words and its line are more to fit
 				can.sort_custom(func(a, b): return a.text.length() > b.text.length())
-				var def: Dictionary = Run.offerDef(d.id, [0, 5, 0, can[0].id] if can.size() else [10, 10])
+				var def: Dictionary = Run.offerDef(d.id, [0, 6, 0, can[0].id] if can.size() else [6, 6])
 				var n := [step - 1, step]
 				var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": {d.faction: n, d.element: n}, "gold": true, "extra": extra, "title": title, "tight": under_strip})
 				sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL

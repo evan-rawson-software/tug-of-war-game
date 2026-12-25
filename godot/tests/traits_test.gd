@@ -24,7 +24,7 @@ func _finding() -> void:
 	ok(int(C.traitRank) == RANK and C.rollRanks[RANK].name == "Average", "Average at best")
 	for t in Run.TRAITS():
 		ok(t.never.all(func(id): return GD.DEF.has(id)) and t.text != "" and t.gives.size() == 1, t.id)
-		ok(Run.capRoll([40, 40], RANK).all(func(x): return x > 0) and Run.rollRank(Run.capRoll([40, -10], RANK)) == RANK, "a high roll comes down only as far as it must")
+		ok(Run.capRoll([25, 25], RANK).all(func(x): return x > 0) and Run.rollRank(Run.capRoll([25, -6], RANK)) == RANK, "a high roll comes down only as far as it must")
 	var r := Run.newRun(11)
 	var n := 0
 	var seen := {}
@@ -33,7 +33,7 @@ func _finding() -> void:
 		if Run.traitOf(x) == "": ok(x.size() == 2 or Run.isAether(x), "a plain roll"); continue
 		n += 1
 		seen[x[3]] = seen.get(x[3], 0) + 1
-		ok(Run.rollRank(x) <= RANK and not Run.isAether(x) and x.slice(0, 2).all(func(v): return absi(v) <= int(C.rollMax) and int(v) % int(C.rollStep) == 0), "Average or worse: " + str(x))
+		ok(Run.rollRank(x) <= RANK and not Run.isAether(x) and x.slice(0, 2).all(func(v): return Run.isStep(int(v))), "Average or worse: " + str(x))
 	ok(absf(n / 12000.0 - float(C.traitChance)) < 0.015, "one in six: %d of 12000" % n)
 	ok(seen.size() == Run.TRAITS().size() and seen.values().all(func(c): return absf(c * seen.size() / float(n) - 1) < 0.2), "each as often: " + str(seen))
 	# the rest of a seed's run is what it was
@@ -71,7 +71,7 @@ func _owning() -> void:
 	var back := saved(r)
 	ok(back.pool[-1].trait == e.trait and Run.defFor(back.pool[-1]).id == shown.id and JSON.stringify(Run.offerDef(back.shop.items[i - 1].id, back.shop.items[i - 1].roll)) == JSON.stringify(Run.offerDef(r.shop.items[i - 1].id, r.shop.items[i - 1].roll)), "a saved run keeps it")
 	# an upgrade rolls higher and leaves the trait
-	e.roll = [-40, -40]
+	e.roll = [-25, -25]
 	Run.upgrade(r, [e])
 	ok(e.trait == shown.trait and e.roll.size() == 2 and Run.rollRank(e.roll) >= 2, "upgraded, the trait stays")
 	# every other offer
@@ -86,7 +86,7 @@ func _owning() -> void:
 func _ids() -> void:
 	var u: Dictionary = GD.DEF.h_fire.unit
 	var before := JSON.stringify(u)
-	var pool := [own("h_fire", "thorns"), own("h_fire", "thorns"), own("h_fire", "freezing", [10, -10]), own("h_fire"), own("h_fire", "volatile", [40, 40], {"element": GD.AETHER, "head": 1})]
+	var pool := [own("h_fire", "thorns"), own("h_fire", "thorns"), own("h_fire", "freezing", [6, -6]), own("h_fire"), own("h_fire", "volatile", [25, 25], {"element": GD.AETHER, "head": 1})]
 	var defs := Run.battleDefs(pool)
 	var ids := defs.map(func(d): return d.id)
 	var uniq := {}

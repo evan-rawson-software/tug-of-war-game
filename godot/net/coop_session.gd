@@ -361,16 +361,17 @@ func _battle_over(won: bool) -> void:
 		saved_at = []
 	else: _save()
 
-# where the team would be again if the run stopped now: "" (nowhere: nothing is saved), "here", "rewards" (the last battle's), before this
-# "battle" or "stop", or "earlier": before the last stop, which wasn't saved because somebody left during it (_stop_done)
+# where the team would be again if the run stopped now: "" (nowhere: nothing is saved), "here", "rewards" (the last battle's), the start of
+# this "battle", before this "stop", or "earlier": before the last stop, which wasn't saved because somebody left during it (_stop_done)
 func would_resume() -> String:
 	if view.is_empty() or view.coop.phase == "over" or saved_at.is_empty(): return ""
 	var phase: String = view.coop.phase
 	if saved_at[1] == "prep": return "rewards"
+	if saved_at[1] == "loadout": return "battle"
 	var since: int = view.visited.size() - int(saved_at[0])
 	if since == 0: return "here"
 	if since > 1 or phase == "vote": return "earlier"
-	return "battle" if phase in ["loadout", "battle"] else "stop"
+	return "stop"
 
 # leaving: the host's leaving closes the room for everyone; anyone else's part plays on by itself
 func leave() -> void:
@@ -411,6 +412,7 @@ func _changed() -> void:
 	if k != _key:
 		_key = k
 		pv = pv.map(func(v): return v + 1)   # a new step: old taps from the last one no longer count
+		if coop.phase == "loadout" and saved_at != [coop.visited.size(), "loadout"]: _save()   # a fight begins: from here on the run goes on with this fight
 	if coop.phase == "battle" and battle.is_empty():
 		_start_battle()
 	for p in range(1, coop.n):

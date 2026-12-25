@@ -201,7 +201,7 @@ func _ashfall(Ctl, Sim, GD, how: String) -> int:
 	var bad := 0
 	if s.burnt == null or s.burnt.uid != top.uid or scr.board._ash.is_empty(): print("FAIL: Ashfall (%s): it should stand, about to burn" % how); bad += 1
 	if how == "calm":   # a top roll at level 9: its light is no part of the building to rim, and none of it is left when it burns
-		var BM = scr.board.BM; var d: Dictionary = GD.DEF.h_fire.duplicate(); d.roll = [40, 40]
+		var BM = scr.board.BM; var d: Dictionary = GD.DEF.h_fire.duplicate(); d.roll = [25, 25]
 		var n: Node3D = BM.model(d, {"lv": 9, "path": "A", "rot": 0, "team": 0, "roll": 1.6})
 		var li = n.get_node_or_null("Trim/Light"); var cr = n.get_node_or_null("Crown")
 		if li == null or cr == null: print("FAIL: Ashfall: no light to put out"); bad += 1
