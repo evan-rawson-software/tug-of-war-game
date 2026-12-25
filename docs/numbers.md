@@ -32,6 +32,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `laneLen`, `laneHalf` | The lane's length, and half its width. |
 | `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. |
 | `startGold`, `baseIncome`, `incomeGrowth` | Gold at the start, the first round's income, and how much it grows each round. |
+| `lonelyMax` | The White Stag: the most its empty places can add. |
 | `lanternHp` | Widow's Lantern: the health a unit comes back with. |
 | `beggarEvery`, `beggarN`, `beggarCost` | The Beggar King's Hall: how often Bronze buildings spawn more units, how many, and what Silver and Gold ones cost to build and upgrade against the usual. |
 | `copyStep` | Each copy already in the base makes the next this much dearer. |

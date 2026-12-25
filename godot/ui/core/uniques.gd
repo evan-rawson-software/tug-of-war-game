@@ -26,7 +26,7 @@ static func empty(run: Dictionary, def: Dictionary, offered := false) -> int:
 
 # how much stronger its unit is for them
 static func grow(def: Dictionary, places: int) -> float:
-	return 1.0 + float(def.unit.traits.get("lonely", 0.0)) * places if def.get("unit") != null else 1.0
+	return 1.0 + minf(Sim.C("lonelyMax"), float(def.unit.traits.get("lonely", 0.0)) * places) if def.get("unit") != null else 1.0
 
 # the line on its sheet (BBCode), "" for none. brings: what it takes your counts to (TagCounts.brings)
 static func line(run: Dictionary, def: Dictionary, offered := false, brings := {}) -> String:

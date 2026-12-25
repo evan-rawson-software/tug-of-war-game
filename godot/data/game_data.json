@@ -6,6 +6,7 @@
   "dt": 0.05,
   "milestoneEvery": 3,
   "levelUnitWorth": 0.3333333333333333,
+  "lonelyMax": 0.6,
   "lanternHp": 0.5,
   "beggarEvery": 3,
   "beggarN": 1,
@@ -1029,8 +1030,8 @@
   {
    "id": "q_stag", "name": "The White Stag", "faction": "Beastkin", "element": "Frost", "kind": "spawner", "rarity": "Unique", "cost": 50, "unique": true, "look": "b_earth",
    "shape": ["##", "##"],
-   "unit": {"name": "White Stag", "look": "b_frost", "n": 1, "hp": 340, "dmg": 22, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"lonely": 0.1}},
-   "card": {"name": "Last of its kind", "text": "+10% health and damage for each empty place in your deck."},
+   "unit": {"name": "White Stag", "look": "b_frost", "n": 1, "hp": 295, "dmg": 20, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"lonely": 0.2}},
+   "card": {"name": "Last of its kind", "text": "+20% health and damage per empty place in your deck (max +60%)."},
    "paths": {
     "A": {"name": "Great antlers", "text": "Hits up to 2 more enemies beside the target for 50% damage.", "v": 0.5, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Winter's end", "text": "On death, freezes up to 3 nearby enemies for 2s.", "v": 2, "fit": {"base": 1}, "grow": true}

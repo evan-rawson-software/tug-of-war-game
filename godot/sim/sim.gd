@@ -1472,7 +1472,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 				if ak == "b_lightB": s.ivl /= 1 + av * kinds.size()
 	selfPath(s, b, L)
 	if truthy(s.traits.get("lonely")):   # The White Stag: stronger for each empty place in the deck
-		var lone := 1 + float(s.traits.lonely) * num(side.rules.get("empty"))
+		var lone := 1 + minf(C("lonelyMax"), float(s.traits.lonely) * num(side.rules.get("empty")))
 		s.hp *= lone
 		s.dmg *= lone
 	var hall = side.uniq.get("q_beggar")
