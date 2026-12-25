@@ -528,16 +528,19 @@ func _glow(c: Vector2i, mode: int) -> void:
 	mat.set_shader_parameter("dash", 1.0 if mode == 4 else 0.0)
 	mat.set_shader_parameter("cross", 1.0 if mode == 3 else 0.0)
 
-# the selected building's outline
+# the selected building's outline, gold on ink. It shows through what stands in front of it: the models' own bases are as tall as
+# it is and the ones before hide it, so it couldn't be seen (four readers of pictures, 2026-12-24: which building did I click?)
 func _outline(b) -> void:
 	for c in _sel.get_children(): c.queue_free()
 	if b != null:
-		var gm := StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.albedo_color = Color("#ffd77a")
 		var at_b := Transform3D(Basis(Vector3.UP, -b.rot * PI / 2), Vector3(tx(b.x) + (b.w - 1) / 2.0, TOP + 0.05, tz(b.y) + (b.h - 1) / 2.0))
-		for e in Shape.bars(Shape.shape_of(b.def), 0.0, 0.0, 0.07, 0.07):
-			var bx := MeshInstance3D.new(); bx.mesh = e[0]
-			bx.material_override = gm; bx.transform = at_b * e[1]; bx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_sel.add_child(bx)
+		for k in 2:
+			var gm := StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.albedo_color = Color([Color("#2a1806"), Color("#ffdf6e")][k])
+			gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; gm.no_depth_test = true; gm.render_priority = 8 + k
+			for e in Shape.bars(Shape.shape_of(b.def), 0.0, 0.0, [0.2, 0.1][k], 0.03):
+				var bx := MeshInstance3D.new(); bx.mesh = e[0]
+				bx.material_override = gm; bx.transform = at_b * e[1]; bx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_sel.add_child(bx)
 
 # where the ghost goes for a pointer at spot (tiles): just where a tap on that tile places it (battle_controller.gd
 # anchor_for); if nothing fits there, its middle tile under the pointer, kept on the board, shown red
