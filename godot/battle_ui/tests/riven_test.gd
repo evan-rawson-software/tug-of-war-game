@@ -128,7 +128,17 @@ func _panel() -> void:
 	# in a fight there is nothing to choose
 	ctl.select_building(a.uid)
 	ctl.start_round(); await frames()
-	ok(not hud.roads.get_node("Road0").visible and hud.roads.get_node("Twist_riven").visible and road_btn() == null and not ctl.can_road(), "no choosing in a fight")
+	ok(hud.roads.get_node("Twist_riven").visible and road_btn() == null and not ctl.can_road(), "no choosing in a fight")
+	ok(range(2).all(func(l): var r = hud.roads.get_node("Road%d" % l); return r.is_visible_in_tree() and r.disabled and range(2).all(func(t): return r.get_node("Row/N%d" % t).text == str(ctl.road_counts()[l][t]))), "but the numbers stay up, and can't be pressed")
+	for px in [Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		for tx in [1.0, 1.3]:
+			root.size = px; scr.set_access({"text": tx}); await frames(); hud = scr.hud
+			var box: Rect2 = hud.roads.get_global_rect()
+			for n in ["tower_you", "tower_foe", "gold_panel", "console", "bonuses", "scouting", "partners"]:
+				var c: Control = hud.get(n)
+				ok(not c.is_visible_in_tree() or c.size.x < 3 or c.size.y < 3 or not c.get_global_rect().grow(-1).intersects(box), "%s, text %s: the numbers are clear of %s" % [px, tx, n])
+			ok(Rect2(Vector2.ZERO, px).encloses(box), "%s, text %s: and on the screen" % [px, tx])
+	scr.set_access({}); await frames(); hud = scr.hud
 	ok(not Sim.setLane(ctl.st, 0, a.uid, 1), "nor by the rules")
 
 func _marks() -> void:

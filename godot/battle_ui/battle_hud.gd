@@ -1148,8 +1148,8 @@ func _fill_twists() -> void:
 		if t.id == "riven": _make_roads(p)
 		else: twist_chips.add_child(p)
 
-# Split Lane, in the build phase: how many spawners each team sends down each road, either side of the twist's name. A press picks
-# that road for the card in hand or the building selected
+# Split Lane: how many spawners each team sends down each road, either side of the twist's name, also while they fight (Evan,
+# 2026-12-25: "Yes, keep them up"). In the build phase a press picks that road for the card in hand or the building selected
 var roads: HBoxContainer
 func _make_roads(name_chip: Control) -> void:
 	roads = HBoxContainer.new(); roads.name = "Roads"; roads.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1181,8 +1181,8 @@ func _road_icon(l: int, px: float) -> TextureRect:
 
 func _roads_refresh() -> void:
 	if roads == null or not is_instance_valid(roads): return
-	for l in 2: roads.get_node("Road%d" % l).visible = ctl.st.phase == "build"
-	if ctl.st.phase != "build": return
+	for l in 2: roads.get_node("Road%d" % l).visible = ctl.st.phase != "over"
+	if ctl.st.phase == "over": return
 	var n: Array = ctl.road_counts()
 	var on: int = ctl.road() if ctl.can_road() else -1
 	for l in 2:
