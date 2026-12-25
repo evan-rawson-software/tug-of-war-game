@@ -48,7 +48,7 @@ func _small_name(nm: Label, w: float) -> void:
 	nm.add_theme_font_override("font", f)
 	nm.add_theme_font_size_override("font_size", px)
 
-# o: {def | name+icon+rarity_col, line (what a relic does, under its name), height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
+# o: {def | name+icon+rarity_col, line (what a relic does, under its name), height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
@@ -106,6 +106,7 @@ func setup(o: Dictionary) -> Button:
 		_pic.custom_minimum_size.y = w * 0.5
 		if line == "": v.add_child(Kit.spacer(0, int(w * 0.08)))
 	v.add_child(_pic)
+	if int(o.get("count", 0)) > 0: load("res://godot/ui/core/boon_ui.gd").count(_pic, int(o.count), 22)
 	var nm := Kit.label(def.name if def else str(o.get("name", "")), "CardName", true, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.custom_minimum_size = Vector2(w - 28, 0)
 	nm.max_lines_visible = 2

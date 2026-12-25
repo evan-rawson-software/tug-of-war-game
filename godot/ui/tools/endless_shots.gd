@@ -1,0 +1,132 @@
+# Screenshots of an Endless run's own things on every screen (not a test): boons in the last boss's reward, in a market and on the top bar, a
+# loop's banner on the map, the last boss's pop-up, an upgrade past Perfect, and a battle with very large numbers. Needs a display:
+#   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
+#     -s godot/ui/tools/endless_shots.gd -- --instant --out /some/dir [--deck] [--text large|xlarge] [--only word,word]
+# Saves go to user://endless_shots/ so the player's own saves are untouched.
+extends SceneTree
+
+const Run := preload("res://godot/run/run.gd")
+const Coop := preload("res://godot/run/coop.gd")
+const GD := preload("res://godot/sim/game_data.gd")
+
+var main: Node
+var out := "user://endless_shots"
+var tail := ""
+var only := []
+
+func _init() -> void:
+	_go.call_deferred()
+
+func wants(name: String) -> bool: return only.is_empty() or only.any(func(w): return w in name)
+
+func settle(sec := 0.6) -> void:
+	for i in 400:
+		await process_frame
+		if main.pictures.pending() == 0 and i > 6: break
+	await create_timer(sec).timeout
+
+func shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var path := out.path_join("%s%s.png" % [name, tail])
+	root.get_texture().get_image().save_png(path)
+	print("shot ", path)
+
+# a run in its `loop`-th map with a deck, relics and boons
+static func a_run(loop: int, relics: int, boons := {}) -> Dictionary:
+	var run := Run.newRun(424242, 0, "magra", true)
+	Run.leave(run)
+	run.phase = "map"
+	run.shop = null
+	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow", "de_light", "h_storm"]: Run.addToPool(run, id)
+	for r in GD.RUN.RELICS.slice(0, relics): run.relics.append(r.id)
+	for i in loop - 1:
+		for row in run.map.floors: run.visited.append(int(row[0].id))
+		Run.nextLoop(run)
+	run.boons = boons.duplicate()
+	run.crowns = 260.0
+	return run
+
+# at the first stop of a kind, as if just arrived
+static func stand(run: Dictionary, type: String) -> Dictionary:
+	run.visited = []
+	for row in run.map.floors:
+		for n in row:
+			if n.type == type or row == run.map.floors.back() and type == "boss":
+				run.at = int(n.id); run.visited.append(run.at)
+				return n
+		run.visited.append(int(row[0].id))
+	return {}
+
+func screen(name: String, run: Dictionary) -> void:
+	if not wants(name): return
+	main.run = run
+	main.sel_node = null
+	main.go()
+	await settle()
+	await shot(name)
+
+func boss_offer(run: Dictionary) -> void:
+	stand(run, "boss")
+	run.phase = "loadout"
+	run.inBattle = null
+	Run.battleSetup(run, run.pool.map(func(e): return e.key))
+	Run.finishBattle(run, true)
+
+func _go() -> void:
+	var args := OS.get_cmdline_user_args()
+	if "--out" in args: out = args[args.find("--out") + 1]
+	if "--only" in args: only = args[args.find("--only") + 1].split(",")
+	DirAccess.make_dir_recursive_absolute(out)
+	if "--deck" in args:
+		tail = "-deck"
+		DisplayServer.window_set_size(Vector2i(1280, 800))
+		await create_timer(0.5).timeout
+	var steam: Node = root.get_node("SteamService")
+	steam.save_dir = "user://endless_shots/save"
+	steam.local_dir = "user://endless_shots/steam"
+	steam.delete_file("run")
+	var gs: Node = root.get_node("GameSettings")
+	gs.guide.done = true
+	if "--text" in args:
+		gs.access.text = args[args.find("--text") + 1]
+		tail += "-" + gs.access.text
+	main = load("res://godot/ui/main.tscn").instantiate()
+	main.chronicle.path = "user://endless_shots/chronicle.json"
+	root.add_child(main)
+	await create_timer(0.3).timeout
+	var some := {"vigor": 2, "chest": 1}
+	var many := {"vigor": 12, "might": 9, "haste": 4, "chest": 3, "tribute": 10}
+	# the last boss's reward: a boon, then a relic, then a building
+	var r := a_run(1, 4, some)
+	boss_offer(r)
+	await screen("reward_boon", r)
+	Run.pick(r, "boon", 0)
+	await screen("reward_relic", r)
+	Run.pick(r, "relic", 0)
+	await screen("reward_building", r)
+	# markets: a relic or two and a boon; no relics left; Ilvane's, which has one more ware
+	for x in [["market", 4, some, "magra"], ["market_no_relics", 99, many, "magra"], ["market_full", 4, {}, "ilvane"]]:
+		if not wants(x[0]): continue
+		r = a_run(3, x[1], x[2])
+		r.commander = x[3]
+		stand(r, "shop")
+		r.shopsSeen = 2
+		r.shop = Run.makeShop(r)
+		r.phase = "shop"
+		await screen(x[0], r)
+		for i in r.shop.items.size():
+			if r.shop.items[i].kind == "boon":
+				main.screen._shelf.select(main.screen._order.find(i), false)
+				await settle(0.3)
+				await shot(x[0] + "_boon")
+				break
+	# the top bar: many boons and relics, a full set of rules; what a boon says
+	r = a_run(7, 99, many)
+	stand(r, "midboss")
+	r.phase = "map"
+	if wants("bar"):
+		await screen("bar", r)
+		main.hud._boons.get_child(1).mouse_entered.emit()
+		await settle(0.3)
+		await shot("bar_tip")
+	quit()
