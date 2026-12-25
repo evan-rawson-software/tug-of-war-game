@@ -56,6 +56,11 @@ func run() -> bool:
 		ok(FileAccess.file_exists(dir + "/lod/%s.glb" % s), u.name + " has no light model")
 		ok(BU.HIT.has(s), u.name + " has no hit frame in battle_units.gd HIT")
 		ok(bu.slug_of(u) == s, "%s is drawn as %s, not with its own model" % [u.name, bu.slug_of(u)])
+	for b in GD.UNIQUE_BUILDINGS:   # with its own model, or the one it borrows (lent.gd)
+		if b.get("unit") == null: continue
+		var s := bu.slug_of(b.unit)
+		if s == b.unit.name.to_lower().replace(" ", "_"): units[s] = b.unit
+		else: ok(s in index or only_v2.has(s), b.unit.name + " borrows a model that isn't there")
 	_champions()
 	for s in BU.HIT: ok(s in index or only_v2.has(s), "hit frame for an unknown model " + s)
 	for s in index:

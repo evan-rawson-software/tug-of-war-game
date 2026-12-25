@@ -92,6 +92,8 @@ func _stock(items: Array, o: Dictionary) -> void:
 	for j in _order.size():
 		var it: Dictionary = items[_order[j]]
 		if first_buy < 0 and not it.sold and float(main.run.crowns) >= float(it.price): first_buy = j
+	for j in _order.size():   # a unique building is what you look at first
+		if items[_order[j]].kind == "building" and Run.isUnique(items[_order[j]].id) and not items[_order[j]].sold: first_buy = j
 	if not o.has("sel"): o.sel = maxi(0, first_buy)
 	_shelf = Shelf.new()
 	_shelf.setup(_order.map(func(i): return _ware(i, items[i])), o)

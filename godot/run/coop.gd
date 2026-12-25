@@ -504,6 +504,6 @@ static func view(coop: Dictionary, p: int) -> Dictionary:
 		"me": p, "n": coop.n, "names": coop.names.duplicate(), "colours": cols, "colourNames": cnames,
 		"phase": coop.phase, "votes": coop.votes.duplicate(), "roll": coop.roll, "ready": coop.ready.map(func(x): return x != null), "away": coop.away.duplicate(), "done": done, "pact": coop.runs.map(_pact),
 		"battle": coop.battle, "battles": coop.battles.duplicate(), "result": coop.result, "log": coop.log.slice(-8),
-		"no": coop.get("no"), "extra": extra, "leaders": coop.runs.map(func(x): return x.get("commander")),
+		"no": coop.get("no"), "extra": extra, "leaders": coop.runs.map(func(x): return x.get("commander")), "uniques": coop.runs.map(func(x): return x.get("unique")),
 	}
 	return v

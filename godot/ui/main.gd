@@ -56,6 +56,7 @@ const Modal := preload("res://godot/ui/core/modal.gd")
 const HoldPanel := preload("res://godot/ui/core/hold_panel.gd")
 const DeckWindow := preload("res://godot/ui/core/deck_window.gd")
 const RerollWindow := preload("res://godot/ui/core/reroll_window.gd")
+const UniqueReveal := preload("res://godot/ui/core/unique_reveal.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 
 var stage: Stage
@@ -236,6 +237,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	busy = false
 	if dw != null and is_instance_valid(dw) and not dw.is_queued_for_deletion(): dw.refresh()
 	_show_rerolled.call_deferred()
+	_show_unique.call_deferred()
 	_show_invite.call_deferred()
 	if again:
 		if _acted: _refreshed_at = Time.get_ticks_msec()   # a partner's purchase redraws a market too, and must not swallow your click
@@ -486,6 +488,31 @@ func _show_rerolled() -> void:
 	focus_default()
 func _rerolls_known() -> void:
 	_rerolls_seen = int(run.rerolled.n) if run.get("rerolled") != null else 0
+
+# a unique building on this shelf, the first time it shows (unique_reveal.gd): after the relic or prize that is picked before it, and after
+# what the Guide has to say about the screen. Solo keeps in the save that you saw it; in co-op, where the run is the host's, this window does
+var _unique_seen := ""
+func _show_unique() -> void:
+	var on = _unique_shelf()
+	if on == null: return
+	while guide.active() and is_instance_valid(screen) and _unique_shelf() == on: await get_tree().process_frame
+	on = _unique_shelf()
+	if on == null: return
+	_unique_seen = _run_key()
+	on.unique_seen = true
+	save_run()
+	if instant: return
+	var w := UniqueReveal.new(); w.main = self
+	overlays.add_child(w)
+	w.build(GD.DEF[run.unique])
+	focus_default()
+func _unique_shelf():
+	if run.is_empty() or battle_node != null or screen_name not in ["offer", "shop"] or _unique_seen == _run_key(): return null
+	var o = run.get(screen_name)
+	if o == null or o.get("unique") == null or o.get("unique_seen", false) or o.get("prize") != null or o.get("relics") != null and not o.relics.is_empty(): return null
+	return o
+func _run_key() -> String:
+	return "%s/%s" % [str(run.seed), str(run.unique)]
 
 func tower_line() -> String:
 	var t: Dictionary = run.get("tower", {})
@@ -990,6 +1017,7 @@ func _coop_view(v: Dictionary) -> void:
 	if not first and c.phase != "over":
 		for p in c.n:
 			if p < run.coop.n and c.away[p] != run.coop.away[p] and p != c.me: _team_says(("The AI is playing for %s." if c.away[p] else "%s is back.") % c.names[p], p)
+			if p < run.coop.n and c.uniques[p] != null and run.coop.uniques[p] == null and p != c.me: _team_says("%s found %s" % [c.names[p], GD.DEF[c.uniques[p]].name], p)
 	run = v
 	if first:
 		_rejoin = {}

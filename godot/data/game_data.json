@@ -1023,7 +1023,7 @@
  ],
  "UNIQUE_BUILDINGS": [
   {
-   "id": "q_stag", "name": "The White Stag", "faction": "Beastkin", "element": "Frost", "kind": "spawner", "rarity": "Unique", "cost": 50, "unique": true, "look": "b_light",
+   "id": "q_stag", "name": "The White Stag", "faction": "Beastkin", "element": "Frost", "kind": "spawner", "rarity": "Unique", "cost": 50, "unique": true, "look": "b_earth",
    "shape": ["##", "##"],
    "unit": {"name": "White Stag", "look": "b_frost", "n": 1, "hp": 295, "dmg": 20, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"lonely": 0.25}},
    "card": {"name": "Last of its kind", "text": "+25% health and damage for each empty place in your deck."},
@@ -1033,7 +1033,7 @@
    }
   },
   {
-   "id": "q_lantern", "name": "Widow's Lantern", "faction": "Undead", "element": "Light", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "u_frost",
+   "id": "q_lantern", "name": "Widow's Lantern", "faction": "Undead", "element": "Light", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "h_shadow",
    "shape": ["#", "#"],
    "aura": {"traits": {}},
    "card": {"name": "Vigil", "text": "Units that revive come back as themselves at 50% health, not as Skeletons."},
