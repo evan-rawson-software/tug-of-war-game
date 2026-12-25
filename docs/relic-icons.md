@@ -21,5 +21,5 @@ relic needs its script and its two pictures (with `mipmaps/generate=true` in the
 Light comes from the upper left. `field` is the `col` colour (cloth that doesn't sway), `el` / `dark` / `glow` the element's. The vertex value `free` (paint_free, 1 heart to 0 edge) cuts `el` into its bands of colour.
 
 ## How they were tried
-2026-12-25: three readers who had never seen the game got them at 24, 36 and 130 pixels, unnamed. Given the names, one matched all 31. The eight that they found hardest were redrawn: Ember Heart and Infernal Brand looked alike,
-Thunder Horn was a swirl, Bloodtusk Totem too busy, Silverleaf Circlet a flower, Skyhook Charm an anchor, Old Smith's Hammer too small, and nothing in Keystone said tower.
+2026-12-25: three readers who had never seen the game got them at 24, 36 and 130 pixels, unnamed. Given the names, one matched all 31. The eight that they found hardest were redrawn, and a fourth reader named 28 of the 31 objects unprompted: Ember Heart and Infernal Brand looked alike,
+Thunder Horn was a swirl, Bloodtusk Totem too busy, Silverleaf Circlet a flower, Skyhook Charm an anchor, Old Smith's Hammer an axe or a brush, and nothing in Keystone said tower.
