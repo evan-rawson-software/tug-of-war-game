@@ -8,10 +8,11 @@
 extends RefCounted
 
 const Coop := preload("res://godot/run/coop.gd")
+const Run := preload("res://godot/run/run.gd")
 const Codec := preload("res://godot/net/net_codec.gd")
 const Service := preload("res://godot/steam/steam_service.gd")
 
-const FORMAT := 2   # raise it when an older game couldn't read the file. 2: the start of a battle; every other save is still written as 1
+const FORMAT := 3   # raise it when an older game couldn't read the file. 2: the start of a battle; 3: an Endless run, which an older game would end at its last boss; every other save is still written as 1
 const OK := "ok"
 const DAMAGED := "damaged"
 const NEWER := "newer"
@@ -34,10 +35,10 @@ func write(id: String, coop: Dictionary, players: Array, kind: String, public: b
 		"id": id, "game": game, "when": int(Time.get_unix_time_from_system()), "kind": kind, "public": public,
 		"players": players.map(func(x): return {"name": x.name, "steam": str(x.steam), "key": x.key}),
 		"leaders": coop.runs.map(func(r): return r.get("commander")),
-		"floor": coop.visited.size(), "floors": coop.map.floors.size(), "lives": int(coop.lives),
+		"floor": Run.floorsReached(coop), "endless": Run.endless(coop), "floors": coop.map.floors.size(), "lives": int(coop.lives),
 		"fight": coop.phase == "loadout",   # it goes on with the battle on that floor
 	}
-	return Service._write_text(_path(id), JSON.stringify({"format": FORMAT if head.fight else 1, "head": head, "state": state, "sum": _sum(head, state)}))
+	return Service._write_text(_path(id), JSON.stringify({"format": 3 if head.endless else (2 if head.fight else 1), "head": head, "state": state, "sum": _sum(head, state)}))
 
 # the head as it reads back from the file: its numbers are floats by then
 static func _sum(head: Dictionary, state: String) -> String:

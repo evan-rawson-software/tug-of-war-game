@@ -305,7 +305,7 @@ func _go() -> void:
 	# saves that can't be opened
 	var good := FileAccess.get_file_as_string(DIR + "/save/coop/%s.json" % ids[0])
 	put("zz", "half a fi")
-	put("zy", good.replace("\"format\":1", "\"format\":3"))
+	put("zy", good.replace("\"format\":1", "\"format\":4"))
 	main.show_screen("coop", {}, true)
 	await process_frame
 	press("AllSaves")

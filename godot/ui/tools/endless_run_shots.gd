@@ -81,7 +81,54 @@ func _go() -> void:
 		main.show_screen("history", {}, true); await shot("history_runs")
 		main.show_screen("history", {"tab": "totals"}, true); await shot("history_totals")
 		main.to_title(); await shot("title_saved")
+	main.run = {}
+	if want("room"): await _room()
 	quit()
+
+# a room with two friends in it, as the host and as a guest see it, and a saved Endless run
+func _room() -> void:
+	main.coop_open().host_enet("Evan", 24931)
+	main.show_screen("coop", {}, true)
+	var friends := []
+	for k in ["Sam", "Ana"]:
+		var s = load("res://godot/net/coop_session.gd").new()
+		root.add_child(s)
+		s.join_enet(k, "127.0.0.1:24931")
+		s.lead("odrane" if k == "Sam" else "hadrum")
+		friends.append(s)
+		await _until(func(): return main.coop.names.size() == friends.size() + 1)
+	await shot("room_normal")
+	if main.coop.has_method("set_endless"):
+		P_best()
+		main.coop.set_endless(true)
+	for s in friends: s.set_lobby_ready(true)
+	await _until(main.coop.can_start)
+	await shot("room_endless")
+	main.coop.start_run()
+	await _until(func(): return main.screen_name == "start_shop")
+	var h = main.coop
+	for r in h.coop.runs: Run.leave(r)
+	h.Coop.sync(h.coop, h._stop_done); h._changed()
+	h.Coop.nextLoop(h.coop); h._save()
+	main.coop_leave()
+	await _until(func(): return main.coop == null)
+	main.show_screen("coop", {}, true); await shot("room_saved")
+	var host = load("res://godot/net/coop_session.gd").new()
+	root.add_child(host)
+	host.host_enet("Sam", 24932)
+	main.coop_open().join_enet("Evan", "127.0.0.1:24932")
+	main.show_screen("coop", {}, true)
+	await _until(func(): return host.names.size() == 2)
+	host.set_endless(true)
+	await create_timer(0.3).timeout
+	await shot("room_guest")
+
+func P_best() -> void: main.progress.best["3"] = {"floor": 24, "won": 12, "seed": 1}
+
+func _until(cond: Callable) -> void:
+	for i in 1000:
+		if cond.call(): return
+		await process_frame
 
 # a run this many loops on, with what it would have by then
 func _far(r: Dictionary, loops: int) -> void:
