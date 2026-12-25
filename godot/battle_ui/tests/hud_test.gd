@@ -294,7 +294,10 @@ func _traits(s: Node, Ctl, Sim) -> void:
 		var card: Control = hud.cards[def.id].button
 		var badge: Control = card.get_node_or_null("TraitBadge")
 		ok(badge != null and card.get_global_rect().encloses(badge.get_global_rect()) and hud.cards["h_fire"].button.get_node_or_null("TraitBadge") == null, t.id + ": its badge is on its button alone")
-		var once := func(where: String, text: String): ok(text.count(t.text) == 1 and text.count(t.name + ":") == 1, "%s: %s says it once: %s" % [t.id, where, text])
+		# a shield and a blast grow with the level: the battle says the number they have now (critic pass 23), so the words are looked for without it
+		var digits := RegEx.create_from_string("\\d+")
+		var bare: Callable = func(x: String) -> String: return digits.sub(x.trim_suffix(" Grows with level."), "#", true)
+		var once := func(where: String, text: String): ok(bare.call(text).count(bare.call(t.text)) == 1 and text.count(t.name + ":") == 1, "%s: %s says it once: %s" % [t.id, where, text])
 		ctl.side().gold = 900.0; ctl.pick_card(def.id); await frames()
 		once.call("the details", hud.details_ability.text)
 		once.call("the tooltip", hud._commands()[0].tip)
@@ -304,7 +307,9 @@ func _traits(s: Node, Ctl, Sim) -> void:
 		ctl.select_building(b.uid); await frames()
 		ok(not ctl.info().chips.any(func(c): return c.t == t.name), t.id + ": no chip repeats it on the building")
 		b.level = 3; hud.refresh(); await frames()
-		ok(ctl.info().picking and hud.details_ability.visible and t.text in hud.details_ability.text, t.id + ": its line stays while a path is picked")
+		ok(ctl.info().picking and hud.details_ability.visible and bare.call(t.text) in bare.call(hud.details_ability.text), t.id + ": its line stays while a path is picked")
+		var has = Sim.effectiveSpec(ctl.side(), b).traits.get(t.id)
+		if t.id in ["shielded", "volatile"]: ok(" %d " % roundi(has if t.id == "shielded" else has.dmg) in hud.details_ability.text and t.text not in hud.details_ability.text, t.id + ": with its number at level 3")
 		ctl.deselect(); ctl.start_round()
 		for i in 200:
 			if ctl.st.units.any(func(u): return u.side == 0): break

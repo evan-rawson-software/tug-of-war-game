@@ -1199,7 +1199,7 @@
   "TRAITS": [
    {"id": "thorns", "name": "Thorns", "text": "Melee attackers take 50% of their damage back.", "gives": {"thorns": 0.5}, "never": ["o_light"]},
    {"id": "shielded", "name": "Shielded", "text": "Spawns with a 40 shield. Grows with level.", "gives": {"shielded": 40}, "never": []},
-   {"id": "volatile", "name": "Volatile", "text": "On death, 22 damage to up to 3 enemies. Grows with level.", "gives": {"volatile": {"r": 3, "dmg": 22}}, "never": ["u_fire"]},
+   {"id": "volatile", "name": "Volatile", "text": "On death, 22 damage to up to 3 enemies.", "gives": {"volatile": {"r": 3, "dmg": 22}}, "never": ["u_fire"]},
    {"id": "freezing", "name": "Freezing", "text": "A unit's first hit freezes for 3s.", "gives": {"freezing": 3}, "never": ["de_frost", "e_frost", "de_earth"]},
    {"id": "vampiric", "name": "Vampiric", "text": "Heals for 45% of the damage it deals.", "gives": {"vampiric": 0.45}, "never": ["u_storm", "de_earth"]}
   ],
