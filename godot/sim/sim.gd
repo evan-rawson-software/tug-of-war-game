@@ -511,6 +511,10 @@ class SideState:
 	var tagBonus = null
 	var bonusIncome: float = 0.0
 	var edge: float = 1.0   # co-op: its units' health and damage, against the usual
+	var grow: float = 1.0     # an Endless run's enemy: how many times as strong as the normal run's (edge has it already; the last boss himself needs it)
+	var hpUp: float = 1.0     # boons: health, damage and attack speed of all units
+	var dmgUp: float = 1.0
+	var haste: float = 1.0
 	var startLevel: int = 1
 	var peak = null
 	var foe = null
@@ -755,6 +759,14 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		s.tagBonus = x.get("tagBonus")
 		s.bonusIncome = orf(x.get("income"), 0.0)
 		s.edge = 1 + orf(x.get("units"), 0.0)   # stronger units, health and damage
+		s.grow = orf(x.get("grow"), 1.0)
+		var up = x.get("up")   # boons (RUN.BOONS)
+		if up != null:
+			s.hpUp = 1 + orf(up.get("hp"), 0.0)
+			s.dmgUp = 1 + orf(up.get("dmg"), 0.0)
+			s.haste = 1 + orf(up.get("haste"), 0.0)
+			s.gold += orf(up.get("gold"), 0.0)
+			s.bonusIncome += orf(up.get("income"), 0.0)
 		s.gold += orf(x.get("gold"), 0.0)
 		if i < 2:
 			s.towerHp += orf(x.get("towerHp"), 0.0)
@@ -1553,8 +1565,9 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		var k = 1 + minf(1.0, orf(s.traits.get("hungerStep"), 0.02) * b.harvest)
 		s.hp *= k
 		s.dmg *= k
-	s.hp *= side.edge
-	s.dmg *= side.edge
+	s.hp *= side.edge * side.hpUp
+	s.dmg *= side.edge * side.dmgUp
+	s.ivl /= side.haste
 	# Muster: one unit for every 2 buildings in the base. War songs: stronger for each different one
 	if truthy(s.traits.get("muster")): s.n += clampi(ceili(side.placed.size() / 2.0), 1, int(s.traits.muster)) - 1
 	if truthy(s.traits.get("warSong")):
@@ -1822,8 +1835,9 @@ static func summon(st: Dictionary, si: int, key: String, pos: float, parent = nu
 		return null
 	var spec: Dictionary = GD.SUMMONS[key].duplicate()
 	spec.traits = GD.SUMMONS[key].traits.duplicate()
-	spec.hp *= st.sides[si].edge
-	spec.dmg *= st.sides[si].edge
+	spec.hp *= st.sides[si].edge * st.sides[si].hpUp
+	spec.dmg *= st.sides[si].edge * st.sides[si].dmgUp
+	spec.ivl = float(spec.ivl) / st.sides[si].haste
 	return makeUnit(st, si, spec, pos, parent.src if parent != null else 0, parent.sf if parent != null else null, parent.se if parent != null else null, true, lat, parent.strip if parent != null else -1)
 
 # Champion's Dais: the strongest spawners it touches (Second champion: two), each sending one champion -> the shield it comes with
@@ -3706,6 +3720,7 @@ static func gateBreaks(st: Dictionary) -> void:
 	indexUnits(st)
 	var spec: Dictionary = GD.SUMMONS.warlord.duplicate()
 	spec.hp = e.towerHp
+	spec.dmg *= e.grow
 	var u = makeUnit(st, 1, spec, st.laneLen - 6, 0, null, "Fire", true, 0.0)
 	u.lord = true
 	u.shield = 0.0

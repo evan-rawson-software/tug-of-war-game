@@ -1245,6 +1245,27 @@
   "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at 50% tower health, all units die and the boss comes out to fight. Kill him to win."},
   "STAR": {"name": "The Hollow Star", "weight": 2, "health": 55},
   "PROVING": {"on": true},
+  "ENDLESS": {
+    "name": "Endless",
+    "text": "The map never ends and enemies keep getting stronger. How far can you get?",
+    "grow": 0.03,
+    "rules": ["spoils", "sight", "weary", "twin", "weight"],
+    "teamRules": ["sight", "twin", "weight"],
+    "eliteStep": 0.1,
+    "eliteMost": 0.55,
+    "midboss": {"poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "units": 0.35},
+    "bossCrowns": 60,
+    "boonPrice": 60,
+    "boonStep": 20,
+    "boonChoices": 3
+  },
+  "BOONS": [
+    {"id": "vigor", "name": "Vigor", "text": "All your units: +10% health.", "gives": {"hp": 0.1}},
+    {"id": "might", "name": "Might", "text": "All your units: +10% damage.", "gives": {"dmg": 0.1}},
+    {"id": "haste", "name": "Haste", "text": "All your units: +8% attack speed.", "gives": {"haste": 0.08}},
+    {"id": "chest", "name": "War Chest", "text": "+60 starting gold.", "gives": {"gold": 60}},
+    {"id": "tribute", "name": "Tribute", "text": "+8 gold each round.", "gives": {"income": 8}}
+  ],
   "ASHFALL": {"on": true, "name": "Ashfall", "text": "when he comes out, each side loses the building that did the most damage and gets its gold back."},
   "EVENTS": [
    {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win: 2 relics", "cost": "The enemy is an elite", "text": "Win: 2 relics."},

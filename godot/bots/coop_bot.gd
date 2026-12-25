@@ -17,7 +17,7 @@ var recs: Array = []
 # one run; returns the host's record, as RunBot.play does. n = 1 plays alone under co-op's rules (no dare that changes the
 # team's battle), to compare with
 func play(seed_value: int, n: int, options := {}) -> Dictionary:
-	coop = Coop.newCoop(seed_value * 31337, range(n).map(func(i): return "P%d" % i), range(n).map(func(_i): return options.get("commander")))
+	coop = Coop.newCoop(seed_value * 31337, range(n).map(func(i): return "P%d" % i), range(n).map(func(_i): return options.get("commander")), options.get("endless", false))
 	for p in n:
 		var b := RunBot.new(options)
 		b.bot.me = 2 * p
@@ -27,15 +27,15 @@ func play(seed_value: int, n: int, options := {}) -> Dictionary:
 		team.append(b)
 		recs.append(RunBot.new_record(seed_value))
 	for p in range(n - int(options.get("missing", 0)), n): coop.away[p] = true
-	for step in 5000:
-		if coop.phase == "over": break
+	for step in 5000 if not options.get("endless", false) else 200000:
+		if coop.phase == "over" or int(coop.get("loop", 1)) > int(options.get("loops", 30)): break
 		if coop.phase == "battle":
 			_battle()
 			continue
 		for p in n:
 			if not coop.away[p]: _step(p)
 		Coop.sync(coop)
-	assert(coop.phase == "over", "a co-op run never ended")
+	assert(coop.phase == "over" or options.get("endless", false), "a co-op run never ended")
 	return team[0].close_record(recs[0])
 
 func _step(p: int) -> void:
