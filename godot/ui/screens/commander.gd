@@ -205,7 +205,7 @@ func _mark(row: Control, i: int) -> void:
 	b.name = "Tier%d" % i if i < ENDLESS() else "Endless"
 	b.custom_minimum_size = Vector2(MARK + 10, MARK + 40 * GameSettings.text_scale())
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var ic := Kit.icon(Icons.tier("endless" if i == ENDLESS() else (Run.TIERS()[i - 1].id if i else "normal"), 256), MARK)
+	var ic := Kit.icon(Icons.loop(256) if i == ENDLESS() else Icons.tier(Run.TIERS()[i - 1].id if i else "normal", 256), MARK)
 	ic.position = Vector2(5, 4); ic.size = Vector2(MARK, MARK)
 	var ring := Panel.new()
 	var s := StyleBoxFlat.new()

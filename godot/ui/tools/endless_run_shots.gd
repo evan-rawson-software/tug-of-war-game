@@ -1,6 +1,6 @@
 # Screenshots of where an Endless run starts, ends and is kept (not a test). Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \   (both 1280x800 for the Steam Deck)
-#     -s godot/ui/tools/endless_shots.gd -- --instant --out /some/dir [--only name] [--text 1.3]
+#     -s godot/ui/tools/endless_run_shots.gd -- --instant --out /some/dir [--only name] [--text 1.3]
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
@@ -35,13 +35,13 @@ func _go() -> void:
 	root.scaling_3d_scale = 0.3
 	RenderingServer.render_loop_enabled = false
 	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://endless_shots/save"; steam.local_dir = "user://endless_shots/steam"
+	steam.save_dir = "user://endless_run_shots/save"; steam.local_dir = "user://endless_run_shots/steam"
 	steam.delete_file("run"); steam.delete_file("progress")
 	var gs: Node = root.get_node("GameSettings")
 	gs.guide.done = true
 	if "--text" in a: gs.access.text = {1.15: "large", 1.3: "xlarge"}.get(float(a[a.find("--text") + 1]), "normal")
 	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://endless_shots/chronicle.json"
+	main.chronicle.path = "user://endless_run_shots/chronicle.json"
 	root.add_child(main)
 	main.chronicle.clear_all()
 	main.progress.load_from(steam, main.chronicle.store)
