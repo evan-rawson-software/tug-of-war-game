@@ -5,7 +5,7 @@
 #   middle  what is selected: a live 3D portrait of its model (portrait.gd), its name and level, one row of stats, one
 #           short ability line, and small chips that say more on hover; the two upgrade paths when it's time to pick
 #           (Evan, 2026-12-21: "way too much information presented in a wall of text"). With nothing selected it's gone
-#           and the field shows there, but in a fight it holds what each building is doing (damage_list.gd)
+#           and the field shows there, but in a fight it holds the army bar and the top units (damage_list.gd)
 #   right   the command card: a 4×3 grid of square buttons, each with its hotkey: the copies still to place (1 to 8, or 1 to 7 and More),
 #           Gold mine (G), Tower (T), Start round (F); for a selected building Upgrade (U), Path A (Z), Path B (C),
 #           Sell (Del), Cancel (Esc); while placing Turn (R) and Cancel; in combat the speeds (1, 2, 4), Speed (T), Next
@@ -21,7 +21,7 @@
 # Every action has one place on the screen.
 # Along the top: Menu at the left, both towers' life either side of the round and its timer (overtime under it), and
 # gold with income at the right like an RTS's resources. Under Menu float the bonuses, under the gold the scouting
-# (hud_lists.gd; in a fight below the lane's far end, clear of the enemy's tower). A status line over the console shows only when something needs saying.
+# (hud_lists.gd; only while building). A status line over the console shows only when something needs saying.
 # Everything the old HUD showed is still here; the look is the painted kit's (paint_rts.py: carved wood in bronze and
 # gold with riveted iron corners, stone-and-gold slabs).
 #
@@ -39,6 +39,7 @@ const Minimap := preload("res://godot/battle_ui/minimap.gd")
 const Portrait := preload("res://godot/battle_ui/portrait.gd")
 const Match := preload("res://godot/battle_ui/matchups.gd")
 const Lists := preload("res://godot/battle_ui/hud_lists.gd")
+const Face := preload("res://godot/battle_ui/face.gd")
 const DamageList := preload("res://godot/battle_ui/damage_list.gd")
 const Partners := preload("res://godot/battle_ui/partner_rows.gd")
 const BuildBox := preload("res://godot/battle_ui/build_box.gd")
@@ -146,7 +147,7 @@ var whose: PanelContainer  # whose base is on show while you look at a partner's
 var tower_pick: HBoxContainer   # the tower's elements, or its factions, while one is picked
 var unit_card: Control
 var mid_text: Control     # the console's middle beside the portrait: the selection's page, the unit's or the tower's elements
-var damage: Control       # damage_list.gd: what each building is doing in a fight
+var damage: Control       # damage_list.gd: the army bar and the top units in a fight
 var box                   # build_box.gd: the build phase's hand, actions, price tags and Fight button
 var board                 # base_board.gd (the price tags stand by its mine)
 var unit_stats: RichTextLabel
@@ -482,7 +483,11 @@ func _layout() -> void:
 	if build:
 		mid_x = box.mid_x; floor_y = box.top()
 	else:
-		mid_panel.position = Vector2(lw - ov, vs.y - UI.px(MID_H)); mid_panel.size = Vector2(vs.x - lw - rw + ov * 2, UI.px(MID_H))
+		if _shown == "damage":   # a plate of its own between the wings, as high as its rows need
+			var dh: float = damage.height() + UI.px(22)
+			mid_panel.position = Vector2(lw + UI.px(8), vs.y - dh - UI.px(8)); mid_panel.size = Vector2(vs.x - lw - rw - UI.px(16), dh)
+		else:
+			mid_panel.position = Vector2(lw - ov, vs.y - UI.px(MID_H)); mid_panel.size = Vector2(vs.x - lw - rw + ov * 2, UI.px(MID_H))
 		if mid_panel.visible: floor_y = mid_panel.position.y
 	# the strip over the middle, or over the hand while nothing is selected
 	var sw := minf(vs.x - lw - rw - UI.px(8), UI.px(560))
@@ -540,18 +545,10 @@ func _layout() -> void:
 	_place_scouting(vs, m)
 	_place_tip(vs, m)
 
-# under the gold and the partners; in a fight, where that would cover the enemy's tower and its life, on the grass below the lane. It goes by
-# a list of a few rows, so that it doesn't move as rows come in
+# under the gold and the partners
 func _place_scouting(vs: Vector2, m: float) -> void:
-	var x := vs.x - scouting.size.x - m
 	var over: Control = partners if partners.visible else gold_panel
-	var y := over.position.y + over.size.y + UI.px(6)
-	if view and view.camera and ctl.st.get("phase") in ["combat", "over"]:
-		var tw: Rect2 = view.camera.tower_box(1)
-		if tw.end.x * vs.x > x and tw.position.y * vs.y < y + UI.px(120):
-			var lowest := cmd_panel.position.y - scouting.size.y - UI.px(8)
-			y = maxf(y, minf(view.camera.lane_edge(x / vs.x) * vs.y + UI.px(14), lowest))
-	scouting.position = Vector2(x, y)
+	scouting.position = Vector2(vs.x - scouting.size.x - m, over.position.y + over.size.y + UI.px(6))
 
 # the tooltip: over the command card for a command, over the console for a chip, beside a floating list for its rows
 func _place_tip(vs: Vector2, m: float) -> void:
@@ -563,7 +560,8 @@ func _place_tip(vs: Vector2, m: float) -> void:
 	if _tip_from == null or not is_instance_valid(_tip_from) or cmd_panel.is_ancestor_of(_tip_from):
 		tip.position = over_card; return
 	var r := _tip_from.get_global_rect()
-	var at := Vector2(r.position.x, mid_panel.position.y - tip.size.y - UI.px(4))
+	var over := mid_panel.position.y if prompt_lbl.text == "" else minf(mid_panel.position.y, prompt_lbl.position.y)   # over a controller's prompts too
+	var at := Vector2(r.position.x, over - tip.size.y - UI.px(4))
 	if bonuses.is_ancestor_of(_tip_from): at = Vector2(bonuses.position.x + bonuses.size.x + UI.px(6), r.position.y - UI.px(12))
 	elif partners.is_ancestor_of(_tip_from): at = Vector2(minf(partners.position.x, r.position.x) - tip.size.x - UI.px(6), r.position.y - UI.px(6))
 	elif scouting.is_ancestor_of(_tip_from): at = Vector2(scouting.position.x - scouting.beside() - tip.size.x - UI.px(6), r.position.y - UI.px(12))
@@ -959,7 +957,7 @@ func match_up(uid: int) -> Dictionary:
 	var b = (ctl.building(uid) if uid else ctl.shown()) if c == null else null
 	var def = null
 	if ctl.is_build(): def = c.def if c != null else (b.def if b != null else GD.DEF.get(ctl.sel_card))
-	scouting.compare(Match.of_def(ctl, def, b) if def != null else {})
+	scouting.compare(Match.of_def(ctl, def, b) if def != null else {}, def)
 	var foe: Dictionary = scouting.pointed if scouting.is_visible_in_tree() else {}
 	if foe.is_empty() and ctl.sel_unit >= 0:
 		var u = ctl._unit(ctl.sel_unit)
@@ -968,6 +966,71 @@ func match_up(uid: int) -> Dictionary:
 		_foe = foe
 		_cmd_refresh()
 	return foe
+
+# over each card in the hand, whom its units are strong against and whom they can't hit, else whom they are weak against, with the
+# enemies' faces; no tag when it's all about even. The picked card has none: the enemy list says everything about it
+var tags_h := 0.0   # how far the tags stand over the cards
+var against := {}   # card -> {sig, tag: its tag or null}; they stand in the hand, over their cards, since a button cuts off what sticks out
+func tag_cards() -> void:
+	tags_h = maxf(UI.px(28), UI.font("bold").get_height(UI.fs(14.5, "bold")) + UI.px(5))
+	var foes: Array = [] if not building() or ctl.looking() else ctl.seen_lines()
+	foes.sort_custom(func(a, b): return a.last > b.last)
+	var held := {}
+	for e in _cmds:
+		if e == null or e.get("at", "") != "hand": continue
+		var id: String = e.btn.name.trim_prefix("Card_")
+		var c = cards.get(id)
+		if c == null: continue
+		held[id] = true
+		var by := {"strong": [], "cant": [], "weak": []}
+		if not e.get("sel", false):
+			var me := Match.of_def(ctl, c.def)
+			for f in foes:
+				var v := Match.verdict(me, Match.of_seen(f), Match.ring_on(ctl))
+				if v != "": by[v].append(f.name)
+		var sig := str([by, box._card.x, tags_h, UI.colorblind, UI.text_k])
+		if not against.has(id) or against[id].sig != sig:
+			_untag(id)
+			var show: Array = ["strong", "cant"].filter(func(k): return by[k].size() > 0)
+			if show.is_empty() and by.weak.size(): show = ["weak"]
+			against[id] = {"sig": sig, "tag": _tag(show, by, box._card.x + UI.px(BuildBox.GAP)) if show.size() else null}
+			if against[id].tag != null: box.hand.add_child(against[id].tag)
+		var t: Control = against[id].tag
+		if t != null:
+			t.reset_size()
+			t.position = Vector2(e.btn.position.x + (box._card.x - t.size.x) / 2.0, UI.px(1) - t.size.y)
+	for id in against.keys(): if not held.has(id): _untag(id)
+
+func _untag(id: String) -> void:
+	if against.has(id) and against[id].tag != null: against[id].tag.queue_free()
+	against.erase(id)
+
+# one tag, no wider than its card: the words a little smaller while they don't fit, then without "vs", then marks and faces alone
+func _tag(show: Array, by: Dictionary, room: float) -> Control:
+	var gap := UI.px(2)
+	var p := UI.panel("glass", Vector4(4, 2, 4, 2)); p.name = "Against"; p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", gap); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(h)
+	var f := UI.font("bold"); var px := tags_h - UI.px(4); var mark := UI.px(20)
+	var n: int = show.reduce(func(t, k): return t + by[k].size(), 0)
+	room -= UI.px(8) + show.size() * (mark + gap) - gap
+	var most := mini(n, maxi(show.size(), int(room / (px + gap))))
+	room -= most * (px + gap)
+	var word := ""; var fs := 0.0
+	if show.size() == 1:
+		for t in [Match.WORDS[show[0]], Match.WORDS[show[0]].trim_suffix(" vs")]:
+			for k in [14.5, 13.5, 12.5]:
+				if word == "" and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(k, "bold")).x + gap <= room: word = t; fs = k
+	for i in show.size():
+		var k: String = show[i]
+		h.add_child(Face.Mark.new(k, mark))
+		if word != "": h.add_child(UI.label(word, fs, Match.colour(k == "strong"), "bold", 3))
+		var some := most
+		if show.size() == 2:   # the first shares the room, and leaves the second at least one face
+			var lead := mini(by[show[0]].size(), maxi(1, most - by[show[1]].size()))
+			some = lead if i == 0 else most - lead
+		for unit in by[k].slice(0, some): h.add_child(Face.make(Lists.def_of(ctl, unit), 1, shots, px, Icons.badge("boss", 96)))
+	for x in h.get_children(): x.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
 
 func _mark_cards() -> void:
 	for id in cards:
@@ -1280,7 +1343,9 @@ func refresh(_force := false) -> void:
 	bonuses.refresh(ctl, pad_mode)
 	partners.width = gold_panel.size.x
 	partners.refresh(ctl, pad_mode)
+	scouting.shots = shots
 	scouting.refresh(ctl, pad_mode)
+	if not build: scouting.visible = false   # a fight has the damage list
 	if build:
 		strip_txt.text = ctl.strip().text
 		strip_txt.visible = strip_txt.text != ""
@@ -1360,7 +1425,7 @@ func _prompts_refresh() -> void:
 	elif st.phase == "build":
 		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] start round" % ("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit") + ("   [b]RT[/b] road" if ctl.can_road() else "") + mates
 	elif st.phase == "combat":
-		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]Y[/b] damage, taken, healed   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
+		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
 	else:
 		prompt_lbl.text = ""
 
@@ -1401,7 +1466,6 @@ func frame(dt: float) -> void:
 			if want != was or want == "unit": _mid_refresh()
 			else: _damage_refresh()
 			_cmd_refresh()
-			scouting.refresh(ctl, pad_mode)
 			_layout()
 	# the banner
 	if _banner_t >= 0:

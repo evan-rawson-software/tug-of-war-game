@@ -305,9 +305,6 @@ class Building:
 	var taken: float = 0.0
 	var healed: float = 0.0
 	var was: Array = [0.0, 0.0, 0.0, 0]   # its counts() as this round began
-	# For the damage list's arrows too, this round only: [damage its units dealt to units, what that would have been without damage type
-	# against armor and element against element, damage they took from units, what that would have been]
-	var fit: Array = [0.0, 0.0, 0.0, 0.0]
 	# what it has done in the whole battle: [damage that struck home, damage taken, life healed, kills]. An aura's damage is what
 	# the units it helps dealt more
 	func counts() -> Array:
@@ -1965,7 +1962,7 @@ static func startRound(st: Dictionary) -> bool:
 		side.spawnTally = newTally()
 		side.soldThisPhase = false
 		side.spawnLog = {}
-		for b in side.placed + [side.towerCount, side.restCount, side.champCount]: b.was = b.counts(); b.fit = [0.0, 0.0, 0.0, 0.0]
+		for b in side.placed + [side.towerCount, side.restCount, side.champCount]: b.was = b.counts()
 		for u in st.units:
 			if u.owner == si:
 				unhook(u)
@@ -2289,7 +2286,6 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		return 0.0
 	var m: float = float(GD.TYPE_TABLE[dtype][tgt.at]) if truthy(dtype) else 1.0
 	if not st.has("evenRing"): m *= matchup(fl.el if fl.has("el") else (elementOf(att) if att != null else null), elementOf(tgt))
-	var fit := m   # how the two match up (Building.fit)
 	if tgt.vulnT > 0: m *= 1.25
 	if tgt.frozenT > 0: m *= 2
 	if has(ts, "Humans", tgt): m *= bonusC(ts, "Humans", "discipline")
@@ -2321,8 +2317,6 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	hurt.taken += total - over
 	if att != null:
 		var by := countOf(st.sides[att.owner], att)
-		by.fit[0] += total - over; by.fit[1] += (total - over) / fit
-		hurt.fit[2] += total - over; hurt.fit[3] += (total - over) / fit
 		var as_: SideState = st.sides[att.owner]
 		as_.dealt[key] += total
 		as_.raw += amount

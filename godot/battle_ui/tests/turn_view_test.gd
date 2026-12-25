@@ -236,7 +236,7 @@ func _rounds() -> void:
 # ---------- the last boss's gate ----------
 func _gate() -> void:
 	cam.turn = 2.0; cam.settle_view(); cam.snap()
-	ctl.st["lord"] = {"pos": 90.0, "id": -5}
+	ctl.st["lord"] = {"pos": 90.0, "id": -5, "name": "The Ashen Warlord"}
 	scr._show_gate()
 	ok(cam.turn == 0.0, "the gate is shown from the usual angle")
 	await create_timer(3.4).timeout

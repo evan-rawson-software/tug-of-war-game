@@ -265,12 +265,7 @@ func _run() -> void:
 	ok(hud.scouting.visible and S.position.x > vs.x * 0.7 and S.position.y >= G.end.y and S.position.y < G.end.y + 30, "scouting sits right under the gold")
 	ok(all_text(hud.scouting).contains("Lv 2"), "the enemy's gold mine level shows")
 	ctl.start_round(); await frames(4)
-	ok(hud.bonuses.visible and hud.scouting.visible, "both stay up in combat")
-	# in a fight the enemy's tower and its life show: the list is under the gold only where the tower isn't
-	S = hud.scouting.get_global_rect()
-	var tb: Rect2 = s.view.camera.tower_box(1)
-	ok(not S.intersects(Rect2(tb.position * vs, tb.size * vs)), "scouting leaves the enemy's tower clear in a fight (%s, %s)" % [S, Rect2(tb.position * vs, tb.size * vs)])
-	ok(S.end.y <= hud.cmd_panel.get_global_rect().position.y and S.end.x <= vs.x, "and stays above the command card")
+	ok(hud.bonuses.visible and not hud.scouting.visible, "the bonuses stay up in a fight; the enemy's units are in the damage list then")
 	# a click through a list still reaches the field
 	for l in [hud.bonuses, hud.scouting]: ok(l.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the list itself lets clicks through")
 

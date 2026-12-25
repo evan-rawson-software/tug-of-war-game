@@ -173,7 +173,7 @@ func _fight(n: int, at: String) -> void:
 		ok(ctl.look == p, at + ": a click on a face shows that base")
 		shows(p, at)
 		ok(cam.build_goal == 1.0, at + ": the camera goes there")
-		ok(hud.damage.is_visible_in_tree() and hud.damage.rows[0].filter(func(r): return r.def != null).map(func(r): return r.name).all(func(x): return ctl.shown_side().placed.any(func(b): return b.def.name == x)), at + ": with what their buildings are doing")
+		ok(hud.damage.is_visible_in_tree() and hud.damage.rows[0].filter(func(r): return r.def != null).map(func(r): return r.name).all(func(x): return ctl.shown_side().placed.any(func(b): return b.def.get("unit") != null and b.def.unit.name == x)), at + ": with what their units are doing")
 		ok(hud.scouting.position.x > 0 and not hud.whose.get_global_rect().intersects(hud.mid_panel.get_global_rect()), at + ": the name is clear of the console")
 	ctl.select_building(ctl.shown_side().placed[0].uid); await frames()
 	ok(hud.details.is_visible_in_tree() and hud.command("Upgrade") == null and hud.command("Sell") == null, at + ": their building can be read, no more")
