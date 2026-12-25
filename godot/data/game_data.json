@@ -84,8 +84,8 @@
   "evasion": 0.3,
   "evasion4": 0.4,
   "ambushDmg": 3,
-  "divineTime": 2,
-  "divineTime4": 2,
+  "divineTime": 1.5,
+  "divineTime4": 1.5,
   "veteran": 0.3,
   "warDrumsEvery": 3,
   "warDrumsN": 1,
@@ -226,7 +226,7 @@
   "Storm": ["Chain Lightning", "Storm units have a 40% chance to hit 2 more enemies for 50% damage", "All your units have a 65% chance to hit 2 more enemies for 50% damage", "Thunderhead: every 3s, lightning hits the enemy with the most health"],
   "Earth": ["Stoneskin", "Earth units spawn with a shield worth 45% of their health", "All your units spawn with a shield worth 75% of their health", "Living Stone: shields refill every round"],
   "Shadow": ["Evasion", "Shadow units dodge 30% of attacks", "All your units dodge 40% of attacks", "Ambush: after a dodge, the next attack deals ×3 damage"],
-  "Light": ["Divine Shield", "Light units survive their first killing blow and take no damage for 2s", "All your units survive their first killing blow and take no damage for 2s", "Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies"]
+  "Light": ["Divine Shield", "Light units survive their first killing blow and take no damage for 1.5s", "All your units survive their first killing blow and take no damage for 1.5s", "Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies"]
  },
  "BUILDINGS": [
   {
