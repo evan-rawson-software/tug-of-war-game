@@ -28,6 +28,15 @@ def plaque(r=.50, y=.24, c=(0, 0)):
     T(loft([at(r * .88, .06), at(r * .87, -.03), at(r * .94, -.065), at(r, -.03), at(r, .06)], closed=True, smooth=25), 'metal', 1.3)
     for o in F.new[n:]: o['still'] = 1
 
+def crest(r=.575, y=.24):
+    """What an Endless run's boons stand on (docs/relic-icons.md): a six-sided plate in a gold frame, so that no boon is taken for a relic. The boon's own thing stands in front, on a plate of a colour
+    that no other boon has (col). The frame has the same size and place in all of them."""
+    at = lambda q, yy: ring((0, y + yy, 0), q, q, 6, 2., (1, 0, 0), (0, 0, 1), pi / 2)
+    n = len(F.new)
+    T(loft([at(r * .90, .05), at(r * .90, -.02), at(r * .55, -.035), at(.001, -.045)], smooth=0), 'field', 0.)
+    T(loft([at(r * .87, .06), at(r * .86, -.03), at(r * .94, -.075), at(r, -.03), at(r, .06)], closed=True, smooth=0), 'metal', 1.4)
+    for o in F.new[n:]: o['still'] = 1
+
 class Relic:
     def __init__(self, id, el='Light', col=None, tier=GOLD, seed=7, **pal):
         """col: a faction's or an element's name (what its plaque shows) or (light, middle, dark) for the slots field, team and lining. pal: this relic's own colours for slots 16 to 31 (strokes.py), like own=('#..', '#..', '#..')."""

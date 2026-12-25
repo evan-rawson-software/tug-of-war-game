@@ -37,6 +37,8 @@ const TIER := {
 	"twin": ["#7a1f22", "M3 11L2.500 5l3 2.500L8 4l2.500 3.500 3-2.500L13 11zM11 19.500l-.5-6 3 2.500 2.500-3.500 2.500 3.500 3-2.500-.5 6z"],
 }
 
+const LOOP := "M12 12C10 9 8.500 7.500 6.500 7.500a4.500 4.500 0 0 0 0 9C8.500 16.500 10 15 12 12S15.500 7.500 17.500 7.500a4.500 4.500 0 0 1 0 9C15.500 16.500 14 15 12 12z"
+
 # the run screens' own icons, viewBox 0 0 32 32 unless the string brings its own svg
 const RUN := {
 	"battle": "<g stroke=\"#fff6dc\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M6 6 L22 22M26 6 L10 22\"/><path d=\"M18 26 L26 18M6 18 L14 26\"/></g>",
@@ -232,6 +234,12 @@ static func relic(id: String, px := 40) -> Texture2D:
 	if RULE_ICON.has(id):
 		return from_svg("rel/" + id, "<svg viewBox=\"0 0 20 20\">" + RULE_ICON[id] + "</svg>", px)
 	return run_icon("relic", px)
+
+# an Endless run's boon (RUN.BOONS): made as the relics' are, on a six-sided plate
+static func boon(id: String, px := 40) -> Texture2D: return relic("boon_" + id, px)
+
+# the mark of a loop of an Endless run, and of Endless itself
+static func loop(px := 40) -> Texture2D: return _disc("loop", "#1f3f63", true, LOOP, "#fff6dc", px)
 
 # a painted map-stop badge: gold rim, the kind's colour, a cream glyph; lit adds a warm halo; past fades it
 static func badge(type: String, px := 128, lit := false) -> Texture2D:

@@ -1,4 +1,4 @@
-# Every relic has its two pictures (docs/relic-icons.md), and no two relics look alike.
+# Every relic and every boon has its two pictures (docs/relic-icons.md), and no two relics look alike.
 #   godot --headless --path . -s godot/tests/relic_icons_test.gd
 extends SceneTree
 
@@ -12,7 +12,7 @@ func ok(yes: bool, what: String) -> void:
 func _init() -> void:
 	GD.ensure()
 	var seen := {}
-	for r in GD.RUN.RELICS:
+	for r in GD.RUN.RELICS + GD.RUN.BOONS.map(func(b): return {"id": "boon_" + b.id, "name": b.name}):
 		for px in [96, 192]:
 			var t := Icons.relic(r.id, px); var side := 128 if px == 96 else 256
 			ok(t.resource_path.begins_with(Icons.RELICS) and t.resource_path.ends_with("/%s.png" % r.id), "%s has a picture of its own for %d" % [r.name, px])
@@ -35,5 +35,5 @@ func _init() -> void:
 			d /= 24 * 24 * 3
 			if d < least: least = d; pair = "%s and %s" % [names[a], names[b]]
 	ok(least > 0.12, "too alike: %s (%.3f)" % [pair, least])
-	print("%d relics, the closest two: %s (%.3f). %s" % [GD.RUN.RELICS.size(), pair, least, "all good" if bad == 0 else "%d wrong" % bad])
+	print("%d relics and boons, the closest two: %s (%.3f). %s" % [names.size(), pair, least, "all good" if bad == 0 else "%d wrong" % bad])
 	quit(1 if bad else 0)
