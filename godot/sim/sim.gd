@@ -365,7 +365,8 @@ class PosIndex:
 		elves.clear(); storm.clear(); swift.clear()
 		for s: SideState in st.sides:
 			swift.append(G.swiftness4 if s.lv("Elves") >= 4 else G.swiftness)
-			elves.append(4 if wide(s, "Elves") else s.lv("Elves")); storm.append(s.lv("Storm"))
+			elves.append(4 if s.lv("Elves") == 2 and s.uniq.has("q_parley") else s.lv("Elves"));   # as wide()
+			 storm.append(s.lv("Storm"))
 	var nb := 0
 	var flat: Array = [[], []]
 	var start: Array = [PackedInt32Array(), PackedInt32Array()]
