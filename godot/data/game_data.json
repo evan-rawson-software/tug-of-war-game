@@ -76,16 +76,16 @@
   "frostSlow": 0.5,
   "frostSlow4": 0.25,
   "frostTime": 4,
-  "chainChance": 0.45,
-  "chainChance4": 0.75,
+  "chainChance": 0.4,
+  "chainChance4": 0.65,
   "chainPct": 0.5,
   "stoneskin": 0.45,
   "stoneskin4": 0.75,
   "evasion": 0.3,
   "evasion4": 0.4,
   "ambushDmg": 3,
-  "divineTime": 1.5,
-  "divineTime4": 1.5,
+  "divineTime": 2,
+  "divineTime4": 2,
   "veteran": 0.3,
   "warDrumsEvery": 3,
   "warDrumsN": 1,
@@ -223,10 +223,10 @@
   "Automata": ["Assembly Line", "Automata units get +12% health and damage per copy of their building", "All your units get +18% health and damage per copy of their building", "Overclock: once a battle, a new copy starts at the level of its best copy"],
   "Fire": ["Wildfire", "Fire units also hit 2 enemies beside the target for 50% damage", "All your units also hit 2 enemies beside the target for 100% damage", "Conflagration: enemies killed by those side hits explode"],
   "Frost": ["Chill", "Frost units slow enemies by 50%", "All your units slow enemies by 75%", "Shatter: an enemy slowed 5 times freezes and takes ×2 damage"],
-  "Storm": ["Chain Lightning", "Storm units have a 45% chance to hit 2 more enemies for 50% damage", "All your units have a 75% chance to hit 2 more enemies for 50% damage", "Thunderhead: every 3s, lightning hits the enemy with the most health"],
+  "Storm": ["Chain Lightning", "Storm units have a 40% chance to hit 2 more enemies for 50% damage", "All your units have a 65% chance to hit 2 more enemies for 50% damage", "Thunderhead: every 3s, lightning hits the enemy with the most health"],
   "Earth": ["Stoneskin", "Earth units spawn with a shield worth 45% of their health", "All your units spawn with a shield worth 75% of their health", "Living Stone: shields refill every round"],
   "Shadow": ["Evasion", "Shadow units dodge 30% of attacks", "All your units dodge 40% of attacks", "Ambush: after a dodge, the next attack deals ×3 damage"],
-  "Light": ["Divine Shield", "Light units survive their first killing blow and take no damage for 1.5s", "All your units survive their first killing blow and take no damage for 1.5s", "Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies"]
+  "Light": ["Divine Shield", "Light units survive their first killing blow and take no damage for 2s", "All your units survive their first killing blow and take no damage for 2s", "Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies"]
  },
  "BUILDINGS": [
   {
