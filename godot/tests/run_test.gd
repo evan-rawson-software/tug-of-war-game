@@ -28,7 +28,7 @@ func run() -> bool:
 	if real >= 5 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
 		for k in ["pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsKept", "picks", "skips",
-				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "slotBuys", "retags", "eventUps", "bargains", "stars", "upgradeNodes", "eliteRelics", "variantBattles",
+				"rerolls", "shopBuys", "shopSells", "relicsBought", "slotBuys", "retags", "eventUps", "bargains", "stars", "upgradeNodes", "eliteRelics", "variantBattles",
 				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campUpgrade", "campShop", "noRoom", "soldForRoom", "swaps"]:
 			ok(counts.has(k), "never exercised: " + k)
 	return _acts() and _lost_relic()
@@ -335,6 +335,7 @@ func _upgrades() -> void:
 	ok(Run.upgradeNode(r, a.key) and a.element == GD.AETHER and a.roll.size() == 2 and float(Run.defFor(a).supRoll) > 0.75, "an Aether aura")
 	_star_upgrades()
 	_old_rolls()
+	_old_tower()
 	# a run saved when an upgrade was a level keeps those levels, through a save, into battle and an upgrade
 	r = _fresh(18)
 	e = r.pool[0]
@@ -347,6 +348,24 @@ func _upgrades() -> void:
 	_go_to(r, "boss")
 	var s: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
 	ok(s.opts.player.head == {s.playerIds[0]: 2}, "and come into battle")
+
+# markets sold tower upgrades until 2026-12-25: a run that bought some keeps them, in battle too, and none are for sale
+func _old_tower() -> void:
+	var r := _fresh(19)
+	r.tower = {"hp": 800.0, "dmg": 8.0, "bought": 3}
+	r.phase = "shop"
+	r.shop = Run.makeShop(r)
+	ok(r.shop.items.all(func(x): return x.kind in ["building", "relic", "slot", "retune"]), "nothing for the tower at a market")
+	var wares := JSON.stringify(r.shop.items)
+	r.shop.items.append_array([{"kind": "tower", "id": "hp", "amount": 400.0, "price": 125.0, "sold": false}, {"kind": "tower", "id": "dmg", "amount": 8.0, "price": 125.0, "sold": true}])
+	r = saved(r)
+	Run.upgradeSave(r)
+	ok(JSON.stringify(r.shop.items) == JSON.stringify(JSON.parse_string(wares)) and r.tower == {"hp": 800.0, "dmg": 8.0, "bought": 3}, "the rest of the market and what it bought stay")
+	ok(Run.leave(r), "and the run goes on")
+	_go_to(r, "boss")
+	var s: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
+	var you = Sim.newBattle(s.playerIds, s.enemy, s.opts).sides[0]
+	ok(you.towerMaxHp == float(GD.CFG.towerHp) + 800 and you.towerHp == you.towerMaxHp and you.towerDmgBonus == 8, "its tower is as strong as it was")
 
 # a run saved when rolls went up to 40% goes on with today's: the same colours, smaller numbers, once and everywhere a roll is kept
 func _old_rolls() -> void:
@@ -370,6 +389,7 @@ func _old_rolls() -> void:
 	o = saved(o)
 	for i in 2:   # reading it again changes nothing more
 		Run.upgradeSave(o)
+		ok(o.shop.items.size() == 1, "a market saved with tower upgrades for sale has none")
 		ok(o.pool[0].roll == [-30, 25] and Run.wholeRoll(o.pool[0]) == [25, 25] and Run.readRoll("-30_25") == [-30, 25], "what the Hollow Star took is still the same: %s" % [o.pool[0].roll])
 		ok(o.offer.rolls[0].slice(0, 2) == [13, -3] and Run.isAether(o.offer.rolls[0]) and o.offer.rolls[1] == null and o.offer.prize[0].roll == [22, 25] and o.shop.items[0].roll == [-25, 6] and o.rerolled.list[0] == {"key": o.pool[0].key, "from": [-55, 0], "to": [-30, 25]}, "offers, markets and the upgrade just made: %s, %s, %s" % [o.offer, o.shop, o.rerolled])
 	ok([_fresh(62).rollMax, o.rollMax] == [Run.CFG().rollMax, Run.CFG().rollMax] and Run.readRoll("40_0") == null and Run.readRoll("5_0") == null and Run.readRoll("3_-22") == [3, -22], "only today's rolls are read")
@@ -420,7 +440,7 @@ func _market(r: Dictionary, g: Value.Rand) -> void:
 		var deal: bool = x.get("cheap", false)
 		if not Run.shopBuy(r, i): continue
 		did("shopBuys")
-		if x.kind != "building": did({"relic": "relicsBought", "tower": "towerBuys", "slot": "slotBuys"}[x.kind])
+		if x.kind != "building": did({"relic": "relicsBought", "slot": "slotBuys"}[x.kind])
 		if deal:
 			did("dealsTaken")
 			if C.firstShopOneDeal: ok(not it.any(func(y): return y.get("cheap", false) and not y.sold), "one deal only: the others go back to full price")
@@ -634,7 +654,7 @@ func _acts() -> bool:
 	for e in r.pool: e.roll = [25, 25]
 	ok(not Run.campOptions(r).upgrade and not Run.campChoose(r, "upgrade", e1.key), "nothing left to upgrade")
 	r.crowns = 500.0
-	ok(Run.campChoose(r, "shop") and r.phase == "shop" and Run.shopBuy(r, r.shop.items.find_custom(func(x): return x.kind == "tower")), "the rest site's market sells")
+	ok(Run.campChoose(r, "shop") and r.phase == "shop" and Run.shopBuy(r, r.shop.items.find_custom(func(x): return x.kind == "relic")), "the rest site's market sells")
 	ok(Run.leave(r) and r.phase == "map" and Run.reachable(r) == [boss.id], "its market leads on to the boss")
 	r.phase = "camp"
 	ok(Run.leave(r) and r.phase == "map", "leave the rest site without choosing")
@@ -646,9 +666,9 @@ func _lost_relic() -> bool:
 	var r := Run.newRun(21)
 	r.relics = ["r_kinship", "r_lone"]
 	r.offer = {"kind": "elite", "relics": ["r_fire", "r_kinship", "r_lattice"], "buildings": ["h_fire"]}
-	r.shop = {"items": [{"kind": "relic", "id": "r_kinship", "price": 1.0, "sold": true}, {"kind": "relic", "id": "r_fire", "price": 1.0, "sold": false}, {"kind": "tower", "id": "hp", "price": 1.0, "sold": false}]}
+	r.shop = {"items": [{"kind": "relic", "id": "r_kinship", "price": 1.0, "sold": true}, {"kind": "relic", "id": "r_fire", "price": 1.0, "sold": false}, {"kind": "slot", "id": "slot", "price": 1.0, "sold": false}]}
 	Run.dropLostRelics(r)
-	ok(r.relics == ["r_lone"] and r.offer.relics == ["r_fire", "r_lattice"] and r.shop.items.map(func(x): return x.id) == ["r_fire", "hp"], "a lost relic is dropped")
+	ok(r.relics == ["r_lone"] and r.offer.relics == ["r_fire", "r_lattice"] and r.shop.items.map(func(x): return x.id) == ["r_fire", "slot"], "a lost relic is dropped")
 	r.offer.relics = ["r_kinship"]
 	Run.dropLostRelics(r)
 	ok(r.offer.relics == null, "an offer of only a lost relic is cleared")

@@ -16,7 +16,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - The last boss has a second phase (Evan, 2026-12-22: "Do all of them simultaneously", to five ideas of which this is one; then "The Ashen Warlord", over a second base of other factions). When his tower is down to half its life (`CFG.gateAt`, a flame on its bar) the gate bursts: fire takes every unit on the lane, both sides', the round ends there and both sides build again. "Out of the Ashes" (`RUN.BOSS_PHASE`, `Sim.gateBreaks`): The Ashen Warlord comes out himself. What was left of the tower's life is his, the empty tower neither shoots nor can be hurt, and killing him wins. His army's bonuses are not his; Last Stand and Swarm Lord work as before. He uses the Wight's model for now, bigger and in fire and gold.
 - Ashfall (Evan, 2026-12-23: "Build it", for him to try; Claude's name): as that gate bursts, the building of each base that has dealt the most damage burns, and all the gold spent on it comes back before the build phase (`RUN.ASHFALL`, `Sim.ashfall`). It is gone for the rest of the battle, its tiles are free, and it no longer counts for bonuses. Only buildings that send units burn, and a base's only one is spared. In co-op every base loses its own. You see it burn once the camera is home, with the gold rising from it; the boss's map pop-up says the rule, and the report marks what burned with a flame. Measured on 200 runs, the same last bosses with and without it (134 of them): 46.0% of runs won either way, 69% of last bosses; gold for the build phase before him 295 instead of 123 (middle value), and 1.1 buildings placed after the gate instead of 0.7. **To take it out, set `on` to false in `RUN.ASHFALL`.**
 - Boss win ends the run (account experience; no in-run reward).
-- Shops: run currency. Sell buildings, relics and tower upgrades (permanent tower starting stats), not building upgrades. Buy buildings from your pool for run currency (buildings can be sold any time between battles).
+- Shops: run currency. Sell buildings, relics and a bigger deck. No upgrades for buildings, and none for the tower (Evan, 2026-12-25: "Remove tower upgrades from the shop"; until then markets sold it more life and damage for the run, and a saved run keeps what it bought). Buy buildings from your pool for run currency (buildings can be sold any time between battles).
 - Upgrades between battles (Evan, 2026-12-24: "When you upgrade a building outside of combat, instead of having it start at a certain level, have it reroll it's stats at a higher rarity"; this replaces the head starts of 2026-12-19, a level more at the start of every battle, up to 2): upgrade events, rest sites, the dedicated upgrade node (the Forge, one per visit) and the Oath of Three's prize roll a building's health and damage again, for the rest of the run.
   - "Rarity" is read as the roll's colour. The new roll is drawn evenly from every roll at least `upgradeRanks` colours better than the old one, so it can jump further, and one of the two numbers can come out lower. It is two colours: a white building comes back blue or better. Over blue and orange there is only the perfect, holographic roll, and a perfect one can't be upgraded.
   - Every building starts a battle at level 1. Levels come from gold in the battle, and from three things that are no upgrade and stayed: Ser Odrane (a level more for all), the Dwarves' Masterwork and the Automata's Overclock. Enemy levels didn't change.
@@ -218,12 +218,10 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `elite.maxElements` | 4 | Most elements an elite's buildings use (owner's decision: few elements; the number is a placeholder) |
 | `weights` | Bronze 6, Silver 3, Gold 1 | Rarity weights for the starting shop, normal wins and markets |
 | `eliteWeights` | Bronze 1, Silver 3, Gold 3 | Rarity weights for elite wins (rarer buildings) |
-| `shopBuildings`, `shopRelics` | 3, 2 | Items per shop (plus 2 tower upgrades) |
+| `shopBuildings`, `shopRelics` | 3, 2 | Items per shop (plus a place in the deck) |
 | `price` | Bronze 40, Silver 60, Gold 90 | Shop building prices |
 | `relicPrice` | 80 | Shop relic price |
 | `sellPct` | 50% | Buy-back pays this share of the building's shop price |
-| `towerPrice`, `towerPriceStep` | 50, +25 | Tower upgrade price, rising with each one bought in the run |
-| `towerHp`, `towerDmg` | +400, +8 (was +5) | Permanent tower starting life / damage per purchase |
 | `eventUpgradeChance` | 50% | Share of events that are upgrades (else tag change; always tag change if nothing can take one) |
 | `upgradeRanks` | 2 | How many colours better, at least, an upgrade rolls a building's health and damage (Evan, 2026-12-24: "at a higher rarity") |
 | `CFG.pathLevel`, `CFG.pathGrow` | level 4, +25% | The level that picks the path; after it, each level adds 25% of the path's number (paths with no number don't grow) |
@@ -403,7 +401,7 @@ Owner's standing rule: Claude names things and tells him.
 - Elites: Order of the Silver Lance (Humans), Runelord's Vanguard (Dwarves), Thornqueen's Court (Elves), Warchief Gorrak's Champions (Orcs), Lich-Captain's Guard (Undead), Archfiend's Chosen (Demons), Greatmane's Hunt (Beastkin), The Overseer's Guard (Automata).
 - Co-op player colours (the colour rings): **Gold**, **Teal**, **Violet**, **Rose** for players 1 to 4. With the Colourblind-safe team colours they become **Yellow**, **Green**, **Pink** and **White** (Okabe-Ito colours, apart from the blue and orange teams), on that player's device only. The room screen is **Online Co-op**; codes are 4 letters with no I, L or O.
 - Two acts (2026-12-19): the mid-run boss is **The Iron Regent**; the camp before the boss is **Camp** (its three choices read Rest, Upgrade and Market).
-- Run screens: the start marker on the map was **Your camp** at first; the two tower shop upgrades are **Tower walls** (starting life) and **Tower arrows** (starting damage). Everything else on the run screens reuses the names above.
+- Run screens: the start marker on the map was **Your camp** at first. Everything else on the run screens reuses the names above.
 
 ## Answered questions
 

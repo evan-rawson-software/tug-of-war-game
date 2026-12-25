@@ -24,6 +24,7 @@ const Ink := preload("res://godot/ink/ink.gd")
 const DIR := "res://assets/buildings/v2/"
 const INK_DIR := "res://assets/ink/towers/"
 const LEVELS := 7
+const STEP_LIFE := 400.0    # every this much life it begins with above a plain one looks a level higher
 const STAGES := 6
 const FALLEN := 5
 const S := 0.8                # a model metre in the lane
@@ -129,7 +130,7 @@ static func began(sd) -> float:
 	return float(sd.towerMaxHp) - gained(int(sd.towerLvl))
 
 static func level_of(sd) -> int:
-	return mini(int(sd.towerLvl) + maxi(0, floori((began(sd) - float(sd.towerBase)) / float(GD.RUN.RUN_CFG.towerHp) + 1e-6)), LEVELS - 1)   # Ilvane's begins with less, which takes no step away
+	return mini(int(sd.towerLvl) + maxi(0, floori((began(sd) - float(sd.towerBase)) / STEP_LIFE + 1e-6)), LEVELS - 1)   # Ilvane's begins with less, which takes no step away
 
 # the stage a share of its life means by itself
 static func stage_at(f: float) -> int:

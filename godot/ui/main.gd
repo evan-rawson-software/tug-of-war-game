@@ -504,12 +504,6 @@ func _unique_shelf():
 func _run_key() -> String:
 	return "%s/%s" % [str(run.get("seed")), str(run.get("unique"))]
 
-func tower_line() -> String:
-	var t: Dictionary = run.get("tower", {})
-	if float(t.get("hp", 0)) > 0 or float(t.get("dmg", 0)) > 0:
-		return "Tower: +%d health, +%d damage" % [int(t.hp), int(t.dmg)]
-	return ""
-
 # the level one of your buildings, or one on offer (null), arrives at in battle: what your commander adds, and its upgrades in a
 # run from when those were levels
 func starts_at(p = null) -> int:

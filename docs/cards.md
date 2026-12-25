@@ -210,7 +210,7 @@ Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawin
 | Rarity | A gem in the rarity colour | Bronze, Silver, Gold |
 | Footprint | Gold tiles in one dark outline, in the building's real shape | |
 | Stats | Painted pictures with a dark edge, the same on parchment and dark panels: `Icons.heart()`, `sword()`, `target()`, `gust()` | Health: a filled red heart. Damage: one sword. Range: an archery target with an arrow. Speed: a gust of wind |
-| Market | Relic gem; tower walls and arrows | |
+| Market | Relic gem; a deck of cards for Bigger deck; the element ring for New element | |
 
 The stat pictures are the files `godot/battle_ui/icons/s_hp.svg`, `s_dmg.svg`, `s_range.svg` and `s_speed.svg`; the
 battle's rich text names the same files (`ui_skin.gd` `img("s_hp")`).
