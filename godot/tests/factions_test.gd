@@ -146,6 +146,7 @@ func _at_four() -> void:
 		ok(near(1000 - u.hp, 100 * C["discipline" + k]), "Discipline" + at)
 		u.sf = "Demons"
 		ok(near(Sim.terror(st, e), C["terror" + k]), "Terror" + at)
+		u.se = "Frost"
 		Sim.applyChill(st, u, e)
 		ok(near(1 - e.slowP, C["frostSlow" + k]), "Chill" + at)
 		u.sf = "Light"
