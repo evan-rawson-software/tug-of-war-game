@@ -271,7 +271,7 @@ func _headsman() -> bool:
 	st.units = st.units.filter(func(u): return not is_same(u, st.headsman))   # he fell
 	st.phase = "over"; st.winner = 1
 	var top: Dictionary = c.report().erows[0]
-	ok(top.name == "The Headsman" and top.dmg == 1e6 and top.kills == 4 and c.report().beat.begins_with("The Headsman"), "the battle report lists what he did, also when he fell: " + c.report().beat)
+	ok(top.name == "The Headsman" and top.dmg == 1e6 and top.kills == 4 and c.report().beat.trim_prefix("Most of the damage came from ").begins_with("The Headsman"), "the battle report lists what he did, also when he fell: " + c.report().beat)
 	ok(Run.finishBattle(r, true) and r.offer.prize.size() == 3 and r.offer.prize.all(func(p): return GD.DEF[p.id].rarity == "Gold"), "Gold buildings")
 	if r.offer.get("relics") != null: Run.pick(r, "relic", 0)
 	ok(Run.pick(r, "prize", 0) and GD.DEF[r.pool[-1].id].rarity == "Gold" and r.phase == "reward", "one is yours")
