@@ -40,6 +40,11 @@ class Unit:
 	var dmg: float
 	var ivl: float
 	var rng: float
+	# a flyer's: where its army's front unit on the ground is (-1: none now), whether its army never has any on the ground, and where it
+	# goes with nobody to fight (see flyerGoal())
+	var line: float = -1.0
+	var alone: bool = false
+	var goal: float = 0.0
 	var sight: float = 9.0   # how far up and down the lane it looks for an enemy to go for, if it doesn't strike further
 	var spd: float
 	var dt  # damage type String, or null
@@ -236,10 +241,16 @@ class Unit:
 		return cloaked or (flying and pinT <= 0 and not e.trFightsAir)
 
 	# whether it leaves this enemy be rather than turn round for it: one that can't fight back and is behind it. It strikes it while it is
-	# in reach, but never goes back down the lane after it. Diving flyers do turn for a siege unit
-	# (the enemy's back line is what they dive for), and whoever is challenged goes for the Knight
+	# in reach, but never goes back down the lane after it, except to where its own front line fights, or when its army is all flyers and
+	# nobody else will stop it. Diving flyers do turn for a siege unit (the enemy's back line is what they dive for), and whoever is
+	# challenged goes for the Knight
 	func letsGo(e: Unit) -> bool:
-		return tauntT <= 0 and (e.pos < pos if side == 0 else e.pos > pos) and safeFrom(e) and not (trBackline and e.kind != "melee")
+		return tauntT <= 0 and (e.pos < pos if side == 0 else e.pos > pos) and safeFrom(e) and not (trBackline and e.kind != "melee") and not (flying and (alone or (line >= 0 and absf(e.pos - line) <= 5)))
+
+	# a step with nobody to fight: on to the enemy tower, or to where a flyer waits
+	func onward(step: float) -> void:
+		if not flying or trTowerDive: pos += step if side == 0 else -step
+		else: pos = move_toward(pos, goal, step)
 
 	func act(dt: float, elves: int, swift: float, L: float) -> int:
 		var f := (1 - slowP if slowT > 0 else 1.0) * (swift if elves >= 4 or (elves >= 2 and (sf == "Elves" or se == "Elves")) else 1.0)
@@ -252,7 +263,7 @@ class Unit:
 				return 2 if cd <= 0 else 1
 			if (flying or cloaked) and letsGo(tg):
 				tg = null
-				pos += (1 if side == 0 else -1) * spd * f * dt
+				onward(spd * f * dt)
 			else:
 				var k := spd * f * dt / d
 				pos += dx * k
@@ -260,7 +271,7 @@ class Unit:
 		elif absf((L if side == 0 else 0.0) - pos) <= rng:
 			return 3 if cd <= 0 else 1
 		else:
-			pos += (1 if side == 0 else -1) * spd * f * dt
+			onward(spd * f * dt)
 		if pos < 0: pos = 0
 		if pos > L: pos = L
 		return 1
@@ -355,6 +366,7 @@ class PosIndex:
 	var towerIvl := 0.0
 	var roundTime := 0.0
 	var swift: Array[float] = []  # each side's Swiftness (it can't change mid-round, like the levels below)
+	var sideStep := 1.0      # what a metre across the lane counts for against one along it, when a unit looks whom to go for
 	var abReach := 0.0       # how near an enemy has to be, past a unit's range, for its abilities
 	var splashCap := 0
 	var elves: Array[int] = []    # each side's level of Elves, and of Storm (they can't change mid-round)
@@ -362,7 +374,7 @@ class PosIndex:
 
 	func load(st: Dictionary) -> void:
 		var G: Dictionary = GD.CFG
-		laneLen = st.laneLen; meetGap = G.meetGap; towerRng = G.towerRng; towerIvl = G.towerIvl; roundTime = G.roundTime
+		laneLen = st.laneLen; meetGap = G.meetGap; towerRng = G.towerRng; towerIvl = G.towerIvl; roundTime = G.roundTime; sideStep = G.sideStep
 		splashCap = int(G.splashCap)
 		abReach = maxf(G.abNear, maxf(G.stompR, G.challengeR))
 		elves.clear(); storm.clear(); swift.clear()
@@ -456,6 +468,8 @@ class SideState:
 	var towerMaxHp: float
 	var towerBase: float      # the life a plain tower begins with here: CFG.towerHp, more for a co-op team's
 	var towerCd: float = 0.0
+	var onFoot: bool = false   # its team has sent a unit on the ground in this battle
+	var siegeT: float = -1.0   # until when (st.time) its flyers go for the enemy tower too: a unit of its on the ground has just struck it
 	var cells = {}       # Vector2i -> uid
 	var unlocked = {}    # Vector2i -> true
 	var placed: Array = []   # of Building
@@ -1746,6 +1760,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.name = spec.name
 	u.kind = spec.kind
 	u.flying = spec.kind == "flying"
+	if not u.flying: st.sides[side.team].onFoot = true
 	u.hp = float(spec.hp)
 	u.maxHp = float(spec.hp)
 	u.dmg = float(spec.dmg)
@@ -2846,6 +2861,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	var as_: SideState = st.sides[u.owner]
 	var hits = 2 if (as_.lv("Elves") >= 6 and (u.atk + 1) % 3 == 0 and not u.lord) else 1
 	var tower: bool = tgt == null
+	if tower and not u.flying: st.sides[u.side].siegeT = st.time + C("siegeTime")
 	var T: Dictionary = u.traits
 	u.struck = Vector3(enemyTowerPos(st, u.side), u.lat, 2) if tower else Vector3(tgt.pos, tgt.lat, 1 if tgt.flying else 0)
 	var shot: Shot = loose(st, u, u.owner, tgt, u.kind) if u.rng > 4 and (tower or not truthy(T.get("spray"))) else null
@@ -2923,6 +2939,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var best = null; var bd := 1e9
 	var guard = null; var gd := 1e9
 	var lure = null; var ld := 1e9
+	var side_step: float = px.sideStep if px != null else C("sideStep")
 	var picky: bool = u.flying or u.cloaked   # it may be safe from some of them: it doesn't turn round for those (letsGo)
 	var ranged: bool = urng > 4   # Lure: whoever attacks from range shoots it first
 	var back = null; var kd := 1e9
@@ -2945,8 +2962,9 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		var d: float = sqrt(dx * dx + dy * dy)
 		if d > acq and absf(dx) > u.sight:   # it sees across the whole lane: nobody walks past an enemy
 			continue
-		if (d < sd or (d == sd and e.ix < seek.ix)) and not (picky and u.letsGo(e)):
-			sd = d; seek = e
+		var c: float = absf(dx) + side_step * absf(dy)   # front first: one level with it at the side, before one straight ahead that is further on
+		if (c < sd or (c == sd and e.ix < seek.ix)) and not (picky and u.letsGo(e)):
+			sd = c; seek = e
 		if d <= urng:
 			if d < bd or (d == bd and e.ix < best.ix):
 				bd = d; best = e
@@ -2969,7 +2987,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	if foe != null:
 		# whoever shoots it, before one in reach that can't hurt it, or one it still has to walk to that is no nearer or can't either
 		if best != null: return foe if picky and u.safeFrom(best) and not u.safeFrom(foe) else best
-		return foe if seek == null or (picky and u.safeFrom(seek)) or dist(foe, u) < sd else seek
+		return foe if seek == null or (picky and u.safeFrom(seek)) or absf(foe.pos - upos) + side_step * absf(foe.lat - ulat) < sd else seek
 	if best != null: return best
 	return seek
 
@@ -3172,6 +3190,30 @@ static func trample(st: Dictionary, u: Unit) -> void:
 		if truthy(u.traits.get("crush")): dealDamage(st, u, e, u.dmg * float(u.traits.crush), u.dt, {})
 	ab(st, "trample", u, u, 0.5, {"r": u.rad + 1})
 
+# Where a flyer goes with nobody to fight. It fights with its army and doesn't go for the enemy tower alone (Evan, 2026-12-25: "The flyers in
+# particular just fly into the enemy tower and die. They should keep fighting the enemies that can't attack them"): up to its front unit on the
+# ground, or back to it when the front lines fight close by; home while its own tower is struck; else it waits where it is, out of the enemy
+# tower's reach. Once one on the ground strikes the tower, so does it. In an army of only flyers it stays over the enemies it can strike (letsGo), and flies on when there are none.
+static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> void:
+	var tower := enemyTowerPos(st, u.side)
+	var s: SideState = st.sides[u.side]
+	u.line = front if front != null else -1.0
+	u.alone = not s.onFoot
+	u.goal = tower
+	if u.alone or lord or s.siegeT > st.time: return
+	var gap: float = absf(tower - u.pos)
+	var lead := C("towerRng") + 1.0   # how near the tower it may wait
+	if front != null:
+		var ahead: bool = u.pos > front if u.side == 0 else u.pos < front
+		if not ahead or (met and absf(front - u.pos) <= C("flyBack")):
+			u.goal = front
+			return
+		lead = minf(lead, absf(tower - front))
+	if st.sides[1 - u.side].siegeT > st.time:
+		u.goal = st.laneLen - tower
+		return
+	u.goal = u.pos if gap >= lead else absf(tower - lead)
+
 static func tick(st: Dictionary, dt: float) -> void:
 	if st.phase != "combat":
 		return
@@ -3262,6 +3304,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if st.strips:
 			var own: Array = fronts[u.strip]
 			front = own[0]; met = own[1]; atTower = own[2]
+		if u.flying: flyerGoal(st, u, front[u.side], met, lord != null)
 		var foe: int = 1 - u.side
 		var elf: int = elvesLv[u.owner]
 		var swift: float = px.swift[u.owner]
@@ -3378,7 +3421,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 					u.cd = u.ivl
 			elif (u.flying or u.cloaked) and u.letsGo(tgt):
 				u.tg = null
-				u.pos += dir * u.spd * f * dt
+				u.onward(u.spd * f * dt)
 			else:
 				var k = u.spd * f * dt / d
 				u.pos += (tgt.pos - u.pos) * k
@@ -3388,7 +3431,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 				attack(st, u, null)
 				u.cd = u.ivl
 		else:
-			u.pos += dir * u.spd * f * dt
+			u.onward(u.spd * f * dt)
 		if u.pos < 0: u.pos = 0
 		if u.pos > L: u.pos = L
 		if u.trBeast:
