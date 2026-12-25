@@ -174,7 +174,7 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Dwarves 6 | Masterwork: every building you place arrives at level 2 | Masterwork: buildings you place start at Lv 2 |
 | Orcs 2 | spawners produce 1 extra unit | Orc units get +10% health and damage |
 | Orcs 4 | whole army, units 20% stronger | All your units get +20% health and damage |
-| Orcs 6 | War Drums: every third round spawners trigger twice | War Drums: every 3rd round, your buildings spawn twice |
+| Orcs 6 | War Drums: every third round spawners trigger twice | War Drums: every 3rd round, your buildings spawn 1 more unit |
 | Undead 2 | 30% chance a dead unit rises as a skeleton | Undead units have a 30% chance to revive as a Skeleton |
 | Undead 4 | whole army, 55% | All your units have a 55% chance to revive as a Skeleton |
 | Undead 6 | Bone Colossus: every 30 deaths on the lane builds a giant | Bone Colossus: every 30 deaths on either side, a giant joins your army |

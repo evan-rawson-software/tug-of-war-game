@@ -204,7 +204,7 @@ Level-6 faction perks (adopted):
 - Humans, Veterans: every unit that survives a round gains a small permanent stat boost, stacking each round it stays alive.
 - Elves, Double Strike: every third attack by each unit hits twice, and on-hit effects (Wildfire, Chill, Chain Lightning) trigger twice too.
 - Dwarves, Masterwork: every building you place arrives already at level 2. (Changed from "one level beyond the maximum" when the level cap was removed.)
-- Orcs, War Drums: every third round, all your spawner buildings trigger twice.
+- Orcs, War Drums: every third round, each of your buildings spawns 1 more unit. (Until 2026-12-24 they all spawned twice; Evan: "Keep orc 6 but have it be +1 not double".)
 - Undead, Bone Colossus: every set number of deaths on the lane (yours or theirs) assembles one giant bone construct for you.
 - Demons, Hellgate: every few rounds a portal opens at your front line and one greater demon steps out.
 
@@ -543,7 +543,7 @@ Evan went through the Godot version screen by screen. His rule for all of it: "t
 - Rerolling, buying or taking refreshes the screen in place; it never goes dark.
 - The minimap (Evan, 2026-12-23: "Spruce up the minimap"): a painted picture of the real battlefield fills its frame, with your base's buildings in their shapes and both towers as they stand, level and damage included. Claude's choices: round shields are yours and spearheads the enemy's, wings mean flyers, a crown marks champions, the Headsman and the last boss, and a pale line with each side's colour behind it shows where the armies meet. It shows nothing it didn't show before that the player shouldn't know (`godot/battle_ui/minimap.gd`).
 - Buildings that shared their unit's name are renamed: Boneyard (makes Bonehurlers) and Dawnfire Battery (makes the Dawn Cannon).
-- Orcs' bonus spawns no extra unit (Evan, 2026-12-24, after critic pass 22, asked whether it should lose its 20% health and damage instead: "Change the orc racial to not spawn an extra unit"). At 2, Orc units get +10% health and damage (was 1 more unit from each Orc building; the 10% is Claude's pick, half of the 20% as other factions do it). At 4, all units get +20% health and damage (was that and 1 more unit from every building). War Drums at 6 stays. Measured with the test player that collects Orcs, tower to level 3: 67% of 390 fights won with four or more Orcs, against 94% of 135 before; the other factions run from 54 to 82%. Placeholders.
+- Orcs' bonus spawns no extra unit (Evan, 2026-12-24, after critic pass 22, asked whether it should lose its 20% health and damage instead: "Change the orc racial to not spawn an extra unit"). At 2, Orc units get +10% health and damage (was 1 more unit from each Orc building; the 10% is Claude's pick, half of the 20% as other factions do it). At 4, all units get +20% health and damage (was that and 1 more unit from every building). War Drums at 6 spawns 1 more unit from each building every 3rd round, not double (Evan, the same day, asked whether it should stay: "Keep orc 6 but have it be +1 not double"). Measured with the test player that collects Orcs, tower to level 3: 67% of 390 fights won with four or more Orcs, against 94% of 135 before; the other factions run from 54 to 82%. Placeholders.
 
 ## Sound effects (2026-12-22)
 Evan: "Consider what each sound effect is trying to represent", study similar recordings, "then reproduce the audio yourself so we can use it without copyright issues". No sound-generating AI ("No, just yours"). All of them are made by `tools/sound`.
