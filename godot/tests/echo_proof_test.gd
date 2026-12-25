@@ -216,7 +216,11 @@ func _steam() -> void:
 	for f in ["own.json", "hidden.json", "upload_queue.json"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(dir.path_join(f)))
 	var store = Echo.new(steam)
 	store.own_dir = dir
-	var list := echoes(47, 0, "odrane", [], 6)
+	var list := []
+	for s in range(47, 60):   # a run with an Echo after the second, for the cheat who poses with it
+		list = echoes(s, 0, "odrane", [], 6)
+		if list.size() > 2: break
+	ok(list.size() > 2, "a run with three Echoes")
 	var rec: Dictionary = list[1]
 	var f := int(rec.floor)
 	var info := {"strength": int(rec.strength), "run_seed": 123, "taken": [], "seed": 9}

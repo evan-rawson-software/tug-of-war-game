@@ -229,7 +229,9 @@ func _leaves_a_battle(h: Session, n: int, who: String, at: String, turn: int, se
 			_fight(h); return false, 30.0)
 	await _returns(who, h)
 	var paused := h.held()
-	ok(await until(func(): _fight(h); return not h.held() and not h.coop.away[p] and not here[who].view.is_empty(), 40.0), at + ": back in: %s %s %s" % [h.hold, said, _doing(who)])
+	ok(await until(func(): _fight(h); return h.coop.phase == "over" or not h.held() and not h.coop.away[p] and not here[who].view.is_empty(), 40.0), at + ": back in: %s %s %s %s" % [h.coop.phase, h.hold, said, _doing(who)])
+	if h.coop.phase == "over" and here[who].view.is_empty():   # the team lost its last life while they were out: nobody comes back into that
+		print(at, ": the run ended while they were out, after ", turn); seen["over"] = 1; return
 	if h.battle.is_empty() or h.battle.done or h.battle.b != b:
 		seen["too late"] = seen.get("too late", 0) + 1; return
 	seen[["before", "during", "after"][how]] = seen.get(["before", "during", "after"][how], 0) + 1
