@@ -65,7 +65,9 @@ func enter(_d := {}) -> void:
 	col.add_child(menu)
 	if live:
 		var bt: Dictionary = saved.get("battles", {})
-		var note := Kit.label("Saved run: %d of %d lives, %d %s" % [int(saved.lives), int(Run.CFG().lives), int(bt.get("won", 0)), "win" if int(bt.get("won", 0)) == 1 else "wins"], "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
+		var lives := "%d of %d lives" % [int(saved.lives), int(Run.CFG().lives)]
+		var won := int(bt.get("won", 0))
+		var note := Kit.label("Endless run: floor %d, %s" % [Run.floorsReached(saved), lives] if Run.endless(saved) else "Saved run: %s, %d %s" % [lives, won, "win" if won == 1 else "wins"], "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
 		col.add_child(note)
 	# who is signed in to Steam, bottom right
 	if SteamService.is_online():

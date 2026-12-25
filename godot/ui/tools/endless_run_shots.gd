@@ -68,7 +68,19 @@ func _go() -> void:
 		main.run.coop = {"n": 2, "me": 0, "names": ["Evan", "Sam"], "leaders": ["magra", "odrane"], "phase": "over"}
 		main.run.tower = {"hp": 400.0, "dmg": 20.0}
 		main.show_screen("end", {}, true); await shot("end_coop_most")
-		main.to_title()
+		main.run = {}
+	if want("history") or want("title"):
+		for k in 4:
+			if k == 2: main.new_run(2, "odrane")
+			else: main.new_run(0, ["magra", "ilvane", "", "magra"][k], true)
+			_far(main.run, [3, 2, 1, 2][k])
+			var n: Dictionary = main.run.map.floors[-1][0]
+			for won in [true, false]: main.chronicle.record_battle(main.run, n, won, "", ["h_fire"], {"summary": {"kills": 40, "rounds": 12}})
+			if k == 0: main.run.result = "lost"; main.run.phase = "over"; main.go()
+		main.save_run()
+		main.show_screen("history", {}, true); await shot("history_runs")
+		main.show_screen("history", {"tab": "totals"}, true); await shot("history_totals")
+		main.to_title(); await shot("title_saved")
 	quit()
 
 # a run this many loops on, with what it would have by then
@@ -82,5 +94,5 @@ func _far(r: Dictionary, loops: int) -> void:
 	r.stats.merge({"crownsEarned": 1240.0, "bosses": loops - 1}, true)
 	r.boons = {"vigor": 2, "might": 1, "tribute": 12}
 	r.relics = Run.RELICS().slice(0, 9).map(func(x): return x.id)
+	r.phase = "map"
 	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow", "h_earth"]: Run.addToPool(r, id)
-	Run.leave(r)

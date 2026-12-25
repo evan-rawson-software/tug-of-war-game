@@ -29,13 +29,14 @@ Plain JSON with `snake_case` keys, read with `JSON.parse_string()`; the browser 
 | `mode` | string | `solo`: co-op runs are not recorded. |
 | `players` | int | 1 |
 | `tier` | int | The difficulty tier, 0 for the normal game (added 2026-12-22; missing in older records means 0). |
+| `endless` | bool | An Endless run (added 2026-12-25; missing in older records means false). See "Endless runs". |
 | `commander` | string | The id of the commander who led it (added 2026-12-23; `""` or missing: none). |
 | `partial` | bool | True when the run started before Run history was recording it. |
 | `started_at`, `ended_at` | string | ISO time; `ended_at` is `""` until the run ends. |
 | `play_seconds` | int | Seconds with the run open. |
 | `result` | string | `in_progress`, `won`, `lost`, or `abandoned` (a new run was started over it). |
 | `end_reason` | string | `boss_won`, `boss_lost`, `no_lives`, `new_run`, or `""`. |
-| `floor_reached`, `floors_total` | int | Highest floor visited (1-based) and the map's floor count. "How far". |
+| `floor_reached`, `floors_total` | int | Highest floor visited (1-based) and the map's floor count. "How far". An Endless run's floors count on from map to map, and its `floors_total` is 0: there is no last one. |
 | `battles_won`, `battles_lost` | int | Normal, elite and boss battles together. |
 | `elites_won`, `elites_fought` | int | |
 | `midboss_fought`, `midboss_won` | bool | The mid-run boss on floor 6 (7 from 2026-12-21 to 2026-12-24; added 2026-12-19; missing in older records means false) |
@@ -55,7 +56,7 @@ Plain JSON with `snake_case` keys, read with `JSON.parse_string()`; the browser 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `floor` | int | 1-based. |
+| `floor` | int | 1-based; counted on over an Endless run's maps. |
 | `type` | string | `battle`, `elite`, `midboss` or `boss`. |
 | `enemy` | string | The enemy's name. |
 | `won`, `quit`, `reloaded` | bool | `quit`: the player quit (counts as a loss). `reloaded`: the game was closed mid-battle and the run continued, so no stats. |
@@ -70,9 +71,13 @@ Plain JSON with `snake_case` keys, read with `JSON.parse_string()`; the browser 
 
 ### Totals
 
-Run counts: `runs_started`, `runs_won`, `runs_lost`, `runs_abandoned`. Battles: `battles_won`, `battles_lost`, `battles_quit`, `elites_won`, `midbosses_won` (mid-run bosses beaten; added 2026-12-19), `bosses_beaten`. Sums: `kills`, `damage`, `crowns_earned`, `relics_found`, `tower_upgrades`, `play_seconds`. Battle counts, `kills`, `damage` and `tower_upgrades` go in after each battle; `crowns_earned`, `relics_found`, `play_seconds` and `best_floor` go in when a run ends, so add `active` on top to show a live figure (the Run history screen does). Bests: `best_floor`, `fastest_win_seconds` (0 = no win yet), `win_streak` (current), `best_win_streak`, `max_building_level`. Feats: `flawless_wins` (won with all 3 lives), `top_tier_won` (the highest difficulty tier won on, 0 for none), `overtime_wins` (battles won in overtime), `comeback_wins` (battles won with your tower at 10% life or less). Breakdowns: `commanders` (`{id: {won, top_tier}}`; `godot/ui/core/progress.gd` reads it), `wins_by_faction` and `wins_by_element` (`{tag: runs won}`, by the run's `build`), and `buildings` (`{id: {brought, wins_with, kills, damage, runs}}`).
+Run counts: `runs_started`, `runs_won`, `runs_lost`, `runs_abandoned`. Battles: `battles_won`, `battles_lost`, `battles_quit`, `elites_won`, `midbosses_won` (mid-run bosses beaten; added 2026-12-19), `bosses_beaten`. Sums: `kills`, `damage`, `crowns_earned`, `relics_found`, `tower_upgrades`, `play_seconds`. Battle counts, `kills`, `damage` and `tower_upgrades` go in after each battle; `crowns_earned`, `relics_found`, `play_seconds` and `best_floor` go in when a run ends, so add `active` on top to show a live figure (the Run history screen does). Bests: `best_floor`, `fastest_win_seconds` (0 = no win yet), `win_streak` (current), `best_win_streak`, `max_building_level`. Feats: `flawless_wins` (won with all 3 lives), `top_tier_won` (the highest difficulty tier won on, 0 for none), `overtime_wins` (battles won in overtime), `comeback_wins` (battles won with your tower at 10% life or less). Breakdowns: `commanders` (`{id: {won, top_tier}}`; `godot/ui/core/progress.gd` reads it), `wins_by_faction` and `wins_by_element` (`{tag: runs won}`, by the run's `build`), `endless` (`{id: {runs, floor, won, seed}}`: for each commander the Endless runs that ended and the best one's floor, battles won and seed; `progress.gd` reads it), and `buildings` (`{id: {brought, wins_with, kills, damage, runs}}`).
 
 These counts are what likely Steam achievements need: first win, wins with each faction, beat an elite, flawless win, win streaks, kill milestones, reach floor N, use every building, comeback and overtime wins. Which achievements exist is undecided.
+
+## Endless runs
+
+An Endless run can only end one way, so it is no run lost: its `result` is `lost` (or `abandoned`) and its `end_reason` `no_lives` (or `new_run`), but it stays out of `runs_won`, `runs_lost`, `runs_abandoned`, the win streaks and `best_floor`. It counts in `runs_started`, and its battles, kills, crowns and time count like any other's. Each last boss beaten in it adds one to `bosses_beaten`. The best floors that the Commander screen shows are `progress.gd`'s own, noted as a run goes on; `totals.endless` is what they are read back from when that file is lost.
 
 ## Known limits
 

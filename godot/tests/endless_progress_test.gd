@@ -2,6 +2,7 @@
 # runs given up, opens no difficulty tier, and leaves the normal runs' numbers in Run history alone.
 extends "res://godot/tests/test.gd"
 
+const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const Progress := preload("res://godot/ui/core/progress.gd")
 
 class Files extends Node:   # stands in for SteamService
@@ -15,7 +16,7 @@ class Files extends Node:   # stands in for SteamService
 		return true
 
 func run() -> bool:
-	return _choice() and _best() and _files()
+	return _choice() and _best() and _files() and _history()
 
 func at(p: Progress, f: Files, h := {}) -> Progress:
 	p.load_from(f, h)
@@ -105,4 +106,57 @@ func _files() -> bool:
 		ok(at(Progress.new(), f).best.is_empty(), "nonsense is no best: " + bad)
 		ok(at(Progress.new(), f, {"totals": {"endless": JSON.parse_string(bad)}}).best.is_empty(), "in Run history neither")
 	f.free()
+	return true
+
+# Run history: an Endless run is kept and marked, and the normal runs' counts don't move
+func _history() -> bool:
+	var c := Chronicle.new()
+	c.path = "user://endless_progress_test/chronicle.json"
+	c.clear_all()
+	var play := func(r: Dictionary, result: String):
+		c.start_run(r)
+		r.result = result; r.phase = "over"
+		c.end_run(r)
+	play.call(Run.newRun(1, 0, "magra"), "won")
+	play.call(Run.newRun(2, 0, "magra"), "won")
+	var r := Run.newRun(3, 0, "magra", true)
+	c.start_run(r)
+	var fight := func(type: String, won: bool):
+		for row in r.map.floors:
+			for n in row:
+				if n.type != type or r.at == n.id: continue
+				r.at = n.id; r.visited = range(0); r.phase = "loadout"
+				for up in r.map.floors.slice(0, int(n.floor) + 1): r.visited.append(int(up[0].id) if up != row else int(n.id))
+				ok(Run.finishBattle(r, won), "a battle")
+				c.record_battle(r, n, won, "", [])
+				return
+	fight.call("boss", true)
+	ok(c.store.active.endless and int(c.store.active.floor_reached) == 13 and int(c.store.active.floors_total) == 0 and int(c.store.totals.bosses_beaten) == 3, "the last boss beaten: %s" % int(c.store.totals.bosses_beaten))
+	while r.phase == "reward":
+		if r.offer.get("boons") != null: Run.pick(r, "boon", 0)
+		elif r.offer.get("relics") != null and r.offer.relics.size(): Run.pick(r, "relic", 0)
+		else: Run.skip(r)
+	ok(Run.loopOf(r) == 2 and r.visited.is_empty(), "the next map")
+	c.snapshot(c.store.active, r)
+	ok(int(c.store.active.floor_reached) == 13, "still floor 13 until the next stop")
+	fight.call("boss", false)
+	ok(int(c.store.active.battles[-1].floor) == 26 and int(c.store.active.floor_reached) == 26, "floors count on: %s" % c.store.active.battles[-1].floor)
+	r.lives = 0; r.result = "lost"; r.phase = "over"
+	c.end_run(r)
+	c.load_store()
+	var t: Dictionary = c.store.totals
+	var rec: Dictionary = c.store.runs[0]
+	ok(rec.endless and rec.result == "lost" and rec.end_reason == "no_lives" and int(rec.floor_reached) == 26 and not c.store.runs[1].endless, "kept with its floor")
+	ok(int(t.runs_won) == 2 and int(t.runs_lost) == 0 and int(t.win_streak) == 2 and int(t.best_floor) == 0 and int(t.runs_started) == 3 and int(t.bosses_beaten) == 3 and int(t.commanders.magra.won) == 2, "the normal runs' numbers are as they were")
+	ok(int(t.endless.magra.floor) == 26 and int(t.endless.magra.won) == 1 and int(t.endless.magra.runs) == 1, "its best")
+	var early := far("magra", 1, 2, 1, 9)
+	c.start_run(early); c.snapshot(c.store.active, early)
+	c.start_run(Run.newRun(10, 0, "magra"))
+	t = c.store.totals
+	ok(c.store.runs[0].result == "abandoned" and int(t.runs_abandoned) == 0 and int(t.win_streak) == 2 and int(t.endless.magra.floor) == 26 and int(t.endless.magra.runs) == 2, "one given up breaks no streak")
+	var f := Files.new()
+	ok(at(Progress.new(), f, c.store).best.magra == {"floor": 26, "won": 1, "seed": 3}, "a lost progress file gets its best back from here")
+	f.free()
+	play.call(Run.newRun(11, 0, "magra"), "lost")
+	ok(int(c.store.totals.win_streak) == 0 and int(c.store.totals.runs_lost) == 1, "a normal loss still counts")
 	return true

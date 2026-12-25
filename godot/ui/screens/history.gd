@@ -7,6 +7,8 @@ extends "res://godot/ui/core/screen.gd"
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
 const RES := {"won": ["Won", "#7fc98a"], "lost": ["Lost", "#e0705a"], "abandoned": ["Abandoned", "#a9a294"], "in_progress": ["In progress", "#f0cf85"]}
+const FAR := ["Endless", "#8fc4e8"]   # an Endless run that has ended is no loss: how far it got counts
+static func _result(r: Dictionary) -> Array: return FAR if r.get("endless", false) and r.result == "lost" else RES.get(r.result, RES.lost)
 
 var tab := "runs"
 var _body: VBoxContainer
@@ -97,19 +99,21 @@ func _fill() -> void:
 		_body.add_child(Kit.label("No runs yet.", "Ink"))
 		return
 	for r in runs:
-		var res: Array = RES.get(r.result, RES.lost)
+		var res := _result(r)
 		var b := Kit.btn("", "", func(): _show_run(r))
 		b.custom_minimum_size = Vector2(0, 78)
 		var h := Kit.hbox(18)
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var rl := Kit.label(res[0], "Subhead"); rl.add_theme_color_override("font_color", Color(res[1])); rl.custom_minimum_size.x = 200
+		rl.add_theme_constant_override("outline_size", 2)   # its colour is what it says
 		h.add_child(rl)
 		var who = GD.commander(r.get("commander"))
 		h.add_child(CUI.face(who, 58) if who != null else Kit.spacer(58))
 		h.add_child(_build_icons(r))
 		h.add_child(Kit.label("Floor %d" % int(r.floor_reached), ""))
 		var tier := clampi(int(r.get("tier", 0)), 0, Run.TIERS().size())
-		if tier: h.add_child(Kit.icon(Icons.tier(Run.TIERS()[tier - 1].id, 80), 40, "Tier %s" % Icons.ROMAN[tier]))
+		if r.get("endless", false) and res != FAR: h.add_child(Kit.icon(Icons.loop(80), 40, Run.ENDLESS().name))
+		elif tier: h.add_child(Kit.icon(Icons.tier(Run.TIERS()[tier - 1].id, 80), 40, "Tier %s" % Icons.ROMAN[tier]))
 		h.add_child(Kit.spacer(0, 0, true))
 		h.add_child(Kit.label(_day(str(r.started_at)), "Sub"))
 		for c in h.get_children(): c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -150,7 +154,7 @@ func _numbers(rows: Array, columns: int) -> Control:
 
 func _show_run(r: Dictionary) -> void:
 	for c in _detail.get_children(): c.queue_free()
-	var res: Array = RES.get(r.result, RES.lost)
+	var res := _result(r)
 	var top := Kit.label(res[0], "InkHeading")
 	top.tooltip_text = "Seed %d" % int(r.seed)
 	top.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -223,6 +227,15 @@ func _totals(st: Dictionary) -> void:
 	_body.add_child(_numbers([["Runs won", int(t.runs_won)], ["Runs lost", int(t.runs_lost)], ["Win streak", int(t.win_streak)], ["Best streak", int(t.best_win_streak)],
 		["Battles won", int(t.battles_won)], ["Battles lost", int(t.battles_lost)], ["Elites beaten", int(t.elites_won)], ["Bosses beaten", int(t.bosses_beaten)],
 		["Kills", _num(t.kills)], ["Damage", _num(t.damage)], ["Flawless wins", int(t.flawless_wins)], ["Time played", _dur(secs)]], 4))
+	var far: Dictionary = t.get("endless", {})
+	if not far.is_empty():
+		var h := Kit.hbox(18)
+		h.name = "Endless"
+		for id in far:
+			var c = GD.commander(id)
+			if c != null: h.add_child(Kit.hbox(8, [CUI.face(c, 52), Kit.label("Floor %d" % int(far[id].floor), "InkBold")]))
+		_detail.add_child(Kit.label("Best in Endless", "InkHeading"))
+		_detail.add_child(h)
 	var wins := Kit.vbox(8)
 	for pair in [[t.wins_by_faction, true], [t.wins_by_element, false]]:
 		if (pair[0] as Dictionary).is_empty(): continue
