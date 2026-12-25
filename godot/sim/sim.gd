@@ -318,6 +318,7 @@ class Building:
 	var path = null    # null, "A" or "B"
 	var loneRound: int = -1
 	var drumRound: int = -1
+	var hallRound: int = -1
 	var phoenixRound: int = -1
 	var shellRound: int = -1
 
@@ -364,7 +365,7 @@ class PosIndex:
 		elves.clear(); storm.clear(); swift.clear()
 		for s: SideState in st.sides:
 			swift.append(G.swiftness4 if s.lv("Elves") >= 4 else G.swiftness)
-			elves.append(s.lv("Elves")); storm.append(s.lv("Storm"))
+			elves.append(4 if s.lv("Elves") == 2 and s.uniq.has("q_parley") else s.lv("Elves")); storm.append(s.lv("Storm"))   # as wide()
 	var nb := 0
 	var flat: Array = [[], []]
 	var start: Array = [PackedInt32Array(), PackedInt32Array()]
@@ -1039,6 +1040,16 @@ static func recount(side: SideState) -> void:
 	side.uniq = {}
 	for b in side.placed:
 		if b.def.get("unique", false): side.uniq[base_id(b.def)] = b
+	if side.uniq.has("q_parley"):
+		for f in GD.FACTIONS: side.levels[f] = mini(2, side.lv(f))
+
+# whether the whole army has this bonus and not only its own units: from 4 buildings on, and a faction's at 2 under The Parley Stone
+static func wide(side: SideState, tag: String) -> bool:
+	return side.lv(tag) >= 4 or side.lv(tag) >= 2 and side.uniq.has("q_parley") and GD.FACTIONS.has(tag)
+
+# The Beggar King's Hall: what the others cost
+static func beggar(side: SideState, def: Dictionary) -> float:
+	return C("beggarCost") if side.uniq.has("q_beggar") and def.rarity in ["Silver", "Gold"] else 1.0
 
 # lane: in a Split Lane battle, 0 or 1 (-1: the emptier one, laneFor)
 static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 0, lane := -1):
@@ -1130,7 +1141,7 @@ static func openAround(side: SideState, b: Building) -> int:
 
 static func cost(side: SideState, def: Dictionary) -> float:
 	var n = copiesPlaced(side, def)
-	return jround(float(def.cost) * (1 + C("copyStep") * n) * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
+	return jround(float(def.cost) * beggar(side, def) * (1 + C("copyStep") * n) * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
 
 # Magra: whether the next building is the round's first, which costs less
 static func dealOpen(side: SideState) -> bool:
@@ -1268,7 +1279,8 @@ static func auraTouch(side: SideState, b) -> Array:
 static func upgradeCost(side: SideState, b: Building) -> float:
 	var c = float(b.def.cost) * (C("upBase") + C("upStep") * (b.level - 1))
 	var lv = side.lv("Dwarves")
-	if lv >= 4 or (lv >= 2 and b.def.faction == "Dwarves"):
+	c *= beggar(side, b.def)
+	if wide(side, "Dwarves") or (lv >= 2 and b.def.faction == "Dwarves"):
 		c *= bonusC(side, "Dwarves", "masterCraft")
 	if side.twists.has("strike"): c *= float(side.twists.strike.cost)
 	return jround(c * cmdV(side, "upgrades", 1.0))
@@ -1460,19 +1472,30 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 				if ak == "b_lightB": s.ivl /= 1 + av * kinds.size()
 	selfPath(s, b, L)
 	if truthy(s.traits.get("lonely")):   # The White Stag: stronger for each empty place in the deck
-		var lone := 1 + float(s.traits.lonely) * num(side.rules.get("empty"))
+		var lone := 1 + minf(C("lonelyMax"), float(s.traits.lonely) * num(side.rules.get("empty")))
 		s.hp *= lone
 		s.dmg *= lone
+	var hall = side.uniq.get("q_beggar")
+	if hall != null and b.def.rarity == "Bronze":
+		if hall.path == "A":
+			s.hp *= 1 + pathVal(hall)
+			s.dmg *= 1 + pathVal(hall)
+		elif hall.path == "B": s.traits.shieldWall = maxf(num(s.traits.get("shieldWall")), minf(0.75, pathVal(hall)))
+	var stone = side.uniq.get("q_parley")
+	if stone != null and stone.path == "A":
+		var pact := 1 + pathVal(stone) * GD.FACTIONS.filter(func(f): return side.lv(f) >= 2).size()
+		s.hp *= pact
+		s.dmg *= pact
 	s.dmg *= 1 + supportTotal(s.sup)
 	var lv = side.lv("Orcs")
-	if lv >= 4 or (lv >= 2 and b.def.faction == "Orcs"):
+	if wide(side, "Orcs") or (lv >= 2 and b.def.faction == "Orcs"):
 		s.hp *= 1 + bonusC(side, "Orcs", "warband")
 		s.dmg *= 1 + bonusC(side, "Orcs", "warband")
 	var beast = side.lv("Beastkin")
-	if beast >= 4 or (beast >= 2 and b.def.faction == "Beastkin"):
+	if wide(side, "Beastkin") or (beast >= 2 and b.def.faction == "Beastkin"):
 		s.dmg *= 1 + minf(bonusC(side, "Beastkin", "openCap"), bonusC(side, "Beastkin", "openStep") * openAround(side, b))
 	var auto = side.lv("Automata")
-	if auto >= 4 or (auto >= 2 and b.def.faction == "Automata"):
+	if wide(side, "Automata") or (auto >= 2 and b.def.faction == "Automata"):
 		var ck = 1 + bonusC(side, "Automata", "assembly") * copies(side, b).size()
 		s.hp *= ck
 		s.dmg *= ck
@@ -1520,6 +1543,7 @@ static func auraPath(s: Dictionary, ak: String, v: float) -> void:
 		"u_frostB": t.graveChill = maxf(num(t.get("graveChill")), v)
 		"a_lightA": t.chargedN = v
 		"a_lightB": t.liveShell = maxf(num(t.get("liveShell")), v)
+		"q_parleyB": t.livingStone = maxf(num(t.get("livingStone")), v)
 
 static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 	if b.path == null:
@@ -1633,7 +1657,7 @@ static func pennantKinds(side: SideState) -> int:
 static func has(side: SideState, tag: String, u: Unit) -> bool:
 	if u.lord: return false   # the boss himself is of no faction or element
 	var lv = side.lv(tag)
-	return lv >= 4 or (lv >= 2 and (u.sf == tag or u.se == tag or (u.se == GD.AETHER and side.top.has(tag))))
+	return wide(side, tag) or (lv >= 2 and (u.sf == tag or u.se == tag or (u.se == GD.AETHER and side.top.has(tag))))
 
 static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src, sf, se, is_summon: bool, lat = null, strip := -1) -> Unit:
 	var side: SideState = st.sides[si]
@@ -1746,6 +1770,9 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	if lonely(st, side, b) and b.loneRound != st.round:
 		spec.n += C("loneN")
 		b.loneRound = st.round
+	if side.uniq.has("q_beggar") and b.def.rarity == "Bronze" and st.round % int(C("beggarEvery")) == 0 and b.hallRound != st.round:
+		spec.n += C("beggarN")
+		b.hallRound = st.round
 	if side.lv("Orcs") >= 6 and st.round % int(C("warDrumsEvery")) == 0 and b.drumRound != st.round:   # War Drums: once a round, like the banner
 		spec.n += C("warDrumsN")
 		b.drumRound = st.round

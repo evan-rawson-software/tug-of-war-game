@@ -111,8 +111,8 @@ func lines() -> void:
 		fill(n)
 		var places: int = maxi(0, Run.deckSize(run) - n - 1)
 		var sh: Control = Kit.sheet(stag, {"gold": true})
-		ok(line(sh) == "Empty places in your deck: %d (+%d%%)" % [places, 25 * places], "the Stag on offer beside %d buildings: %s" % [n, line(sh)])
-		ok(hp(sh) == str(roundi(stag.unit.hp * (1 + 0.25 * places))), "and its health with them: " + hp(sh))
+		ok(line(sh) == "Empty places in your deck: %d (+%d%%)" % [places, mini(60, 20 * places)], "the Stag on offer beside %d buildings: %s" % [n, line(sh)])
+		ok(hp(sh) == str(roundi(stag.unit.hp * (1 + minf(0.6, 0.2 * places)))), "and its health with them: " + hp(sh))
 		sh.free()
 	for n in 8:
 		fill(n, ["q_stag"])
@@ -130,6 +130,13 @@ func lines() -> void:
 	ok(tell.call(0) == "At 2: %s: %s." % [B[0], B[1]], "the Lantern with no Undead says when units revive: " + tell.call(0))
 	ok(tell.call(3) == "%s: %s." % [B[0], B[1]] and tell.call(4) == "%s: %s." % [B[0], B[2]] and tell.call(6) == tell.call(4), "and with some, what they do now")
 	ok(tell.call(1, {"Undead": [1, 2]}) == "" and tell.call(3, {"Undead": [3, 4]}) == "" and tell.call(2, {"Undead": [2, 3]}) != "", "once, where the card switches that bonus on")
+	run.pool.clear()
+	for id in ["h_fire", "h_earth", "o_fire", "o_earth", "u_fire"]: Run.addToPool(run, id)
+	var sheet := func(id):
+		var sh: Control = Kit.sheet(GD.DEF[id], {"gold": true}); var s := line(sh); sh.free(); return s
+	ok(sheet.call("q_parley") == "Faction bonuses in your deck: 2", "The Parley Stone counts factions: " + sheet.call("q_parley"))
+	ok(sheet.call("q_beggar") == "Bronze buildings in your deck: %d" % run.pool.filter(func(e): return GD.DEF[e.id].rarity == "Bronze").size(), "the Beggar King counts Bronze: " + sheet.call("q_beggar"))
+	ok(Uniques.stretched(GD.BONUS_INFO.Demons[1]).begins_with("Enemies near any of your units") and GD.FACTIONS.all(func(f): return Uniques.stretched(GD.BONUS_INFO[f][1]) != GD.BONUS_INFO[f][1]), "every faction's bonus reads as the whole army's under The Parley Stone")
 	var was: Dictionary = main.run   # with no run, as on the commanders' screen
 	main.run = {}
 	for d in GD.UNIQUE_BUILDINGS:
@@ -139,7 +146,7 @@ func lines() -> void:
 func screens() -> void:
 	fill(5)
 	offer("q_stag"); main.go(); await up("offer")
-	ok(main.screen.shelf.sel == 3 and line(inspector()) == "Empty places in your deck: 2 (+50%)", "a reward opens on it: " + line(inspector()))
+	ok(main.screen.shelf.sel == 3 and line(inspector()) == "Empty places in your deck: 2 (+40%)", "a reward opens on it: " + line(inspector()))
 	run.offer = null; run.phase = "shop"; run.unique = "q_lantern"
 	run.shop = Run.makeShop(run)
 	run.shop.items[1].merge({"id": "q_lantern", "price": Run.priceOf("q_lantern"), "roll": null}, true); run.shop.unique = 1
@@ -151,7 +158,7 @@ func screens() -> void:
 	run.shop = null; run.phase = "map"; main.go(); await up("map")
 	main.show_pool(); await frames(4)
 	main.deck_window().deck.select(3, true); await frames(3)
-	ok(line(main.deck_window()) == "Empty places in your deck: 3 (+75%)", "the deck's sheet: " + line(main.deck_window()))
+	ok(line(main.deck_window()) == "Empty places in your deck: 3 (+60%)", "the deck's sheet: " + line(main.deck_window()))
 	main.deck_window().close(); await frames(2)
 	for e in run.pool: ok(main.upgrade_sheet(e) != null and Run.canUpgrade(e) == not Run.isUnique(e.id), e.id + ": upgraded only with a roll")
 	main.chronicle.clear_all(); main.chronicle.start_run(run); main.chronicle.snapshot(main.chronicle.store.active, run)

@@ -33,6 +33,7 @@ const DEFAULTS := {
 	"relic_pick": "first",  # which relic of an offer it takes: "first" (any), or "fit" (the one that does most for its buildings)
 	"deals": "",        # "all": it takes every dare it meets, "none": it leaves them, "lives": only with every life left; else it weighs them (dare_worth)
 	"star": "",         # "all": it takes the Hollow Star, "none": it leaves it; else it weighs it (star_worth)
+	"thin": false,      # it would thin out any deck for the White Stag
 	"star_at": [],      # it meets the Hollow Star after one of these floors, whichever its seed says, on top of the events of the map
 	"dare": "",         # this dare (RUN.EVENTS) lies on the battles of the floors in dare_on, met or not
 	"dare_on": [2, 8],
@@ -167,7 +168,21 @@ func _init(options := {}) -> void:
 	bot = Smart.new(options)
 
 func rate(id: String) -> float:
-	return bot.rate(GD.DEF[id]) - (9.0 if id == o.ban else 0.0)
+	return (unique_worth(id) if Run.isUnique(id) else bot.rate(GD.DEF[id])) - (9.0 if id == o.ban else 0.0)
+# a unique is worth what the deck does with it, next to the ratings of the others (most lie between -0.1 and 0.1)
+func unique_worth(id: String) -> float:
+	var owned: Array = run.pool.filter(func(e): return e.id != id)
+	var n := func(tag): return Sim.tagCounts(owned.map(func(e): return Run.defFor(e)), Run.tagBonus(run)).get(tag, 0)
+	match id:
+		"q_stag": return 0.15 if o.thin or owned.size() <= STAG_DECK else 0.02 * (Run.deckSize(run) - owned.size()) - 0.1
+		"q_lantern": return 0.1 * int(n.call("Undead")) - 0.15 + (0.1 if owned.any(func(e): return e.id == "u_frost") else 0.0)
+		"q_parley": return 0.1 * GD.FACTIONS.filter(func(f): return n.call(f) in [2, 3]).size() - 0.2 * int(GD.FACTIONS.any(func(f): return n.call(f) >= 4)) - 0.1
+		"q_beggar": return 0.06 * owned.reduce(func(s, e): return s + (1 if Run.BASE(e.id).rarity == "Bronze" else -1), 0) - 0.05
+	return 0.0
+# with the White Stag it keeps its deck this small, and from then on only swaps
+const STAG_DECK := 5
+func small_deck() -> bool:
+	return run.pool.any(func(e): return e.id == "q_stag") and run.pool.size() >= STAG_DECK
 func worth(roll) -> float:
 	return o.roll * (sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0)) - 1) + (float(o.aether) if Run.isAether(roll) else 0.0) if roll != null else 0.0
 
@@ -178,7 +193,7 @@ func free_slots() -> int:
 	return Run.deckSize(run) - run.pool.size()
 # can it take this building, maybe by selling a worse one? null: no; "": there is a place; else the key to sell for it
 func room_for(id: String, roll) -> Variant:
-	if not Run.deckFull(run): return ""
+	if not Run.deckFull(run) and not small_deck(): return ""
 	var v := rate(id) + worth(roll) - 0.02
 	var spawners: int = run.pool.filter(func(e): return Run.isSpawner(e.id)).size()
 	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + (float(o.aether) if e.element == GD.AETHER else 0.0) + (0.02 if Run.isSpawner(e.id) else 0.0)
@@ -218,6 +233,9 @@ func best_building(ids: Array, rolls: Array) -> Array:
 func take(rec: Dictionary, what: Callable, id: String, roll) -> void:
 	var k = room_for(id, roll)
 	if k != "": rec.sold += 1
+	if k != "" and not Run.deckFull(run):
+		act(run, "shopSell", [k])
+		k = ""
 	var ok: bool = what.call(k if k != "" else null)
 	assert(ok, "the bot could not take " + id)
 
@@ -499,12 +517,13 @@ func play(seed_value: int) -> Dictionary:
 	return close_record(rec)
 
 static func new_record(seed_value: int) -> Dictionary:
-	return {"seed": seed_value, "battles": [], "full": 0, "slots": 0, "rerolls": 0, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "aether": [0, 0]}   # Aether buildings offered, and owned at the end
+	return {"seed": seed_value, "battles": [], "full": 0, "slots": 0, "rerolls": 0, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "unique": ["", false], "aether": [0, 0]}   # Aether buildings offered, and owned at the end
 
 func close_record(rec: Dictionary) -> Dictionary:
 	rec.result = run.result
 	rec.pool = pool_ids()
 	rec.aether[1] = run.pool.filter(func(e): return e.element == GD.AETHER).size()
+	rec.unique = [run.get("unique", ""), run.pool.any(func(e): return Run.isUnique(e.id))]
 	rec.relics = run.relics.duplicate()
 	rec.lives = int(run.lives)
 	rec.size = Run.deckSize(run)

@@ -197,7 +197,7 @@ static func _offered_roll(roll) -> bool:
 	return roll is Array and (roll.size() == 2 or Run.isAether(roll) and roll.size() == 3) and _good_roll(roll.slice(0, 2))
 
 static func _good_roll(roll) -> bool:
-	return roll is Array and roll.size() == 2 and roll.all(func(x): return absf(x) <= Run.CFG().rollMax and int(x) % int(Run.CFG().rollStep) == 0)
+	return roll is Array and roll.size() == 2 and roll.all(func(x): return Run.isStep(int(x)))
 
 # the starting shop: buy at random, sometimes reroll or stop early, then begin
 func _start_shop(r: Dictionary, g: Value.Rand) -> void:
@@ -256,14 +256,17 @@ func _reward(r: Dictionary, g: Value.Rand) -> void:
 		else: ok(Run.deckFull(r) and Run.pick(r, "prize", -1) and r.pool.size() == n and r.phase == "reward", "no room for it: leave it")
 		did("dareBuildings")
 		return
-	if o.kind == "loss": ok(o.buildings.all(func(id): return GD.DEF[id].rarity == "Bronze"), "a loss offers only Bronze")
+	var one := func(id): return Run.isUnique(id)
+	ok(o.buildings.filter(one).size() == int(o.has("unique")) and (not o.has("unique") or o.buildings[o.unique] == r.unique and o.rolls[o.unique] == null), "a unique has its place and no roll")
+	if o.has("unique"): did("uniques")
+	if o.kind == "loss": ok(o.buildings.all(func(id): return GD.DEF[id].rarity == "Bronze" or one.call(id)), "a loss offers only Bronze")
 	if o.kind == "midboss" and not o.has("counted"):   # the mid-run boss's prize: a relic (taken above), then a Gold building
 		o.counted = true
 		did("midbossPrizes")
 		var left := GD.BUILDINGS.filter(func(b): return b.rarity == "Gold").size()
-		ok(o.buildings.all(gold) and o.buildings.size() == mini(int(C.midboss.goldChoices), left), "the mid-run boss's prize is Gold buildings")
+		ok(o.buildings.all(func(id): return gold.call(id) or one.call(id)) and o.buildings.size() == mini(int(C.midboss.goldChoices), left), "the mid-run boss's prize is Gold buildings")
 	ok(_unique(o.buildings), "no building twice in one offer")
-	ok(o.rolls.size() == o.buildings.size() and o.rolls.all(_offered_roll), "every building on offer has its roll")
+	ok(o.rolls.size() == o.buildings.size() and range(o.rolls.size()).all(func(i): return _offered_roll(o.rolls[i]) or o.get("unique") == i), "every building on offer has its roll")
 	if o.canSkip and g.next() < 0.12:
 		ok(Run.skip(r), "skip")
 		did("skips")
@@ -317,17 +320,18 @@ func _upgrade(r: Dictionary, key: String, how: Callable, what: String) -> void:
 func _upgrades() -> void:
 	var r := _fresh(17)
 	var e: Dictionary = r.pool[0]
-	for x in [[[-40, -40], 2], [[-20, -20], 3], [[0, 0], 4], [[20, 10], 5], [[25, 25], 6], [[35, 40], 6], [[40, 40], 6]]:
+	for x in [[[-25, -25], 2], [[-13, -9], 3], [[0, 0], 4], [[13, 6], 5], [[16, 16], 6], [[22, 25], 6], [[25, 25], 6]]:
 		var all := Run.betterRolls({"roll": x[0]})
 		ok(Run.upgradeRank({"roll": x[0]}) == x[1] and all.size() > 0 and all.all(func(roll): return Run.rollRank(roll) >= x[1]) and all.any(func(roll): return Run.rollRank(roll) == x[1]), "%s comes back %d or better" % x)
-	ok(Run.betterRolls({"roll": [35, 40]}) == [[40, 40]], "over orange there is only the perfect roll, and two over blue")
-	e.roll = [40, 40]
+	ok(Run.betterRolls({"roll": [22, 25]}) == [[25, 25]], "over orange there is only the perfect roll, and two over blue")
+	e.roll = [25, 25]
 	r.phase = "upgrade"
-	ok(not Run.upgradable(r).has(e.key) and not Run.upgradeNode(r, e.key) and not Run.upgradeNode(r, "k99") and r.phase == "upgrade" and e.roll == [40, 40] and r.get("rerolled") == null, "a perfect roll can't be upgraded")
+	ok(not Run.upgradable(r).has(e.key) and not Run.upgradeNode(r, e.key) and not Run.upgradeNode(r, "k99") and r.phase == "upgrade" and e.roll == [25, 25] and r.get("rerolled") == null, "a perfect roll can't be upgraded")
 	# an Aether building stays one, and an aura's two rolls both change
-	var a = Run.addToPool(r, "d_storm", [-40, -40, 1])
-	ok(Run.upgradeNode(r, a.key) and a.element == GD.AETHER and a.roll.size() == 2 and float(Run.defFor(a).supRoll) > 0.6, "an Aether aura")
+	var a = Run.addToPool(r, "d_storm", [-25, -25, 1])
+	ok(Run.upgradeNode(r, a.key) and a.element == GD.AETHER and a.roll.size() == 2 and float(Run.defFor(a).supRoll) > 0.75, "an Aether aura")
 	_star_upgrades()
+	_old_rolls()
 	# a run saved when an upgrade was a level keeps those levels, through a save, into battle and an upgrade
 	r = _fresh(18)
 	e = r.pool[0]
@@ -341,10 +345,36 @@ func _upgrades() -> void:
 	var s: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
 	ok(s.opts.player.head == {s.playerIds[0]: 2}, "and come into battle")
 
+# a run saved when rolls went up to 40% goes on with today's: the same colours, smaller numbers, once and everywhere a roll is kept
+func _old_rolls() -> void:
+	var steps := range(-8, 9)
+	for a in steps:
+		for b in steps:
+			var was: float = (5 * a + 5 * b + 80) / 160.0
+			var rank: int = Run._rankAt(was)
+			var r := _fresh(60)
+			r.pool[0].roll = [5 * a, 5 * b]
+			r.erase("rollMax")
+			Run.upgradeSave(r)
+			var now: Array = r.pool[0].roll
+			ok(now == [Run.rollAt(a), Run.rollAt(b)] and (Run.rollRank(now) == rank or [a, b] == [-4, -4]), "%s, of rank %d, became %s, of rank %d" % [[5 * a, 5 * b], rank, now, Run.rollRank(now)])
+	var o := _fresh(61)
+	o.pool[0].merge({"roll": [-15, 40], "lost": 55, "element": GD.AETHER}, true)
+	o.rerolled = {"n": 1, "list": [{"key": o.pool[0].key, "from": [-55, 0], "to": [-15, 40]}]}
+	o.offer = {"kind": "win", "buildings": ["h_fire", "d_storm"], "rolls": [[20, -5, 1], null], "prize": [{"id": "h_frost", "roll": [35, 40]}, {"id": "u_fire"}]}
+	o.shop = {"items": [{"kind": "building", "id": "h_fire", "roll": [-40, 10]}, {"kind": "tower", "id": "hp"}]}
+	o.erase("rollMax")
+	o = saved(o)
+	for i in 2:   # reading it again changes nothing more
+		Run.upgradeSave(o)
+		ok(o.pool[0].roll == [-30, 25] and Run.wholeRoll(o.pool[0]) == [25, 25] and Run.readRoll("-30_25") == [-30, 25], "what the Hollow Star took is still the same: %s" % [o.pool[0].roll])
+		ok(o.offer.rolls[0].slice(0, 2) == [13, -3] and Run.isAether(o.offer.rolls[0]) and o.offer.rolls[1] == null and o.offer.prize[0].roll == [22, 25] and o.shop.items[0].roll == [-25, 6] and o.rerolled.list[0] == {"key": o.pool[0].key, "from": [-55, 0], "to": [-30, 25]}, "offers, markets and the upgrade just made: %s, %s, %s" % [o.offer, o.shop, o.rerolled])
+	ok([_fresh(62).rollMax, o.rollMax] == [Run.CFG().rollMax, Run.CFG().rollMax] and Run.readRoll("40_0") == null and Run.readRoll("5_0") == null and Run.readRoll("3_-22") == [3, -22], "only today's rolls are read")
+
 # what the Hollow Star took from a building stays gone through upgrades, saves and copies: it gets no more than the better roll gives
 func _star_upgrades() -> void:
 	var cost := Run.starCost()
-	for x in [["h_fire", [0, 0]], ["h_fire", [-20, 15]], ["h_fire", [35, 40]], ["d_storm", [10, 10]]]:
+	for x in [["h_fire", [0, 0]], ["h_fire", [-13, 9]], ["h_fire", [22, 25]], ["d_storm", [6, 6]]]:
 		for i in 6:
 			var r := _fresh(40 + i)
 			var plain: Dictionary = Run.addToPool(r, x[0], x[1])
@@ -398,7 +428,7 @@ func _market(r: Dictionary, g: Value.Rand) -> void:
 func _market_reroll(r: Dictionary) -> void:
 	var C := Run.CFG()
 	var it: Array = r.shop.items
-	var stays := func(x): return x.kind != "building" or x.sold
+	var stays := func(x): return x.kind != "building" or x.sold or Run.isUnique(x.id)
 	var was: Array = it.duplicate(true)
 	var c0: float = r.crowns
 	var cost := Run.shopRerollCost(r)
@@ -593,12 +623,12 @@ func _acts() -> bool:
 	r.phase = "camp"
 	var e0: Dictionary = r.pool[0]
 	var e1: Dictionary = r.pool[1]
-	e0.roll = [40, 40]
+	e0.roll = [25, 25]
 	ok(not Run.campChoose(r, "upgrade", e0.key) and r.phase == "camp", "an upgrade of a perfect roll is refused")
-	e1.roll = [0, -5]
+	e1.roll = [0, -3]
 	ok(Run.campChoose(r, "upgrade", e1.key) and Run.rollRank(e1.roll) >= 3 and r.phase == "map", "an upgrade at the rest site")
 	r.phase = "camp"
-	for e in r.pool: e.roll = [40, 40]
+	for e in r.pool: e.roll = [25, 25]
 	ok(not Run.campOptions(r).upgrade and not Run.campChoose(r, "upgrade", e1.key), "nothing left to upgrade")
 	r.crowns = 500.0
 	ok(Run.campChoose(r, "shop") and r.phase == "shop" and Run.shopBuy(r, r.shop.items.find_custom(func(x): return x.kind == "tower")), "the rest site's market sells")

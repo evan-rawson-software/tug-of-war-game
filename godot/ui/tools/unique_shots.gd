@@ -78,7 +78,7 @@ func _go() -> void:
 		market("q_lantern"); main.go(); await settle(1.0)
 		await shot("market-lantern")
 	if want("sheet"):
-		for id in ["q_stag", "q_lantern"]:
+		for id in GD.UNIQUE_BUILDINGS.map(func(b): return b.id):
 			reward(id); main.go(); await settle(1.0)
 			var p: Control = main.screen._box
 			await shot("sheet-" + id.substr(2), Rect2(p.global_position, p.size).grow(24))
@@ -128,6 +128,8 @@ func _go() -> void:
 		await shot("battle-stag")
 		for u in ctl.st.units:   # Widow's Lantern's light, as a unit stands up again
 			if u.side == 0: Sim.ab(ctl.st, "relight", u, u, 0.6)
-		await create_timer(0.2).timeout
+		Engine.time_scale = 0.05   # (software drawing is slower than the effect)
+		await create_timer(0.25).timeout
 		await shot("relight")
+		Engine.time_scale = 1.0
 	quit()

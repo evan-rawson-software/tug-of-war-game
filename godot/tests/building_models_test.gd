@@ -118,7 +118,7 @@ func _ink_one(def: Dictionary) -> void:
 	ok(range(5).all(func(i): return a[i] == b[i]), who + ": two alike on the board don't share their meshes and material")
 	ok(on.call({"team": 1})[1] != a[1] and on.call({"team": 1})[0] == a[0], who + ": the enemy's has other colours, not another mesh")
 	ok(on.call({"team": 0, "lv": 10})[0] != a[0], who + ": level 10 looks like level 1")
-	ok(on.call({"team": 0, "roll": [40, 40]})[1] != a[1], who + ": a flawless one looks like a good one")
+	ok(on.call({"team": 0, "roll": [25, 25]})[1] != a[1], who + ": a flawless one looks like a good one")
 	ok(a[4] == null and Trim.ink(sh, 0, 2, "") != null and on.call({"team": 0, "lv": 2})[4] != on.call({"team": 0, "lv": 3})[4] and on.call({"team": 0, "lv": 4, "path": "A"})[4] != on.call({"team": 0, "lv": 4, "path": "B"})[4], who + ": its trim doesn't count its levels or show its path")
 	for r in 4:
 		var q: Array = on.call({"team": 0, "rot": r})

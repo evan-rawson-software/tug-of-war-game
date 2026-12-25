@@ -9,7 +9,7 @@ const GD := preload("res://godot/sim/game_data.gd")
 const Mark := preload("res://godot/ui/core/roll_mark.gd")
 const Small := preload("res://godot/ui/tools/small_text.gd")
 
-const ROLLS := [[-40, -40], [-16, -12], [0, 0], [12, 16], [28, 28], [36, 36], [40, 40]]   # one of each rank
+const ROLLS := [[-25, -25], [-10, -8], [0, 0], [8, 10], [18, 18], [23, 23], [25, 25]]   # one of each rank
 
 var main: Node
 var fails := 0

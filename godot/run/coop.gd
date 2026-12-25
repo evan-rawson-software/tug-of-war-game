@@ -451,7 +451,7 @@ static func toSave(coop: Dictionary) -> Dictionary:
 # the run from such a copy, with everyone back in it; null when this version of the game can't play it on
 static func fromSave(c: Dictionary):
 	GD.ensure()
-	if c.get("phase") not in ["prep", "vote"] or typeof(c.get("runs")) != TYPE_ARRAY or typeof(c.get("map")) != TYPE_DICTIONARY \
+	if c.get("phase") not in ["prep", "vote", "loadout"] or typeof(c.get("runs")) != TYPE_ARRAY or typeof(c.get("map")) != TYPE_DICTIONARY \
 			or c.runs.size() != c.get("n") or c.n < 2 or c.n > MAX or [c.names, c.votes, c.ready, c.away].any(func(a): return a.size() != c.n):
 		return null
 	c.away = c.away.map(func(_a): return false)

@@ -26,7 +26,7 @@ static func empty(run: Dictionary, def: Dictionary, offered := false) -> int:
 
 # how much stronger its unit is for them
 static func grow(def: Dictionary, places: int) -> float:
-	return 1.0 + float(def.unit.traits.get("lonely", 0.0)) * places if def.get("unit") != null else 1.0
+	return 1.0 + minf(Sim.C("lonelyMax"), float(def.unit.traits.get("lonely", 0.0)) * places) if def.get("unit") != null else 1.0
 
 # the line on its sheet (BBCode), "" for none. brings: what it takes your counts to (TagCounts.brings)
 static func line(run: Dictionary, def: Dictionary, offered := false, brings := {}) -> String:
@@ -40,7 +40,20 @@ static func line(run: Dictionary, def: Dictionary, offered := false, brings := {
 			var have: int = brings.Undead[1] if brings.has("Undead") else int(TC.count(run).get("fUndead", 0))
 			if brings.has("Undead") and [2, 4].any(func(m): return brings.Undead[0] < m and have >= m): return ""   # the sheet says it already
 			return TC.bonus_now("Undead", mini(have, 4))   # (at 6 the name is the Colossus's)
+		"q_beggar":
+			var bronze: int = run.pool.filter(func(e): return Run.BASE(e.id).rarity == "Bronze").size()
+			return "Bronze buildings in your deck: [b]%d[/b]" % bronze
+		"q_parley":
+			var counts := Sim.tagCounts(run.pool.map(func(e): return Run.defFor(e)) + ([def] if offered else []), Run.tagBonus(run))
+			return "Faction bonuses in your deck: [b]%d[/b]" % GD.FACTIONS.filter(func(f): return counts.get(f, 0) >= 2).size()
 	return ""
+
+# a faction's bonus at 2, as it reads under The Parley Stone
+static func stretched(text: String) -> String:
+	for f in GD.FACTIONS:
+		var one: String = Run.ONE_OF.get(f, f)
+		text = text.replace("Enemies near your %s units" % one, "Enemies near any of your units").replace("%s units" % one, "All your units").replace("%s buildings" % one, "All your buildings")
+	return text
 
 # ---------- how it looks ----------
 # a card's dark face, with this much room round its contents

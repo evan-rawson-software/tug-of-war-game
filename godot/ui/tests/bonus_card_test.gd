@@ -62,7 +62,7 @@ func all_fit(at: String, extra: String, titles: Array, under_strip := false) -> 
 	for step in [2, 4, 6]:
 		for title in titles:
 			for d in GD.BUILDINGS:
-				var def: Dictionary = Run.offerDef(d.id, [10, 10])
+				var def: Dictionary = Run.offerDef(d.id, [6, 6])
 				var n := [step - 1, step]
 				var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": {d.faction: n, d.element: n}, "gold": true, "extra": extra, "title": title, "tight": under_strip})
 				sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL

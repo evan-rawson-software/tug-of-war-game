@@ -6,7 +6,7 @@ extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-const ROLLS := [[-35, -20], [-20, -5], [0, 5], [15, 10], [35, 15], [40, 30], [40, 40]]
+const ROLLS := [[-22, -13], [-13, -3], [0, 3], [9, 6], [22, 9], [25, 19], [25, 25]]
 const IDS := ["h_fire", "o_earth", "e_light", "d_storm", "h_shadow", "de_fire", "u_frost"]
 
 var main: Node
