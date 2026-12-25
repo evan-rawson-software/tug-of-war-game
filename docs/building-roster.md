@@ -18,20 +18,20 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - You bring every building you own, each to be placed once.
 
 ## Count bonuses and level-6 perks
-- Humans, Discipline. At 2: Human units take 20% less damage. At 4: All your units take 45% less damage. At 6, Veterans: your units get +6% health and damage for each round they survive.
-- Elves, Swiftness. At 2: Elf units move and attack 25% faster. At 4: All your units move and attack 60% faster. At 6, Double Strike: every 3rd attack hits twice.
-- Dwarves, Master Craft. At 2: Dwarf buildings cost 20% less to upgrade. At 4: All your buildings cost 35% less to upgrade. At 6, Masterwork: buildings you place start at Lv 2.
-- Orcs, Warband. At 2: Orc units get +15% health and damage. At 4: All your units get +45% health and damage. At 6, War Drums: every 3rd round, your buildings spawn 1 more unit.
-- Undead, Reanimation. At 2: Undead units have a 40% chance to revive as a Skeleton. At 4: All your units have an 85% chance to revive as a Skeleton. At 6, Bone Colossus: every 30 deaths on either side, a giant joins your army.
-- Demons, Terror. At 2: Enemies near your Demon units deal 20% less damage. At 4: Enemies near any of your units deal 45% less damage. At 6, Hellgate: every 3rd round, a Greater Demon joins your army.
-- Beastkin, Open Range. At 2: Beastkin units deal +3% damage per empty tile next to their building (max +24%). At 4: All your units deal +8% damage per empty tile next to their building (max +64%). At 6, Stampede: every 3rd round, your units move and attack twice as fast for the first 5s.
-- Automata, Assembly Line. At 2: Automata units get +8% health and damage per copy of their building. At 4: All your units get +22% health and damage per copy of their building. At 6, Overclock: once a battle, a new copy starts at the level of its best copy.
-- Fire, Wildfire. At 2: Fire units also hit 2 enemies beside the target for 30% damage. At 4: All your units also hit 2 enemies beside the target for 75% damage. At 6, Conflagration: enemies killed by those side hits explode.
-- Frost, Chill. At 2: Frost units slow enemies by 30%. At 4: All your units slow enemies by 60%. At 6, Shatter: an enemy slowed 5 times freezes and takes ×2 damage.
-- Storm, Chain Lightning. At 2: Storm units have a 25% chance to hit 2 more enemies for 50% damage. At 4: All your units have a 60% chance to hit 2 more enemies for 50% damage. At 6, Thunderhead: every 3s, lightning hits the enemy with the most health.
-- Earth, Stoneskin. At 2: Earth units spawn with a shield worth 25% of their health. At 4: All your units spawn with a shield worth 60% of their health. At 6, Living Stone: shields refill every round.
-- Shadow, Evasion. At 2: Shadow units dodge 20% of attacks. At 4: All your units dodge 45% of attacks. At 6, Ambush: after a dodge, the next attack deals ×2 damage.
-- Light, Divine Shield. At 2: Light units survive their first killing blow and take no damage for 1s. At 4: All your units survive their first killing blow and take no damage for 2.5s. At 6, Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies.
+- Humans, Discipline. At 2: Human units take 25% less damage. At 4: All your units take 35% less damage. At 6, Veterans: your units get +30% health and damage for each round they survive.
+- Elves, Swiftness. At 2: Elf units move and attack 40% faster. At 4: All your units move and attack 55% faster. At 6, Double Strike: every 2nd attack hits twice.
+- Dwarves, Master Craft. At 2: Dwarf buildings cost 20% less to upgrade. At 4: All your buildings cost 30% less to upgrade. At 6, Masterwork: buildings you place start at Lv 2.
+- Orcs, Warband. At 2: Orc units get +30% health and damage. At 4: All your units get +33% health and damage. At 6, War Drums: every 3rd round, your buildings spawn 1 more unit.
+- Undead, Reanimation. At 2: Undead units have a 50% chance to revive as a Skeleton with 70% of their health and damage. At 4: All your units have a 75% chance to revive as a Skeleton with 70% of their health and damage. At 6, Bone Colossus: every 30 deaths on either side, a giant joins your army.
+- Demons, Terror. At 2: Enemies near your Demon units deal 35% less damage. At 4: Enemies near any of your units deal 60% less damage. At 6, Hellgate: every 3rd round, a Greater Demon joins your army.
+- Beastkin, Open Range. At 2: Beastkin units deal +6% damage per empty tile next to their building (max +36%). At 4: All your units deal +12% damage per empty tile next to their building (max +72%). At 6, Stampede: every 3rd round, your units move and attack twice as fast for the first 12s.
+- Automata, Assembly Line. At 2: Automata units get +12% health and damage per copy of their building. At 4: All your units get +18% health and damage per copy of their building. At 6, Overclock: once a battle, a new copy starts at the level of its best copy.
+- Fire, Wildfire. At 2: Fire units also hit 2 enemies beside the target for 50% damage. At 4: All your units also hit 2 enemies beside the target for 100% damage. At 6, Conflagration: enemies killed by those side hits explode.
+- Frost, Chill. At 2: Frost units slow enemies by 50%. At 4: All your units slow enemies by 75%. At 6, Shatter: an enemy slowed 5 times freezes and takes ×2 damage.
+- Storm, Chain Lightning. At 2: Storm units have a 40% chance to hit 2 more enemies for 50% damage. At 4: All your units have a 65% chance to hit 2 more enemies for 50% damage. At 6, Thunderhead: every 3s, lightning hits the enemy with the most health.
+- Earth, Stoneskin. At 2: Earth units spawn with a shield worth 45% of their health. At 4: All your units spawn with a shield worth 75% of their health. At 6, Living Stone: shields refill every round.
+- Shadow, Evasion. At 2: Shadow units dodge 30% of attacks. At 4: All your units dodge 40% of attacks. At 6, Ambush: after a dodge, the next attack deals ×3 damage.
+- Light, Divine Shield. At 2: Light units survive their first killing blow and take no damage for 1.5s. At 4: All your units survive their first killing blow and take no damage for 1.5s. At 6, Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies.
 
 ## Humans
 
@@ -343,4 +343,4 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Skeleton: melee, Slashing damage, Unarmored armor. Health 60, damage 8 every 1.1s.
 - Flung Goblin: melee, Slashing damage, Unarmored armor. Health 30, damage 5 every 1s.
 - Bone Colossus: melee, Siege damage, Heavy armor. Health 900, damage 45 every 1.6s.
-- Greater Demon: melee, Magic damage, Heavy armor. Health 700, damage 50 every 1.5s.
+- Greater Demon: melee, Magic damage, Heavy armor. Health 1100, damage 75 every 1.5s.
