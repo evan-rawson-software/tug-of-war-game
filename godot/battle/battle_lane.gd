@@ -1,14 +1,14 @@
 # Where the lane is in the world, shared by every part of the battle view.
-# The lane runs along x (pos 0 at the player's tower, 100 at the enemy's),
-# lat across it along z. Co-op's is wider and longer (st.laneHalf, st.laneLen): your end stays where it is, and the enemy's
-# tower stands further off (foe_x).
+# The lane runs along x (pos 0 at the player's tower, st.laneLen at the enemy's),
+# lat across it along z. The fields are laid out for a lane LEN long and stretch from there: your end stays where it is, and
+# the enemy's tower stands further off (foe_x). Solo's is longer than that (CFG.laneLen), co-op's longer still, and wider.
 extends RefCounted
 
 const SX := 0.5          # world units per lane unit along the lane
 const SZ := 0.85         # across the lane (visual only: the rules keep their lane)
 const LANE_HALF := 7.0
 const LEN := 100.0
-const TOWER_X := [-26.75, 26.75]   # wx(-3.5), wx(103.5); the enemy's on a lane as long as solo's, else foe_x()
+const TOWER_X := [-26.75, 26.75]   # wx(-3.5), wx(103.5); the enemy's on a lane LEN long, else foe_x()
 const DT := 0.05         # the battle's tick
 
 # team colours: main cloth, trim, glow

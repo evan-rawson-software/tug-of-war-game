@@ -3,13 +3,13 @@
 Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Every number is a placeholder chosen so the game plays; none is a design decision. All 48 buildings are unreviewed first drafts (40 spawners and 8 auras; the economy buildings were replaced by spawners on 2026-12-19, and the gold mine is the only income booster). Every building has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19); their numbers are placeholders.
 
 ## Placeholders for every battle
-- Round length 20 seconds. Starting gold 150. Base income 40 in round 1, growing by 5 every round.
+- Round length 26 seconds. Starting gold 150. Base income 40 in round 1, growing by 5 every round.
 - Gold mine: +15 gold a round per level, up to level 8; upgrade costs 60 then +30 per level.
-- Tower: 4000 life, 30 damage every 0.7 seconds, range 28. Upgrade: +600 life and +10 damage for the first level, each later level giving 70% of the one before; costs 40 a level, up to level 6.
+- Tower: 4000 life, 45 damage every 0.7 seconds, range 28. Upgrade: +600 life and +15 damage for the first level, each later level giving 70% of the one before; costs 40 a level, up to level 6.
 - The tower's element, picked at level 1: it counts as one building of that element, and its shots carry the effect. Fire: Shots also hit up to 2 enemies beside the target for 30% damage. Frost: Shots slow the target by 30%. Storm: Shots have a 25% chance to hit 2 more enemies for 50% damage. Earth: Shots shield the ally nearest the target. Shadow: Shots make the target miss 50% of its attacks. Light: Shots heal the most hurt ally near the tower.
 - The tower's faction, picked at level 3 out of those you brought: it counts as one building of that faction.
 - Structure armor: Siege deals 150% to towers, everything else 100%.
-- Lane: 100 long and 14 wide. Units have body size and cannot overlap on the same layer (ground or air).
+- Lane: 120 long and 14 wide. Units have body size and cannot overlap on the same layer (ground or air).
 - Grid: 7 by 7. The centre 5 by 5 is open at the start; 3 more tiles open each round in a fixed order.
 - Building levels: no cap. Each level adds 40% of base unit health and damage, plus a third of one unit's worth spread over the spawner's units; upgrades add no units. Level cost is 60% of base price, rising by 80% per level. Auras give affected units +10% health and damage per level.
 - Upgrade paths: level 4 (or arriving at it) picks path A or B for the battle. After the pick each level also adds 25% of the path's number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the 3-enemy splash cap.

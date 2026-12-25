@@ -29,6 +29,9 @@ func run() -> bool:
 	for speed in [1, 2, 4]: _drawn(shooters, speed)
 	return true
 
+var end: float:   # where the enemy's tower stands
+	get: return Sim.C("laneLen")
+
 func lane() -> Dictionary:
 	var st := Sim.newBattle(["h_earth"], Sim.rollEnemy(3))
 	Sim.startRound(st)
@@ -39,7 +42,7 @@ func lane() -> Dictionary:
 
 # a unit of building b's on the lane; the ones to be shot at (idle) neither walk nor strike
 func put(st: Dictionary, b: Dictionary, side: int, pos: float, lat := 0.0, idle := false, hp := 1e5) -> Sim.Unit:
-	var u: Sim.Unit = Sim.makeUnit(st, side, b.unit.duplicate(true), pos if side == 0 else 100.0 - pos, null, b.faction, b.element, false, lat)
+	var u: Sim.Unit = Sim.makeUnit(st, side, b.unit.duplicate(true), pos if side == 0 else end - pos, null, b.faction, b.element, false, lat)
 	u.cd = 0.0
 	if idle:
 		u.spd = 0.0; u.cd = 1e9; u.hp = hp; u.maxHp = hp
@@ -57,7 +60,7 @@ func grunt() -> Dictionary: return GD.DEF.o_earth if GD.DEF.o_earth.get("unit") 
 func _strikes(b: Dictionary, side: int) -> void:
 	var st := lane()
 	var u := put(st, b, side, 45.0)
-	var e := put(st, grunt(), 1 - side, 100.0 - 45.0 - u.rng * 0.6, 0.0, true)
+	var e := put(st, grunt(), 1 - side, end - 45.0 - u.rng * 0.6, 0.0, true)
 	var who := "%s, side %d" % [u.name, side]
 	tick(st)
 	ok(st.shots.size() == 1 and u.atk == 1, who + " sends one shot")
@@ -73,7 +76,7 @@ func _strikes(b: Dictionary, side: int) -> void:
 func _falls_first(b: Dictionary, side: int) -> void:
 	var st := lane()
 	var u := put(st, b, side, 45.0)
-	var at: float = 100.0 - 45.0 - u.rng * 0.6
+	var at: float = end - 45.0 - u.rng * 0.6
 	var e := put(st, grunt(), 1 - side, at, 0.0, true)
 	var near_by := []
 	for x in [[1.5, 0.0], [-1.0, 1.4], [0.0, -1.6], [2.0, 1.5]]: near_by.append(put(st, grunt(), 1 - side, at - x[0], x[1], true))
@@ -96,7 +99,7 @@ func _at_once() -> void:
 	for id in ["h_earth", "d_fire"]:
 		var st := lane()
 		var u := put(st, GD.DEF[id], 0, 45.0)
-		var e := put(st, grunt(), 1, 100.0 - 45.0 - u.rng * 0.6, 0.0, true)
+		var e := put(st, grunt(), 1, end - 45.0 - u.rng * 0.6, 0.0, true)
 		tick(st)
 		ok(st.shots.is_empty() and e.hp < e.maxHp, u.name + " strikes at once")
 
@@ -104,8 +107,8 @@ func _towers() -> void:
 	for side in 2:
 		var st := lane()
 		for s in st.sides: s.towerCd = 0.0
-		var e := put(st, grunt(), 1 - side, 90.0, 0.0, true, 25.0)
-		var by := put(st, grunt(), 1 - side, 89.0, 1.0, true)
+		var e := put(st, grunt(), 1 - side, end - 10.0, 0.0, true, 25.0)
+		var by := put(st, grunt(), 1 - side, end - 11.0, 1.0, true)
 		var n := flight("tower")
 		tick(st)
 		ok(st.shots.size() == 1 and st.shots[0].tgt == e, "tower %d shoots at the nearest" % side)
@@ -115,7 +118,7 @@ func _towers() -> void:
 		ok(e.dead and by.hp == by.maxHp, "then it strikes, and nobody else")
 		var foe: Sim.SideState = st.sides[1 - side]
 		var life := foe.towerHp
-		var u := put(st, GD.DEF.h_fire, 1 - side, 100.0 - 10.0)
+		var u := put(st, GD.DEF.h_fire, 1 - side, end - 10.0)
 		tick(st)
 		ok(st.shots.any(func(s): return s.by == u and s.tgt == null) and st.sides[side].towerHp == st.sides[side].towerMaxHp, "a shot at the tower is on its way")
 		tick(st, flight(u.kind))
@@ -132,7 +135,7 @@ func _shooter_falls() -> void:
 	if b == null: return
 	var u := put(st, GD.DEF.h_fire, 0, 45.0)
 	u.src = b.uid
-	var e := put(st, grunt(), 1, 100.0 - 45.0 - 8.0, 0.0, true, 1.0)
+	var e := put(st, grunt(), 1, end - 45.0 - 8.0, 0.0, true, 1.0)
 	tick(st)
 	u.dead = true
 	tick(st, flight(u.kind))
@@ -142,7 +145,7 @@ func _goblin() -> void:
 	var st := lane()
 	var u := put(st, GD.DEF.o_fire, 0, 45.0)
 	u.atk = 1
-	put(st, grunt(), 1, 100.0 - 45.0 - 12.0, 0.0, true)
+	put(st, grunt(), 1, end - 45.0 - 12.0, 0.0, true)
 	tick(st, flight(u.kind))
 	ok(not st.units.any(func(x): return x.name == "Flung Goblin"), "the goblin is still on its stone")
 	tick(st)
@@ -155,7 +158,7 @@ func _volley() -> void:
 	v.show_battle(st)
 	var u := put(st, GD.DEF.h_fire, 0, 45.0, 0.0, true)
 	Sim.setTraits(u, u.traits.merged({"volley": 1.0}))
-	var foes := range(4).map(func(i): return put(st, grunt(), 1, 100.0 - 45.0 - 6.0 - i, i - 1.5, true))
+	var foes := range(4).map(func(i): return put(st, grunt(), 1, end - 45.0 - 6.0 - i, i - 1.5, true))
 	v.alpha = 0.0; v.draw(0.0)
 	Sim.openingVolley(st)
 	var cap := int(GD.CFG.splashCap)
@@ -177,7 +180,7 @@ func _misses() -> void:
 		v.show_battle(st)
 		var u := put(st, GD.DEF[id], 0, 45.0)
 		u.blindT = 9.0; u.blindP = 1.0
-		var e := put(st, grunt(), 1, 100.0 - 45.0 - u.rng * 0.6, 2.0, true)
+		var e := put(st, grunt(), 1, end - 45.0 - u.rng * 0.6, 2.0, true)
 		v.alpha = 0.0; v.draw(0.0)
 		var seen := 0
 		for i in flight(u.kind) + 1:
@@ -194,7 +197,7 @@ func _ends() -> void:
 	# the round's time runs out: what is in the air strikes then
 	var st := lane()
 	var u := put(st, GD.DEF.u_earth, 0, 45.0)
-	var e := put(st, grunt(), 1, 100.0 - 45.0 - 12.0, 0.0, true)
+	var e := put(st, grunt(), 1, end - 45.0 - 12.0, 0.0, true)
 	st.t = float(GD.CFG.roundTime) - DT * 2.5
 	tick(st)
 	ok(st.shots.size() == 1 and e.hp == e.maxHp, "a stone in the air as the round ends")
@@ -203,7 +206,7 @@ func _ends() -> void:
 	# the battle ends: nothing more happens
 	st = lane()
 	u = put(st, GD.DEF.u_earth, 0, 45.0)
-	e = put(st, grunt(), 1, 100.0 - 45.0 - 12.0, 0.0, true)
+	e = put(st, grunt(), 1, end - 45.0 - 12.0, 0.0, true)
 	tick(st)
 	st.sides[1].towerHp = 0.0
 	st.sides[1].rules = {}
@@ -220,7 +223,7 @@ func _drawn(shooters: Array, speed: int) -> void:
 			v.show_battle(st)
 			var u := put(st, b, side, 45.0)
 			u.dmg = 1e4
-			var e := put(st, grunt(), 1 - side, 100.0 - 45.0 - u.rng * 0.6, 2.0, true, 5.0)
+			var e := put(st, grunt(), 1 - side, end - 45.0 - u.rng * 0.6, 2.0, true, 5.0)
 			var where := Vector2(L.wx(e.pos), L.wz(e.lat))
 			var who := "%s, side %d, speed %d" % [u.name, side, speed]
 			var acc := 0.0
@@ -242,7 +245,7 @@ func _drawn(shooters: Array, speed: int) -> void:
 			st = lane()
 			v.show_battle(st)
 			u = put(st, b, side, 45.0)
-			e = put(st, grunt(), 1 - side, 100.0 - 45.0 - u.rng * 0.6, 2.0, true, 5.0)
+			e = put(st, grunt(), 1 - side, end - 45.0 - u.rng * 0.6, 2.0, true, 5.0)
 			var drawn := 0
 			for f in 30:
 				if f < 12 and f % 3 == 0 and st.phase == "combat":

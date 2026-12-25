@@ -46,7 +46,7 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 | HUD | Your tower / Enemy tower | You / Enemy |
 | Gold panel | +45 this round, plus economy buildings | Income +45 (economy buildings removed 2026-12-19) |
 | Mine button | Gold mine L2, +15 gold a round, 90 gold | Gold mine Lv 2, +15 income, Upgrade 90 |
-| Tower button | +600 life, +10 damage / At maximum | +600 HP, +10 DMG / Max level |
+| Tower button | +600 life, +10 damage / At maximum | +600 HP, +15 DMG / Max level |
 | Upgrade | Upgrade: 60 gold | Upgrade 60 |
 | Sell | Sell: 50 gold (full) / (half) | Sell +50 (full refund) / Sell +25 |
 | Placing hint | Placing X (1×2, 50 gold): tap a gold-edged tile. Each copy you own adds 25% to the price. Hatched tiles open 2 per round. | Tap a highlighted tile to place X (1×2). (Copy cost moved to the details panel.) |

@@ -96,8 +96,8 @@ func _copies(n: int) -> void:
 	_go_on(l, 2.5)
 	ok(l[0].battle_at() - l[last].battle_at() < 1.5 * 4, at + ": until they are together again")
 	# on to the next build phase; a vote sent in the last moment of a fight counts in the next one
-	for i in 40:
-		if l[0].battle.ctl.st.phase == "combat" and l[0].battle.ctl.st.t < 19.0: _go_on(l, 1 / 30.0 * 3)
+	for i in 80:
+		if l[0].battle.ctl.st.phase == "combat" and l[0].battle.ctl.st.t < Sim.C("roundTime") - 1.0: _go_on(l, 1 / 30.0 * 3)
 	l[last].battle.ctl.set_speed(1)
 	_go_on(l, 4.0)
 	ok(l.all(func(x): return x.battle.ctl.st.phase == "build" and x.battle.ctl.st.round == 2), at + ": the round ends for all")

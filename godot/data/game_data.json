@@ -1,8 +1,8 @@
 {
  "CFG": {
-  "laneLen": 100,
+  "laneLen": 120,
   "laneHalf": 7,
-  "roundTime": 20,
+  "roundTime": 26,
   "dt": 0.05,
   "milestoneEvery": 3,
   "levelUnitWorth": 0.3333333333333333,
@@ -20,7 +20,7 @@
   "mineStepCost": 30,
   "mineMax": 8,
   "towerHp": 4000,
-  "towerDmg": 30,
+  "towerDmg": 45,
   "towerIvl": 0.7,
   "towerRng": 28,
   "rangeGap": 1,
@@ -28,7 +28,7 @@
   "towerUpCost": 40,
   "towerUpStep": 0,
   "towerUpHp": 600,
-  "towerUpDmg": 10,
+  "towerUpDmg": 15,
   "towerUpDecay": 0.7,
   "towerMax": 6,
   "towerElementAt": 1,
@@ -176,7 +176,7 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.25, 0.35, 0.45], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.03, 0.04, 0.04], "chasmHalf": 1.2, "sunderFoe": 0.08},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.03, 0.04, 0.04], "chasmHalf": 1.2, "sunderFoe": 0.08},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
@@ -1048,7 +1048,7 @@
    }
   },
   {
-   "id": "q_parley", "name": "The Parley Stone", "faction": "Humans", "element": "Earth", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "e_earth",
+   "id": "q_parley", "name": "The Parley Stone", "faction": "Humans", "element": "Earth", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "u_frost",
    "shape": ["##"],
    "aura": {"traits": {}},
    "card": {"name": "Truce", "text": "Your faction bonuses at 2 affect all your units. Faction bonuses at 4 and 6 are off."},
@@ -1058,7 +1058,7 @@
    }
   },
   {
-   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "a_frost",
+   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "o_light",
    "shape": ["###", "###"],
    "aura": {"traits": {}},
    "card": {"name": "Rabble", "text": "Every 3rd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade."},
@@ -1124,7 +1124,7 @@
    "peakFrom": 5,
    "secondHalfPeak": 1,
    "advTowerHp": 100,
-   "advTowerDmg": 0.5,
+   "advTowerDmg": 0.75,
    "firstHalfIncome": -5,
    "startCrowns": 160,
    "startStock": 8,
@@ -1168,7 +1168,7 @@
    "towerPrice": 50,
    "towerPriceStep": 25,
    "towerHp": 400,
-   "towerDmg": 5,
+   "towerDmg": 8,
    "eventUpgradeChance": 0.5,
    "eventWeights": {"old": 5, "gauntlet": 1, "oath": 1, "duel": 1, "headsman": 1, "hourglass": 1, "sundered": 1},
    "gauntletRelics": 2,
@@ -1255,9 +1255,9 @@
   "COMMANDERS": [
    {"id": "magra", "name": "Magra Thousand-Tents", "motto": "A new building every round", "building": "c_muster", "crowns": 140,
     "text": "Your first building each round costs 25% less. Building upgrades cost 35% more.",
-    "towerText": "−10 damage, but +2 for each building in your base.",
+    "towerText": "−15 damage, but +3 for each building in your base.",
     "baseText": "Wide. Unlocks 4 tiles a round.",
-    "v": {"first": 0.75, "upgrades": 1.35, "towerDmg": -10, "towerEach": 2}, "per": 4,
+    "v": {"first": 0.75, "upgrades": 1.35, "towerDmg": -15, "towerEach": 3}, "per": 4,
     "base": ["8877788", "5443445", "0000000", "0000000", "0000000", "3222233", "6655667"]},
    {"id": "odrane", "name": "Ser Odrane", "motto": "Few, but mighty", "building": "c_dais", "crowns": 160,
     "text": "Your buildings start 1 level higher.",
@@ -1273,9 +1273,9 @@
     "base": ["8620269", "6200037", "3000003", "0000000", "4000004", "7400057", "9850589"]},
    {"id": "hadrum", "name": "Hadrum the Patient", "motto": "Poor early, rich late", "building": "c_cradle", "crowns": 120,
     "text": "−15 income at the start, but it grows by 10 each round instead of 5.",
-    "towerText": "+1,000 health. −10 damage.",
+    "towerText": "+1,000 health. −15 damage.",
     "baseText": "Two halves. Unlocks 3 tiles a round.",
-    "v": {"income": -15, "growth": 5, "towerHp": 1000, "towerDmg": -10}, "per": 3,
+    "v": {"income": -15, "growth": 5, "towerHp": 1000, "towerDmg": -15}, "per": 3,
     "base": ["0000899", "0000677", "0000455", "3322234", "6540000", "8760000", "a980000"]}
   ],
   "NAMES": {

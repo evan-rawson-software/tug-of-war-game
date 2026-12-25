@@ -131,7 +131,7 @@ func beaten_line() -> int:
 	for x in [[[900.0, 800.0], "Coldsteel Press did the most damage, mostly Piercing damage. Medium armor resists it."],
 			[[800.0, 900.0], "Frostbreaker Hall did the most damage, mostly Siege damage. Light armor resists it."]]:
 		var c = lost(["h_fire"], {}, "a_frost")
-		for b in c.foe().placed: b.dmgDone = 0.0
+		for b in c.foe().placed: b.dmgDone = 0.0; b.over = 0.0
 		c.foe().placed[0].dmgDone = x[0][0]
 		c.foe().gold = 1000.0
 		c.foe().loadout.append(load("res://godot/sim/game_data.gd").DEF.d_frost)

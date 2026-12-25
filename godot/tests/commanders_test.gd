@@ -87,9 +87,9 @@ func _magra() -> bool:
 	var usual := put("d_frost")
 	ok(absf(Sim.upgradeCost(you, usual) * float(GD.commander("magra").v.upgrades) - Sim.upgradeCost(_side("magra"), usual)) <= 1, "upgrades cost her more")
 	battle("magra", ["h_fire", "d_frost"])
-	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 10, "her tower starts weak")
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "her tower starts weak")
 	put("h_fire"); put("d_frost")
-	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 10 + 4, "and gains 2 for each building")
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 15 + 6, "and gains 3 for each building")
 	to_round(2)
 	ok(Sim.dealOpen(you), "a new round, a new discount")
 	return true
@@ -205,7 +205,7 @@ func _tower_shots() -> int:
 
 func _hadrum() -> bool:
 	battle("hadrum", ["h_earth"])
-	ok(you.towerMaxHp == Sim.C("towerHp") + 1000 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 10, "a tough, weak tower")
+	ok(you.towerMaxHp == Sim.C("towerHp") + 1000 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "a tough, weak tower")
 	for n in [1, 4, 8]: ok(Sim.baseIncome(n, you) == Sim.baseIncome(n) - 15 + 5 * (n - 1), "income in round %d" % n)
 	ok(Sim.incomePreview(st.sides[1], 3) == Sim.baseIncome(3) + st.sides[1].bonusIncome + Sim.C("mineIncome") * st.sides[1].mine, "the enemy's is the usual")
 	return true

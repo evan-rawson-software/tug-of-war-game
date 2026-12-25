@@ -197,7 +197,7 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `elite` | pool 8 (`early`: 6 before the mid-run boss), delay 1, mistake 5%, advantage +2 floors | Elite enemies |
 | `boss` | pool 8, delay 1, mistake 0%, advantage +3 floors | The boss |
 | `firstHalfIncome` | -5 | Gold a round that enemies up to and with the mid-run boss earn less (Evan, 2026-12-23: "Weaken enemies"; Claude's number) |
-| `advTowerHp`, `advTowerDmg` | 100, 0.5 per floor (were 150, 1; balance pass 3, "Ease the ramp") | Tougher enemy tower: extra tower life and tower damage, times the floor number. The extra gold and income were removed by the owner after the seventh playtest. |
+| `advTowerHp`, `advTowerDmg` | 100, 0.75 per floor (were 150, 1; 100, 0.5 since balance pass 3, "Ease the ramp"; 0.75 with the stronger towers) | Tougher enemy tower: extra tower life and tower damage, times the floor number. The extra gold and income were removed by the owner after the seventh playtest. |
 | enemy factions | 1 or 2 for pool 3 and 4, 2 for pool 6 and 8; at most 1 aura | How an enemy pool is rolled (spirit of `Game.rollEnemy`) |
 | `startCrowns`, `startStock`, `startRerolls` | 160, 8, 1 | The starting shop: crowns to spend (leftovers come along into the run), buildings in stock, free rerolls |
 | `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 10 | Crowns for a normal win, extra for an elite win, for a loss |
@@ -223,7 +223,7 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `relicPrice` | 80 | Shop relic price |
 | `sellPct` | 50% | Buy-back pays this share of the building's shop price |
 | `towerPrice`, `towerPriceStep` | 50, +25 | Tower upgrade price, rising with each one bought in the run |
-| `towerHp`, `towerDmg` | +400, +5 | Permanent tower starting life / damage per purchase |
+| `towerHp`, `towerDmg` | +400, +8 (was +5) | Permanent tower starting life / damage per purchase |
 | `eventUpgradeChance` | 50% | Share of events that are upgrades (else tag change; always tag change if nothing can take one) |
 | `upgradeRanks` | 2 | How many colours better, at least, an upgrade rolls a building's health and damage (Evan, 2026-12-24: "at a higher rarity") |
 | `CFG.pathLevel`, `CFG.pathGrow` | level 4, +25% | The level that picks the path; after it, each level adds 25% of the path's number (paths with no number don't grow) |
@@ -247,7 +247,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | Placeholder or default | Value | What it does |
 |---|---|---|
 | `COOP_CFG.laneWiden` | 0.75 | Each extra player widens the lane by three quarters of its solo width: 1.75×, 2.5× and 3.25× for 2, 3 and 4 players (was 0.5) |
-| `COOP_CFG.laneLengthen` | 25%, 35%, 45% | How much longer the lane is with 2, 3 and 4 players. Picked so that co-op battles last about as long as solo ones (below) |
+| `COOP_CFG.laneLengthen` | 8%, 15%, 22% (25%, 35%, 45% while solo's lane was 100 long) | How much longer than solo's the lane is with 2, 3 and 4 players: 130, 138 and 146 (were 125, 135 and 145). More than that brought long standoffs back (below, "Stronger towers and a longer lane") |
 | `COOP_CFG.foeTowerGrow` | 0 | The enemy's one tower has the same life as in solo |
 | `COOP_CFG.foeStats` | 3%, 4%, 4% (6%, 10%, 13% until the map got shorter; 2% for two until round 30 became the last) | More health and damage for the enemy's units with 2, 3 and 4 players, summoned ones too, but not the last boss himself (`SideState.edge`). The map's pop-up says it beside the number of enemy bases |
 | `COOP_CFG.sunderFoe` | 8% | How much stronger still the enemy's units are on a Sundered Field; the map's pop-up adds it to `foeStats` |
@@ -332,6 +332,28 @@ Set again for the 13-stop map (2026-12-24, on f56040b6, with a tower's faction, 
 
 - Difficulty tiers 1 to 5, solo, nobody leading, 99 runs each: 52, 45, 33, 33 and 26% (each within 10).
 - Armies built around one building from the start (`force=`), 99 runs each (within 10): Wraithspire 37%, the other six Gold spawners 27 to 40%, 35% together (Stonebreaker Gate 27%, Furnace Works 28% of 201); Stormcrow Rookery 50% of 300, the other ten Silver spawners 32 to 62%, 48% together (Mirrorworks lowest at 32%, Stormbow Lodge highest at 62%). So neither flyer needed a change.
+
+Stronger towers and a longer lane (2026-12-24, Evan after playing: "Increase tower damage overall", "Increase the distance between towers or reduce movement speed and unit ranges"). Solo, nobody leading, on 88a3445 (before the smaller rolls), 60 runs each, about 450 battles. A standoff here is 11 rounds or more in a row in which neither tower is hurt; seconds are fighting time at ×1.
+
+| Version | Rounds in a battle | Seconds | Standoffs | Went to round 30 | Tower's share of the damage in its reach |
+|---|---|---|---|---|---|
+| Before: lane 100, rounds 20 s, tower 30 | 12.2 | 238 | 10% | 3% | 36% |
+| Lane 130 | 13.7 | 269 | 20% | 7% | 32% |
+| Lane 130, rounds 26 s | 12.8 | 324 | 10% | 5% | 39% |
+| Speeds and ranges a quarter lower | 15.1 | 295 | 27% | 10% | 28% |
+| The same, rounds 26 s | 13.3 | 339 | 13% | 5% | 39% |
+| Lane 120, speeds 10% and ranges 15% lower | 14.4 | 282 | 23% | 8% | 31% |
+| Tower 45 alone | 14.0 | 275 | 13% | 4% | 43% |
+| Tower 60 alone | 15.3 | 301 | 17% | 7% | 47% |
+| Lane 130, 25 s, tower 60 | 16.1 | 397 | 20% | 9% | 49% |
+| Lane 125, 28 s, tower 45 | 13.4 | 369 | 7% | 3% | 55% |
+| **In the game: lane 120, 26 s, tower 45** (200 runs, 1,515 battles) | 13.1 | 333 | 9% | 3% | 53% |
+
+- A longer lane, or slower units, with the old rounds: help comes too late, so whoever pushes ahead meets fresh enemies alone and the lines stand still. Longer rounds mend that: reinforcements overlap again, and a battle takes fewer rounds for the same seconds.
+- Less tower health (3,400 or 3,200) did not make battles shorter, so it stays at 4,000.
+- With two players a lane 25% longer than solo's new one gave 15.1 rounds, 22% standoffs and 12% to round 30 (before: 12.8, 13% and 6%). With 8% it is 13.6, 13% and 5%, so that is in the game (48 runs each, on the version with the smaller rolls).
+- Whole runs on the version with the smaller rolls and the unique buildings (e058a4cb): 48% of 200 won alone (43% of 240 before), 13.8 rounds, 10% standoffs; teams of two 42% of 72 (28% of 120 before), 13.5 rounds, 13% standoffs. Four players, 24 runs: 38%, 12.9 rounds. Enemy strength is not retuned for it.
+- In co-op a tower does less of the damage in its reach, 32% with two players and 19% with four, as it still shoots one enemy at a time.
 
 The Sundered Field (2026-12-24, on the version with 6% for two and the deck of 8): the same battle played twice by the same test team, once on the plain lane and once split with enemies 8% stronger.
 
