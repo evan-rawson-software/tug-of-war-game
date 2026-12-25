@@ -17,7 +17,7 @@ func run() -> bool:
 	ok(rig.veil.modulate.a == 1.0, "the veil hides the stage until its ground is in")
 	rig.open(GD.DEF.h_fire, 1, null, Rig.SIZE); rig.hold()
 	ok(rig.field != null and rig.veil.modulate.a == 0.0, "a still picture has no veil")
-	for def in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+	for def in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
 		if def.get("unit") == null: continue
 		if args.size() and not Array(args).any(func(w): return w in str(def.id) or w in str(def.name)): continue
 		var said := []

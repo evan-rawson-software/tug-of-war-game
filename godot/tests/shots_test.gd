@@ -12,7 +12,7 @@ func _initialize() -> void:
 
 func run() -> bool:
 	var shooters := []
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
 		if b.get("unit") != null and b.unit.rng > 4 and not b.unit.traits.get("spray", false): shooters.append(b)
 	ok(shooters.size() >= 12, "there are units that shoot: %d" % shooters.size())
 	for b in shooters:

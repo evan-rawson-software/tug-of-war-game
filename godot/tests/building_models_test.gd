@@ -18,6 +18,7 @@ const Looks := preload("res://godot/battle/unit_looks.gd")
 const Shape := preload("res://godot/battle_ui/building_shape.gd")
 const Trim := preload("res://godot/battle_ui/building_trim.gd")
 const Mine := preload("res://godot/battle_ui/gold_mine.gd")
+const Lent := preload("res://godot/battle/lent.gd")
 # metres an ink building may stand over the edge of its tiles, below knee height: its body hardly, the growths of an element a little (at level 10 the ground
 # breaks open round it); and higher up (its eaves)
 const LOW := 0.42
@@ -31,7 +32,7 @@ func run() -> bool:
 	_ink()
 	dir = "res://assets/buildings/v2"
 	if OS.get_environment("TOW_BUILDINGS_DIR") != "": dir = OS.get_environment("TOW_BUILDINGS_DIR")
-	for id in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS).map(func(b): return b.id):
+	for id in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS.filter(func(b): return Lent.building(b.id) == "")).map(func(b): return b.id):
 		var got := []
 		for path in [dir + "/%s.glb" % id, dir + "/lod/%s.glb" % id]:
 			ok(FileAccess.file_exists(path), "%s: no %s" % [id, path])
@@ -46,14 +47,28 @@ func run() -> bool:
 		ok(L.bytes <= 850 * 1024, "%s: light model is %d bytes" % [id, L.bytes])
 		var n := _thin_parts(id, got[0], L)
 		if "list" in args: print("%-10s triangles %5d full %4d light, %3d KB, %3d thin parts" % [id, got[0].tris, L.tris, L.bytes / 1024, n])
+	_lent()
 	return true
+
+# a unique building without its own model stands in another's, which is there in every art set and was made for the same shape (lent.gd)
+func _lent() -> void:
+	var gs = root.get_node_or_null("GameSettings"); var art = gs.debug.art_set if gs else ""
+	for def in GD.UNIQUE_BUILDINGS:
+		for a in ["ink", "warband", "classic"]:
+			if gs: gs.debug.art_set = a
+			ok(BM.has_model(def.id), "%s: nothing to draw it with in %s" % [def.id, a])
+		var by := Lent.building(def.id)
+		if by == "": continue
+		ok(GD.DEF.has(by) and Shape.shape_of(GD.DEF[by]).key == Shape.shape_of(def).key, "%s borrows %s, whose shape isn't its own" % [def.id, by])
+		if def.get("unit") != null and Lent.unit(def.unit.name.to_lower().replace(" ", "_")) != "": ok(ResourceLoader.exists("res://assets/units/v2/lod/%s.glb" % BM._slug(def.unit.name)), def.id + ": no model for its unit")
+	if gs: gs.debug.art_set = art
 
 # ---------- Ink Legend ----------
 func _ink() -> void:
 	var gs = root.get_node_or_null("GameSettings"); var art = gs.debug.art_set if gs else ""
 	if gs: gs.debug.art_set = "ink"
 	ok(BM.art() == "ink", "Ink Legend is the art drawn")
-	for def in GD.BUILDINGS + GD.COMMANDER_BUILDINGS: if _ink_files(def.id): _ink_one(def)
+	for def in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS.filter(func(b): return Lent.building(b.id) == ""): if _ink_files(def.id): _ink_one(def)
 	if _ink_files("gold_mine"): _ink_mine()
 	_ink_in_builds()
 	if gs: gs.debug.art_set = art

@@ -112,7 +112,7 @@ func run_screens() -> void:
 	main.go(); await look("the starting shop with two bought")
 	# every building's name on the shop's cards, its narrowest
 	var stock: Array = main.run.shop.items
-	var all: Array = GD.BUILDINGS + GD.COMMANDER_BUILDINGS
+	var all: Array = GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS
 	for i in range(0, all.size(), 8):
 		main.run.shop.items = all.slice(i, i + 8).map(func(d): return {"kind": "building", "id": d.id, "price": 160.0, "sold": false})
 		main.go(); await look("the starting shop")

@@ -16,6 +16,7 @@ const Look := preload("res://godot/battle_ui/ui_skin.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const Uniques := preload("res://godot/ui/core/uniques.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 
@@ -37,6 +38,7 @@ const TRAIT := {
 	"quake": "Quake", "howl": "Howl", "snare": "Trap", "spears": "Set spears", "challenge": "Taunt", "feast": "Bone feast", "stomp": "Brimstone stomp",
 	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Decoy", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
+	"lonely": "Last of its kind",
 }
 const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
@@ -1128,6 +1130,8 @@ func as_here(def: Dictionary) -> Dictionary:
 func card_unit(def: Dictionary) -> Dictionary:
 	var u := Sim.twisted(side(), Sim.arrivalUnit(def.unit, 1 + head_start(def.id)))
 	if side().rules.get("skyhook") and u.kind == "melee": u = u.merged({"traits": u.get("traits", {}).merged({"reach": true}, true)}, true)   # as Sim.effectiveSpec
+	var lone := Uniques.grow(def, int(Sim.num(side().rules.get("empty"))))   # the White Stag's, too
+	if lone != 1.0: u = u.merged({"hp": u.hp * lone, "dmg": u.dmg * lone}, true)
 	return u
 
 # a number in the colour of its own roll (k 0 health, 1 damage, 2 both: an aura), plain when it rolled about average. An aura's has a
@@ -1365,7 +1369,7 @@ func unit_info() -> Dictionary:
 		path = "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[src.path].name, src.def.paths[src.path].text]
 	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
 		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d) + path, "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
-		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty(), "roll": from.get("roll")}
+		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty() and not Uniques.is_one(from), "roll": from.get("roll")}
 
 # the building that sent this unit out, as its owner has it, when buildings roll on its side; {} for a summoned one, a
 # boss, and an enemy whose buildings don't roll
@@ -1387,7 +1391,7 @@ func _sell(si: int, uid: int) -> bool:
 
 # the building that sends out this kind of unit ({} for a summoned one)
 func def_of_unit(unit_name: String) -> Dictionary:
-	for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+	for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
 		if d.get("unit") != null and d.unit.name == unit_name: return d
 	return {}
 

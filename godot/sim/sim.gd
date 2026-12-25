@@ -461,6 +461,7 @@ class SideState:
 	var burnt = null         # the Building Ashfall took (see ashfall()), and with it its damage and kills for the report
 	var counts = {}
 	var levels = {}
+	var uniq = {}        # its unique buildings in the base: id -> the Building
 	var cmd = null       # the commander who leads this side (GD.RUN.COMMANDERS), or null
 	var dealUsed: bool = false   # Magra: this round's first building is placed
 	var top: Array = []      # the element it has most of, or all of them at a tie: what its Aether buildings and units count as
@@ -1034,6 +1035,9 @@ static func recount(side: SideState) -> void:
 	for k in counts:
 		var c: int = counts[k]
 		side.levels[k] = 6 if c >= 6 else (4 if c >= 4 else (2 if c >= 2 else 0))
+	side.uniq = {}
+	for b in side.placed:
+		if b.def.get("unique", false): side.uniq[base_id(b.def)] = b
 
 # lane: in a Split Lane battle, 0 or 1 (-1: the emptier one, laneFor)
 static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 0, lane := -1):
@@ -1454,6 +1458,10 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 				s.dmg *= pm
 				if ak == "b_lightB": s.ivl /= 1 + av * kinds.size()
 	selfPath(s, b, L)
+	if truthy(s.traits.get("lonely")):   # The White Stag: stronger for each empty place in the deck
+		var lone := 1 + float(s.traits.lonely) * num(side.rules.get("empty"))
+		s.hp *= lone
+		s.dmg *= lone
 	s.dmg *= 1 + supportTotal(s.sup)
 	var lv = side.lv("Orcs")
 	if lv >= 4 or (lv >= 2 and b.def.faction == "Orcs"):
@@ -1611,6 +1619,8 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"c_spireB": t.echoNote = v
 		"c_cradleA": t.deathStun = v
 		"c_cradleB": t.titan = v
+		"q_stagA": t.shatter = v
+		"q_stagB": t.deathFreeze = v
 
 static func pennantKinds(side: SideState) -> int:
 	var k = {}
@@ -2345,11 +2355,12 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			healBy(st, e, e, e.maxHp * float(e.traits.soulFeast))
 	if not tgt.summon:
 		var sk = null
+		var lamp = ts.uniq.get("q_lantern")
 		if truthy(TT.get("summonOnDeath")):
-			sk = summon(st, tgt.owner, TT.summonOnDeath, tgt.pos, tgt, tgt.lat)
+			sk = summon(st, tgt.owner, TT.summonOnDeath, tgt.pos, tgt, tgt.lat) if lamp == null else comeBack(st, tgt, lamp)
 		elif has(ts, "Undead", tgt) and st.rng.next() < bonusC(ts, "Undead", "reanimChance"):
-			sk = summon(st, tgt.owner, "skeleton", tgt.pos, tgt, tgt.lat)
-		if sk != null and truthy(TT.get("boneArmy")):
+			sk = summon(st, tgt.owner, "skeleton", tgt.pos, tgt, tgt.lat) if lamp == null else comeBack(st, tgt, lamp)
+		if sk != null and lamp == null and truthy(TT.get("boneArmy")):
 			sk.maxHp *= 1 + float(TT.boneArmy)
 			sk.hp = sk.maxHp
 		# Restless Dead: every unit that falls rises as a skeleton for the other side (a skeleton that falls stays down)
@@ -2359,6 +2370,21 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				w.maxHp = float(st.twists.restless.hp)
 				w.hp = w.maxHp
 				w.dmg = float(st.twists.restless.dmg)
+
+# Widow's Lantern: a unit that would rise as a Skeleton rises as itself, hurt, once
+static func comeBack(st: Dictionary, u: Unit, lamp: Building):
+	if st.units.size() > SAFETY_MAX_UNITS: return null
+	var tr: Dictionary = u.traits.duplicate()
+	tr.cloak = false
+	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp, "dmg": u.dmg, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
+		u.pos, u.src, u.sf, u.se, true, u.lat, u.strip)
+	r.shield = 0.0
+	r.hp = r.maxHp * (pathVal(lamp) if lamp.path == "A" else C("lanternHp"))
+	if lamp.path == "B": r.invT = pathVal(lamp)
+	r.champion = u.champion
+	r.nth = u.nth
+	ab(st, "relight", r, r, 0.6)
+	return r
 
 # Reassemble: a fallen Cobblekin leaves rubble; when a second falls near it in time, one rises between them at full health.
 # One that rose this way leaves no rubble.

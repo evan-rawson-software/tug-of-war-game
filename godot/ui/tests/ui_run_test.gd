@@ -755,7 +755,7 @@ func sheet_checks() -> void:
 	main.go(); await frames(2)
 	for size in ["normal", "large", "xlarge"]:
 		gs.access.text = size; main.apply_theme()
-		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
 			main.run.pool = []; Run.addToPool(main.run, "h_fire"); Run.addToPool(main.run, d.id, [40, 40])   # the first so that this one can be sold
 			main.run.pool[1].head = 1   # its sheet has a line more
 			main.show_pool(); await frames(1)

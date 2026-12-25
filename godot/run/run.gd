@@ -23,7 +23,7 @@ static func RELIC(id):
 static func BASE(id):
 	return GD.DEF.get(id) if GD.DEF.has(id) and not GD.DEF[id].has("base") else _base_lookup(id)
 static func _base_lookup(id):
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
 		if b.id == id:
 			return b
 	return null
@@ -104,7 +104,7 @@ static func entry(run: Dictionary, key):
 static func upgradable(run: Dictionary) -> Array:
 	return run.pool.filter(canUpgrade).map(func(e): return e.key)
 static func canUpgrade(e) -> bool:
-	return rollRank(wholeRoll(e)) < CFG().rollRanks.size() - 1
+	return not isUnique(e.id) and rollRank(wholeRoll(e)) < CFG().rollRanks.size() - 1
 
 # every entry is one copy, with its own tags and stat roll; the same building can be owned more than once. head is only above 0
 # in a run saved before 2026-12-24, when an upgrade between battles was a level at the start of each: those levels stay.
@@ -125,6 +125,39 @@ static func addToPool(run: Dictionary, id, roll = null, out = null):
 	run.pool.append(e)
 	tune(run)
 	return e
+
+# ---- unique buildings (Evan, 2026-12-24: "I also like the idea of having rare unique buildings like in Diablo or path of exile"): each
+# changes a rule and has a catch, so it suits some decks and not others. They have no stat roll and can't be upgraded between battles.
+# About 2 runs in 3 (uniqueChance) hold one, picked by the run's seed alone, so nothing else a seed brings changes. It lies in the first
+# market or elite reward you come to; from floor uniqueFrom on it may turn up in any other battle's (uniqueLate), and the mid-run
+# boss has it if nothing else did. run.unique is the one you were offered, taken or not ----
+static func isUnique(id) -> bool:
+	var b = BASE(id)
+	return b != null and b.get("unique", false)
+
+static func uniqueOf(run: Dictionary) -> String:
+	var r := Sim.Rng.new(to_i32(int(run.seed)) ^ 0x5A17)
+	if r.next() >= float(CFG().uniqueChance) or GD.UNIQUE_BUILDINGS.is_empty(): return ""
+	return GD.UNIQUE_BUILDINGS[int(r.next() * GD.UNIQUE_BUILDINGS.size())].id
+
+# puts the run's unique in one place of the reward or market just drawn, when it is time; o.unique is that place
+static func _hideUnique(run: Dictionary, o: Dictionary, sure: bool) -> void:
+	var n = node(run, run.at)
+	var id := uniqueOf(run)
+	if id == "" or run.get("unique") != null or n == null or int(n.floor) > planOf(run).find("midboss"): return
+	var r := Sim.Rng.new(to_i32(int(run.seed)) ^ (0x71B3 + 977 * int(n.floor)))
+	if not sure and (int(n.floor) < int(CFG().uniqueFrom) or r.next() >= float(CFG().uniqueLate)): return
+	if o.has("items"):
+		var free: Array = range(o.items.size()).filter(func(i): return o.items[i].kind == "building" and not o.items[i].get("cheap", false))
+		if free.is_empty(): return
+		o.unique = free[int(r.next() * free.size())]
+		o.items[o.unique].merge({"id": id, "price": priceOf(id), "roll": null}, true)
+	else:
+		if o.buildings.is_empty(): return
+		o.unique = int(r.next() * o.buildings.size())
+		o.buildings[o.unique] = id
+		o.rolls[o.unique] = null
+	run.unique = id
 
 # ---- stat rolls: percent, whole steps of rollStep; [health, damage] for a spawner; an aura's two are averaged. On an offer a third
 # number, 1, marks the rare building that comes as Aether; once yours, that is its element and the roll is two numbers ----
@@ -924,6 +957,7 @@ static func travel(run: Dictionary, id) -> bool:
 		run.phase = "camp"
 	elif n.type == "shop":
 		run.shop = makeShop(run)
+		_hideUnique(run, run.shop, true)
 		run.phase = "shop"
 	elif n.type == "event":
 		if not run.get("team", false): run.event = makeEvent(run)   # co-op deals one event to the whole team (coop.gd)
@@ -1020,6 +1054,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 		},
 	}
 	if commander(run) != null: s.opts.player.rules.commander = run.commander
+	if entries.any(func(e): return e.id == "q_stag"): s.opts.player.rules.empty = maxi(0, deckSize(run) - run.pool.size())
 	if dare != null:
 		s.opts.player.dare = dare.id
 		match dare.id:
@@ -1031,6 +1066,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 				for t in enemyOpts.get("tagBonus", {}): tags[t] = tags.get(t, 0) + enemyOpts.tagBonus[t]
 				enemyOpts.tagBonus = tags
 				enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged(relicRules(run))
+				if s.opts.player.rules.has("empty"): enemyOpts.rules.empty = s.opts.player.rules.empty
 			"headsman": enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({"headsman": float(CFG().headsmanHp) + float(CFG().headsmanGrow) * int(n.floor)})
 			"sundered": s.opts.sunder = true   # the whole battle's (Coop.battleSetup)
 			"hourglass": s.opts.player.rules.hourglass = 1.0 / float(CFG().hourglassRounds)
@@ -1125,6 +1161,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 			relics = drawRelics(run, int(C.eliteRelicChoices) - int(held), int(C.relicLean.win), worn).map(func(r): return r.id)
 			if held: relics.append(worn)
 		run.offer = makeOffer(run, "midboss" if mid else ("elite" if elite else "win"))
+		_hideUnique(run, run.offer, elite or mid)
 		run.offer.gained = {"crowns": c, "relic": null}
 		if relics.size():
 			run.offer.relics = relics
@@ -1132,7 +1169,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 		match dare:
 			"oath":
 				upgrade(run, run.pool.filter(func(e): return sworn.has(e.key) and canUpgrade(e)))
-			"duel": run.offer.prize = run.pool.map(func(e): return e.duplicate(true))
+			"duel": run.offer.prize = run.pool.filter(func(e): return not isUnique(e.id)).map(func(e): return e.duplicate(true))   # there is only one of a unique
 			"headsman":
 				var gold := drawBuildings(run, "midboss")
 				var rolls := rollAll(run, gold)
@@ -1151,6 +1188,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 			log_(run, "No lives left. The run is over.")
 			return true
 		run.offer = makeOffer(run, "loss")
+		if n.type != "midboss": _hideUnique(run, run.offer, false)
 		run.offer.gained = {"crowns": C.lossCrowns, "relic": null}
 	run.phase = "reward"
 	return true
@@ -1264,7 +1302,7 @@ static func shopRerollCost(run: Dictionary) -> float:
 	return 0.0 if run.shop.get("start", false) else float(run.shop.get("rerollCost", CFG().rerollBase))
 # has it a reroll left, and buildings to swap?
 static func hasReroll(run: Dictionary) -> bool:
-	return (run.phase == "shop" or run.phase == "start-shop" and int(run.shop.rerolls) > 0) and run.shop.items.any(func(it): return it.kind == "building" and not it.sold)
+	return (run.phase == "shop" or run.phase == "start-shop" and int(run.shop.rerolls) > 0) and run.shop.items.any(func(it): return it.kind == "building" and not it.sold and not isUnique(it.id))
 
 static func shopReroll(run: Dictionary) -> bool:
 	if not hasReroll(run) or run.crowns < shopRerollCost(run):
@@ -1275,7 +1313,7 @@ static func shopReroll(run: Dictionary) -> bool:
 		return true
 	run.crowns -= shopRerollCost(run)
 	run.shop.rerollCost = shopRerollCost(run) + float(CFG().rerollStep)
-	var stock: Array = run.shop.items.filter(func(it): return it.kind == "building")
+	var stock: Array = run.shop.items.filter(func(it): return it.kind == "building" and not isUnique(it.id))   # a unique stays
 	var seen := stock.map(func(it): return it.id)
 	for deal in [false, true]: # a cheap Bronze building makes place for another cheap one
 		var left := stock.filter(func(it): return not it.sold and it.get("cheap", false) == deal)
@@ -1469,9 +1507,9 @@ static func starTurned(e: Dictionary) -> Dictionary:
 	var roll: Array = e.roll if hasRoll(e.get("roll")) else [0, 0]
 	var left := [int(roll[0]) - starCost(), int(roll[1])]
 	return e.merged({"element": GD.AETHER, "roll": left if hasRoll(left) else null, "lost": starCost()}, true)
-# all but those that are Aether already, and the Singing Spire, which has your tower's element
+# all but those that are Aether already, uniques (they have no roll to give from), and the Singing Spire, which has your tower's element
 static func starCan(run: Dictionary) -> Array:
-	return run.pool.filter(func(e): return e.element != GD.AETHER and not Sim.sings(BASE(e.id)))
+	return run.pool.filter(func(e): return e.element != GD.AETHER and not Sim.sings(BASE(e.id)) and not isUnique(e.id))
 static func starOpen(run: Dictionary) -> bool:
 	return not (run.get("eventsMet") != null and run.eventsMet.has("star")) and starCan(run).size() > 0
 
@@ -1621,6 +1659,7 @@ static func campChoose(run: Dictionary, choice: String, key = null) -> bool:
 			return false
 	elif choice == "shop":
 		run.shop = makeShop(run)
+		_hideUnique(run, run.shop, true)
 		run.shop.camp = true
 		run.phase = "shop"
 		log_(run, "Traded at the " + NAMES().camp + ".")

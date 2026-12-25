@@ -5,7 +5,7 @@ extends RefCounted
 const UNIT := {
 	"Winterguard Knight": "sword", "Paladin": "sword", "Wight": "sword", "Ironhide": "sword", "Decoy": "sword", "Nightblade": "sword",
 	"Grunt": "sword", "Clansman": "sword", "Skeleton": "sword", "Flung Goblin": "sword",
-	"Pikeman": "spear", "Thunder Rider": "spear", "Fallen Lancer": "spear", "Wyvern Rider": "spear", "Rimehorn": "spear",
+	"Pikeman": "spear", "Thunder Rider": "spear", "Fallen Lancer": "spear", "Wyvern Rider": "spear", "Rimehorn": "spear", "White Stag": "spear",
 	"Frost Wolf": "bite", "Cinderfox": "bite", "Duskpanther": "bite", "Burrowback": "bite", "Cinder Ghoul": "bite", "Shade Imp": "bite",
 	"The Ashen Warlord": "heavy", "The Headsman": "heavy", "Frostbreaker": "heavy", "Earthshaker": "heavy", "Furnace Golem": "heavy", "Bone Colossus": "heavy", "Greater Demon": "heavy",
 	"Cobblekin": "rock", "Gargoyle": "rock", "Stone Titan": "rock",
@@ -23,7 +23,7 @@ const ABILITY := {
 	"howl": ["howl", 1.0], "quake": ["quake", 0.7], "trample": ["quake", 0.7], "stomp": ["quake", 1.0], "dig": ["quake", 0.5], "surface": ["quake", 0.8],
 	"challenge": ["shield", 1.0], "bristle": ["shield", 0.6], "lure": ["shield", 0.8], "consecrate": ["bless", 1.0], "charged": ["bless", 0.6],
 	"snap": ["snap", 1.0], "charge": ["charge", 1.0], "hook": ["chain", 1.0], "cinder": ["blast", 0.9], "meltdown": ["blast", 1.0],
-	"wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5],
+	"wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5], "relight": ["bless", 0.6],
 	"grave": ["bones", 0.9], "reassemble": ["bones", 1.0], "dive": ["dive", 1.0], "gdive": ["dive", 1.0],
 }
 # the battle's other effects: a tower's shot, lightning jumping between units, lightning from the sky

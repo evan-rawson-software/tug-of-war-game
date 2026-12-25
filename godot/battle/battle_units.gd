@@ -19,6 +19,7 @@ signal fell(at: Vector3)   # a unit has just died
 const L := preload("res://godot/battle/battle_lane.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
+const Lent := preload("res://godot/battle/lent.gd")           # whose model a unique without one wears
 const Warlord := preload("res://godot/battle/warlord.gd")   # what only the last boss does
 const Ink := preload("res://godot/ink/ink.gd")               # the Ink Legend art set
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
@@ -179,7 +180,8 @@ func slug_of(u) -> String:
 	if _slug_of.has(u.name): return _slug_of[u.name]
 	var s: String = String(u.name).to_lower().strip_edges().replace(" ", "_")
 	if not MODEL.has(s) and not ART_DIRS.keys().any(func(a): return ResourceLoader.exists(_file(s, a))):
-		s = FALLBACK.get(u.kind, "grunt")
+		var by := Lent.unit(s)
+		s = by if by != "" else FALLBACK.get(u.kind, "grunt")
 	_slug_of[u.name] = s
 	return s
 

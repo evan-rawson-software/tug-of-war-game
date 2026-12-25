@@ -57,16 +57,16 @@ func _go() -> void:
 			var word: bool = x[0] >= (138 if size.x == 1920 else 150)
 			var tiles := []
 			var i := 0
-			for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
-				for aether in ([false, true] if x[0] == 200 else [false]):
+			for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + (GD.UNIQUE_BUILDINGS if x[1] != "to" else []):   # (a unique isn't upgraded)
+				for aether in ([false, true] if x[0] == 200 and not d.get("unique", false) else [false]):
 					i += 1
-					var def: Dictionary = Run.offerDef(d.id, ROLLS[i % 7])
+					var def: Dictionary = Run.offerDef(d.id, ROLLS[i % 7] if not d.get("unique", false) else null)
 					if aether: def = def.merged({"element": GD.AETHER}, true)
 					var t = Tile.new()
 					var o := {"def": def, "width": x[0], "brings": {d.faction: [1, 2], def.element: [1, 2]} if not aether else {d.faction: [1, 2], "Fire": [1, 2]}}
 					if x[1] == "to": o.brings = {}; o.to_rank = 5
 					elif x[1] != "": o.foot = x[1]
-					t.setup(o); hold.add_child(t); tiles.append([t, "%s, card %d wide, %s%s" % [win, x[0], d.name, " of Aether" if aether else ""], Run.rollRank(ROLLS[i % 7])])
+					t.setup(o); hold.add_child(t); tiles.append([t, "%s, card %d wide, %s%s" % [win, x[0], d.name, " of Aether" if aether else ""], Mark.of(def)])
 			await frames(4)
 			for t in tiles:
 				var tags: Array = t[0].find_children("RollWord", "", true, false)
@@ -78,10 +78,10 @@ func _go() -> void:
 				for s in Small.walk(tags[0]): ok(UITheme.shrink == 0.0 or s.caps >= UITheme.LEAST - 0.01, "%s: \"%s\" is %.1f pixels tall" % [t[1], s.text, s.caps])
 				t[0].queue_free()
 		# the sheets, in a panel as wide as the inspector's
-		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
-			for r in [2, 6]:
-				for aether in [false, true]:
-					var def: Dictionary = Run.offerDef(d.id, ROLLS[r])
+		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
+			for r in ([2, 6] if not d.get("unique", false) else [Mark.UNIQUE]):
+				for aether in ([false, true] if r != Mark.UNIQUE else [false]):
+					var def: Dictionary = Run.offerDef(d.id, ROLLS[r] if r < 7 else null)
 					if aether: def = def.merged({"element": GD.AETHER}, true)
 					var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": {d.faction: [1, 2], "Fire" if aether else def.element: [1, 2]}, "gold": true})
 					var tag: Control = sh.find_child("RollWord", true, false)

@@ -35,7 +35,7 @@ static var safe := false
 # how each element's shards are cut: [width, thickness, bend, zigzag]. Fire licks, frost is cut ice, storm is a bolt,
 # earth is rough stone, shadow hooks, light is a thin ray, aether a slim crystal
 const SHARD := [[1.0, 0.4, -0.16, 0.0], [0.95, 0.75, 0.0, 0.0], [0.75, 0.4, 0.0, 0.13], [1.35, 1.0, 0.04, 0.0], [0.85, 0.4, 0.26, 0.0], [0.5, 0.5, 0.0, 0.0], [0.8, 0.8, 0.0, 0.0]]
-const TIERS := {"Bronze": 0, "Silver": 1, "Gold": 2}
+const TIERS := {"Bronze": 0, "Silver": 1, "Gold": 2, "Unique": 2}
 const ELEMENTS := ["Fire", "Frost", "Storm", "Earth", "Shadow", "Light", "Aether"]
 const AETHER := 6
 # the elements as light: a step more saturated than battle_lane.gd's ECOL, which are made for tinting pale paint
