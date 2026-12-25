@@ -118,6 +118,7 @@ func _host_waits() -> void:
 	ok(await play(all, func(): return mine().st.phase == "combat" and mine().st.round == (2 if shots == "" else 1) and mine().st.t > 6.0, true, 90.0 if shots == "" else 400.0), "in a fight")
 	var c = mine()
 	all[1].process_mode = Node.PROCESS_MODE_DISABLED   # Bryn's game hangs
+	for s in all: s.room.PING = 0.25   # well inside the second of silence below, or Cato could count as gone too
 	h.room.QUIET = 1.0
 	ok(await play(all, func(): return find("HoldTitle") != null), "somebody hangs")
 	ok(find("HoldTitle").text == "Bryn disconnected", "it says so: %s" % texts(main.top_overlay()))
