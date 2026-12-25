@@ -154,7 +154,7 @@ func _oath(col: VBoxContainer, ev: Dictionary, terms: Control) -> void:
 	for k in _keys:
 		var p: Dictionary = Run.entry(run, k)
 		var it := {"def": Run.defFor(p), "detail": func(): return main.upgrade_sheet(p)}
-		if Run.canUpgrade(p): it.to_rank = Run.upgradeRank(p)
+		it.merge(upgrade_to(p))
 		items.append(it)
 	_count = Kit.label("", "Subhead")
 	col.add_child(section("Choose %d buildings" % int(Run.CFG().oathKeep), [_count]))

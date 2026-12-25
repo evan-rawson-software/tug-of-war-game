@@ -48,7 +48,7 @@ func _small_name(nm: Label, w: float) -> void:
 	nm.add_theme_font_override("font", f)
 	nm.add_theme_font_size_override("font_size", px)
 
-# o: {def | name+icon+rarity_col, line (what a relic does, under its name), height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
+# o: {def | name+icon+rarity_col, line (what a relic does, under its name), height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it) or to_level (the level it starts battles at then), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
@@ -183,6 +183,7 @@ func setup(o: Dictionary) -> Button:
 		to.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(to)
 		_foot.visible = false
+	elif o.has("to_level"): set_foot("→ Lv %d" % int(o.to_level))
 	_stamp = Kit.label("", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER)
 	_stamp.rotation = -0.3
 	_stamp.add_theme_color_override("font_color", Color("#c8443a"))

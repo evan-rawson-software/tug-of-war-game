@@ -37,7 +37,7 @@ static func a_run(loop: int, relics: int, boons := {}) -> Dictionary:
 	Run.leave(run)
 	run.phase = "map"
 	run.shop = null
-	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow", "de_light", "h_storm"]: Run.addToPool(run, id)
+	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow", "de_light", "e_light"]: Run.addToPool(run, id)
 	for r in GD.RUN.RELICS.slice(0, relics): run.relics.append(r.id)
 	for i in loop - 1:
 		for row in run.map.floors: run.visited.append(int(row[0].id))
@@ -129,4 +129,55 @@ func _go() -> void:
 		main.hud._boons.get_child(1).mouse_entered.emit()
 		await settle(0.3)
 		await shot("bar_tip")
+	# a new loop's banner over its map, with its rule and after the last of them; and the stops' pop-ups
+	for x in [["loop", 2, "banner"], ["loop_late", 7, "banner"], ["stop_boss", 6, "boss"], ["stop_boss_no_relics", 4, "boss"], ["stop_elite_no_relics", 3, "elite"]]:
+		if not wants(x[0]): continue
+		r = a_run(x[1], 99 if "no_relics" in x[0] else 4, some)
+		main.run = r
+		main.sel_node = null
+		main._loop_seen = x[1] - (1 if x[2] == "banner" else 0)
+		main.go()
+		await settle()
+		for row in r.map.floors:
+			for n in row:
+				if n.type == x[2] and main.sel_node == null: main.screen._scout(n.id)
+		await settle()
+		await shot(x[0])
+		if x[2] == "banner":
+			main.top_overlay().close()
+	# upgrades past Perfect: the Forge, the camp's, and the window after one
+	r = a_run(3, 4, some)
+	r.commander = "magra"
+	for i in r.pool.size(): if i % 2 == 0: r.pool[i].roll = [25, 25]
+	stand(r, "upgrade")
+	r.phase = "upgrade"
+	await screen("forge", r)
+	r.pool.map(func(e): e.roll = [25, 25])
+	r.pool[2].head = 2
+	r.phase = "camp"
+	await screen("camp", r)
+	if wants("levels"):
+		for k in [r.pool[2].key, r.pool.filter(func(e): return Run.BASE(e.id).kind == "aura")[0].key]:
+			r.phase = "upgrade"
+			Run.upgradeNode(r, k)
+			await screen("levels%d" % r.rerolled.n, r)
+			main.top_overlay().close()
+			await settle(0.3)
+	if wants("coop_loop"):
+		var c := Coop.newCoop(77, ["Evan", "Sam", "Kim"], ["magra", "ilvane", "odrane"], true)
+		main.run = Coop.view(c, 0)
+		for p in 3:
+			c.runs[p].phase = "map"
+			c.runs[p].shop = null
+			for id in ["h_fire", "d_frost", "e_storm"]: Run.addToPool(c.runs[p], id)
+		Coop.nextLoop(c)
+		c.phase = "vote"
+		c.votes = [null, int(c.map.floors[0][0].id), int(c.map.floors[0][1].id)]
+		main.coop = load("res://godot/net/coop_session.gd").new()
+		main.run = Coop.view(c, 0)
+		main._loop_seen = 1
+		main.sel_node = null
+		main.go()
+		await settle()
+		await shot("coop_loop")
 	quit()
