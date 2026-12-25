@@ -1,5 +1,5 @@
 """compose.py: makes the relics' icons of what godot/ink/tools/relic_icons.tscn drew on black and on white: cuts them out and gives them a pale edge, so that they stand out on parchment and on dark panels.
-  python compose.py /tmp/relics godot/ui/relics [id ...]        # <id>.png, 256 a side, and small/<id>.png, 64 a side with a heavier pen"""
+  python compose.py /tmp/relics godot/ui/relics [id ...]        # <id>.png, 256 a side, and small/<id>.png, 128 a side with a heavier pen"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageFilter
@@ -27,4 +27,4 @@ def make(src, id, ln, side, rim):
     return Image.fromarray((np.clip(np.dstack([rgb, al]), 0, 1) * 255 + .5).astype(np.uint8), 'RGBA')
 if __name__ == '__main__':
     src, out = sys.argv[1:3]; ids = sys.argv[3:] or sorted(f[:-10] for f in os.listdir(src) if f.endswith('_big_k.png')); os.makedirs(out + '/small', exist_ok=True)
-    for id in ids: make(src, id, 'big', 256, 11).save(f'{out}/{id}.png'); make(src, id, 'small', 64, 17).save(f'{out}/small/{id}.png')
+    for id in ids: make(src, id, 'big', 256, 11).save(f'{out}/{id}.png'); make(src, id, 'small', 128, 17).save(f'{out}/small/{id}.png')

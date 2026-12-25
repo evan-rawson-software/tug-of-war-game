@@ -1,4 +1,4 @@
-"""relic.py: the relics' icons, modelled in Ink Legend and drawn by the game's own ink shaders. Read README.md beside this file.
+"""relic.py: the relics' icons, modelled in Ink Legend and drawn by the game's own ink shaders. Read docs/relic-icons.md.
 
   from relic import *
   R = Relic('r_bell', el='Fire')            # el: what the slots el, dark, glow and fly are made of; col: the colour of field and team

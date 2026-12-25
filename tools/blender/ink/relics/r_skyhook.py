@@ -1,16 +1,14 @@
-"""Skyhook Charm: a grapnel with wings. Melee units can hit flyers."""
+"""Skyhook Charm: one great hook with wings. Melee units can hit flyers."""
 from relic import *
 R = Relic('r_skyhook', el='Storm', own=('#f7efdc', '#b7aec4', '#3a3350'), iron=('#7f93b8', '#4a5880', '#1d2140'))
-# the shank, its eye, and three flukes
-T(loft([ring((0, 0, z), w, w, 8, 2.4) for z, w in ((-.36, .06), (-.30, .085), (.0, .058), (.30, .062), (.34, .08))], smooth=30), 'iron', 1.3)
-T(loft([[V((C(a) * (.105 + .038 * C(b)), .038 * S(b), .43 + S(a) * (.105 + .038 * C(b)))) for b in [2 * pi * k / 6 for k in range(6)]] for a in [2 * pi * i / 20 for i in range(20)]], closed=True, smooth=40), 'metal', 1.1)
-for a in (0, pi, -pi / 2):
-    d = V((C(a), S(a), 0)); P = [V((0, 0, -.36)), d * .16 + V((0, 0, -.47)), d * .36 + V((0, 0, -.36)), d * .43 + V((0, 0, -.12)), d * .40 + V((0, 0, .02))]
-    leaf(P, [.075, .078, .070, .058, 0], 1., d.cross(UP), 12, 'iron', 1.3, 50); leaf([d * .47 + V((0, 0, -.17)), d * .40 + V((0, 0, .04)), d * .24 + V((0, 0, -.16))], [0, .062, 0], .5, d.cross(UP), 0, 'iron', 1.)
-# the wings
+# the hook: a shank, a deep bend, a barb
+P = [V(q) for q in ((0, 0, .26), (0, 0, .02), (.01, 0, -.20), (-.06, 0, -.42), (-.27, 0, -.50), (-.45, 0, -.36), (-.47, 0, -.13))]
+leaf(P, [.085, .085, .095, .115, .115, .085, .055], .9, (0, -1, 0), 25, 'iron', 1.7, 40)
+leaf([V((-.27, 0, -.17)), V((-.44, 0, -.10)), V((-.50, 0, .12))], [.0, .115, .0], .6, (0, -1, 0), 0, 'iron', 1.5)
+# the wings: three broad feathers each
 for s in (-1, 1):
-    for i, (L, up, w) in enumerate(((.62, .44, .085), (.60, .22, .080), (.50, .03, .070), (.36, -.12, .058))):
-        b = V((s * .05, .02 + .03 * i, .19 - .055 * i)); leaf([b, b + V((s * L * .45, .05, up * .75 * L + .10)), b + V((s * L, .10, up * L * 1.25 + .06))], [w * .7, w, 0], .30, (0, -1, .15), 9, 'own', 1.1, 60)
-    leaf([V((s * .02, -.05, .20)), V((s * .20, -.04, .34)), V((s * .42, .0, .47))], [.06, .065, 0], .5, (0, -1, 0), 8, 'metal', .9)
-T(loft([ring((0, 0, z), w, w, 8) for z, w in ((.12, .07), (.14, .095), (.24, .095), (.26, .07))], smooth=20), 'metal', 1.)
-R.finish(yaw=22, pitch=14)
+    for i, (dx, dz, w) in enumerate(((.62, .36, .115), (.60, .10, .11), (.46, -.11, .10))):
+        b = V((s * .04, .03 + .04 * i, .22 - .07 * i)); leaf([b, b + V((s * dx * .5, .03, dz * .5 + .08)), b + V((s * dx, .06, dz))], [w * .7, w, 0], .30, (0, -1, .1), 9, 'own', 1.4, 60)
+T(loft([ring((0, 0, z), w, w, 8) for z, w in ((.06, .10), (.09, .135), (.28, .135), (.31, .10))], smooth=20), 'metal', 1.4)
+T(loft([[V((C(a) * (.115 + .045 * C(b)), .045 * S(b), .44 + S(a) * (.115 + .045 * C(b)))) for b in [2 * pi * k / 6 for k in range(6)]] for a in [2 * pi * i / 20 for i in range(20)]], closed=True, smooth=40), 'metal', 1.3)
+R.finish(yaw=18, pitch=10)

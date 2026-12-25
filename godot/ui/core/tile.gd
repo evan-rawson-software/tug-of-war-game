@@ -95,7 +95,7 @@ func setup(o: Dictionary) -> Button:
 			fp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_pic.add_child(fp)
 	else:
-		_pic.texture = o.get("icon")
+		_pic.texture = o.get("icon"); _pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # drawn larger than it shows
 		_pic.custom_minimum_size.y = w * 0.5
 		var pad := Kit.spacer(0, int(w * 0.08)); v.add_child(pad)
 	v.add_child(_pic)
