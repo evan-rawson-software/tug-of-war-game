@@ -124,7 +124,7 @@ func _battle() -> void:
 			if b == null: print("no unit ", names[i]); b = by["Grunt"]
 			var sp: Dictionary = b.unit.duplicate(true); sp.hp = float(sp.hp) * 2.6
 			var far := float(sp.rng) > 4.0
-			var pos := 50.0 + (-1 if si == 0 else 1) * ((17.0 if far else 9.0) + float((i * 7) % 5) * 1.4 + (9.0 if i % names.size() >= 12 else 0.0))
+			var pos: float = st.laneLen / 2.0 + (-1 if si == 0 else 1) * ((17.0 if far else 9.0) + float((i * 7) % 5) * 1.4 + (9.0 if i % names.size() >= 12 else 0.0))
 			Sim.makeUnit(st, si, sp, pos, 0, b.faction, b.element, false, lerpf(-lh, lh, fposmod(i * 0.382 + si * 0.2, 1.0)))
 	scr.set_process(false)
 	view.auto_draw = false
