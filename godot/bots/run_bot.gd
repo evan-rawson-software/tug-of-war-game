@@ -32,6 +32,7 @@ const DEFAULTS := {
 	"camp_shop": 0,     # with this many crowns it trades at a rest site rather than upgrade (0: never)
 	"relics": [],       # relics it starts with
 	"relic_pick": "first",  # which relic of an offer it takes: "first" (any), or "fit" (the one that does most for its buildings)
+	"any_relic": false, # it spends spare crowns at markets on any relic; else only on one that completes a bonus
 	"deals": "",        # "all": it takes every dare it meets, "none": it leaves them, "lives": only with every life left; else it weighs them (dare_worth)
 	"star": "",         # "all": it takes the Hollow Star, "none": it leaves it; else it weighs it (star_worth)
 	"thin": false,      # it would thin out any deck for the White Stag
@@ -450,7 +451,7 @@ func market(rec: Dictionary) -> void:
 		var el := Sim.mostElement(run.pool.map(func(e): return Run.defFor(e)))
 		var j := _find(run.pool, func(e): return Run.canRetune(run, tune, e.key, el) and not run.pool.any(func(x): return x.id == e.id and x.element == el))
 		if j >= 0: act(run, "shopRetune", [tune, run.pool[j].key, el])
-	# the best building it can pay for, when it is good enough; then a relic that completes a bonus, else more tower life
+	# the best building it can pay for, when it is good enough; then a relic that completes a bonus
 	# (it rerolls while the best is no better than another draw would bring, and it could still pay for one)
 	while true:
 		note_cards(rec, it.filter(func(x): return x.kind == "building").map(func(x): return x.id))
@@ -458,18 +459,21 @@ func market(rec: Dictionary) -> void:
 		var b := best_building(can.map(func(i): return it[i].id), can.map(func(i): return it[i].get("roll")))
 		if b[0] < o.reroll and run.crowns >= Run.shopRerollCost(run) + float(Run.CFG().price.Silver) and act(run, "shopReroll"):
 			rec.rerolls += 1
+			rec.spent.reroll = rec.spent.get("reroll", 0.0) + Run.shopRerollCost(run) - float(Run.CFG().rerollStep)
 			continue
 		if can.size() and b[0] > (-0.1 if run.pool.size() < int(o.aim) else 0.03):
 			var i: int = can[b[1]]
 			take(rec, func(out): return act(run, "shopBuy", [i, out]), it[i].id, it[i].get("roll"))
 		break
-	for k in 3:
+	for k in 5 if o.any_relic else 3:
 		var tags := {}
 		for e in run.pool:
 			for t in [e.faction, e.element]: tags[t] = tags.get(t, 0) + 1
 		var i := _find(it, func(x): return x.kind == "relic" and not x.sold and x.price <= run.crowns and tags.get(Run.RELIC(x.id).get("tag"), 0) in [1, 3, 5])
-		if i < 0: i = _find(it, func(x): return x.kind == "tower" and x.id == "hp" and not x.sold and x.price <= run.crowns)
+		if i < 0 and o.any_relic: i = _find(it, func(x): return x.kind == "relic" and not x.sold and x.price <= run.crowns)
 		if i >= 0: act(run, "shopBuy", [i])
+	for x in it:
+		if x.sold: rec.spent[x.kind] = rec.spent.get(x.kind, 0.0) + float(x.price)
 	act(run, "leave")
 static func _find(list: Array, ok: Callable) -> int:
 	for i in list.size():
@@ -526,7 +530,7 @@ func play(seed_value: int) -> Dictionary:
 	return close_record(rec)
 
 static func new_record(seed_value: int) -> Dictionary:
-	return {"seed": seed_value, "battles": [], "full": 0, "slots": 0, "rerolls": 0, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "unique": ["", false], "aether": [0, 0], "traits": [0, []]}   # Aether buildings offered, and owned at the end; the same for traits, with those owned
+	return {"seed": seed_value, "battles": [], "full": 0, "slots": 0, "rerolls": 0, "spent": {}, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "unique": ["", false], "aether": [0, 0], "traits": [0, []]}   # Aether buildings offered, and owned at the end; the same for traits, with those owned
 
 func close_record(rec: Dictionary) -> Dictionary:
 	rec.result = run.result
@@ -537,6 +541,7 @@ func close_record(rec: Dictionary) -> Dictionary:
 	rec.relics = run.relics.duplicate()
 	rec.lives = int(run.lives)
 	rec.size = Run.deckSize(run)
+	rec.left = run.crowns
 	return rec
 
 # one choice at a reward, a market, an event or a rest site; false when the run waits for something else

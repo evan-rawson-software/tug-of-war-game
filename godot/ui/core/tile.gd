@@ -1,5 +1,5 @@
 # A card on a shelf (docs/cards.md): rarity strip, the building's picture with its roll's colour round it, its name, its badges and a footer (price,
-# Deal, Sold, Added). Relics and tower upgrades use the same card with an icon instead of a picture.
+# Deal, Sold, Added). Relics and a bigger deck use the same card with an icon instead of a picture.
 # It is a Button, so mouse, touch, keyboard and controller all choose it the same way; `selected` draws the gold glow.
 extends Button
 

@@ -382,13 +382,6 @@ static func act(coop: Dictionary, p: int, name: String, args = [], stop_done := 
 		link(coop)
 		ok = _answer(coop, p, name, args) if _pact(r) and name in ["eventChoose", "leave"] else _own(r, name, args)
 		if ok and name == "campChoose": _life(coop, p)
-		if ok and name == "shopBuy": # the tower is shared: every open shop asks the new price
-			var price = Run.towerPrice(r)
-			for o in coop.runs:
-				if o.get("shop") != null:
-					for x in o.shop.items:
-						if x.kind == "tower" and not x.sold:
-							x.price = price
 	elif name == "vote":
 		var id = _arg(args, 0)
 		if (coop.phase != "prep" and coop.phase != "vote") or r.phase != "map" or not _has_id(reachable(coop), id):

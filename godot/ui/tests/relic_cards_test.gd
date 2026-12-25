@@ -31,7 +31,7 @@ func offer(ids: Array, picks := 1) -> void:
 	main.run.offer.relicPicks = picks
 	main.run.phase = "reward"; main.go(); await frames()
 
-# a market with these relics, and every other kind of ware it can have (nine in all)
+# a market with these relics, and every other kind of ware it can have (seven in all)
 func market(ids: Array, full: bool) -> void:
 	main.run.offer = null
 	main.run.crowns = 200.0

@@ -218,16 +218,6 @@ func _flames(at: Vector3, s := 1.0, light := true) -> void:
 	var l := OmniLight3D.new(); l.light_color = Color("#ffb05a"); l.light_energy = 1.4 * s; l.omni_range = 6.0 * s
 	l.position = at + Vector3(0, 0.6, 0); _root.add_child(l)
 
-# a keep at the kit's current place: the battle's tower halfway up its upgrades (battle_tower.gd look), its torches lit and the
-# side's crystal bobbing over its cradle
-func _keep(K, T: Dictionary) -> void:
-	var xf: Transform3D = K.top()
-	var W := Tower.look(3, 0, T)
-	var m := MeshInstance3D.new(); m.name = "Keep"; Tower.dress(m, W); m.transform = xf; _root.add_child(m)
-	var sc := xf.basis.get_scale().x
-	for p in W.torches: _flames(xf * p, sc / 0.8, false)
-	_gem(xf * W.gem, T.glow, 1.4 * sc)
-
 # a prop from the battle field's builders, placed at pos with a turn
 func _prop(fn: String, pos: Vector3, rot := 0.0, s := 1.0, args := [], seed_v := 1) -> void:
 	var K := Kit.new(seed_v)
@@ -418,13 +408,6 @@ func _market(d: Dictionary) -> void:
 		elif it.kind == "relic":
 			if not it.get("sold", false):
 				_gem(Vector3(-2.6 + items.find(it) * 0.15, 1.6, 0.6), "#7E5BC2", 0.9)
-	# tower upgrades: a little stone keep on a crate
-	if items.any(func(it): return it.kind == "tower"):
-		var K := Kit.new(3)
-		K.push(Vector3(3.2, 0, 1.4), Vector3(0, -0.5, 0), Vector3.ONE * 0.3)
-		_keep(K, TEAM[0])
-		K.pop()
-		_mesh(K)
 	_prop("crate", Vector3(2.0, 0, 1.6), 0.3, 1.2, [], 4)
 	_prop("barrel", Vector3(-6.5, 0, 1.0), 0.0, 1.2, [], 5)
 	_prop("cart", Vector3(-7.5, 0, -4.5), 0.8, 1.0, [], 6)
