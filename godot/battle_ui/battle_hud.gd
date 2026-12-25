@@ -1141,15 +1141,16 @@ func _details_refresh() -> void:
 	details_head.text = head
 	var x: Dictionary = ctl.info()
 	details_stats.text = x.stats
-	details_ability.text = x.ability + _trait_line(def)
+	details_ability.text = x.ability + _trait_line(def, b)
 	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.shown_side().top))
 	if box.has_last(): x.chips.append({"t": "%s %s last round" % [UI.img("s_dmg", 15), ctl.fmt(ctl.building(ctl.sel_uid).round_counts()[0])], "tip": "last"})
 	_fill_chips(details_chips, x.chips)
 	details_chips.visible = not x.chips.is_empty()
 
 # "Thorns: Melee attackers take 50% of their damage back." on a line of its own, with its icon; "" for a building without a trait
-func _trait_line(def: Dictionary) -> String:
-	return "\n" + TraitMark.line_bb(TraitMark.of(def), _img_px(19)) if TraitMark.of(def) != "" else ""
+func _trait_line(def: Dictionary, b = null) -> String:
+	var now: Dictionary = {} if TraitMark.of(def) == "" else (Sim.effectiveSpec(ctl.shown_side(), b) if b != null else ctl.card_unit(def)).get("traits", {})
+	return "\n" + TraitMark.line_bb(TraitMark.of(def), _img_px(19), now) if TraitMark.of(def) != "" else ""
 static func _img_px(size: float) -> int: return UI.px(size * UI.text_k * UI.boost)   # as UI.img
 
 # a building's faction and element, and the aura mark on the few that send no units
@@ -1180,7 +1181,7 @@ func _unit_refresh() -> void:
 	unit_roll.visible = u.rolled
 	if u.rolled: unit_roll.show_roll(u.roll)
 	unit_stats.text = u.stats
-	unit_does.text = (u.ability + u.traits.map(func(t): return "\n" + TraitMark.line_bb(t, _img_px(17))).reduce(func(a, l): return a + l, "")).strip_edges()
+	unit_does.text = (u.ability + u.traits.map(func(t): return "\n" + TraitMark.line_bb(t, _img_px(17), u.ref.traits if u.get("ref") != null else {})).reduce(func(a, l): return a + l, "")).strip_edges()
 	unit_does.visible = unit_does.text != ""
 	# its level and what it gained, then the statuses abilities left on it, with seconds left
 	var chips: Array = u.chips.duplicate()

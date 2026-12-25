@@ -1003,7 +1003,7 @@
    "id": "c_dais", "name": "Champion's Dais", "faction": "Humans", "element": "Light", "kind": "aura", "rarity": "Silver", "cost": 60, "commander": "odrane",
    "shape": [".#.", "###"],
    "aura": {"champion": 1},
-   "card": {"name": "Champion", "text": "The strongest adjacent building spawns 1 giant as strong as its whole group."},
+   "card": {"name": "Champion", "text": "The strongest adjacent building merges its units into 1 giant, just as strong."},
    "paths": {
     "A": {"name": "Second champion", "text": "The 2nd strongest adjacent building does too.", "v": null, "fit": {"base": 1.2}, "grow": false},
     "B": {"name": "Unbroken", "text": "Giants spawn with a 30% health shield.", "v": 0.3, "fit": {"base": 1}, "grow": true}
@@ -1199,7 +1199,7 @@
   "TRAITS": [
    {"id": "thorns", "name": "Thorns", "text": "Melee attackers take 50% of their damage back.", "gives": {"thorns": 0.5}, "never": ["o_light"]},
    {"id": "shielded", "name": "Shielded", "text": "Spawns with a 40 shield. Grows with level.", "gives": {"shielded": 40}, "never": []},
-   {"id": "volatile", "name": "Volatile", "text": "Explodes on death, hitting up to 3 enemies.", "gives": {"volatile": {"r": 3, "dmg": 22}}, "never": ["u_fire"]},
+   {"id": "volatile", "name": "Volatile", "text": "On death, 22 damage to up to 3 enemies. Grows with level.", "gives": {"volatile": {"r": 3, "dmg": 22}}, "never": ["u_fire"]},
    {"id": "freezing", "name": "Freezing", "text": "A unit's first hit freezes for 3s.", "gives": {"freezing": 3}, "never": ["de_frost", "e_frost", "de_earth"]},
    {"id": "vampiric", "name": "Vampiric", "text": "Heals for 45% of the damage it deals.", "gives": {"vampiric": 0.45}, "never": ["u_storm", "de_earth"]}
   ],
@@ -1232,7 +1232,7 @@
    {"id": "r_both", "rule": "both", "name": "Master's Blueprint", "short": "Lv 4: both upgrade paths", "text": "buildings that spawn units get both upgrade paths at Lv 4."},
    {"id": "r_hermit", "rule": "hermit", "name": "Hermit's Lantern", "short": "No adjacent building: +25% health and damage", "text": "units from buildings with no adjacent building get +25% health and damage."},
    {"id": "r_bell", "rule": "bell", "name": "Homecoming Bell", "short": "New buildings spawn twice", "text": "buildings spawn twice in the round you place them."},
-   {"id": "r_mason", "rule": "mason", "name": "Mason's Level", "short": "+10% damage per full row", "text": "your units deal +10% damage for each full row in your base."},
+   {"id": "r_mason", "rule": "mason", "name": "Mason's Level", "short": "+10% damage per full row (5+ tiles)", "text": "your units deal +10% damage for each full row of 5 or more tiles in your base."},
    {"id": "r_hammer", "rule": "hammer", "name": "Old Smith's Hammer", "short": "Upgrades past Lv 3 cost 15% less", "text": "building upgrades past Lv 3 cost 15% less."},
    {"id": "r_twin", "rule": "twin", "name": "Twin Seal", "short": "Copies cost 75% less", "text": "copies of buildings in your base cost 75% less gold."},
    {"id": "r_loan", "rule": "loan", "name": "Debtor's Purse", "short": "+100 starting gold, −10 each round", "text": "you start battles with 100 more gold, but earn 10 less each round."},

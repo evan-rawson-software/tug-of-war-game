@@ -146,7 +146,7 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Mirrorworks, Smoke and glass | When a Decoy dies, your units near it can't be targeted for 2 seconds. | On death, nearby allies can't be targeted for 2s. |
 | Beacon Relay | Charged shells: Each touching spawner's first unit a round gets a 40% health shield. | Charged shells: Each round, the first unit from each adjacent building gets a 40% health shield. |
 | Beacon Relay, Live shells | Units deal 25% more damage while they have a shield. | Shielded units deal +25% damage. |
-| Champion's Dais | Champion: The strongest touching spawner sends one giant instead of a group. | Champion: The strongest adjacent building spawns 1 giant as strong as its whole group. |
+| Champion's Dais | Champion: The strongest touching spawner sends one giant instead of a group. | Champion: The strongest adjacent building merges its units into 1 giant, just as strong. |
 | Champion's Dais, Second champion | The second-strongest touching spawner sends one too. | The 2nd strongest adjacent building does too. |
 | Champion's Dais, Unbroken | Champions start each round's march with a shield worth 30% of their health. | Giants spawn with a 30% health shield. |
 | Mustering Field | Muster: 1 more Clansman for every 2 buildings in your base (max 5). | Muster: Spawns 1 Clansman per 2 buildings in your base (max 5). |

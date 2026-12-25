@@ -117,5 +117,14 @@ static func img(id: String, size: int) -> String:
 	return "[img=%dx%d]%s[/img]" % [size, size, t.resource_path]
 
 static func word_bb(id: String) -> String: return "[b][color=#%s]%s[/color][/b]" % [colour(id).to_html(false), word(id)]
-static func line_bb(id: String, size: int) -> String:
-	return "%s [b][color=#%s]%s:[/color][/b] %s" % [img(id, size), colour(id).to_html(false), word(id), text(id)]
+static func line_bb(id: String, size: int, traits := {}) -> String:
+	return "%s [b][color=#%s]%s:[/color][/b] %s" % [img(id, size), colour(id).to_html(false), word(id), text_now(id, traits)]
+
+# its text with the numbers a unit has now: a shield and a blast grow with the level, and the card's are those at level 1
+static func text_now(id: String, traits: Dictionary) -> String:
+	var base = null
+	for t in Run.TRAITS(): if t.id == id: base = t.gives[id]
+	var has = traits.get(id)
+	if id not in ["shielded", "volatile"] or has == null: return text(id)
+	var a := int(base if id == "shielded" else base.dmg); var b := roundi(has if id == "shielded" else has.dmg)
+	return text(id).replace(" %d " % a, " %d " % b).trim_suffix(" Grows with level.")
