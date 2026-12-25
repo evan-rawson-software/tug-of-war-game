@@ -30,7 +30,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | Numbers | What they do |
 |---|---|
 | `laneLen`, `laneHalf` | The lane's length, and half its width. A longer lane needs longer rounds (`roundTime`), or standoffs grow: `docs/run-layer.md`. |
-| `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. |
+| `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. An empty lane ends the round sooner (`EMPTY_PAUSE` in `sim.gd`). |
 | `startGold`, `baseIncome`, `incomeGrowth` | Gold at the start, the first round's income, and how much it grows each round. |
 | `lonelyMax` | The White Stag: the most its empty places can add. |
 | `lanternHp` | Widow's Lantern: the health a unit comes back with. |
@@ -147,7 +147,6 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `shopBuildings`, `shopRelics`, `price`, `relicPrice`, `sellPct`, `minPool` | Markets: what is for sale and for how much, what a sale pays back, and the last building you can't sell. |
 | `firstShopCheap`, `firstShopDeals`, `firstShopRelic`, `firstShopOneDeal` | The first market's cheap buildings and relic (Evan, eighth and ninth playtests). |
 | `eliteRelicChoices` | Relics to pick from after an elite (Evan: "Pick of three"). |
-| `towerPrice`, `towerPriceStep`, `towerHp`, `towerDmg` | Tower upgrades in markets: price, what each one adds to it, and what they give. |
 | `eventUpgradeChance` | The share of events that upgrade a building instead of changing a tag. |
 | `upgradeRanks` | An upgrade between battles rolls a building's health and damage again: how many colours better the new roll is at least (Evan, 2026-12-24: "reroll it's stats at a higher rarity"). |
 | `campLife` | Lives back at a rest site. |

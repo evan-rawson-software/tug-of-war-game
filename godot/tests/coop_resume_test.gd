@@ -146,8 +146,8 @@ func _choices(s: Session) -> void:
 			if u.size(): s.act("upgradeNode", [u[0]])
 			else: s.act("leave")
 		"shop":
-			for i in v.shop.items.size() if me == 0 else 0:   # one buys for the shared tower: its price climbs, so who comes first would count
-				if v.shop.items[i].kind == "tower" and not v.shop.items[i].sold and v.crowns >= v.shop.items[i].price: s.act("shopBuy", [i]); return
+			for i in v.shop.items.size():
+				if v.shop.items[i].kind == "relic" and not v.shop.items[i].sold and v.crowns >= v.shop.items[i].price: s.act("shopBuy", [i]); return
 			s.act("leave")
 		_: s.act("leave")
 

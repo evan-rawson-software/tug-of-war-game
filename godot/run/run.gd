@@ -1292,9 +1292,8 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 	return true
 
 # ---- shop ----
-static func towerPrice(run: Dictionary) -> float:
-	return float(CFG().towerPrice) + float(CFG().towerPriceStep) * run.tower.bought
-
+# buildings, relics, a place in the deck and Ilvane's new element. No upgrades for the tower (Evan, 2026-12-25: "Remove tower upgrades
+# from the shop"); run.tower keeps what a run bought before then.
 static func makeShop(run: Dictionary) -> Dictionary:
 	var C = CFG()
 	var first: bool = not Sim.truthy(run.get("shopsSeen"))
@@ -1323,8 +1322,6 @@ static func makeShop(run: Dictionary) -> Dictionary:
 			items.append({"kind": "relic", "id": r.id, "price": float(C.firstShopRelic), "sold": false, "cheap": true})
 		else:
 			items.append({"kind": "relic", "id": r.id, "price": float(C.relicPrice), "sold": false})
-	items.append({"kind": "tower", "id": "hp", "amount": float(C.towerHp), "price": towerPrice(run), "sold": false})
-	items.append({"kind": "tower", "id": "dmg", "amount": float(C.towerDmg), "price": towerPrice(run), "sold": false})
 	if int(run.slots) < int(DECK().most):
 		items.append({"kind": "slot", "id": "slot", "price": slotPrice(run), "sold": false})
 	var c = commander(run)
@@ -1443,6 +1440,7 @@ static func upgradeSave(run: Dictionary) -> bool:
 			o.rolls.append_array(rollAll(run, ids))
 		for k in ["upgrades", "rerolls", "rerollCost", "counterArmor", "counterId"]: o.erase(k)
 	if run.get("slots") == null: _fromGrid(run)
+	if run.get("shop") != null: run.shop.items = run.shop.items.filter(func(it): return it.kind != "tower")   # saved in a market, before 2026-12-25
 	_spoils(run)   # a save from when a carried relic could be one you own
 	return old
 
@@ -1494,10 +1492,6 @@ static func shopBuy(run: Dictionary, i: int, out = null) -> bool:
 		tune(run)
 		_spoils(run)
 		log_(run, "Bought the relic " + RELIC(it.id).name + ".")
-	elif it.kind == "tower":
-		run.tower[it.id] += it.amount
-		run.tower.bought += 1
-		log_(run, "Upgraded your tower (+" + jstr(it.amount) + (" life" if it.id == "hp" else " damage") + ").")
 	elif it.kind == "slot": # one more place in the deck; the next market asks more for its own
 		run.slots = int(run.slots) + 1
 		log_(run, "Your deck holds %d buildings now." % deckSize(run))
@@ -1505,9 +1499,6 @@ static func shopBuy(run: Dictionary, i: int, out = null) -> bool:
 		return false
 	run.crowns -= it.price
 	it.sold = true
-	for x in run.shop.items:
-		if x.kind == "tower" and not x.sold:
-			x.price = towerPrice(run)
 	if it.get("cheap") and CFG().firstShopOneDeal:
 		for x in run.shop.items:
 			if x.get("cheap") and not x.sold:

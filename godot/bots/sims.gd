@@ -202,6 +202,11 @@ static func summary(runs: Array) -> Array:
 	var bags := runs.filter(func(x): return x.has("cards"))
 	if bags.size(): out.append("deck, for each run: %.1f of %.1f buildings seen while it was full, %.1f rewards skipped for that, %.1f buildings sold for a better one, %.1f places bought" % [
 		avg(bags, func(x): return x.cards[1]), avg(bags, func(x): return x.cards[0]), avg(bags, func(x): return x.full), avg(bags, func(x): return x.sold), avg(bags, func(x): return x.slots)])
+	var paid := runs.filter(func(x): return x.has("spent"))
+	if paid.size():
+		var on := {}
+		for x in paid: for k in x.spent: on[k] = on.get(k, 0.0) + x.spent[k]
+		out.append("crowns spent at markets, for each run: %s; %.0f left at the end" % [", ".join(on.keys().map(func(k): return "%s %.0f" % [k, on[k] / paid.size()])), avg(paid, func(x): return x.left)])
 	out.append_array(offers(runs))
 	var up := all.filter(func(b): return b.get("tower_lvl", 0) > 0)
 	if up.size():
