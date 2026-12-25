@@ -224,6 +224,12 @@ func best_building(ids: Array, rolls: Array) -> Array:
 		else:
 			if rules.get("lone"): s += 0.08      # every kind of spawner carries its own banner
 			if rules.get("pennant") and not sp.any(func(x): return GD.DEF[x].unit.kind == d.unit.kind): s += 0.12
+			if rules.get("twin") and pool.has(ids[i]): s += 0.15
+			if rules.get("bell") and not pool.has(ids[i]): s += 0.05
+			if rules.get("vulture") and (d.element == "Frost" or Run.hampers(d)): s += 0.12
+			if rules.get("drill") and sp.size():
+				var n: int = sp.filter(func(x): return GD.DEF[x].unit.kind == d.unit.kind).size()
+				s += 0.2 if 2 * n >= sp.size() else -0.1
 		if sp.size() < 2: s += -0.3 if aura else 0.3
 		if aura and auras >= (3 if rules.get("lattice") else 2): s -= 0.15
 		if hits_air(ids[i]) and not sp.any(hits_air): s += 0.1
@@ -346,7 +352,7 @@ func relic_worth(id: String) -> float:
 		var c: int = Sim.tagCounts(defs).get(x.tag, 0)
 		return {0: 0.0, 1: 2.0, 3: 4.0, 5: 5.0}.get(c, 1.0)
 	if Run.relicWeight(run, x) == 0: return 0.0
-	return {"lone": 3.0, "lattice": 2.0, "skyhook": 1.0 if run.pool.any(func(e): return hits_air(e.id)) else 3.0, "pennant": 1.5}.get(x.rule, 0.5)
+	return {"lone": 3.0, "lattice": 2.0, "skyhook": 1.0 if run.pool.any(func(e): return hits_air(e.id)) else 3.0, "pennant": 1.5}.get(x.rule, 2.0)
 func best_relic(ids: Array) -> int:
 	if o.relic_pick != "fit": return 0
 	return Sim.ssort(range(ids.size()), func(a, b): return relic_worth(ids[b]) - relic_worth(ids[a]))[0]

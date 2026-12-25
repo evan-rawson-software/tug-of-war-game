@@ -1002,7 +1002,7 @@ func income() -> float:
 # where the last round's gold came from, for the gold plaque's tooltip
 func income_line() -> String:
 	var parts := []
-	for l in side().lastIncome: parts.append("%s +%s" % [l[0], _n(l[1])])
+	for l in side().lastIncome: parts.append("%s %s%s" % [l[0], "+" if l[1] >= 0 else "−", _n(absf(l[1]))])
 	return "" if parts.is_empty() else "Last round: " + ", ".join(parts)
 
 func overtime_next() -> bool:
@@ -1090,7 +1090,7 @@ func info() -> Dictionary:
 		var sp := strip()
 		out.picking = not looking() and (sp.get("pending", false) or sp.get("at_pick", false))
 		if not b.held and lonely_aura(b): chip.call("No effect here", "Put it next to a building that spawns units.", true)
-		if b.path != null: chip.call("[b]%s:[/b] %s" % [b.path, def.paths[b.path].name], def.paths[b.path].text)
+		for p in (["A", "B"] if Sim.hasBoth(b, b.level) else [b.path] if b.path != null else []): chip.call("[b]%s:[/b] %s" % [p, def.paths[p].name], def.paths[p].text)
 		if def.get("unit") != null:
 			var spec = Sim.effectiveSpec(s, b)
 			var sup = spec.get("sup")
@@ -1112,7 +1112,7 @@ func info() -> Dictionary:
 			var x := relic(id)
 			chip.call("◆ " + str(x.name), str(x.short))
 		if def.kind == "spawner" and Sim.onLey(s, b): chip.call("[color=#8fe0ff]Ley Line[/color] +%d%% damage" % roundi(100 * float(s.twists.ley.dmg)))
-	if def.get("paths") != null and not out.picking and (b == null or b.path == null):
+	if def.get("paths") != null and not out.picking and (b == null or b.path == null and not Sim.hasBoth(b, b.level)):
 		var tip := []
 		for x in CT.path_lines(def): tip.append("[b][color=%s]%s: %s[/color][/b]\n%s" % [GOLD_T, x[0], x[1], x[2]])
 		chip.call("Lv %d paths" % int(Sim.C("pathLevel")), "\n".join(tip))
@@ -1181,7 +1181,7 @@ func found_traits(t) -> Array:
 	return Run.TRAITS().map(func(x): return x.id).filter(func(k): return t is Dictionary and Sim.truthy(t.get(k)))
 
 # ---------- rule relics' markers ----------
-# {by: {uid: [relic ids]}, pennant: {kinds, pct} or null}. Skyhook: melee spawners. Lone Banner: spawners with no
+# {by: {uid: [relic ids]}, pennant: {kinds, pct} or null, rows: [[relic id, what it gives now, whether that is anything]]}. Skyhook: melee spawners. Lone Banner: spawners with no
 # copies. Lattice: an aura and a building touching only on a diagonal corner.
 func relic_marks(s) -> Dictionary:
 	var r: Dictionary = s.rules if s.rules is Dictionary else {}
@@ -1193,6 +1193,9 @@ func relic_marks(s) -> Dictionary:
 		var sp: bool = b.def.kind == "spawner"
 		if r.get("skyhook") and sp and b.def.get("unit") != null and b.def.unit.kind == "melee": add.call(b, "r_skyhook")
 		if r.get("lone") and sp and owned_in(s, b.def) == 1: add.call(b, "r_lone")
+		if Sim.hermit(s, b): add.call(b, "r_hermit")
+		if Sim.hasBoth(b, b.level): add.call(b, "r_both")
+		if r.get("bell") and sp and st.phase == "build" and b.placedRound == st.round: add.call(b, "r_bell")
 		if r.get("lattice") and b.def.kind == "aura":
 			var ns := Sim.neighbors(s, b)
 			for n in Sim.auraTouch(s, b):
@@ -1201,7 +1204,14 @@ func relic_marks(s) -> Dictionary:
 	if r.get("pennant"):
 		var k := Sim.pennantKinds(s)
 		pen = {"kinds": k, "pct": roundi(Sim.C("pennantStep") * 100 * k)}
-	return {"by": by, "pennant": pen}
+	# the relics whose bonus changes as you build, for the list of bonuses (hud_lists.gd)
+	var rows := []
+	var pct := func(id: String, x: float): rows.append([id, "+%d%%" % roundi(100 * x), x > 0])
+	if pen != null: pct.call("r_pennant", pen.pct / 100.0)
+	if r.get("mason"): pct.call("r_mason", Sim.C("mason") * Sim.fullRows(s).size())
+	if r.get("keystone"): pct.call("r_keystone", Sim.C("keystone") * s.walls)
+	if r.get("drill"): pct.call("r_drill", Sim.C("drill") if Sim.pennantKinds(s) == 1 else 0.0)
+	return {"by": by, "pennant": pen, "rows": rows}
 
 # the battle's twists, as the data has them: {id, name, text, ...}
 func twists() -> Array:

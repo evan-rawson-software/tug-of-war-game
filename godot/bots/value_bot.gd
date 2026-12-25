@@ -60,7 +60,7 @@ static func build(st: Dictionary, r: Rand, ids: Array) -> void:
 			if b.def.kind != "spawner": continue
 			var c := Sim.upgradeCost(side, b)
 			if c > side.gold: continue
-			var v := 1.2 * (power(b.def, b.level + 1) - power(b.def, b.level)) / c
+			var v := 1.2 * (power(b.def, b.level + 1) - power(b.def, b.level)) / maxf(1.0, c)
 			if best == null or v > best[0]: best = [v, b]
 		if best == null: return
 		if best.size() == 3: put(st, best[1], best[2])

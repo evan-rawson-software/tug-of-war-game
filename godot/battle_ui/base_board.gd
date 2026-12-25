@@ -415,7 +415,7 @@ func _soon(s) -> Dictionary:
 
 # the rule relics' markers: one bobbing gold gem per relic over each building it affects (its name on hover in the
 # details panel), and the Mixed Ranks Pennant's flag on the board's back corner with its bonus
-const RELIC_COL := {"r_skyhook": "#9fd8ff", "r_lone": "#ffd86a", "r_lattice": "#c8f07a"}
+const RELIC_COL := {"r_skyhook": "#9fd8ff", "r_lone": "#ffd86a", "r_lattice": "#c8f07a", "r_hermit": "#ffb45a", "r_both": "#7fb2ff", "r_bell": "#fff0b8"}
 func _sync_marks(s) -> void:
 	for c in _marks.get_children(): c.queue_free()
 	var rm: Dictionary = ctl.relic_marks(s)

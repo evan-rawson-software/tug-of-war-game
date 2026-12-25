@@ -91,10 +91,28 @@ static func spot(side: Sim.SideState, def: Dictionary, carry) -> Variant:
 					elif not aura and n.def.kind == "aura" and not Sim.has_same(real, n): v += 2.0
 				if carry != null and not aura and Sim.has_same(real, carry): v -= 1.5
 				v += 1.2 * Sim.leyPull(side, g)
+				if Sim.truthy(side.rules.get("hermit")) and not aura and (carry == null or not is_same(carry.def, def)):
+					# Hermit's Lantern: away from the others, and never beside one that stands alone
+					v -= 1.5 * real.filter(func(n): return n.def.kind != "aura").size()
+				if Sim.truthy(side.rules.get("mason")): v += 1.6 * _rows(side, g)
 				v -= 0.05 * (absf(x + (g.w - 1) / 2.0 - mx) + absf(y + (g.h - 1) / 2.0 - my))
 				if v > bs:
 					bs = v; best = [x, y, rot]
 	return best
+
+# Mason's Level: how much nearer a building here brings the rows it stands on to being full: 2 for each it fills, else the share it covers
+static func _rows(side: Sim.SideState, g: Dictionary) -> float:
+	var open := {}
+	var full := {}
+	for c in side.unlocked:
+		open[c.y] = open.get(c.y, 0) + 1
+		if side.cells.has(c): full[c.y] = full.get(c.y, 0) + 1
+	var mine := {}
+	for c in Sim.tilesAt(g.def, g.x, g.y, g.rot): mine[c.y] = mine.get(c.y, 0) + 1
+	var v := 0.0
+	for y in mine:
+		if open.get(y, 0) >= int(GD.CFG.rowMin): v += 2.0 if full.get(y, 0) + mine[y] == open[y] else float(full.get(y, 0) + mine[y]) / open[y]
+	return v
 
 func put(st: Dictionary, def: Dictionary, carry) -> bool:
 	var at = spot(st.sides[me], def, carry)
@@ -128,9 +146,11 @@ static func tower_faction(st: Dictionary, side: Sim.SideState) -> Array:
 func tower(st: Dictionary) -> void:
 	var side: Sim.SideState = st.sides[me]
 	var t: Sim.SideState = st.sides[side.team]   # a co-op team's one tower
+	var upto := int(o.tower)
+	if Sim.truthy(side.rules.get("keystone")) and upto > 0: upto = mini(int(GD.CFG.towerMax), maxi(upto, 1 + st.round / 3))   # Keystone: a level every 3 rounds
 	for i in int(o.tower_per):
 		if int(o.tower_fit) and t.towerLvl >= 1 and t.towerLvl < int(GD.CFG.towerFactionAt) and tower_faction(st, side)[1] < int(o.tower_fit): break
-		if t.towerLvl >= int(o.tower) or st.round < int(o.tower_from) or t.towerHp > t.towerMaxHp * float(o.tower_hurt) or not Sim.upgradeTower(st, me): break
+		if t.towerLvl >= upto or st.round < int(o.tower_from) or t.towerHp > t.towerMaxHp * float(o.tower_hurt) or not Sim.upgradeTower(st, me): break
 	if Sim.needsElement(side) and o.tower_el != "none": Sim.chooseElement(st, me, o.tower_el if o.tower_el != "" else tower_element(side))
 	if Sim.needsFaction(t) and o.tower_fa != "none": Sim.chooseFaction(st, me, o.tower_fa if o.tower_fa != "" else tower_faction(st, side)[0])
 
@@ -182,6 +202,8 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			if c > side.gold or Sim.usedUp(side, d): continue
 			var k: float = (0.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else (1.15 if lone else 1.0)
 			if d.has("commander"): k *= o.own
+			if Sim.truthy(side.rules.get("bell")): k *= 1.4    # it comes twice this round
+			if Sim.truthy(side.rules.get("drill")) and d.unit.kind != cd.unit.kind and Sim.pennantKinds(side) == 1: k *= 0.35   # it would end the bonus
 			opts.append([power(d, 1) * (1.0 + rate(d)) / c * k * ring.call(d), func(): return put(st, d, placed_of(side, cd))])
 		var up := func(b: Sim.Building): return func(): return Sim.upgrade(st, me, b.uid, path_for(st, me, b))
 		for b: Sim.Building in side.placed:
@@ -189,7 +211,8 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			var c := Sim.upgradeCost(side, b)
 			if c > side.gold: continue
 			var gain: float = (power(b.def, b.level + 1) - power(b.def, b.level)) * o.up * Sim.leyWorth(side, b)
-			opts.append([gain * (o.carry_up if is_same(b, carry) else 1.0) * (1.0 + rate(b.def)) / c * ring.call(b.def), up.call(b)])
+			if Sim.truthy(side.rules.get("both")) and is_same(b, carry) and b.level < int(GD.CFG.pathLevel): gain *= 1.25   # both paths are near
+			opts.append([gain * (o.carry_up if is_same(b, carry) else 1.0) * (1.0 + rate(b.def)) / maxf(1.0, c) * ring.call(b.def), up.call(b)])
 		for b: Sim.Building in side.placed:
 			if b.def.kind != "aura": continue
 			var touch := Sim.auraTouch(side, b)
@@ -197,7 +220,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			var c := Sim.upgradeCost(side, b)
 			if c > side.gold or Sim.supportTotal(Sim.effectiveSpec(side, carry).sup) >= GD.CFG.supportCap - 1e-9: continue
 			var more := 0.3 * (_spawners(touch) - 1) if Sim.truthy(side.rules.get("lattice")) else 0.0
-			opts.append([power(carry.def, carry.level) * GD.CFG.supportStep / c * 0.8 * (1.0 + more), up.call(b)])
+			opts.append([power(carry.def, carry.level) * GD.CFG.supportStep / maxf(1.0, c) * 0.8 * (1.0 + more), up.call(b)])
 		var did := false
 		for op in Sim.ssort(opts, func(a, b): return b[0] - a[0]):
 			if op[1].call():

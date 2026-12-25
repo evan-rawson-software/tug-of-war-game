@@ -1,0 +1,171 @@
+# The relics that change how you play (Evan, 2026-12-25: "More relics", new kinds): what each one does in a battle, for either side, and
+# what an offer holds: never more than one relic that counts as one more building, and a team's own only in a team.
+#   godot --headless --path . -s godot/tests/relics_test.gd
+extends "res://godot/tests/test.gd"
+
+var C: Dictionary
+var st: Dictionary
+
+func run() -> bool:
+	C = GD.CFG
+	_stats()
+	_gold()
+	_spawns()
+	_blows()
+	_rounds()
+	_offers()
+	return true
+
+# a battle with these relics on your side, and gold and room for everything
+func battle(rules: Array, ids: Array, foe := []) -> Sim.SideState:
+	var on := {}
+	for r in rules: on[r] = 1
+	st = Sim.newBattle(ids, {"pool": foe, "opening": [], "seed": 5}, {"echo": {"rounds": []}, "player": {"rules": on}})
+	var s: Sim.SideState = st.sides[0]
+	s.gold = 1e6
+	for y in int(C.gridH):
+		for x in int(C.gridW): s.unlocked[Vector2i(x, y)] = true
+	return s
+
+func put(id: String, x: int, y: int, rot := 0) -> Sim.Building:
+	var b = Sim.place(st, 0, id, x, y, rot)
+	ok(b != null, "%s fits at %d, %d" % [id, x, y])
+	return b
+
+func level(b: Sim.Building, to: int, path := "A") -> void:
+	while b.level < to: ok(Sim.upgrade(st, 0, b.uid, path), "an upgrade")
+
+func unit(owner: int, p: float, faction = null, element = null, traits := {}) -> Sim.Unit:
+	return Sim.makeUnit(st, owner, {"name": "Test", "kind": "melee", "hp": 1e6, "dmg": 100.0, "ivl": 1.0, "rng": 2.0, "spd": 1.0, "dt": "Slashing", "at": "Medium", "traits": traits},
+		p, null, faction, element, false, 0.0)
+
+func blow(a: Sim.Unit, b: Sim.Unit) -> float:
+	var had := b.hp
+	Sim.hitUnit(st, a, b)
+	return had - b.hp
+
+func start() -> void:
+	st.phase = "combat"; st.t = 0.0
+	Sim.indexUnits(st); st.posIndex.load(st)
+
+func _stats() -> void:
+	var s := battle(["both"], ["h_fire"])
+	var b := put("h_fire", 0, 0)
+	level(b, int(C.pathLevel) - 1)
+	var t: Dictionary = Sim.effectiveSpec(s, b).traits
+	ok(not t.has("volley") and not t.has("markBurn"), "no path below the level")
+	ok(not Sim.needsPath(b, b.level + 1) and Sim.upgrade(st, 0, b.uid), "nothing to pick")
+	t = Sim.effectiveSpec(s, b).traits
+	ok(t.has("volley") and t.has("markBurn"), "both paths from it on")
+
+	s = battle(["hermit"], ["h_fire", "h_storm"])
+	b = put("h_fire", 0, 0)
+	var plain: Dictionary = Sim.effectiveSpec(s, b)
+	s.rules.erase("hermit")
+	var without: Dictionary = Sim.effectiveSpec(s, b)
+	ok(near(plain.hp, without.hp * (1 + C.hermit)) and near(plain.dmg, without.dmg * (1 + C.hermit)), "alone: more health and damage")
+	s.rules.hermit = 1
+	put("h_storm", 1, 0)
+	ok(near(Sim.effectiveSpec(s, b).hp, without.hp), "nothing with a building beside it")
+
+	s = battle(["drill"], ["h_fire", "e_storm", "h_storm"])
+	b = put("h_fire", 0, 0)
+	ok(near(Sim.effectiveSpec(s, b).ivl, GD.DEF.h_fire.unit.ivl / (1 + C.drill)), "one unit type: faster")
+	put("h_storm", 4, 4)
+	ok(near(Sim.effectiveSpec(s, b).ivl, GD.DEF.h_fire.unit.ivl), "two types: not")
+
+	s = battle(["keystone"], ["h_fire"])
+	b = put("h_fire", 0, 0)
+	var hp: float = Sim.effectiveSpec(s, b).hp
+	ok(Sim.upgradeTower(st, 0) and near(Sim.effectiveSpec(s, b).hp, hp * (1 + C.keystone)), "a tower upgrade strengthens units")
+
+	s = battle(["mason"], ["h_fire"])
+	b = put("h_fire", 0, 0)
+	var dmg: float = Sim.effectiveSpec(s, b).dmg
+	s.unlocked = {}
+	for x in int(C.rowMin): s.unlocked[Vector2i(x, 0)] = true
+	for x in int(C.rowMin): s.cells[Vector2i(x, 0)] = b.uid
+	ok(Sim.fullRows(s) == [0] and near(Sim.effectiveSpec(s, b).dmg, dmg * (1 + C.mason)), "a full row")
+	s.cells.erase(Vector2i(1, 0))
+	ok(Sim.fullRows(s).is_empty(), "a gap in it")
+
+func _gold() -> void:
+	var s := battle(["twin"], ["h_fire", "h_fire#2"] if GD.DEF.has("h_fire#2") else ["h_fire", twin_of("h_fire")])
+	ok(near(Sim.cost(s, s.loadout[0]), GD.DEF.h_fire.cost), "the first costs the same")
+	put(s.loadout[0].id, 0, 0)
+	ok(near(Sim.cost(s, s.loadout[1]), Sim.jround(GD.DEF.h_fire.cost * (1 + C.copyStep) * C.twinCost)), "the copy costs less")
+
+	s = battle(["hammer"], ["h_fire"])
+	var q := put("h_fire", 0, 0)
+	var price := func(rules: Dictionary) -> float:
+		var was = s.rules
+		s.rules = rules
+		var c := Sim.upgradeCost(s, q)
+		s.rules = was
+		return c
+	level(q, int(C.hammerFrom) - 1)
+	ok(near(price.call(s.rules), price.call({})), "the first levels cost the same")
+	level(q, int(C.hammerFrom))
+	ok(absf(price.call(s.rules) - price.call({}) * C.hammerCost) <= 1, "the later ones less")
+
+	s = Sim.newBattle(["h_fire"], Sim.rollEnemy(3), {"player": {"rules": {"loan": 1}}}).sides[0]
+	ok(near(s.gold, C.startGold + C.loanGold) and near(Sim.incomePreview(s, 1), C.baseIncome - C.loanBack), "a loan: more now, less each round")
+
+static func twin_of(id: String) -> String:
+	var d: Dictionary = GD.DEF[id].duplicate()
+	d.id = id + "#test"; d.base = id
+	GD.DEF[d.id] = d
+	return d.id
+
+func _spawns() -> void:
+	var s := battle(["bell"], ["h_fire"])
+	put("h_fire", 0, 0)
+	Sim.startRound(st)
+	var n: int = GD.DEF.h_fire.unit.n
+	ok(s.sent == 2 * n, "a new building spawns twice: %d" % s.sent)
+	Sim.endRound(st)
+	Sim.startRound(st)
+	ok(s.sent == 3 * n, "and once from then on")
+
+	s = battle(["horn"], ["h_fire"])
+	put("h_fire", 0, 0)
+	Sim.startRound(st)
+	Sim.tick(st, C.dt)
+	ok(s.sent == n and s.hornAt == 0, "no horn while the tower stands well")
+	s.towerHp = s.towerMaxHp * C.hornAt
+	Sim.tick(st, C.dt)
+	ok(s.sent == 2 * n and s.hornAt == 1, "at half health they spawn again")
+	Sim.tick(st, C.dt)
+	ok(s.sent == 2 * n, "once a battle")
+
+func _blows() -> void:
+	battle(["vulture"], ["h_fire"])
+	start()
+	var a := unit(0, 50.0); var b := unit(1, 51.0)
+	var plain := blow(a, b)
+	for k in ["slowT", "stunT", "burnT"]:
+		b.set(k, 1.0)
+		ok(near(blow(a, b), plain * (1 + C.vulture)), "more to one with " + k)
+		b.set(k, 0.0)
+	a.slowT = 1.0
+	ok(near(blow(b, a), 100 * float(GD.TYPE_TABLE.Slashing.Medium)), "the enemy hasn't the relic")
+
+func _rounds() -> void:
+	battle(["satchel"], ["h_fire"])
+	start()
+	var a := unit(0, 50.0); var b := unit(1, 60.0)
+	a.hp = 10.0; b.hp = 10.0
+	Sim.endRound(st)
+	ok(near(a.hp, minf(a.maxHp, 10.0 + a.maxHp * C.satchel)) and b.hp == 10.0, "yours heal at the end of the round, not the enemy's")
+
+func _offers() -> void:
+	var most := int(Run.CFG().relicTagMax)
+	for seed_v in 40:
+		var r := Run.newRun(seed_v + 1)
+		for id in ["h_fire", "h_storm", "h_earth", "o_earth"]: Run.addToPool(r, id)
+		for n in [2, 3]:
+			var got := Run.drawRelics(r, n, 2)
+			ok(got.size() == n and got.filter(func(x): return x.has("tag")).size() <= most, "at most %d of the counting kind" % most)
+		# with every rule owned the others fill the offer
+		r.relics = Run.RELICS().filter(func(x): return x.has("rule")).map(func(x): return x.id)
+		ok(Run.drawRelics(r, 3, 2).size() == 3, "an offer is never short while relics are left")

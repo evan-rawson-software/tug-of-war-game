@@ -304,7 +304,7 @@ func _traits(s: Node, Ctl, Sim) -> void:
 		ctl.select_building(b.uid); await frames()
 		ok(not ctl.info().chips.any(func(c): return c.t == t.name), t.id + ": no chip repeats it on the building")
 		b.level = 3; hud.refresh(); await frames()
-		ok(ctl.info().picking and TraitMark.word_bb(t.id) in hud.details_head.text, t.id + ": while a path is picked the head has its word")
+		ok(ctl.info().picking and hud.details_ability.visible and t.text in hud.details_ability.text, t.id + ": its line stays while a path is picked")
 		ctl.deselect(); ctl.start_round()
 		for i in 200:
 			if ctl.st.units.any(func(u): return u.side == 0): break
