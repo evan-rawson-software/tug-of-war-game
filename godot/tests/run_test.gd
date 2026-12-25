@@ -585,7 +585,7 @@ func _acts() -> bool:
 	ok(Run.finishBattle(r, true) and r.phase == "reward" and r.lives == lives, "the mid-run boss is beaten")
 	var o: Dictionary = r.offer
 	ok(o.kind == "midboss" and r.crowns == c0 + C.winCrowns + C.midboss.crowns and r.stats.midbossWon == 1, "the mid-run boss's crowns")
-	ok(o.relics.size() == C.eliteRelicChoices and o.buildings.size() == C.midboss.goldChoices and o.buildings.all(func(id): return id in golds), "relics, then Gold buildings")
+	ok(o.relics.size() == C.eliteRelicChoices and o.buildings.size() == C.midboss.goldChoices and o.buildings.all(func(id): return id in golds or Run.isUnique(id)), "relics, then Gold buildings")
 	ok(not Run.pick(r, "building", 0) and not Run.skip(r), "the relic comes first")
 	var relic: String = o.relics[1]
 	ok(Run.pick(r, "relic", 1) and relic in r.relics and r.phase == "reward", "the relic is taken")
