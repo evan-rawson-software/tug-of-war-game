@@ -87,9 +87,9 @@ static func tower_shot(el: String) -> String:
 	GD.ensure()
 	var C: Dictionary = GD.CFG
 	match el:
-		"Fire": return "Shots also hit up to %d enemies beside the target for %s damage." % [int(C.splashCap) - 1, pct(C.wildfirePct)]
+		"Fire": return "Shots also hit up to %d enemies beside the target for %s damage." % [int(C.splashCap) - 1, pct(C.towerSplash)]
 		"Frost": return "Shots slow the target by %s." % pct(1 - C.chillSlow)
-		"Storm": return "Shots have a %s chance to hit 2 more enemies for %s damage." % [pct(C.chainChance), pct(C.chainPct)]
+		"Storm": return "Shots have a %s chance to hit 2 more enemies for %s damage." % [pct(C.towerArc), pct(C.chainPct)]
 		"Earth": return "Shots shield the ally nearest the target."
 		"Shadow": return "Shots make the target miss %s of its attacks." % pct(C.towerBlind)
 		"Light": return "Shots heal the most hurt ally near the tower."

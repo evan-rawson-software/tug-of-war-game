@@ -119,7 +119,7 @@ func _numbers() -> void:
 		"Humans": [[pc(1 - G.discipline)], [pc(1 - G.discipline4)], [pc(G.veteran)]], "Elves": [[pc(G.swiftness - 1)], [pc(G.swiftness4 - 1)], [S.twiceEvery, S.twice]],
 		"Dwarves": [[pc(1 - G.masterCraft)], [pc(1 - G.masterCraft4)], [S.masterwork]], "Orcs": [[S.warband], [S.warband4], [G.warDrumsEvery, G.warDrumsN]],
 		"Undead": [[pc(G.reanimChance)], [pc(G.reanimChance4)], [G.colossusDeaths]], "Demons": [[pc(1 - G.terror)], [pc(1 - G.terror4)], [G.hellgateEvery]],
-		"Fire": [[pc(G.wildfirePct), cap - 1], [pc(G.wildfirePct4), cap - 1], []], "Frost": [[chill], [pc(1 - G.chillSlow4)], [G.shatterStacks, S.frozen]],
+		"Fire": [[pc(G.wildfirePct), cap - 1], [pc(G.wildfirePct4), cap - 1], []], "Frost": [[pc(1 - G.frostSlow)], [pc(1 - G.frostSlow4)], [G.shatterStacks, S.frozen]],
 		"Storm": [[pc(G.chainChance), S.stormArcs, pc(G.chainPct)], [pc(G.chainChance4), S.stormArcs, pc(G.chainPct)], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], [pc(G.stoneskin4)], []],
 		"Shadow": [[pc(G.evasion)], [pc(G.evasion4)], [S.ambush]], "Light": [[G.divineTime], [G.divineTime4], []],
 		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [pc(G.openStep4), pc(G.openCap4)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], [pc(G.assembly4)], []],

@@ -105,8 +105,8 @@ func _the_shots() -> void:
 		ok((f.near.shield > 0) == (el == "Earth") and f.hurt.shield == 0 and f.far.shield == 0, "%s: shields the unit nearest the target" % el)
 		ok((f.hurt.hp > 300) == (el == "Light") and f.near.hp == 900 and f.far.hp == 10, "%s: heals the most hurt unit near the tower" % el)
 		match el:
-			"Fire": ok(near(f.lost.call("a"), f.dmg * C.wildfirePct) and f.lost.call("off") == 0, "Fire splashes to the two beside the target")
-			"Frost": ok(near(f.tgt.slowP, 1 - C.chillSlow) and f.tgt.slowT == C.chillTime, "Frost slows as its bonus does at 2")
+			"Fire": ok(near(f.lost.call("a"), f.dmg * C.towerSplash) and f.lost.call("off") == 0, "Fire splashes to the two beside the target")
+			"Frost": ok(near(f.tgt.slowP, 1 - C.chillSlow) and f.tgt.slowT == C.chillTime, "Frost slows")
 			"Shadow": ok(f.tgt.blindP == C.towerBlind and f.tgt.blindT == C.towerBlindTime, "Shadow blinds")
 			"Earth":
 				ok(near(f.near.shield, f.dmg * C.towerShield), "Earth's shield")
@@ -125,7 +125,7 @@ func _the_shots() -> void:
 		var was := o.hp
 		Sim.towerShot(st, you, st.units[0])
 		arcs += int(o.hp < was)
-	ok(absf(arcs / 400.0 - float(C.chainChance)) < 0.08, "Storm arcs %d of 400 times" % arcs)
+	ok(absf(arcs / 400.0 - float(C.towerArc)) < 0.08, "Storm arcs %d of 400 times" % arcs)
 	# alone, with nobody to look after
 	for el in ["Earth", "Light"]:
 		battle(["h_fire"]); to_element(); Sim.chooseElement(st, 0, el); Sim.startRound(st)
