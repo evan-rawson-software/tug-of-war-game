@@ -340,7 +340,8 @@ func _moving(b) -> void:
 	# touch: Move leaves the ghost where the building stood with its Place button, a tap moves it, a second tap builds
 	ctl.select_building(b.uid)
 	var t := InputEventScreenTouch.new(); t.index = 0; t.position = hud.command("Move").get_global_rect().get_center(); t.pressed = true
-	send(t); ctl.move(); t = t.duplicate(); t.pressed = false; send(t); await frames(2)
+	await frames(1); t.position = hud.command("Move").get_global_rect().get_center()
+	send(t); t = t.duplicate(); t.pressed = false; send(t); await frames(2)
 	ok(b.held and hud.place_btn.visible and not hud.place_btn.disabled, "touch: the Place button is under the ghost")
 	hud.place_btn.pressed.emit(); await frames(2)
 	ok(not b.held, "and puts it down")

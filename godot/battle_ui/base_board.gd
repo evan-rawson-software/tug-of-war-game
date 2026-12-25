@@ -375,19 +375,6 @@ func _turn_roads() -> void:
 	var turned := b * Basis(Vector3(0, 0, 1), -atan2(up.x, up.y))
 	for uid in _roads: _roads[uid].global_basis = turned.scaled(Vector3.ONE * BASE_S)
 
-# the building whose lane marker is at p on the screen, at least `reach` pixels around it: a press there switches its lane
-func road_near(cam: Camera3D, p: Vector2, reach: float) -> int:
-	var best := 0
-	var bd := INF
-	for uid in _roads:
-		if uid == 0: continue
-		var at: Vector3 = _roads[uid].global_position
-		var c := cam.unproject_position(at)
-		var r := maxf(reach, c.distance_to(cam.unproject_position(at + cam.global_basis.x.normalized() * 0.27 * BASE_S)))
-		var d := c.distance_to(p)
-		if d <= r and d < bd: bd = d; best = uid
-	return best
-
 # every building's model gone, to be made again by the next sync() (a new battle, other team colours)
 func clear_models() -> void:
 	for uid in models: models[uid].node.queue_free()
@@ -796,6 +783,25 @@ func building_screen(cam: Camera3D, uid: int) -> Vector2:
 	var r = models.get(uid)
 	if r == null: return Vector2.INF
 	return cam.unproject_position(global_transform * heart(r.b.def, r.b.rot, r.b.x, r.b.y, TOP + minf(0.55, BM.top_of(r.b.def) * 0.6)))
+
+# the middles of your tiles on the screen, and what the gold mine and your tower's foot cover there (the build phase's price tags)
+func tiles_on(cam: Camera3D) -> Array:
+	return ctl.side().unlocked.keys().map(func(c): return cell_screen(cam, c))
+
+func mine_box(cam: Camera3D) -> Rect2:
+	return _box_on(cam, _mine_node().global_position, 1.45, 1.3)
+
+func tower_box(cam: Camera3D) -> Rect2:
+	return _box_on(cam, Vector3(L.TOWER_X[0], 0, 0), 1.5, 2.0)
+
+static func _box_on(cam: Camera3D, at: Vector3, r: float, high: float) -> Rect2:
+	var out := Rect2()
+	for i in 8:
+		var q := at + Vector3(r if i & 1 else -r, high if i & 2 else 0.0, r if i & 4 else -r)
+		if cam.is_position_behind(q): q = at
+		var p := cam.unproject_position(q)
+		out = Rect2(p, Vector2.ZERO) if i == 0 else out.expand(p)
+	return out
 
 func mine_screen(cam: Camera3D) -> Vector2:
 	return cam.unproject_position(_mine_node().global_position + Vector3(0, 1.0, 0))

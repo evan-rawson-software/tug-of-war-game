@@ -10,6 +10,15 @@
 #           Gold mine (G), Tower (T), Start round (F); for a selected building Upgrade (U), Path A (Z), Path B (C),
 #           Sell (Del), Cancel (Esc); while placing Turn (R) and Cancel; in combat the speeds (1, 2, 4), Speed (T), Next
 #           unit (X); keys.gd has them all. Hovering a button shows a tooltip over the card, as RTS command cards do.
+# That is a fight's console. In the build phase the bottom of the screen is the box (Evan, 2026-12-24: the Warcraft 3 style panel
+# "needs improvement", and of the three redesigns he picked "One box"), laid out by build_box.gd:
+#   the hand      your cards in a row along the bottom, always there, each with its picture, name and price
+#   the box       just above them, about what is selected: its stats at the left, what the next level gives, then its actions with
+#                 their names (Upgrade, Move, Sell; Turn and Cancel for a card; the two paths, or the tower's elements and factions,
+#                 as boxes to pick from). With nothing selected it's gone
+#   on the field  the gold mine and the tower carry their level and their price
+#   the corners   the map at the left, Fight (co-op: Ready) at the right
+# Every action has one place on the screen.
 # Along the top: Menu at the left, both towers' life either side of the round and its timer (overtime under it), and
 # gold with income at the right like an RTS's resources. Under Menu float the bonuses, under the gold the scouting
 # (hud_lists.gd; in a fight below the lane's far end, clear of the enemy's tower). A status line over the console shows only when something needs saying.
@@ -32,6 +41,7 @@ const Match := preload("res://godot/battle_ui/matchups.gd")
 const Lists := preload("res://godot/battle_ui/hud_lists.gd")
 const DamageList := preload("res://godot/battle_ui/damage_list.gd")
 const Partners := preload("res://godot/battle_ui/partner_rows.gd")
+const BuildBox := preload("res://godot/battle_ui/build_box.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
@@ -113,7 +123,6 @@ var details: Control      # the selection's page in the console's middle
 var details_head: RichTextLabel
 var details_stats: RichTextLabel
 var details_ability: RichTextLabel
-var details_paths: RichTextLabel
 var details_chips: HFlowContainer
 var shelf: Control        # the command card (its grid is named Shelf for the Guide)
 var grid: GridContainer
@@ -136,7 +145,9 @@ var whose: PanelContainer  # whose base is on show while you look at a partner's
 var tower_pick: HBoxContainer   # the tower's elements, or its factions, while one is picked
 var unit_card: Control
 var mid_text: Control     # the console's middle beside the portrait: the selection's page, the unit's or the tower's elements
-var damage: Control       # damage_list.gd: what each building is doing in a fight, and the last round beside a selected building
+var damage: Control       # damage_list.gd: what each building is doing in a fight
+var box                   # build_box.gd: the build phase's hand, actions, price tags and Fight button
+var board                 # base_board.gd (the price tags stand by its mine)
 var unit_stats: RichTextLabel
 var unit_does: RichTextLabel
 var unit_title: RichTextLabel
@@ -158,7 +169,7 @@ var _hp_last := [-1.0, -1.0]
 var _unit_t := 0.0
 var _banner_t := -1.0
 var _banner_life := 2.0
-var _cmds: Array = []        # the command card's entries now
+var _cmds: Array = []        # the commands on the screen now: the build phase's hand first (8 places), or a fight's command card (12)
 var _tip_id := ""
 var _tip_from: Control       # what the tooltip is about: a command (it opens over the card), a chip or a list's row
 var _shown := ""             # what the console's middle shows: details, unit, or none
@@ -233,7 +244,7 @@ func _build() -> void:
 		var g := Glyph.new(); g.kind = k; return g)
 	root.add_child(scouting)
 	partners = Partners.new(); root.add_child(partners)
-	partners.picked.connect(func(p): ctl.look_at(-1 if ctl.look == p else p))
+	partners.picked.connect(func(p): ctl.look_at(p))   # Back is the way back
 	whose = Partners.plate(); root.add_child(whose)
 	for l in [bonuses, scouting, partners]:
 		l.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
@@ -258,10 +269,7 @@ func _build() -> void:
 	details_head = UI.rich(15, P.TEXT, 3); details_head.name = "Head"; ElementTip.dress(details_head); details.add_child(details_head)
 	details_stats = _stats_line(); details_stats.name = "Stats"; details.add_child(details_stats)
 	details_ability = UI.rich(16, Color("#e6dcc6"), 2); details_ability.name = "Ability"; details.add_child(details_ability)
-	details_paths = UI.rich(14.5, Color("#e6dcc6"), 2); details_paths.name = "Paths"; details.add_child(details_paths)
-	if UI.small():   # four or five lines of the least size: a little closer together
-		details.add_theme_constant_override("separation", UI.px(3))
-		details_paths.add_theme_constant_override("line_separation", -2)
+	if UI.small(): details.add_theme_constant_override("separation", UI.px(3))   # four or five lines of the least size: a little closer together
 	details_chips = _chip_row(); details_chips.name = "Chips"; details.add_child(details_chips)
 	# the selected unit
 	unit_card = VBoxContainer.new(); unit_card.name = "UnitCard"; unit_card.add_theme_constant_override("separation", UI.px(7))
@@ -281,9 +289,10 @@ func _build() -> void:
 	tower_pick.set_anchors_preset(Control.PRESET_FULL_RECT); tower_pick.mouse_filter = Control.MOUSE_FILTER_IGNORE; tower_pick.visible = false
 	mstack.add_child(tower_pick); _boxes = []
 	mid_text = mstack
-	damage = DamageList.make(); mh.add_child(damage)
+	damage = DamageList.make(); damage.size_flags_horizontal = Control.SIZE_EXPAND_FILL; mh.add_child(damage)
 	damage.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
 	damage.tip_over.connect(func(row): _hide_tip_for(row))
+	box = BuildBox.new(self, mh)
 	# the map wing
 	map_panel = UI.panel("console", Vector4(24, 24, 24, 22)); map_panel.name = "MapPanel"
 	console.add_child(map_panel)
@@ -343,7 +352,7 @@ func _build() -> void:
 	if view: minimap.view = view
 	# a panel of wrapping text only knows its height once its width has reached the text: until then it asks for a
 	# column two thousand pixels tall, so it is laid out again whenever what it asks for changes
-	for p in [strip_panel, tip]: p.minimum_size_changed.connect(_relayout)
+	for p in [strip_panel, tip, mid_panel, details, unit_card]: p.minimum_size_changed.connect(_relayout)
 	_layout()
 
 var _relayout_due := false
@@ -373,6 +382,10 @@ func _cmd_button(id: String, kind := "cmd") -> Button:
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); cap.offset_top = -_cap_h(); cap.offset_bottom = -UI.px(2)
 	b.add_child(cap)
+	var word := UI.label("", 14.5, P.TEXT, "bold", 4); word.name = "Name"; word.visible = false   # a hand card's
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; word.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	word.autowrap_mode = TextServer.AUTOWRAP_WORD; word.add_theme_constant_override("line_spacing", -UI.px(3)); word.clip_text = true
+	b.add_child(word)
 	b.add_child(_key_label())
 	var badge := UI.label("", 11, Color("#fff4d0"), "bold", 3); badge.name = "Badge"
 	badge.set_anchors_preset(Control.PRESET_TOP_RIGHT); badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -384,6 +397,22 @@ func _cmd_button(id: String, kind := "cmd") -> Button:
 	b.focus_exited.connect(func(): if not b.is_hovered(): _hide_tip(b))
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	return b
+
+# the parts of a square command where the command card has them (build_box.gd dresses the build phase's buttons)
+func _slot_dress(b: Button) -> void:
+	b.set_meta("style", "slot")
+	b.get_node("Cap").visible = true; b.get_node("Key").visible = true; b.get_node("Badge").visible = true; b.get_node("Name").visible = false
+	for s in 4: b.set_focus_neighbor(s, NodePath())
+	b.custom_minimum_size = Vector2(UI.px(CELL), UI.px(CELL))
+	var g: Control = b.get_node("Glyph"); g.set_anchors_preset(Control.PRESET_FULL_RECT)
+	g.offset_left = UI.px(8); g.offset_right = -UI.px(8); g.offset_top = UI.px(7); g.offset_bottom = -_cap_h() - UI.px(1)
+	var pic: Control = b.get_node("Pic"); pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pic.offset_left = UI.px(5); pic.offset_right = -UI.px(5); pic.offset_top = UI.px(4); pic.offset_bottom = -UI.px(15)
+	var cap: RichTextLabel = b.get_node("Cap"); cap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	cap.offset_left = 0; cap.offset_right = 0; cap.offset_top = -_cap_h(); cap.offset_bottom = -UI.px(2)
+	for f in ["normal_font_size", "bold_font_size"]: cap.add_theme_font_size_override(f, UI.fs(11.5))
+	cap.add_theme_font_override("normal_font", UI.font("body"))
+	b.get_node("Key").position = Vector2(UI.px(11), UI.px(CORNER_Y))
 
 # the hotkey in a button's corner
 func _key_label() -> Label:
@@ -440,20 +469,29 @@ func _layout() -> void:
 	var m := UI.px(10)
 	# the console
 	var lw := UI.px(LEFT_W); var rw := UI.px(RIGHT_W)
-	map_panel.position = Vector2(0, vs.y - UI.px(SIDE_H)); map_panel.size = Vector2(lw, UI.px(SIDE_H))
+	var build := building()
+	var ms: Vector2 = box.MAP if build else Vector2(LEFT_W, SIDE_H)
+	map_panel.position = Vector2(0, vs.y - UI.px(ms.y)); map_panel.size = Vector2(UI.px(ms.x), UI.px(ms.y))
+	cmd_panel.visible = not build
 	cmd_panel.position = Vector2(vs.x - rw, vs.y - UI.px(SIDE_H)); cmd_panel.size = Vector2(rw, UI.px(SIDE_H))
 	var ov := UI.px(26)
-	mid_panel.position = Vector2(lw - ov, vs.y - UI.px(MID_H)); mid_panel.size = Vector2(vs.x - lw - rw + ov * 2, UI.px(MID_H))
-	# the strip over the middle, or at the bottom while nothing is selected
-	var floor_y := mid_panel.position.y if mid_panel.visible else vs.y - m
-	var sw := minf(mid_panel.size.x - UI.px(60), UI.px(560))
+	var mid_x := lw + (vs.x - lw - rw) / 2.0
+	var floor_y := vs.y - m
+	box.layout(vs, build)
+	if build:
+		mid_x = box.mid_x; floor_y = box.top()
+	else:
+		mid_panel.position = Vector2(lw - ov, vs.y - UI.px(MID_H)); mid_panel.size = Vector2(vs.x - lw - rw + ov * 2, UI.px(MID_H))
+		if mid_panel.visible: floor_y = mid_panel.position.y
+	# the strip over the middle, or over the hand while nothing is selected
+	var sw := minf(vs.x - lw - rw - UI.px(8), UI.px(560))
 	strip_txt.custom_minimum_size.x = sw - UI.px(52)
 	hint_txt.custom_minimum_size.x = sw - UI.px(52)
 	strip_panel.custom_minimum_size.x = sw
 	strip_panel.size = Vector2(sw, 0); strip_panel.reset_size()
-	strip_panel.position = Vector2(lw + (vs.x - lw - rw) / 2.0 - strip_panel.size.x / 2.0, floor_y - strip_panel.size.y - UI.px(2))
+	strip_panel.position = Vector2(mid_x - strip_panel.size.x / 2.0, floor_y - strip_panel.size.y - UI.px(2))
 	whose.reset_size()
-	whose.position = Vector2(lw + (vs.x - lw - rw) / 2.0 - whose.size.x / 2.0, floor_y - whose.size.y - UI.px(4))
+	whose.position = Vector2(mid_x - whose.size.x / 2.0, floor_y - whose.size.y - UI.px(4))
 	# the top
 	quit_btn.reset_size(); quit_btn.position = Vector2(m, m)
 	var rp: Control = root.get_node("RoundPlaque")
@@ -518,12 +556,13 @@ func _place_scouting(vs: Vector2, m: float) -> void:
 func _place_tip(vs: Vector2, m: float) -> void:
 	if not tip.visible: return
 	tip.reset_size()
+	if building() and _tip_from != null and is_instance_valid(_tip_from) and not [bonuses, partners, scouting].any(func(l): return l.is_ancestor_of(_tip_from)):
+		tip.position = box.tip_at(_tip_from, tip.size, vs, m); return
 	var over_card := Vector2(vs.x - tip.size.x - m, cmd_panel.position.y - tip.size.y - UI.px(4))
 	if _tip_from == null or not is_instance_valid(_tip_from) or cmd_panel.is_ancestor_of(_tip_from):
 		tip.position = over_card; return
 	var r := _tip_from.get_global_rect()
 	var at := Vector2(r.position.x, mid_panel.position.y - tip.size.y - UI.px(4))
-	if tower_pick.is_ancestor_of(_tip_from) and prompt_lbl.text != "": at.y = minf(at.y, prompt_lbl.position.y - tip.size.y - UI.px(4))   # over a controller's prompts
 	if bonuses.is_ancestor_of(_tip_from): at = Vector2(bonuses.position.x + bonuses.size.x + UI.px(6), r.position.y - UI.px(12))
 	elif partners.is_ancestor_of(_tip_from): at = Vector2(minf(partners.position.x, r.position.x) - tip.size.x - UI.px(6), r.position.y - UI.px(6))
 	elif scouting.is_ancestor_of(_tip_from): at = Vector2(scouting.position.x - scouting.beside() - tip.size.x - UI.px(6), r.position.y - UI.px(12))
@@ -534,7 +573,9 @@ func _place_tip(vs: Vector2, m: float) -> void:
 func _build_shelf() -> void:
 	for id in cards:
 		var c: Dictionary = cards[id]
-		if is_instance_valid(c.button): c.button.queue_free()
+		if not is_instance_valid(c.button): continue
+		if c.button.get_parent(): c.button.get_parent().remove_child(c.button)   # or the next battle's card of the same name would get another
+		c.button.queue_free()
 	cards.clear()
 	for def in ctl.side().loadout:
 		var id: String = def.id
@@ -549,13 +590,16 @@ func _build_shelf() -> void:
 		var strip := ColorRect.new(); strip.color = Color(RCOL.get(def.get("rarity", "Bronze"), "#D29A63")); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		strip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); strip.offset_top = -UI.px(4); strip.offset_bottom = -UI.px(1); strip.offset_left = UI.px(10); strip.offset_right = -UI.px(10)
 		b.add_child(strip)
-		if def.get("unit") != null: # its units' damage type in the left corner over the price, their armor in the right
+		b.get_node("Name").text = def.name
+		var kin := HBoxContainer.new(); kin.name = "Kin"; kin.mouse_filter = Control.MOUSE_FILTER_IGNORE; kin.add_theme_constant_override("separation", UI.px(1))
+		var here: Dictionary = ctl.as_here(def)   # its faction and element in the right corner
+		for t in ["f_" + here.faction, "e_" + here.element]: kin.add_child(Lists._icon(UI.icon_tex(t), 19))
+		b.add_child(kin)
+		if def.get("unit") != null: # its units' damage type in the left corner beside the price, their armor in the right
 			var u: Dictionary = ctl.card_unit(def)
 			for k in 2:
-				var ty: Control = Lists._icon(UI.icon_tex("k_" + str([u.dt, u.at][k])), 17)
+				var ty: Control = Lists._icon(UI.icon_tex("k_" + str([u.dt, u.at][k])), 18)
 				ty.name = ["DamageType", "ArmorType"][k]
-				ty.set_anchors_preset([Control.PRESET_BOTTOM_LEFT, Control.PRESET_BOTTOM_RIGHT][k])
-				ty.offset_left = UI.px([5, -22][k]); ty.offset_right = UI.px([22, -5][k]); ty.offset_top = -_cap_h() - UI.px(16); ty.offset_bottom = -_cap_h() + UI.px(1)
 				b.add_child(ty)
 		b.pressed.connect(func(): ctl.select_card(id); card_pressed.emit(id))
 		cards[id] = {"button": b, "price": b.get_node("Cap"), "owned": b.get_node("Badge"), "pic": pic, "def": def}
@@ -572,137 +616,16 @@ func _on_shot(_id: String) -> void:
 		var c: Dictionary = cards[cid]
 		if c.pic.texture == null: c.pic.texture = shots.get_tex(c.def)
 
-# what the card holds now: [{btn, key, cap, glyph, badge, tip, enabled, sel, span}] in slot order (null: empty)
+# what can be pressed now: [{btn, at, key, cap, glyph, badge, tip, enabled, sel}], null for an empty place. In a fight the twelve places of
+# the command card; in the build phase the hand's eight first, then the rest, each with its place in "at" (build_box.gd)
 func _commands() -> Array:
 	var out: Array = []
 	out.resize(12)
 	var st: Dictionary = ctl.st
-	var s = ctl.side()
 	var phase: String = st.phase
+	if phase == "build": return _build_commands()
 	if ctl.looking(): return _look_commands(out)
-	if phase == "build":
-		var sp: Dictionary = ctl.strip()
-		var b = ctl.building(ctl.sel_uid)
-		if ctl.picking_element() or ctl.picking_faction():
-			# the choices are the boxes in the middle and nowhere else (Evan, 2026-12-24: "you can do it in 2 places ... I dont like that")
-			var keep: bool = ctl.picking_element() and ctl.can_retune()
-			out[7] = {"btn": _named_cmd("Deselect"), "key": "Esc", "glyph": "cancel", "cap": "Keep" if keep else "Later", "enabled": true,
-				"tip": "[b][color=#f0cf85]" + ("Keep it" if keep else "Pick later") + "[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()}
-		elif sp.mode == "building" and b != null:
-			var def: Dictionary = b.def
-			if sp.pending or sp.at_pick:
-				for k in 2:
-					var p: String = ["A", "B"][k]
-					var x: Dictionary = def.paths[p]
-					var pb := _named_cmd("Path" + p)
-					out[k] = {"btn": pb, "key": Keys.label("Path" + p), "glyph": "path" + p, "cap": ("" if sp.pending else UI.coin(sp.cost, 12)),
-						"enabled": sp.pending or sp.can_upgrade, "kind": "gold" if sp.pending else "cmd",
-						"tip": "[b][color=#f0cf85]Path %s: %s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s" % [p, x.name, Keys.label("Path" + p), x.text,
-							"" if sp.pending else "\n" + ctl.next_level()],
-						"act": func(): ctl.path_button(p)}
-			else:
-				var up := _named_cmd("Upgrade")
-				out[0] = {"btn": up, "key": "U", "glyph": "upgrade", "cap": UI.coin(sp.cost, 12), "enabled": sp.can_upgrade,
-					"tip": "[b][color=#f0cf85]Upgrade to Lv %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s" % [b.level + 1, ctl.next_level()],
-					"act": func(): ctl.upgrade()}
-			out[4] = _sell_cmd(sp, def)
-			out[5] = {"btn": _named_cmd("Move"), "key": Keys.label("Move"), "glyph": "move", "cap": "Move", "enabled": true,
-				"tip": "[b][color=#f0cf85]Move %s[/color][/b]  [color=#ffe08a](%s)[/color]" % [def.name, Keys.label("Move")], "act": func(): ctl.move()}
-			if ctl.can_road(): out[6] = _road_cmd()
-			var dx := _named_cmd("Deselect")
-			out[7] = {"btn": dx, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect[/color][/b]  [color=#ffe08a](Esc)[/color]",
-				"act": func(): ctl.deselect()}
-		elif sp.mode == "moving":
-			if sp.turnable: out[0] = _turn_cmd()
-			out[4] = _sell_cmd(sp, GD.DEF[ctl.sel_card])
-			if ctl.can_road(): out[6] = _road_cmd()
-			out[7] = {"btn": _named_cmd("CancelPlacing"), "key": "Esc", "glyph": "cancel", "cap": "Put back" if sp.home else "Later", "short": "Back" if sp.home else "Later", "enabled": true,
-				"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]" % ("Put it back where it was" if sp.home else "Place it later"), "act": func(): ctl.deselect()}
-		else:
-			var ids: Array = ctl.page_ids()
-			var moving: Array = ctl.held().map(func(b): return b.def.id)
-			var n := 0
-			for id in ids:
-				if n >= 8 or not cards.has(id): break
-				var c: Dictionary = cards[id]
-				var def: Dictionary = c.def
-				var key := str(n + 1)
-				var pr: float = ctl.price(def)
-				var own: int = ctl.owned(def)
-				var hs: int = ctl.head_start(id)
-				var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s   %s   %s\n" % [def.name, key, RollMark.word_bb(RollMark.of(def)) + "   ", _tags(def, 18),
-					Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
-				var ct: Dictionary = ctl.card_text(def)
-				if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
-				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
-				if def.get("unit") != null: # its damage and armor by name; what they are good and bad against shows beside the enemies met
-					var u: Dictionary = ctl.card_unit(def)
-					tipt += "\n%s %s   %s %s" % [UI.img("k_" + str(u.dt), 17), u.dt, UI.img("k_" + str(u.at), 17), CT.arm_name(u.at)]
-				var less: bool = Sim.dealOpen(s)   # Magra's first of the round
-				if less: tipt += "\n[color=#9fe0a0]−%d%%: first building this round[/color]" % roundi(100 - 100 * Sim.cmdV(s, "first"))
-				if ctl.wakes(def): tipt += "\n[color=#cfe0ff]Spawns in round %d[/color]" % ctl.wakes(def)
-				if id in moving:   # picked up: it only has to be placed again
-					out[n] = {"btn": c.button, "key": key, "cap": "Place", "enabled": true, "kind": "gold", "badge": "Lv%d" % ctl.card_level(id),
-						"tip": "[b][color=#f0cf85]Place %s again[/color][/b]  [color=#ffe08a](%s)[/color]" % [def.name, key]}
-					n += 1
-					continue
-				if own: tipt += "\n[color=#d8cbb0]%d placed · each copy costs more[/color]" % own
-				if hs > 0: tipt += "\n[color=#9fe0a0]Starts at Lv %d[/color]" % (1 + hs)
-				out[n] = {"btn": c.button, "key": key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else ("[color=#9fe0a0]%s[/color]" if less else "%s")) % UI.coin(pr, 12), "enabled": true,
-					"sel": ctl.sel_card == id, "poor": s.gold < pr, "badge": ("Lv%d" % (1 + hs)) if hs > 0 else "", "tip": tipt}
-				n += 1
-			if ctl.pages() > 1:
-				var mo := _named_cmd("MoreCards")
-				out[7] = {"btn": mo, "key": "8", "glyph": "more", "cap": "More", "badge": "%d/%d" % [ctl.card_page + 1, ctl.pages()], "enabled": true,
-					"tip": "[b][color=#f0cf85]More buildings[/color][/b]  [color=#ffe08a](8)[/color]", "act": func(): ctl.next_page()}
-				n = 8
-			if sp.mode == "placing":
-				# with the card full, Cancel has no room: pressing the card again, Esc, B or right click does it
-				var free := [n, n + 1] if n <= 6 else ([10, 7] if n == 7 else [10, 10])
-				var cancel_at: int = (free[1] if sp.turnable else free[0]) if n < 8 or not sp.turnable else -1
-				if sp.turnable: out[free[0]] = _turn_cmd()
-				if ctl.can_road():   # the road takes Cancel's slot, which moves on or gives way; with a full card the roads under the round do it
-					var left := (range(n, 8) + [10]).filter(func(k): return out[k] == null)
-					if left.size(): out[left[0]] = _road_cmd()
-					cancel_at = left[1] if left.size() > 1 else -1
-				var cx := _named_cmd("CancelPlacing")
-				if cancel_at >= 0: out[cancel_at] = {"btn": cx, "key": "Esc", "glyph": "cancel", "cap": "Cancel", "enabled": true,
-					"tip": "[b][color=#f0cf85]Stop placing[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]", "act": func(): ctl.deselect()}
-		var mc = ctl.mine_cost()
-		out[8] = {"btn": mine_btn, "key": "G", "glyph": "mine", "cap": ("Closed" if s.twists.has("veins") else "Max") if mc == null else UI.coin(mc, 12), "badge": "" if s.twists.has("veins") else "Lv%d" % s.mine, "enabled": mc != null and s.gold >= mc,
-			"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]%s[/color]" % ("No gold mines this battle" if s.twists.has("veins") else "Max level") if mc == null else "+%d income each round. Upgrade for %s." % [roundi(Sim.C("mineIncome")), UI.coin(mc, 14)])}
-		var tc = ctl.tower_cost()
-		var tg: Dictionary = ctl.tower_gain()
-		var tl: int = ctl.tower_side().towerLvl
-		var el: String = ctl.tower_side().towerEl
-		var head := "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl]
-		if el != "": head += "%s %s\n" % [UI.img("e_" + el, 16), CT.tower_shot(el)]
-		var fa: String = ctl.tower_side().towerFa
-		if fa != "": head += "%s +1 %s\n" % [UI.img("f_" + fa, 16), fa]
-		var part := 1.0
-		if s.cmd != null and ctl.players() == 1:   # what the commander's tower deals now
-			part = Sim.cmdV(s, "towerPart", 1.0)
-			head += "%s [b]%s[/b] damage a shot%s\n" % [UI.img("s_dmg", 16), ctl._r1(Sim.towerPower(st, s)), ", two at once" if Sim.cmdV(s, "towerShots") > 1 else ""]
-		out[9] = {"btn": tower_btn, "key": "T", "glyph": "tower", "cap": "Max" if tc == null else UI.coin(tc, 12), "badge": "Lv%d" % tl, "enabled": tc != null and s.gold >= tc,
-			"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max health (doesn't heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
-		if tl < int(Sim.C("towerElementAt")): out[9].tip += "\n[color=#b8ad99]%s[/color]" % ("Then pick its element." if el == "" else "Then it counts as one %s building." % el)
-		elif tl < int(Sim.C("towerFactionAt")): out[9].tip += "\n[color=#b8ad99]%s[/color]" % ("Lv %d: pick a faction, +1 to its bonus." % int(Sim.C("towerFactionAt")))
-		if ctl.can_retune() and out[10] == null:
-			out[10] = {"btn": _named_cmd("TowerElement"), "key": Keys.label("TowerElement"), "pic": "e_" + el, "cap": "Element", "short": "", "enabled": true, "sel": ctl.picking_element(),
-				"tip": "[b][color=#f0cf85]Tower's element[/color][/b]  [color=#ffe08a](%s)[/color]\nChange it before round 1 starts." % Keys.label("TowerElement"),
-				"act": func(): ctl.deselect() if ctl.picking_element() else ctl.open_tower("element")}
-		if ctl.needs_element() and ctl.picking_element() or ctl.needs_faction() and ctl.picking_faction(): out[9].merge({"cap": "", "enabled": false}, true)   # the choices are up already
-		elif ctl.needs_element(): out[9].merge({"cap": "Element", "short": "", "enabled": true, "kind": "gold", "tip": head + "Pick its element."}, true)
-		elif ctl.needs_faction(): out[9].merge({"cap": "Faction", "short": "", "enabled": true, "kind": "gold", "tip": head + "Pick a faction."}, true)
-		if ctl.sel_unit >= 0 and out[7] == null:   # your cards stay up beside a unit: the ones that beat an enemy are marked
-			out[7] = {"btn": _named_cmd("CloseUnit"), "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
-				"act": func(): ctl.deselect()}
-		if out[10] == null and not st.units.is_empty(): out[10] = _next_unit_cmd()
-		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Fight", "enabled": true, "kind": "gold",
-			"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]" % st.round}
-		if ctl.net != null: out[11] = _ready_cmd()
-		_wait_for_held(out[11])
-	elif phase == "combat" and ctl.net != null:
+	if phase == "combat" and ctl.net != null:
 		_vote_cmds(out)
 		out[4] = _next_unit_cmd()
 		if ctl.sel_unit >= 0:
@@ -726,11 +649,122 @@ func _commands() -> Array:
 				"act": func(): ctl.select_unit(-1)}
 	return out
 
+func _build_commands() -> Array:
+	var st: Dictionary = ctl.st
+	var s = ctl.side()
+	var out: Array = []
+	out.resize(8)
+	if ctl.looking(): return _look_commands(out)
+	var sp: Dictionary = ctl.strip()
+	var b = ctl.building(ctl.sel_uid)
+	var ids: Array = ctl.page_ids()
+	var picking: bool = ctl.picking_element() or ctl.picking_faction()   # the number keys are the boxes' meanwhile
+	var moving: Array = ctl.held().map(func(b): return b.def.id)
+	var n := 0
+	for id in ids:
+		if n >= 8 or not cards.has(id): break
+		var c: Dictionary = cards[id]
+		var def: Dictionary = c.def
+		var key := str(n + 1)
+		var pr: float = ctl.price(def)
+		var own: int = ctl.owned(def)
+		var hs: int = ctl.head_start(id)
+		var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s   %s   %s\n" % [def.name, key, RollMark.word_bb(RollMark.of(def)) + "   ", _tags(def, 18),
+			Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
+		var ct: Dictionary = ctl.card_text(def)
+		if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
+		tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
+		if def.get("unit") != null: # its damage and armor by name; what they are good and bad against shows beside the enemies met
+			var u: Dictionary = ctl.card_unit(def)
+			tipt += "\n%s %s   %s %s" % [UI.img("k_" + str(u.dt), 17), u.dt, UI.img("k_" + str(u.at), 17), CT.arm_name(u.at)]
+		var less: bool = Sim.dealOpen(s)   # Magra's first of the round
+		if less: tipt += "\n[color=#9fe0a0]−%d%%: first building this round[/color]" % roundi(100 - 100 * Sim.cmdV(s, "first"))
+		if ctl.wakes(def): tipt += "\n[color=#cfe0ff]Spawns in round %d[/color]" % ctl.wakes(def)
+		if id in moving:   # picked up: it only has to be placed again
+			out[n] = {"btn": c.button, "key": "" if picking else key, "cap": "Place", "at": "hand", "enabled": true, "kind": "gold", "badge": "Lv%d" % ctl.card_level(id),
+				"tip": "[b][color=#f0cf85]Place %s again[/color][/b]  [color=#ffe08a](%s)[/color]" % [def.name, key]}
+			n += 1
+			continue
+		if own: tipt += "\n[color=#d8cbb0]%d placed · each copy costs more[/color]" % own
+		if hs > 0: tipt += "\n[color=#9fe0a0]Starts at Lv %d[/color]" % (1 + hs)
+		out[n] = {"btn": c.button, "key": "" if picking else key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else ("[color=#9fe0a0]%s[/color]" if less else "%s")) % UI.coin(pr, 16), "enabled": true,
+			"at": "hand", "sel": ctl.sel_card == id, "poor": s.gold < pr, "badge": ("Lv%d" % (1 + hs)) if hs > 0 else "", "tip": tipt}
+		n += 1
+	if ctl.pages() > 1:
+		var mo := _named_cmd("MoreCards")
+		out[7] = {"btn": mo, "key": "8", "glyph": "more", "cap": "More", "at": "hand", "badge": "%d/%d" % [ctl.card_page + 1, ctl.pages()], "enabled": true,
+			"tip": "[b][color=#f0cf85]More buildings[/color][/b]  [color=#ffe08a](8)[/color]", "act": func(): ctl.next_page()}
+	# the box's actions
+	if picking:
+		var keep: bool = ctl.picking_element() and ctl.can_retune()
+		out.append({"btn": _named_cmd("Deselect"), "at": "box", "key": "Esc", "glyph": "cancel", "cap": "Keep" if keep else "Later", "enabled": true,
+			"tip": "[b][color=#f0cf85]" + ("Keep it" if keep else "Pick later") + "[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()})
+	elif sp.mode == "building" and b != null:
+		var def: Dictionary = b.def
+		if sp.pending or sp.at_pick:
+			for p in ["A", "B"]:
+				var x: Dictionary = def.paths[p]
+				out.append({"btn": _named_cmd("Path" + p), "at": "path" + p, "key": Keys.label("Path" + p), "glyph": "upgrade", "cap": "Pick" if sp.pending else "Upgrade " + UI.coin(sp.cost, 16),
+					"enabled": sp.pending or sp.can_upgrade, "kind": "gold" if sp.pending or sp.can_upgrade else "cmd",
+					"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s" % [x.name, Keys.label("Path" + p), x.text, "" if sp.pending else "\n" + ctl.next_level()],
+					"act": func(): ctl.path_button(p)})
+		else:
+			out.append({"btn": _named_cmd("Upgrade"), "at": "box", "key": "U", "glyph": "upgrade", "cap": "Upgrade\n" + UI.coin(sp.cost, 16), "enabled": sp.can_upgrade, "kind": "gold" if sp.can_upgrade else "cmd",
+				"tip": "[b][color=#f0cf85]Upgrade to Lv %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s" % [b.level + 1, ctl.next_level()], "act": func(): ctl.upgrade()})
+		if ctl.can_road(): out.append(_road_cmd())
+		out.append({"btn": _named_cmd("Move"), "at": "box", "key": Keys.label("Move"), "glyph": "move", "cap": "Move", "enabled": true,
+			"tip": "[b][color=#f0cf85]Move %s[/color][/b]  [color=#ffe08a](%s)[/color]" % [def.name, Keys.label("Move")], "act": func(): ctl.move()})
+		out.append(_sell_cmd(sp, def))
+		out.append({"btn": _named_cmd("Deselect"), "at": "close", "glyph": "cancel", "enabled": true, "tip": "[b][color=#f0cf85]Close[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()})
+	elif sp.mode in ["placing", "moving"]:
+		if sp.turnable: out.append(_turn_cmd())
+		if ctl.can_road(): out.append(_road_cmd())
+		if sp.mode == "moving": out.append(_sell_cmd(sp, GD.DEF[ctl.sel_card]))
+		var word: String = "Cancel" if sp.mode == "placing" else ("Put back" if sp.home else "Later")
+		var says: String = "Stop placing" if sp.mode == "placing" else ("Put it back where it was" if sp.home else "Place it later")
+		out.append({"btn": _named_cmd("CancelPlacing"), "at": "box", "key": "Esc", "glyph": "cancel", "cap": word, "enabled": true,
+			"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]" % says, "act": func(): ctl.deselect()})
+	elif ctl.sel_unit >= 0:
+		out.append({"btn": _named_cmd("CloseUnit"), "at": "close", "glyph": "cancel", "enabled": true, "tip": "[b][color=#f0cf85]Close[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()})
+	# on the gold mine and the tower
+	var mc = ctl.mine_cost()
+	var mine := {"at": "mine", "btn": mine_btn, "key": "G", "glyph": "upgrade" if mc != null else "", "cap": ("Closed" if s.twists.has("veins") else "Max") if mc == null else UI.coin(mc, 15), "kind": "gold" if mc != null and s.gold >= mc else "cmd", "enabled": mc != null and s.gold >= mc,
+		"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]%s[/color]" % ("No gold mines this battle" if s.twists.has("veins") else "Max level") if mc == null else "+%d income each round. Upgrade for %s." % [roundi(Sim.C("mineIncome")), UI.coin(mc, 14)])}
+	var tc = ctl.tower_cost()
+	var tg: Dictionary = ctl.tower_gain()
+	var tl: int = ctl.tower_side().towerLvl
+	var el: String = ctl.tower_side().towerEl
+	var head := "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl]
+	if el != "": head += "%s %s\n" % [UI.img("e_" + el, 16), CT.tower_shot(el)]
+	var fa: String = ctl.tower_side().towerFa
+	if fa != "": head += "%s +1 %s\n" % [UI.img("f_" + fa, 16), fa]
+	var part := 1.0
+	if s.cmd != null and ctl.players() == 1:   # what the commander's tower deals now
+		part = Sim.cmdV(s, "towerPart", 1.0)
+		head += "%s [b]%s[/b] damage a shot%s\n" % [UI.img("s_dmg", 16), ctl._r1(Sim.towerPower(st, s)), ", two at once" if Sim.cmdV(s, "towerShots") > 1 else ""]
+	var tower := {"at": "tower", "btn": tower_btn, "key": "T", "glyph": "upgrade" if tc != null else "", "cap": "Max" if tc == null else UI.coin(tc, 15), "kind": "gold" if tc != null and s.gold >= tc else "cmd", "enabled": tc != null and s.gold >= tc,
+		"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max health (doesn't heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
+	if tl < int(Sim.C("towerElementAt")): tower.tip += "\n[color=#b8ad99]%s[/color]" % ("Then pick its element." if el == "" else "Then it counts as one %s building." % el)
+	elif tl < int(Sim.C("towerFactionAt")): tower.tip += "\n[color=#b8ad99]%s[/color]" % ("Lv %d: pick a faction, +1 to its bonus." % int(Sim.C("towerFactionAt")))
+	if ctl.needs_element() and ctl.picking_element() or ctl.needs_faction() and ctl.picking_faction(): tower.merge({"cap": "Pick", "glyph": "", "kind": "cmd", "enabled": false}, true)   # the choices are up already
+	elif ctl.needs_element(): tower.merge({"cap": "Element", "glyph": "", "enabled": true, "kind": "gold", "tip": head + "Pick its element."}, true)
+	elif ctl.needs_faction(): tower.merge({"cap": "Faction", "glyph": "", "enabled": true, "kind": "gold", "tip": head + "Pick a faction."}, true)
+	out.append(mine); out.append(tower)
+	if ctl.can_retune():
+		out.append({"btn": _named_cmd("TowerElement"), "at": "tower", "key": Keys.label("TowerElement"), "pic": "e_" + el, "cap": "Element", "enabled": true, "sel": ctl.picking_element(),
+			"tip": "[b][color=#f0cf85]Tower's element[/color][/b]  [color=#ffe08a](%s)[/color]\nChange it before round 1 starts." % Keys.label("TowerElement"),
+			"act": func(): ctl.deselect() if ctl.picking_element() else ctl.open_tower("element")})
+	if not st.units.is_empty(): out.append(_next_unit_cmd().merged({"at": "unit"}))
+	out.append(_ready_cmd() if ctl.net != null else {"btn": start_btn, "at": "fight", "key": "F", "glyph": "start", "cap": "Fight", "enabled": true, "kind": "gold",
+		"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]" % st.round})
+	_wait_for_held(out[-1])
+	return out
+
 # co-op: everyone taps Ready, the host starts the round
 func _ready_cmd() -> Dictionary:
 	var rc: Array = ctl.net.battle_ready_count()
 	var mine: bool = ctl.net.battle_is_ready()
-	return {"btn": start_btn, "key": "F", "glyph": "start", "cap": ("Ready %d/%d" if mine else "Ready? %d/%d") % [rc[0], rc[1]], "short": "%d/%d" % [rc[0], rc[1]],
+	return {"btn": start_btn, "at": "fight", "key": "F", "glyph": "start", "cap": ("Ready %d/%d" if mine else "Ready? %d/%d") % [rc[0], rc[1]], "short": "%d/%d" % [rc[0], rc[1]],
 		"enabled": true, "kind": "cmd" if mine else "gold",
 		"tip": ("[b][color=#f0cf85]Ready %d of %d[/color][/b]  [color=#ffe08a](F)[/color]\n" % [rc[0], rc[1]]) +
 			("Press again to wait. " if mine else "") + "Round %d starts when everyone is ready." % ctl.st.round}
@@ -786,15 +820,19 @@ func _next_unit_cmd() -> Dictionary:
 # while you look at a teammate's base there is nothing to build or sell: only the way back, and what the phase always has
 func _look_commands(out: Array) -> Array:
 	var picked: bool = ctl.sel_uid != 0 or ctl.sel_unit >= 0
-	out[7] = {"btn": _named_cmd("LookClose" if picked else "LookBack"), "key": "Esc", "glyph": "cancel", "cap": "Close" if picked else "Back", "enabled": true,
-		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](Esc)[/color]" % ("Deselect" if picked else "Back to your base"),
-		"act": func(): ctl.deselect() if picked else ctl.look_at(-1)}
-	if ctl.st.phase == "combat":
+	var close := {"btn": _named_cmd("LookClose"), "at": "close", "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Close[/color][/b]  [color=#ffe08a](Esc)[/color]",
+		"act": func(): ctl.deselect()}
+	var back := {"btn": _named_cmd("LookBack"), "at": "back", "key": "Esc", "glyph": "back", "cap": "Back to your base" if ctl.is_build() else "Back", "enabled": true,
+		"tip": "" if ctl.is_build() else "[b][color=#f0cf85]Back to your base[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.look_at(-1)}
+	if ctl.is_build():
+		out.append(back)
+		if picked: out.append(close)
+		if not ctl.st.units.is_empty(): out.append(_next_unit_cmd().merged({"at": "unit"}))
+		if ctl.net != null: out.append(_ready_cmd()); _wait_for_held(out[-1])
+	else:
+		out[7] = close if picked else back.merged({"glyph": "cancel"}, true)
 		if ctl.net != null: _vote_cmds(out)
 		out[4] = _next_unit_cmd()
-	else:
-		if not ctl.st.units.is_empty(): out[10] = _next_unit_cmd()
-		if ctl.net != null: out[11] = _ready_cmd(); _wait_for_held(out[11])
 	return out
 
 # the round waits for the buildings picked up to be moved
@@ -802,17 +840,17 @@ func _wait_for_held(e: Dictionary) -> void:
 	if ctl.held().size(): e.merge({"poor": true, "tip": e.tip.get_slice("\n", 0) + "\n" + ctl.held_line(ctl.held())}, true)
 
 func _turn_cmd() -> Dictionary:
-	return {"btn": _named_cmd("Turn"), "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
+	return {"btn": _named_cmd("Turn"), "at": "box", "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
 		"tip": "[b][color=#f0cf85]Turn[/color][/b]  [color=#ffe08a](R)[/color]", "act": func(): ctl.turn()}
 
 # Split Lane: which road its units take; a press sends them down the other one
 func _road_cmd() -> Dictionary:
 	var r: int = ctl.road()
-	return {"btn": _named_cmd("Road"), "key": Keys.label("Road"), "pic": "road_%d" % r, "cap": "Lane", "enabled": true,
+	return {"btn": _named_cmd("Road"), "at": "box", "key": Keys.label("Road"), "pic": "road_%d" % r, "cap": "Lane", "enabled": true,
 		"tip": "[b][color=#f0cf85]Switch lane[/color][/b]  [color=#ffe08a](%s)[/color]" % Keys.label("Road"), "act": func(): ctl.flip_road()}
 
 func _sell_cmd(sp: Dictionary, def: Dictionary) -> Dictionary:
-	return {"btn": _named_cmd("Sell"), "key": Keys.label("Sell"), "glyph": "sell", "cap": "+%d" % roundi(sp.sell), "enabled": true,
+	return {"btn": _named_cmd("Sell"), "at": "box", "key": Keys.label("Sell"), "glyph": "sell", "cap": "Sell\n%s +%d" % [UI.img("coin", 16), roundi(sp.sell)], "enabled": true,
 		"tip": "[b][color=#f0cf85]Sell %s[/color][/b]  [color=#ffe08a](%s)[/color]%s" % [def.name, Keys.label("Sell"), "\nFull refund this round" if sp.full_refund else ""],
 		"act": func(): ctl.sell()}
 
@@ -843,19 +881,21 @@ func _cmd_refresh() -> void:
 	var cmds := _commands()
 	_cmds = cmds
 	var used := {}
-	for i in 12:
+	var build := building()
+	if not build:
+		for i in 12: if cmds[i] == null: for c in slots[i].get_children(): slots[i].remove_child(c)
+	for i in cmds.size():
 		var e = cmds[i]
-		var s: Control = slots[i]
-		if e == null:
-			for c in s.get_children(): s.remove_child(c)
-			continue
+		if e == null: continue
 		var b: Button = e.btn
 		used[b] = true
+		var s: Control = box.place_for(e.at) if build else slots[i]
 		if b.get_parent() != s:
 			if b.get_parent(): b.get_parent().remove_child(b)
-			for c in s.get_children(): s.remove_child(c)
+			if not build: for c in s.get_children(): s.remove_child(c)
 			s.add_child(b)
-		b.position = Vector2.ZERO; b.size = s.custom_minimum_size
+		var style: String = box.STYLE[e.at] if build else "slot"
+		if not build: b.position = Vector2.ZERO; b.size = s.custom_minimum_size
 		var kind: String = e.get("kind", "cmd")
 		var sel: bool = e.get("sel", false)
 		var pad := Vector4(4, 4, 4, 4)
@@ -869,22 +909,25 @@ func _cmd_refresh() -> void:
 		var inset := UI.px(4) if sel and mark else 0
 		if mark: mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, inset)
 		for corner in ["Key", "Badge"]: (b.get_node(corner) as Label).position.y = UI.px(CORNER_Y) + inset   # and stay clear of its pips
-		(b.get_node("Cap") as Control).offset_top = -_cap_h() - inset; (b.get_node("Cap") as Control).offset_bottom = -UI.px(2) - inset   # and the price of its lower edge
+		if style == "slot": (b.get_node("Cap") as Control).offset_top = -_cap_h() - inset; (b.get_node("Cap") as Control).offset_bottom = -UI.px(2) - inset   # and the price of its lower edge
 		var g: Glyph = b.get_node("Glyph")
 		if e.has("pic"):
 			(b.get_node("Pic") as TextureRect).texture = UI.icon_tex(e.pic)
-			if UI.small(): (b.get_node("Pic") as TextureRect).offset_bottom = -_cap_h() + UI.px(2)   # clear of the caption
+			if UI.small() and style == "slot": (b.get_node("Pic") as TextureRect).offset_bottom = -_cap_h() + UI.px(2)   # clear of the caption
 		_show_votes(b, e.get("votes", []))
 		g.kind = e.get("glyph", ""); g.dark = kind == "gold"; g.dim = not e.enabled; g.queue_redraw()
 		var cap: RichTextLabel = b.get_node("Cap")
-		cap.text = _cap_text(e, cap)
+		cap.text = _cap_text(e, cap) if style == "slot" else str(e.get("cap", ""))
 		cap.add_theme_color_override("default_color", Color("#2a1806") if kind == "gold" else Color("#f3e6c8"))
 		cap.add_theme_constant_override("outline_size", 0 if kind == "gold" else UI.px(3))
 		(b.get_node("Key") as Label).text = "" if pad_mode else str(e.get("key", ""))
 		(b.get_node("Key") as Label).add_theme_color_override("font_color", Color("#5a2a08") if kind == "gold" else Color("#ffe08a"))
-		(b.get_node("Badge") as Label).text = str(e.get("badge", "")).trim_prefix("Lv" if UI.small() and e.has("glyph") else "")   # the mine and the tower: the number alone
+		(b.get_node("Badge") as Label).text = str(e.get("badge", ""))
 		b.set_meta("tip", _key_in_tip.sub(e.get("tip", ""), "", true) if pad_mode else e.get("tip", ""))
 		b.tooltip_text = ""
+		if style != "slot": box.dress(b, style, inset)
+		elif b.get_meta("style", "slot") != "slot": _slot_dress(b)
+	if build: box.arrange(cmds)
 	# buttons no longer on the card leave it (kept for later)
 	for id in cards:
 		var cb: Button = cards[id].button
@@ -979,11 +1022,15 @@ func _fill_chips(row: HFlowContainer, list: Array) -> void:
 		var tip_t: String = x.tip
 		chip.mouse_filter = Control.MOUSE_FILTER_PASS
 		chip.focus_mode = Control.FOCUS_ALL if pad_mode else Control.FOCUS_NONE
-		chip.mouse_entered.connect(func(): _show_tip_for(chip, tip_t))
-		chip.mouse_exited.connect(func(): _hide_tip_for(chip))
-		chip.focus_entered.connect(func(): chip.queue_redraw(); _show_tip_for(chip, tip_t))
-		chip.focus_exited.connect(func(): chip.queue_redraw(); _hide_tip_for(chip))
-		chip.tree_exiting.connect(func(): _hide_tip_for(chip))
+		var tell_it := func(on: bool):
+			if tip_t == "last": box.show_last(chip, on)   # the last round's list, all your buildings side by side
+			elif on: _show_tip_for(chip, tip_t)
+			else: _hide_tip_for(chip)
+		chip.mouse_entered.connect(tell_it.bind(true))
+		chip.mouse_exited.connect(tell_it.bind(false))
+		chip.focus_entered.connect(func(): chip.queue_redraw(); tell_it.call(true))
+		chip.focus_exited.connect(func(): chip.queue_redraw(); tell_it.call(false))
+		chip.tree_exiting.connect(tell_it.bind(false))
 		chip.draw.connect(func(): if chip.has_focus(): chip.draw_rect(Rect2(Vector2.ZERO, chip.size).grow(2), Color(P.GOLD_LIGHT), false, 2.0))
 
 # ---------- the console's middle ----------
@@ -997,23 +1044,20 @@ func _mid_refresh() -> void:
 	_damage_refresh()
 	details.visible = mode == "details"
 	tower_pick.visible = mode == "tower"
-	portrait.visible = not mode in ["tower", "damage"]
+	portrait.visible = not mode in ["tower", "damage"] and not building()
 	unit_card.visible = mode == "unit"
 	mid_panel.visible = mode != "none"
+	box.show_page(mode)
 	if mode == "details": _details_refresh()
 	elif mode == "unit": _unit_refresh()
 	else:
 		portrait.clear()
 		if mode == "tower": _tower_refresh()
 
-# what each building is doing: the whole of the middle in a fight, or the last round at the right of a selected building's page
+# what each building is doing: the whole of the middle in a fight
 func _damage_refresh() -> void:
-	var fight := _shown == "damage"
-	damage.visible = fight or (_shown == "details" and damage.fits_beside(ctl))
-	if not damage.visible: return
-	damage.size_flags_horizontal = Control.SIZE_EXPAND_FILL if fight else Control.SIZE_FILL
-	damage.custom_minimum_size.x = 0.0 if fight else UI.px(DamageList.LAST_W + (36.0 if UI.small() else 0.0))   # (on a small screen the page has two lines of stats anyway)
-	damage.refresh(ctl, shots, pad_mode, not fight)
+	damage.visible = _shown == "damage"
+	if damage.visible: damage.refresh(ctl, shots, pad_mode)
 
 # the tower's pick, of an element or a faction, as its boxes show it: each choice with its name, icon and act
 func tower_picks() -> Array:
@@ -1079,7 +1123,7 @@ func _details_refresh() -> void:
 	var def = ctl.info_def()
 	if def == null: return
 	var b = ctl.shown()
-	portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
+	if not building(): portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.fs(20 / UI.boost), def.name]
 	head += RollMark.word_bb(RollMark.of(def)) + "   "
 	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level
@@ -1088,12 +1132,10 @@ func _details_refresh() -> void:
 	var x: Dictionary = ctl.info()
 	details_stats.text = x.stats
 	details_ability.text = x.ability
-	details_paths.visible = x.picking          # both paths side by side, only while one can be picked
-	details_paths.text = ctl.paths_boxes(def) if x.picking else ""
-	details_ability.visible = not x.picking    # the paths take its room (each says what it changes)
 	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.shown_side().top))
-	_fill_chips(details_chips, [] if x.picking else x.chips)
-	details_chips.visible = not x.picking and not x.chips.is_empty()
+	if box.has_last(): x.chips.append({"t": "%s %s last round" % [UI.img("s_dmg", 15), ctl.fmt(ctl.building(ctl.sel_uid).round_counts()[0])], "tip": "last"})
+	_fill_chips(details_chips, x.chips)
+	details_chips.visible = not x.chips.is_empty()
 
 # a building's faction and element, and the aura mark on the few that send no units
 func _tags(def: Dictionary, px: float) -> String:
@@ -1115,7 +1157,7 @@ func _unit_refresh() -> void:
 		unit_stats.text = ""; unit_does.text = ""; unit_whose.text = ""; unit_roll.visible = false
 		_fill_chips(status_row, [])
 		return
-	if u.has("ref") and view: portrait.show_unit(u.ref, view.units)
+	if u.has("ref") and view and not building(): portrait.show_unit(u.ref, view.units)
 	var tag_col := "#8fb3ff" if u.side == 0 else "#ff9a7a"
 	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]" % [UI.fs(20 / UI.boost), u.name]
 	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19, u.top) + "  " if u.element != null else "", tag_col, u.whose, u.kills]
@@ -1133,6 +1175,10 @@ func _unit_refresh() -> void:
 	_fill_chips(status_row, chips)
 
 # ---------- refreshing ----------
+# the build phase, where the box and the hand are up instead of the fight's console
+func building() -> bool:
+	return ctl != null and ctl.st.get("phase") == "build"
+
 func start_battle() -> void:
 	minimap.ctl = ctl; minimap.view = view; minimap.calm = calm
 	_build_shelf()
@@ -1160,19 +1206,16 @@ func _fill_twists() -> void:
 		else: twist_chips.add_child(p)
 
 # Split Lane: how many spawners each team sends down each road, either side of the twist's name, also while they fight (Evan,
-# 2026-12-25: "Yes, keep them up"). In the build phase a press picks that road for the card in hand or the building selected
+# 2026-12-25: "Yes, keep them up"). The road of the card in hand or the building selected is framed; its Lane button switches it
 var roads: HBoxContainer
 func _make_roads(name_chip: Control) -> void:
 	roads = HBoxContainer.new(); roads.name = "Roads"; roads.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	roads.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	roads.add_theme_constant_override("separation", UI.px(5))
 	for l in 2:
-		var b := Button.new(); b.name = "Road%d" % l
-		UI.style_button(b, "chip", 16, Vector4(12, 6, 14, 6))
-		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(func(): ctl.set_road(l))
+		var b := PanelContainer.new(); b.name = "Road%d" % l
 		var h := HBoxContainer.new(); h.name = "Row"; h.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_theme_constant_override("separation", UI.px(6))
-		h.set_anchors_preset(Control.PRESET_FULL_RECT); h.alignment = BoxContainer.ALIGNMENT_CENTER
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
 		h.add_child(_road_icon(l, 28))
 		for team in 2:
 			var c := Crest.new(); c.side = team; c.custom_minimum_size = Vector2(UI.px(17), UI.px(20)); c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1197,15 +1240,9 @@ func _roads_refresh() -> void:
 	var n: Array = ctl.road_counts()
 	var on: int = ctl.road() if ctl.can_road() else -1
 	for l in 2:
-		var b: Button = roads.get_node("Road%d" % l)
+		var b: PanelContainer = roads.get_node("Road%d" % l)
 		for team in 2: (b.get_node("Row/N%d" % team) as Label).text = str(n[l][team])
-		b.custom_minimum_size = (b.get_node("Row") as Control).get_combined_minimum_size() + Vector2(UI.px(26), UI.px(8))
-		b.disabled = on < 0
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if on >= 0 else Control.CURSOR_ARROW
-		var pad := Vector4(12, 4, 14, 4)
-		var kind := "gold" if on == l else "chip"
-		for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, UI.box(kind, "" if s == "normal" else s, pad))
-		b.add_theme_stylebox_override("disabled", UI.box("chip", "", pad))
+		b.add_theme_stylebox_override("panel", UI.box("chip", "sel" if on == l else "", Vector4(12, 4, 14, 4)))
 		b.tooltip_text = "%s: %d\nEnemy: %d" % ["Your team" if ctl.players() > 1 else "You", n[l][0], n[l][1]]
 
 func refresh(_force := false) -> void:
@@ -1337,6 +1374,7 @@ func frame(dt: float) -> void:
 		pl.rotation = sin(Time.get_ticks_msec() * 0.06 + i) * 0.012 * _shake[i] * 4.0
 		pl.modulate = Color(1, 1 - j * 0.02, 1 - j * 0.02)
 	_turn_road_icons()
+	box.follow()
 	if st.phase == "combat":
 		_round_refresh()
 		_unit_t -= dt
@@ -1442,11 +1480,15 @@ func rebuild() -> void:
 		set_phase_visuals(ctl.is_build())
 		refresh(true)
 
-# the command card's first live button (a controller's focus lands there)
+# the first live button (a controller's focus lands there)
 func first_command() -> Button:
+	if building() and _cmds.all(func(e): return e == null or e.at != "hand"): return start_btn if start_btn.is_inside_tree() else null
 	for e in _cmds:
 		if e != null and is_instance_valid(e.btn) and not e.btn.disabled: return e.btn
 	return null
+
+func is_command(c: Control) -> bool:
+	return _cmds.any(func(e): return e != null and e.btn == c)
 
 func command(id: String) -> Button:
 	return _find_cmd(id)
@@ -1627,6 +1669,9 @@ class Glyph extends Control:
 				for i in n:
 					var x := (i - (n - 1) / 2.0) * 6.0
 					_poly(PackedVector2Array([P.call(x - 4, -7), P.call(x + 4, 0), P.call(x - 4, 7)]), col, ink)
+			"back":
+				_line(PackedVector2Array([P.call(9, 0), P.call(-3, 0)]), 3.0 * u, col, ink)
+				_poly(PackedVector2Array([P.call(-10, 0), P.call(-2, -7), P.call(-2, 7)]), col, ink)
 			"more":
 				for i in 3: _poly(PackedVector2Array([P.call(-9 + i * 7, -6), P.call(-3 + i * 7, 0), P.call(-9 + i * 7, 6)]), col, ink)
 			"next":

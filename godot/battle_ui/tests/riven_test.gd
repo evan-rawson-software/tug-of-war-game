@@ -96,18 +96,17 @@ func _panel() -> void:
 	ok(b.strip == 0, "and goes there when nobody says")
 	# a placed one
 	ctl.select_building(a.uid); await frames()
-	ok(road_btn().get_parent() == hud.slots[6], "a selected building shows its road")
+	ok(hud.mid_panel.is_ancestor_of(road_btn()), "a selected building shows its road")
 	await key(KEY_L); ok(a.strip == 0, "L changes a placed one")
 	await trigger(); ok(a.strip == 1, "so does RT")
 	await click(road_btn().get_global_rect().get_center()); ok(a.strip == 0, "and the button")
-	await click(hud.roads.get_node("Road1").get_global_rect().get_center()); ok(a.strip == 1, "and a press on that road under the round")
+	await click(hud.roads.get_node("Road1").get_global_rect().get_center()); ok(a.strip == 0, "the roads under the round only show it")
 	ok(ctl.building(ctl.sel_uid) == a, "it stays selected")
 	var mark := func(x) -> Vector2: return scr.view.camera.unproject_position(scr.board._roads[x.uid].global_position)
-	await click(mark.call(a)); ok(a.strip == 0 and ctl.sel_uid == a.uid, "a press on its marker switches it")
-	await click(mark.call(b)); ok(b.strip == 1 and ctl.sel_uid == b.uid, "another's: that one is picked and switched")
-	await click(mark.call(b)); await click(mark.call(a)); ok(a.strip == 1 and b.strip == 0, "and back")
+	await click(mark.call(b)); ok(a.strip == 0 and b.strip == 0, "and so do the markers in the base: one button switches it")
+	ctl.select_building(a.uid); await key(KEY_L); ok(a.strip == 1 and b.strip == 0, "and back")
 	var acts: Array = ctl.record.acts.filter(func(x): return x[1] == "lane")
-	ok(acts.size() == 8 and acts[0] == [1, "lane", a.uid, 0], "an Echo's record keeps it: " + str(acts))
+	ok(acts.size() == 4 and acts[0] == [1, "lane", a.uid, 0], "an Echo's record keeps it: " + str(acts))
 	# being moved
 	ctl.move(); await frames()
 	ok(ctl.road() == 1 and road_btn() != null, "one being moved keeps its road, and can change it")
@@ -124,12 +123,11 @@ func _panel() -> void:
 	var theirs: int = ctl.foe().placed.filter(func(x): return x.def.kind == "spawner").size()
 	ok(ctl.road_counts() == [[1, 0], [1, theirs]] and theirs > 0, "one each of yours, theirs on the bottom lane")
 	ok(hud.roads.get_node("Road0").visible and hud.roads.get_node("Road1/Row/N1").text == str(theirs) and hud.roads.get_node("Road0/Row/N0").text == "1", "and the numbers show")
-	ok(hud.roads.get_node("Road0").disabled, "nothing selected: nothing to press")
 	# in a fight there is nothing to choose
 	ctl.select_building(a.uid)
 	ctl.start_round(); await frames()
 	ok(hud.roads.get_node("Twist_riven").visible and road_btn() == null and not ctl.can_road(), "no choosing in a fight")
-	ok(range(2).all(func(l): var r = hud.roads.get_node("Road%d" % l); return r.is_visible_in_tree() and r.disabled and range(2).all(func(t): return r.get_node("Row/N%d" % t).text == str(ctl.road_counts()[l][t]))), "but the numbers stay up, and can't be pressed")
+	ok(range(2).all(func(l): var r = hud.roads.get_node("Road%d" % l); return r.is_visible_in_tree() and range(2).all(func(t): return r.get_node("Row/N%d" % t).text == str(ctl.road_counts()[l][t]))), "but the numbers stay up, and can't be pressed")
 	for px in [Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		for tx in [1.0, 1.3]:
 			root.size = px; scr.set_access({"text": tx}); await frames(); hud = scr.hud
@@ -178,16 +176,15 @@ func _marks() -> void:
 	ok(scr.board._roads.size() == ctl.foe().placed.filter(func(x): return x.def.kind == "spawner").size(), "the enemy's base shows theirs")
 	scr.board.show_side(null)
 
-# eight cards leave no room for the button: the roads under the round still pick, and the card is as it was
+# with any number of cards the button is there, and no button twice
 func _full_card() -> void:
 	var ids: Array = GD.BUILDINGS.filter(func(d): return d.kind == "spawner" and Sim.turns(d) > 1).slice(0, 9).map(func(d): return d.id)
 	for n in [9, 8, 7, 6, 5]:
 		await _open(ids.slice(0, n))
 		ctl.pick_card(ids[0]); await frames()
 		ok(hud.command("Turn") != null and hud._cmds.filter(func(e): return e != null).size() == hud._cmds.filter(func(e): return e != null).map(func(e): return e.btn).reduce(func(l, b): return l if l.has(b) else l + [b], []).size(), "%d cards: Turn is there, no button twice" % n)
-		ok((road_btn() != null) == (n < 8), "%d cards: the button where there is room" % n)
-		await click(hud.roads.get_node("Road1").get_global_rect().get_center())
-		ok(ctl.road() == 1, "%d cards: picked under the round" % n)
+		await click(road_btn().get_global_rect().get_center())
+		ok(ctl.road() == 1, "%d cards: the button switches the lane" % n)
 
 # any other battle: none of it
 func _elsewhere() -> void:

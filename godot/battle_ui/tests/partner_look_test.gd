@@ -129,11 +129,11 @@ func _build(n: int, at: String) -> void:
 	ok(ctl.sel_card == card and ctl.rot == turned, at + ": with the card you were placing")
 	ok(hud.dialog == null, at + ": and no menu")
 	# the other ways back
-	for way in ["row", "H", "right", "button"]:
+	for way in ["H", "right", "button"]:
 		await click(mid(row(0)))
 		ok(ctl.look == 0, at + ": looking again")
+		await click(mid(row(0))); ok(ctl.look == 0, at + ": the row again changes nothing")
 		match way:
-			"row": await click(mid(row(0)))
 			"H": await key(KEY_H)
 			"right": await click(root.get_visible_rect().size / 2, MOUSE_BUTTON_RIGHT)
 			"button": hud.command("LookBack").pressed.emit(); await frames()
