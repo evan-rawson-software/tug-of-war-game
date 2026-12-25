@@ -213,44 +213,45 @@ func _run() -> void:
 	ctl.side().gold = 5000.0; hud.refresh()
 	hud.tower_btn.grab_focus(); await frames(1)
 	pad(JOY_BUTTON_A); await frames(4)
-	ok(tw.towerLvl == 1 and ctl.picking_element() and root.gui_get_focus_owner() == hud.command("ElementFire"), "A on the tower: its first upgrade, the focus on the six elements")
+	ok(tw.towerLvl == 1 and ctl.picking_element() and root.gui_get_focus_owner() == hud.tower_pick.get_node("BoxFire"), "A on the tower: its first upgrade, the focus on the six elements")
 	pad(JOY_BUTTON_B); await frames(4)
 	ok(not ctl.picking_element() and tw.towerEl == "", "B leaves the pick for later")
 	hud.tower_btn.grab_focus(); await frames(1)
 	pad(JOY_BUTTON_A); await frames(4)
-	ok(ctl.picking_element() and tw.towerLvl == 1 and root.gui_get_focus_owner() == hud.command("ElementFire"), "the tower button brings it back")
+	ok(ctl.picking_element() and tw.towerLvl == 1 and root.gui_get_focus_owner() == hud.tower_pick.get_node("BoxFire"), "the tower button brings it back")
 	pad(JOY_BUTTON_DPAD_RIGHT); await frames(1)
-	ok(root.gui_get_focus_owner() == hud.command("ElementFrost"), "D-pad right: the next element")
+	ok(root.gui_get_focus_owner() == hud.tower_pick.get_node("BoxFrost"), "D-pad right: the next element")
 	pad(JOY_BUTTON_A); await frames(4)
 	ok(tw.towerEl == "Frost" and (root.gui_get_focus_owner() != null or scr.board.cursor.x >= 0), "A picks it")
 	# the keyboard and the mouse
-	for how in ["key", "box", "button"]:
+	for how in ["key", "box"]:
 		tw.towerEl = ""; tap(KEY_T); await frames(3)
 		ok(ctl.picking_element(), "T brings the pick up")
+		ok(_offered("Storm") == 1, "and each element is offered once")
 		if how == "key": tap(KEY_7); tap(KEY_8); ok(ctl.picking_element() and ctl.sel_card == "", "7 and 8 do nothing meanwhile"); tap(KEY_3)
-		else: click((hud.tower_pick.get_node("BoxStorm") if how == "box" else hud.command("ElementStorm")).get_global_rect().get_center())
+		else: click(hud.tower_pick.get_node("BoxStorm").get_global_rect().get_center())
 		await frames(2)
 		ok(tw.towerEl == "Storm" and not ctl.picking_element(), "Storm picked by its " + how)
 	tw.towerEl = ""; tap(KEY_T); await frames(1); tap(KEY_ESCAPE); await frames(1)
 	ok(not ctl.picking_element() and hud.dialog == null, "Escape closes the pick, not the battle")
 	tap(KEY_T); await frames(1); tap(KEY_B); ok(not ctl.picking_element(), "B closes it")
-	# its faction at level 3, the same way: the controller, a key, the box, the button and a touch
+	# its faction at level 3, the same way: the controller, a key, the box and a touch
 	tw.towerEl = "Storm"; tw.towerLvl = 2; ctl.side().gold = 5000.0; hud.refresh()
 	hud.tower_btn.grab_focus(); await frames(1)
 	pad(JOY_BUTTON_A); await frames(4)
-	ok(tw.towerLvl == 3 and ctl.picking_faction() and root.gui_get_focus_owner() == hud.command("FactionHumans"), "A on the tower: level 3, the focus on the factions")
+	ok(tw.towerLvl == 3 and ctl.picking_faction() and root.gui_get_focus_owner() == hud.tower_pick.get_node("BoxHumans"), "A on the tower: level 3, the focus on the factions")
 	pad(JOY_BUTTON_B); await frames(4)
 	ok(not ctl.picking_faction() and tw.towerFa == "", "B leaves the pick for later")
 	hud.tower_btn.grab_focus(); await frames(1)
 	pad(JOY_BUTTON_A); await frames(4)
 	pad(JOY_BUTTON_DPAD_RIGHT); await frames(1)
-	ok(tw.towerLvl == 3 and root.gui_get_focus_owner() == hud.command("FactionDwarves"), "the tower button brings it back; D-pad right: the next faction")
+	ok(tw.towerLvl == 3 and root.gui_get_focus_owner() == hud.tower_pick.get_node("BoxDwarves"), "the tower button brings it back; D-pad right: the next faction")
 	pad(JOY_BUTTON_A); await frames(4)
 	ok(tw.towerFa == "Dwarves" and (root.gui_get_focus_owner() != null or scr.board.cursor.x >= 0), "A picks it")
-	for how in ["key", "box", "button", "touch"]:
+	for how in ["key", "box", "touch"]:
 		tw.towerFa = ""; tap(KEY_T); await frames(3)
-		ok(ctl.picking_faction() and hud.tower_pick.get_child_count() == 4 and hud.command("ElementFire") == null, "T brings the pick up: the four factions brought")
-		var elves: Vector2 = (hud.tower_pick.get_node("BoxElves") if how in ["box", "touch"] else hud.command("FactionElves")).get_global_rect().get_center()
+		ok(ctl.picking_faction() and hud.tower_pick.get_child_count() == 4 and _offered("Elves") == 1, "T brings the pick up: the four factions brought")
+		var elves: Vector2 = hud.tower_pick.get_node("BoxElves").get_global_rect().get_center()
 		if how == "key": tap(KEY_5); tap(KEY_8); ok(ctl.picking_faction() and ctl.sel_card == "", "5 and 8 do nothing meanwhile"); tap(KEY_3)
 		elif how == "touch":
 			for down in [true, false]:
@@ -344,6 +345,10 @@ func _moving(b) -> void:
 	hud.place_btn.pressed.emit(); await frames(2)
 	ok(not b.held, "and puts it down")
 	mouse(Vector2(900, 400)); mouse(Vector2(920, 400)); await frames(1)
+
+# how many buttons on the console offer this element or faction
+func _offered(what: String) -> int:
+	return hud.console.find_children("*" + what, "Button", true, false).filter(func(b): return b.is_visible_in_tree()).size()
 
 func frames(n: int) -> void:
 	for i in n: await process_frame
