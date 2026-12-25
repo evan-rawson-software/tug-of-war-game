@@ -317,6 +317,7 @@ class Building:
 		return c
 	var path = null    # null, "A" or "B"
 	var loneRound: int = -1
+	var drumRound: int = -1
 	var phoenixRound: int = -1
 	var shellRound: int = -1
 
@@ -1745,6 +1746,9 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	if lonely(st, side, b) and b.loneRound != st.round:
 		spec.n += C("loneN")
 		b.loneRound = st.round
+	if side.lv("Orcs") >= 6 and st.round % int(C("warDrumsEvery")) == 0 and b.drumRound != st.round:   # War Drums: once a round, like the banner
+		spec.n += C("warDrumsN")
+		b.drumRound = st.round
 	if truthy(side.rules.get("swarm")) and b.def.kind == "spawner":
 		spec.n += C("swarmN")
 		spec.hp *= C("swarmHp")
@@ -1873,8 +1877,6 @@ static func startRound(st: Dictionary) -> bool:
 				if truthy(u.traits.get("livingStone")):
 					u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
 		triggerSide(st, si)
-		if side.lv("Orcs") >= 6 and st.round % int(C("warDrumsEvery")) == 0:
-			triggerSide(st, si)
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
 			var front: float = 2.0 if tm == 0 else st.laneLen - 2
 			var lead = null   # Split Lane: it comes on the road of whoever is furthest ahead

@@ -21,7 +21,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Humans, Discipline. At 2: Human units take 20% less damage. At 4: All your units take 35% less damage. At 6, Veterans: your units get +6% health and damage for each round they survive.
 - Elves, Swiftness. At 2: Elf units move and attack 25% faster. At 4: All your units move and attack 45% faster. At 6, Double Strike: every 3rd attack hits twice.
 - Dwarves, Master Craft. At 2: Dwarf buildings cost 30% less to upgrade. At 4: All your buildings cost 45% less to upgrade. At 6, Masterwork: buildings you place start at Lv 2.
-- Orcs, Warband. At 2: Orc units get +10% health and damage. At 4: All your units get +20% health and damage. At 6, War Drums: every 3rd round, your buildings spawn twice.
+- Orcs, Warband. At 2: Orc units get +10% health and damage. At 4: All your units get +20% health and damage. At 6, War Drums: every 3rd round, your buildings spawn 1 more unit.
 - Undead, Reanimation. At 2: Undead units have a 30% chance to revive as a Skeleton. At 4: All your units have a 55% chance to revive as a Skeleton. At 6, Bone Colossus: every 30 deaths on either side, a giant joins your army.
 - Demons, Terror. At 2: Enemies near your Demon units deal 20% less damage. At 4: Enemies near any of your units deal 35% less damage. At 6, Hellgate: every 3rd round, a Greater Demon joins your army.
 - Beastkin, Open Range. At 2: Beastkin units deal +3% damage per empty tile next to their building (max +24%). At 4: All your units deal +6% damage per empty tile next to their building (max +48%). At 6, Stampede: every 3rd round, your units move and attack twice as fast for the first 5s.
