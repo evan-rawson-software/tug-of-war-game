@@ -139,7 +139,7 @@ func lines() -> void:
 func screens() -> void:
 	fill(5)
 	offer("q_stag"); main.go(); await up("offer")
-	ok(main.screen.shelf.sel == 3 and line(inspector()) == "Empty places in your deck: 2 (+50%)", "a reward opens on it: " + line(inspector()))
+	ok(main.screen.shelf.sel == 3 and line(inspector()) == "Empty places in your deck: 2 (+20%)", "a reward opens on it: " + line(inspector()))
 	run.offer = null; run.phase = "shop"; run.unique = "q_lantern"
 	run.shop = Run.makeShop(run)
 	run.shop.items[1].merge({"id": "q_lantern", "price": Run.priceOf("q_lantern"), "roll": null}, true); run.shop.unique = 1
@@ -151,7 +151,7 @@ func screens() -> void:
 	run.shop = null; run.phase = "map"; main.go(); await up("map")
 	main.show_pool(); await frames(4)
 	main.deck_window().deck.select(3, true); await frames(3)
-	ok(line(main.deck_window()) == "Empty places in your deck: 3 (+75%)", "the deck's sheet: " + line(main.deck_window()))
+	ok(line(main.deck_window()) == "Empty places in your deck: 3 (+30%)", "the deck's sheet: " + line(main.deck_window()))
 	main.deck_window().close(); await frames(2)
 	for e in run.pool: ok(main.upgrade_sheet(e) != null and Run.canUpgrade(e) == not Run.isUnique(e.id), e.id + ": upgraded only with a roll")
 	main.chronicle.clear_all(); main.chronicle.start_run(run); main.chronicle.snapshot(main.chronicle.store.active, run)
