@@ -143,7 +143,7 @@ func _trait(u, id: String) -> void:
 	var t = load("res://godot/run/run.gd").TRAIT(id)
 	if t == null: return
 	Sim.setTraits(u, u.traits.merged(t.gives, true))
-	if u.traits.has("shielded"): u.shield = u.maxHp * float(u.traits.shielded)
+	if u.traits.has("shielded"): u.shield = float(u.traits.shielded)
 
 func _traits() -> void:
 	view.overlay.visible = a.has("--badges")

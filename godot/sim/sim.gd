@@ -1449,6 +1449,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
 		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "rad": u.get("rad", 0), "traits": u.traits.duplicate(), "sup": []}
 	if truthy(s.traits.get("volatile")): s.traits.volatile = s.traits.volatile.merged({"dmg": float(s.traits.volatile.dmg) * lvl}, true)   # it grows with the level, as health and damage do
+	if truthy(s.traits.get("shielded")): s.traits.shielded = float(s.traits.shielded) * lvl   # so does this
 	for n in auraTouch(side, b):
 		if n.def.kind == "aura":
 			var a = n.def.aura
@@ -1698,7 +1699,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 		u.shield = u.maxHp * bonusC(side, "Earth", "stoneskin")
 	if truthy(u.traits.get("livingStone")):
 		u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
-	if truthy(u.traits.get("shielded")): u.shield += u.maxHp * float(u.traits.shielded)
+	if truthy(u.traits.get("shielded")): u.shield += float(u.traits.shielded)
 	st.units.append(u)
 	u.ix = st.units.size() - 1
 	u.p0 = u.pos

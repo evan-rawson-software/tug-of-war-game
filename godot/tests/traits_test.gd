@@ -120,6 +120,7 @@ func _battle() -> void:
 		ok(a.spec.traits.has(t.id), t.id + " reaches the unit")
 		var five = Sim.effectiveSpec(a.side, a.b, 5)
 		if t.id == "volatile": ok(near(five.traits.volatile.dmg / a.spec.traits.volatile.dmg, five.hp / a.spec.hp) and a.spec.traits.volatile.dmg == 22, "the explosion grows with the level")
+		elif t.id == "shielded": ok(near(five.traits.shielded / a.spec.traits.shielded, five.hp / a.spec.hp) and a.spec.traits.shielded == 40, "so does the shield")
 		else: ok(five.traits[t.id] == a.spec.traits[t.id], t.id + " is the same at every level")
 	# two units facing each other, one of each side
 	var duel := func(t: String) -> Array:
@@ -130,7 +131,7 @@ func _battle() -> void:
 		var y: Sim.Unit = Sim.makeUnit(st, 1, Sim.effectiveSpec(a.side, a.b, 1).merged({"traits": {}}, true), 49.0, 0, "Humans", "Earth", false, 0.0)
 		return [st, x, y]
 	var d: Array = duel.call("shielded")
-	ok(near(d[1].shield, d[1].maxHp * 0.3) and d[2].shield == 0, "a shield worth 30% of its health")
+	ok(d[1].shield == 40 and d[2].shield == 0, "a shield of 40")
 	d = duel.call("thorns")
 	var had: float = d[2].hp
 	Sim.hitUnit(d[0], d[2], d[1])
@@ -144,7 +145,7 @@ func _battle() -> void:
 	d[1].hp = d[1].maxHp * 0.5
 	had = d[1].hp
 	Sim.hitUnit(d[0], d[1], d[2])
-	ok(near(d[1].hp - had, (d[2].maxHp - d[2].hp) * 0.3), "heals for 30% of its damage")
+	ok(near(d[1].hp - had, (d[2].maxHp - d[2].hp) * 0.45), "heals for 45% of its damage")
 	d = duel.call("freezing")
 	for k in 3: Sim.hitUnit(d[0], d[1], d[2])
 	ok(d[2].frozenT == 0 and not d[2].dead, "not before the 4th")
