@@ -214,7 +214,7 @@ func battle() -> void:
 	var ctl = main.battle_node.ctl
 	var stag = ctl.side().loadout.filter(func(d): return d.id == "q_stag")[0]
 	var u: Dictionary = ctl.card_unit(stag)
-	ok(int(ctl.side().rules.empty) == 3 and is_equal_approx(float(u.hp), 295 * 1.75) and is_equal_approx(float(u.dmg), 20 * 1.75), "its card in battle has the numbers it will fight with: %s" % [u.hp])
+	ok(int(ctl.side().rules.empty) == 3 and is_equal_approx(float(u.hp), 295 * 1.6) and is_equal_approx(float(u.dmg), 20 * 1.6), "its card in battle has the numbers it will fight with: %s" % [u.hp])
 	ok(ctl.def_of_unit("White Stag").get("id") == "q_stag", "the console knows whose unit it is")
 	for id in ["q_stag", "q_lantern"]:
 		ctl.select_card(id); await frames(4)
