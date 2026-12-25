@@ -1,6 +1,7 @@
 # The team's vote on the speed of a co-op fight (Evan, 2026-12-24: "You should be able to vote for the combat speed in coop"):
 # the count (coop_session.gd tally), the vote's way between the copies with the messages taking their time, a late vote and a
 # player who leaves; and the buttons with the voters' faces (battle_hud.gd _vote_cmds) by mouse, keys and controller, for teams of two, three and four.
+# Also a round that ends early for the whole team, with nothing left on the lane (Sim.tick), and nobody held up by the jump of the clock.
 # Whole fights at their real pace, with a slow computer in the team: godot/tests/coop_net_test.gd.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/speed_vote_test.gd
 extends "res://godot/battle_ui/tests/partners_test.gd"
@@ -12,6 +13,7 @@ func _run() -> void:
 	load("res://godot/sim/game_data.gd").ensure()
 	_count()
 	for n in [2, 3, 4]: _copies(n)
+	for n in [2, 4]: _empty_lane(n)
 	s = load("res://godot/battle_ui/battle_screen.tscn").instantiate(); root.add_child(s)
 	ctl = s.ctl; hud = s.hud
 	for size in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
@@ -124,6 +126,48 @@ func _copies(n: int) -> void:
 	gone.battle.ctl.net = null
 	for x in l + [gone]:
 		if x.battle.get("ctl") != null: x.battle.ctl.net = null
+		x.room.free(); x.room = null; x.free()
+
+# towers nobody gets past: the lane is empty long before the time is up
+func _empty_lane(n: int) -> void:
+	var at := "%d copies, an empty lane" % n
+	var opts := {"coop": range(n - 1).map(func(i): return {"ids": IDS[i], "enemy": Sim.rollEnemy(31 + i), "player": {}, "foe": {}})}
+	var names := ["A", "B", "C", "D"].slice(0, n)
+	var l := []
+	for p in n:
+		var x = Session.new()
+		x.me = p; x.names = names; x.started = true; x.is_host = p == 0
+		x.coop = {"names": names, "phase": "battle", "away": names.map(func(_i): return false)} if p == 0 else {}
+		if p == 0: x.speed_votes = names.map(func(_i): return 1)
+		x.view = {"coop": {"names": names}}
+		var w := Wire.new(); w.copies = l; w.from = p; x.room = w
+		x.battle = x._new_battle(1, names.map(func(_i): return false))
+		var c = Ctl.new(); c.me = 2 * p
+		c.start({"playerIds": ["h_fire", "o_earth"], "enemy": Sim.rollEnemy(7), "opts": opts.duplicate(true)})
+		c.st.laneLen = 80.0   # a short walk to them
+		for i in 2: c.st.sides[i].towerDmgBonus += 1e5
+		x.attach(c); l.append(x)
+	for x in l:
+		var c = x.battle.ctl; c.pick_card(c.loadout_ids()[0]); var a: Vector2i = c.ok_cells().keys()[0]; c.place_at(c.anchor_for(a.x, a.y)); c.deselect()
+	_go_on(l, 0.5)
+	var built := func(): return l.map(func(x): return x.battle.ctl.st.phase == "build")
+	var cut := 0
+	for r in range(1, 7):
+		for x in l: x.battle.ctl.start_round()
+		_go_on(l, 0.5)
+		ok(built.call().count(true) == 0, "%s: round %d starts for all" % [at, r])
+		_go_on(l, 1.0)
+		ok(l.all(func(x): return x.battle_pace() == 1.0 and x.battle.ctl.st.t > 1.0), "%s: round %d runs at full speed for all" % [at, r])
+		var secs := 1.5
+		while built.call().count(true) == 0 and secs < 40.0:
+			_go_on(l, 0.1); secs += 0.1
+		_go_on(l, 0.5)
+		ok(built.call().count(false) == 0, "%s: round %d is over for all together" % [at, r])
+		if secs < Sim.C("roundTime") - 1.0: cut += 1
+	ok(cut > 0, at + ": before its time, %d of 6" % cut)
+	ok(l[0].desyncs == 0 and l.all(func(x): return x.battle_hashes == l[0].battle_hashes and x.battle_hashes.size() == 6), at + ": every copy fought the same fights")
+	for x in l:
+		x.battle.ctl.net = null
 		x.room.free(); x.room = null; x.free()
 
 # ---------- the buttons ----------
