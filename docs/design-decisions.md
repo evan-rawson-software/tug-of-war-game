@@ -547,6 +547,7 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
   - Doomflinger 130 health, 56 damage (110, 42): 0.98 and 0.95, was 0.88 and 0.81.
   - Wraith 110 health, 13 damage (90, 10): 1.00 and 0.94, was 0.88 and 0.81.
   - Gargoyle 230 health, 32 damage (170, 28): 0.87 and 1.03, was 0.81 and 0.92.
+  - Whole runs on the same seeds, on the 20% stronger enemies: alone 26% of 100 won with the targeting and these numbers, 26% before both; two players 6 of 40, 7 before.
   - Left for the balance pass: Bonehurler (1.38 and 1.89) and Spark Drone (1.53 and 1.59) are worth much more than their cost, Ironhide (0.72, 0.61) and Grunt (0.77, 0.67) much less.
 - Imp snares (Evan, 2026-12-23, picking two ideas from the Desert Strike research: "The hook and imp snares", then "Put both in" after the clips and win rates). Hex goes (it was a weaker Rune of Weakness). Rules, name and numbers are Claude's, all placeholders:
   - Snare: once a round each Shade Imp lays a snare where it walks, as an enemy comes within 4 m. The first enemy on the ground to step in takes 1.5 times the Imp's damage and is held for 1.5 seconds. Flyers and tunnelling units pass, and a unit that can't move already doesn't spring another. The last boss, Titans and anyone immune to stuns are hurt, not held.
