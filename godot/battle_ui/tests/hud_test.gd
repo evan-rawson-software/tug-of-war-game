@@ -237,7 +237,7 @@ func _run() -> void:
 	ok(ctl.as_here(spire.def).element == "Fire" and s.board.models[spire.uid].key.ends_with("Fire"), "her Spire is of it too")
 	hud.command("TowerElement").pressed.emit(); await frames()
 	ok(ctl.picking_element() and hud.tower_pick.visible and all_text(hud.tower_pick).contains("×2"), "a button of its own opens the pick, with how many she brings of each")
-	hud.command("ElementStorm").pressed.emit(); await frames()
+	hud.tower_pick.get_node("BoxStorm").pressed.emit(); await frames()
 	ok(ctl.tower_side().towerEl == "Storm" and not ctl.picking_element() and s.board.models[spire.uid].key.ends_with("Storm"), "the tower and the Spire change together")
 	ok(ctl.side().counts.get("Storm", 0) == 1, "the tower doesn't count before its first upgrade")
 	ok(tip_of.call("TowerUpgrade").contains("Then it counts as one Storm building."), "and its button says so")
