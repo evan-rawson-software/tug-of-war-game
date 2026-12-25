@@ -582,7 +582,7 @@ func _roll_shots(pre: String) -> void:
 	for i in 4 * int(Sim.C("unlockPerRound")): s.unlocked[GD.UNLOCK_ORDER[i]] = true
 	Sim.setBase(ctl.st, 0, {"b": MIDGAME})
 	for b in s.placed:
-		b.def = Run.offerDef(b.def.id, {"h_storm": [40, 40], "de_light": [35, 40], "d_frost": [-40, -35], "o_shadow": [40, 35]}[b.def.id])
+		b.def = Run.offerDef(b.def.id, {"h_storm": [25, 25], "de_light": [22, 25], "d_frost": [-25, -22], "o_shadow": [25, 22]}[b.def.id])
 	s.gold = 400.0
 	scr.board.clear_models(); scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
 	ctl.deselect()

@@ -106,7 +106,7 @@ func _hacks() -> void:
 	# its battle
 	var act := func(what: String, a: Array): hack.call(what, func(f): f.steps[-1][1].insert(0, a))
 	act.call("places a building it doesn't own", [1, "place", "de_light", 3, 3, 0])
-	act.call("places a perfect Aether copy", [1, "place", "h_fire#-#Humans#Aether#40_40", 3, 3, 0])
+	act.call("places a perfect Aether copy", [1, "place", "h_fire#-#Humans#Aether#25_25", 3, 3, 0])
 	act.call("places outside its base", [1, "place", rec.playerIds[0], 0, 0, 0])
 	act.call("a building there isn't", [1, "place", "x".repeat(70), 3, 3, 0])
 	act.call("upgrades nothing", [1, "upgrade", 77])

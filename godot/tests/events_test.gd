@@ -164,7 +164,7 @@ func _oath() -> bool:
 	for bad in [null, [], k.slice(0, 2), k.slice(0, 4), [k[0], k[0], k[1]], [k[0], k[1], "k99"], "k1"]:
 		ok(not Run.eventChoose(r, {"key": "yes", "keys": bad}) and r.phase == "event", "not sworn: %s" % [bad])
 	if aura.size() >= 3: ok(not Run.oathOk(r, aura.slice(0, 3)), "one must send units")
-	var rolls := [[40, 40], [-20, -20], [10, 25], [0, 5], [5, 0]]
+	var rolls := [[25, 25], [-13, -13], [6, 16], [0, 3], [3, 0]]
 	for i in 5: r.pool[i].roll = rolls[i].duplicate()
 	var s := dare(r, "oath", 7, [k[0], k[1], k[2]])
 	ok(s.playerIds == Run.battleDefs(r.pool.slice(0, 3)).map(func(d): return d.id) and s.opts.player.dare == "oath", "only the three fight")
@@ -190,7 +190,7 @@ func _oath() -> bool:
 		ok(Run.eventOpen(few, "oath") == x[1], "with %d buildings" % x[0].size())
 	var full := fresh(7)
 	full.at = full.map.floors[7][0].id
-	for i in 3: full.pool[i].roll = [40, 40]
+	for i in 3: full.pool[i].roll = [25, 25]
 	ok(not Run.eventOpen(full, "oath"), "not when fewer than three can rise")
 	# Weary Champions: the one that sits out can't swear, and never joins the three
 	var t := fresh(8)
@@ -202,7 +202,7 @@ func _oath() -> bool:
 func _duel() -> bool:
 	for s in 12:
 		var r := fresh(s, ["u_shadow", "u_shadow", "e_shadow", "c_fire" if GD.DEF.has("c_fire") else "o_shadow", "h_storm"])
-		r.pool[0].roll = [20, -10]
+		r.pool[0].roll = [13, -6]
 		r.pool[2].head = 2
 		r.pool[3].faction = "Elves"
 		r.relics = ["r_shadow", "r_lone"]
@@ -355,7 +355,7 @@ func _star() -> bool:
 	# taking it
 	r = star_deck(24)
 	Run.addToPool(r, "c_spire")
-	r.pool[1].merge({"roll": [20, -10], "head": 2}, true)
+	r.pool[1].merge({"roll": [13, -6], "head": 2}, true)
 	r.pool[1].faction = "Elves"
 	r.pool[2].element = GD.AETHER
 	at_star(r)
@@ -393,7 +393,7 @@ func _star() -> bool:
 	var deck := JSON.stringify(r.pool)
 	ok(Run.leave(r) and r.phase == "map" and r.event == null and r.crowns == 500 and JSON.stringify(r.pool) == deck and not Run.starOpen(r), "left as it was")
 	# the health it takes: the same points whatever the roll, below the worst roll too, and read back from the battle id
-	for roll in [null, [-40, -40], [40, 0], [int(S.health), 0], [40, 40]]:
+	for roll in [null, [-25, -25], [25, 0], [int(S.health), 0], [25, 25]]:
 		r = star_deck(27, ["u_shadow", "e_light", "o_shadow"])
 		if roll != null: for x2 in r.pool: x2.roll = roll.duplicate()
 		var h: int = roll[0] if roll != null else 0
@@ -410,7 +410,7 @@ func _star() -> bool:
 	ok(Run.readRoll("0_-45") == null and Run.readRoll("-%d_0" % (45 + int(S.health))) == null and Run.readRoll("45_0") == null, "no other roll lies outside the range")
 	# saved while it is before you, and after
 	r = star_deck(28)
-	r.pool[3].roll = [15, 40]
+	r.pool[3].roll = [9, 25]
 	at_star(r)
 	var back := saved(r)
 	ok(back.event.keys == r.event.keys, "a save in the middle")
