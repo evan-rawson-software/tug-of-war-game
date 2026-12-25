@@ -32,6 +32,9 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `laneLen`, `laneHalf` | The lane's length, and half its width. A longer lane needs longer rounds (`roundTime`), or standoffs grow: `docs/run-layer.md`. |
 | `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. |
 | `startGold`, `baseIncome`, `incomeGrowth` | Gold at the start, the first round's income, and how much it grows each round. |
+| `lonelyMax` | The White Stag: the most its empty places can add. |
+| `lanternHp` | Widow's Lantern: the health a unit comes back with. |
+| `beggarEvery`, `beggarN`, `beggarCost` | The Beggar King's Hall: how often Bronze buildings spawn more units, how many, and what Silver and Gold ones cost to build and upgrade against the usual. |
 | `copyStep` | Each copy already in the base makes the next this much dearer. |
 | `mineIncome`, `mineBaseCost`, `mineStepCost`, `mineMax` | The gold mine: income for each level, the first upgrade's price, what each later one adds, the top level. |
 | `towerHp`, `towerDmg`, `towerIvl`, `towerRng` | The tower's life, damage, seconds between shots and range. |
@@ -129,6 +132,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `rerollBase`, `rerollStep` | A market reroll's price, and what each later one adds. It resets at each market (Evan: "Keep resetting"). |
 | `weights`, `eliteWeights` | How often each rarity is offered. |
 | `rollMax`, `rollSteps`, `rollRanks` | Stat rolls: up to 25% either way (Evan, 2026-12-24; 40% before), in 8 even steps each way, rounded to whole percents; how good a roll must be for each colour, worst to best. The steps set how rare each colour is, `rollMax` only what it is worth. |
+| `uniqueChance` | How many runs hold a unique building (2 in 3). |
+| `uniqueFrom`, `uniqueLate` | It lies in the first market or elite reward. From this floor on (0 is the first) it may also turn up in any other battle's reward, with this chance; the mid-run boss has it if nothing else did. |
 | `aetherChance` | How often a building on offer comes as Aether in place of its own element (Evan: 1%). |
 | `shopBuildings`, `shopRelics`, `price`, `relicPrice`, `sellPct`, `minPool` | Markets: what is for sale and for how much, what a sale pays back, and the last building you can't sell. |
 | `firstShopCheap`, `firstShopDeals`, `firstShopRelic`, `firstShopOneDeal` | The first market's cheap buildings and relic (Evan, eighth and ninth playtests). |

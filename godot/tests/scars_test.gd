@@ -56,7 +56,7 @@ func fight() -> Dictionary:
 	Sim.startRound(st)
 	for side in 2:
 		for q in ARMY:
-			for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+			for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
 				if b.get("unit") != null and b.unit.name == q[0]:
 					Sim.makeUnit(st, side, b.unit.duplicate(true), q[1] if side == 0 else 100 - q[1], null, b.faction, b.element, false, q[2])
 	return st

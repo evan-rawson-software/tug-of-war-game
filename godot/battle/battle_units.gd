@@ -19,6 +19,7 @@ signal fell(at: Vector3)   # a unit has just died
 const L := preload("res://godot/battle/battle_lane.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
+const Lent := preload("res://godot/battle/lent.gd")           # whose model a unique without one wears
 const Warlord := preload("res://godot/battle/warlord.gd")   # what only the last boss does
 const Ink := preload("res://godot/ink/ink.gd")               # the Ink Legend art set
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
@@ -178,8 +179,10 @@ func set_safe(on: bool) -> void:
 func slug_of(u) -> String:
 	if _slug_of.has(u.name): return _slug_of[u.name]
 	var s: String = String(u.name).to_lower().strip_edges().replace(" ", "_")
-	if not MODEL.has(s) and not ART_DIRS.keys().any(func(a): return ResourceLoader.exists(_file(s, a))):
-		s = FALLBACK.get(u.kind, "grunt")
+	if not MODEL.has(s):
+		if art_set == "": art_set = wanted_art()
+		var by := Lent.unit(s)       # a unique's unit has a model only in Ink Legend: the other sets borrow one
+		if not (ART_DIRS.keys() if by == "" else [art_set, "warband", "classic"]).any(func(a): return ResourceLoader.exists(_file(s, a))): s = by if by != "" else FALLBACK.get(u.kind, "grunt")
 	_slug_of[u.name] = s
 	return s
 
@@ -357,7 +360,7 @@ static func _meta(slug: String) -> Dictionary:
 # which rarity and element a model's pieces are made for: [tier, element, {name, kind}], from the building that sends it
 static func _rarity(slug: String) -> Array:
 	GD.ensure()
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
 		if b.get("unit") != null and String(b.unit.name).to_lower().replace(" ", "_") == slug:
 			return [Looks.TIERS.get(b.rarity, 0), maxi(0, Looks.ELEMENTS.find(b.element)), b.unit]
 	for q in GD.SUMMONS.values():

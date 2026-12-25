@@ -267,7 +267,7 @@ func play_run(r: int) -> void:
 				if o.kind == "midboss" and (o.get("relics") == null or o.relics.is_empty()):
 					did_mid += 1
 					var gold_only := true
-					for id in o.get("buildings", []): gold_only = gold_only and GD.DEF[id].rarity == "Gold"
+					for id in o.get("buildings", []): gold_only = gold_only and GD.DEF[id].rarity in ["Gold", "Unique"]
 					ok(gold_only, "the mid-run boss's prize is Gold buildings")
 				if o.get("relics") == null or o.relics.is_empty():
 					if s.shelf == null or s.shelf.items.is_empty():
@@ -755,7 +755,7 @@ func sheet_checks() -> void:
 	main.go(); await frames(2)
 	for size in ["normal", "large", "xlarge"]:
 		gs.access.text = size; main.apply_theme()
-		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
 			main.run.pool = []; Run.addToPool(main.run, "h_fire"); Run.addToPool(main.run, d.id, [25, 25])   # the first so that this one can be sold
 			main.run.pool[1].head = 1   # its sheet has a line more
 			main.show_pool(); await frames(1)

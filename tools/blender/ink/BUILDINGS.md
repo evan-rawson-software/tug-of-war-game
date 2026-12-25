@@ -23,7 +23,7 @@ A building never changes its shape as it levels.
 - Keep a spot of .12 free on the front right corner of the front row's rightmost tile, up to 1.1 high: the game plants a small standard there.
 - Height about as the old model's (`top` in `assets/buildings/v2/meta/<id>.json`), within 25%: 1 to 4 tiles about 1.0 to 1.7, more tiles 1.3 to 2.2, Gold 1.8 to 3.3.
 - Players turn buildings by quarters, so every side needs its windows, doors, joints and cloth; the light is worked out for each turn.
-- Triangles at level 1 about 6 to 10 thousand, at the top at most 16,000 (a one-tile building 4 to 7 thousand). The light copy is cut to about 2,800: `detail(part)` for small things, `keep(part, 2)` for what carries the outline (thin posts, spikes, cloth: cutting chews up folded cloth).
+- Triangles at level 1 about 6 to 10 thousand, at the top at most 16,000 (a one-tile building 4 to 7 thousand). The light copy is cut to about 2,800: `detail(part)` for small things, `keep(part, 2)` for what carries the outline (thin posts, spikes, cloth: cutting chews up folded cloth). A cut set too low (`finish(light=...)`) can make the light copy bigger, since small parts are kept whole: read the count the build prints.
 
 ## A building's script
 ```python

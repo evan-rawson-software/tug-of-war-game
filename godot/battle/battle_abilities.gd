@@ -14,7 +14,7 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.6, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
-	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7}
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9}
 const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap"]
 
 var fx                     # battle_fx.gd
@@ -241,6 +241,8 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(A, Color("#ff8a3a"), 3, 0.3); fx.sparks(A, Color("#ffd27a"), 16, 6, 0.6, 0.12, -8, 1.2); fx.puffs(A + Vector3(0, 0.6, 0), Color("#e2ddd3"), 8, 0.8, 1.0, 1.0, 1.6, 0.55)
 		"charged":
 			fx.flash(A, Color("#fff3b0"), 1.8, 0.2); fx.sparks(A, Color("#8fe0e4"), 8, 3, 0.4, 0.08, 1, 0.8)
+		"relight":  # Widow's Lantern: it stands up again as itself, in a warm light
+			fx.flash(Vector3(A.x, 0.5, A.z), Color("#ffe2a0"), 2.4, 0.28); fx.sparks(Vector3(A.x, 0.3, A.z), Color("#ffd98a"), 14, 2.6, 0.7, 0.09, 3.0, 1.2)
 		"snare":  # it comes down on the road (battle_snares.gd draws it)
 			fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 5, 0.5, 0.5, 0.7, 0.3, 0.5); fx.sparks(Vector3(A.x, 0.3, A.z), _c("shadow"), 6, 2, 0.4, 0.08, -2, 0.8)
 		"snap":  # and shuts round its victim
@@ -419,6 +421,13 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 		"charged":
 			var R := 0.6 + 0.8 * _ease(k)
 			_ring(A.x, A.z, R, R, Color("#fff3b0"), 1 - k)
+		"relight":
+			var R := 0.5 + 0.7 * _ease(k)
+			var up := 3.4 * _ease(minf(1.0, k * 2.5))
+			_ring(A.x, A.z, R, R, Color("#fff0c4"), 1 - k); _glow_ground(A.x, A.z, 1.8, 1.8, Color("#ff9d2e"), al * 0.8)
+			for i in 6:   # a soft pillar of light, thinner toward its top
+				var y := up * i / 5.0
+				_glow(Vector3(A.x, y, A.z), 1.7 - 0.16 * i, Color("#ffa53a"), al * 0.7); _glow(Vector3(A.x, y, A.z), 0.7 - 0.07 * i, Color("#fff6dc"), al * 0.8)
 		"song":  # rings of sound roll off her, two notes rise swaying, and a ring closes on the enemy the tower is to strike
 			var r = _live(units, f.get("id")); var x: float = r.x if r != null else A.x; var z: float = r.z if r != null else A.z
 			for i in 3:

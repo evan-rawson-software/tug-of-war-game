@@ -30,7 +30,7 @@ const FONT_BODY_MEDIUM_PATH := "res://godot/ui/fonts/AlegreyaSans-Medium.ttf"
 # faction, element and rarity colours of the cards and banners
 const FCOL := {"Humans": Color("#3F6FB5"), "Dwarves": Color("#A8742A"), "Elves": Color("#2E8B57"), "Orcs": Color("#8A4B2A"), "Undead": Color("#6B5B95"), "Demons": Color("#A12F3B"), "Beastkin": Color("#8A9430"), "Automata": Color("#2F8A8F")}
 const ECOL := {"Fire": Color("#F28A3C"), "Frost": Color("#9FD8F5"), "Storm": Color("#D9C8FF"), "Earth": Color("#C9A66B"), "Shadow": Color("#B9A4E6"), "Light": Color("#F2E3A0"), "Aether": Color("#8DF5D0")}
-const RCOL := {"Bronze": Color("#c0804a"), "Silver": Color("#c9cdd6"), "Gold": Color("#e8b84f")}
+const RCOL := {"Bronze": Color("#c0804a"), "Silver": Color("#c9cdd6"), "Gold": Color("#e8b84f"), "Unique": Color("#e0ac4a")}
 # the painted surfaces of the interface
 const OAK := Color("#3b2a1f")
 const OAK_DARK := Color("#201a17")

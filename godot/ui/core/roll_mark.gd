@@ -5,6 +5,7 @@
 #   RollMark.new().setup(def.get("roll"))                    a frame and pips along the bottom edge
 #   RollMark.new().setup(roll, {"pip": 5, "line": 2})        smaller, for tiles and buttons
 #   RollMark.new().setup(roll, {"line": 0})               the pips alone (pips_size() is the room they need)
+#   RollMark.new().setup(def)                                the same for a building; a unique one (no roll) gets a gold frame and no pips
 #   o: pip (size of one pip), line (frame width, 0: none), radius, pips_top (pips along the top edge instead)
 extends Control
 
@@ -14,6 +15,8 @@ const COLS := [Color("#d8453a"), Color("#8f8f96"), Color("#f4f1e6"), Color("#4fb
 # the same on parchment, for the rolled numbers of a stat sheet (white, an average roll, is plain ink)
 const INK := [Color("#b3261e"), Color("#6f6a66"), Color("#3a2a1c"), Color("#2c7a2a"), Color("#1f5fbf"), Color("#b85200"), Color("#b85200")]
 const HOLO := 6
+const UNIQUE := 7   # not a roll: a unique building always has the same numbers (Run.isUnique)
+const UNIQUE_COL := Color("#ffd98a")
 
 var rank := 2
 var pip := 8.0
@@ -24,7 +27,7 @@ var _t := 0.0
 var _shown := -1.0
 
 func setup(roll, o := {}) -> Control:
-	rank = Run.rollRank(roll)
+	rank = of(roll) if roll is Dictionary else Run.rollRank(roll)
 	pip = float(o.get("pip", pip)); line = float(o.get("line", line)); radius = float(o.get("radius", radius)); pips_top = bool(o.get("pips_top", false))
 	name = "RollMark"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -36,6 +39,9 @@ func setup(roll, o := {}) -> Control:
 # the same mark for another roll
 func show_roll(roll) -> void:
 	show_rank(Run.rollRank(roll))
+# a building's rank
+static func of(def: Dictionary) -> int:
+	return UNIQUE if def.get("unique", false) else Run.rollRank(def.get("roll"))
 func show_rank(r: int) -> void:
 	if r == rank: return
 	rank = r
@@ -59,15 +65,16 @@ static func pips(r: int, px := 7.0) -> Control:
 
 # the rank's name (RUN_CFG.rollRanks), for tooltips
 static func title(roll) -> String:
-	return str(Run.CFG().rollRanks[Run.rollRank(roll)].name) + " roll"
+	var r: int = of(roll) if roll is Dictionary else Run.rollRank(roll)
+	return word(r) + ("" if r == UNIQUE else " roll")
 
 # ---------- the word (Evan, 2026-12-24: "Yes, show the word") ----------
 # its colour is the frame's own, so it is written on something dark: the battle's panels, or the tag below on parchment
-static func word(r: int) -> String: return str(Run.CFG().rollRanks[r].name)
+static func word(r: int) -> String: return "Unique" if r == UNIQUE else str(Run.CFG().rollRanks[r].name)
 
 static func word_bb(r: int) -> String:
 	var w := word(r)
-	if r != HOLO: return "[b][color=#%s]%s[/color][/b]" % [COLS[r].to_html(false), w]
+	if r != HOLO: return "[b][color=#%s]%s[/color][/b]" % [(UNIQUE_COL if r == UNIQUE else COLS[r]).to_html(false), w]
 	var out := ""
 	for i in w.length(): out += "[color=#%s]%s[/color]" % [Color.from_hsv(0.92 - 0.85 * i / float(w.length()), 0.5, 1.0).to_html(false), w[i]]
 	return "[b]%s[/b]" % out
@@ -112,7 +119,7 @@ func _outline(r: Rect2, rad: float) -> PackedVector2Array:
 func _frame(pts: PackedVector2Array) -> void:
 	draw_polyline(pts, Color(0.09, 0.06, 0.05, 0.85), line + 2.5, true)   # a dark edge, so white and grey show on parchment
 	if rank != HOLO:
-		draw_polyline(pts, COLS[rank], line, true)
+		draw_polyline(pts, Color("#e0ac4a") if rank == UNIQUE else COLS[rank], line, true)
 		return
 	var mid := size / 2
 	for i in pts.size() - 1:
@@ -126,7 +133,7 @@ func _draw() -> void:
 	if line > 0:
 		var r := Rect2(Vector2.ZERO, size).grow(-line * 0.5 - 1.0)
 		_frame(_outline(r, minf(radius, minf(r.size.x, r.size.y) * 0.3)))
-	if pip <= 0: return
+	if pip <= 0 or rank == UNIQUE: return
 	var n := COLS.size()
 	var gap := pip * 1.35
 	var w := gap * (n - 1) + pip
