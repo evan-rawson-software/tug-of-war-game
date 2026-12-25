@@ -31,7 +31,7 @@ const CFG := {
 	"maxBrought": 60,   # more copies than any inventory holds: a bound on Echoes from elsewhere
 	"pickFrom": 5,      # placeholder: picks at random among this many of the newest matches
 	"keepOwn": 60,      # placeholder: your own Echoes kept on this device
-	"rarity": {"Bronze": 1, "Silver": 2, "Gold": 3},   # placeholder strength formula
+	"rarity": {"Bronze": 1, "Silver": 2, "Gold": 3, "Unique": 3},   # placeholder strength formula
 	"roll": 2,          # placeholder, the same: what a perfect roll adds, and the worst takes away
 }
 const FORMAT := 2                 # bump when the meaning of the detail ints or the file packing changes

@@ -19,6 +19,7 @@ static var BONUS_INFO: Dictionary
 static var SUMMONS: Dictionary
 static var BUILDINGS: Array
 static var COMMANDER_BUILDINGS: Array   # each commander's own building (RUN.COMMANDERS): never on offer, never an enemy's, so not in BUILDINGS
+static var UNIQUE_BUILDINGS: Array      # rare finds that change a rule (Run.uniqueOf): one a run at most, never an enemy's, no stat roll, so not in BUILDINGS either
 static var DEF: Dictionary         # building id -> definition
 static var RUN: Dictionary         # the run layer's data: RUN_CFG, DECK (its size limit), RELICS, BOSS_RULES, TWISTS, NAMES, MAP_STRAIGHT
 # worked out from the above
@@ -46,7 +47,8 @@ static func ensure() -> void:
 	BUILDINGS = d.BUILDINGS
 	DEF = {}
 	COMMANDER_BUILDINGS = d.COMMANDER_BUILDINGS
-	for b in BUILDINGS + COMMANDER_BUILDINGS:
+	UNIQUE_BUILDINGS = d.UNIQUE_BUILDINGS
+	for b in BUILDINGS + COMMANDER_BUILDINGS + UNIQUE_BUILDINGS:
 		_measure(b)
 		DEF[b.id] = b
 	RUN = d.RUN
@@ -131,7 +133,7 @@ static func commander(id) -> Variant:
 # recorded under other numbers is never fought. Always read from the file, so a test's own numbers don't count.
 static func fingerprint() -> String:
 	var d := read()
-	var words := ["name", "text", "card", "motto", "towerText", "baseText", "NAMES"]
+	var words := ["name", "text", "card", "look", "motto", "towerText", "baseText", "NAMES"]
 	var bare := func(v, me: Callable):
 		if v is Array: return v.map(func(x): return me.call(x, me))
 		if not v is Dictionary: return v
@@ -139,4 +141,4 @@ static func fingerprint() -> String:
 		for k in v:
 			if k not in words and not (k in ["cost", "gain"] and v[k] is String): out[k] = me.call(v[k], me)
 		return out
-	return JSON.stringify(bare.call([d.CFG, d.TYPE_TABLE, d.ELEMENT_RING, d.SUMMONS, d.BUILDINGS, d.COMMANDER_BUILDINGS, d.RUN], bare), "", true, true).sha256_text().substr(0, 10)
+	return JSON.stringify(bare.call([d.CFG, d.TYPE_TABLE, d.ELEMENT_RING, d.SUMMONS, d.BUILDINGS, d.COMMANDER_BUILDINGS, d.UNIQUE_BUILDINGS, d.RUN], bare), "", true, true).sha256_text().substr(0, 10)
