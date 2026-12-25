@@ -7,7 +7,7 @@
 # doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards;
 # --ashfall the last boss's gate bursting, your best building burning and the report after it (film it with Godot's
 # --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
-# colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
+# colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --traits a fight with a trait on five of your buildings (--safe, --calm; --level 6; --crowd 3 more of everybody); --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --text 1.3 the same with the Extra large text; --match how a building fares against
 # the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads;
 # --last the warnings before the last round, and a battle it decides (with --coop, --players 4, --twist fog, --lose).
@@ -201,6 +201,9 @@ func run(s, out_dir: String, args: Array) -> void:
 		return
 	if "--rolls" in args:
 		await _roll_shots(pre)
+		return
+	if "--traits" in args:
+		await _trait_shots(pre, args)
 		return
 	if "--base" in args:
 		await _base_shots(pre, args)
@@ -603,6 +606,43 @@ func _roll_shots(pre: String) -> void:
 			break
 	await _wait(0.6)
 	await _shot(pre + "rolls_4_unit")
+
+# [building, its trait, x, y, turn]
+const FOUND := [["h_earth", "shielded"], ["d_earth", "thorns"], ["o_earth", "volatile"], ["h_fire", "freezing"], ["e_frost", "vampiric"], ["h_light", ""], ["e_light", ""]]
+func _trait_shots(pre: String, args: Array) -> void:
+	var Run := load("res://godot/run/run.gd")
+	if "--safe" in args or "--calm" in args: scr.set_access({"colorblind": "--safe" in args, "calm": "--calm" in args}); pre += "safe_"
+	var setup: Dictionary = ctl.setup.duplicate(true)
+	setup.playerIds = Run.battleDefs(FOUND.filter(func(q): return Run.BASE(q[0]) != null).map(func(q):
+		var b = Run.BASE(q[0])
+		var e := {"id": q[0], "faction": b.faction, "element": b.element, "roll": [0, 0]}
+		if q[1] != "": e.trait = q[1]
+		return e)).map(func(d): return d.id)
+	scr.start(setup, {"record": {}})
+	await _wait(1.0)
+	for side in [0, 1]:
+		var s = ctl.st.sides[side]; s.gold = 3000.0
+		for i in GD.UNLOCK_ORDER.size(): if i < 34: s.unlocked[GD.UNLOCK_ORDER[i]] = true
+		for d in s.loadout.duplicate():
+			var done := false
+			for t in Sim.turns(d):
+				for at in s.unlocked.keys(): if not done and Sim.canPlace(s, d, at.x, at.y, t): done = Sim.place(ctl.st, side, d.id, at.x, at.y, t) != null
+			if not done: print("no room for ", d.id)
+		for b in s.placed: b.level = int(_arg(args, "--level", "1"))
+		s.towerHp *= 5.0; s.towerMaxHp *= 5.0; s.gold = 120.0
+	ctl.deselect(); scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
+	ctl.start_round()
+	for i in int(_arg(args, "--crowd", "0")):
+		for side in [0, 1]:
+			for b in ctl.st.sides[side].placed: Sim.spawnBuilding(ctl.st, side, b)
+	for t in _arg(args, "--secs", "5,8,10,12").split(","):
+		await _run_to(float(t))
+		scr.hud.hide_banner()
+		await _shot(pre + "traits_%ss" % t)
+	for u in ctl.st.units:
+		if u.side == 0 and not u.dead and u.traits.has(_arg(args, "--pick", "thorns")):
+			ctl.select_unit(u.id); await _wait(0.4); await _shot(pre + "traits_picked"); break
+	print("units ", ctl.st.units.size())
 
 func _base_shots(pre: String, args: Array) -> void:
 	var s = ctl.side()

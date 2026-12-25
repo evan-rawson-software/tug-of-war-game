@@ -6,9 +6,12 @@
 # low, middle and high level in the normal battle framing (--clip: that many seconds of frames at 24 a second).
 # rolls: each unit at one --level, a column for each roll from the worst to a flawless one (ROLLS). crowd, fight: --rolls
 # gives the blue side's units rolls too, as likely as in a run (or --rolls top: one in three is a top roll).
+# traits: each unit plain and with each trait (RUN.TRAITS), at one --level (--roll 0 to 6; --turn the way it faces, in degrees). --mode brawl: a fight in the normal framing
+# with a trait on some squads.
 # champion: each unit beside itself as a champion, at one --level.
 # pair: each unit at --level (and --roll 0 to 6, worst to flawless), as it is and as Aether beside it, close up. --aether: every n-th unit is an Aether one (1: all).
 # buildings: each of --buildings, as it is and as Aether beside it, at --level. cardpics: their card pictures.
+# --with <n>: every n-th unit has a trait, the five in turn.
 # crowd: 60 units, all high level. bench: frame times with N units, plain against powerful.
 extends Node
 
@@ -59,6 +62,9 @@ func _aether(b: Dictionary) -> Dictionary:
 	return load("res://godot/run/run.gd").defFor({"id": b.id, "faction": b.faction, "element": GD.AETHER})
 
 func _stage_def(slug: String) -> Dictionary:
+	if a.has("--trait"):
+		var b := _def(slug)
+		return load("res://godot/run/run.gd").defFor({"id": b.id, "faction": b.faction, "element": b.element, "trait": a["--trait"]})
 	return _aether(_def(slug)) if a.has("--aether") else _def(slug)
 
 func _look(u) -> Looks.Look:
@@ -77,6 +83,7 @@ func _put(slug: String, side: int, pos: float, lat: float, level: int, path, rol
 		roll = [(randi() % 17 - 8) * 5, (randi() % 17 - 8) * 5]
 		if a["--rolls"] == "top" and lv.size() % 6 == 2: roll = ROLLS[6 if lv.size() % 12 == 2 else 5]
 	lv[u.id] = [level, path, roll]
+	if a.has("--with") and _n % int(a["--with"]) == 0: _trait(u, GD.RUN.TRAITS[(_n / int(a["--with"])) % GD.RUN.TRAITS.size()].id)
 	return u
 
 func _shot(name: String) -> void:
@@ -130,6 +137,47 @@ func _rolls() -> void:
 		if float(a["--clip"]) > 0:
 			for f in int(float(a["--clip"]) * 24): view.draw(0.0); await _shot("f%04d" % f)
 		else: await _shot("rolls_%s_%d" % [s, lvl])
+
+# a unit's trait, as the rules give it
+func _trait(u, id: String) -> void:
+	var t = load("res://godot/run/run.gd").TRAIT(id)
+	if t == null: return
+	Sim.setTraits(u, u.traits.merged(t.gives, true))
+	if u.traits.has("shielded"): u.shield = u.maxHp * float(u.traits.shielded)
+
+func _traits() -> void:
+	view.overlay.visible = a.has("--badges")
+	var cam := Camera3D.new(); cam.fov = 24; add_child(cam); cam.current = true
+	var ids: Array = [""] + GD.RUN.TRAITS.map(func(t): return t.id); var level := int(a["--level"]) if a["--level"] != "10" else 1
+	for s in a["--units"].split(","):
+		st.units.clear(); view.units.clear(); view.fx.clear(); view.power.clear()
+		var b := _def(s); var tall: float = view.units.kind(s).crown
+		var gap: float = clampf(tall * 1.35, 2.6, 4.8) if not b.unit.kind in ["flying", "siege"] else 5.0
+		for i in ids.size():
+			var u = _put(s, 0, 50.0 + (i - (ids.size() - 1) / 2.0) * gap / L.SX, 0.0, level, null if level < 4 else "A", ROLLS[int(a["--roll"])] if a.has("--roll") else null)
+			u.cd = 5.0; _trait(u, ids[i])
+		var mid := Vector3(0, tall * 0.62 if b.unit.kind != "flying" else tall * 0.75, 0)
+		cam.position = mid + Vector3(0, sin(0.45), cos(0.45)) * gap * ids.size() * (1.05 if get_window().size.x < get_window().size.y * 3.2 else 0.78)
+		cam.look_at(mid)
+		for r in 30: view.units.update(st, 0.05, 1.0, false); view.draw(0.05)
+		for r in view.units.recs.values(): r.yaw = deg_to_rad(float(a.get("--turn", "28")))
+		view.fx.clear(); view.power.clear()
+		view.draw(0.0)
+		await _shot("traits_%s" % s)
+
+func _brawl() -> void:
+	seed(int(a.get("--seed", "7")))
+	a["--level"] = a["--level"] if a["--level"] != "10" else "1"
+	var lvl := int(a["--level"])
+	var mine := [["earthshaker", "thorns", 1], ["frost_wolf", "vampiric", 3], ["ember_archer", "freezing", 3], ["pikeman", "shielded", 3], ["grunt", "volatile", 4], ["paladin", "", 3]]
+	var theirs := [["ironhide", 2], ["wight", 3], ["cinder_ghoul", 3], ["rimefiend", 2], ["grunt", 4], ["nightblade", 3]]
+	for i in mine.size():
+		for j in mine[i][2]:
+			var u = _put(mine[i][0], 0, (39.0 if mine[i][0] == "ember_archer" else 45.5) - j * 1.1, (i - 2.5) * 2.7 + (j % 2) * 1.2, lvl, "A" if lvl >= 4 else null, [0, 0])
+			u.src = 1000 + i; u.maxHp *= 1.5; u.hp = u.maxHp; _trait(u, mine[i][1])
+	for i in theirs.size():
+		for j in theirs[i][1]: _put(theirs[i][0], 1, 55.0 + j * 1.2 + (6 if theirs[i][0] == "rimefiend" else 0), (i - 2.5) * 2.7 + (j % 2) * 1.2, 1, null)
+	await _film()
 
 # each unit beside itself as a champion (the Champion's Dais), first standing, then as the blow lands
 func _champion() -> void:
@@ -306,16 +354,16 @@ func _bench() -> void:
 			a["--level"] = "10" if powered else "1"
 			seed(5)
 			st.units.clear(); st.bySide[0].clear(); st.bySide[1].clear(); view.units.clear(); view.fx.clear()
-			var us := 0; var pw := 0; var frames := 0; var t0 := 0
+			var us := 0; var tr := 0; var ov := 0; var frames := 0; var t0 := 0
 			for f in 60:
 				_fill(int(n))
 				if f % 3 == 0: Sim.tick(st, L.DT)
 				view.alpha = (f % 3) / 3.0
 				if f == 20: t0 = Time.get_ticks_usec()
 				view.draw(1.0 / 60.0)
-				if f >= 20: us += view.cpu_usec; frames += 1
+				if f >= 20: us += view.cpu_usec; tr += view.units.traits.usec; ov += view.overlay.draw_usec; frames += 1
 				await get_tree().process_frame
 			var wall := Time.get_ticks_usec() - t0
-			print("%s units, %s: scripts %.2f ms a frame, frame %.1f ms, draw calls %d, triangles %d, glows %d" % [n, "all level 10" if powered else "all level 1", us / 1000.0 / frames, wall / 1000.0 / frames,
+			print("%s units, %s: scripts %.2f ms a frame (traits %.2f), bars %.2f ms, frame %.1f ms, draw calls %d, triangles %d, glows %d" % [n, "all level 10" if powered else "all level 1", us / 1000.0 / frames, tr / 1000.0 / frames, ov / 1000.0 / frames, wall / 1000.0 / frames,
 				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), view.fx.glow.n])
 	print("on ", RenderingServer.get_video_adapter_name())

@@ -7,6 +7,7 @@ extends Control
 const BM := preload("res://godot/battle_ui/building_models.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
+const Traits := preload("res://godot/battle/unit_traits.gd")
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
 
@@ -103,7 +104,9 @@ func show_building(def: Dictionary, level: int, path := "", calm := false) -> vo
 	_frame(tgt, d, deg_to_rad(26.0))
 
 func show_unit(u, units) -> void:
-	var k := "u|%d" % int(u.id)
+	var special: String = Traits.of(u)
+	if special == "shielded" and u.shield <= 0: special = ""
+	var k := "u|%d|%s" % [int(u.id), special]
 	if k == _key: return
 	_key = k
 	placeholder.text = str(u.name).substr(0, 1) if _holder == null else ""
@@ -121,6 +124,7 @@ func show_unit(u, units) -> void:
 		if r.look.made >= Looks.MASTER and kd.ink == null:
 			var cr := Looks.crown(r.look.made, 0.55, 0.0); cr.position.y = kd.crown + 0.05
 			n.add_child(cr)
+	if special != "": Traits.wear(n.find_child("Skeleton3D", true, false), units.seat(kd), special)
 	_ap = n.find_child("AnimationPlayer", true, false)
 	if _ap:
 		_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE

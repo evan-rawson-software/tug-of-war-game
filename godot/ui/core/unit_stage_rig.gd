@@ -96,7 +96,7 @@ func _ready() -> void:
 	Ink.grade(w[0], cam)
 	camera = cam
 	var cl := CanvasLayer.new(); vp.add_child(cl)
-	bars = Overlay.new(); bars.view = self; cl.add_child(bars)
+	bars = Overlay.new(); bars.view = self; bars.badges = false; cl.add_child(bars)
 	veil = ColorRect.new(); veil.color = Color(0.13, 0.1, 0.08, 1.0)   # drawn until the ground is in: without it the stage is a white box
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT); cl.add_child(veil)
 	_gauge = Cam.new(); _gauge.fov = Cam.FOV
@@ -318,10 +318,10 @@ func _enter(j: int) -> void:
 		u.cd = walk + units.kind(units.slug_of(u)).hit + 0.05
 	for k in c.get("set", {}): u.set(k, c.set[k])
 
-# what a unit needs to strike at all, without its ability
+# what a unit needs to strike at all, without its ability. The trait its building was found with stays: it wears it (unit_traits.gd)
 static func _basic(traits: Dictionary) -> Dictionary:
 	var keep := {}
-	for k in ["splash", "reach"]: if traits.has(k): keep[k] = traits[k]
+	for k in ["splash", "reach"] + Units.Traits.IDS: if traits.has(k): keep[k] = traits[k]
 	return keep
 
 # what the scene does to its cast at this moment

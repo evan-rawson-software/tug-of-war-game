@@ -21,6 +21,7 @@ const GD := preload("res://godot/sim/game_data.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
 const Warlord := preload("res://godot/battle/warlord.gd")   # what only the last boss does
 const Ink := preload("res://godot/ink/ink.gd")               # the Ink Legend art set
+const Traits := preload("res://godot/battle/unit_traits.gd") # what its building's trait hangs on a unit
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
 const METRE := 1.2                               # world units per metre of the models
@@ -82,6 +83,7 @@ class Kind:
 	var marks := {}               # its meta json: the frames things happen on
 	var ink: Ink.Source = null    # an Ink Legend model: what its looks are put together from
 	var pool: Array = []
+	var trait_fit: Traits.Fit = null   # where a trait's part goes on it, read when the first unit needs it (seat())
 
 class Rec:
 	var id: int
@@ -139,6 +141,8 @@ class Rec:
 	var grand := false            # this swing is a flourish
 	var ca_prev := -1.0
 	var boss: Warlord = null      # the last boss himself: what only he does
+	var special := ""             # its building's trait (unit_traits.gd)
+	var shell := 0.0              # how much of a Shielded unit's bubble shows
 
 var full_models := false          # true: the full models instead of the light copies
 var recs := {}                    # unit id -> Rec
@@ -151,12 +155,14 @@ var selected := -1
 var pointed := -1                 # the unit under the mouse, where a click would take it
 var player_cols := false          # co-op: a ring in each player's colour
 var power                         # unit_power.gd: the rings, motes, trails and bursts of high-level units
+var traits: Traits                # the parts that show the units' traits
 var look_of: Callable             # a test's own looks: (unit) -> Looks.Look
 var _st := {}
 var _slug_of := {}
 var art_set := ""                 # the art set the models came from ("" until the first one loads)
 
 func _ready() -> void:
+	traits = Traits.new(); traits.name = "Traits"; add_child(traits)
 	var gs := get_node_or_null("/root/GameSettings")
 	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": refresh_art())
 
@@ -379,6 +385,9 @@ func prefetch(st: Dictionary, per_kind := 4) -> void:
 			if b.def.get("unit") != null: names[b.def.unit.name] = names.get(b.def.unit.name, false) or Looks.made_of(b.def.get("roll")) >= Looks.MASTER
 		for d in sd.loadout:
 			if d is Dictionary and d.get("unit") != null: names[d.unit.name] = names.get(d.unit.name, false) or Looks.made_of(d.get("roll")) >= Looks.MASTER
+	for sd in st.sides:
+		for d in sd.placed.map(func(b): return b.def) + sd.loadout:
+			if d is Dictionary and d.has("trait"): seat(kind(slug_of(d.unit))); Traits.mesh(d.trait)
 	for nm in names:
 		var slug := slug_of({"name": nm, "kind": ""})
 		var k := kind(slug)
@@ -434,6 +443,7 @@ func _acquire(u) -> Rec:
 	r.ap.seek(fmod(r.t, r.kind.walk_len * 2.0), true)
 	r.anim = "idle"
 	r.abil_t = -1.0
+	r.special = Traits.of(u)
 	r.boss = Warlord.new(r, r.kind.tip, power.fx if power else null, power) if r.kind.own else null
 	return r
 
@@ -446,6 +456,7 @@ func _release(r: Rec) -> void:
 func clear() -> void:
 	for r in recs.values(): _release(r)
 	recs.clear()
+	if traits: traits.begin(); traits.end()
 	_last_t = 0.0; _last_alpha = 1.0
 	_lordless = false
 
@@ -746,6 +757,7 @@ func muzzle(r: Rec) -> Vector3:
 # blob shadows under every unit, and the rings: shields, invulnerable, the selected unit, co-op players
 func _marks() -> void:
 	if shadows == null: return
+	traits.begin()
 	for r in recs.values():
 		var D := death_of(r)
 		var fade := 1.0 - clampf((r.dying - (D - 0.8)) / 0.8, 0.0, 1.0) if r.dying >= 0 else 1.0
@@ -755,13 +767,15 @@ func _marks() -> void:
 		if r.boss and r.boss.coming(): here = r.boss.ground(); ss *= r.boss.size()
 		shadows.add(here, ss, Color(1, 1, 1, 0.9 if r.type != "flyer" else 0.6))
 		if power and not (r.boss and r.boss.coming() and not r.boss.stands()): power.mark(r, ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size, top_of(r), fade if r.dying < 0 else clampf(1.0 - r.dying, 0.0, 1.0))
+		if r.special != "" and r.node.visible: traits.mark(r, seat(r.kind), _sdt if _st.phase == "combat" else _rdt)
 		if r.dying >= 0: continue
 		var u = r.u
 		if u.dugT > 0: continue
 		var rr: float = ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size
 		if player_cols and u.side == 0:
 			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.12 * 2, Color(L.player_col(u.owner >> 1)))
-		if u.shield > 0: rings.add(Vector3(r.x, 0.052, r.z), rr * 0.9 * 2, Color("#C9C2B0"))
+		if r.special != "": rings.add(Vector3(r.x, 0.049, r.z), rr * 2, Traits.TraitMark.colour(r.special))
+		if u.shield > 0 and r.special != "shielded": rings.add(Vector3(r.x, 0.052, r.z), rr * 0.9 * 2, Color("#C9C2B0"))
 		if u.invT > 0: rings.add(Vector3(r.x, 0.054, r.z), rr * 1.05 * 2, Color("#F2E3A0"))
 		if r.big > 1.0:   # a champion stands in a pool of light, inside a double gold ring
 			var up := clampf(r.age / 0.4, 0.0, 1.0)
@@ -769,9 +783,25 @@ func _marks() -> void:
 			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.08 * 2 * up, Color(CHAMP_COL, 0.95)); rings.add(Vector3(r.x, 0.051, r.z), rr * 0.93 * 2 * up, Color(CHAMP_COL, 0.5))
 		if u.id == pointed and u.id != selected: rings.add(Vector3(r.x, 0.055, r.z), rr * 1.25 * 2, Color(1.0, 0.92, 0.7, 0.6))
 		if u.id == selected: rings.add(Vector3(r.x, 0.056, r.z), rr * 1.25 * 2, Color("#D9A441"))
+	traits.end()
 	if power:
 		power.end()
 		power.moments(_sdt if _st.phase == "combat" else _rdt)
+
+# where a trait's part goes on a kind of unit: read from its model once (a few ms), and kept between battles
+static var _seats := {}
+func seat(k: Kind) -> Traits.Fit:
+	if k.trait_fit: return k.trait_fit
+	var key := k.scene.resource_path + k.slug + k.art
+	if not _seats.has(key):
+		var n: Node3D = k.scene.instantiate(); var mi := _mesh_of(n)
+		if k.ink: Ink.dress(mi, k.ink, 0)
+		_seats[key] = Traits.fit(n, mi, n.find_child("Skeleton3D", true, false), k.ink.box if k.ink else mi.get_aabb(), k.crown, _flies(k.slug))
+		n.free()
+	k.trait_fit = _seats[key]
+	return k.trait_fit
+
+static func _flies(slug: String) -> bool: return str(_rarity(slug)[2].kind) == "flying"
 
 func top_of(r: Rec) -> float:
 	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage]) * r.big * r.tall

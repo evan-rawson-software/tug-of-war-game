@@ -127,7 +127,7 @@ func _new_rig(nm: String) -> Rig:
 	return r
 
 func _look() -> String:
-	return "%s|%s|%s|%s|%s|%s|%s" % [def.unit.name, def.element, Units.wanted_art(), def.unit.kind, Looks.stage_of(level), path, Looks.made_of(def.get("roll"))]
+	return "%s|%s|%s|%s|%s|%s|%s|%s" % [def.unit.name, def.element, Units.wanted_art(), def.unit.kind, Looks.stage_of(level), path, Looks.made_of(def.get("roll")), def.get("trait", "")]
 
 # the still picture: at once when it was drawn before, else as soon as its turn comes
 func _still() -> void:

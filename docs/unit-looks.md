@@ -58,6 +58,30 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
   dragged blade throws sparks.
 - The unit on a building's card and sheet, and the portrait in battle, wear the look for that level and path.
 
+## Traits
+
+A building can be found with a trait (RUN.TRAITS, `godot/run/run.gd`). Each of its units wears one part that says which, the same on every
+unit and in every art set, and a thin ring at its feet in the trait's colour (`godot/ui/core/trait_mark.gd`):
+
+| Trait | On the unit |
+|---|---|
+| Thorns | a band of eight spikes round the chest |
+| Shielded | a clear bubble, only while it has any shield left; the plain shield ring is not drawn under it |
+| Volatile | three bombs with lit fuses, gone as it falls and the explosion shows |
+| Freezing | a cluster of ice on each shoulder |
+| Vampiric | four drops of blood that circle it |
+
+- One badge stands over each squad, pointing at one of its units; a unit that gets away from its squad has its own. One that would cover
+  another's goes up above it. With more than 7 on the screen each building keeps one; from far off, or with more than 10, there are none, and
+  the parts and rings tell.
+- The parts take their size from the model's chest and shoulders (`fit()` in `unit_traits.gd`) and ride on its chest bone, so a new unit needs
+  nothing. A model wants a `chest`, `rchest`, `torso` or `body` bone, which it needs for the rest too.
+- They change neither the paint nor the finish, so a trait and any roll show side by side. A cloaked unit's parts are see-through as it is.
+- Calm effects: the fuses and the drops hold still.
+- The building sheet's little stage and the battle's portrait show them too.
+- Cost: one mesh and one MultiMesh for each trait, 160 to 952 triangles a unit, at most 9 draw calls in all. About 4 microseconds of script a unit
+  each frame: 0.1 ms with 20 such units among 60, 0.8 ms with 200.
+
 ## Champions
 
 One unit that stands for a whole group (the Champion's Dais, `Unit.champion`) is its own model drawn 1.55 times as big; one that is big already grows
@@ -97,6 +121,8 @@ cloth keeps its colour, a little brighter, and rarity's metal stays as it is. It
 | File | What it does |
 |---|---|
 | `godot/battle/unit_looks.gd` | reads a model, makes its pieces, the shared materials, which look a unit has |
+| `godot/battle/unit_traits.gd` | what a trait hangs on a unit, `battle_overlay.gd` its badge |
+| `godot/battle/shaders/trait*.gdshader` | those parts and their pen line, and the bubble |
 | `godot/battle/unit_power.gd` | rings, motes, trails, arrivals and deaths |
 | `godot/battle/battle_units.gd` | flourishes, size, crowd fading |
 | `godot/battle/warlord.gd` | what only the last boss does |
@@ -144,5 +170,7 @@ battle screen with the HUD and the report `res://godot/battle_ui/tools/lord_shot
 
 `godot --path . res://godot/battle/looks_demo.tscn -- --art=warband --mode sheet --units paladin,nightblade --out <dir>` draws
 units at levels 1, 3, 5, 7 and 10. Other modes: `rolls` (one level, worst roll to best), `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe`, `--rolls`, `--full` (the full models) and `--clip <seconds>`.
+`traits` shows each unit plain and with each trait, `brawl` a fight with traits on five squads; `--with <n>` gives every n-th unit one (`crowd`, `bench`). On the battle
+screen with its HUD: `res://godot/battle_ui/battle_screen.tscn -- --shots <dir> --traits`.
 `--aether <n>` makes every n-th unit an Aether one. `pair` shows each unit as it is and as Aether side by side; `buildings` and `cardpics`
 do the same for `--buildings h_light,o_fire`.
