@@ -42,6 +42,8 @@ func sums() -> void:
 	ok(Match.verdict(wolf, pike) == "weak" and Match.verdict(pike, wolf) == "strong" and Match.verdict(wolf, wolf) == "" and Match.verdict({}, pike) == "", "wolves against pikemen, and against each other")
 	var crow := {"dt": "Piercing", "at": "Unarmored", "el": null, "fly": true, "air": true}
 	ok(Match.verdict(wolf.merged({"air": false}), crow) == "cant" and Match.beats(wolf.merged({"air": false}), crow) == -1 and Match.deals(wolf.merged({"air": true}), crow) == 2.0, "what can't hit flyers does a flyer no harm")
+	var diver := {"dt": "Siege", "at": "Heavy", "el": null, "fly": true, "air": true, "dive": true}   # a Gargoyle only ever attacks the tower
+	ok(Match.verdict(diver, pike) == "cant" and Match.verdict(wolf.merged({"air": false}), diver) == "cant" and Match.verdict(wolf.merged({"air": true}), diver) == "strong", "a Gargoyle can't hit units, archers beat it")
 	for d in GD.BUILDINGS:   # the same as the battle's own word on who can hit flyers
 		if d.get("unit") == null: continue
 		var spec: Dictionary = d.unit.duplicate(true); spec.sup = []

@@ -3194,6 +3194,7 @@ static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> 
 	var s: SideState = st.sides[u.side]
 	u.line = front if front != null else -1.0
 	u.alone = not s.onFoot
+	u.sight = C("sight") + (u.rng if u.alone else 0.0)   # it looks further than it strikes, or it would lose whoever walks out of its reach
 	u.goal = tower
 	if u.alone or lord or s.siegeT > st.time: return
 	var gap: float = absf(tower - u.pos)
