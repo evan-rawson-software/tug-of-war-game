@@ -332,6 +332,26 @@ Set again for the 13-stop map (2026-12-24, on f56040b6, with a tower's faction, 
 - Difficulty tiers 1 to 5, solo, nobody leading, 99 runs each: 52, 45, 33, 33 and 26% (each within 10).
 - Armies built around one building from the start (`force=`), 99 runs each (within 10): Wraithspire 37%, the other six Gold spawners 27 to 40%, 35% together (Stonebreaker Gate 27%, Furnace Works 28% of 201); Stormcrow Rookery 50% of 300, the other ten Silver spawners 32 to 62%, 48% together (Mirrorworks lowest at 32%, Stormbow Lodge highest at 62%). So neither flyer needed a change.
 
+Stronger towers and a longer lane (2026-12-24, Evan after playing: "Increase tower damage overall", "Increase the distance between towers or reduce movement speed and unit ranges"). Solo, nobody leading, on 88a3445 (before the smaller rolls), 60 runs each, about 450 battles. A standoff here is 11 rounds or more in a row in which neither tower is hurt; seconds are fighting time at ×1.
+
+| Version | Rounds in a battle | Seconds | Standoffs | Went to round 30 | Tower's share of the damage in its reach |
+|---|---|---|---|---|---|
+| Before: lane 100, rounds 20 s, tower 30 | 12.2 | 238 | 10% | 3% | 36% |
+| Lane 130 | 13.7 | 269 | 20% | 7% | 32% |
+| Lane 130, rounds 26 s | 12.8 | 324 | 10% | 5% | 39% |
+| Speeds and ranges a quarter lower | 15.1 | 295 | 27% | 10% | 28% |
+| The same, rounds 26 s | 13.3 | 339 | 13% | 5% | 39% |
+| Lane 120, speeds 10% and ranges 15% lower | 14.4 | 282 | 23% | 8% | 31% |
+| Tower 45 alone | 14.0 | 275 | 13% | 4% | 43% |
+| Tower 60 alone | 15.3 | 301 | 17% | 7% | 47% |
+| Lane 130, 25 s, tower 60 | 16.1 | 397 | 20% | 9% | 49% |
+| Lane 125, 28 s, tower 45 | 13.4 | 369 | 7% | 3% | 55% |
+| **In the game: lane 120, 26 s, tower 45** (200 runs, 1,515 battles) | 13.1 | 333 | 9% | 3% | 53% |
+
+- A longer lane, or slower units, with the old rounds: help comes too late, so whoever pushes ahead meets fresh enemies alone and the lines stand still. Longer rounds mend that: reinforcements overlap again, and a battle takes fewer rounds for the same seconds.
+- Less tower health (3,400 or 3,200) did not make battles shorter, so it stays at 4,000.
+- With two players a lane 25% longer than solo's new one gave 15.1 rounds, 22% standoffs and 12% to round 30 (before: 12.8, 13% and 6%). With 8% it is 13.6, 13% and 5%, so that is in the game (48 runs each, on the version with the smaller rolls).
+
 The Sundered Field (2026-12-24, on the version with 6% for two and the deck of 8): the same battle played twice by the same test team, once on the plain lane and once split with enemies 8% stronger.
 
 | Players | Won, plain lane | Won, Sundered Field | Rounds, plain | Rounds, split | Battles |

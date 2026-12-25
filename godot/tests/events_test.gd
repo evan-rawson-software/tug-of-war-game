@@ -267,6 +267,7 @@ func _headsman() -> bool:
 	ok(c.report().erows.all(func(e): return e.name != "The Headsman"), "no row for him before he comes")
 	c.st = st
 	st.headsman.dmgDone = 1e6; st.headsman.kills = 4
+	for b in st.sides[1].placed: b.gate = 0.0   # flyers that took most of the tower's health would be named before him
 	st.units = st.units.filter(func(u): return not is_same(u, st.headsman))   # he fell
 	st.phase = "over"; st.winner = 1
 	var top: Dictionary = c.report().erows[0]
