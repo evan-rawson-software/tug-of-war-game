@@ -8,7 +8,7 @@ extends SceneTree
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const T := ["thorns", "shielded", "volatile", "freezing", "vampiric"]
-const IDS := ["h_fire", "d_earth", "o_storm", "e_frost", "a_shadow"]
+const IDS := ["h_fire", "d_earth", "o_storm", "e_storm", "a_shadow"]
 const POOL := [["h_fire", [5, 10]], ["h_earth", [0, 15, 0, "thorns"]], ["h_light", [10, -5]], ["d_fire", [-15, 0, 0, "volatile"]], ["o_fire", [-5, 10, 0, "vampiric"]], ["h_shadow", [35, 25]], ["h_frost", [0, 0, 0, "shielded"]]]
 
 var main: Node

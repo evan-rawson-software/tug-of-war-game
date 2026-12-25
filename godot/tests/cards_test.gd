@@ -253,7 +253,6 @@ func _measure() -> Dictionary:
 			break
 	# blows that do something every so often
 	S.after = first({"aftershock": 1.0}, func(b): return b.stunT > 0)
-	S.fourth = first({"freezing": 1.0}, func(b): return b.frozenT > 0)
 	S.solid = first({"frozenSolid": 1.0}, func(b): return b.frozenT > 0)
 	# Frost rounds: every 5th shot in a row freezes, also once Lock on's bonus is at its most
 	field()
