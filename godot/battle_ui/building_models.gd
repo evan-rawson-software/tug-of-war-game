@@ -390,7 +390,7 @@ static func _wb_top(id: String, M: Dictionary) -> float:
 static func _slug(unit_name: String) -> String:
 	var s := unit_name.to_lower().strip_edges().replace(" ", "_")
 	var by := Lent.unit(s)
-	return s if by == "" or Ink.has_unit(s) or ResourceLoader.exists("res://assets/units/v2/lod/%s.glb" % s) else by
+	return s if by == "" or (art() == "ink" and Ink.has_unit(s)) or ResourceLoader.exists("res://assets/units/v2/lod/%s.glb" % s) else by
 
 # a unit's Warband model for the door (its light copy, else its full model, else its Classic light copy)
 static func _unit_model(slug: String) -> Dictionary:
