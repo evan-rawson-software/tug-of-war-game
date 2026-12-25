@@ -351,6 +351,8 @@ Stronger towers and a longer lane (2026-12-24, Evan after playing: "Increase tow
 - A longer lane, or slower units, with the old rounds: help comes too late, so whoever pushes ahead meets fresh enemies alone and the lines stand still. Longer rounds mend that: reinforcements overlap again, and a battle takes fewer rounds for the same seconds.
 - Less tower health (3,400 or 3,200) did not make battles shorter, so it stays at 4,000.
 - With two players a lane 25% longer than solo's new one gave 15.1 rounds, 22% standoffs and 12% to round 30 (before: 12.8, 13% and 6%). With 8% it is 13.6, 13% and 5%, so that is in the game (48 runs each, on the version with the smaller rolls).
+- Whole runs on the version with the smaller rolls and the unique buildings (e058a4cb): 48% of 200 won alone (43% of 240 before), 13.8 rounds, 10% standoffs; teams of two 42% of 72 (28% of 120 before), 13.5 rounds, 13% standoffs. Four players, 24 runs: 38%, 12.9 rounds. Enemy strength is not retuned for it.
+- In co-op a tower does less of the damage in its reach, 32% with two players and 19% with four, as it still shoots one enemy at a time.
 
 The Sundered Field (2026-12-24, on the version with 6% for two and the deck of 8): the same battle played twice by the same test team, once on the plain lane and once split with enemies 8% stronger.
 
