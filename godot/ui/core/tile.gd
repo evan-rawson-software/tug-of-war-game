@@ -118,10 +118,12 @@ func setup(o: Dictionary) -> Button:
 	v.add_child(nm)
 	if line != "":
 		_lined = true
-		_pic.custom_minimum_size.y = h * 0.33 if w >= 200 else 43.0   # and what the words leave free
-		_pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_pic.size_flags_stretch_ratio = 3.0
-		if w < 200: v.add_theme_constant_override("separation", 2)
+		if w >= 200: _pic.custom_minimum_size.y = h * 0.4
+		else:
+			_pic.custom_minimum_size.y = 43.0   # and what the words leave free
+			_pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			_pic.size_flags_stretch_ratio = 3.0
+			v.add_theme_constant_override("separation", 2)
 		nm.size_flags_vertical = Control.SIZE_FILL
 		var ln := Kit.label(line, "Ink", true, HORIZONTAL_ALIGNMENT_CENTER)
 		ln.name = "Line"
