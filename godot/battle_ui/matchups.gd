@@ -4,7 +4,8 @@
 # It weighs how hard they hit each other: the damage type against the armor type (GD.TYPE_TABLE) and the element ring (Sim.matchup), the
 # same sums as Sim.dealDamage; no abilities, no levels, no total and no best pick. hud_lists.gd says it beside the enemy list,
 # battle_hud.gd over the hand's cards, base_board.gd marks the base.
-# A unit here is {"dt": damage type or null, "at": armor type, "el": element or null, "fly": it flies, "air": it can hit flyers}.
+# A unit here is {"dt": damage type or null, "at": armor type, "el": element or null, "fly": it flies, "air": it can hit flyers,
+# "dive": it only ever attacks the tower (a Gargoyle), so it can't hit any unit}.
 extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
@@ -23,15 +24,15 @@ static func of_unit(u) -> Dictionary:
 
 # a line of battle_controller.gd seen_lines()
 static func of_seen(s: Dictionary) -> Dictionary:
-	return _unit(s.dt, s.at, s.el, str(s.kind).to_lower(), {"reach": s.air})
+	return _unit(s.dt, s.at, s.el, str(s.kind).to_lower(), {"reach": s.air, "towerDive": s.get("dive", false)})
 
 static func _unit(dt, at, el, kind: String, traits: Dictionary) -> Dictionary:
-	return {"dt": dt, "at": at, "el": el, "fly": kind == "flying",
+	return {"dt": dt, "at": at, "el": el, "fly": kind == "flying", "dive": Sim.truthy(traits.get("towerDive")),
 		"air": kind in ["ranged", "caster", "flying"] or Sim.truthy(traits.get("reach")) or Sim.truthy(traits.get("flak"))}
 
 # what unit a's hits on unit b are multiplied by. ring: whether elements count in this battle
 static func deals(a: Dictionary, b: Dictionary, ring := true) -> float:
-	if b.get("fly", false) and not a.get("air", true): return 0.0
+	if b.get("fly", false) and not a.get("air", true) or a.get("dive", false): return 0.0
 	var m := float(GD.TYPE_TABLE[a.dt][b.at]) if a.dt != null else 1.0
 	return m * Sim.matchup(a.el, b.el) if ring else m
 

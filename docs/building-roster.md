@@ -150,7 +150,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 ## Orcs
 
 **Doomflinger Pit** (Fire, spawner, Gold, 7 tiles, 110 gold)
-- Unit: 1 x Doomflinger, siege, Siege damage, Unarmored armor. Health 110, damage 42 every 3s, range 22, speed 4.
+- Unit: 1 x Doomflinger, siege, Siege damage, Unarmored armor. Health 130, damage 56 every 3s, range 22, speed 4.
 - Ability: Goblin toss: 60% splash damage to 2 more enemies. Every 2nd shot spawns a goblin. Can't hit flyers.
 - Path A, Big goblins: Goblins have ×2 health and damage. Grows 25% of 1 per level after 4.
 - Path B, Burning pitch: Shots leave burning ground for 3s. Grows 25% of 3 per level after 4.
@@ -212,7 +212,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Plague shot: Shots leave a poison cloud for 3s. Grows 25% of 3 per level after 4.
 
 **Wraithspire** (Shadow, spawner, Gold, 6 tiles, 110 gold)
-- Unit: 2 x Wraith, flying, Magic damage, Unarmored armor. Health 90, damage 10 every 1.2s, range 8, speed 7.
+- Unit: 2 x Wraith, flying, Magic damage, Unarmored armor. Health 110, damage 13 every 1.2s, range 8, speed 7.
 - Ability: Soul harvest: Each kill gives Wraiths you spawn later +2% health and damage (max +100%).
 - Path A, Endless hunger: +4% per kill. Grows 25% of 0.04 per level after 4.
 - Path B, Phase: Dodges 30% of Piercing and Slashing attacks. Grows 25% of 0.3 per level after 4.
@@ -244,7 +244,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Static shield: After making 5 attacks in a round, takes 30% less damage. Grows 25% of 0.3 per level after 4.
 
 **Gargoyle Perch** (Earth, spawner, Bronze, 1 tile, 50 gold)
-- Unit: 1 x Gargoyle, flying, Siege damage, Heavy armor. Health 170, damage 28 every 1.8s, range 3, speed 7.
+- Unit: 1 x Gargoyle, flying, Siege damage, Heavy armor. Health 230, damage 32 every 1.8s, range 3, speed 7.
 - Ability: Tower dive: Once your front line reaches the enemy tower, flies straight at it.
 - Path A, Stone form: Takes 50% less damage until it dives. Grows 25% of 0.5 per level after 4.
 - Path B, Crushing dive: First hit on the tower deals ×3 damage. Grows 25% of 2 per level after 4.
