@@ -172,8 +172,8 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Dwarves 2 | building upgrades cost 30% less | Dwarf buildings cost 30% less to upgrade |
 | Dwarves 4 | whole army, 45% | All your buildings cost 45% less to upgrade |
 | Dwarves 6 | Masterwork: every building you place arrives at level 2 | Masterwork: buildings you place start at Lv 2 |
-| Orcs 2 | spawners produce 1 extra unit | Orc buildings spawn 1 more unit |
-| Orcs 4 | whole army, units 20% stronger | All your buildings spawn 1 more unit. All your units get +20% health and damage |
+| Orcs 2 | spawners produce 1 extra unit | Orc units get +10% health and damage |
+| Orcs 4 | whole army, units 20% stronger | All your units get +20% health and damage |
 | Orcs 6 | War Drums: every third round spawners trigger twice | War Drums: every 3rd round, your buildings spawn twice |
 | Undead 2 | 30% chance a dead unit rises as a skeleton | Undead units have a 30% chance to revive as a Skeleton |
 | Undead 4 | whole army, 55% | All your units have a 55% chance to revive as a Skeleton |

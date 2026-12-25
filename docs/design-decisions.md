@@ -225,7 +225,7 @@ Complementary bonuses by unit design (no rule change): each faction's own units 
 | Humans | sturdy, low damage | Discipline: fragile hard-hitters |
 | Elves | fast, fragile, light hits | Swiftness: slow heavy hitters |
 | Dwarves | few, slow, heavy hits, cheap upgrades | Master Craft: costly upgrade paths |
-| Orcs | many cheap bodies | Warband: buildings with 1-2 elite units |
+| Orcs | many cheap bodies | Warband (stronger units since 2026-12-24): any |
 | Undead | durable, slow to die | Reanimation: swarms that die often |
 | Demons | few, elite, ranged/caster/flying lean | Terror: big melee front lines |
 
@@ -234,7 +234,7 @@ Each grows at 2, 4 and 6 different buildings of the faction; numbers undecided.
 - Humans, Discipline: all your units take reduced damage.
 - Elves, Swiftness: all your units move and attack faster.
 - Dwarves, Master Craft: in-battle building upgrades cost less gold.
-- Orcs, Warband: spawner buildings produce extra units.
+- Orcs, Warband: units have more health and damage (extra units until 2026-12-24).
 - Undead, Reanimation: when one of your units dies it has a chance to rise again as a weak skeleton.
 - Demons, Terror: enemies near your units deal less damage.
 
@@ -543,6 +543,7 @@ Evan went through the Godot version screen by screen. His rule for all of it: "t
 - Rerolling, buying or taking refreshes the screen in place; it never goes dark.
 - The minimap (Evan, 2026-12-23: "Spruce up the minimap"): a painted picture of the real battlefield fills its frame, with your base's buildings in their shapes and both towers as they stand, level and damage included. Claude's choices: round shields are yours and spearheads the enemy's, wings mean flyers, a crown marks champions, the Headsman and the last boss, and a pale line with each side's colour behind it shows where the armies meet. It shows nothing it didn't show before that the player shouldn't know (`godot/battle_ui/minimap.gd`).
 - Buildings that shared their unit's name are renamed: Boneyard (makes Bonehurlers) and Dawnfire Battery (makes the Dawn Cannon).
+- Orcs' bonus spawns no extra unit (Evan, 2026-12-24, after critic pass 22, asked whether it should lose its 20% health and damage instead: "Change the orc racial to not spawn an extra unit"). At 2, Orc units get +10% health and damage (was 1 more unit from each Orc building; the 10% is Claude's pick, half of the 20% as other factions do it). At 4, all units get +20% health and damage (was that and 1 more unit from every building). War Drums at 6 stays. Measured with the test player that collects Orcs, tower to level 3: 67% of 390 fights won with four or more Orcs, against 94% of 135 before; the other factions run from 54 to 82%. Placeholders.
 
 ## Sound effects (2026-12-22)
 Evan: "Consider what each sound effect is trying to represent", study similar recordings, "then reproduce the audio yourself so we can use it without copyright issues". No sound-generating AI ("No, just yours"). All of them are made by `tools/sound`.

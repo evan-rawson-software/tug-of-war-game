@@ -114,6 +114,7 @@ func _at_four() -> void:
 	var plain = Sim.effectiveSpec(s, b)
 	var price := Sim.upgradeCost(s, b)
 	ok(near(unit4.call("Orcs").hp, plain.hp * (1 + C.warband4)) and near(unit4.call("Orcs").dmg, plain.dmg * (1 + C.warband4)), "Warband at 4")
+	ok([4, 6].all(func(at): s.levels = {"Orcs": at}; return Sim.effectiveSpec(s, b).n == plain.n), "Warband spawns no more units")
 	ok(near(unit4.call("Beastkin").dmg, plain.dmg * (1 + minf(C.openCap4, C.openStep4 * Sim.openAround(s, b)))), "Open Range at 4")
 	s.levels = {"Dwarves": 4}
 	ok(absf(Sim.upgradeCost(s, b) - price * C.masterCraft4) <= 1, "Master Craft at 4")

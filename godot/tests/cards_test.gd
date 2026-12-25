@@ -117,7 +117,7 @@ func _numbers() -> void:
 	# ---- the faction and element bonuses (at 2, at 4 and at 6), the relics and the boss rules ----
 	var BONUS := {
 		"Humans": [[pc(1 - G.discipline)], [pc(1 - G.discipline4)], [pc(G.veteran)]], "Elves": [[pc(G.swiftness - 1)], [pc(G.swiftness4 - 1)], [S.twiceEvery, S.twice]],
-		"Dwarves": [[pc(1 - G.masterCraft)], [pc(1 - G.masterCraft4)], [S.masterwork]], "Orcs": [[S.warband], [S.warband, S.warband4], [G.warDrumsEvery]],
+		"Dwarves": [[pc(1 - G.masterCraft)], [pc(1 - G.masterCraft4)], [S.masterwork]], "Orcs": [[S.warband], [S.warband4], [G.warDrumsEvery]],
 		"Undead": [[pc(G.reanimChance)], [pc(G.reanimChance4)], [G.colossusDeaths]], "Demons": [[pc(1 - G.terror)], [pc(1 - G.terror4)], [G.hellgateEvery]],
 		"Fire": [[pc(G.wildfirePct), cap - 1], [pc(G.wildfirePct4), cap - 1], []], "Frost": [[chill], [pc(1 - G.chillSlow4)], [G.shatterStacks, S.frozen]],
 		"Storm": [[pc(G.chainChance), S.stormArcs, pc(G.chainPct)], [pc(G.chainChance4), S.stormArcs, pc(G.chainPct)], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], [pc(G.stoneskin4)], []],
@@ -142,8 +142,8 @@ func _numbers() -> void:
 	agree("the boss's second phase", GD.RUN.BOSS_PHASE.text, [pc(G.gateAt)])
 
 # ---- the numbers sim.gd keeps to itself, measured by playing them out ----
-func field(player := {}) -> void:
-	st = Sim.newBattle(["u_shadow"], Sim.rollEnemy(3), {"player": player})
+func field(player := {}, deck := ["u_shadow"]) -> void:
+	st = Sim.newBattle(deck, Sim.rollEnemy(3), {"player": player})
 	st.sides[0].gold = 1e6
 	open_all(st.sides[0])
 
@@ -282,13 +282,19 @@ func _measure() -> Dictionary:
 	b.harvest = 1000
 	S.harvestMax = pc(Sim.effectiveSpec(st.sides[0], b).dmg / dmg - 1)
 	b.harvest = 1
-	# Warband: one more unit from the same building
-	var n: float = Sim.effectiveSpec(st.sides[0], b).n
-	st.sides[0].levels = {"Orcs": 4.0}
-	S.warband = Sim.effectiveSpec(st.sides[0], b).n - n
-	dmg = Sim.effectiveSpec(st.sides[0], b).dmg
-	st.sides[0].levels = {"Orcs": 2.0}
-	S.warband4 = pc(dmg / Sim.effectiveSpec(st.sides[0], b).dmg - 1)
+	# Warband: stronger units, never more of them; at 2 only the Orcs' own
+	field({}, ["o_light", "u_shadow"])
+	var side: Sim.SideState = st.sides[0]
+	var two := [Sim.place(st, 0, "o_light", 0, 0), Sim.place(st, 0, "u_shadow", 0, 4)]
+	side.levels = {}
+	var was := two.map(func(x): return Sim.effectiveSpec(side, x))
+	for at in [["warband", 2.0], ["warband4", 4.0]]:
+		side.levels = {"Orcs": at[1]}
+		var now := two.map(func(x): return Sim.effectiveSpec(side, x))
+		S[at[0]] = pc(now[0].dmg / was[0].dmg - 1)
+		ok(pc(now[0].hp / was[0].hp - 1) == S[at[0]], "Warband adds as much health as damage")
+		ok(now[0].n == was[0].n and now[1].n == was[1].n, "Warband spawns no more units")
+		ok(pc(now[1].dmg / was[1].dmg - 1) == (0.0 if at[1] < 4 else S[at[0]]), "at 2 only Orc units get it, at 4 all do")
 	# Masterwork: the level a new building arrives at
 	field({"tagBonus": {"Dwarves": 6.0}})
 	S.masterwork = float(Sim.place(st, 0, "u_shadow", 1, 1).level)

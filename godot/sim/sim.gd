@@ -1457,10 +1457,8 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	s.dmg *= 1 + supportTotal(s.sup)
 	var lv = side.lv("Orcs")
 	if lv >= 4 or (lv >= 2 and b.def.faction == "Orcs"):
-		s.n += 1
-	if lv >= 4:
-		s.hp *= 1 + C("warband4")
-		s.dmg *= 1 + C("warband4")
+		s.hp *= 1 + bonusC(side, "Orcs", "warband")
+		s.dmg *= 1 + bonusC(side, "Orcs", "warband")
 	var beast = side.lv("Beastkin")
 	if beast >= 4 or (beast >= 2 and b.def.faction == "Beastkin"):
 		s.dmg *= 1 + minf(bonusC(side, "Beastkin", "openCap"), bonusC(side, "Beastkin", "openStep") * openAround(side, b))

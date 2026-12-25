@@ -54,7 +54,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `discipline`, `discipline4`, `veteran` | Humans: damage taken; what survivors gain each round. |
 | `swiftness`, `swiftness4` | Elves: speed. |
 | `masterCraft`, `masterCraft4` | Dwarves: what upgrades cost. |
-| `warband4`, `warDrumsEvery` | Orcs: how much stronger units are with four different Orc buildings; every how many rounds spawners trigger twice. |
+| `warband`, `warband4`, `warDrumsEvery` | Orcs: how much more health and damage units have with two and with four different Orc buildings; every how many rounds buildings spawn twice. |
 | `reanimChance`, `reanimChance4`, `colossusDeaths` | Undead: the chance to rise as a skeleton; deaths for a Bone Colossus. |
 | `terror`, `terror4`, `terrorRange`, `hellgateEvery` | Demons: damage enemies near them deal, and how near; every how many rounds a Greater Demon comes. |
 | `openStep`, `openCap`, `openStep4`, `openCap4`, `stampedeEvery`, `stampedeTime`, `stampedeMult` | Beastkin: damage for each empty tile next to the spawner, and the most it gives; Stampede's rounds, seconds and speed. |
