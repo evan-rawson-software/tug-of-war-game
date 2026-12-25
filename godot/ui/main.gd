@@ -499,7 +499,7 @@ func _show_unique() -> void:
 func _unique_shelf():
 	if run.is_empty() or battle_node != null or screen_name not in ["offer", "shop"] or run.get("unique") == null or _unique_seen == _run_key(): return null
 	var o = run.get(screen_name)
-	if o == null or o.get("unique") == null or o.get("unique_seen", false) or o.get("prize") != null or o.get("relics") != null and not o.relics.is_empty(): return null
+	if o == null or o.get("unique") == null or o.get("unique_seen", false) or o.get("prize") != null or o.get("boons") != null or o.get("relics") != null and not o.relics.is_empty(): return null
 	return o
 func _run_key() -> String:
 	return "%s/%s" % [str(run.get("seed")), str(run.get("unique"))]

@@ -8,6 +8,7 @@ const Kit := preload("res://godot/battle/battle_kit.gd")
 const Field := preload("res://godot/battle/battle_field.gd")
 const Minis := preload("res://godot/ui/core/minis.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
+const BoonUI := preload("res://godot/ui/core/boon_ui.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 const Ink := preload("res://godot/ink/ink.gd")
@@ -364,7 +365,8 @@ func _spoils(d: Dictionary) -> void:
 	_ground(Vector2(16, 10), P.dirt, "dirt", Vector2(4, 2.5), 0.01, Vector3(0, 0, 0.5))
 	var defs: Array = d.get("defs", [])
 	var relics: Array = d.get("relics", [])
-	var items := defs.size() + relics.size()
+	var boons: Array = d.get("boons", [])
+	var items := defs.size() + relics.size() + boons.size()
 	var span := 2.9
 	for i in items:
 		var x := (i - (items - 1) / 2.0) * span
@@ -372,6 +374,7 @@ func _spoils(d: Dictionary) -> void:
 		_pedestal(Vector3(x, 0, z), 0.9)
 		if i < defs.size():
 			_mini(defs[i], Vector3(x, 0.8, z), 0.5, 0.85)
+		elif i >= defs.size() + relics.size(): _gem(Vector3(x, 1.9, z), BoonUI.COL[boons[i - defs.size() - relics.size()]], 1.3)
 		else:
 			var rid: String = relics[i - defs.size()]
 			var tag = null
@@ -405,9 +408,9 @@ func _market(d: Dictionary) -> void:
 			at = spots[bi % 3] + Vector3((bi / 3 - 0.0) * 0.8 - 0.4, 0.98, 0.1); bi += 1
 			if it.get("def") != null and not it.get("sold", false):
 				_mini(it.def, at, 0.4, 0.42)
-		elif it.kind == "relic":
+		elif it.kind in ["relic", "boon"]:
 			if not it.get("sold", false):
-				_gem(Vector3(-2.6 + items.find(it) * 0.15, 1.6, 0.6), "#7E5BC2", 0.9)
+				_gem(Vector3(-2.6 + items.find(it) * 0.15, 1.6, 0.6), "#7E5BC2" if it.kind == "relic" else BoonUI.COL[it.id], 0.9)
 	_prop("crate", Vector3(2.0, 0, 1.6), 0.3, 1.2, [], 4)
 	_prop("barrel", Vector3(-6.5, 0, 1.0), 0.0, 1.2, [], 5)
 	_prop("cart", Vector3(-7.5, 0, -4.5), 0.8, 1.0, [], 6)
