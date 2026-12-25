@@ -12,7 +12,7 @@ static func board(scr, seed_v: int) -> void:
 	for y in scr.board.gh:
 		for x in scr.board.gw: s.unlocked[Vector2i(x, y)] = true
 	var r := RandomNumberGenerator.new(); r.seed = seed_v
-	var ids: Array = GD.DEF.keys()
+	var ids: Array = GD.DEF.keys().filter(func(id): return not "#" in id)   # (not the copies an earlier board made)
 	for i in range(ids.size() - 1, 0, -1):
 		var j := r.randi() % (i + 1); var t = ids[i]; ids[i] = ids[j]; ids[j] = t
 	var Run = load("res://godot/run/run.gd")

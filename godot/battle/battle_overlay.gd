@@ -9,6 +9,13 @@ const TRACK := Color("#4a3f4e")
 const CREAM := Color("#f1e6cf")
 const GOLD := Color("#d9a441")
 const GD := preload("res://godot/sim/game_data.gd")
+const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
+# a trait's badge stands over its unit: one for units of the same building standing together, and past BADGE_FULL of them on the screen one
+# for each building. None from so far off that a world unit is smaller than BADGE_FAR pixels, and none with more than BADGE_MOST: the
+# parts and the rings at their feet still tell (unit_traits.gd)
+const BADGE_FAR := 13.0
+const BADGE_FULL := 7
+const BADGE_MOST := 10
 
 var view          # battle_view.gd
 var bar_scale := 1.0
@@ -72,6 +79,64 @@ static func gate_at(st: Dictionary) -> float:
 	var r = st.sides[1].rules
 	return float(GD.CFG.gateAt) if st.get("lord") == null and r is Dictionary and GD.RUN.has("BOSS_PHASE") and r.get(GD.RUN.BOSS_PHASE.id) else 0.0
 
+var badges := true              # the traits' badges (the building sheets' little stage has its own words)
+var _marks: Array = []          # this frame's: [unit's id, place, trait, building]
+var _tops: Array = []           # the badges drawn last: [trait, where]
+var _had := {}                  # the units whose badge showed last frame, and how far each was lifted: they keep it, so it doesn't hop about in a squad
+
+func _want_badge(r, cam: Camera3D, units, sz: Vector2, pxu: float) -> void:
+	if pxu < BADGE_FAR: return
+	var p3 := Vector3(r.x, units.top_of(r) + 0.25, r.z)
+	if cam.is_position_behind(p3): return
+	var p := cam.unproject_position(p3)
+	if p.x < -20 or p.x > sz.x + 20 or p.y < -20 or p.y > sz.y + 40: return
+	_marks.append([r.id, p, r.special, r.u.src if r.u.src != null else -r.id])
+
+static var _icons := {}
+static func _icon(id: String, px: int) -> Texture2D:
+	var k := id + str(ceili(px / 8.0))
+	if not _icons.has(k): _icons[k] = TraitMark.icon(id, ceili(px / 8.0) * 16)
+	return _icons[k]
+
+func _draw_badges(k: float, pxu: float) -> void:
+	var shown := {}
+	if _marks.size():
+		var size := roundf(clampf(pxu * 1.2, 24.0, 36.0) * bar_scale); var by := {}; var keep := []
+		var lift := maxf(3.0, roundf(3.2 * minf(1.5, k) * bar_scale)) + size * 0.24 + 2.0      # clear of the health bar, there or not
+		for pass_ in 2:      # those that had one first
+			for m in _marks:
+				if _had.has(m[0]) != (pass_ == 0): continue
+				var near := pxu * (2.2 if pass_ == 0 else 2.9); var took := false
+				for q in by.get(m[3], []): if absf(q.x - m[1].x) < near and absf(q.y - m[1].y) < near: took = true; break
+				if took: continue
+				if not by.has(m[3]): by[m[3]] = []
+				by[m[3]].append(m[1]); keep.append(m); shown[m[0]] = _had.get(m[0], 0.0)
+		if keep.size() > BADGE_FULL:
+			by.clear()
+			var one := []
+			for m in keep:
+				if by.has(m[3]): shown.erase(m[0])
+				else: by[m[3]] = true; one.append(m)
+			keep = one
+		if keep.size() <= BADGE_MOST:
+			var set_ := []
+			_tops.clear()
+			for m in keep:      # one that would lie over another's goes up above it, on a longer point
+				var up := 0.0
+				for tries in 4:
+					var clear := true
+					for q in set_: if absf(q.x - m[1].x) < size * 0.86 and absf(q.y - (m[1].y - up)) < size * 0.9: up = maxf(up + 1.0, m[1].y - q.y + size * 0.92); clear = false
+					if clear: break
+				set_.append(m[1] - Vector2(0, up))
+				up = move_toward(shown[m[0]], up, maxf(1.0, size * view.real_dt * 6.0)) if _had.has(m[0]) else up
+				shown[m[0]] = up
+				var at := Vector2(roundf(m[1].x), roundf(m[1].y - lift - up)); var w := size * 0.2
+				if up > 1.0: draw_line(at, at + Vector2(0, size * 0.12 + up), INK, 3.0); draw_line(at, at + Vector2(0, size * 0.1 + up), TraitMark.colour(m[2]), 1.0)
+				at.y += up; draw_colored_polygon(PackedVector2Array([at + Vector2(-w, -size * 0.12), at + Vector2(w, -size * 0.12), at + Vector2(0, size * 0.24)]), INK); at.y -= up   # it points at its unit
+				_tops.append([m[2], Rect2(at - Vector2(size * 0.5, size), Vector2(size, size))])
+			for q in _tops: draw_texture_rect(_icon(q[0], int(size)), q[1], false)      # over all the points
+	_marks.clear(); _had = shown
+
 func _draw() -> void:
 	if view == null or view.state == null: return
 	var t0 := Time.get_ticks_usec()
@@ -96,6 +161,7 @@ func _draw() -> void:
 			if r.chip_t > 0: r.chip_t -= rdt
 			else: r.chip = maxf(fr, r.chip - rdt * 0.9)
 			if u.lord: continue   # his bar is the tower's, drawn below
+			if r.special != "" and badges: _want_badge(r, cam, units, sz, pxu)
 			if fr >= 1.0 and r.chip <= fr: continue
 			var top: float = units.top_of(r) + 0.25
 			var p3 := Vector3(r.x, top, r.z)
@@ -103,6 +169,7 @@ func _draw() -> void:
 			var p := cam.unproject_position(p3)
 			if p.x < -40 or p.x > sz.x + 40 or p.y < -40 or p.y > sz.y + 40: continue
 			bar(p.x, p.y, 15.0 * k * bar_scale * (1.5 if r.big > 1.0 else 1.0), maxf(3.0, roundf(3.2 * minf(1.5, k) * bar_scale)), fr, r.chip, u.side, false)
+	_draw_badges(k, pxu)
 	# each tower's life, over its crystal
 	for i in view.field.towers.size():
 		var tw = view.field.towers[i]

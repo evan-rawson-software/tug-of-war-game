@@ -6,6 +6,7 @@ extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
+const Traits := preload("res://godot/battle/unit_traits.gd")
 const RING := preload("res://godot/battle/shaders/look_ring.gdshader")
 const MOTES := preload("res://godot/battle/shaders/look_motes.gdshader")
 const INK_RING := preload("res://godot/ink/shaders/ink_ring.gdshader")
@@ -88,7 +89,7 @@ static func _mote_mesh() -> ArrayMesh:
 
 func set_calm(on: bool) -> void:
 	calm = on
-	Looks.set_calm(on)
+	Looks.set_calm(on); Traits.set_calm(on)
 	if _ring_mat == null: return
 	_ring_mat.set_shader_parameter("motion", 0.0 if on else 1.0)
 	_mote_mat.set_shader_parameter("motion", 0.0 if on else 1.0)
