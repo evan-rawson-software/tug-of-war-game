@@ -70,8 +70,8 @@ building needs `Ink.grade()`.
 Nothing has to be listed anywhere: the game finds a model by its name. One without an ink model is drawn with its Warband one, so a new unit still
 needs that (its clips and the frames its blows land on come from there).
 
-**Unique buildings** (`GD.UNIQUE_BUILDINGS`: `q_stag`, `q_lantern`) wear Gold metal and have models of their own only here. In Warband and Classic they borrow the
-building and the unit named under `look` in the data (`godot/battle/lent.gd`). So the White Stag has no Warband model: its script `units/white_stag.py` makes its own
+**Unique buildings** (`GD.UNIQUE_BUILDINGS`: `q_stag`, `q_lantern`, `q_parley`, `q_beggar`) wear Gold metal and have models of their own only here. In Warband and Classic they borrow the
+building and the unit named under `look` in the data (`godot/battle/lent.gd`), or a smaller one where none has just their tiles. So the White Stag has no Warband model: its script `units/white_stag.py` makes its own
 bones and clips, and the test compares its full copy with its light one instead. They can't be upgraded at the Forge, but still level up in a battle, so all three level
 steps are used.
 

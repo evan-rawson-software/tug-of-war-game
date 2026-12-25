@@ -59,7 +59,11 @@ func _lent() -> void:
 			ok(BM.has_model(def.id), "%s: nothing to draw it with in %s" % [def.id, a])
 		var by := Lent.building(def.id)
 		if by == "": continue
-		ok(GD.DEF.has(by) and (_ink_files(def.id) or Shape.shape_of(GD.DEF[by]).key == Shape.shape_of(def).key), "%s borrows %s, whose shape isn't its own" % [def.id, by])
+		# no building has just the tiles of some uniques; then a smaller one is lent, so nothing stands on a neighbour's tiles
+		ok(GD.DEF.has(by), "%s borrows %s, which isn't there" % [def.id, by])
+		if not GD.DEF.has(by): continue
+		var q := Shape.shape_of(GD.DEF[by]); var m := Shape.shape_of(def)
+		ok(q.key == m.key or (q.w <= m.w and q.h <= m.h and m.has.size() == m.w * m.h), "%s borrows %s, which doesn't fit on its tiles" % [def.id, by])
 		if def.get("unit") != null and Lent.unit(def.unit.name.to_lower().replace(" ", "_")) != "": ok(ResourceLoader.exists("res://assets/units/v2/lod/%s.glb" % BM._slug(def.unit.name)), def.id + ": no model for its unit")
 	if gs: gs.debug.art_set = art
 

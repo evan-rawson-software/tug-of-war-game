@@ -1048,7 +1048,7 @@
    }
   },
   {
-   "id": "q_parley", "name": "The Parley Stone", "faction": "Humans", "element": "Earth", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "e_earth",
+   "id": "q_parley", "name": "The Parley Stone", "faction": "Humans", "element": "Earth", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "u_frost",
    "shape": ["##"],
    "aura": {"traits": {}},
    "card": {"name": "Truce", "text": "Your faction bonuses at 2 affect all your units. Faction bonuses at 4 and 6 are off."},
@@ -1058,7 +1058,7 @@
    }
   },
   {
-   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "a_frost",
+   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "o_light",
    "shape": ["###", "###"],
    "aura": {"traits": {}},
    "card": {"name": "Rabble", "text": "Every 3rd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade."},
