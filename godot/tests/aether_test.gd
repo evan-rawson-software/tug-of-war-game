@@ -81,7 +81,7 @@ func _counting() -> void:
 	ok(c.Frost == 3 and c.Fire == 1, "relics count toward the highest: %s" % c)
 	c = counts([def("h_fire"), ae, def("u_light", A)])
 	ok(c.Fire == 3, "two different ones add two")
-	c = counts([def("h_fire"), ae, Run.defFor(own("o_earth", A, [40, 0]))])
+	c = counts([def("h_fire"), ae, Run.defFor(own("o_earth", A, [25, 0]))])
 	ok(c.Fire == 2, "two copies of one building add one")
 	c = counts([def("h_fire"), def("h_fire", A)])
 	ok(c.Fire == 2 and c.Humans == 1, "an Aether copy adds to the plain copy of the same building: %s" % c)

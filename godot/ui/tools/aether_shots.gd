@@ -73,13 +73,13 @@ func _go() -> void:
 		for i in run.shop.items.size(): run.shop.items[i].roll = run.shop.items[i].roll.slice(0, 2) + ([1] if i == 2 else [])
 		main.go(); await settle(1.0)
 		await shot("start-shop")
-		Run.addToPool(run, "h_fire"); Run.addToPool(run, "e_light"); run.shop.items[4].roll = [40, 40, 1]
+		Run.addToPool(run, "h_fire"); Run.addToPool(run, "e_light"); run.shop.items[4].roll = [25, 25, 1]
 		main.go(); await settle(1.0)
 		main.screen._shelf.select(2, false); await settle(0.5)
 		await shot("start-shop-tie")
 	run.slots = 4
 	run.at = run.map.floors[0][0].id
-	own([["h_fire"], ["d_fire", [10, 5]], ["u_frost"], ["h_storm"]])
+	own([["h_fire"], ["d_fire", [6, 3]], ["u_frost"], ["h_storm"]])
 	if want("reward") or want("tooltip"):
 		reward(["d_storm", "o_earth", "e_frost"], [[-20, 5], [15, 10, 1], [5, 0]])
 		await settle(0.8)
@@ -111,14 +111,14 @@ func _go() -> void:
 		run.offer = null; run.phase = "shop"
 		run.shop = Run.makeShop(run)
 		var b: Array = run.shop.items.filter(func(x): return x.kind == "building")
-		b[0].roll = [40, 40, 1]; b[1].roll = [-35, -30, 1]
+		b[0].roll = [25, 25, 1]; b[1].roll = [-22, -19, 1]
 		run.crowns = 200
 		main.go(); await settle(1.0)
 		await shot("market")
 	if want("deck") or want("deck-tip"):
 		run.shop = null; run.offer = null; run.phase = "map"
 		run.slots = 4
-		own([["h_fire", [5, 0]], ["o_earth", [15, 10, 1]], ["d_fire", [35, 20]], ["u_storm", [-20, 0, 1]], ["e_frost"], ["h_storm", [40, 40, 1]], ["de_light", [-35, -30]], ["b_fire", [10, 10]]])
+		own([["h_fire", [3, 0]], ["o_earth", [9, 6, 1]], ["d_fire", [22, 13]], ["u_storm", [-13, 0, 1]], ["e_frost"], ["h_storm", [25, 25, 1]], ["de_light", [-22, -19]], ["b_fire", [6, 6]]])
 		main.go(); main.show_pool(); await settle(1.0)
 		var dk: Node = main.deck_window().deck
 		dk.select(1, true); await settle(0.8)
@@ -127,7 +127,7 @@ func _go() -> void:
 		await shot("deck-tip")
 		await point(Vector2(5, 500))
 		main.overlays_close_all()
-	own([["h_fire"], ["o_earth", [10, 5, 1]], ["d_fire", [10, 5]], ["u_frost"], ["e_storm"]])
+	own([["h_fire"], ["o_earth", [6, 3, 1]], ["d_fire", [6, 3]], ["u_frost"], ["e_storm"]])
 	if want("event") or want("event-chosen"):
 		run.shop = null; run.offer = null; run.phase = "event"
 		run.event = {"kind": "retag", "title": "The Turncoat's Oath", "keys": run.pool.map(func(e): return e.key), "tags": GD.FACTIONS + GD.ELEMENTS}

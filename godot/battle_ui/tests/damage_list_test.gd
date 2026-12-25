@@ -151,6 +151,7 @@ func marks() -> void:
 			var want := 0 if absf(m - 1.0) < 0.15 else (1 if m > 1 else -1)
 			var got: Array = row(0, name_).word
 			ok(got[0] == want, "%s, %s: the word says %s, the percentage %s" % [q, "taken" if back else "dealt", got, Match.words(m)])
+			ok(list.armored(row(0, name_)) == (want != 0), "the shield stands after the word, and only there")
 			ok(want == 0 or got[1].contains(Match.words(m).substr(1)), "and its tip the same number (%s, %s)" % [got[1], Match.words(m)])
 	ok(list.rows[1].all(func(r): return r.word[0] == 0), "none on the enemy's rows, where Strong would be bad news")
 	ok(List.WORDS[1] == "Strong" and List.WORDS[-1] == "Weak", "the words")
@@ -166,6 +167,7 @@ func marks() -> void:
 	ctl.side().placed[0].fit = [500.0, 200.0, 0.0, 0.0]; again()
 	var a2: Array = row(0, grunts).word
 	ok(GD.DEF.o_storm.unit.kind == "flying" and a2 == [-1, "Can't hit flyers"], "grounded units against flyers: Weak, and why (%s)" % str(a2))
+	ok(not list.armored(row(0, grunts)), "which has nothing to do with armor: no shield")
 	await fresh(); await fight(["h_fire"], ["o_storm"])
 	ok(row(0, name_).word[1] != "Can't hit flyers", "archers can")
 	await fresh(); await fight(["h_fire", "h_fire", "o_earth", "e_earth"], ["o_storm", "e_earth", "u_earth"])

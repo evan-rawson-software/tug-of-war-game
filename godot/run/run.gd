@@ -126,7 +126,7 @@ static func addToPool(run: Dictionary, id, roll = null, out = null):
 	tune(run)
 	return e
 
-# ---- stat rolls: percent, whole steps of rollStep; [health, damage] for a spawner; an aura's two are averaged. On an offer a third
+# ---- stat rolls: percent, one of the rollSteps steps up or down to rollMax (rollAt); [health, damage] for a spawner; an aura's two are averaged. On an offer a third
 # number, 1, marks the rare building that comes as Aether; once yours, that is its element and the roll is two numbers ----
 static func hasRoll(roll) -> bool:
 	return typeof(roll) == TYPE_ARRAY and roll.slice(0, 2).any(func(x): return int(x) != 0)
@@ -159,12 +159,21 @@ static func offerDef(id: String, roll = null):
 	var b = BASE(id)
 	return defFor({"id": id, "faction": b.faction, "element": GD.AETHER if isAether(roll) else b.element, "roll": roll})
 
+# the percent of each step from -rollSteps (the worst) to rollSteps (the best). As many steps as when rolls went to 40% (until
+# 2026-12-25), so every colour turns up as often as it did and a seed offers the same colours
+static func rollAt(step: int) -> int:
+	return roundi(step * float(CFG().rollMax) / float(CFG().rollSteps))
+
+static func isStep(x: int) -> bool:
+	var m := float(CFG().rollMax)
+	return x == 0 if m <= 0 else absf(x) <= m and rollAt(roundi(x * float(CFG().rollSteps) / m)) == x
+
 static func rollFor(run: Dictionary):
 	var C = CFG()
-	var n := int(floorf(float(C.rollMax) / float(C.rollStep))) if float(C.rollMax) > 0 else 0
+	var n := int(C.rollSteps)
 	var out = []
 	for k in 2:
-		out.append((ri(run, 2 * n + 1) - n) * int(C.rollStep))
+		out.append(rollAt(ri(run, 2 * n + 1) - n))
 	# drawn from where the run's own numbers stand without moving them on, so a seed's run is otherwise the one it was before Aether
 	if Sim.Rng.new(to_i32(int(run.rng)) ^ 0x41E7).next() < float(C.aetherChance):
 		out.append(1)
@@ -182,12 +191,12 @@ static func wholeRoll(e: Dictionary) -> Array:
 # every roll an upgrade can give this one, each as likely as the next. What it gave to the Hollow Star stays gone
 static func betterRolls(e: Dictionary) -> Array:
 	var need := mini(CFG().rollRanks.size() - 1, rollRank(wholeRoll(e)) + int(CFG().upgradeRanks))
-	var step := int(CFG().rollStep)
-	var n := int(CFG().rollMax) / step
+	var n := int(CFG().rollSteps)
+	var all := range(-n, n + 1).map(rollAt)
 	var out := []
-	for a in range(-n, n + 1):
-		for b in range(-n, n + 1):
-			if rollRank([a * step, b * step]) >= need: out.append([a * step - int(e.get("lost", 0)), b * step])
+	for a in all:
+		for b in all:
+			if rollRank([a, b]) >= need: out.append([a - int(e.get("lost", 0)), b])
 	return out
 
 static func rollAll(run: Dictionary, ids: Array) -> Array:
@@ -209,8 +218,8 @@ static func readRoll(text: String):
 		return null
 	var out = []
 	for p in parts:
-		var least := int(CFG().rollMax) + (starCost() if out.is_empty() else 0)   # health can lie lower: the Hollow Star takes some
-		if not p.is_valid_int() or str(int(p)) != p or int(p) > int(CFG().rollMax) or int(p) < -least or int(p) % int(CFG().rollStep) != 0:
+		# health can lie lower: the Hollow Star takes some
+		if not p.is_valid_int() or str(int(p)) != p or not isStep(int(p)) and not (out.is_empty() and isStep(int(p) + starCost())):
 			return null
 		out.append(int(p))
 	return out
@@ -1292,6 +1301,7 @@ static func shopReroll(run: Dictionary) -> bool:
 # (one from the grid inventory gets a deck with places for all it holds and for the room it bought, and one at a reward that still had head starts and
 # rerolls gets more buildings to pick from instead)
 static func upgradeSave(run: Dictionary) -> bool:
+	_smallerRolls(run)
 	var old: bool = run.phase == "start-pick"
 	if old:
 		run.pool = []
@@ -1308,6 +1318,24 @@ static func upgradeSave(run: Dictionary) -> bool:
 	if run.get("slots") == null: _fromGrid(run)
 	_spoils(run)   # a save from when a carried relic could be one you own
 	return old
+
+# a save from when rolls went up to 40% (until 2026-12-25): every roll keeps its step, so its colour, and is worth what that step is now
+static func _smallerRolls(run: Dictionary) -> void:
+	var was := float(run.get("rollMax", 40))
+	run.rollMax = CFG().rollMax
+	if was == float(CFG().rollMax) or was <= 0: return
+	var now := func(roll, lost := 0) -> void:
+		if typeof(roll) != TYPE_ARRAY: return
+		for k in 2:
+			var gone: int = lost if k == 0 else 0
+			roll[k] = rollAt(roundi((int(roll[k]) + gone) * float(CFG().rollSteps) / was)) - gone
+	for e in run.pool + (run.offer.get("prize", []) if run.get("offer") != null and run.offer.get("prize") != null else []): now.call(e.get("roll"), int(e.get("lost", 0)))
+	if run.get("offer") != null and run.offer.get("rolls") != null: run.offer.rolls.map(now)
+	if run.get("shop") != null: run.shop.items.map(func(it): now.call(it.get("roll")))
+	if run.get("rerolled") != null:
+		for x in run.rerolled.list:
+			var e = entry(run, x.key)
+			for roll in [x.from, x.to]: now.call(roll, int(e.get("lost", 0)) if e != null else 0)
 
 # a save from when the buildings lay in a grid (2026-12-22 to 24): each lot of room it bought is a place in the deck, and there are
 # enough for everything it holds
@@ -1680,7 +1708,7 @@ static func newRun(seed_value = null, tier := 0, leader = null) -> Dictionary:
 		s = Sim.Rng.to_u32(seed_value)
 	var C = CFG()
 	var run = {
-		"v": 1, "seed": s, "rng": to_i32(s ^ 0x5bd1e995), "phase": "start-shop", "lives": int(C.lives), "crowns": float(C.startCrowns),
+		"v": 1, "seed": s, "rollMax": CFG().rollMax, "rng": to_i32(s ^ 0x5bd1e995), "phase": "start-shop", "lives": int(C.lives), "crowns": float(C.startCrowns),
 		"pool": [], "slots": 0, "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
 		"map": null, "at": null, "visited": [], "offer": null, "shop": null, "event": null,
 		"battles": {"won": 0, "lost": 0}, "result": null, "log": [], "stats": {"crownsEarned": 0.0}, "inBattle": null,

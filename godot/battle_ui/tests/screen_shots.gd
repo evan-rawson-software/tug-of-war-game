@@ -9,7 +9,7 @@
 # --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
 # colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --text 1.3 the same with the Extra large text; --match how a building fares against
-# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads;
+# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads (and in co-op with --coop);
 # --last the warnings before the last round, and a battle it decides (with --coop, --players 4, --twist fog, --lose).
 extends Node
 
@@ -30,6 +30,7 @@ func _riven_shots(pre: String) -> void:
 	var setup: Dictionary = ctl.setup.duplicate(true)
 	setup.opts.twists = ["riven"]
 	setup.enemy.name = GD.RUN.NAMES.midboss
+	if "--coop" in OS.get_cmdline_user_args(): setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
 	scr.start(setup, {"record": {}})
 	await _wait(1.5)
 	scr.hud.hide_banner()
@@ -582,7 +583,7 @@ func _roll_shots(pre: String) -> void:
 	for i in 4 * int(Sim.C("unlockPerRound")): s.unlocked[GD.UNLOCK_ORDER[i]] = true
 	Sim.setBase(ctl.st, 0, {"b": MIDGAME})
 	for b in s.placed:
-		b.def = Run.offerDef(b.def.id, {"h_storm": [40, 40], "de_light": [35, 40], "d_frost": [-40, -35], "o_shadow": [40, 35]}[b.def.id])
+		b.def = Run.offerDef(b.def.id, {"h_storm": [25, 25], "de_light": [22, 25], "d_frost": [-25, -22], "o_shadow": [25, 22]}[b.def.id])
 	s.gold = 400.0
 	scr.board.clear_models(); scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
 	ctl.deselect()
