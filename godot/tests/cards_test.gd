@@ -141,7 +141,7 @@ func _numbers() -> void:
 	for t in GD.RUN.TWISTS: agree(t.name, t.text, TWISTS[t.id].call(t.v) if TWISTS.has(t.id) else [])
 	# the traits a building can be found with (RUN.TRAITS), against what they give and, where sim.gd keeps the number, what they do
 	var give := func(id): return GD.RUN.TRAITS.filter(func(t): return t.id == id)[0].gives[id]
-	var TRAITS := {"thorns": [pc(give.call("thorns"))], "shielded": [give.call("shielded")], "volatile": [cap], "freezing": [S.fourth, give.call("freezing")], "vampiric": [pc(give.call("vampiric"))]}
+	var TRAITS := {"thorns": [pc(give.call("thorns"))], "shielded": [give.call("shielded")], "volatile": [cap], "freezing": [give.call("freezing")], "vampiric": [pc(give.call("vampiric"))]}
 	for t in GD.RUN.TRAITS:
 		ok(TRAITS.has(t.id), t.id + ": add its numbers to TRAITS")
 		agree(t.name, t.text, TRAITS.get(t.id, []))

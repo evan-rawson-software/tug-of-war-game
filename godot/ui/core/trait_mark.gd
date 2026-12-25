@@ -5,7 +5,7 @@
 #   TraitMark.badge(id, px)     the badge as a control, with its tooltip
 #   TraitMark.tag(id, px)       the word on a dark tag, beside RollMark.tag()
 #   TraitMark.on(pic, def, px)  the badge in the top left corner of a building's picture (nothing without a trait)
-#   TraitMark.line(id)          its icon and "Thorns: Melee attackers take 40% of their damage back.", for a sheet; line_bb() for the battle's rich text
+#   TraitMark.line(id)          its icon and "Thorns: Melee attackers take 50% of their damage back.", for a sheet; line_bb() for the battle's rich text
 extends RefCounted
 
 const Icons := preload("res://godot/ui/core/icons.gd")
@@ -32,7 +32,7 @@ const GLYPH := {
 static func colour(id: String) -> Color: return COLS.get(id, Color.WHITE)
 static func word(id: String) -> String: return str(Run.TRAIT(id).name) if Run.TRAIT(id) else ""
 static func text(id: String) -> String: return str(Run.TRAIT(id).text) if Run.TRAIT(id) else ""
-# "Thorns: Melee attackers take 40% of their damage back.", for tooltips and screen readers
+# "Thorns: Melee attackers take 50% of their damage back.", for tooltips and screen readers
 static func tip(id: String) -> String: return "%s: %s" % [word(id), text(id)]
 
 static func icon(id: String, px := 64) -> Texture2D:

@@ -82,7 +82,7 @@ shape says "trait", and the glyph tells them apart without colour. The colours k
 
 - **Cards:** the badge always, and the trait's word on a dark tag beside the roll's word. In a small window the tags close in, and a card with
   no room for both words keeps the badge alone.
-- **Sheets:** the word beside the roll's, and one line, "Thorns: Melee attackers take 40% of their damage back.". A card that switches on two
+- **Sheets:** the word beside the roll's, and one line, "Thorns: Melee attackers take 50% of their damage back.". A card that switches on two
   bonuses leaves the word to that line, so the sheet still fits without scrolling.
 - **Upgrades** keep the trait, so the upgrade list, its window and the run's end show it too.
 - **Battle:** the badge in the top right corner of the build button, over the armor; the line in the tooltip, the details and the unit's

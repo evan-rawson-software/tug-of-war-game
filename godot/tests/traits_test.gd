@@ -97,7 +97,7 @@ func _ids() -> void:
 		if "#" in id: GD.DEF.erase(id)
 	ok(JSON.stringify(ids.map(func(id): return Run.defForId(id))) == kept, "ids read back the same after a restart")
 	ok(JSON.stringify(u) == before and not u.traits.has("thorns"), "the plain building is untouched")
-	ok(near(Run.defForId(ids[0]).unit.hp, u.hp) and Run.defForId(ids[0]).unit.traits.thorns == 0.4, "a trait changes no other number")
+	ok(near(Run.defForId(ids[0]).unit.hp, u.hp) and Run.defForId(ids[0]).unit.traits.thorns == 0.5, "a trait changes no other number")
 	for bad in ["h_fire#-#Humans#Fire###nothing", "h_fire#-#Humans#Fire###", "h_shadow#-#Humans#Shadow###thorns", "o_light#-#Orcs#Light###thorns"]:
 		var d = Run.defForId(bad)
 		ok(d == null or not d.has("trait"), "refused: " + bad)
@@ -135,7 +135,7 @@ func _battle() -> void:
 	d = duel.call("thorns")
 	var had: float = d[2].hp
 	Sim.hitUnit(d[0], d[2], d[1])
-	ok(d[2].hp < had and near(had - d[2].hp, (d[1].maxHp - d[1].hp) * 0.4), "40%% back: lost %s, dealt %s" % [had - d[2].hp, d[1].maxHp - d[1].hp])
+	ok(d[2].hp < had and near(had - d[2].hp, (d[1].maxHp - d[1].hp) * 0.5), "50%% back: lost %s, dealt %s" % [had - d[2].hp, d[1].maxHp - d[1].hp])
 	d = duel.call("thorns")
 	d[2].rng = 6.0
 	had = d[2].hp
@@ -147,10 +147,11 @@ func _battle() -> void:
 	Sim.hitUnit(d[0], d[1], d[2])
 	ok(near(d[1].hp - had, (d[2].maxHp - d[2].hp) * 0.45), "heals for 45% of its damage")
 	d = duel.call("freezing")
-	for k in 3: Sim.hitUnit(d[0], d[1], d[2])
-	ok(d[2].frozenT == 0 and not d[2].dead, "not before the 4th")
-	Sim.hitUnit(d[0], d[1], d[2])
-	ok(d[2].frozenT == 1.0, "the 4th hit freezes for 1s")
+	Sim.hitUnit(d[0], d[1], d[2], {"m": 1.0, "first": true, "lock": 0, "spear": false})
+	ok(d[2].frozenT == 3.0, "its first hit freezes for 3s")
+	d = duel.call("freezing")
+	for k in 5: Sim.hitUnit(d[0], d[1], d[2], {"m": 1.0, "first": false, "lock": 0, "spear": false})
+	ok(d[2].frozenT == 0, "and only that one")
 	d = duel.call("volatile")
 	had = d[2].hp
 	Sim.kill(d[0], d[1], d[2], {})

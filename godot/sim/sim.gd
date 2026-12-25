@@ -2590,7 +2590,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 			for e in nearestN(st, tside, tp, 2, splashCap - 1, tgt): stun(e, float(T.clap))
 	if b.first and truthy(T.get("frostbite")): freeze(tgt, float(T.frostbite))
 	if truthy(T.get("frozenSolid")) and u.nh % 4 == 0: freeze(tgt, float(T.frozenSolid))
-	if truthy(T.get("freezing")) and u.nh % 4 == 0: freeze(tgt, float(T.freezing))
+	if b.first and truthy(T.get("freezing")): freeze(tgt, float(T.freezing))
 	if truthy(T.get("wither")): tgt.witherT = maxf(tgt.witherT, float(T.wither))
 	if truthy(T.get("bleed")): setDot(tgt, u, done * float(T.bleed) / 3)
 	if truthy(T.get("poison")): setDot(tgt, u, done * float(T.poison) / 3)

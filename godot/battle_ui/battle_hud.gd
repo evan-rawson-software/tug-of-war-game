@@ -1109,7 +1109,7 @@ func _details_refresh() -> void:
 	_fill_chips(details_chips, [] if x.picking else x.chips)
 	details_chips.visible = not x.picking and not x.chips.is_empty()
 
-# "Thorns: Melee attackers take 40% of their damage back." on a line of its own, with its icon; "" for a building without a trait
+# "Thorns: Melee attackers take 50% of their damage back." on a line of its own, with its icon; "" for a building without a trait
 func _trait_line(def: Dictionary) -> String:
 	return "\n" + TraitMark.line_bb(TraitMark.of(def), _img_px(19)) if TraitMark.of(def) != "" else ""
 static func _img_px(size: float) -> int: return UI.px(size * UI.text_k * UI.boost)   # as UI.img
