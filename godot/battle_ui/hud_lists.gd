@@ -3,13 +3,13 @@
 # displayed"; "i should be able to see my opponents gold mine level").
 #   Bonuses   a row per faction or element with two or more different buildings: its mark, its name, how many of how
 #             many the next step needs (gold once a step is on); the single ones are only marks underneath
-#   Scouting  the enemy's gold mine level, the units it sent last round, the buildings a relic or event scouted
+#   Scouting  the enemy's gold mine level, the units it sent last round (face, name, how many), the buildings a relic or event
+#             scouted; while building only: a fight has the damage list
 # Only a row takes the mouse (hovering it opens the HUD's tooltip) and a click on one still reaches the field behind it.
 # With a controller the rows can hold the focus, which shows the same tooltip.
-# While a card or a building of yours is pointed at or picked, a box to the left of the scouting rows says how its units fare
-# against each enemy (matchups.gd): a sword for how hard they hit it, a shield for how well they hold up against it, nothing for
-# no difference. Plus is good and green in both columns, minus bad and red. It is only drawn, outside the list's own box, so the
-# list never moves for it.
+# While a card or a building of yours is pointed at or picked, the scouting list grows to the left: your unit's face and name on top, and
+# before each enemy one verdict in a word and a mark (matchups.gd): "Weak vs", "Strong vs", "Can't hit", "Even vs". It is only
+# drawn, outside the list's own box, so the rows never move for it.
 extends PanelContainer
 
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
@@ -18,6 +18,8 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 const Match := preload("res://godot/battle_ui/matchups.gd")
+const Face := preload("res://godot/battle_ui/face.gd")
+const GD := preload("res://godot/sim/game_data.gd")
 const MUTE := "#b8ad99"
 const MAX_ROWS := 9
 
@@ -30,7 +32,9 @@ var glyph: Callable        # makes a command glyph (battle_hud.gd Glyph): the go
 var pad := false
 var _box: VBoxContainer
 var _sig := ""
+var shots                  # model_shots.gd, for the faces
 var me := {}               # your building the enemies are compared with (matchups.gd), {} for none
+var my_def = null          # and what it is
 var pointed := {}          # the enemy whose row is pointed at, {} for none
 var _by: Control           # and that row
 var _ring := true
@@ -56,59 +60,90 @@ func refresh(ctl, pad_mode: bool) -> void:
 	var rows: Array = _bonus_rows(ctl) if kind == "bonuses" else _scout_rows(ctl)
 	visible = not rows.is_empty()
 	_ring = Match.ring_on(ctl)
-	var sig := str(rows) + str(pad_mode) + str(UI.text_k)
+	var sig := str(rows.map(func(r): return r if not r.has("face") else r.merged({"face": str([r.face.id, r.face.element]) if r.face != null else ""}, true))) + str(pad_mode) + str(UI.text_k)
 	if sig == _sig: return
 	_sig = sig
+	var n := rows.filter(func(r): return r.has("foe")).size()
+	_face = 38.0 if n <= 4 else (31.0 if n <= 6 else 25.0)
 	pad = pad_mode
 	for c in _box.get_children():
 		_box.remove_child(c); c.queue_free()
 	for r in rows: _box.add_child(_row(r))
-	queue_redraw()
+	_grow()
 
 # ---------- good or bad against ----------
-func compare(unit: Dictionary) -> void:
-	if unit == me: return
-	me = unit
+func compare(unit: Dictionary, def = null) -> void:
+	if unit == me and is_same(def, my_def): return
+	me = unit; my_def = def
+	_grow()
+
+var _face := 38.0          # a face's size: smaller when there are many
+var _grown := 0.0
+
+# the panel's own picture reaches to the left as far as the verdicts do
+func _grow() -> void:
+	var w := beside()
+	if not is_equal_approx(w, _grown):
+		_grown = w
+		var b := UI.box("glass", "", Vector4(10, 8, 12, 9))
+		if w > 0.0: b = b.duplicate(); b.expand_margin_left = w
+		add_theme_stylebox_override("panel", b)
 	queue_redraw()
 
 func _foes() -> Array:
 	return _box.get_children().filter(func(r): return r.has_meta("foe") and not r.is_queued_for_deletion()) if _box != null else []
 
-func _type_size() -> int:
-	return UI.fs(15)
+func _type_size() -> int: return UI.fs(15.5, "bold")
+func _mark_px() -> float: return float(UI.px(22))
 
-# how much room the box takes to the left of the list, 0 while there is none
+# how much room the verdicts take to the left of the list, and your unit's name over them; 0 while there are none
 func beside() -> float:
-	return 0.0 if me.is_empty() or _foes().is_empty() else _col() * 2.0 + UI.px(12)
+	if me.is_empty() or _foes().is_empty(): return 0.0
+	var w: float = _mark_px() + UI.px(6) + Match.WORDS.values().reduce(func(m, t): return maxf(m, _long(t, _type_size())), 0.0)
+	if my_def != null: w = maxf(w, UI.px(26 + 6) + _long(my_def.unit.name, _name_size()))
+	return UI.px(14) + w
 
-func _col() -> float:
-	return UI.font("bold").get_string_size("+140%", HORIZONTAL_ALIGNMENT_LEFT, -1, _type_size()).x + UI.px(8)
+func _long(t: String, fs: int) -> float: return UI.font("bold").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+# a long name is written smaller
+func _name_size() -> int:
+	var fs := _type_size()
+	while fs > UI.fs(11.0, "bold") and _long(my_def.unit.name, fs) > UI.px(96): fs -= 1
+	return fs
 
-# [{text, good}] of an enemy: how hard your units hit it, and how well they hold up against it
-func fares(foe: Dictionary) -> Array:
-	return [Match.deals(me, foe, _ring), Match.holds(me, foe, _ring)].map(func(m): return {"text": Match.words(m), "good": m > 1})
+# your unit's verdict on an enemy
+func fares(foe: Dictionary) -> String:
+	return Match.verdict(me, foe, _ring)
 
 func _draw() -> void:
-	if beside() <= 0: return
-	var rows := _foes()
-	var w := beside(); var col := _col(); var fs := _type_size()
-	var font := UI.font("bold")
-	var last: Control = rows.back()
-	var pad_y := _box.position.y
-	var box := Rect2(-w - UI.px(4), 0, w, minf(size.y, pad_y + last.position.y + last.size.y + UI.px(9)))
-	draw_style_box(UI.box("glass", "", Vector4(10, 8, 12, 9)), box)
-	var top: Control = _box.get_child(0)   # the mine's row: the sword and the shield sit beside it
-	for i in 2:
-		var cx := box.position.x + UI.px(6) + col * (i + 0.5)
-		var px := UI.px(20)
-		draw_texture_rect(UI.icon_tex(["s_dmg", "s_guard"][i]), Rect2(cx - px / 2.0, pad_y + top.position.y + (top.size.y - px) / 2.0, px, px), false)
-		for r in rows:
-			var x: Dictionary = fares(r.get_meta("foe"))[i]
-			if x.text == "": continue
-			var sz := font.get_string_size(x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-			var at := Vector2(cx - sz.x / 2.0, pad_y + r.position.y + (r.size.y - sz.y) / 2.0 + font.get_ascent(fs))
-			draw_string_outline(font, at, x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.px(3), Color(0.07, 0.05, 0.06, 0.95))
-			draw_string(font, at, x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Match.colour(x.good))
+	var w := beside()
+	if w <= 0: return
+	var x := UI.px(10) - w
+	var fs := _type_size()
+	var top: Control = _box.get_child(0)   # the mine's row: your unit's name stands before it
+	var y := _box.position.y + top.position.y + top.size.y / 2.0
+	if my_def != null and my_def.get("unit") != null:
+		var px := minf(top.size.y, UI.px(26))
+		Face.paint(self, Rect2(x, y - px / 2.0, px, px), Face.picture(shots, my_def, 0), UI.side_col(0))
+		_write(my_def.unit.name, Vector2(x + px + UI.px(6), y), _name_size(), Color(P.GOLD_LIGHT))
+	for r in _foes():
+		var v := fares(r.get_meta("foe"))
+		y = _box.position.y + r.position.y + r.size.y / 2.0
+		Face.mark(self, Vector2(x + _mark_px() / 2.0, y), _mark_px() / 2.0, v)
+		_write(Match.WORDS[v], Vector2(x + _mark_px() + UI.px(6), y), fs, Color(MUTE) if v == "" else Match.colour(v == "strong"))
+
+func _write(t: String, at: Vector2, fs: int, col: Color) -> void:
+	var f := UI.font("bold")
+	at.y += (f.get_ascent(fs) - f.get_descent(fs)) / 2.0
+	draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.px(3), Color(0.07, 0.05, 0.06, 0.95))
+	draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+# the building an enemy unit came from, for its face; null for one no building sends
+static func def_of(ctl, unit: String):
+	for s in ctl.st.sides:
+		if s.team == 1:
+			for b in s.placed: if b.def.get("unit") != null and b.def.unit.name == unit: return b.def
+	for d in GD.DEF.values(): if d.get("unit") != null and d.unit.name == unit: return d
+	return null
 
 # ---------- what the rows say ----------
 func _bonus_rows(ctl) -> Array:
@@ -135,7 +170,7 @@ func _scout_rows(ctl) -> Array:
 		if s.dt != null: tip += "\n%s %s" % [UI.img("k_" + str(s.dt), 16), CT.dmg_tip(str(s.dt))]
 		tip += "\n%s %s" % [UI.img("k_" + str(s.at), 16), CT.arm_tip(str(s.at))]
 		if s.el != null: tip += "\n" + ElementTip.bb(s.el, 16.0, true, ctl.foe().top, true)
-		out.append({"icon": "k_" + str(s.dt if s.dt != null else s.at), "icon2": "k_" + str(s.at), "icon3": "e_" + str(s.el) if s.el != null else "", "name": s.name, "end": "×%d" % s.last, "on": s.last > 0, "tip": tip, "foe": Match.of_seen(s)})
+		out.append({"face": def_of(ctl, s.name), "name": s.name, "end": "×%d" % s.last, "on": s.last > 0, "tip": tip, "foe": Match.of_seen(s)})
 	for b in ctl.scouted():
 		out.append({"icon": "f_" + str(b.def.faction), "name": b.def.name, "end": "Lv %d" % b.level, "on": true, "road": b.strip if ctl.riven() and b.def.kind == "spawner" else -1,
 			"tip": "[b][color=#f0cf85]%s[/color][/b]%s" % [b.def.name, ("\n%s: %s" % [b.path, b.def.paths[b.path].name]) if b.path != null else ""]})
@@ -159,8 +194,7 @@ func _row(r: Dictionary) -> Control:
 		g.custom_minimum_size = Vector2.ONE * UI.px(22); g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(g)
 	elif r.has("icon"): h.add_child(_icon(UI.icon_tex(r.icon), 22))
-	if r.has("icon2"): h.add_child(_icon(UI.icon_tex(r.icon2), 22))
-	if r.get("icon3", "") != "": h.add_child(_icon(UI.icon_tex(r.icon3), 22))
+	if r.has("foe"): h.add_child(Face.make(r.face, 1, shots, UI.px(_face), Icons.badge("boss", 96)))
 	if r.get("road", -1) >= 0: h.add_child(_icon(UI.icon_tex("road_%d" % r.road), 20))
 	var n := UI.label(str(r.name), 15, P.TEXT if r.on else Color(MUTE), "bold", 3)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -1,6 +1,6 @@
-# Good or bad against (godot/battle_ui/matchups.gd; Evan, 2026-12-23): the percentages beside the scouting list are what the
-# battle's own sums come to, the list doesn't move for them, enemies not met yet and auras say nothing, and pointing at an enemy
-# marks the cards and buildings that beat it and dims those it beats.
+# Good or bad against (godot/battle_ui/matchups.gd; Evan, 2026-12-23 and 2026-12-25): the word beside each enemy in the scouting list
+# is what the battle's own sums come to, the list doesn't move for it, enemies not met yet and auras say nothing, the tags over the hand
+# say the same, and pointing at an enemy marks the cards and buildings that beat it and dims those it beats.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/matchup_test.gd
 extends SceneTree
 
@@ -38,11 +38,10 @@ func sums() -> void:
 				var a := {"dt": dt, "at": "Light", "el": els[0]}; var b := {"dt": "Magic", "at": at, "el": els[1]}
 				var want := hit(st, a, b)
 				ok(absf(Match.deals(a, b) - want) < 0.001, "%s on %s, %s on %s: %.2f, the battle says %.2f" % [dt, at, els[0], els[1], Match.deals(a, b), want])
-	ok(Match.words(1.0) == "" and Match.words(1.6) == "+60%" and Match.words(0.6) == "−40%", "the signs")
 	var wolf := {"dt": "Slashing", "at": "Light", "el": "Frost"}; var pike := {"dt": "Piercing", "at": "Heavy", "el": "Earth"}
-	ok(Match.words(Match.deals(wolf, pike)) == "−40%" and Match.words(Match.deals(pike, wolf)) == "+60%", "wolves against pikemen")
+	ok(Match.verdict(wolf, pike) == "weak" and Match.verdict(pike, wolf) == "strong" and Match.verdict(wolf, wolf) == "" and Match.verdict({}, pike) == "", "wolves against pikemen, and against each other")
 	var crow := {"dt": "Piercing", "at": "Unarmored", "el": null, "fly": true, "air": true}
-	ok(Match.words(Match.deals(wolf.merged({"air": false}), crow)) == "−100%" and Match.beats(wolf.merged({"air": false}), crow) == -1 and Match.deals(wolf.merged({"air": true}), crow) == 2.0, "what can't hit flyers does a flyer no harm")
+	ok(Match.verdict(wolf.merged({"air": false}), crow) == "cant" and Match.beats(wolf.merged({"air": false}), crow) == -1 and Match.deals(wolf.merged({"air": true}), crow) == 2.0, "what can't hit flyers does a flyer no harm")
 	for d in GD.BUILDINGS:   # the same as the battle's own word on who can hit flyers
 		if d.get("unit") == null: continue
 		var spec: Dictionary = d.unit.duplicate(true); spec.sup = []
@@ -105,26 +104,26 @@ func seen() -> void:
 	for air in [false, true, false]: Sim.setTraits(Sim.summon(c.st, 1, "skeleton", 40.0), {"reach": air})
 	ok(c.seen_lines().size() == 1 and Match.of_seen(c.seen_lines()[0]).air, "one that can hit flyers is enough")
 
-# plus is always good for you and green, minus always bad and red, in both columns (Evan, 2026-12-24)
-func signs() -> void:
-	var Lists = load("res://godot/battle_ui/hud_lists.gd")
-	var list = Lists.make("scouting")
-	var wolf := {"dt": "Slashing", "at": "Light", "el": "Frost"}; var pike := {"dt": "Piercing", "at": "Heavy", "el": "Earth"}
-	list.me = wolf
-	ok(list.fares(pike) == [{"text": "−40%", "good": false}, {"text": "−60%", "good": false}], "wolves against pikemen: they hit weakly and hold up badly (%s)" % str(list.fares(pike)))
-	list.me = pike
-	ok(list.fares(wolf) == [{"text": "+60%", "good": true}, {"text": "+40%", "good": true}], "pikemen against wolves: good both ways (%s)" % str(list.fares(wolf)))
-	list.me = {"dt": "Magic", "at": "Heavy", "el": null, "fly": true}
-	ok(list.fares(wolf.merged({"air": false}))[1] == {"text": "+100%", "good": true}, "what can't be hit at all: +100%")
-	for dt in GD.TYPE_TABLE:
-		for at in GD.TYPE_TABLE[dt]:
-			for els in [["Fire", "Frost"], ["Frost", "Fire"], ["Aether", "Fire"], [null, null]]:
-				for dt2 in GD.TYPE_TABLE:
-					list.me = {"dt": dt, "at": at, "el": els[0]}
-					var foe := {"dt": dt2, "at": at, "el": els[1]}
-					var f: Array = list.fares(foe)
-					for i in 2: ok(f[i].text == "" or f[i].text.begins_with("+") == f[i].good, "%s against %s: %s" % [list.me, foe, f[i]])
-					ok(f[0].text.begins_with("+") == (Match.deals(list.me, foe) > 1.001) and f[1].text.begins_with("−") == (Match.deals(foe, list.me) > 1.001), "and it is the battle's own sum: %s against %s" % [list.me, foe])
+# one word for each enemy (Evan, 2026-12-25): the same as the battle's own sums, and never the same word on both sides
+func words() -> void:
+	var list = load("res://godot/battle_ui/hud_lists.gd").make("scouting")
+	var seen_ := {}
+	for ring in [true, false]:
+		for dt in GD.TYPE_TABLE:
+			for at in GD.TYPE_TABLE[dt]:
+				for els in [["Fire", "Frost"], ["Frost", "Fire"], ["Aether", "Fire"], [null, null]]:
+					for dt2 in GD.TYPE_TABLE:
+						for fly in [false, true]:
+							var a := {"dt": dt, "at": at, "el": els[0], "air": false}; var b := {"dt": dt2, "at": "Medium", "el": els[1], "fly": fly, "air": true}
+							var v := Match.verdict(a, b, ring); var back := Match.verdict(b, a, ring); seen_[v] = true
+							var x := Match.deals(a, b, ring); var y := Match.deals(b, a, ring)
+							ok((v == "cant") == fly, "%s against %s: %s, only a flyer can't be hit" % [a, b, v])
+							ok(back == {"strong": "weak", "weak": "strong", "cant": "strong", "": ""}[v], "%s one way, %s the other: %s, %s" % [v, back, a, b])
+							ok(v != "strong" or x > y * 1.59, "strong only when it hits much harder (%.2f, %.2f)" % [x, y])
+							list.me = a; list._ring = ring; ok(list.fares(b) == v, "the list says the same")
+	ok(seen_.size() == 4 and Match.WORDS.keys().all(func(k): return seen_.has(k)), "all four words come up (%s)" % str(seen_.keys()))
+	ok(Match.verdict({"dt": "Magic", "at": "Medium", "el": "Fire"}, {"dt": "Magic", "at": "Medium", "el": "Frost"}) == "", "the element ring alone makes no word")
+	for t in Match.WORDS.values(): ok(not "%" in t, "a word, no number: " + t)
 	for safe in [false, true]:
 		Match.UI.colorblind = safe
 		var g := Match.colour(true); var b := Match.colour(false)
@@ -148,10 +147,45 @@ func signs() -> void:
 	var hue := func(t: String) -> Color: return Color(t.get_slice("=", 1).get_slice("]", 0))
 	ok(hue.call(bad).s < 0.2 and hue.call(worse).s > 0.4, "a bad roll: grey on an aura's plus, red on a plain number (%s, %s)" % [bad, worse])
 
+# a tag over each card in the hand: whom it's strong against and whom it can't hit, else whom it's weak against
+func tags(hud, ctl) -> void:
+	var log: Dictionary = ctl.foe().spawnLog
+	var many := {"Stormcrow": {"n": 4, "kind": "flying", "dt": "Piercing", "at": "Light", "el": null}}
+	for k in ["Grunt", "Wolf", "Knight", "Bear", "Imp", "Golem"]: many[k] = {"n": 1, "kind": "melee", "dt": "Slashing", "at": "Heavy" if many.size() % 2 else "Light", "el": "Frost"}
+	for foes in [log, many, {}]:
+		for px in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
+			root.size = px; ctl.foe().spawnLog = foes; ctl.deselect(); hud.refresh(true); await frames(4)
+			var H: Rect2 = hud.box.hand.get_global_rect(); var before := Rect2()
+			for id in ctl.loadout_ids():
+				var me := Match.of_def(ctl, GD.DEF[id]); var by := {"strong": 0, "cant": 0, "weak": 0, "": 0}
+				for f in ctl.seen_lines(): by[Match.verdict(me, Match.of_seen(f), Match.ring_on(ctl))] += 1
+				var t = hud.against[id].tag
+				ok((t != null) == (by.strong + by.cant + by.weak > 0), "%s: a tag only when there's a word for someone (%s)" % [id, by])
+				if t == null: continue
+				var marks: Array = t.get_child(0).get_children().filter(func(c): return "how" in c).map(func(c): return c.how)
+				ok(marks == (["weak"] if by.strong + by.cant == 0 else ["strong", "cant"].filter(func(k): return by[k] > 0)), "%s: %s of %s" % [id, marks, by])
+				var faces: int = t.get_child(0).get_children().filter(func(c): return "shots" in c).size()
+				ok(faces >= marks.size() and faces <= by.strong + by.cant + by.weak, "%s: a face for every mark at least (%d)" % [id, faces])
+				var r: Rect2 = t.get_global_rect(); var c: Rect2 = hud.cards[id].button.get_global_rect()
+				ok(r.end.y <= c.position.y + 3 and r.position.y > c.position.y - 60 and absf(r.get_center().x - c.get_center().x) < 2, "%s: over its card (%s, %s)" % [id, r, c])
+				ok(not r.intersects(before), "%s: clear of the tag before it (%s, %s)" % [id, before, r]); before = r
+				ok(t.mouse_filter == Control.MOUSE_FILTER_IGNORE, "and it lets the mouse through")
+			var pick: String = ctl.loadout_ids()[0]
+			ctl.pick_card(pick); await frames(4)
+			ok(hud.against[pick].tag == null, "the picked card has none: the enemy list says it all")
+			for id in hud.against: if hud.against[id].tag != null: ok(not hud.against[id].tag.get_global_rect().intersects(hud.mid_panel.get_global_rect()), "%s: the box over the hand leaves room for the tags" % id)
+	# the longest names still leave the middle of the screen free
+	root.size = Vector2i(1280, 800); ctl.foe().spawnLog = log; hud.refresh(true); await frames(4)
+	for d in GD.BUILDINGS:
+		if d.get("unit") == null: continue
+		hud.scouting.compare(Match.of_def(ctl, d), d)
+		ok(hud.scouting.position.x - hud.scouting.beside() > 1280 * 0.7, "%s's column is no wider than it should be (%d)" % [d.unit.name, hud.scouting.beside()])
+	root.size = Vector2i(1920, 1080); ctl.foe().spawnLog = log; ctl.deselect(); hud.refresh(true); await frames(4)
+
 func _run() -> void:
 	GD.ensure()
 	sums()
-	signs()
+	words()
 	skyhook()
 	seen()
 	root.size = Vector2i(1920, 1080)
@@ -161,7 +195,7 @@ func _run() -> void:
 	var list = hud.scouting
 	# nothing met yet: nothing to say
 	ctl.pick_card(ctl.side().loadout[0].id); await frames()
-	ok(list.beside() == 0.0, "no enemy met yet: no percentages")
+	ok(list.beside() == 0.0, "no enemy met yet: nothing said")
 	# two enemies met last round
 	ctl.foe().spawnLog = {"Pikeman": {"n": 2, "kind": "melee", "dt": "Piercing", "at": "Heavy", "el": "Earth"}, "Paladin": {"n": 1, "kind": "melee", "dt": "Slashing", "at": "Heavy", "el": "Light"}}
 	var spawner := ""; var aura := ""
@@ -170,12 +204,13 @@ func _run() -> void:
 		else: aura = d.id
 	ctl.deselect(); hud.refresh(); await frames()
 	var was: Rect2 = list.get_global_rect()
-	ok(list.beside() == 0.0 and list._foes().size() == 2, "nothing picked: no percentages")
+	ok(list.beside() == 0.0 and list._foes().size() == 2, "nothing picked: nothing said")
 	ctl.pick_card(spawner); await frames()
 	ok(list.beside() > 0 and list.me == Match.of_def(ctl, GD.DEF[spawner]), "a card picked is compared")
 	ok(list.get_global_rect() == was, "and the list stays where it was")
-	for r in list._foes(): ok(list.fares(r.get_meta("foe")).map(func(x): return x.text) == [Match.words(Match.deals(list.me, r.get_meta("foe"))), Match.words(Match.holds(list.me, r.get_meta("foe")))], "both numbers of a row")
-	ok(was.position.x - list.beside() > 0 and list.beside() < was.size.x, "the numbers stay narrower than the list")
+	for r in list._foes(): ok(list.fares(r.get_meta("foe")) == Match.verdict(list.me, r.get_meta("foe")), "a row's word")
+	ok(was.position.x - list.beside() > 0 and list.beside() < was.size.x, "the words stay narrower than the list")
+	ok(is_equal_approx(list.get_theme_stylebox("panel").expand_margin_left, list.beside()), "and the panel's picture reaches behind them")
 	if aura != "":
 		ctl.pick_card(aura); await frames()
 		ok(list.beside() == 0.0, "an aura has nothing to compare")
@@ -185,9 +220,10 @@ func _run() -> void:
 	btn.mouse_entered.emit(); await frames()
 	ok(list.beside() > 0, "pointing at a card is enough")
 	var tip: String = hud.tip_txt.text
-	ok(not tip.contains("strong vs") and not tip.contains("weak to " + "Piercing") and tip.contains(str(GD.DEF[spawner].unit.dt)), "its tooltip names its types and leaves the rest to the numbers")
+	ok(not tip.contains("strong vs") and not tip.contains("weak to " + "Piercing") and tip.contains(str(GD.DEF[spawner].unit.dt)), "its tooltip names its types and leaves the rest to the words")
 	btn.mouse_exited.emit(); await frames()
 	ok(list.beside() == 0.0, "and they go again")
+	await tags(hud, ctl); list = hud.scouting
 	# the other way round
 	var placed = null
 	ctl.side().gold = 9999.0
@@ -223,7 +259,7 @@ func _run() -> void:
 	var u = Sim.summon(ctl.st, 1, "skeleton", 40.0)
 	u.dt = "Slashing"; u.at = "Heavy"; u.se = null
 	ctl.select_unit(u.id); await frames()
-	ok(hud._foe.get("at", "") == "Heavy" and hud._foe.has("fly") and list.beside() == 0.0, "an enemy unit picked is the one compared with, and a fight shows no columns")
+	ok(hud._foe.get("at", "") == "Heavy" and hud._foe.has("fly") and list.beside() == 0.0, "an enemy unit picked is the one compared with, and a fight shows no words")
 	ctl.select_unit(-1); await frames()
 	ok(hud._foe.is_empty(), "and none after it")
 	print("matchup test: %s" % ("OK" if fails == 0 else "%d failures" % fails))

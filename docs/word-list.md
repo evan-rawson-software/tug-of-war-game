@@ -62,6 +62,7 @@ Use the word everybody knows, then the number. The same word on the card, the st
 | Bleed, Poison | the same, from hits | |
 | Vulnerable | takes more damage | Sunder, armour cracked |
 | Weak | deals less damage | Weakness, Terror's effect |
+| Strong vs, Weak vs, Even vs, Can't hit | how one unit does against another: one word, no percentage | −40%, +60% |
 | Blind | misses some attacks | |
 | Taunt | enemies must attack it | Challenge, Lure, bangs its shield |
 | Stealth | can't be targeted until it attacks | Cloak |

@@ -237,7 +237,7 @@ func show_last(chip: Control, on: bool) -> void:
 	last_pop.visible = on
 	if not on: return
 	last_list.refresh(hud.ctl, hud.shots, hud.pad_mode, true)
-	last_list.custom_minimum_size.y = last_list._head() + last_list.lines * UI.px(26 if UI.small() else 23)
+	last_list.custom_minimum_size.y = last_list.height()
 	last_pop.reset_size()
 	var r := chip.get_global_rect()
 	last_pop.position = Vector2(clampf(r.get_center().x - last_pop.size.x / 2.0, UI.px(EDGE), hud.root.size.x - last_pop.size.x - UI.px(EDGE)), hud.mid_panel.position.y - last_pop.size.y - UI.px(4))
@@ -248,7 +248,8 @@ func layout(vs: Vector2, build: bool) -> void:
 	if not build:
 		for k in tags: tags[k].panel.visible = false
 		for c in [path_row, gain, acts, last_pop]: c.visible = false
-		_frame("console_mid", Vector4(36, 24, 36, 18))
+		if hud._shown == "damage": _frame("slab", Vector4(24, 10, 24, 12))
+		else: _frame("console_mid", Vector4(36, 24, 36, 18))
 		hud.mid_text.custom_minimum_size = Vector2.ZERO
 		hud.mid_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		return
@@ -269,7 +270,8 @@ func layout(vs: Vector2, build: bool) -> void:
 	var y := vs.y - ch - m
 	hand.position = Vector2(x, y); hand.size = Vector2(maxf(0.0, _hand_w), ch)
 	for i in btns.size(): btns[i].btn.position = Vector2(i * (cw + gap), -UI.px(RAISE) if btns[i].get("sel", false) else 0)
-	_hand_top = y - UI.px(RAISE + 6) if btns.size() or back.is_empty() else vs.y - m
+	hud.tag_cards()
+	_hand_top = y - maxf(UI.px(RAISE + 6), hud.tags_h + UI.px(1)) if btns.size() or back.is_empty() else vs.y - m
 	for e in back:
 		hand.size = e.btn.size; hand.position = Vector2(mid_x - hand.size.x / 2.0, vs.y - hand.size.y - m)
 		e.btn.position = Vector2.ZERO; _hand_top = hand.position.y - UI.px(8)
