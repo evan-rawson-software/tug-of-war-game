@@ -180,7 +180,7 @@ func _angles() -> void:
 			ok(how.length() > 0.5 and how.normalized().dot(k[1]) > 0.9, a + "%s pans (%s)" % [OS.get_keycode_string(k[0]), how])
 			key(k[0], true); still(6.0); key(k[0], false)
 			var m: Vector3 = cam._middle(cam.global_transform)
-			ok(absf(m.z) < 10.0 and m.x > cam.base_box.position.x - 0.1 and m.x < 31.5, a + "and stops at the lane's end (%s)" % m)
+			ok(absf(m.z) < 10.0 and m.x > cam.base_box.position.x - 0.1 and m.x < cam.foe_x + 4.75, a + "and stops at the lane's end (%s)" % m)
 		# Space while building: the whole lane
 		tap(KEY_SPACE); cam.snap()
 		var all := true
@@ -204,7 +204,7 @@ func _rounds() -> void:
 	var g := 0
 	while u < 0 and g < 60: g += 1; ctl.advance(0.2); await process_frame; if ctl.st.units.size(): u = ctl.st.units[0].id
 	var gap := func() -> float:
-		var x := [0.0, 100.0]
+		var x := [0.0, ctl.st.laneLen]
 		for q in ctl.st.units: x[q.side] = maxf(x[0], q.pos) if q.side == 0 else minf(x[1], q.pos)
 		return x[1] - x[0]
 	g = 0

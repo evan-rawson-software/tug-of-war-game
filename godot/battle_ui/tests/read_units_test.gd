@@ -33,10 +33,12 @@ func battle(sd := 5) -> void:
 	s.start(Ctl.sample_setup(sd), {"record": {}}); await frames()
 	ctl.side().gold = 2000.0
 	for d in ctl.side().loadout: put(0, d)
-	await fight()
-	for i in 6:
-		if alive(0).size() and alive(1).size(): break
-		await fight()
+	# the round ends early, while a few of both are left, whoever would have won it
+	ctl.deselect(); ctl.start_round()
+	while ctl.st.phase == "combat":
+		ctl.advance(0.25)
+		if ctl.st.t > 6.0 and ctl.st.units.size() <= 10 or alive(0).size() < 3 or alive(1).size() < 3: ctl.st.t = Sim.C("roundTime")
+	await settle()
 	ok(alive(0).size() > 0 and alive(1).size() > 0, "both sides have units on the lane (%d, %d)" % [alive(0).size(), alive(1).size()])
 
 func fight() -> void:
@@ -44,6 +46,9 @@ func fight() -> void:
 	for i in 200:
 		if ctl.st.phase != "combat": break
 		ctl.advance(0.5)
+	await settle()
+
+func settle() -> void:
 	await frames(); hud.hide_banner(); s._frame_wait = -1.0; cam.reset_view(); cam.snap(); await frames()
 
 func alive(side: int) -> Array:
