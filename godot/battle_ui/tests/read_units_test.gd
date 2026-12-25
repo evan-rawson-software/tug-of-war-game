@@ -316,6 +316,9 @@ func _coop() -> void:
 			ctl.advance(0.5)
 		await frames()
 		if alive(0).size() and alive(1).size(): break
+	for side in 2:   # a side that has nobody left on the lane gets a Knight, so there is one of each to read
+		if alive(side).is_empty(): Sim.makeUnit(ctl.st, side, Sim.GD.DEF.h_frost.unit.duplicate(true), 50.0 + 20.0 * side, 0, "Humans", "Frost", false, 0.0)
+	await frames()
 	hud.hide_banner(); net.asked.clear()
 	var was := Session.battle_hash(ctl.st)
 	for look in [-1, 1]:
