@@ -24,7 +24,7 @@ static var on := ON
 const TRAINING_PATH := "res://godot/data/training_echoes.json"   # made by godot/bots/make_echoes.gd
 # bump when sim.gd or run.gd change how a battle plays in a way the numbers in game_data.json don't show;
 # godot/tests/echoes_test.gd fails when the training Echoes no longer replay, as a reminder
-const SIM_VERSION := 18
+const SIM_VERSION := 19
 const CFG := {
 	# matching steps (placeholders): floors apart, and the strength gap as a share of your strength
 	"steps": [{"floors": 0, "gap": 0.15}, {"floors": 0, "gap": 0.30}, {"floors": 1, "gap": 0.15}],
@@ -32,6 +32,7 @@ const CFG := {
 	"pickFrom": 5,      # placeholder: picks at random among this many of the newest matches
 	"keepOwn": 60,      # placeholder: your own Echoes kept on this device
 	"rarity": {"Bronze": 1, "Silver": 2, "Gold": 3},   # placeholder strength formula
+	"trait": 0.5,       # placeholder: about what one roll colour adds
 	"roll": 2,          # placeholder, the same: what a perfect roll adds, and the worst takes away
 }
 const FORMAT := 2                 # bump when the meaning of the detail ints or the file packing changes
@@ -98,7 +99,7 @@ static func strength(run: Dictionary) -> int:
 		if b != null:
 			s += int(rarity.get(b.get("rarity", ""), 1))
 		s += int(e.get("head", 0))
-		rolls += (Run.rollScore(e.get("roll")) * 2 - 1) * float(CFG.roll)
+		rolls += (Run.rollScore(e.get("roll")) * 2 - 1) * float(CFG.roll) + (float(CFG.trait) if e.get("trait") else 0.0)
 	return s + roundi(rolls) + run.get("relics", []).size() + int(run.get("tower", {}).get("bought", 0)) + int(run.get("lives", 0))
 
 # ---------- recording ----------

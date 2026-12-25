@@ -1092,6 +1092,8 @@
    "rollMax": 40,
    "rollStep": 5,
    "aetherChance": 0.01,
+   "traitChance": 0.1667,
+   "traitRank": 2,
    "rollRanks": [
     {"name": "Bad", "at": 0},
     {"name": "Poor", "at": 0.25},
@@ -1129,6 +1131,13 @@
    "campLife": 1
   },
   "DECK": {"size": 8, "most": 4, "price": 60, "priceStep": 30},
+  "TRAITS": [
+   {"id": "thorns", "name": "Thorns", "text": "Melee attackers take 40% of their damage back.", "gives": {"thorns": 0.4}, "never": ["o_light"]},
+   {"id": "shielded", "name": "Shielded", "text": "Spawns with a shield worth 30% of its health.", "gives": {"shielded": 0.3}, "never": []},
+   {"id": "volatile", "name": "Volatile", "text": "Explodes on death, hitting up to 3 nearby enemies.", "gives": {"volatile": {"r": 3, "dmg": 40}}, "never": ["u_fire"]},
+   {"id": "freezing", "name": "Freezing", "text": "Every 4th hit freezes for 1s.", "gives": {"freezing": 1}, "never": ["de_frost"]},
+   {"id": "vampiric", "name": "Vampiric", "text": "Heals for 25% of the damage it deals.", "gives": {"vampiric": 0.25}, "never": ["u_storm"]}
+  ],
   "RELICS": [
    {"id": "r_humans", "tag": "Humans", "name": "Lion Banner"},
    {"id": "r_dwarves", "tag": "Dwarves", "name": "Anvil Sigil"},

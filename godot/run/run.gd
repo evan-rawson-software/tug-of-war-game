@@ -121,18 +121,47 @@ static func addToPool(run: Dictionary, id, roll = null, out = null):
 	var e = {"key": "k" + jstr(run.nextKey), "id": id, "head": 0, "faction": b.faction, "element": GD.AETHER if isAether(roll) else b.element}
 	if hasRoll(roll):
 		e.roll = roll.slice(0, 2)
+	if traitOf(roll) != "": e.trait = traitOf(roll)
 	run.nextKey += 1
 	run.pool.append(e)
 	tune(run)
 	return e
 
 # ---- stat rolls: percent, whole steps of rollStep; [health, damage] for a spawner; an aura's two are averaged. On an offer a third
-# number, 1, marks the rare building that comes as Aether; once yours, that is its element and the roll is two numbers ----
+# number, 1, marks the rare building that comes as Aether; once yours, that is its element and the roll is two numbers. A fourth
+# is the id of the trait it was found with (RUN.TRAITS); once yours, that is the copy's `trait` ----
 static func hasRoll(roll) -> bool:
 	return typeof(roll) == TYPE_ARRAY and roll.slice(0, 2).any(func(x): return int(x) != 0)
 
 static func isAether(roll) -> bool:
 	return typeof(roll) == TYPE_ARRAY and roll.size() > 2 and int(roll[2]) == 1
+
+# ---- traits (the critic's pick from the loot research, 2026-12-24; the numbers are placeholders): one special on a building's units.
+# A trait or a high roll, never both: a building found with one rolls RUN_CFG.traitRank at best. An upgrade can raise it later ----
+static func TRAITS() -> Array:
+	return GD.RUN.TRAITS
+
+static func TRAIT(id):
+	for t in GD.RUN.TRAITS:
+		if t.id == id: return t
+	return null
+
+static func traitOf(roll) -> String:
+	return str(roll[3]) if typeof(roll) == TYPE_ARRAY and roll.size() > 3 else ""
+
+# the traits this building can be found with: none for one that sends no units or is unique
+static func traitsFor(id) -> Array:
+	var b = BASE(id)
+	if b == null or b.kind != "spawner" or b.get("unique", false): return []
+	return GD.RUN.TRAITS.filter(func(t): return not t.never.has(id))
+
+# the roll brought down to this rank, a step at a time from the better of its two numbers
+static func capRoll(roll: Array, rank: int) -> Array:
+	var out := roll.duplicate()
+	while rollRank(out) > rank:
+		var k := 0 if int(out[0]) >= int(out[1]) else 1
+		out[k] = int(out[k]) - int(CFG().rollStep)
+	return out
 
 # a copy's place between the worst roll (0) and the best (1), and the rank it earns (0 red to 6 holographic); no roll is an average one
 static func rollScore(roll) -> float:
@@ -157,9 +186,10 @@ static func statRank(x) -> int:
 # a building on offer, as it would be with the roll it is offered with
 static func offerDef(id: String, roll = null):
 	var b = BASE(id)
-	return defFor({"id": id, "faction": b.faction, "element": GD.AETHER if isAether(roll) else b.element, "roll": roll})
+	return defFor({"id": id, "faction": b.faction, "element": GD.AETHER if isAether(roll) else b.element, "roll": roll, "trait": traitOf(roll)})
 
-static func rollFor(run: Dictionary):
+# the roll of a building on offer. id: the building, which decides the traits it can have (none without it); a unique one has no roll
+static func rollFor(run: Dictionary, id = null):
 	var C = CFG()
 	var n := int(floorf(float(C.rollMax) / float(C.rollStep))) if float(C.rollMax) > 0 else 0
 	var out = []
@@ -168,7 +198,17 @@ static func rollFor(run: Dictionary):
 	# drawn from where the run's own numbers stand without moving them on, so a seed's run is otherwise the one it was before Aether
 	if Sim.Rng.new(to_i32(int(run.rng)) ^ 0x41E7).next() < float(C.aetherChance):
 		out.append(1)
-	return out
+		return null if _unique(id) else out
+	# the same way, so a seed's run is otherwise the one it was before traits
+	var can := traitsFor(id) if id != null else []
+	var g := Sim.Rng.new(to_i32(int(run.rng)) ^ 0x7A17)
+	if can.size() and g.next() < float(C.traitChance):
+		var t: Dictionary = can[int(g.next() * can.size())]
+		out = capRoll(out, int(C.traitRank)) + [0, t.id]
+	return null if _unique(id) else out
+
+static func _unique(id) -> bool:
+	return id != null and BASE(id) != null and BASE(id).get("unique", false)
 
 # the least rank an upgrade between battles gives this roll
 static func upgradeRank(e: Dictionary) -> int:
@@ -191,7 +231,7 @@ static func betterRolls(e: Dictionary) -> Array:
 	return out
 
 static func rollAll(run: Dictionary, ids: Array) -> Array:
-	return ids.map(func(_id): return rollFor(run))
+	return ids.map(func(id): return rollFor(run, id))
 
 static func applyRoll(d: Dictionary, roll: Array) -> void:
 	if d.get("unit") != null:
@@ -223,13 +263,16 @@ static func defFor(e, copy: int = 0):
 	var roll = e.get("roll")
 	var rolled := hasRoll(roll)
 	var nth := copy if copy > 1 else 0
-	if e.faction == base.faction and e.element == base.element and not rolled and not nth:
+	var trait_id := str(e.get("trait", ""))
+	if e.faction == base.faction and e.element == base.element and not rolled and not nth and trait_id == "":
 		return base
 	var parts = [base.id, "-", e.faction, e.element]
-	if rolled or nth:
+	if rolled or nth or trait_id != "":
 		parts.append("_".join(roll.slice(0, 2).map(func(x): return str(int(x)))) if rolled else "")
-	if nth:
-		parts.append(str(nth))
+	if nth or trait_id != "":
+		parts.append(str(nth) if nth else "")
+	if trait_id != "":
+		parts.append(trait_id)
 	var id = "#".join(parts)
 	if GD.DEF.has(id):
 		return GD.DEF[id]
@@ -240,6 +283,9 @@ static func defFor(e, copy: int = 0):
 	d.element = e.element
 	if rolled:
 		applyRoll(d, roll.slice(0, 2))
+	if trait_id != "":
+		d.trait = trait_id
+		d.unit = d.unit.merged({"traits": d.unit.traits.merged(TRAIT(trait_id).gives, true)}, true)
 	GD.DEF[id] = d
 	return d
 
@@ -311,7 +357,10 @@ static func defForId(id):
 		if not parts[5].is_valid_int() or int(parts[5]) < 2 or int(parts[5]) > 99:
 			return null
 		copy = int(parts[5])
-	var d = defFor({"id": base, "faction": faction, "element": element, "roll": roll}, copy)
+	var trait_id: String = parts[6] if parts.size() > 6 else ""
+	if trait_id != "" and not traitsFor(base).any(func(t): return t.id == trait_id):
+		return null
+	var d = defFor({"id": base, "faction": faction, "element": element, "roll": roll, "trait": trait_id}, copy)
 	if d != null and d.id != id:
 		GD.DEF[id] = d
 	return d
@@ -884,6 +933,7 @@ static func pick(run: Dictionary, what: String, i: int, out = null) -> bool:
 			if e == null: return false
 			e.faction = p.faction; e.element = p.element; e.head = int(p.head)
 			if p.has("lost"): e.lost = int(p.lost)
+			if p.has("trait"): e.trait = p.trait
 			log_(run, "Won " + BASE(p.id).name + " from an event.")
 		o.prize = null
 		return true
@@ -1136,7 +1186,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 			"headsman":
 				var gold := drawBuildings(run, "midboss")
 				var rolls := rollAll(run, gold)
-				run.offer.prize = range(gold.size()).map(func(i): return {"id": gold[i], "roll": rolls[i], "faction": BASE(gold[i]).faction, "element": GD.AETHER if isAether(rolls[i]) else BASE(gold[i]).element, "head": 0})
+				run.offer.prize = range(gold.size()).map(func(i): return {"id": gold[i], "roll": rolls[i], "faction": BASE(gold[i]).faction, "element": GD.AETHER if isAether(rolls[i]) else BASE(gold[i]).element, "head": 0}.merged({"trait": traitOf(rolls[i])} if traitOf(rolls[i]) != "" else {}))
 		if dare != "": run.offer.dare = dare
 		log_(run, "Beat " + foe + (", the mid-run boss" if mid else "") + " (+" + jstr(c) + " " + NAMES().currency + ").")
 	else:
@@ -1170,7 +1220,7 @@ static func makeShop(run: Dictionary) -> Dictionary:
 		var cheap = drawBuildings(run, "loss", ids, deals).filter(func(id): return not ids.has(id)).map(func(id): return {"kind": "building", "id": id, "price": float(C.firstShopCheap), "sold": false, "cheap": true})
 		items = cheap + items
 	for it in items:
-		it.roll = rollFor(run)
+		it.roll = rollFor(run, it.id)
 	var free = RELICS().filter(func(r): return not run.relics.has(r.id))
 	var picked: Array
 	if first: # the cheap relic changes a rule, one your buildings can use when the first market leans; the other is open
@@ -1211,7 +1261,7 @@ static func _spawnerFor(run: Dictionary, crowns: float, but = null) -> bool:
 static func _putWare(run: Dictionary, it: Dictionary, id) -> void:
 	it.id = id
 	it.price = priceOf(id)
-	it.roll = rollFor(run)
+	it.roll = rollFor(run, id)
 
 static func stockStart(run: Dictionary) -> void:
 	var free: Array = run.shop.items.filter(func(it): return not it.sold)
@@ -1284,7 +1334,7 @@ static func shopReroll(run: Dictionary) -> bool:
 		seen += ids
 		for i in left.size():
 			left[i].id = ids[i]
-			left[i].roll = rollFor(run)
+			left[i].roll = rollFor(run, ids[i])
 			if not deal: left[i].price = priceOf(ids[i])
 	return true
 

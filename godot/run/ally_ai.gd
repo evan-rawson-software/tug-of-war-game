@@ -35,7 +35,7 @@ static func _shoots_up(id: String) -> bool:
 static func worth(r: Dictionary, id: String, roll) -> float:
 	var d: Dictionary = GD.DEF[id]
 	var sp: Array = r.pool.filter(func(e): return Run.isSpawner(e.id))
-	var v := rate(id) + 0.25 * (_roll(roll) - 1) + (0.05 if Run.isAether(roll) else 0.0)
+	var v := rate(id) + 0.25 * (_roll(roll) - 1) + (0.05 if Run.isAether(roll) else 0.0) + (0.03 if Run.traitOf(roll) != "" else 0.0)
 	if d.kind == "aura":
 		if r.pool.any(func(e): return e.id == id): v -= 0.3
 		if r.pool.size() - sp.size() >= 2: v -= 0.15

@@ -1431,6 +1431,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	var lvl = levelMult(u, L)
 	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
 		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "rad": u.get("rad", 0), "traits": u.traits.duplicate(), "sup": []}
+	if truthy(s.traits.get("volatile")): s.traits.volatile = s.traits.volatile.merged({"dmg": float(s.traits.volatile.dmg) * lvl}, true)   # it grows with the level, as health and damage do
 	for n in auraTouch(side, b):
 		if n.def.kind == "aura":
 			var a = n.def.aura
@@ -1662,6 +1663,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 		u.shield = u.maxHp * bonusC(side, "Earth", "stoneskin")
 	if truthy(u.traits.get("livingStone")):
 		u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
+	if truthy(u.traits.get("shielded")): u.shield += u.maxHp * float(u.traits.shielded)
 	st.units.append(u)
 	u.ix = st.units.size() - 1
 	u.p0 = u.pos
@@ -2309,6 +2311,13 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				dealDamage(st, att, e, 25, "Magic", {"wildfire": true})
 			st.depth -= 1
 	var TT: Dictionary = tgt.traits
+	if truthy(TT.get("volatile")) and st.depth < 6:
+		st.depth += 1
+		st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.35, "c": "#F28A3C"})
+		ab(st, "cinder", tgt, tgt, 0.5, {"r": TT.volatile.r})
+		for e in nearestN(st, 1 - tgt.side, tgt, float(TT.volatile.r), int(C("splashCap")), null):
+			dealDamage(st, tgt, e, float(TT.volatile.dmg), "Magic", {})
+		st.depth -= 1
 	if truthy(TT.get("deathBurst")) and st.depth < 6:
 		st.depth += 1
 		st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.35, "c": "#F28A3C"})
@@ -2525,6 +2534,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 			for e in nearestN(st, tside, tp, 2, splashCap - 1, tgt): stun(e, float(T.clap))
 	if b.first and truthy(T.get("frostbite")): freeze(tgt, float(T.frostbite))
 	if truthy(T.get("frozenSolid")) and u.nh % 4 == 0: freeze(tgt, float(T.frozenSolid))
+	if truthy(T.get("freezing")) and u.nh % 4 == 0: freeze(tgt, float(T.freezing))
 	if truthy(T.get("wither")): tgt.witherT = maxf(tgt.witherT, float(T.wither))
 	if truthy(T.get("bleed")): setDot(tgt, u, done * float(T.bleed) / 3)
 	if truthy(T.get("poison")): setDot(tgt, u, done * float(T.poison) / 3)
@@ -2532,6 +2542,11 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 	if truthy(T.get("lifesteal")):
 		healBy(st, u, u, done * float(T.lifesteal))
 		ab(st, "drain", u, tp, 0.4, {"b": pt(u)})
+	if truthy(T.get("vampiric")):
+		healBy(st, u, u, done * float(T.vampiric))
+		ab(st, "drain", u, tp, 0.4, {"b": pt(u)})
+	if melee and truthy(tgt.traits.get("thorns")) and not u.dead:
+		dealDamage(st, tgt, u, done * float(tgt.traits.thorns), null, {"el": ""})
 	if melee and truthy(tgt.traits.get("bristle")) and tgt.bristleT > 0 and not u.dead:
 		dealDamage(st, tgt, u, done * float(tgt.traits.bristle), null, {"el": ""})
 	if not melee and truthy(tgt.traits.get("mirror")) and not u.dead:

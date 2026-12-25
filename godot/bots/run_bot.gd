@@ -17,6 +17,7 @@ const Smart := preload("res://godot/bots/smart_bot.gd")
 const DEFAULTS := {
 	"roll": 0.25,       # what a stat roll is worth next to a building's rating
 	"aether": 0.05,     # what it is worth that a building comes as Aether
+	"trait": 0.03,      # what it is worth that a building has a trait: about one roll colour
 	"aether_first": false,  # the first spawner it buys comes as Aether, to measure a run with one
 	"aim": 12,          # with this many buildings it only buys good ones at markets
 	"reroll": 0.08,     # swaps a market's buildings while the best one is worth less than this (-1: never)
@@ -169,7 +170,7 @@ func _init(options := {}) -> void:
 func rate(id: String) -> float:
 	return bot.rate(GD.DEF[id]) - (9.0 if id == o.ban else 0.0)
 func worth(roll) -> float:
-	return o.roll * (sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0)) - 1) + (float(o.aether) if Run.isAether(roll) else 0.0) if roll != null else 0.0
+	return o.roll * (sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0)) - 1) + (float(o.aether) if Run.isAether(roll) else 0.0) + (float(o.trait) if Run.traitOf(roll) != "" else 0.0) if roll != null else 0.0
 
 # ----- the deck -----
 func pool_ids(but = null) -> Array:
@@ -181,7 +182,7 @@ func room_for(id: String, roll) -> Variant:
 	if not Run.deckFull(run): return ""
 	var v := rate(id) + worth(roll) - 0.02
 	var spawners: int = run.pool.filter(func(e): return Run.isSpawner(e.id)).size()
-	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + (float(o.aether) if e.element == GD.AETHER else 0.0) + (0.02 if Run.isSpawner(e.id) else 0.0)
+	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + (float(o.aether) if e.element == GD.AETHER else 0.0) + (float(o.trait) if e.has("trait") else 0.0) + (0.02 if Run.isSpawner(e.id) else 0.0)
 	var c: Array = run.pool.filter(func(e): return val.call(e) < v and not (Run.isSpawner(e.id) and spawners <= 2 and not Run.isSpawner(id)))
 	return Sim.ssort(c, func(a, b): return val.call(a) - val.call(b))[0].key if c.size() else null
 
@@ -271,6 +272,7 @@ func reward(rec: Dictionary) -> void:
 		note_cards(rec, off.buildings)
 	var rolls: Array = range(off.buildings.size()).map(func(i): return off.rolls[i] if off.get("rolls") != null else null)
 	rec.aether[0] += rolls.filter(Run.isAether).size()
+	rec.traits[0] += rolls.filter(func(x): return Run.traitOf(x) != "").size()
 	var can: Array = range(off.buildings.size()).filter(func(i): return room_for(off.buildings[i], rolls[i]) != null)
 	if can.is_empty() and off.canSkip:
 		act(run, "skip")
@@ -414,6 +416,7 @@ func bargain(rec: Dictionary) -> void:
 func market(rec: Dictionary) -> void:
 	var it: Array = run.shop.items
 	rec.aether[0] += it.filter(func(x): return Run.isAether(x.get("roll"))).size()
+	rec.traits[0] += it.filter(func(x): return Run.traitOf(x.get("roll")) != "").size()
 	note_relics(rec, "first market" if run.shopsSeen == 1 else "market", it.filter(func(x): return x.kind == "relic").map(func(x): return x.id))
 	var slot := _find(it, func(x): return x.kind == "slot" and not x.sold)
 	if o.slots and free_slots() < int(o.spare) and slot >= 0 and act(run, "shopBuy", [slot]): rec.slots += 1
@@ -499,12 +502,13 @@ func play(seed_value: int) -> Dictionary:
 	return close_record(rec)
 
 static func new_record(seed_value: int) -> Dictionary:
-	return {"seed": seed_value, "battles": [], "full": 0, "slots": 0, "rerolls": 0, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "aether": [0, 0]}   # Aether buildings offered, and owned at the end
+	return {"seed": seed_value, "battles": [], "full": 0, "slots": 0, "rerolls": 0, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "aether": [0, 0], "traits": [0, []]}   # Aether buildings offered, and owned at the end; the same for traits, with those owned
 
 func close_record(rec: Dictionary) -> Dictionary:
 	rec.result = run.result
 	rec.pool = pool_ids()
 	rec.aether[1] = run.pool.filter(func(e): return e.element == GD.AETHER).size()
+	rec.traits[1] = run.pool.filter(func(e): return e.has("trait")).map(func(e): return [e.id, e.trait])
 	rec.relics = run.relics.duplicate()
 	rec.lives = int(run.lives)
 	rec.size = Run.deckSize(run)
