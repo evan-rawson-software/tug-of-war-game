@@ -1,10 +1,12 @@
 # An Endless run on the game's own screens, from the Commander screen to its end: chosen beside the tiers (mouse, keyboard and controller go the
 # same way), played past the last boss onto the next map, saved and continued there, given up and lost; what the title, the end screen
-# and Run history then say of it. Battles are settled by the stand-in. Offers, markets and the map itself: endless_ui_test.gd.
+# and Run history then say of it. Then in co-op, as the host and as a guest: picked in the room, seen by everyone, ended and played again. Battles are settled by the stand-in. Offers, markets and the map itself: endless_ui_test.gd.
 #   godot --headless --path . -s godot/ui/tests/endless_run_ui_test.gd -- --instant
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
+const Coop := preload("res://godot/run/coop.gd")
+const Session := preload("res://godot/net/coop_session.gd")
 
 var main: Node
 var steam: Node
@@ -87,6 +89,8 @@ func _go() -> void:
 	await _choose()
 	await _whole()
 	await _given_up()
+	await _host()
+	await _guest()
 	ok(catch.errors.is_empty(), "script errors: %s" % [catch.errors.slice(0, 5)])
 	print("endless run UI test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails else 0)
@@ -160,3 +164,83 @@ func _given_up() -> void:
 	await play(func(): return main.screen_name == "end", false)
 	ok("Run lost" in texts() and "Floors climbed" in texts() and not "Best" in texts(), "and ends as ever")
 	main.to_title(); await frames()
+
+# ---------- co-op ----------
+var port := 28000 + OS.get_process_id() % 900
+
+func until(cond: Callable, sec := 10.0) -> bool:
+	var end := Time.get_ticks_msec() + int(sec * 1000)
+	while not cond.call():
+		if Time.get_ticks_msec() > end: return false
+		await process_frame
+	return true
+
+func friend(name: String) -> Session:
+	var s := Session.new()
+	s.identity = {"key": name, "steam": 0}
+	root.add_child(s)
+	return s
+
+# the host's run stands on its second map, before a battle that is then lost with the last life
+func last_battle(h: Session) -> void:
+	var c: Dictionary = h.coop
+	for r in c.runs: r.phase = "map"; r.shop = null; Run.addToPool(r, "h_fire"); Run.addBoon(r, "vigor")
+	Coop.nextLoop(c)
+	c.at = c.map.floors[0][0].id; c.visited = [c.at]
+	c.lives = 1; c.battle = 9; c.phase = "battle"
+	c.battles = {"won": 8, "lost": 2}
+	for r in c.runs: r.battles = {"won": 8, "lost": 2}
+	Coop.link(c)
+	h.settle_battle(false)
+	ok(await until(func(): return main.screen_name == "end" and not main.busy), "the end screen shows (on %s)" % main.screen_name)
+	await frames()
+	ok("Floor 14" in texts() and "New best!" in texts() and not "Run lost" in texts(), "with the team's floor: " + texts())
+	ok(main.progress.best_floor(2) == 14 and main.progress.best_floor(3) == 0, "kept for a team of two")
+
+func _host() -> void:
+	main.coop_open().host_enet("Evan", port)
+	main.show_screen("coop", {}, true)
+	var h: Session = main.coop
+	h.saves = load("res://godot/net/coop_saves.gd").new("user://endless_run_ui/coop")
+	var sam := friend("Sam")
+	sam.join_enet("Sam", "127.0.0.1:%d" % port)
+	ok(await until(func(): return h.names.size() == 2), "a friend is in")
+	sam.set_lobby_ready(true)
+	ok(await until(h.can_start), "and ready")
+	ok(find("ModeNormal").button_pressed and not find("ModeEndless").button_pressed, "a normal run first")
+	main.kbd_mode = true
+	find("ModeEndless").grab_focus()
+	await key(KEY_ENTER)
+	ok(h.room.endless and find("ModeEndless").button_pressed and not find("ModeNormal").button_pressed and find("ModeEndless").has_focus(), "the host picks Endless, and the keyboard stays there")
+	main.kbd_mode = false
+	ok(find("StartRun").disabled and await until(func(): return sam.room.endless and not sam.lobby_ready[1]), "the friend sees it, and gets ready for it")
+	sam.set_lobby_ready(true)
+	await until(h.can_start)
+	main.screen._start()
+	ok(await until(func(): return main.screen_name == "start_shop" and not sam.view.is_empty()) and Run.endless(main.run) and Run.endless(sam.view), "an Endless run starts for both")
+	await last_battle(h)
+	main.coop_again(); sam.play_again()
+	ok(await until(func(): return main.screen_name == "coop" and h.names.size() == 2 and h.room.back.count(true) == 2) and find("ModeEndless").button_pressed and sam.room.endless, "Play again is for Endless")
+	find("ModeNormal").pressed.emit()
+	ok(await until(func(): return not sam.room.endless) and find("ModeNormal").button_pressed, "until the host picks otherwise")
+	main.coop_leave(); sam.queue_free()
+	await until(func(): return main.coop == null)
+
+func _guest() -> void:
+	main.progress.best.erase("2")
+	var ann := friend("Ann")
+	ann.saves = load("res://godot/net/coop_saves.gd").new("user://endless_run_ui/ann")
+	ann.host_enet("Ann", port + 1)
+	main.coop_open().join_enet("Evan", "127.0.0.1:%d" % (port + 1))
+	main.show_screen("coop", {}, true)
+	ok(await until(func(): return find("Mode") != null and "Normal" in texts(find("Mode"))), "a guest sees that it is a normal run")
+	ann.set_endless(true)
+	ok(await until(func(): return "Endless" in texts(find("Mode"))) and find("ModeEndless") == null, "and that it is an Endless one, with nothing to press")
+	main.coop.set_lobby_ready(true)
+	await until(ann.can_start)
+	ann.start_run()
+	ok(await until(func(): return main.screen_name == "start_shop") and Run.endless(main.run), "it starts")
+	await last_battle(ann)
+	main.coop_leave(); ann.leave()
+	await until(func(): return main.coop == null)
+	ok(steam.load_file("run") == "", "your own save is not touched")
