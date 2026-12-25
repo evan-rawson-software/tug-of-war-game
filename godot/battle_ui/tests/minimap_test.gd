@@ -5,6 +5,11 @@
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/minimap_test.gd
 extends SceneTree
 
+class Catch extends Logger:
+	var said := []
+	func _log_error(_f, _file, _line, code, why, _e, _t, _b) -> void: said.append(why if why else code)
+
+var catch := Catch.new()
 var fails := 0
 func ok(c: bool, what: String) -> void:
 	if c: return
@@ -98,5 +103,12 @@ func _run() -> void:
 		Sim.makeUnit(ctl.st, k, GD.DEF.o_storm.unit, 50.0, 0, "Orcs", "Storm", false)
 	ctl.select_unit(ctl.st.units[0].id); ctl.st.sides[1].towerHp *= 0.5
 	for i in 30: mm._process(0.05); mm._marks.queue_redraw(); await process_frame
+	# an army right at a tower: the ground behind the line has next to no width there, and still draws
+	OS.add_logger(catch)
+	for at in [0.0, 0.00001, 0.0001, 0.001, mm._len()]:
+		var line := PackedFloat32Array(); line.resize(mm.STRIPS); line.fill(at)
+		ctl.st.units.clear(); mm._front = line; mm._front_a = 1.0; mm._marks.queue_redraw(); await process_frame
+	OS.remove_logger(catch)
+	ok(catch.said.is_empty(), "the line draws at a tower (%s)" % str(catch.said.slice(0, 1)))
 	print("minimap test: %s" % ("OK" if fails == 0 else "%d failures" % fails))
 	quit(1 if fails else 0)

@@ -324,6 +324,7 @@ func _draw_front(st: Dictionary, cols: Array, e: float) -> void:
 	var line := PackedVector2Array(); var backs := [PackedVector2Array(), PackedVector2Array()]
 	for i in STRIPS + 1:
 		var f := _front[0] if i == 0 else (_front[STRIPS - 1] if i == STRIPS else (_front[i - 1] + _front[i]) / 2.0)
+		f = clampf(f, 1.0, _len() - 1.0)      # almost at a tower the ground behind it is too thin to draw
 		var z := (float(i) / STRIPS * 2.0 - 1.0) * lh
 		line.append(to_map(L.wx(f), z))
 		backs[0].append(to_map(L.wx(maxf(0.0, f - 26.0)), z)); backs[1].append(to_map(L.wx(minf(_len(), f + 26.0)), z))
