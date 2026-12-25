@@ -18,20 +18,20 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - You bring every building you own, each to be placed once.
 
 ## Count bonuses and level-6 perks
-- Humans, Discipline. At 2: Human units take 20% less damage. At 4: All your units take 35% less damage. At 6, Veterans: your units get +6% health and damage for each round they survive.
-- Elves, Swiftness. At 2: Elf units move and attack 25% faster. At 4: All your units move and attack 45% faster. At 6, Double Strike: every 3rd attack hits twice.
-- Dwarves, Master Craft. At 2: Dwarf buildings cost 30% less to upgrade. At 4: All your buildings cost 45% less to upgrade. At 6, Masterwork: buildings you place start at Lv 2.
-- Orcs, Warband. At 2: Orc units get +10% health and damage. At 4: All your units get +20% health and damage. At 6, War Drums: every 3rd round, your buildings spawn twice.
-- Undead, Reanimation. At 2: Undead units have a 30% chance to revive as a Skeleton. At 4: All your units have a 55% chance to revive as a Skeleton. At 6, Bone Colossus: every 30 deaths on either side, a giant joins your army.
-- Demons, Terror. At 2: Enemies near your Demon units deal 20% less damage. At 4: Enemies near any of your units deal 35% less damage. At 6, Hellgate: every 3rd round, a Greater Demon joins your army.
-- Beastkin, Open Range. At 2: Beastkin units deal +3% damage per empty tile next to their building (max +24%). At 4: All your units deal +6% damage per empty tile next to their building (max +48%). At 6, Stampede: every 3rd round, your units move and attack twice as fast for the first 5s.
-- Automata, Assembly Line. At 2: Automata units get +8% health and damage per copy of their building. At 4: All your units get +16% health and damage per copy of their building. At 6, Overclock: once a battle, a new copy starts at the level of its best copy.
-- Fire, Wildfire. At 2: Fire units also hit 2 enemies beside the target for 30% damage. At 4: All your units also hit 2 enemies beside the target for 55% damage. At 6, Conflagration: enemies killed by those side hits explode.
-- Frost, Chill. At 2: Frost units slow enemies by 30%. At 4: All your units slow enemies by 50%. At 6, Shatter: an enemy slowed 5 times freezes and takes ×2 damage.
-- Storm, Chain Lightning. At 2: Storm units have a 25% chance to hit 2 more enemies for 50% damage. At 4: All your units have a 45% chance to hit 2 more enemies for 50% damage. At 6, Thunderhead: every 3s, lightning hits the enemy with the most health.
-- Earth, Stoneskin. At 2: Earth units spawn with a shield worth 25% of their health. At 4: All your units spawn with a shield worth 45% of their health. At 6, Living Stone: shields refill every round.
-- Shadow, Evasion. At 2: Shadow units dodge 20% of attacks. At 4: All your units dodge 35% of attacks. At 6, Ambush: after a dodge, the next attack deals ×2 damage.
-- Light, Divine Shield. At 2: Light units survive their first killing blow and take no damage for 1.5s. At 4: All your units survive their first killing blow and take no damage for 3s. At 6, Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies.
+- Humans, Discipline. At 2: Human units take 20% less damage. At 4: All your units take 45% less damage. At 6, Veterans: your units get +6% health and damage for each round they survive.
+- Elves, Swiftness. At 2: Elf units move and attack 25% faster. At 4: All your units move and attack 60% faster. At 6, Double Strike: every 3rd attack hits twice.
+- Dwarves, Master Craft. At 2: Dwarf buildings cost 30% less to upgrade. At 4: All your buildings cost 55% less to upgrade. At 6, Masterwork: buildings you place start at Lv 2.
+- Orcs, Warband. At 2: Orc units get +10% health and damage. At 4: All your units get +27% health and damage. At 6, War Drums: every 3rd round, your buildings spawn twice.
+- Undead, Reanimation. At 2: Undead units have a 30% chance to revive as a Skeleton. At 4: All your units have a 75% chance to revive as a Skeleton. At 6, Bone Colossus: every 30 deaths on either side, a giant joins your army.
+- Demons, Terror. At 2: Enemies near your Demon units deal 20% less damage. At 4: Enemies near any of your units deal 45% less damage. At 6, Hellgate: every 3rd round, a Greater Demon joins your army.
+- Beastkin, Open Range. At 2: Beastkin units deal +3% damage per empty tile next to their building (max +24%). At 4: All your units deal +8% damage per empty tile next to their building (max +64%). At 6, Stampede: every 3rd round, your units move and attack twice as fast for the first 5s.
+- Automata, Assembly Line. At 2: Automata units get +8% health and damage per copy of their building. At 4: All your units get +22% health and damage per copy of their building. At 6, Overclock: once a battle, a new copy starts at the level of its best copy.
+- Fire, Wildfire. At 2: Fire units also hit 2 enemies beside the target for 30% damage. At 4: All your units also hit 2 enemies beside the target for 75% damage. At 6, Conflagration: enemies killed by those side hits explode.
+- Frost, Chill. At 2: Frost units slow enemies by 30%. At 4: All your units slow enemies by 60%. At 6, Shatter: an enemy slowed 5 times freezes and takes ×2 damage.
+- Storm, Chain Lightning. At 2: Storm units have a 25% chance to hit 2 more enemies for 50% damage. At 4: All your units have a 60% chance to hit 2 more enemies for 50% damage. At 6, Thunderhead: every 3s, lightning hits the enemy with the most health.
+- Earth, Stoneskin. At 2: Earth units spawn with a shield worth 25% of their health. At 4: All your units spawn with a shield worth 60% of their health. At 6, Living Stone: shields refill every round.
+- Shadow, Evasion. At 2: Shadow units dodge 20% of attacks. At 4: All your units dodge 45% of attacks. At 6, Ambush: after a dodge, the next attack deals ×2 damage.
+- Light, Divine Shield. At 2: Light units survive their first killing blow and take no damage for 1.5s. At 4: All your units survive their first killing blow and take no damage for 4s. At 6, Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies.
 
 ## Humans
 

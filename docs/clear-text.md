@@ -164,46 +164,46 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Where | Before | After |
 |---|---|---|
 | Humans 2 | units take 20% less damage | Human units take 20% less damage |
-| Humans 4 | whole army, 35% | All your units take 35% less damage |
+| Humans 4 | whole army, 35% | All your units take 45% less damage |
 | Humans 6 | Veterans: survivors gain +6% health and damage every round | Veterans: your units get +6% health and damage for each round they survive |
 | Elves 2 | units move and attack 25% faster | Elf units move and attack 25% faster |
-| Elves 4 | whole army, 45% | All your units move and attack 45% faster |
+| Elves 4 | whole army, 45% | All your units move and attack 60% faster |
 | Elves 6 | Double Strike: every third attack hits twice | Double Strike: every 3rd attack hits twice |
 | Dwarves 2 | building upgrades cost 30% less | Dwarf buildings cost 30% less to upgrade |
-| Dwarves 4 | whole army, 45% | All your buildings cost 45% less to upgrade |
+| Dwarves 4 | whole army, 45% | All your buildings cost 55% less to upgrade |
 | Dwarves 6 | Masterwork: every building you place arrives at level 2 | Masterwork: buildings you place start at Lv 2 |
 | Orcs 2 | spawners produce 1 extra unit | Orc units get +10% health and damage |
-| Orcs 4 | whole army, units 20% stronger | All your units get +20% health and damage |
+| Orcs 4 | whole army, units 20% stronger | All your units get +27% health and damage |
 | Orcs 6 | War Drums: every third round spawners trigger twice | War Drums: every 3rd round, your buildings spawn twice |
 | Undead 2 | 30% chance a dead unit rises as a skeleton | Undead units have a 30% chance to revive as a Skeleton |
-| Undead 4 | whole army, 55% | All your units have a 55% chance to revive as a Skeleton |
+| Undead 4 | whole army, 55% | All your units have a 75% chance to revive as a Skeleton |
 | Undead 6 | Bone Colossus: every 30 deaths on the lane builds a giant | Bone Colossus: every 30 deaths on either side, a giant joins your army |
 | Demons 2 | enemies near your units deal 20% less damage | Enemies near your Demon units deal 20% less damage |
-| Demons 4 | whole army, 35% | Enemies near any of your units deal 35% less damage |
+| Demons 4 | whole army, 35% | Enemies near any of your units deal 45% less damage |
 | Demons 6 | Hellgate: every third round a greater demon joins your front line | Hellgate: every 3rd round, a Greater Demon joins your army |
 | Beastkin 2 | each empty tile next to a spawner gives its units 3% more damage, up to 24% | Beastkin units deal +3% damage per empty tile next to their building (max +24%) |
-| Beastkin 4 | whole army, 6%, up to 48% | All your units deal +6% damage per empty tile next to their building (max +48%) |
+| Beastkin 4 | whole army, 6%, up to 48% | All your units deal +8% damage per empty tile next to their building (max +64%) |
 | Beastkin 6 | Stampede: every third round your units move and attack twice as fast for the first 5 seconds | Stampede: every 3rd round, your units move and attack twice as fast for the first 5s |
 | Automata 2 | each copy of a building in your base gives all its copies 8% more health and damage | Automata units get +8% health and damage per copy of their building |
-| Automata 4 | whole army, 16% | All your units get +16% health and damage per copy of their building |
+| Automata 4 | whole army, 16% | All your units get +22% health and damage per copy of their building |
 | Automata 6 | Overclock: the first copy you place each battle arrives at the level of the one you have | Overclock: once a battle, a new copy starts at the level of its best copy |
 | Fire 2 | attacks splash 30% damage to up to 2 enemies beside the target | Fire units also hit 2 enemies beside the target for 30% damage |
-| Fire 4 | whole army, 55% | All your units also hit 2 enemies beside the target for 55% damage |
+| Fire 4 | whole army, 55% | All your units also hit 2 enemies beside the target for 75% damage |
 | Fire 6 | Conflagration: splash kills explode | Conflagration: enemies killed by those side hits explode |
 | Frost 2 | attacks slow enemies by 30% | Frost units slow enemies by 30% |
-| Frost 4 | whole army, 50% | All your units slow enemies by 50% |
+| Frost 4 | whole army, 50% | All your units slow enemies by 60% |
 | Frost 6 | Shatter: 5 chills freeze an enemy; frozen enemies take double damage | Shatter: an enemy slowed 5 times freezes and takes ×2 damage |
 | Storm 2 | 25% chance attacks arc to 2 more enemies | Storm units have a 25% chance to hit 2 more enemies for 50% damage |
-| Storm 4 | whole army, 45% | All your units have a 45% chance to hit 2 more enemies for 50% damage |
+| Storm 4 | whole army, 45% | All your units have a 60% chance to hit 2 more enemies for 50% damage |
 | Storm 6 | Thunderhead: lightning strikes the healthiest enemy every 3 seconds | Thunderhead: every 3s, lightning hits the enemy with the most health |
 | Earth 2 | units spawn with a shield worth 25% of their health | Earth units spawn with a shield worth 25% of their health |
-| Earth 4 | whole army, 45% | All your units spawn with a shield worth 45% of their health |
+| Earth 4 | whole army, 45% | All your units spawn with a shield worth 60% of their health |
 | Earth 6 | Living Stone: shields regrow every round | Living Stone: shields refill every round |
 | Shadow 2 | units dodge 20% of attacks | Shadow units dodge 20% of attacks |
-| Shadow 4 | whole army, 35% | All your units dodge 35% of attacks |
+| Shadow 4 | whole army, 35% | All your units dodge 45% of attacks |
 | Shadow 6 | Ambush: after a dodge the next attack deals double damage | Ambush: after a dodge, the next attack deals ×2 damage |
 | Light 2 | the first killing blow on each unit is survived | Light units survive their first killing blow and take no damage for 1.5s |
-| Light 4 | whole army, and unhurt for 3 seconds after | All your units survive their first killing blow and take no damage for 3s |
+| Light 4 | whole army, and unhurt for 3 seconds after | All your units survive their first killing blow and take no damage for 4s |
 | Light 6 | Radiant Burst: surviving a killing blow heals allies and hurts enemies nearby | Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies |
 
 ## Relics, events, boss rules, twists, tiers, commanders

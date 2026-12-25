@@ -227,7 +227,7 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `eventUpgradeChance` | 50% | Share of events that are upgrades (else tag change; always tag change if nothing can take one) |
 | `upgradeRanks` | 2 | How many colours better, at least, an upgrade rolls a building's health and damage (Evan, 2026-12-24: "at a higher rarity") |
 | `CFG.pathLevel`, `CFG.pathGrow` | level 4, +25% | The level that picks the path; after it, each level adds 25% of the path's number (paths with no number don't grow) |
-| `rollMax`, `rollStep`, `rollRanks` | 40%, 5%, seven ranks | How far a building on offer rolls, in what steps, and the ranks a roll earns |
+| `rollMax`, `rollSteps`, `rollRanks` | 25%, 8 steps each way, seven ranks | How far a building on offer rolls, in how many steps, and the ranks a roll earns. A run saved when rolls went to 40% keeps each roll's step, so its colour, at today's size (`run.rollMax` marks one that is up to date) |
 | `aetherChance` | 1% | How often a building on offer comes as Aether. The offer's roll then holds a third number, 1; once owned, the copy's `element` is `Aether`. It is drawn from the run's own random state without moving it, so a seed's offers are otherwise the same |
 
 Run screens (Claude's choices):
