@@ -9,6 +9,7 @@
 #         (--foe 3,0.35), --t battle seconds first, --zoom, --at you|foe (centre on that tower), --land <a battlefield of godot/battle/lands>; --name the file's.
 # clip:   frames of a real battle (--fps 30) while the --at tower's life steps down: --life 0.9,0.75,0.55,0.35,0.15,0 with
 #         --hold seconds on each; --level its level. Then:  ffmpeg -framerate 30 -i <dir>/f_%04d.png -pix_fmt yuv420p clip.mp4
+# arrow:  the real battle as the --at tower's shot is on its way (--k 0.5 of it, the --nth such shot), with --zoom and --element; --strip 4: that many frames of one flight.
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -241,3 +242,30 @@ func _clip() -> void:
 			await _save("f_%04d" % frame, 1)
 			frame += 1
 	print("%d frames in %s" % [frame, a["--out"]])
+
+# a tower's shot in the air: the battle runs until one is far enough on its way, and the camera looks half way between the two
+func _arrow() -> void:
+	await get_tree().process_frame
+	_start(float(a["--t"]))
+	var side := 0 if a["--at"] == "you" else 1; var nth := int(a.get("--nth", "1")); var strip := int(a.get("--strip", "0")); var at := float(a.get("--k", "0.5")); var sub := 0
+	for i in 40000:
+		if sub % 6 == 0: _step()
+		if a.has("--element"): for s in st.sides: s.towerEl = a["--element"]
+		view.alpha = (sub % 6 + 1) / 6.0; view.draw(L.DT / 6); sub += 1
+		for s in view.fx._shots:
+			if not s.tower or s.shot.owner != side or s.shot.landed or s.t / s.dur < (0.04 if strip else at): continue
+			if nth > 1:
+				if not s.has("counted"): s.counted = true; nth -= 1
+				continue
+			if s.has("counted"): continue
+			var mid: Vector3 = s.from.lerp(s.to, 0.55); mid.y = 0
+			view.camera.zoom = float(a["--zoom"]); view.camera.centre_on(mid); view.camera.snap(); view.draw(0.0)
+			await _save(_name("arrow"), 3)
+			for j in range(1, strip):
+				for q in 4:
+					if sub % 6 == 0: _step()
+					view.alpha = (sub % 6 + 1) / 6.0; view.draw(L.DT / 6); sub += 1
+				await _save("%s_%d" % [_name("arrow"), j], 3)
+			return
+		if i % 200 == 0: await get_tree().process_frame
+	print("no shot found")

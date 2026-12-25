@@ -27,6 +27,7 @@ func run() -> bool:
 	_misses()
 	_ends()
 	for speed in [1, 2, 4]: _drawn(shooters, speed)
+	_big_arrow()
 	return true
 
 var end: float:   # where the enemy's tower stands
@@ -258,4 +259,37 @@ func _drawn(shooters: Array, speed: int) -> void:
 					drawn += 1
 					ok(Vector2(s.to.x, s.to.z).distance_to(where) < 0.7, who + ": it comes down where its target fell, not at %s" % s.to)
 			ok(drawn > 0, who + ": and it is drawn on its way there")
+	v.queue_free()
+
+# a tower shoots a big arrow, for either side: it leaves the crystal, points the way it flies, strikes with its point, and has the colour of its tower's element
+func _big_arrow() -> void:
+	const Big := preload("res://godot/battle/tower_arrow.gd")
+	var v = View.instantiate(); root.add_child(v); v.auto_draw = false; v.overlay.visible = false
+	var cols := {}
+	for el in ["", "Fire", "Shadow"]:
+		for side in 2:
+			var st := lane(); st.sides[side].towerEl = el
+			v.show_battle(st)
+			var e := put(st, grunt(), 1 - side, end - 20.0, 2.0, true)
+			for i in 3: v.draw(DT)
+			st.sides[side].towerCd = 0.0
+			var last = null; var far := 0.0; var from := Vector3.ZERO; var to := Vector3.ZERO; var n := 0
+			for i in flight("tower"):
+				tick(st); st.sides[side].towerCd = 1e9
+				for part in [0.25, 0.75]:
+					v.alpha = part; v.draw(DT / 2)
+					if v.fx._shots.is_empty(): continue
+					var s: Dictionary = v.fx._shots[0]; from = s.from; to = s.to
+					ok(s.kind == "big" and v.fx.big.n == 1, "side %d %s: its shot is the big arrow" % [side, el])
+					cols["%d %s" % [side, el]] = Color(s.col)
+					var b: PackedFloat32Array = v.fx.big.buf      # its length's direction and its point
+					var y := Vector3(b[1], b[5], b[9]); var p := Vector3(b[3], b[7], b[11])
+					ok(is_equal_approx(snappedf(y.length(), 0.01), Big.LONG), "it is as long as it should be: %.2f" % y.length())
+					if last != null and p.distance_to(last) > 0.05: n += 1; ok((p - last).normalized().dot(y.normalized()) > 0.97, "it points the way it flies: %.3f" % (p - last).normalized().dot(y.normalized()))
+					ok(p.distance_to(from) >= Big.LONG * 0.9, "no part of it is behind the tower")
+					last = p; far = p.distance_to(to)
+			ok(n >= 2 and far < from.distance_to(to) * 0.35, "side %d %s: it was drawn on its way to the target: %d, %.1f left" % [side, el, n, far])
+			tick(st)
+			ok(e.hp < e.maxHp, "and it hurt")
+	ok(cols["0 Fire"] == cols["1 Fire"] and cols["0 Fire"] != cols["0 Shadow"] and cols["0 "] != cols["1 "] and cols["0 "] != cols["0 Fire"], "its colour is its element's, or its side's: %s" % cols)
 	v.queue_free()

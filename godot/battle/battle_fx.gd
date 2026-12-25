@@ -1,10 +1,11 @@
-# Effects on the lane: sparks and glows, smoke and dust, lightning, the towers' crystal bolts,
+# Effects on the lane: sparks and glows, smoke and dust, lightning, the towers' big arrows,
 # the casters' spell orbs, arrows and catapult stones in flight, bursts, ground fire and poison, blob shadows and rings.
 # Everything is drawn in batches (one MultiMesh each), filled once a frame from plain lists: a whole battle's effects
 # cost a handful of draw calls. Battle effects move on the battle's clock; campfire and tower smoke on the real one.
 extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
+const Big := preload("res://godot/battle/tower_arrow.gd")
 const Abilities := preload("res://godot/battle/battle_abilities.gd")
 const Scars := preload("res://godot/battle/battle_scars.gd")
 const Snares := preload("res://godot/battle/battle_snares.gd")
@@ -75,6 +76,7 @@ var shadows: Batch    # blob shadows (units)
 var rings: Batch      # rings on the ground
 var patches: Batch    # ground fire and poison
 var arrows: Batch
+var big: Batch         # the towers' big arrows (tower_arrow.gd)
 var stones: Batch
 var links: Batch      # a Chain hook's chain, and the hook at its end
 var hooks: Batch
@@ -109,6 +111,7 @@ func _ready() -> void:
 	beam = Batch.new(self, bx, bm, 64, false)
 	var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true
 	arrows = Batch.new(self, _arrow_mesh(), am, 32, false)
+	big = Batch.new(self, Big.mesh(), Big.material(), 8, false)
 	var sm := StandardMaterial3D.new(); sm.vertex_color_use_as_albedo = true; sm.vertex_color_is_srgb = true; sm.roughness = 0.9
 	var ball := SphereMesh.new(); ball.radius = 1; ball.height = 2; ball.radial_segments = 10; ball.rings = 6
 	stones = Batch.new(self, ball, sm, 16, false)
@@ -238,7 +241,7 @@ func _draw_parts(list: Array, b: Batch) -> void:
 
 # ---------- shots ----------
 # One entry per shot in the air (sim.gd's Shot, in `shot`), drawn where the rules have it: it follows its target, comes down where
-# that fell, and lands as the rules strike. kind: arrow, stone or orb; r: who shot it (null for a tower), look: its rarity and level
+# that fell, and lands as the rules strike. kind: arrow, stone, orb or big (a tower's arrow); r: who shot it (null for a tower), look: its rarity and level
 # (unit_looks.gd): from level 4 its shots leave a trail of its element
 signal landed(type: String, at: Vector3)   # a unit's shot has struck; type: as in battle_units.gd's `attacked`
 
@@ -250,7 +253,7 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 		s.off = Vector3(0.0, -s.to.y + 0.1, 1.3 if s.to.z < 0.0 else -1.3)
 		s.to += s.off
 	if f.k == "tshot":
-		s.tower = true; s.s = 0.4
+		s.tower = true; s.kind = "big"; s.s = Big.LONG; s.hh = 0.6
 		if f.s < towers.size() and towers[f.s] != null and towers[f.s].visible:
 			s.from = towers[f.s].top
 			s.col = Color(towers[f.s].T.glow if towers[f.s].element_col == null else str(towers[f.s].element_col))   # its element's, once it has one
@@ -259,7 +262,7 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 			s.col = Color(L.ECOL.get(abilities.last_song, L.TEAMS[f.s].glow))
 		var gone: float = s.from.distance_to(s.to)
 		if gone > FAR_SHOT:
-			s.far = true; s.s = 0.55; s.hh = minf(5.0, gone * 0.1)
+			s.far = true; s.s = Big.LONG * 1.2; s.hh = minf(5.0, gone * 0.1)
 		flash(s.from, s.col, 1.6, 0.18)
 		heard.emit("tshot", s.from)
 		_shots.append(s)
@@ -286,12 +289,14 @@ func _land(s: Dictionary) -> void:
 	match s.kind:
 		"arrow":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 2, 0.25, 0.4, 0.2, 0.4, 0.5); sparks(b, Color("#fff1c8"), 3, 2, 0.18, 0.05)
+		"big":
+			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 4, 0.35, 0.6, 0.4, 0.5, 0.6); sparks(b, s.col, 10, 4.0, 0.35, 0.1); flash(b, s.col, 1.3, 0.16)
 		"stone":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#b49d7c"), 7, 0.6, 0.8, 0.9, 0.7, 0.6); sparks(Vector3(b.x, 0.4, b.z), Color("#d8c7a6"), 8, 4, 0.5, 0.08, -12, 1.2)
 			# by the rules' own place, so that every screen of a co-op battle has the hole in the same spot
 			if s.shot.landed and not s.shot.missed(): scars.shell(Vector3(L.wx(s.shot.at.x), 0, L.wz(s.shot.at.y)))
 		_:
-			sparks(b, s.col, 10 if s.tower else 7, 4.0 if s.tower else 3.0, 0.35, 0.1 if s.tower else 0.08); flash(b, s.col, 1.3 if s.tower else 0.9, 0.16)
+			sparks(b, s.col, 7, 3.0, 0.35, 0.08); flash(b, s.col, 0.9, 0.16)
 	if s.has("far"):
 		flash(b, Color.WHITE, 1.2, 0.12); flash(b, s.col, 2.6, 0.26); sparks(b, s.col, 14, 6, 0.45, 0.12, -7, 1.2)
 		for i in 3: _emit(_glows, GLOW_CAP, Vector3(b.x + (randf() - 0.5) * 0.8, b.y + 0.3, b.z), Vector3((randf() - 0.5) * 0.6, 1.8, 0), 0.7, 0.2, 0.05, s.col, 0.9, 0, 0.6)
@@ -330,9 +335,13 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 				else:
 					stones.add_xf(Transform3D(Basis(Vector3.UP, s.t * 10.0).scaled(Vector3.ONE * s.s), p), s.col)
 				if s.look.stage >= 2: _tail(s, p, sdt)
+			"big":
+				var p := _way(s, k); var d := _way(s, minf(1.0, k + 0.02)) - _way(s, maxf(0.0, k - 0.02))
+				if d.length_squared() > 1e-10: p += d.normalized() * s.s * (1.0 - k)      # it leaves with its feathers at the crystal, and strikes with its point
+				big.add_xf(Big.pose(p, d, s.s), s.col)
+				_comet(s, k)
 			"orb":
-				var p := A.lerp(B, k); p.y += sin(k * PI) * (s.hh if s.has("far") else 0.6 if s.tower else 0.4)
-				if s.has("far"): _comet(s, k)
+				var p := A.lerp(B, k); p.y += sin(k * PI) * 0.4
 				glow.add(p, s.s * 2, Color(s.col, 1.0)); glow.add(p, s.s * 0.8, Color("#fff6e0", 0.6))
 				if sdt > 0:
 					_emit(_glows, GLOW_CAP, p, Vector3(randf() - 0.5, randf() - 0.2, randf() - 0.5), 0.25, s.s * 0.5, 0.02, s.col, 0.8, 0, 1)
@@ -340,17 +349,24 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 		_shots[n] = s; n += 1
 	_shots.resize(n)
 
-# a tower's shot that crosses the lane: the way it has come still shines behind it, so the eye can follow it back to the tower
+# where a tower's arrow is at k (0..1) of its flight
+func _way(s: Dictionary, k: float) -> Vector3:
+	var p: Vector3 = s.from.lerp(s.to, k); p.y += sin(k * PI) * s.hh
+	return p
+
+# the streak behind a tower's arrow, in its colour, so the eye can follow it back to the tower; one that crosses the lane shines more
 func _comet(s: Dictionary, k: float) -> void:
-	var a: Vector3 = s.from; var b: Vector3 = s.to; var n := 10
-	var from := maxf(0.0, k - 0.6); var last := Vector3.ZERO
+	var far: bool = s.has("far"); var n := 10 if far else 5
+	var ln: float = maxf(0.1, s.from.distance_to(s.to)); var to: float = k * (1.0 - s.s / ln)      # it starts at the feathers
+	if to <= 0.0: return
+	var from := maxf(0.0, to - (0.6 if far else 4.5 / ln)); var last := Vector3.ZERO; var thick := 0.34 if far else 0.22
 	for i in n + 1:
-		var q := lerpf(from, k, float(i) / n); var p := a.lerp(b, q); p.y += sin(q * PI) * s.hh
+		var p := _way(s, lerpf(from, to, float(i) / n))
 		if i > 0:
 			var w := float(i) / n
-			_beam(last, p, 0.34 * w, Color(s.col, (0.28 if calm else 0.5) * w)); _beam(last, p, 0.1 * w, Color(1, 1, 1, 0.75 * w))
+			_beam(last, p, thick * w, Color(s.col, (0.28 if calm else 0.5) * w)); _beam(last, p, thick * 0.3 * w, Color(1, 1, 1, (0.75 if far else 0.5) * w))
 		last = p
-	glow.add(last, 2.4, Color(s.col, 0.4 if calm else 0.7))
+	if far: glow.add(last, 1.8, Color(s.col, 0.35 if calm else 0.6))
 
 # the streak of its element a powerful unit's shot leaves
 func _tail(s: Dictionary, p: Vector3, sdt: float) -> void:
@@ -424,7 +440,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			if fire: puffs(Vector3(x, 0.5, z), Color("#5b4e4a"), 4, 0.6, 0.9, 0.5, 1.2, 0.45)
 
 func begin_frame() -> void:
-	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); stones.begin(); links.begin(); hooks.begin()
+	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); stones.begin(); links.begin(); hooks.begin()
 
 # st: the battle; sdt battle seconds this frame; rdt real seconds; t: real clock (for crackle)
 func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Array) -> void:
@@ -475,4 +491,4 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	fx_usec = Time.get_ticks_usec() - t0
 
 func end_frame() -> void:
-	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); stones.end(); links.end(); hooks.end()
+	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); stones.end(); links.end(); hooks.end()

@@ -599,7 +599,7 @@ Evan went through the Godot version screen by screen. His rule for all of it: "t
 ## Sound effects (2026-12-22)
 Evan: "Consider what each sound effect is trying to represent", study similar recordings, "then reproduce the audio yourself so we can use it without copyright issues". No sound-generating AI ("No, just yours"). All of them are made by `tools/sound`.
 - He chose each one by ear on a listening page. All 44 are in the game, among them Claws for bites, Hiss for bows, Three floors for a falling tower, Jolt for storm, Lance for charges and Bronze for a win (names are Claude's). He leans to short, dry sounds with one hard front, and turned down voices, choirs and creaks.
-- The tower's shot (2026-12-25): "I want to change the sound the tower makes when it attacks", "An arrow being shot". Six arrow shots were made and he picked "Giant bow", in place of the magic Zap he had picked first. Both towers make it, at every level and element. It sits 2 dB louder than the zap did (Claude's choice).
+- The tower's shot (2026-12-25): "I want to change the sound the tower makes when it attacks", "An arrow being shot". Six arrow shots were made and he picked "Giant bow", in place of the magic Zap he had picked first. Both towers make it, at every level and element. It sits 2 dB louder than the zap did (Claude's choice). It looks like one too: "Yes, a big arrow" in place of the glowing orb (`docs/tower.md`).
 - What a unit holds decides its sound, not what kind of unit it is. Falling fighters and struck towers are heard now.
 - Two are to his words: "Howl should sound like a single short yell" (he picked Beast) and "Battle lost should be a sad 3 note whomp whomp sound" (he picked War horn).
 

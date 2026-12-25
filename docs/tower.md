@@ -20,6 +20,8 @@ Evan, 2026-12-22: "I want the tower to look better as it's upgraded". Seven look
   market's tower upgrade gives, `RUN_CFG.towerHp`). So life bought in a market shows from the first round, and enemy towers, which never
   buy upgrades but grow tougher by 100 life a floor, grow grander through the run: the last boss's is look 4.
 - The crystal, its halo and its shots take the colour of the element the tower took with its first upgrade.
+- Its shot is a big arrow (Evan, 2026-12-25: "Yes, a big arrow", in place of a glowing orb): `godot/battle/tower_arrow.gd`, with a steel head and a wooden shaft; the feathers, the collar and the streak
+  behind it have the element's colour, or the side's before there is one. It flies and strikes as the orb did.
 - A gold stud on the footing still counts the upgrades bought in this battle.
 
 ## Damage
@@ -49,4 +51,4 @@ Evan, 2026-12-22: "I want the tower to look more visible damaged at 20% breakpoi
   picture in under a minute). The big breaks are made on the two corners the lane's camera sees.
 - Classic: `godot/battle/classic_tower.gd` draws the same looks from simple shapes.
 - Pictures and clips: `godot/battle/tools/tower_shots.tscn` (its header has the commands). In the battle demo, `--tower you=3/0.55,foe=4/0.3` sets levels and life.
-- Test: `godot/tests/tower_looks_test.gd`.
+- Tests: `godot/tests/tower_looks_test.gd`, and `shots_test.gd` for its arrow.
