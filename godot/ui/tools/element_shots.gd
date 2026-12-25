@@ -118,6 +118,8 @@ func battle(gs: Node) -> void:
 		if ctl.unit_info().get("side") == 1: break
 	hud.refresh(); await settle(0.5)
 	await hover(icon_in(hud.unit_whose)); await shot("battle-unit")
+	while ctl.st.phase == "combat": ctl.advance(0.5)   # the list is only up while building
+	await settle(1.5); hud.hide_banner(); hud.refresh()
 	for row in hud.scouting._box.get_children().slice(1, 2):
 		row.mouse_entered.emit(); await settle(0.3)
 		await shot("battle-scouting")

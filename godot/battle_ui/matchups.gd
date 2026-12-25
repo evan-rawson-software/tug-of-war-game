@@ -1,8 +1,9 @@
-# Good or bad against (Evan, 2026-12-23: "Build that too"): how one of your buildings' units fare against each enemy unit met in
-# this battle, and the other way round, which of your buildings beat the enemy pointed at. Only the damage type against the
-# armor type (GD.TYPE_TABLE) and the element ring (Sim.matchup), the same sums as Sim.dealDamage; no abilities, no levels, no
-# total and no best pick. hud_lists.gd draws the percentages beside the scouting list, battle_hud.gd marks the hand,
-# base_board.gd the base. A unit that can't reach a flyer does it no harm at all: that shows as −100%, whatever its damage type.
+# Good or bad against (Evan, 2026-12-23: "Build that too"; 2026-12-25: "Army bar and damage", with one word in place of the percentages,
+# which were "still super confusing"): how one of your buildings' units fare against each enemy unit met in this battle, and the other
+# way round, which of your buildings beat the enemy pointed at. One verdict: Strong, Weak, Can't hit, or none when it is about even.
+# It weighs how hard they hit each other: the damage type against the armor type (GD.TYPE_TABLE) and the element ring (Sim.matchup), the
+# same sums as Sim.dealDamage; no abilities, no levels, no total and no best pick. hud_lists.gd says it beside the enemy list,
+# battle_hud.gd over the hand's cards, base_board.gd marks the base.
 # A unit here is {"dt": damage type or null, "at": armor type, "el": element or null, "fly": it flies, "air": it can hit flyers}.
 extends RefCounted
 
@@ -37,25 +38,24 @@ static func deals(a: Dictionary, b: Dictionary, ring := true) -> float:
 static func ring_on(ctl) -> bool:
 	return not ctl.st.has("evenRing")
 
-# 1: a has the better of b, -1: b of a, 0: even
-static func beats(a: Dictionary, b: Dictionary, ring := true) -> int:
-	if a.is_empty() or b.is_empty(): return 0
+# a word from here on: one side hits the other this many times as hard as it is hit. The element ring alone comes to 1.5, which
+# decides little: in test battles of equal gold its side won 64%, 73% from here on and 85% above 2.6
+const EDGE := 1.6
+const WORDS := {"strong": "Strong vs", "weak": "Weak vs", "cant": "Can't hit", "": "Even vs"}
+
+# "strong": a has the better of b, "weak": b of a, "cant": a can't hit b at all, "": about even
+static func verdict(a: Dictionary, b: Dictionary, ring := true) -> String:
+	if a.is_empty() or b.is_empty(): return ""
 	var x := deals(a, b, ring); var y := deals(b, a, ring)
-	return 0 if is_equal_approx(x, y) else (1 if x > y else -1)
+	if x == 0.0: return "cant"
+	if x >= y * EDGE - 0.001: return "strong"
+	return "weak" if y >= x * EDGE - 0.001 else ""
 
-# how well b holds up against a's hits, as a number like the one its own hits get: 0.4 when it takes 60% more, 1.4 when it takes 40%
-# less, 2 when a can't hit it. So above 1 is always good for the unit asked about, below 1 always bad (Evan, 2026-12-24: "seeing red
-# positive numbers is confusing")
-static func holds(b: Dictionary, a: Dictionary, ring := true) -> float:
-	return 2.0 - deals(a, b, ring)
+# the same as a number: 1, -1 or 0
+static func beats(a: Dictionary, b: Dictionary, ring := true) -> int:
+	return {"strong": 1, "weak": -1, "cant": -1}.get(verdict(a, b, ring), 0)
 
-# "+60%", "−40%", or "" for no difference
-static func words(m: float) -> String:
-	var p := roundi((m - 1.0) * 100)
-	return "" if p == 0 else ("+%d%%" % p if p > 0 else "−%d%%" % -p)
-
-# good or bad for the player. On screen a plus is always good and green, a minus always bad and red: the sign says it, the colour only
-# repeats it (blue and amber when colourblind-safe)
+# good or bad for the player: green or red, and the word and its mark say it too (blue and amber when colourblind-safe)
 static func colour(good: bool) -> Color:
 	if UI.colorblind: return Color("#8fd0ff") if good else Color("#ffb03a")
 	return Color("#9be08a") if good else Color("#ff8f78")

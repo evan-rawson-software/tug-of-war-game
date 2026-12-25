@@ -700,8 +700,6 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("tow_inspect") and build and not ctl.looking() and not e is InputEventKey:
 		if ctl.sel_card == "" and not ctl.sel_uid and board.cursor.x >= 0: ctl.sel_uid = ctl.side().cells.get(board.cursor, 0)
 		ctl.move(); get_viewport().set_input_as_handled()
-	elif e.is_action_pressed("tow_alt") and hud.damage.is_visible_in_tree() and not build:
-		hud.damage.next(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_alt") and build:
 		if ctl.sel_card == "" and not e is InputEventKey: ctl.next_unit()
 		else: ctl.turn()
@@ -761,7 +759,6 @@ func _key(k: int, build: bool) -> bool:
 			if (build or ctl.looking()) and board.cursor.x >= 0: return false     # places at the tile cursor, as Enter does
 			_look_at_fight(); return true
 	if not build:
-		if k == Keys.KEY.DamageList and hud.damage.is_visible_in_tree(): hud.damage.next(); return true
 		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
 	if ctl.looking():   # nothing of yours to pick or press
