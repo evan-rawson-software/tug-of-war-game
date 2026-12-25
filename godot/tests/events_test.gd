@@ -369,7 +369,7 @@ func _star() -> bool:
 	var had := e.duplicate(true)
 	ok(Run.eventChoose(r, {"key": e.key}) and r.phase == "map" and r.event == null, "taken")
 	ok(r.crowns == 500, "no crowns")
-	ok(is_same(Run.entry(r, had.key), e) and e == had.merged({"element": GD.AETHER, "roll": [20 - int(S.health), -10], "lost": int(S.health)}, true), "only its element and its health are new: %s" % e)
+	ok(is_same(Run.entry(r, had.key), e) and e == had.merged({"element": GD.AETHER, "roll": [13 - int(S.health), -6], "lost": int(S.health)}, true), "only its element and its health are new: %s" % e)
 	ok(rest.call() == others, "the rest of the deck stays (the Spire follows your main element)")
 	ok(not Run.starOpen(r), "and that was the star of this run")
 	# into battle, and back from its battle id
@@ -377,7 +377,7 @@ func _star() -> bool:
 	var x: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
 	var id: String = x.playerIds.filter(func(i): return Sim.base_id(GD.DEF[i]) == had.id)[0]
 	var d: Dictionary = GD.DEF[id]
-	ok(d.element == GD.AETHER and d.faction == "Elves" and d.roll == [20 - int(S.health), -10], "it fights as Aether: " + id)
+	ok(d.element == GD.AETHER and d.faction == "Elves" and d.roll == [13 - int(S.health), -6], "it fights as Aether: " + id)
 	GD.DEF.erase(id)
 	var again = Run.defForId(id)
 	ok(again != null and again.element == GD.AETHER and again.unit.hp == d.unit.hp and again.unit.dmg == d.unit.dmg, "its battle id reads back")

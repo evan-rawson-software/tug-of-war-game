@@ -133,6 +133,7 @@ func _hacks() -> void:
 			var o = f
 			for k in at.slice(0, -1): o = o[k]
 			if Echo.same(o[at[-1]], x): continue
+			if at == ["tier"] and typeof(x) == TYPE_INT and x in range(Run.TIERS().size() + 1): continue   # a real difficulty: if the same run plays on it, somebody could have
 			o[at[-1]] = x
 			refused(f, "%s where %s should be" % [x, at])
 	for x in [null, 5, "x", [], {}, true]: refused(x, "%s for a file" % [x])
