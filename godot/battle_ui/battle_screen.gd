@@ -764,8 +764,8 @@ func _key(k: int, build: bool) -> bool:
 		return k == KEY_B
 	var n := k - KEY_1
 	if (ctl.picking_element() or ctl.picking_faction()) and n >= 0 and n < 8:
-		var picks: Array = hud.tower_picks()
-		if n < picks.size(): _press_cmd(picks[n].cmd)
+		var box: Button = hud.pick_box(n)
+		if box: box.pressed.emit()
 		return true
 	if n == 7 and ctl.pages() > 1: ctl.next_page(); return true
 	var ids: Array = ctl.page_ids()
@@ -798,8 +798,9 @@ func _press_cmd(id: String) -> bool:
 func _focus_details() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var picks: Array = hud.tower_picks().map(func(x): return x.cmd) if ctl.picking_element() or ctl.picking_faction() else []
-	for n in picks + ["PathA", "Upgrade", "Move"]:
+	var box: Button = hud.pick_box(0)
+	if box: box.grab_focus(); return
+	for n in ["PathA", "Upgrade", "Move"]:
 		var b := hud.shelf.find_child(n, true, false) as Button
 		if b and not b.disabled: b.grab_focus(); return
 
