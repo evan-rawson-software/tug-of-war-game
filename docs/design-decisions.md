@@ -16,12 +16,16 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 
 ## Battle
 - Rounds: one fixed length for the whole game; 20 seconds was the starting value to tune, 26 since 2026-12-24, with the longer lane (see Battle).
+- A round is over early once nothing is left alive on the lane, on either side (Evan, 2026-12-25, after a playtest: "end the round early if everything is dead"). One unit left anywhere, also on the other road of a split lane or a partner's strip, keeps it going.
+  - Claude's choices: a shot still in the air lands first, and the round ends a second after that, so the last unit is seen to fall. No new text.
+  - It only spares the wait. The rest of the round is played out in that one moment, so gold, the round count, the warnings before round 30, cooldowns and who wins are what they were (`Sim.tick`; `godot/tests/empty_lane_test.gd` plays battles both ways, solo and co-op, and compares them).
+  - Measured with the usual test player on the version of 0a6f8ae0: alone, 11% of rounds end early, 3.8 seconds sooner on average and 14.5 at most (5,064 rounds of 60 runs), mostly rounds 1 to 5. A battle takes 1 to 2% less time. In teams of two it is 1% of rounds. More often one army is gone and the other still walks to the tower, and that round goes on.
 - No stalemate breaker: growing income, grid and armies are expected to end battles naturally.
 - Build timing: paused build phase between rounds, no time pressure.
 - Unit carryover: units freeze in place during the build phase and resume; one continuous fight.
 - Battlefield: single lane.
 - Five battlefields, and different encounters are fought on different ones (Evan, 2026-12-23, on the five looks he was shown: "Those are all amazing. I want you to implement all 5 of those and have it use different ones in various encounters so the battles feel a bit different"). Looks only. Which stop gets which is Claude's choice: an enemy is met on its own faction's ground, no road has the same one twice in a row, the mid-run boss is always on the bridge and the last boss always at the burnt farm. `docs/battlefields.md` has the list.
-- During combat: the player just watches (no spells, no early end). The speed can be raised, and every new run starts at 1x (Evan, 2026-12-21, see Platform and presentation).
+- During combat: the player just watches (no spells, no button to end it early). The speed can be raised, and every new run starts at 1x (Evan, 2026-12-21, see Platform and presentation).
 - In co-op the team votes on the speed of the fight (Evan, 2026-12-24: "You should be able to vote for the combat speed in coop"). He gave no rule for the count. Claude's choices:
   - The speed with the most votes wins and a tie goes to the slower one, so with two players both have to pick the faster speed (told to him the same day).
   - Everyone starts a run on ×1, so a player who never votes counts for ×1. A vote stands from fight to fight until it is changed, and can be changed at any moment of a fight, also while looking at a partner's base.

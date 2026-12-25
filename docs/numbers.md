@@ -30,7 +30,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | Numbers | What they do |
 |---|---|
 | `laneLen`, `laneHalf` | The lane's length, and half its width. A longer lane needs longer rounds (`roundTime`), or standoffs grow: `docs/run-layer.md`. |
-| `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. |
+| `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. An empty lane ends the round sooner (`EMPTY_PAUSE` in `sim.gd`). |
 | `startGold`, `baseIncome`, `incomeGrowth` | Gold at the start, the first round's income, and how much it grows each round. |
 | `lonelyMax` | The White Stag: the most its empty places can add. |
 | `lanternHp` | Widow's Lantern: the health a unit comes back with. |

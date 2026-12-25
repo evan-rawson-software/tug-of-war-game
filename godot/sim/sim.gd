@@ -722,7 +722,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		# co-op's lane: wider and longer with every extra player
 		"strips": n if n > 1 and truthy(opts.get("sunder")) else (int(Twists.info("riven").v.lanes) if opts.get("twists", []).has("riven") else int(orf(opts.get("strips"), 0.0))),   # a split lane (see stripAt)
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)), "laneLen": C("laneLen") * (1 + float(GD.COOP_CFG.laneLengthen[n - 1])),
-		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "timeUp": false, "twists": Twists.rules(opts.get("twists", []), orf(enemy.get("seed"), 1.0)), "scorchT": 0.0,
+		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "timeUp": false, "emptyT": 0.0, "twists": Twists.rules(opts.get("twists", []), orf(enemy.get("seed"), 1.0)), "scorchT": 0.0,
 		"bySide": [[], []], "terrorTeam": [false, false],
 	}
 	sides[1].foe = enemy
@@ -3172,7 +3172,22 @@ static func trample(st: Dictionary, u: Unit) -> void:
 		if truthy(u.traits.get("crush")): dealDamage(st, u, e, u.dmg * float(u.traits.crush), u.dt, {})
 	ab(st, "trample", u, u, 0.5, {"r": u.rad + 1})
 
+# One tick of the fight. Once nothing is left on the lane, on either side, and no shot is on its way, the rest of the round goes by
+# at once (Evan, 2026-12-25: "end the round early if everything is dead"), EMPTY_PAUSE seconds later, so the last one is seen to fall.
+# The ticks of that rest are still played, all in this one: cooldowns, rubble and gold end up as if the clock had run out, and
+# whatever puts a unit on the lane in it would go on from there.
+const EMPTY_PAUSE := 1.0   # here and not in game_data.json: it changes what you watch, never how a battle comes out
 static func tick(st: Dictionary, dt: float) -> void:
+	step(st, dt)
+	if st.phase != "combat" or st.units.size() or st.shots.size():
+		st.emptyT = 0.0
+		return
+	st.emptyT += dt
+	if st.emptyT < EMPTY_PAUSE - 1e-6: return
+	while st.phase == "combat" and st.units.is_empty(): step(st, dt)
+	st.emptyT = 0.0
+
+static func step(st: Dictionary, dt: float) -> void:
 	if st.phase != "combat":
 		return
 	st.t += dt
