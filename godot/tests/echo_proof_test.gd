@@ -106,7 +106,7 @@ func _hacks() -> void:
 	# its battle
 	var act := func(what: String, a: Array): hack.call(what, func(f): f.steps[-1][1].insert(0, a))
 	act.call("places a building it doesn't own", [1, "place", "de_light", 3, 3, 0])
-	act.call("places a perfect Aether copy", [1, "place", "h_fire#-#Humans#Aether#40_40", 3, 3, 0])
+	act.call("places a perfect Aether copy", [1, "place", "h_fire#-#Humans#Aether#25_25", 3, 3, 0])
 	act.call("places outside its base", [1, "place", rec.playerIds[0], 0, 0, 0])
 	act.call("a building there isn't", [1, "place", "x".repeat(70), 3, 3, 0])
 	act.call("upgrades nothing", [1, "upgrade", 77])
@@ -133,6 +133,7 @@ func _hacks() -> void:
 			var o = f
 			for k in at.slice(0, -1): o = o[k]
 			if Echo.same(o[at[-1]], x): continue
+			if at == ["tier"] and typeof(x) == TYPE_INT and x in range(Run.TIERS().size() + 1): continue   # a real difficulty: if the same run plays on it, somebody could have
 			o[at[-1]] = x
 			refused(f, "%s where %s should be" % [x, at])
 	for x in [null, 5, "x", [], {}, true]: refused(x, "%s for a file" % [x])
