@@ -255,7 +255,7 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Weary Champions | From the mid-run boss on, your top damage dealer sits out the next battle. | From the mid-run boss on, the building that did the most damage sits out the next battle. |
 | Twin Crowns | The last boss has both boss rules. | The last boss has two special rules instead of one. |
 | Magra Thousand-Tents | Your first building each round costs 25% less. Upgrades cost 35% more. | Your first building each round costs 25% less. Building upgrades cost 35% more. |
-| Magra Thousand-Tents, tower | Shots start weak and gain 2 damage for each building in your base. | −10 damage, but +2 for each building in your base. |
+| Magra Thousand-Tents, tower | Shots start weak and gain 2 damage for each building in your base. | −15 damage, but +3 for each building in your base. |
 | Magra Thousand-Tents, base | Wide, and quick to grow. | Wide. Unlocks 4 tiles a round. |
 | Ser Odrane | Your buildings arrive one level higher. | Your buildings start 1 level higher. |
 | Ser Odrane, tower | Shoots two enemies at once, each for 25% less damage. | Shoots 2 enemies at once for 25% less damage. |
@@ -264,7 +264,7 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Ilvane Towersong, tower | Has its element from the first round, but 1,500 less life. | You pick its element before round 1. −1,500 health. |
 | Ilvane Towersong, base | A star with narrow corners. | A star. Unlocks 3 tiles a round. |
 | Hadrum the Patient | Income starts 15 lower, but grows twice as fast. | −15 income at the start, but it grows by 10 each round instead of 5. |
-| Hadrum the Patient, tower | 1,000 more life, but a third less damage. | +1,000 health. −10 damage. |
+| Hadrum the Patient, tower | 1,000 more life, but a third less damage. | +1,000 health. −15 damage. |
 | Hadrum the Patient, base | Two halls with rock between. | Two halves. Unlocks 3 tiles a round. |
 | Out of the Ashes | at half life, fire takes both armies and he comes out to fight. Kill him to win. | at 50% tower health, all units die and the boss comes out to fight. Kill him to win. |
 | Ashfall | the fire also burns the best building of each base and pays back its gold. | when he comes out, each side loses the building that did the most damage and gets its gold back. |

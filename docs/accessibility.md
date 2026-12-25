@@ -56,7 +56,7 @@ tower life bars at the top of the battle screen go from 18 px to 26 px tall.
 ### Battle speed
 
 Multiplies how fast battle time passes against real time. The speed button still works on top of it (Slowest with
-×4 runs at ×2), and its label shows the real rate. The 20-second round is 20 seconds of battle time at every speed,
+×4 runs at ×2), and its label shows the real rate. The 26-second round is 26 seconds of battle time at every speed,
 so the result of a battle never changes. Build phases have no timer, so they are not affected.
 
 Online co-op ignores this option: every player must see the same moment, so the battle runs at the one speed the team votes for (×1, ×2 or ×4).

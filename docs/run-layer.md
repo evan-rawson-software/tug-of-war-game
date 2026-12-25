@@ -197,7 +197,7 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `elite` | pool 8 (`early`: 6 before the mid-run boss), delay 1, mistake 5%, advantage +2 floors | Elite enemies |
 | `boss` | pool 8, delay 1, mistake 0%, advantage +3 floors | The boss |
 | `firstHalfIncome` | -5 | Gold a round that enemies up to and with the mid-run boss earn less (Evan, 2026-12-23: "Weaken enemies"; Claude's number) |
-| `advTowerHp`, `advTowerDmg` | 100, 0.5 per floor (were 150, 1; balance pass 3, "Ease the ramp") | Tougher enemy tower: extra tower life and tower damage, times the floor number. The extra gold and income were removed by the owner after the seventh playtest. |
+| `advTowerHp`, `advTowerDmg` | 100, 0.75 per floor (were 150, 1; 100, 0.5 since balance pass 3, "Ease the ramp"; 0.75 with the stronger towers) | Tougher enemy tower: extra tower life and tower damage, times the floor number. The extra gold and income were removed by the owner after the seventh playtest. |
 | enemy factions | 1 or 2 for pool 3 and 4, 2 for pool 6 and 8; at most 1 aura | How an enemy pool is rolled (spirit of `Game.rollEnemy`) |
 | `startCrowns`, `startStock`, `startRerolls` | 160, 8, 1 | The starting shop: crowns to spend (leftovers come along into the run), buildings in stock, free rerolls |
 | `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 10 | Crowns for a normal win, extra for an elite win, for a loss |
@@ -223,7 +223,7 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `relicPrice` | 80 | Shop relic price |
 | `sellPct` | 50% | Buy-back pays this share of the building's shop price |
 | `towerPrice`, `towerPriceStep` | 50, +25 | Tower upgrade price, rising with each one bought in the run |
-| `towerHp`, `towerDmg` | +400, +5 | Permanent tower starting life / damage per purchase |
+| `towerHp`, `towerDmg` | +400, +8 (was +5) | Permanent tower starting life / damage per purchase |
 | `eventUpgradeChance` | 50% | Share of events that are upgrades (else tag change; always tag change if nothing can take one) |
 | `upgradeRanks` | 2 | How many colours better, at least, an upgrade rolls a building's health and damage (Evan, 2026-12-24: "at a higher rarity") |
 | `CFG.pathLevel`, `CFG.pathGrow` | level 4, +25% | The level that picks the path; after it, each level adds 25% of the path's number (paths with no number don't grow) |

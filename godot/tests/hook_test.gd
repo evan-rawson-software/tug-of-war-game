@@ -204,6 +204,12 @@ func _coop() -> void:
 	play(6)
 	var t := taken(); t.sort()
 	ok(t == [e.id, e2.id] and e3.dragged == 0, "co-op: two players' Lancers take one each, from either enemy")
+	# by the enemy's tower, further off than a lane for one is long
+	battle([{"ids": ["de_light"], "enemy": Sim.rollEnemy(4), "player": {}, "foe": {}}])
+	for s in st.sides: s.towerCd = 1e9
+	lancer(st.laneLen - 14); line(st.laneLen - 11)
+	var last := foe("ranged", st.laneLen - 3)
+	ok(play(6, func(): return n("hooked") > 0) and last.pos > C.laneLen and absf(last.pos - (st.laneLen - 14)) < 4.0, "co-op: he drags it to himself at the far end of the longer lane (%.1f)" % last.pos)
 
 # whole battles against themselves: the same seed gives the same battle, and nothing is left hanging between rounds
 func _battles() -> void:

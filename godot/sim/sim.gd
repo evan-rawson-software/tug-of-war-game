@@ -2999,7 +2999,7 @@ static func drag(st: Dictionary, e: Unit, dt: float) -> bool:
 		e.dragA = e.pos; e.dragB = e.lat
 	var k := clampf(1 - e.dragT / T, 0, 1)
 	var to: float = u.pos + (1 if u.side == 0 else -1) * (u.rng - 0.1)   # just within his reach
-	e.pos = clampf(e.dragA + (to - e.dragA) * k, 0, C("laneLen"))
+	e.pos = clampf(e.dragA + (to - e.dragA) * k, 0, st.laneLen)
 	e.lat = e.dragB + (u.lat - e.dragB) * k
 	if e.dragT > 1e-6: return true
 	var from := {"pos": e.dragA, "lat": e.dragB}

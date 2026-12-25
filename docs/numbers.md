@@ -29,7 +29,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 
 | Numbers | What they do |
 |---|---|
-| `laneLen`, `laneHalf` | The lane's length, and half its width. |
+| `laneLen`, `laneHalf` | The lane's length, and half its width. A longer lane needs longer rounds (`roundTime`), or standoffs grow: `docs/run-layer.md`. |
 | `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. |
 | `startGold`, `baseIncome`, `incomeGrowth` | Gold at the start, the first round's income, and how much it grows each round. |
 | `copyStep` | Each copy already in the base makes the next this much dearer. |

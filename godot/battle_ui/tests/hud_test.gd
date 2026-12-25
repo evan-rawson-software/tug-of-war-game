@@ -58,7 +58,7 @@ func _run() -> void:
 	# the lane's edge wanders, but never in over the ground units walk on, at every lane width (co-op's is wider)
 	var fl = load("res://godot/battle/battle_field.gd").new()
 	for lh in [7.0, 10.5, 14.0, 17.5, 24.5]:
-		fl.lane_half = lh; fl.foe_x = load("res://godot/battle/battle_lane.gd").foe_x(100.0 * lh / 7.0)
+		fl.lane_half = lh; fl.foe_x = load("res://godot/battle/battle_lane.gd").foe_x(Sim.C("laneLen") * lh / 7.0)
 		for sd in [-1, 1]:
 			var lo := INF; var hi := 0.0
 			for i in int((fl.foe_x + 26.75) * 10) + 1:
@@ -212,10 +212,10 @@ func _run() -> void:
 	led.call("magra", ["c_muster", "h_fire", "e_earth"]); await frames()
 	var full: float = GD.DEF.h_fire.cost
 	ok(ctl.price(GD.DEF.h_fire) == roundf(full * 0.75) and tip_of.call("Card_h_fire").contains("−25%"), "Magra: the first building's price is the lower one, and says so (%s)" % ctl.price(GD.DEF.h_fire))
-	ok(tip_of.call("TowerUpgrade").contains("[b]20[/b] damage a shot"), "her tower starts weak (%s)" % tip_of.call("TowerUpgrade"))
+	ok(tip_of.call("TowerUpgrade").contains("[b]30[/b] damage a shot"), "her tower starts weak (%s)" % tip_of.call("TowerUpgrade"))
 	put.call("c_muster")
 	ok(ctl.price(GD.DEF.h_fire) == full and not tip_of.call("Card_h_fire").contains("first building this round"), "the second costs the full price")
-	ok(tip_of.call("TowerUpgrade").contains("[b]22[/b] damage a shot"), "and her tower has grown")
+	ok(tip_of.call("TowerUpgrade").contains("[b]33[/b] damage a shot"), "and her tower has grown")
 	led.call("odrane", ["c_dais", "h_fire"]); await frames()
 	ok(tip_of.call("Card_h_fire").contains("Lv 2") and tip_of.call("TowerUpgrade").contains("two at once"), "Odrane: cards arrive at level 2, the tower shoots two")
 	ok(s.board._soon(ctl.side()).size() == 2, "two tiles open next round")
