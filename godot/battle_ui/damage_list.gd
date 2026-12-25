@@ -11,8 +11,9 @@
 # element, next to what they would have been without, the same sums as the percentages of matchups.gd. From STRONG on it shows. Weak
 # too when half or more of the enemy's units fly and yours can't hit flyers. While damage taken is counted the word is about
 # holding up: Strong for units that take less from this enemy. None for healing, auras, towers and bosses. The small shield after the
-# word says it is about this enemy's armor and not about the unit (Evan, 2026-12-25: "Yes, add the icon"); not after a Weak that
-# only means your units can't hit flyers.
+# word says it is about armor and not about how good the unit is (Evan, 2026-12-25: "Yes, add the icon"): in the enemy's colour, since
+# it's their armor your hits meet; plain while damage taken is counted, when it's your own. Not after a Weak that only means your units
+# can't hit flyers.
 #
 # Copies of a building share a row. A row goes dim once none of its units is left. The towers, the last boss and what no
 # building did (storm bolts, a Bone Colossus) get a row once they have done something. The rows are put in order at most once a
@@ -355,7 +356,7 @@ func _draw_row(r: Dictionary, at: Rect2, share: float, m: int, f: Font, fs: int,
 		if armored(r):
 			var px := _shield_px()
 			var sat := Vector2(wat.x + f.get_string_size(WORDS[r.word[0]], HORIZONTAL_ALIGNMENT_LEFT, -1, ws).x + UI.px(3), at.position.y + (h - px) / 2.0)
-			draw_texture_rect(UI.icon_tex("s_guard"), Rect2(sat, Vector2(px, px)), false, Color(Color.WHITE, maxf(fade, 0.65)))
+			draw_texture_rect(UI.icon_tex("s_guard"), Rect2(sat, Vector2(px, px)), false, Color(Color.WHITE if m == 1 else UI.side_col(1).lightened(0.25) * 1.3, maxf(fade, 0.65)))
 
 func _word_px() -> int: return UI.fs(14.0, "bold")
 func _shield_px() -> float: return _word_px() * 1.15
