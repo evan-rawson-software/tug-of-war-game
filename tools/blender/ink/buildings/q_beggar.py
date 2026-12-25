@@ -4,7 +4,7 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(
 from build_orcs import *
 from build_humans import small, standard, weigh, lay
 from race_orcs_ink import foot, beaten_edge, arm_up, arm_low, straps, grip_frame
-U = InkBuilding('q_beggar', shape=['###', '###'], tier=2, element='Storm', ground='dirt'); keep(F.new[:], 9); U.use('base'); U.door = V((-1.23, -.80, 0))
+U = InkBuilding('q_beggar', ground='dirt'); keep(F.new[:], 9); U.use('base'); U.door = V((-1.23, -.80, 0))
 U.palette(**WOOD, **SKIN, clothD=('#7a5a78', '#4d3a55', '#241b2e'))
 HX, HY = max(x for x, y in U.tiles) + .5, max(y for x, y in U.tiles) + .5       # half its width and depth
 KY = .32                 # the king's spine, and the ridge of the hall
