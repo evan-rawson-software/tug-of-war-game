@@ -7,6 +7,9 @@
   "milestoneEvery": 3,
   "levelUnitWorth": 0.3333333333333333,
   "lanternHp": 0.5,
+  "beggarEvery": 3,
+  "beggarN": 1,
+  "beggarCost": 1.5,
   "startGold": 150,
   "baseIncome": 40,
   "incomeGrowth": 5,
@@ -1041,6 +1044,26 @@
    "paths": {
     "A": {"name": "Bright flame", "text": "They come back at 75% health.", "v": 0.75, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Last light", "text": "They take no damage for 1.5s after reviving.", "v": 1.5, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "q_parley", "name": "The Parley Stone", "faction": "Humans", "element": "Earth", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "e_earth",
+   "shape": ["##"],
+   "aura": {"traits": {}},
+   "card": {"name": "Truce", "text": "Your faction bonuses at 2 affect all your units, but never go above 2."},
+   "paths": {
+    "A": {"name": "Alliance", "text": "All your units have +4% health and damage per active faction bonus.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Safe passage", "text": "Units from adjacent buildings have a 20% health shield that refills each round.", "v": 0.2, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "c_muster",
+   "shape": ["####", "#..."],
+   "aura": {"traits": {}},
+   "card": {"name": "Rabble", "text": "Every 3rd round, your Bronze buildings spawn 1 more unit. Your Silver and Gold buildings cost 50% more to build and upgrade."},
+   "paths": {
+    "A": {"name": "Rags to riches", "text": "Units from Bronze buildings have +10% health and damage.", "v": 0.1, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Thick skins", "text": "Units from Bronze buildings take 20% less damage from ranged and caster units.", "v": 0.2, "fit": {"base": 0.8, "ranged": 1}, "grow": true}
    }
   }
  ],
