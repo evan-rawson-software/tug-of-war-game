@@ -43,7 +43,7 @@ func _same() -> void:
 		"The Burning Hourglass": team.bind(1, {"player": {"rules": {"hourglass": 0.05}}}), "two players": team.bind(2, {}), "four players": team.bind(4, {}), "The Sundered Field": team.bind(3, {"sunder": true})}
 	for name in kinds:
 		var was := cut
-		for s in [5, 6]:
+		for s in ([7, 8] if name == "four players" else [5, 6]):   # seeds whose lanes are empty at times
 			var a: Dictionary = (kinds[name] as Callable).call(s)
 			var b: Dictionary = (kinds[name] as Callable).call(s)
 			for st in [a, b]:   # towers nobody gets past: lanes are often empty
@@ -91,6 +91,15 @@ func _still_going() -> void:
 			ok(st.phase == "combat" and st.round == 1, "a unit of side %d is left %s: %.1f" % [side, how, st.t])
 			wait(st, 1.0)
 			ok(st.phase == "build" and st.round == 2, "until the time is up")
+	# only flyers that wait for their army: nothing more can happen, and they stay where they are
+	for both in [false, true]:
+		var w := lane()
+		put(w, "h_frost", 0, 60.0).dead = true   # the army they wait for
+		put(w, "h_frost", 1, 60.0).dead = true
+		var f := put(w, "o_storm", 0, 40.0)
+		if both: put(w, "o_storm", 1, 80.0)
+		wait(w, Sim.EMPTY_PAUSE + 3 * dt)
+		ok(w.phase == "build" and w.round == 2 and f.pos == 40.0, "waiting flyers%s don't hold up the round: %s, %.1f" % [" of both sides" if both else "", w.phase, w.t])
 	# it falls: the last one is seen to fall, then the round is over
 	var st := lane()
 	var u := put(st, "h_frost", 1, 60.0)

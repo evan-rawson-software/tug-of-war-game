@@ -3215,20 +3215,26 @@ static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> 
 		return
 	u.goal = u.pos if gap >= lead else absf(tower - lead)
 
-# One tick of the fight. Once nothing is left on the lane, on either side, and no shot is on its way, the rest of the round goes by
+# One tick of the fight. Once nothing is left on the lane, on either side, but flyers that wait, and no shot is on its way, the rest of the round goes by
 # at once (Evan, 2026-12-25: "end the round early if everything is dead"), EMPTY_PAUSE seconds later, so the last one is seen to fall.
 # The ticks of that rest are still played, all in this one: cooldowns, rubble and gold end up as if the clock had run out, and
 # whatever puts a unit on the lane in it would go on from there.
 const EMPTY_PAUSE := 1.0   # here and not in game_data.json: it changes what you watch, never how a battle comes out
 static func tick(st: Dictionary, dt: float) -> void:
 	step(st, dt)
-	if st.phase != "combat" or st.units.size() or st.shots.size():
+	if st.phase != "combat" or not stillLane(st) or st.shots.size():
 		st.emptyT = 0.0
 		return
 	st.emptyT += dt
 	if st.emptyT < EMPTY_PAUSE - 1e-6: return
-	while st.phase == "combat" and st.units.is_empty(): step(st, dt)
+	while st.phase == "combat" and stillLane(st): step(st, dt)
 	st.emptyT = 0.0
+
+# nobody on the lane, or only flyers that wait for their army (flyerGoal) with nobody in sight: nothing more can happen this round
+static func stillLane(st: Dictionary) -> bool:
+	for u in st.units:
+		if not u.dead and (not u.flying or u.trTowerDive or u.alone or u.tg != null or u.pos != u.goal): return false
+	return true
 
 static func step(st: Dictionary, dt: float) -> void:
 	if st.phase != "combat":
