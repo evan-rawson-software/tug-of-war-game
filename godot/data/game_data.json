@@ -517,7 +517,7 @@
    "rarity": "Gold",
    "cost": 110,
    "shape": [".#.", "###", "###"],
-   "unit": {"name": "Doomflinger", "n": 1, "hp": 110, "dmg": 42, "ivl": 3, "rng": 22, "spd": 4, "kind": "siege", "dt": "Siege", "at": "Unarmored", "traits": {"splash": {"r": 3, "pct": 0.6}, "launch": true}},
+   "unit": {"name": "Doomflinger", "n": 1, "hp": 130, "dmg": 56, "ivl": 3, "rng": 22, "spd": 4, "kind": "siege", "dt": "Siege", "at": "Unarmored", "traits": {"splash": {"r": 3, "pct": 0.6}, "launch": true}},
    "card": {"name": "Goblin toss", "text": "60% splash damage to 2 more enemies. Every 2nd shot spawns a goblin. Can't hit flyers."},
    "paths": {
     "A": {"name": "Big goblins", "text": "Goblins have ×2 health and damage.", "v": 1, "fit": {"base": 1.1}, "grow": true},
@@ -689,7 +689,7 @@
    "rarity": "Gold",
    "cost": 110,
    "shape": ["##..", ".##.", "..##"],
-   "unit": {"name": "Wraith", "n": 2, "hp": 90, "dmg": 10, "ivl": 1.2, "rng": 8, "spd": 7, "kind": "flying", "dt": "Magic", "at": "Unarmored", "traits": {"harvest": true}},
+   "unit": {"name": "Wraith", "n": 2, "hp": 110, "dmg": 13, "ivl": 1.2, "rng": 8, "spd": 7, "kind": "flying", "dt": "Magic", "at": "Unarmored", "traits": {"harvest": true}},
    "card": {"name": "Soul harvest", "text": "Each kill gives Wraiths you spawn later +2% health and damage (max +100%)."},
    "paths": {
     "A": {"name": "Endless hunger", "text": "+4% per kill.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
@@ -769,7 +769,7 @@
    "rarity": "Bronze",
    "cost": 50,
    "shape": ["#"],
-   "unit": {"name": "Gargoyle", "n": 1, "hp": 170, "dmg": 28, "ivl": 1.8, "rng": 3, "spd": 7, "kind": "flying", "dt": "Siege", "at": "Heavy", "traits": {"towerDive": true}},
+   "unit": {"name": "Gargoyle", "n": 1, "hp": 230, "dmg": 32, "ivl": 1.8, "rng": 3, "spd": 7, "kind": "flying", "dt": "Siege", "at": "Heavy", "traits": {"towerDive": true}},
    "card": {"name": "Tower dive", "text": "Once your front line reaches the enemy tower, flies straight at it."},
    "paths": {
     "A": {"name": "Stone form", "text": "Takes 50% less damage until it dives.", "v": 0.5, "fit": {"base": 1, "fly": 0.5}, "grow": true},
