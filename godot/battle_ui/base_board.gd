@@ -466,7 +466,7 @@ func _show_traits(s, picked, gdef, at: Vector2i) -> void:
 		if gdef.has("trait") and not all.has(gdef.trait): all.append(gdef.trait)
 		var own: Array = [gdef.trait] if gdef.has("trait") else []
 		var will := Sim.traitsWith(s, gdef, near, all)
-		_trait_row(gdef, heart(gdef, ctl.rot, at.x, at.y, 0.5), will, will.filter(func(t): return not own.has(t)))
+		_trait_row(gdef, heart(gdef, ctl.rot, at.x, at.y, 0.85), will, will.filter(func(t): return not own.has(t)))
 	for b in s.placed:
 		var now := Sim.traitsOn(s, b)
 		var then := now if g == null else Sim.traitsWith(s, b.def, Sim.neighbors(s, b) + ([g] if Sim.has_same(near, b) else []), all)
