@@ -23,6 +23,8 @@
   "towerDmg": 45,
   "towerIvl": 0.7,
   "towerRng": 28,
+  "gunStagger": 0.6,
+  "gunWobble": 0.1,
   "rangeGap": 1,
   "shotTime": {"ranged": 0.2, "caster": 0.2, "flying": 0.2, "siege": 0.5, "tower": 0.2},
   "towerUpCost": 40,

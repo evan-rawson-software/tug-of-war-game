@@ -202,6 +202,9 @@ static func check(ec) -> Dictionary:
 		Sim.startRound(st)
 		var g := 0
 		while st.phase == "combat":
+			while i < ec.acts.size() and _aims(ec.acts[i], st):
+				if not Sim.aimTower(st, 0, int(ec.acts[i][2])): return _bad("target refused in round %d" % st.round)
+				i += 1
 			Sim.tick(st, dt)
 			g += 1
 			if g > 1000000:
@@ -221,6 +224,10 @@ static func _all_different(a: Array) -> bool:
 
 static func _bad(why: String) -> Dictionary:
 	return {"ok": false, "why": why}
+
+# an action of the fight itself: a target for the tower, given before the tick it says
+static func _aims(a, st: Dictionary) -> bool:
+	return typeof(a) == TYPE_ARRAY and a.size() == 4 and str(a[1]) == "aim" and int(a[0]) == st.round and int(a[3]) == st.tickN
 
 static func _do_act(st: Dictionary, a: Array) -> bool:
 	var what := str(a[1])

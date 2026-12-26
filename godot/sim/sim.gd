@@ -287,6 +287,8 @@ class Shot:
 	var blows: Array = []      # what it strikes with: a blow() or towerBlow(); two for an Elf's double shot, none when its shooter missed
 	var dmg: float = 0.0       # an Opening volley's
 	var goblin: bool = false   # a Doomflinger's stone with a goblin on it
+	var gun: int = -1          # co-op: the player (their side) whose shot of the shared tower this is; -1: the tower's own, or a Spiresinger's
+	var part: float = 1.0      # and how much of the tower's damage it carries
 	var landed: bool = false
 	func missed() -> bool: return by != null and blows.is_empty() and dmg == 0   # its shooter was blinded
 	var at := Vector2.ZERO     # where it landed (pos, lat), for what draws the battle
@@ -465,7 +467,9 @@ class SideState:
 	var towerHp: float
 	var towerMaxHp: float
 	var towerBase: float      # the life a plain tower begins with here: CFG.towerHp, more for a co-op team's
-	var towerCd: float = 0.0
+	var towerCd: float = 0.0   # co-op: each player's own shots of the shared tower wait on their side's
+	var gunRest: bool = true   # co-op: nobody was in reach, so the first shot at the next one comes a moment later (gunFires)
+	var aim: int = 0           # the enemy (Unit.id) this player has the tower shoot at; 0: the nearest (aimTower)
 	var onFoot: bool = false   # its team has sent a unit on the ground in this battle
 	var siegeT: float = -1.0   # until when (st.time) its flyers go for the enemy tower too: a unit of its on the ground has just struck it
 	var cells = {}       # Vector2i -> uid
@@ -745,6 +749,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)), "laneLen": C("laneLen") * (1 + float(GD.COOP_CFG.laneLengthen[n - 1])),
 		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "timeUp": false, "emptyT": 0.0, "twists": Twists.rules(opts.get("twists", []), orf(enemy.get("seed"), 1.0)), "scorchT": 0.0,
 		"bySide": [[], []], "terrorTeam": [false, false],
+		"gunRng": Rng.new(orf(enemy.get("seed"), 1.0) * 6151 + 29),   # when the players' shots of a shared tower come (gunFires)
 	}
 	sides[1].foe = enemy
 	# the team's one tower starts with a tower's life for every player (Evan, 2026-12-23), before anything a market, a level or a rule does to it
@@ -2851,9 +2856,9 @@ static func shotTime(kind: String) -> float:
 	return float(GD.CFG.shotTime.get(kind, GD.CFG.shotTime.ranged))
 
 # by: the Unit that shoots, or null for side owner's tower; tgt: a Unit, or null for the enemy tower
-static func loose(st: Dictionary, by, owner: int, tgt, kind: String) -> Shot:
+static func loose(st: Dictionary, by, owner: int, tgt, kind: String, gun := -1) -> Shot:
 	var s := Shot.new()
-	s.by = by; s.owner = owner; s.tgt = tgt
+	s.by = by; s.owner = owner; s.tgt = tgt; s.gun = gun
 	s.dur = shotTime(kind)
 	s.t = s.dur
 	st.shots.append(s)
@@ -2880,7 +2885,7 @@ static func land(st: Dictionary, s: Shot) -> void:
 	s.at = Vector2(tgt.pos, tgt.lat) if tgt != null else Vector2(enemyTowerPos(st, u.side), u.lat * 0.4)
 	if u == null:
 		var side: SideState = st.sides[s.owner]
-		if not tgt.dead: side.dealt.Other += towerShot(st, side, tgt)
+		if not tgt.dead: side.dealt.Other += towerShot(st, side, tgt, s.part)
 		return
 	if tgt == null:
 		for i in s.blows.size(): hitTower(st, u, s.blows[i].d)
@@ -3617,28 +3622,9 @@ static func step(st: Dictionary, dt: float) -> void:
 	# towers
 	for side: SideState in st.sides:
 		side.towerCd -= dt
-		var trng: float = px.towerRng
-		if side.idx < 2 and side.towerCd <= 0 and not (lord != null and side.idx == 1) and (px.lo[1] <= trng if side.idx == 0 else L - px.hi[0] <= trng):
-			var tpp = 0.0 if side.idx == 0 else L
-			var best = null
-			var bd = 1e9
-			for e in st.bySide[1 - side.idx]:
-				if e.dead or e.cloaked or e.vanishT > 0 or e.dugT > 0: continue
-				var d = absf(e.pos - tpp)
-				if d <= trng and d < bd:
-					bd = d; best = e
-			if best != null:
-				side.towerCd = px.towerIvl
-				loose(st, null, side.idx, best, "tower")
-				if st.players == 1 and cmdV(side, "towerShots") > 1:   # Odrane: at the next nearest too
-					var also = null
-					var ad = 1e9
-					for e in st.bySide[1 - side.idx]:
-						if e == best or e.dead or e.cloaked or e.vanishT > 0 or e.dugT > 0: continue
-						var d = absf(e.pos - tpp)
-						if d <= trng and d < ad:
-							ad = d; also = e
-					if also != null: loose(st, null, side.idx, also, "tower")
+		if side.team == 1 and (side.idx != 1 or lord != null): pass   # one tower for all the enemy's bases, and none once the last boss is out
+		elif px.lo[1] <= px.towerRng if side.team == 0 else L - px.hi[0] <= px.towerRng: towerFires(st, side, px.towerIvl)
+		else: side.gunRest = true
 		if px.storm[side.idx] >= 6:
 			side.thunderT += dt
 			if side.thunderT >= C("thunderEvery"):
@@ -3693,6 +3679,72 @@ static func step(st: Dictionary, dt: float) -> void:
 	if st.t >= px.roundTime:
 		endRound(st)
 
+# ---------- what a tower shoots at ----------
+# The nearest enemy in its reach, or the one its player picked (Evan, 2026-12-26: "Players should be able to select their tower and change
+# what it is attacking"). A pick stands until that enemy falls or another is picked. While it is out of reach, underground or in Stealth the
+# tower shoots at the nearest, and at the pick again as soon as it can. The enemy's tower never has one.
+static func towerSees(e: Unit) -> bool:
+	return not (e.dead or e.cloaked or e.vanishT > 0 or e.dugT > 0)
+
+# who can be picked: any enemy the tower could shoot at if it were near enough
+static func canAim(st: Dictionary, si: int, id: int) -> bool:
+	return st.bySide[1 - st.sides[si].team].any(func(e): return e.id == id and towerSees(e))
+
+# a pick in the middle of a fight; id 0: back to the nearest. In co-op it is only for this player's own shots
+static func aimTower(st: Dictionary, si: int, id: int) -> bool:
+	if st.phase != "combat" or (id != 0 and not canAim(st, si, id)): return false
+	if st.sides[si].aim != id:
+		st.sides[si].aim = id
+		logAct(st, si, ["aim", id, st.tickN])
+	return true
+
+# the picked enemy, or null when there is none or it has fallen
+static func aimed(st: Dictionary, side: SideState) -> Unit:
+	if side.aim:
+		for e in st.bySide[1 - side.team]:
+			if e.id == side.aim: return e if not e.dead else null
+	return null
+
+# whom a side's tower shoots at now, but not `but`: null when nobody is in reach
+static func towerTarget(st: Dictionary, side: SideState, but: Unit = null) -> Unit:
+	var home: float = 0.0 if side.team == 0 else st.laneLen
+	var rng: float = C("towerRng")
+	var picked := aimed(st, side)
+	if picked != null and picked != but and towerSees(picked) and absf(picked.pos - home) <= rng: return picked
+	var best: Unit = null
+	var bd := 1e9
+	for e in st.bySide[1 - side.team]:
+		if e == but or not towerSees(e): continue
+		var d := absf(e.pos - home)
+		if d <= rng and d < bd:
+			bd = d; best = e
+	return best
+
+# One tick of a tower with an enemy in its reach. In co-op the shared tower shoots once for every player, each at their own target and in
+# their own time (Evan, 2026-12-26: "In coop, the tower should fire once per player but not always at the same exact time. Each player
+# controls their own tower target"). Together the shots deal what the one shot did: each carries its share of the damage.
+static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
+	if side.aim and aimed(st, side) == null: side.aim = 0
+	if side.towerCd > 0: return
+	var tgt := towerTarget(st, side)
+	if tgt == null:
+		side.gunRest = true
+		return
+	if st.players > 1 and side.team == 0:
+		if side.gunRest:   # after a rest they don't all start at once
+			side.gunRest = false
+			side.towerCd = ivl * C("gunStagger") * st.gunRng.next()
+			return
+		side.towerCd = ivl * (1 + C("gunWobble") * (2 * st.gunRng.next() - 1))
+		var s := loose(st, null, side.team, tgt, "tower", side.idx)
+		s.part = 1.0 / st.players
+		return
+	side.towerCd = ivl
+	loose(st, null, side.idx, tgt, "tower")
+	if st.players == 1 and cmdV(side, "towerShots") > 1:   # Odrane: at the next nearest too
+		var also := towerTarget(st, side, tgt)
+		if also != null: loose(st, null, side.idx, also, "tower")
+
 # what a tower's shot deals now
 static func towerPower(st: Dictionary, side: SideState) -> float:
 	var dmg: float = C("towerDmg") + side.towerDmgBonus
@@ -3703,8 +3755,8 @@ static func towerGone(st: Dictionary, team: int) -> bool:
 	return team == 1 and st.get("lord") != null
 
 # One shot of a tower at a unit, with what its element adds: Fire, Frost and Storm do a little of what their bonus does to an attack; Earth, Shadow and Light, whose bonuses protect units, protect the ones near the tower. Returns the damage done.
-static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
-	var dmg := towerPower(st, side)
+static func towerShot(st: Dictionary, side: SideState, tgt: Unit, part := 1.0) -> float:
+	var dmg := towerPower(st, side) * part
 	var at := {"pos": tgt.pos, "lat": tgt.lat}
 	var foe: int = tgt.side
 	var fl := {"el": side.towerEl, "count": side.towerCount}   # its shots are of its element

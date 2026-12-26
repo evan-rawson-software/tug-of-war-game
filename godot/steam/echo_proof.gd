@@ -33,7 +33,7 @@ static func _shapes() -> Dictionary:
 static func _act_shapes() -> Dictionary:
 	return {
 		"place": ["id", "i", "i", "i", "?i"], "lane": ["i", "i"], "sell": ["i"], "lift": ["i"], "put": ["i", "i", "i", "i"], "upgrade": ["i", ["A", "B"]],
-		"path": ["i", ["A", "B"]], "mine": [], "tower": [], "element": [GD.ELEMENTS], "faction": [GD.FACTIONS],
+		"path": ["i", ["A", "B"]], "mine": [], "tower": [], "element": [GD.ELEMENTS], "faction": [GD.FACTIONS], "aim": ["n", "n"],
 	}
 
 var echo = null
@@ -111,6 +111,7 @@ static func _value(x, kind):
 	if typeof(kind) == TYPE_ARRAY: return x if typeof(x) == TYPE_STRING and kind.has(x) else null
 	match kind:
 		"i": return int(x) if _whole(x, -1, 9999) else null
+		"n": return int(x) if _whole(x, 0, 999999) else null   # a unit's number, or a tick of the battle
 		"k": return x if _text(x, 6) and x.begins_with("k") else null
 		"id": return x if _text(x, 80) else null
 		"bool": return x if typeof(x) == TYPE_BOOL else null
@@ -143,7 +144,7 @@ func step(usec: int) -> bool:
 	while not _over:
 		if _st == null: _choice()
 		elif _st.phase == "build": _build()
-		elif _st.phase == "combat": Sim.tick(_st, float(GD.CFG.dt))
+		elif _st.phase == "combat": _fight()
 		else: _settle()
 		var now := Time.get_ticks_usec() - from
 		if worked + now > MAX_WORK: _end("too much work")
@@ -193,6 +194,12 @@ func _build() -> void:
 		if not Store._do_act(_st, _acts[_a]): return _end("step %d: an action refused in round %d" % [_i, _st.round])
 		_a += 1
 	if not Sim.startRound(_st): _end("step %d: round %d can't start" % [_i, _st.round])
+
+func _fight() -> void:
+	while _a < _acts.size() and Store._aims(_acts[_a], _st):
+		if not Sim.aimTower(_st, 0, _acts[_a][2]): return _end("step %d: a target refused in round %d" % [_i, _st.round])
+		_a += 1
+	Sim.tick(_st, float(GD.CFG.dt))
 
 func _settle() -> void:
 	if _a < _acts.size(): return _end("step %d: actions after the battle" % _i)
