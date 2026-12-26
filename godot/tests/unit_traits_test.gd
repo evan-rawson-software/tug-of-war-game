@@ -24,7 +24,7 @@ func run() -> bool:
 	view = View.instantiate(); view.auto_draw = false; root.add_child(view)
 	await process_frame
 	for art in ["ink", "warband"]:
-		view.units.clear(); view.units.kinds.clear(); view.units.art_set = art
+		view.units.clear(); view.units.kinds.clear(); view.units._slug_of.clear(); view.units.art_set = art
 		for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS: _each(b, art)
 	_shield()
 	await _badges()
