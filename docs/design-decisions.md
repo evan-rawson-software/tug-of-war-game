@@ -6,12 +6,14 @@ How to read this page: a line describes the game as it is on `main`, unless it s
 
 Standing rule from the owner (2026-12-17): names for buildings, units and anything else are made up by Claude without asking, and Evan is told the name chosen.
 
+Gold in battle is ten times bigger since 2026-12-26 (see Bounties): a building that cost 50 costs 500. Lines from before that day keep the old, ten times smaller gold. Crowns never changed.
+
 ## Decided, not built yet
 What Evan has picked that isn't in the game on `main` (checked against the code on 2026-12-26). A line moves into the sections below once its work is merged.
 
 Being built now, from his notes of 2026-12-26:
 - Fenja Wildwhistle, the eighth and last commander, who tames enemies you killed ("Build Fenja"). Her models are in the game, her rules aren't.
-- All gold in battle times 10, crowns not, and then every unit's bounty looked at again ("reasses how much bounty each unit should give").
+- Every unit's bounty looked at again, now that gold is ten times bigger ("reasses how much bounty each unit should give").
 - Flyers a little faster, to "catch up with fleeing units".
 - More tooltips on the battle report, and your own base beside the enemy's.
 - The Forge shows a building's new numbers before you pick it.
@@ -683,7 +685,13 @@ Evan went through the Godot version screen by screen. His rule for all of it: "t
 
 - Bounties (Evan, 2026-12-25: "Make a bounty system where killing enemy units gives gold and reducing the enemy tower to certain thresholds gives gold, maybe 25% intervals. The better the unit, the more gold it is worth to the opponent when it dies. Units killed by the tower give half gold. When a unit dies, show "+N" in gold text floating where they died. It should float up slightly over a few seconds and then fade away"). The rules are in `sim.gd` under "bounties", the text in `godot/battle/bounty_text.gd`. The rest of this entry is Claude's, not decisions:
   - Both sides earn, at once, whatever a unit dies of. A unit is worth 6% of its building's price split over the building's units, growing with its level and roll as its strength does, in whole gold: 1 for a Grunt, 3 for a Thunder Rider, 7 for a Rimehorn, 16 for a Titan, all at level 1. A tower pays 25 at 75, 50 and 25% of its health, once each.
-  - The tower's kills pay half; the odd half gold waits for the next bounty, so what is shown is always what was earned.
+  - The tower's kills pay half at once. Until 2026-12-26 they did too, but in gold ten times bigger than today's: a unit was worth 1 to 3, its half was no whole number and waited for the next kill, so every second kill of the tower showed a full "+1".
+  - All battle gold is ten times bigger (Evan, 2026-12-26: "When the tower kills a unit, it is giving full gold value. Tower kills should give less. The problem is that gold values for kills are so low that they cant be reduced without making it far worse than intended. Tower kills should be worth 50% gold. I suggest we multiply all gold values by 10 so that we can have more fine control over how much bounty a unit gives"): start gold, income, mine, prices, upgrades, tower levels, bounties, relics, boons, twists and commanders. The numbers above and below this line are in the old gold. Claude's reading: crowns stay as they are, because they are another currency.
+    - The change by itself moves nothing: 100 solo Normal runs (617 battles, 20 for nobody and each of four commanders) with the bounties still rounded the old way came out the same as before, battle for battle, but for one: a level 8 upgrade whose price ends in exactly half a gold rounded the other way.
+    - Prices still move in steps of 10 (`CFG.priceStep`), so they read as before with one more digit. Bounties are to the gold, even numbers, so that a half is always whole. Selling in a later round gives exactly half, which could be half a gold short before.
+    - What gold is written with a comma from 1,000 up, as tower health is.
+    - `CFG.towerKill` is the tower's share, one number for every tower and shot: its element's side hits and jumps, every player's shot in co-op, the enemy's tower too.
+    - Runs won with whole halves, 130 solo Normal runs on the same seeds, 26 for nobody and each of four commanders: 25% before, 23% now (9 runs won only before, 6 only now), so nothing clear moved. Bounties are 19% of both sides' gold; the tower makes 25% of the player's kills and 11% of the enemy's.
   - Only units a building was paid for carry a bounty, once: Skeletons and all that rises again, summoned units, and the extra spawns of a bonus, an aura or a relic are worth nothing, so nobody can farm them or pays for raising them. Units swept away as the last boss's gate bursts pay nothing, nor does a tower the Burning Hourglass burns, nor a mark a tower passes only because a level raised its most.
   - In co-op every kill is split evenly over the team, whoever made it, and a tower's mark pays each player in full: no player can take it all ("i don't want players pooling resources into the player who got the luckiest rolls on their buildings").
   - Only your team's gold floats up. Both sides' totals are in the battle report, and a unit's bounty is in its panel when you select it.

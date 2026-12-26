@@ -172,17 +172,17 @@ func _parley() -> void:
 	battle(["h_earth", "h_fire", "h_storm", "h_frost", "u_fire", "q_parley"])
 	ok(s.counts.Humans == 5 and s.lv("Humans") == 2, "never above 2")
 	battle(["d_fire", "d_storm", "h_fire", "q_parley"])
-	ok(Sim.upgradeCost(s, b("h_fire")) == Sim.jround(GD.DEF.h_fire.cost * GD.CFG.upBase * GD.CFG.masterCraft), "Dwarf prices for every building")
+	ok(Sim.upgradeCost(s, b("h_fire")) == Sim.priced(GD.DEF.h_fire.cost * GD.CFG.upBase * GD.CFG.masterCraft), "Dwarf prices for every building")
 	battle(["h_earth", "d_earth", "e_earth", "b_earth", "q_parley"]); ok(s.lv("Earth") == 4, "elements still go up")
 
 func _beggar() -> void:
 	var bronze: Array = GD.BUILDINGS.filter(func(d): return d.rarity == "Bronze" and d.kind == "spawner")
 	var gold: Array = GD.BUILDINGS.filter(func(d): return d.rarity == "Gold" and d.kind == "spawner")
 	battle([bronze[0].id, gold[0].id, "q_beggar"])
-	ok(Sim.upgradeCost(s, b(gold[0].id)) == Sim.jround(gold[0].cost * GD.CFG.upBase * 1.5) and Sim.upgradeCost(s, b(bronze[0].id)) == Sim.jround(bronze[0].cost * GD.CFG.upBase), "Gold costs half as much again, Bronze the same")
-	ok(Sim.cost(s, gold[1]) == Sim.jround(gold[1].cost * 1.5) and Sim.cost(s, bronze[1]) == bronze[1].cost, "to build as well")
+	ok(Sim.upgradeCost(s, b(gold[0].id)) == Sim.priced(gold[0].cost * GD.CFG.upBase * 1.5) and Sim.upgradeCost(s, b(bronze[0].id)) == Sim.priced(bronze[0].cost * GD.CFG.upBase), "Gold costs half as much again, Bronze the same")
+	ok(Sim.cost(s, gold[1]) == Sim.priced(gold[1].cost * 1.5) and Sim.cost(s, bronze[1]) == bronze[1].cost, "to build as well")
 	Sim.lift(st, 0, b("q_beggar").uid)
-	ok(Sim.upgradeCost(s, b(gold[0].id)) == Sim.jround(gold[0].cost * GD.CFG.upBase * 1.5) and Sim.cost(s, gold[1]) == Sim.jround(gold[1].cost * 1.5), "picking the Hall up doesn't make them cheaper")
+	ok(Sim.upgradeCost(s, b(gold[0].id)) == Sim.priced(gold[0].cost * GD.CFG.upBase * 1.5) and Sim.cost(s, gold[1]) == Sim.priced(gold[1].cost * 1.5), "picking the Hall up doesn't make them cheaper")
 	Sim.sell(st, 0, s.stored[0].uid)
 	ok(Sim.cost(s, gold[1]) == gold[1].cost, "selling it does")
 	for round_n in [2, 3]:

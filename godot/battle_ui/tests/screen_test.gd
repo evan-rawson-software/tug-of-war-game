@@ -185,7 +185,7 @@ func _ashfall(Ctl, Sim, GD, how: String) -> int:
 	scr.set_access({"calm": how == "calm"})
 	var ctl = scr.ctl
 	var s = ctl.side()
-	s.gold = 3000.0
+	s.gold = 30000.0
 	for id in ctl.loadout_ids():
 		for at in s.unlocked.keys():
 			if Sim.place(ctl.st, 0, id, at.x, at.y) != null: break
@@ -214,7 +214,7 @@ func _ashfall(Ctl, Sim, GD, how: String) -> int:
 		var other: String = ctl.loadout_ids()[0] if ctl.loadout_ids().size() else ""
 		if other == "":
 			Sim.sell(ctl.st, 0, s.placed[0].uid); other = ctl.loadout_ids()[0]
-		s.gold = 3000.0
+		s.gold = 30000.0
 		for r in 4:
 			for c in Sim.tilesOf(top): for t in Sim.tiles(GD.DEF[other], r):   # each of its tiles on each that burnt
 				ctl.pick_card(other); ctl.rot = r

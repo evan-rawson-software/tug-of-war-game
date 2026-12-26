@@ -46,10 +46,10 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 | Lane banner at end | Enemy tower destroyed | Victory / Defeat |
 | HUD | Your tower / Enemy tower | You / Enemy |
 | Gold panel | +45 this round, plus economy buildings | Income +45 (economy buildings removed 2026-12-19) |
-| Mine button | Gold mine L2, +15 gold a round, 90 gold | Gold mine Lv 2, +15 income, Upgrade 90 |
+| Mine button | Gold mine L2, +15 gold a round, 90 gold | Gold mine Lv 2, +150 income, Upgrade 900 |
 | Tower button | +600 life, +10 damage / At maximum | +600 HP, +15 DMG / Max level |
-| Upgrade | Upgrade: 60 gold | Upgrade 60 |
-| Sell | Sell: 50 gold (full) / (half) | Sell +50 (full refund) / Sell +25 |
+| Upgrade | Upgrade: 60 gold | Upgrade 600 |
+| Sell | Sell: 50 gold (full) / (half) | Sell +500 (full refund) / Sell +250 |
 | Placing hint | Placing X (1×2, 50 gold): tap a gold-edged tile. Each copy you own adds 25% to the price. Hatched tiles open 2 per round. | Tap a highlighted tile to place X (1×2). (Copy cost moved to the details panel.) |
 | No room | No room for X: your base has no free 1×2 space. Hatched tiles open 2 per round, or sell a building to make room. | No room for X (1×2). 2 tiles unlock each round, or sell to make space. |
 | Idle strip | Tap a building above to place it, or one in your base to upgrade or sell it. | Pick a building to place, or tap one in your base to upgrade or sell it. |
@@ -62,7 +62,7 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 | Abilities | Abilities now: … | Abilities: … |
 | Aura boosts on a spawner | Supports: 15% from X, 25% from Y, so 44% more damage in all. | Auras: +15% from X, +25% from Y (+44% damage in all) |
 | Lonely aura hint | X touches no spawner, so its effect and support do nothing yet. Place a spawner next to it. | X touches no spawner, so it does nothing yet. Place a spawner next to it. |
-| Can't afford | X costs 90 gold and you have 40. Upgrade or sell something, or start the round to earn more. | X costs 90, you have 40. Upgrade, sell, or start the round to earn more. |
+| Can't afford | X costs 90 gold and you have 40. Upgrade or sell something, or start the round to earn more. | X costs 900, you have 400. Upgrade, sell, or start the round to earn more. |
 | Income line | Last round you earned: … Base income grows by 5 every round. | Last round: … Base income rises 5 each round. |
 | Overtime | Overtime: both towers lose 100 life when this round starts, and more each round after. | Overtime: both towers lose 100 HP at the start of this round, more each round. |
 | Bonus (inactive) | Fire 1 Wildfire needs 2 different Fire buildings: … | Wildfire · Fire 1 · [2][4][6] … |

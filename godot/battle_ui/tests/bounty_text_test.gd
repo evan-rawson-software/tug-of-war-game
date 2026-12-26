@@ -64,7 +64,7 @@ func run() -> bool:
 	# a real fight: everything it earned was shown
 	var ctl = s.ctl
 	for si in 2:
-		ctl.st.sides[si].gold = 3000.0
+		ctl.st.sides[si].gold = 30000.0
 		for at in GD.UNLOCK_ORDER: ctl.st.sides[si].unlocked[at] = true
 		for d in ctl.st.sides[si].loadout:
 			for at in GD.UNLOCK_ORDER: if Sim.place(ctl.st, si, d.id, at.x, at.y) != null: break

@@ -76,12 +76,12 @@ func _bases() -> bool:
 func _magra() -> bool:
 	battle("magra", ["h_fire", "d_frost"])
 	var full: float = GD.DEF.h_fire.cost
-	ok(Sim.cost(you, GD.DEF.h_fire) == Sim.jround(full * 0.75), "the first building costs a quarter less")
+	ok(Sim.cost(you, GD.DEF.h_fire) == Sim.priced(full * 0.75), "the first building costs a quarter less")
 	var gold: float = you.gold
 	var b := put("h_fire")
-	ok(gold - you.gold == Sim.jround(full * 0.75) and Sim.cost(you, GD.DEF.d_frost) == float(GD.DEF.d_frost.cost), "and only the first")
+	ok(gold - you.gold == Sim.priced(full * 0.75) and Sim.cost(you, GD.DEF.d_frost) == float(GD.DEF.d_frost.cost), "and only the first")
 	Sim.sell(st, 0, b.uid)
-	ok(you.gold == gold and Sim.cost(you, GD.DEF.h_fire) == Sim.jround(full * 0.75), "taken back, the price is back")
+	ok(you.gold == gold and Sim.cost(you, GD.DEF.h_fire) == Sim.priced(full * 0.75), "taken back, the price is back")
 	b = put("d_frost")
 	battle(null, ["d_frost"])
 	var usual := put("d_frost")
@@ -206,7 +206,7 @@ func _tower_shots() -> int:
 func _hadrum() -> bool:
 	battle("hadrum", ["h_earth"])
 	ok(you.towerMaxHp == Sim.C("towerHp") + 1000 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "a tough, weak tower")
-	for n in [1, 4, 8]: ok(Sim.baseIncome(n, you) == Sim.baseIncome(n) - 15 + 5 * (n - 1), "income in round %d" % n)
+	for n in [1, 4, 8]: ok(Sim.baseIncome(n, you) == Sim.baseIncome(n) - 150 + 50 * (n - 1), "income in round %d" % n)
 	ok(Sim.incomePreview(st.sides[1], 3) == Sim.baseIncome(3) + st.sides[1].bonusIncome + Sim.C("mineIncome") * st.sides[1].mine, "the enemy's is the usual")
 	return true
 
@@ -246,13 +246,13 @@ func _lose(n: int, traits := {}) -> void:
 
 func _ysolt() -> bool:
 	battle("ysolt", ["h_earth", "c_grave"])
-	ok(Sim.baseIncome(3, you) == Sim.baseIncome(3) - 20 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "less income and a weak tower")
+	ok(Sim.baseIncome(3, you) == Sim.baseIncome(3) - 200 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "less income and a weak tower")
 	Sim.startRound(st)
 	var gold: float = you.gold
 	var seen: int = st.golds.size()
 	_lose(7)
-	ok(you.gold == gold + 21 and you.deathsRound == 7, "3 gold for each of hers that dies: %s" % (you.gold - gold))
-	ok(st.golds.slice(seen).all(func(g): return g.n == 3 and g.team == 0 and g.own == 0), "and each is shown where it fell")
+	ok(you.gold == gold + 210 and you.deathsRound == 7, "30 gold for each of hers that dies: %s" % (you.gold - gold))
+	ok(st.golds.slice(seen).all(func(g): return g.n == 30 and g.team == 0 and g.own == 0), "and each is shown where it fell")
 	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 15 + 2, "+1 tower damage for every 3 of them")
 	gold = you.gold
 	var foe := dummy(1, 80.0, 10.0)
@@ -264,7 +264,7 @@ func _ysolt() -> bool:
 		Sim.tick(st, 0.05)
 		for s in st.sides: s.towerHp = s.towerMaxHp
 	var line: Array = you.lastIncome.filter(func(l): return l[0] == "Fallen units")
-	ok(line.size() == 1 and line[0][1] == 3 * you.deathsLast and you.deathsLast >= 207, "the round's income says what they brought: %s" % [you.lastIncome])
+	ok(line.size() == 1 and line[0][1] == 30 * you.deathsLast and you.deathsLast >= 207, "the round's income says what they brought: %s" % [you.lastIncome])
 	return true
 
 func _grave() -> bool:
@@ -284,7 +284,7 @@ func _grave() -> bool:
 		ok(mine.size() == 3 and mine.all(func(u): return u.bounty == cards), "each has its bounty")
 		var gold: float = you.gold
 		Sim.indexUnits(st); Sim.kill(st, mine[0], null, {})
-		ok(you.gold - gold == (5 if path == "B" else 3), "path '%s': a Pauper brings %s" % [path, you.gold - gold])
+		ok(you.gold - gold == (50 if path == "B" else 30), "path '%s': a Pauper brings %s" % [path, you.gold - gold])
 	battle(null, ["h_fire"])
 	Sim.startRound(st)
 	var had: float = you.gold
@@ -489,7 +489,7 @@ func _team() -> bool:
 	var alone := Sim.towerPower(st, you)
 	st = Sim.newBattle(["h_fire"], Sim.rollEnemy(5), {"player": {"rules": {"commander": "hadrum"}}, "coop": [{"ids": ["d_frost"], "enemy": Sim.rollEnemy(6)}]})
 	ok(Sim.towerPower(st, st.sides[0]) == alone and st.sides[0].towerEl == "" and not Sim.canRetune(st, st.sides[0]), "the shared tower is the usual one")
-	ok(Sim.baseIncome(1, st.sides[0]) == Sim.baseIncome(1) - 15 and Sim.baseIncome(1, st.sides[2]) == Sim.baseIncome(1), "but the income is each player's own")
+	ok(Sim.baseIncome(1, st.sides[0]) == Sim.baseIncome(1) - 150 and Sim.baseIncome(1, st.sides[2]) == Sim.baseIncome(1), "but the income is each player's own")
 	return true
 
 func _runs() -> bool:
