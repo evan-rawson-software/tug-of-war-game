@@ -1124,9 +1124,9 @@ static func recount(side: SideState) -> void:
 static func wide(side: SideState, tag: String) -> bool:
 	return side.lv(tag) >= 4 or side.lv(tag) >= 2 and side.uniq.has("q_parley") and GD.FACTIONS.has(tag)
 
-# The Beggar King's Hall: what the others cost
+# The Beggar King's Hall: what the others cost, also while it is picked up, or its catch would be gone for two taps before each buy
 static func beggar(side: SideState, def: Dictionary) -> float:
-	return C("beggarCost") if side.uniq.has("q_beggar") and def.rarity in ["Silver", "Gold"] else 1.0
+	return C("beggarCost") if def.rarity in ["Silver", "Gold"] and owned(side).any(func(b): return base_id(b.def) == "q_beggar") else 1.0
 
 # lane: in a Split Lane battle, 0 or 1 (-1: the emptier one, laneFor)
 static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 0, lane := -1):

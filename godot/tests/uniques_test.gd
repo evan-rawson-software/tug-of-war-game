@@ -181,6 +181,10 @@ func _beggar() -> void:
 	battle([bronze[0].id, gold[0].id, "q_beggar"])
 	ok(Sim.upgradeCost(s, b(gold[0].id)) == Sim.jround(gold[0].cost * GD.CFG.upBase * 1.5) and Sim.upgradeCost(s, b(bronze[0].id)) == Sim.jround(bronze[0].cost * GD.CFG.upBase), "Gold costs half as much again, Bronze the same")
 	ok(Sim.cost(s, gold[1]) == Sim.jround(gold[1].cost * 1.5) and Sim.cost(s, bronze[1]) == bronze[1].cost, "to build as well")
+	Sim.lift(st, 0, b("q_beggar").uid)
+	ok(Sim.upgradeCost(s, b(gold[0].id)) == Sim.jround(gold[0].cost * GD.CFG.upBase * 1.5) and Sim.cost(s, gold[1]) == Sim.jround(gold[1].cost * 1.5), "picking the Hall up doesn't make them cheaper")
+	Sim.sell(st, 0, s.stored[0].uid)
+	ok(Sim.cost(s, gold[1]) == gold[1].cost, "selling it does")
 	for round_n in [2, 3]:
 		battle([bronze[0].id, gold[0].id, "q_beggar"])
 		st.round = round_n
