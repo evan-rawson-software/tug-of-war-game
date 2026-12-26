@@ -48,57 +48,57 @@ buildings have only a Warband model, which Classic art shows too, and so have th
 | Building | Faction, element | Kind | Tiles | Ways | What stands on them |
 |---|---|---|---|---|---|
 | Ember Range | Humans Fire | spawner | 5: `#. / #. / #. / ##` | 4 | an archery range, an open shed at the back and two round targets in front |
-| Winterguard Keep | Humans Frost | spawner | 7: `#.# / ### / #.#` | 2 | a stone keep with four round corner towers and a tall donjon |
+| Winterguard Keep | Humans Frost | spawner | 6: `.##. / ####` | 4 | a wide wall with a gatehouse between two corner towers, the tall donjon behind it |
 | Thunderhoof Stables | Humans Storm | spawner | 5: `#.# / ###` | 4 | a timber stable with two half-doors, a horse looking out, hay and a horseshoe over the door |
 | Pikeyard | Humans Earth | spawner | 3: `###` | 2 | a palisade yard with a barracks and racks of tall crossed pikes |
 | Spymaster's Lodge | Humans Shadow | aura | 2: `# / #` | 2 | a tall, narrow house with a jutting upper floor and a raven on the ridge |
-| Chapter of Dawn | Humans Light | spawner | 6: `.#. / ### / .#. / .#.` | 4 | a long nave and a tall bell tower with a spire (the old Tithe Chapel model) |
-| Flamecaster Foundry | Dwarves Fire | spawner | 6: `#..# / ####` | 4 | a long foundry with two great chimneys, a glowing mouth and an anvil out front (the old Rune Forge model) |
+| Chapter of Dawn | Humans Light | spawner | 5: `.# / ## / .# / .#` | 4 | a long nave with one side chapel and a tall bell tower with a spire |
+| Flamecaster Foundry | Dwarves Fire | spawner | 5: `#... / ####` | 4 | a long foundry with two great chimneys, a glowing mouth and an anvil out front |
 | Frostbreaker Hall | Dwarves Frost | spawner | 5: `### / .#. / .#.` | 4 | a squat hall dug into a rock, with a giant warhammer standing on its roof |
 | Lightning Rod | Dwarves Storm | aura | 1: `#` | 1 | an iron mast with copper coils on an eight-sided stone base |
-| Stonebreaker Gate | Dwarves Earth | spawner | 7: `### / #.# / #.#` | 4 | a rune-cut gate between two squat towers, with a stone golem kneeling on guard in front |
+| Stonebreaker Gate | Dwarves Earth | spawner | 6: `..## / ####` | 4 | a stone king kneeling over a rune-cut gate, one arm laid along the front |
 | Runecaster's Vault | Dwarves Shadow | spawner | 4: `.# / .# / ##` | 4 | a heavy vault with a round door, behind a row of glowing runestones |
-| Dawnfire Battery | Dwarves Light | spawner | 6: `##.. / ####` | 4 | a round stone bastion with a great bronze cannon on a carriage |
+| Dawnfire Battery | Dwarves Light | spawner | 5: `##. / ###` | 4 | a round stone bastion with a great bronze cannon on a carriage |
 | Sunfire Circle | Elves Fire | spawner | 4: `.## / ##.` | 2 | a ring of slender leaf-tipped pillars round a fire bowl, a small pavilion behind |
 | Frostwing Aerie | Elves Frost | spawner | 5: `#.. / ##. / .##` | 4 | a tall tree with a nest high up and a white bird on it, a lodge at its foot |
 | Stormbow Lodge | Elves Storm | spawner | 5: `.#.. / ####` | 4 | a long lodge with a giant bow standing over its door and a target |
 | Heartwood Grove | Elves Earth | aura | 5: `.#. / ### / .#.` | 1 | one huge old tree with wide roots and a broad canopy, ringed by mossy stones |
 | Nightblade Den | Elves Shadow | spawner | 3: `#. / ##` | 4 | a low hollow log under a leafy bush, crossed blades and a crescent moon |
-| Moonwell | Elves Light | aura | 8: `### / #.# / ###` | 1 | a round glowing pool under four slender arches and a floating crescent moon |
-| Doomflinger Pit | Orcs Fire | spawner | 7: `.#. / ### / ###` | 4 | a war catapult in a spiked pit, with a goblin in its sling |
+| Moonwell | Elves Light | aura | 7: `.#. / ### / ###` | 4 | a wide glowing pool under slender arches and a crescent moon, a spring behind it |
+| Doomflinger Pit | Orcs Fire | spawner | 6: `### / ###` | 2 | a war catapult in a spiked pit, with a goblin in its sling |
 | Frostfang Kennels | Orcs Frost | spawner | 4: `..# / ###` | 4 | a low log kennel under a hide roof, two den holes, tusk posts and a frost wolf on watch |
 | Wyvern Roost | Orcs Storm | spawner | 5: `#... / ####` | 4 | a tall crag of stacked rock with a perch beam, a nest and a wyvern skull |
 | Grunt Warrens | Orcs Earth | spawner | 5: `.### / ##..` | 4 | earthen mounds with a tusk-framed tunnel, a war drum and stakes |
-| Headhunter Camp | Orcs Shadow | spawner | 6: `#.#. / ####` | 4 | a lookout hut on four tall stilts, skull poles and a small tent |
+| Headhunter Camp | Orcs Shadow | spawner | 5: `..#. / ####` | 4 | a lookout hut on tall stilts beside a hooded giant, skull poles and a small tent |
 | Ironhide Stockade | Orcs Light | spawner | 5: `##. / ###` | 4 | a square fort of iron-plated walls with spikes all along the top |
 | Cinder Crypt | Undead Fire | spawner | 4: `##. / .##` | 2 | a columned mausoleum with burning urns on pillars either side |
 | Bone Chill Obelisk | Undead Frost | aura | 1: `#` | 1 | a tall obelisk on stepped stone, ringed with bones and frost |
 | Barrow of Wights | Undead Storm | spawner | 4: `####` | 2 | a long grassy burial mound with a stone doorway and standing stones on top |
-| Boneyard | Undead Earth | spawner | 6: `.## / ##. / ##.` | 4 | a catapult built from bones, a ribcage frame and a long bone arm, by a pile of skulls |
-| Wraithspire | Undead Shadow | spawner | 6: `##.. / .##. / ..##` | 2 | the tallest building, a twisted spire of dark stone with floating rings |
+| Boneyard | Undead Earth | spawner | 5: `.# / ## / ##` | 4 | a catapult built from bones, a ribcage frame and a long bone arm, by a pile of skulls |
+| Wraithspire | Undead Shadow | spawner | 5: `#.. / #.. / ###` | 4 | the tallest building, a twisted spire of dark stone, its train running round the corner to a well |
 | Pale Sanctum | Undead Light | spawner | 5: `.## / ##. / .#.` | 4 | a ruined chapel of broken pointed arches round a glowing altar |
 | Brimstone Altar | Demons Fire | aura | 4: `.#. / ###` | 4 | a stepped altar with two great horns and a basin of lava |
 | Rimefiend Gallery | Demons Frost | spawner | 5: `#####` | 2 | a colonnade of jagged black-ice pillars with lintel slabs |
-| Tempest Throne | Demons Storm | spawner | 7: `#.. / #.. / ### / #.#` | 4 | a great horned throne on a three-step dais under a storm orb |
+| Tempest Throne | Demons Storm | spawner | 6: `##.. / ####` | 4 | a great horned throne with a stair in front and one long arm to the right, under a storm orb |
 | Gargoyle Perch | Demons Earth | spawner | 1: `#` | 1 | a tall square pillar with a winged gargoyle crouched on top |
 | Imp Warren | Demons Shadow | spawner | 5: `##. / .#. / .##` | 2 | a scorched mound riddled with glowing burrows, ringed by horns, with an imp perched on top |
 | Fallen Bastion | Demons Light | spawner | 5: `#.. / #.. / ###` | 4 | a black wall with gold trim and a gate, two great stone wings and a broken halo behind |
 | Cinderfox Burrow | Beastkin Fire | spawner | 3: `#. / ##` | 4 | a hill shaped as a fox's head with giant ears and a den for a mouth, a burning stump of a tail, a sleeping kit |
 | Burrowback Sett | Beastkin Earth | spawner | 4: `## / ##` | 1 | one broad hill with a badger's painted face, two giant clawed paws and amber crystals on top |
 | Duskpanther Thicket | Beastkin Shadow | spawner | 4: `##. / .##` | 2 | a prowling panther of dark wood under a mane of violet leaves, its tail a curled vine |
-| Stormcrow Rookery | Beastkin Storm | spawner | 6: `#.. / ### / #.#` | 4 | a crow of rock and feather boards with spread wings, a lightning-struck tree with a nest, two nests in front |
-| Rimehorn Pasture | Beastkin Frost | spawner | 8: `#### / ####` | 2 | a great bull asleep under snow with two horns of ice, a den in its flank, a pond, hay and a calf |
+| Stormcrow Rookery | Beastkin Storm | spawner | 5: `### / .#. / .#.` | 4 | a crow of rock and feather boards with its wings spread along the back, a lightning-struck tree with a nest in front |
+| Rimehorn Pasture | Beastkin Frost | spawner | 7: `###. / ####` | 4 | a great bull asleep under snow with two horns of ice, a den in its flank, a pond, hay and a calf |
 | Sunmane Rock | Beastkin Light | aura | 2: `# / #` | 2 | a crag carved as a lion with a mane like the sun, a glowing sun stone at its paws |
 | Coldsteel Press | Automata Frost | spawner | 4: `### / .#.` | 4 | a clockwork soldier as big as a house, frost pouring from its hat, a press in front and sentries in toy boxes |
 | Cobble Mill | Automata Earth | spawner | 3: `###` | 2 | a stone face chewing rock between toothed rollers, a hopper of boulders, a belt with a Cobblekin half built |
 | Beacon Relay | Automata Light | aura | 1: `#` | 1 | a lamp tower with one huge lens in a collar of petals and two signal arms |
-| Sparkwright Shop | Automata Storm | spawner | 6: `.#. / ### / #.#` | 4 | a workshop shaped as a giant drone with a turning rotor, a coil tower and two landing pads |
-| Mirrorworks | Automata Shadow | spawner | 6: `#### / .##.` | 4 | a little theatre with a winking mask, two standing mirrors and a stage where a Decoy turns |
+| Sparkwright Shop | Automata Storm | spawner | 5: `### / .#. / .#.` | 4 | a workshop shaped as a giant drone with a turning rotor, a coil tower, two sheds behind and a landing pad in front |
+| Mirrorworks | Automata Shadow | spawner | 5: `### / ##.` | 4 | a little theatre with a winking mask, a standing mirror and a stage where a Decoy turns |
 | Champion's Dais (Ser Odrane's) | Humans Light | aura | 4: `.#. / ###` | 4 | a great stone knight, lance raised, in a ring of light on three round steps; a slate-capped arch with long banners behind him, a rack of lances and a row of shields on the landings either side |
 | Mustering Field (Magra's) | Orcs Storm | spawner | 5: `#### / #...` | 4 | four war tents, no two alike (a painted tipi, a ridge tent on tusks, a yurt under a lightning totem, a small tipi), clan banners, a war drum, the muster fire in front |
 | Singing Spire (Ilvane's) | Elves, the tower's element | spawner | 4: `.#. / ###` | 4 | a slender moonstone spire with a tall crystal floating between silver horns (glow paint all through, so it takes any element), two harp boughs hung with chimes over sounding pools, a round stage |
-| Titan's Cradle (Hadrum's) | Dwarves Earth | spawner | 8: `### / ### / #.#` | 4 | a colossus asleep with its back in the mountain, half carved, its arms along a rune-cut rim and its feet on the two front tiles, with a scaffold, a ladder, a crane and a lamp |
-| Furnace Works | Automata Fire | spawner | 8: `#.# / ### / ###` | 4 | the Furnace Golem's face as a factory, two burning stacks, a casting bed and a press |
+| Titan's Cradle (Hadrum's) | Dwarves Earth | spawner | 7: `### / ### / #..` | 4 | a colossus asleep with its back in the mountain, half carved, its arms along a rune-cut rim, one foot out front and the other drawn up, with a scaffold, a ladder, a crane and a lamp |
+| Furnace Works | Automata Fire | spawner | 7: `#.. / ### / ###` | 4 | the Furnace Golem's face as a factory, two burning stacks, a casting bed and a press |
 
 ## The plinth and the shape
 
@@ -108,7 +108,7 @@ middle of the box around its shape, unturned: column c, row r of the shape stand
 - **Turned:** the whole model, everything below included, turns with the building: `rot` quarter turns clockwise seen from above
   (`rotation.y = -rot × 90°`) about the origin, set at the middle of the turned box.
 - **Plinth:** stone `#8f8372` 0.14 high with paving `#b3a48c` on top, 0.165 in all. It follows the shape: per tile, 0.05 in from the tile's
-  edge (0.1 for the paving) on the open sides only, and right up to the next tile inside the shape, so it is one L, T, U or ring with
+  edge (0.1 for the paving) on the open sides only, and right up to the next tile inside the shape, so it is one L, T or U with
   the notches open to the grass.
 - **Team colour edge:** the same outline, 0.025 wider, 0.05 high.
 - **The gate tile** is the leftmost tile of the front row. The unit at the door (Warband) stands at its front left corner.
@@ -116,7 +116,10 @@ middle of the box around its shape, unturned: column c, row r of the shape stand
 
 ### A model on a shape it wasn't made for
 
-A Warband model whose meta has a `shape` equal to the building's rows joined with `/` stands as it is. Any other one, and every Classic
+The Warband models of the 18 buildings whose shapes changed on 2026-12-26 were not made again: `tools/blender/v2/squash.py` pressed what stood on
+a lost tile flat against the tiles that stay.
+
+A Warband model whose meta has a `shape` equal to the building's rows joined with `/`, or with only some of its tiles in the same box, stands as it is. Any other one, and every Classic
 model, was made for an older 1×1, 1×2, 2×1 or 2×2 box and is fitted by `building_shape.gd` `fit()`:
 
 - where a block of tiles as big as that box is part of the shape, it stands there whole, on the one nearest the middle;
