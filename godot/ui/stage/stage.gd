@@ -14,6 +14,9 @@ const BM := preload("res://godot/battle_ui/building_models.gd")
 const Ink := preload("res://godot/ink/ink.gd")
 const Tower := preload("res://godot/battle/battle_tower.gd")
 const MenuBattle := preload("res://godot/ui/stage/menu_battle.gd")
+const Place := preload("res://godot/ui/stage/place.gd")
+const Props := preload("res://godot/ui/stage/props.gd")
+const Stops := preload("res://godot/ui/stage/stops.gd")
 
 const P := Field.P
 const TEAM := [{"main": "#3d6fd6", "trim": "#263f7d", "glow": "#8fd0ff"}, {"main": "#cc4538", "trim": "#7c2a22", "glow": "#ffb27a"}]
@@ -33,6 +36,8 @@ var _flame_mats: Array = []
 var _art := ""                     # the art set the scene was built in (a switch builds it again)
 var _last := []                    # the scene shown: [name, data, key]
 var _menu: MenuBattle              # the menu's battle; it waits out of sight while Run history and the like show, until a run's map or battle
+var _place: Place                  # Ink Legend: the ground the scene stands on, kept while scenes of the same place follow each other
+var _lamps: Array = []             # the fires' lights of this scene: [light, its strength]
 var _we: WorldEnvironment          # leaves the tree while a battle shows: one world, one environment (the battle's)
 
 func _ready() -> void:
@@ -43,6 +48,21 @@ func _ready() -> void:
 		gs.changed.connect(func(sec):
 			if sec == "debug" and visible and _last.size() == 3 and _art != BM.art(): show_scene(_last[0], _last[1], _last[2]))
 	env = Environment.new()
+	_we = WorldEnvironment.new(); _we.environment = env; add_child(_we)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	add_child(sun)
+	_painted_light()
+	camera = Camera3D.new(); camera.fov = 40; camera.near = 0.1; camera.far = 300
+	add_child(camera)
+	camera.current = true
+	_root = Node3D.new(); add_child(_root)
+	for c in ["#ff9a3c", "#ffe07a"]:
+		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(c)
+		_flame_mats.append(m)
+
+# the light of the older art sets' painted scenes; Ink Legend's places bring their own (place.gd light_up)
+func _painted_light() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#c8b88f")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -64,23 +84,13 @@ func _ready() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.05
 	env.adjustment_saturation = 1.05
-	_we = WorldEnvironment.new(); _we.environment = env; add_child(_we)
-	sun = DirectionalLight3D.new()
 	sun.light_color = Color("#fff0d0")
 	sun.light_energy = 1.45
-	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.6
 	sun.shadow_blur = 1.5
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 60.0
-	add_child(sun)
 	sun.look_at_from_position(Vector3(-6, 14, 9), Vector3.ZERO)
-	camera = Camera3D.new(); camera.fov = 40; camera.near = 0.1; camera.far = 300
-	add_child(camera)
-	camera.current = true
-	_root = Node3D.new(); add_child(_root)
-	for c in ["#ff9a3c", "#ffe07a"]:
-		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(c)
-		_flame_mats.append(m)
 
 func _exit_tree() -> void:
 	if is_instance_valid(_bf): _bf.free()
@@ -100,12 +110,15 @@ func show_scene(name: String, data := {}, key := "") -> void:
 		return
 	if _art != BM.art(): _drop_menu()
 	clear()
+	var stop := BM.art() == "ink" and name != "title"
+	_stand_on(Stops.place_of(name, data) if stop else "")
 	_own_light(true)
 	scene_name = name
 	scene_key = key
 	_art = BM.art()
 	_last = [name, data, key]
 	_user_az = 0.0
+	if stop: Stops.build(self, name, data); return
 	match name:
 		"title": _title(data)
 		"war": _war(data)
@@ -121,7 +134,7 @@ func clear() -> void:
 	for c in _root.get_children():
 		_root.remove_child(c)      # at once: the menu's battle brings its own environment and sun
 		if c != _menu: c.queue_free()
-	_anim.clear()
+	_anim.clear(); _lamps.clear()
 	scene_name = ""
 	scene_key = ""
 
@@ -129,9 +142,36 @@ func clear() -> void:
 func hide_stage() -> void:
 	clear()
 	_drop_menu()
+	_stand_on("")
 	visible = false
 	camera.current = false
 	_own_light(false)
+
+# Ink Legend: the scene's ground (place.gd), or none and the light of the painted scenes
+func _stand_on(place: String) -> void:
+	if _place != null and _place.place == place: return
+	if _place != null: remove_child(_place); _place.queue_free(); _place = null
+	if place == "": _painted_light(); return
+	_place = Place.new(); _place.calm = calm(); _place.become(place)
+	add_child(_place)
+	_place.build_scenery(0)
+	_place.light_up(env, sun)
+
+# ---------- for stops.gd ----------
+func put(set_: String, name_: String, at: Vector3, turn := 0.0, size := 1.0, o := {}) -> MeshInstance3D: return Props.put(_root, set_, name_, at, turn, size, o)
+func picture(tex: Texture2D, at: Vector3, high: float) -> Sprite3D: return Props.picture(_root, tex, at, high)
+func bob(n: Node3D, turns := true) -> void: _anim.append([n, "bob" if turns else "float", n.position.y])
+func ruin(at: Vector3, team: int) -> void:
+	var W := Tower.look(3, Tower.FALLEN, TEAM[team]); var xf := Transform3D(Basis.from_scale(Vector3.ONE * 1.1), at)
+	var m := MeshInstance3D.new(); m.name = "Ruin"; Tower.dress(m, W); m.transform = xf; _root.add_child(m)
+	for f in W.fires: put("common", "flame", xf * (f[0] as Vector3), 0.4, float(f[1]) * 0.8)
+	for i in 5:      # its smoke, pushed over by the wind
+		var c := put("common", "smoke", at + Vector3(0.5 + i * i * 0.13, 2.9 + i * 0.95, -0.4 - i * 0.3), i * 1.3, 0.55 + i * 0.20, {"shadow": false}); _anim.append([c, "orbit", c.position, float(i)])
+func mini(def: Dictionary, at: Vector3, turn := 0.0, size := 1.0, o := {}) -> Node3D: return _mini(def, at, turn, size, o)
+# a fire's light on what is round it
+func lamp(at: Vector3, power := 1.5, reach := 8.0, hex := "#ff9d4a") -> void:
+	var l := OmniLight3D.new(); l.light_color = Color(hex); l.light_energy = power; l.omni_range = reach; l.position = at
+	_root.add_child(l); _lamps.append([l, power])
 
 # the stage's own environment and sun, or room for a battle's
 func _own_light(on: bool) -> void:
@@ -150,6 +190,8 @@ func _process(dt: float) -> void:
 			"bob":
 				n.position.y = a[2] + (0.0 if still else sin(_t * 2.0 + n.get_instance_id() % 7) * 0.08)
 				if not still: n.rotation.y = _t * 0.6
+			"float":
+				n.position.y = a[2] + (0.0 if still else sin(_t * 2.0 + n.get_instance_id() % 7) * 0.07)
 			"spin":
 				if not still: n.rotation.y = _t * a[2]
 			"flame":
@@ -159,6 +201,7 @@ func _process(dt: float) -> void:
 			"orbit":
 				if not still:
 					n.position = a[2] + Vector3(sin(_t * 0.7 + a[3]), sin(_t * 1.3 + a[3]) * 0.25, cos(_t * 0.7 + a[3])) * 0.35
+	for i in _lamps.size(): _lamps[i][0].light_energy = _lamps[i][1] * (1.0 if still else 1.0 + 0.05 * sin(_t * 9.0 + i * 2.1) + 0.04 * sin(_t * 23.0 + i))
 	if not _view.is_empty():
 		_place_cam(still)
 
@@ -491,9 +534,7 @@ func _end(d: Dictionary) -> void:
 
 # a keep after its fall: the stump of its walls with broken merlons, its roof lying in the grass, rubble and smoke
 func _ruin(at: Vector3, T: Dictionary) -> void:
-	var W := Tower.look(3, Tower.FALLEN, T)
-	if W.art == "ink": _ruin_ink(at, W)
-	else: _ruin_kit(at, T)
+	_ruin_kit(at, T)
 	# soft puffs that face the camera (solid balls read as hard dark discs: critic pass 12)
 	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, 1)); gr.set_color(1, Color(1, 1, 1, 0))
 	var gt := GradientTexture2D.new(); gt.gradient = gr; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5)
@@ -507,12 +548,6 @@ func _ruin(at: Vector3, T: Dictionary) -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_root.add_child(m)
 		_anim.append([m, "orbit", m.position, float(i)])
-
-# with Ink Legend it is the battle's own tower as it lies there after its fall (battle_tower.gd)
-func _ruin_ink(at: Vector3, W: Dictionary) -> void:
-	var xf := Transform3D(Basis.from_scale(Vector3.ONE * 1.1), at)
-	var m := MeshInstance3D.new(); m.name = "Ruin"; Tower.dress(m, W); m.transform = xf; _root.add_child(m)
-	for f in W.fires: _flames(xf * (f[0] as Vector3), float(f[1]))
 
 func _ruin_kit(at: Vector3, T: Dictionary) -> void:
 	var K := Kit.new(11)
