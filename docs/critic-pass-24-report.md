@@ -182,6 +182,7 @@ All 120 test parts pass; one check needed its own number changed for the Tight Q
 - Stronger enemies on each tier: "Yes, stronger each tier".
 - A cap on starting levels in Endless: "No, leave Endless".
 - The rule in the big panel, not on the relic's card: "Yes, move it".
+- Only half the tier bonus for the mid-run boss: "No, leave him".
 
 ## Question
 Should each difficulty tier also make enemy units stronger?
