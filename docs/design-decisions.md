@@ -697,7 +697,7 @@ Evan went through the Godot version screen by screen. His rule for all of it: "t
     - Prices still move in steps of 10 (`CFG.priceStep`), so they read as before with one more digit. Bounties are to the gold, even numbers, so that a half is always whole. Selling in a later round gives exactly half, which could be half a gold short before.
     - What gold is written with a comma from 1,000 up, as tower health is.
     - `CFG.towerKill` is the tower's share, one number for every tower and shot: its element's side hits and jumps, every player's shot in co-op, the enemy's tower too.
-    - @@WIN@@
+    - Runs won with whole halves, 130 solo Normal runs on the same seeds, 26 for nobody and each of four commanders: 25% before, 23% now (9 runs won only before, 6 only now), so nothing clear moved. Bounties are 19% of both sides' gold; the tower makes 25% of the player's kills and 11% of the enemy's.
   - Only units a building was paid for carry a bounty, once: Skeletons and all that rises again, summoned units, and the extra spawns of a bonus, an aura or a relic are worth nothing, so nobody can farm them or pays for raising them. Units swept away as the last boss's gate bursts pay nothing, nor does a tower the Burning Hourglass burns, nor a mark a tower passes only because a level raised its most.
   - In co-op every kill is split evenly over the team, whoever made it, and a tower's mark pays each player in full: no player can take it all ("i don't want players pooling resources into the player who got the luckiest rolls on their buildings").
   - Only your team's gold floats up. Both sides' totals are in the battle report, and a unit's bounty is on its card.
