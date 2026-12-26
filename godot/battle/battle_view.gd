@@ -147,7 +147,7 @@ func show_battle(st: Dictionary) -> void:
 func _lay(st: Dictionary) -> void:
 	var lh: float = st.get("laneHalf", L.LANE_HALF)
 	var x1 := L.foe_x(st.get("laneLen", L.LEN))
-	way = L.way(st); units.way = way; fx.way = way
+	way = L.way(st); units.way = way; fx.way = way; bounty.way = way
 	field.set_way(way); field.set_lane(lh, x1); camera.set_lane(lh, x1, way)
 	units.foe_x = x1; fx.scars.foe_x = x1
 	var far: float = maxf(1.0, camera.far_out)   # a bigger lane is looked at from further away: no thicker haze and no lost shadows for that
