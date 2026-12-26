@@ -182,6 +182,7 @@ func _go() -> void:
 		await settle()
 		await shot("coop_loop")
 	if wants("battle"): await battle(a_run(8, 6, many))
+	if "late" in only: await late(a_run(4, 6, {"vigor": 4, "might": 5, "haste": 2, "tribute": 2}))
 	quit()
 
 # a battle whose units and towers are 30 times as strong: a building picked, a fight with a unit picked, and the report
@@ -238,3 +239,36 @@ func battle(r: Dictionary) -> void:
 	print("over after round ", ctl.st.round)
 	await create_timer(1.5).timeout
 	await shot("battle_report")
+
+# a real battle of loop 4, built up by the test player for some rounds
+func late(r: Dictionary) -> void:
+	for e in r.pool: e.merge({"roll": [25, 25], "head": 1})
+	r.at = null; r.visited = []
+	Run.travel(r, r.map.floors[0].filter(func(n): return Run.isFight(n))[0].id)
+	main.run = r
+	main.go()
+	for i in 600:
+		await process_frame
+		if main.battle_node != null and not main.busy: break
+	await settle(1.0)
+	var scr = main.battle_node
+	var ctl = scr.ctl
+	var bot = load("res://godot/bots/smart_bot.gd").new({"strong": true})
+	bot.path_rand = load("res://godot/bots/value_bot.gd").Rand.new(5)
+	for guard in 400:
+		if ctl.st.phase == "over" or ctl.st.round > 5: break
+		if ctl.is_build():
+			bot.build(ctl.st, ctl.st.sides[0].loadout.map(func(d): return d.id))
+			ctl.changed.emit()
+			if ctl.st.round == 5:
+				await settle(1.0); await shot("late_build")
+			ctl.start_round()
+			if ctl.st.round == 5:
+				for i in 5: ctl.advance(2.0)
+				await create_timer(1.5).timeout
+				scr.hud.hide_banner()
+				await shot("late_fight")
+				print("units ", ctl.st.units.size(), " towers ", ctl.st.sides[0].towerHp, " ", ctl.st.sides[1].towerHp)
+				break
+		ctl.advance(2.0)
+	print("round ", ctl.st.round, " phase ", ctl.st.phase, " edge ", ctl.st.sides[1].edge)
