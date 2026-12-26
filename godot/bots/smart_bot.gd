@@ -21,6 +21,8 @@ const DEFAULTS := {
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
 	"random_paths": false,
 	"road": "match",    # Split Lane: how it shares its buildings out over the two roads (Sim.pickRoads)
+	"tower_aim": "",    # what it has its tower attack (Sim.aimTower), looked at once a second: "" the nearest enemy, as the tower does by itself and as the aim for win
+	                    # rates is set, "danger" the one in reach that deals the most damage, "worst" the one that deals the least
 	"tower": 0,         # upgrades the tower to this level (0: never, as the aim for win rates is set)
 	"tower_from": 1,    # from this round on
 	"tower_per": 1,     # at most this many levels a round
@@ -286,11 +288,24 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 static func _spawners(list: Array) -> int:
 	return list.filter(func(n): return n.def.kind == "spawner").size()
 
+# picks the tower's target, in the middle of a fight
+func aim(st: Dictionary) -> void:
+	if o.tower_aim == "" or (st.tickN + me * 3) % 20 != 0: return
+	var best := 0
+	var most := -INF
+	for e: Sim.Unit in st.bySide[1]:
+		if not Sim.towerSees(e) or e.pos > Sim.C("towerRng"): continue
+		var worth := e.dmg * (1 + e.growth) / e.ivl * (1 if o.tower_aim == "danger" else -1)
+		if worth > most: most = worth; best = e.id
+	Sim.aimTower(st, me, best)
+
 # plays a battle to its end (or max_rounds); true when side 0 won
 func fight(st: Dictionary, ids: Array, want := "", max_rounds := 60) -> bool:
 	var dt := float(GD.CFG.dt)
 	while st.phase != "over" and st.round < max_rounds:
 		build(st, ids, want)
 		Sim.startRound(st)
-		while st.phase == "combat": Sim.tick(st, dt)
+		while st.phase == "combat":
+			aim(st)
+			Sim.tick(st, dt)
 	return Value.won(st)
