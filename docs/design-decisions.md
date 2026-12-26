@@ -14,11 +14,6 @@ What Evan has picked that isn't in the game on `main` (checked against the code 
 Being built now, from his notes of 2026-12-26:
 - Fenja Wildwhistle, the eighth and last commander, who tames enemies you killed ("Build Fenja"). Her models are in the game, her rules aren't.
 - Every unit's bounty looked at again, now that gold is ten times bigger ("reasses how much bounty each unit should give").
-<<<<<<< HEAD
-=======
-- More tooltips on the battle report, and your own base beside the enemy's.
-- The Forge shows a building's new numbers before you pick it.
->>>>>>> origin/main
 - The models older than Ink Legend made again: "do a pass on the 3d models for the forge and any other similar events etc. Anything that was generated prior to us selecting our 3d art style".
 - Not picked yet: ideas for "fun wacky builds" (critic pass 25). They go to him one at a time before anything is built.
 
