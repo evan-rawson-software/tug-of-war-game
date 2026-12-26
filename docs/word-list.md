@@ -32,7 +32,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | starts battles at Lv 2 | Ser Odrane's buildings, and Perfect ones upgraded in an Endless run, only | arrives a level higher |
 | unlock | tiles that open during a battle | open |
 | gold | earned and spent in a battle | |
-| bounty | the gold a unit is worth to the other side when it dies, and a tower at 75%, 50% and 25% health. On screen the coin and the number do | reward, loot, kill gold |
+| bounty | the gold a unit is worth to the other side when it dies, and a tower at 75%, 50% and 25% health. A tower's kill pays half. On screen the coin and the number do | reward, loot, kill gold |
 | crowns | earned and spent on the map | |
 | round, build phase, combat, battle, run | round = one build phase and one combat | fight (only as a button) |
 | saved run, resume | a co-op run on the host's computer, and going on with it (Evan's word) | load |
@@ -47,6 +47,8 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | Endless, Loop 2, Floor 17 | the run without an end: which of its maps, and the stop, counted over all of them | cycle, act, stage |
 | boon | an Endless run's prize that adds up: Vigor, Might, Haste, War Chest, Tribute. How many: `×3` on its picture | blessing, buff |
 | 12.3k, 1.23m | a unit's health and damage from 10,000 up; a total from 1,000,000 up | |
+| damage dealt, damage taken, healing, kills | the battle report's four numbers. A tower's "damage taken" is "health lost" | healed, life healed |
+| bonus damage | what an aura added to other buildings' units | support |
 | bonus | what 2, 4 or 6 different buildings of a faction or element give | tag |
 | trait | the one special a building can be found with: Thorns, Shielded, Volatile, Freezing, Vampiric. Its name is enough on a card | quirk, affix, modifier |
 | teammate | the other players in co-op | partner, ally (allies are units) |

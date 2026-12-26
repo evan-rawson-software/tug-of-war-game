@@ -98,7 +98,7 @@ func battle(gs: Node) -> void:
 	scr.hud.hide_banner()
 	var hud: Node = scr.hud
 	for i in 2:
-		ctl.side().gold += 400
+		ctl.side().gold += 4000
 		ctl.pick_card(ctl.loadout_ids()[i])
 		var cells: Array = ctl.ok_cells().keys()
 		if cells.size(): ctl.cell_tap(cells[0].x, cells[0].y)

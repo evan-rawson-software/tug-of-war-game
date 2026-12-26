@@ -1007,7 +1007,7 @@ func income() -> float:
 # where the last round's gold came from, for the gold plaque's tooltip
 func income_line() -> String:
 	var parts := []
-	for l in side().lastIncome: parts.append("%s %s%s" % [l[0], "+" if l[1] >= 0 else "−", _n(absf(l[1]))])
+	for l in side().lastIncome: parts.append("%s %s%s" % [l[0], "+" if l[1] >= 0 else "−", CT.whole(absf(l[1]))])
 	return "" if parts.is_empty() else "Last round: " + ", ".join(parts)
 
 func overtime_next() -> bool:
@@ -1285,6 +1285,7 @@ static func relic_tip(x: Dictionary) -> String:
 # [{name, tag, count, level, next: the count the next step needs, tip}], the strongest first
 func bonus_lines(s) -> Array:
 	var out := []
+	var foes: bool = s.team != side().team   # told of the enemy: "their", and their +20% is no good news
 	var tags: Array = s.counts.keys()
 	tags.sort_custom(func(a, b): return s.counts[a] > s.counts[b])
 	for tag in tags:
@@ -1296,7 +1297,8 @@ func bonus_lines(s) -> Array:
 		for x in [[2, Uniques.stretched(i[1])]] if parley else [[2, i[1]], [4, i[2]], [6, i[3]]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
 		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as 1."
-		if GD.ELEMENTS.has(tag): tip += "\n" + ElementTip.bb(tag)
+		if foes: tip = tip.replace("your ", "their ").replace("Your ", "Their ")
+		if GD.ELEMENTS.has(tag): tip += "\n" + ElementTip.bb(tag, 16.0, false, null, foes)
 		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 or parley else (4 if c < 4 else 6), "tip": tip})
 	return out
 
@@ -1477,7 +1479,7 @@ func unit_info() -> Dictionary:
 # what the other team earns for it, a coin and a number. Nothing for a unit nobody paid for (Sim.bountyOf)
 func _bounty(u) -> String:
 	if not u.bounty: return ""
-	return "[hint=%s]%s\u00a0[b]%d[/b][/hint]" % ["Bounty: the gold %s for killing it" % ("the enemy gets" if u.side == 0 else "your team shares" if players() > 1 else "you get"), Look.img("coin", 20), u.bounty]
+	return "[hint=%s]%s\u00a0[b]%s[/b][/hint]" % ["Bounty: the gold %s for killing it. Tower kills pay %d%%." % ["the enemy gets" if u.side == 0 else "your team shares" if players() > 1 else "you get", roundi(Sim.C("towerKill") * 100)], Look.img("coin", 20), CT.whole(u.bounty)]
 
 # the building that sent this unit out, as its owner has it, when buildings roll on its side; {} for a summoned one, a
 # boss, and an enemy whose buildings don't roll
@@ -1549,7 +1551,7 @@ func report() -> Dictionary:
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"bounty": [p.bounty, e.bounty], "rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)],
-		"enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
+		"bonus": bonus_lines(p), "enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
 
 # in co-op the whole enemy team's buildings, so that every player reads the same reason: the rows of the base you faced, and the others'
 func _team_rows(erows: Array, faced) -> Array:
@@ -1634,12 +1636,15 @@ static func _resists(dt: String) -> String:
 		if float(GD.TYPE_TABLE[dt][a]) < 1: return a
 	return ""
 
+func path_names(b) -> String:
+	return ", ".join(_paths_of(b).map(func(p): return b.def.paths[p].name))
+
 # one building in the report: what struck home (Building.counts(): no blow counts past what its target had left). An aura has no
 # damage of its own: sup is what it added to the spawners round it, which their rows count too
 func _credit_row(b) -> Dictionary:
 	var c: Array = b.counts()
 	var aura: bool = b.def.kind == "aura"
-	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": ", ".join(_paths_of(b).map(func(p): return b.def.paths[p].name)),
+	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": path_names(b),
 		"dmg": 0.0 if aura else c[0], "gate": b.gate, "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def,
 		"dt": b.def.unit.dt if b.def.get("unit") != null else "", "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
 
@@ -1681,13 +1686,4 @@ static func _n(x) -> String:
 	var f := float(x)
 	return str(int(f)) if is_equal_approx(f, roundf(f)) else str(snappedf(f, 0.01))
 
-static func fmt(n: float) -> String:
-	if n >= 1e6: return CT.big(n)
-	var s := str(roundi(n))
-	var out := ""
-	var neg := s.begins_with("-")
-	if neg: s = s.substr(1)
-	while s.length() > 3:
-		out = "," + s.right(3) + out
-		s = s.left(s.length() - 3)
-	return ("-" if neg else "") + s + out
+static func fmt(n: float) -> String: return CT.whole(n)

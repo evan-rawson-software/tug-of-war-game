@@ -120,7 +120,7 @@ func _results() -> void:
 		if g >= 0: en.ground = g
 		var st: Dictionary = Sim.newBattle(["h_fire", "h_earth", "o_earth"], en, {})
 		for q in 3:
-			st.sides[0].gold = 500.0
+			st.sides[0].gold = 5000.0
 			for b in ["h_fire", "o_earth"]:
 				for y in 8: for x in 8:
 					if Sim.canPlace(st.sides[0], GD.DEF[b], x, y, 0): Sim.place(st, 0, b, x, y, 0)
