@@ -13,7 +13,7 @@ saves are the same with every set.
 
 | File | What it is |
 |---|---|
-| `assets/ink/units/<slug>.glb` | the 48 units and the White Stag, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
+| `assets/ink/units/<slug>.glb` | the 48 units, the White Stag, the Pauper and the Blank, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
 | `assets/ink/buildings/<id>.glb` | the 52 buildings, the unique ones (`q_…`) and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
 | `assets/ink/towers/` | `tower_0` to `tower_6`, six states each (`d0` to `d5`), `bits.glb` (crystal, ring, studs, flame, stones, what each element grows), `meta/`, `sun/`. The same for each commander's tower (`magra_0`…) and the co-op keep (`keep2_0`…): `docs/tower.md` |
 | `assets/ink/base/` | the border round the build area and what lies on closed tiles |
@@ -74,6 +74,9 @@ needs that (its clips and the frames its blows land on come from there).
 building and the unit named under `look` in the data (`godot/battle/lent.gd`), or a smaller one where none has just their tiles. So the White Stag has no Warband model: its script `units/white_stag.py` makes its own
 bones and clips, and the test compares its full copy with its light one instead. They can't be upgraded at the Forge, but still level up in a battle, so all three level
 steps are used.
+
+**Ysolt's and Pell's own** (`c_grave` Paupers' Grave with the `pauper`, `c_casting` Casting Floor with the `blank`) have models only here, too. The Pauper moves on the Skeleton's rig and the Blank on
+the Cobblekin's, each with clips of its own (both hit on frame 10). Warband and Classic have nothing for them, so their data needs a `look` and `lent.gd` has to read it for them.
 
 ## Tools
 
