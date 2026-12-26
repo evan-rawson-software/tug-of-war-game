@@ -15,6 +15,7 @@ const Ink := preload("res://godot/ink/ink.gd")
 const Fx := preload("res://godot/battle/battle_fx.gd")
 const Power := preload("res://godot/battle/unit_power.gd")
 const Field := preload("res://godot/battle/battle_field.gd")
+const InkGround := preload("res://godot/ui/core/unit_stage_ground.gd")   # and Ink Legend's
 const View := preload("res://godot/battle/battle_view.gd")
 const Cam := preload("res://godot/battle/battle_camera.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
@@ -87,7 +88,7 @@ func _ready() -> void:
 	# shadows on top, brighter, so there it keeps them, with nothing to cast one)
 	w[0].ssao_enabled = false; w[0].fog_enabled = false
 	w[1].shadow_enabled = RenderingServer.get_current_rendering_method() == "gl_compatibility"
-	for n in Field.PAINTINGS: ResourceLoader.load_threaded_request(Field.FLOOR_DIR + n + ".png")
+	for p in _paintings(): ResourceLoader.load_threaded_request(p)
 	fx = Fx.new(); vp.add_child(fx)
 	units = Units.new(); vp.add_child(units)
 	units.full_models = true   # seen close: the light copies lose their thin parts (shafts, poles, chains)
@@ -140,8 +141,8 @@ func show_unit(def: Dictionary, level: int, path) -> void:
 # stage stands empty for that moment
 func ready_for(def: Dictionary) -> bool:
 	if field == null:
-		for n in Field.PAINTINGS:
-			if ResourceLoader.load_threaded_get_status(Field.FLOOR_DIR + n + ".png") == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return false
+		for p in _paintings():
+			if ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return false
 		_lay_ground()
 	units.refresh_art()
 	if _loaded(units.slug_of({"name": def.unit.name, "kind": def.unit.kind})): return true
@@ -178,8 +179,14 @@ static func _spec_of(who: String) -> Array:
 	return [d.unit, d.element, d.faction]
 
 func _lay_ground() -> void:
-	field = Field.new(); field.bare = true; vp.add_child(field)
-	for n in Field.PAINTINGS: ResourceLoader.load_threaded_get(Field.FLOOR_DIR + n + ".png")
+	_ground_art = Units.wanted_art()
+	field = InkGround.new() if _ground_art == "ink" else Field.new(); field.bare = true; vp.add_child(field)
+	for p in _paintings(): if ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_LOADED: ResourceLoader.load_threaded_get(p)
+
+# what the ground is painted with
+var _ground_art := ""
+static func _paintings() -> Array:
+	return [InkGround.SHEET] if Units.wanted_art() == "ink" else Field.PAINTINGS.map(func(n): return Field.FLOOR_DIR + n + ".png")
 
 # clears the stage
 func _strike() -> void:
@@ -236,6 +243,7 @@ func _fit(sz: Vector2) -> bool:
 
 # ---------- the scenes ----------
 func open(def: Dictionary, level: int, path, sz: Vector2) -> void:
+	if field != null and _ground_art != Units.wanted_art(): field.free(); field = null      # Settings > Debug switched the art set
 	if field == null: _lay_ground()
 	_fit(sz if sz.x > 20 else SIZE)
 	units.refresh_art()

@@ -2,7 +2,7 @@
 from ink_build import *
 from math import sqrt
 rg = random.Random(5); J = lambda k: rg.uniform(-k, k)
-PAL_ = {'stone': ['#a9a2b2', '#6d667e', '#2c273a'], 'own': ['#8c8799', '#565169', '#231f31'], 'iron': ['#6f7488', '#41435a', '#1c1a29'], 'wood': ['#a06a40', '#64402a', '#271820'], 'hide': ['#b98a5a', '#75503a', '#33221f'],
+PAL_ = {'flesh': ['#c8443a', '#86252f', '#3a1220'], 'stone': ['#a9a2b2', '#6d667e', '#2c273a'], 'own': ['#8c8799', '#565169', '#231f31'], 'iron': ['#6f7488', '#41435a', '#1c1a29'], 'wood': ['#a06a40', '#64402a', '#271820'], 'hide': ['#b98a5a', '#75503a', '#33221f'],
         'brass': ['#f0bd4e', '#a3692b', '#452522'], 'cloth': ['#efe3c8', '#ab9c92', '#4a3f4c'], 'clothD': ['#c99a4e', '#8a5f30', '#3a2620'], 'dirt': ['#4a4458', '#2c2838', '#14111c'], 'leaf': ['#8f9a5c', '#56653f', '#232c24'], 'hair': ['#dcb35e', '#9a7237', '#43301f']}
 def plank(a, b, w, t, pal='wood', ink=1., up=UP):
     """A board from a to b: w wide, t thick, its ends a little out of square."""
@@ -78,6 +78,27 @@ def smoke():
     """A cloud of ink smoke: three lumps grown together."""
     q = random.Random(6)
     for x, y, z, r in ((0, 0, 0, .62), (.52, .1, .12, .46), (-.46, .06, .06, .42), (.12, -.1, .44, .48)): T(loft([[V((x + r * C(t) * k * C(2 * pi * i / 9 + z * 5), y + r * C(t) * k * .8 * S(2 * pi * i / 9 + z * 5), z + r * .85 * S(t))) for i in range(9) for k in [q.uniform(.92, 1.08)]] for t in (-1.25, -.7, -.1, .5, 1.05)], (True, True), 60), 'dirt', 1.1)
+def dummy():
+    """The practice dummy (godot/ui/core/stage_dummy.gd): a straw man on a post, a target on his chest and his back, a dented pot for a helm. 2.1 tall."""
+    q = random.Random(3)
+    for a, b in (((-.50, 0), (.50, 0)), ((0, -.50), (0, .50))): plank((*a, .05), (*b, .05), .15, .09, 'wood', 1.)
+    for s in (-1, 1): beam((s * .36, 0, .08), (0, 0, .42), .035, 'wood', .8, 4); beam((0, s * .36, .08), (0, 0, .42), .035, 'wood', .8, 4)
+    beam((0, 0, .05), (.02, 0, .85), .075, 'wood', 1.1, 6); beam((-.66, 0, 1.40), (.66, .02, 1.36), .052, 'wood', 1., 6)
+    lathe((0, 0, 0), [(.16, .70), (.30, .80), (.34, 1.02), (.29, 1.18), (.35, 1.36), (.27, 1.52), (.12, 1.58)], 'hair', 9, 1.4, smooth=0)
+    for z, r in ((.80, .305), (1.18, .295), (1.53, .235)): hoop((0, 0, z), r, .055, 'wood', .020, 9)
+    def tuft(p, d, n, L, w):       # straw sticking out
+        d = V(d).normalized(); X = d.orthogonal().normalized(); Y = d.cross(X)
+        for i in range(n): a = 2 * pi * i / n + q.uniform(-.2, .2); o = X * C(a) + Y * S(a); leaf([V(p) + o * w * .7, V(p) + o * w * 1.5 + d * L * .55, V(p) + o * w * q.uniform(1.9, 2.6) + d * L * q.uniform(.85, 1.15)], [.045, .045, 0], .4, o, 0, 'hair', .7, 0)
+    tuft((0, 0, .78), (0, 0, -1), 8, .26, .11); tuft((-.60, 0, 1.40), (-1, 0, 0), 6, .20, .05); tuft((.60, 0, 1.36), (1, 0, 0), 6, .20, .05); tuft((0, 0, 1.60), (0, 0, -1), 7, .15, .10)
+    for s in (-1, 1): T(loft([[V((x, r * C(2 * pi * i / 7), 1.38 + r * S(2 * pi * i / 7))) for i in range(7)] for x, r in ((s * .22, .13), (s * .42, .115), (s * .60, .085))], (True, True), 0), 'hide', 1.); hoop((s * .585, 0, 1.38), .085, .05, 'wood', .015, 7, XX)
+    lathe((0, 0, 0), [(.09, 1.56), (.20, 1.64), (.225, 1.78), (.19, 1.92), (.10, 2.0)], 'cloth', 9, 1.2, smooth=0)
+    for s in (-1, 1):       # stitched eyes, a stitched mouth
+        for x, z in ((-.035, -.035), (-.035, .035)): rib([(V((s * .085 + x, -.225, 1.80 + z)), -YY), (V((s * .085, -.230, 1.80)), -YY), (V((s * .085 - x, -.225, 1.80 - z)), -YY)], .012, 'ink', 0., None, (1, 1))
+    rib([(V((-.09, -.215, 1.70)), -YY), (V((0, -.232, 1.685)), -YY), (V((.09, -.215, 1.705)), -YY)], .010, 'ink', 0., None, (1, 1))
+    M = place((.01, 0, 1.88), 1., (0, .16, .3)); o = [lathe((0, 0, 0), [(.33, 0), (.24, .035), (.225, .10), (.15, .20), (.03, .235)], 'iron', 9, 1.2)]
+    for e in o: e.data.transform(M); e.data.update()
+    for s in (-1, 1):       # a target on both sides
+        for r, z, p in ((.215, .02, 'flesh'), (.155, .035, 'cloth'), (.085, .05, 'flesh')): T(loft([[V((k * C(2 * pi * i / 12), s * (.315 + y), 1.13 + k * S(2 * pi * i / 12))) for i in range(12)] for k, y in ((r, 0), (r, z), (r * .97, z + .005))], (True, True), 0), p, .8 if r > .2 else .4)
 def lantern(c, k=1., hang=True):
     """An iron lantern with a light in it, hanging from c."""
     c = V(c); M = lambda x, y, z: c + V((x, y, z)) * k
@@ -120,4 +141,4 @@ def tent():
     for s in (-1, 1): sheet(lambda u, v: V((s * mix(W * .98 * (1 - v) + .02, W * .50 * (1 - v) + .02, u), -L * .97 - .22 * S(u * 3) * (1 - v) - .10 * (1 - v), Zr(-L) * v * .97 + .02)), 4, 6, .012, 'cloth', 'cloth', 1.2, 30, ref=(0, 3, 1))
     beam((0, -L - .16, 0), (0, -L - .22, H + .62), .055, 'wood', 1.1, 6); finial((0, -L - .22, H + .62), .24, .035, 1); beam((0, -L * 1.12, Zr(-L) + .03), (0, L * 1.1, Zr(L) + .03), .05, 'wood', .9); pennant((0, -L - .22, H + .58), .8, .16)
     lantern((.34, -L - .12, 2.05), .8)
-PROPS = {'barrel': barrel, 'crate': crate, 'chest': chest, 'campfire': campfire, 'brazier': brazier, 'lamppost': lamppost, 'sacks': sacks, 'logseat': logseat, 'banner': banner, 'tent': tent, 'flame': flame_, 'smoke': smoke}
+PROPS = {'barrel': barrel, 'crate': crate, 'chest': chest, 'campfire': campfire, 'brazier': brazier, 'lamppost': lamppost, 'sacks': sacks, 'logseat': logseat, 'banner': banner, 'tent': tent, 'flame': flame_, 'smoke': smoke, 'dummy': dummy}

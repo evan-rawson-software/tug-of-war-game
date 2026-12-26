@@ -14,9 +14,15 @@
   "banner": 732,
   "tent": 2430,
   "flame": 340,
-  "smoke": 344
+  "smoke": 344,
+  "dummy": 1704
  },
  "palette": {
+  "flesh": [
+   "#c8443a",
+   "#86252f",
+   "#3a1220"
+  ],
   "stone": [
    "#a9a2b2",
    "#6d667e",
