@@ -1060,9 +1060,9 @@
    }
   },
   {
-   "id": "c_grave", "name": "Paupers' Grave", "faction": "Undead", "element": "Shadow", "kind": "spawner", "rarity": "Bronze", "cost": 50, "commander": "ysolt",
+   "id": "c_grave", "name": "Paupers' Grave", "faction": "Undead", "element": "Shadow", "kind": "spawner", "rarity": "Bronze", "cost": 50, "commander": "ysolt", "look": "b_earth",
    "shape": ["##", "##"],
-   "unit": {"name": "Pauper", "n": 3, "hp": 60, "dmg": 7, "ivl": 1, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"graves": {"per": 4, "max": 5}}},
+   "unit": {"name": "Pauper", "look": "u_fire", "n": 3, "hp": 60, "dmg": 7, "ivl": 1, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"graves": {"per": 4, "max": 5}}},
    "card": {"name": "Mass grave", "text": "Spawns 1 more per 4 of your units that died last round (max +5)."},
    "paths": {
     "A": {"name": "Deep grave", "text": "1 more per 3 units that died (max +8).", "v": 8, "fit": {"base": 1.1}, "grow": false},
@@ -1070,9 +1070,9 @@
    }
   },
   {
-   "id": "c_casting", "name": "Casting Floor", "faction": "Automata", "element": "Storm", "kind": "spawner", "rarity": "Silver", "cost": 75, "commander": "pell",
+   "id": "c_casting", "name": "Casting Floor", "faction": "Automata", "element": "Storm", "kind": "spawner", "rarity": "Silver", "cost": 75, "commander": "pell", "look": "a_light",
    "shape": ["##", "#."],
-   "unit": {"name": "Blank", "n": 2, "hp": 95, "dmg": 10, "ivl": 1.2, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"recast": true}},
+   "unit": {"name": "Blank", "look": "a_frost", "n": 2, "hp": 95, "dmg": 10, "ivl": 1.2, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"recast": true}},
    "card": {"name": "Recast", "text": "Spawns the same units as the strongest adjacent building."},
    "paths": {
     "A": {"name": "Finer mold", "text": "+15% health and damage.", "v": 0.15, "fit": {"base": 1.1}, "grow": true},

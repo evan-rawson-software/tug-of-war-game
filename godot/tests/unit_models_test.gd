@@ -42,7 +42,7 @@ func run() -> bool:
 	# units made only in Warband (the Beastkin, the Automata and the commanders' own)
 	var only_v2 := {}
 	for e in JSON.parse_string(FileAccess.get_file_as_string(dir + "/v2/index.json")): only_v2[e.slug] = true
-	for u in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS).filter(func(b): return b.get("unit") != null).map(func(b): return b.unit) + GD.SUMMONS.values():
+	for u in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS).filter(func(b): return b.get("unit") != null and not b.unit.has("look")).map(func(b): return b.unit) + GD.SUMMONS.values():
 		var s: String = u.name.to_lower().replace(" ", "_")
 		if BU.MODEL.has(s):   # drawn with another unit's model
 			ok(BU.MODEL[s] in index and bu.slug_of(u) == s, u.name + " borrows a model that isn't there")
@@ -56,8 +56,8 @@ func run() -> bool:
 		ok(FileAccess.file_exists(dir + "/lod/%s.glb" % s), u.name + " has no light model")
 		ok(BU.HIT.has(s), u.name + " has no hit frame in battle_units.gd HIT")
 		ok(bu.slug_of(u) == s, "%s is drawn as %s, not with its own model" % [u.name, bu.slug_of(u)])
-	for b in GD.UNIQUE_BUILDINGS:   # with its own model, or the one it borrows (lent.gd)
-		if b.get("unit") == null: continue
+	for b in GD.UNIQUE_BUILDINGS + GD.COMMANDER_BUILDINGS:   # with its own model, or the one it borrows (lent.gd)
+		if b.get("unit") == null or not b.unit.has("look"): continue
 		var s: String = bu.slug_of(b.unit); var own: String = b.unit.name.to_lower().replace(" ", "_")
 		if s == own or Ink.has_unit(own): units[own] = b.unit
 		if s != own: ok(s in index or only_v2.has(s), b.unit.name + " borrows a model that isn't there")
