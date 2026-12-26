@@ -1,8 +1,9 @@
 """Mirrorworks, Ink Legend: a playhouse under a fool's cap: the Decoy's great split mask grins over the stage door, half enamel and half looking-glass, three belled horns
-are the roof, two pointed mirrors as tall as the house stand at its wings, and on the boards in front the next Decoy waits for its cue. Silver."""
+are the roof, a pointed mirror as tall as the house stands at its right wing, and on the boards in front the next Decoy waits for its cue. Silver."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_automata import *
-U = InkBuilding('a_shadow'); U.palette(own=('#6f5a9a', '#43336b', '#1c1430'), ownD=('#c6ccda', '#8b90a8', '#454360'), iron=IRON, wood=('#9a6d52', '#64423a', '#2a1a24')); U.use('base'); U.door = V((-.70, -.66, .15)); U.door_r = .16; HY = .50
+U = InkBuilding('a_shadow'); U.palette(own=('#6f5a9a', '#43336b', '#1c1430'), ownD=('#c6ccda', '#8b90a8', '#454360'), iron=IRON, wood=('#9a6d52', '#64423a', '#2a1a24')); U.use('base'); U.door = V((-1.20, -.66, .15)); U.door_r = .16; HY = .50
+DX = -.5; to = lambda p: V(p) + V((DX, 0, 0)); n0 = len(F.new)       # the house is drawn round x = 0 and moved onto its tiles, the two at the left, before the kits
 
 # ------------------------------------------------------------------ the house: a drum with a ruff of an eave
 H = Hull([(0, .93, .42, .42, 0, HY), (.10, .90, .40, .40, 0, HY), (.45, .85, .37, .37, 0, HY), (.80, .86, .38, .39, 0, HY), (.92, .84, .37, .38, 0, HY)], None, 3.4, 20)
@@ -25,7 +26,7 @@ def horn(pts, rs, pals, k, nm):
     for j in range(3): keep(T(loft(rg[cut_[j]:cut_[j + 1] + 1], (j == 0, True), 0), pals[j % len(pals)], 1.5), 1.6)
     for j in (1, 2): i = cut_[j]; n_ = (P[i + 1] - P[i - 1]).normalized(); T(loft([[P[i] + n_ * dz + (q - P[i]) * kk for q in rg[i]] for dz, kk in ((-.025, .96), (0, 1.10), (.025, .92))], smooth=0), 'metal', .6)
     e = P[12]; d = (P[12] - P[11]).normalized(); T(loft([ring(e + d * z, r, r, 7, 2, d.orthogonal().normalized(), d.cross(d.orthogonal().normalized())) for z, r in ((-.05, R[12] * 1.1), (-.01, R[12] * 1.7), (.03, R[12] * 1.0))], smooth=0), 'metal', .6); bell(e + d * (k * .75), k); HORN[nm] = P; return P
-horn([(-.40, HY, 1.12), (-.62, HY + .02, 1.62), (-1.02, HY + .02, 1.80), (-1.30, HY + .02, 1.48)], [.34, .28, .18, .055], ['field', 'field', 'field'], .105, 'L')
+horn([(-.36, HY, 1.12), (-.52, HY + .02, 1.62), (-.84, HY + .02, 1.80), (-1.01, HY + .02, 1.46)], [.34, .28, .18, .055], ['field', 'field', 'field'], .105, 'L')
 horn([(.40, HY, 1.12), (.62, HY + .02, 1.62), (1.02, HY + .02, 1.80), (1.30, HY + .02, 1.48)], [.34, .28, .18, .055], ['own', 'own', 'own'], .105, 'R')
 horn([(0, HY - .02, 1.24), (0, HY - .06, 1.82), (0, HY + .14, 2.12), (0, HY + .42, 2.00), (0, HY + .50, 1.72)], [.33, .29, .20, .12, .05], ['field', 'field', 'field'], .10, 'M')
 
@@ -63,14 +64,14 @@ for x, y in ((-.44, -.90), (-.15, -.925), (.15, -.925), (.44, -.90)): T(loft([[V
 BC = V((.66, -.60, .40)); bowl(BC, .20, .17, 'metal'); T(loft([ring(BC + UP * z, r, r, 6) for z, r in ((-.25, .13), (-.20, .11), (-.12, .035), (.02, .06))], smooth=0), 'iron', .8)
 for i in range(3): a = 2 * pi * i / 3 + pi / 2; d = V((C(a), S(a), 0)); keep(leaf([BC + d * .10 - UP * .06, BC + d * .255 + UP * .05, BC + d * .28 + UP * .20, BC + d * .20 + UP * .34], [.03, .036, .028, 0], .7, d, 6, 'metal', .8, 40), 1.3)
 
-# ------------------------------------------------------------------ the mirrors at the wings, the polishing shops behind them
+# ------------------------------------------------------------------ the mirror at the right wing, the polishing shop behind it
 OUT_ = [(0, .735), (.150, .560), (.275, .420), (.315, .10), (.235, -.36), (0, -.80), (-.235, -.36), (-.315, .10), (-.275, .420), (-.150, .560)]; MIR = {}
-for s in (-1, 1):
+for s in (1,):
     x0, x1 = sorted((s * 1.08, s * 1.90)); W = wall4(x0, x1, .48, .88, .50); so = 1 if s > 0 else 3
     port(W(so, .5, .29), .08); port(W(2, .5, .27), .085); plates(W(2, .5, 0), [(-.36, -.16, .38), (.16, .34, .14)], 5 + s); plates(W(so, .5, 0), [(-.18, -.06, .15)], 8 + s)
     c = V((s * 1.49, .0, 0))
     def fn(u, v, c=c): q = u * 2 - 1; return V((c.x + q * (.42 + .06 * v), mix(.40, 1.02, v), mix(.92, .44, v ** .72) + .07 * abs(q) ** 2.5 * (1 - v)))
-    R_ = lap(fn, 6, 3, .035, 'field' if s < 0 else 'field', .026, ref=c + V((0, .6, .2)), spine=False, hemk=(1,) * 7, strokes=((.3, .4, .25), (.66, .2, .2), (.8, .55, .2))); MIR[s, 'r'] = R_
+    R_ = lap(fn, 6, 3, .035, 'field', .026, ref=c + V((0, .6, .2)), spine=False, hemk=(1,) * 7, strokes=((.3, .4, .25), (.66, .2, .2), (.8, .55, .2))); MIR[s, 'r'] = R_
     K1 = 1.12; YAW = s * .16; nn = V((S(YAW), -C(YAW), .10)).normalized(); MM = frame((s * 1.49, .20, 1.02), V((0, .10, 1)), nn) @ Matrix.Diagonal((K1 * 1.04, K1, K1, 1)); MIR[s] = MM
     with xf(MM):
         G = lambda x, z, y=0.: V((x, y, z)); n1 = V((0, -1, 0))
@@ -88,20 +89,21 @@ for s in (-1, 1):
 
 # ------------------------------------------------------------------ the back, the ground, what is worn
 block(frame((0, HY + .37, .50), (0, 1, 0), (0, 0, 1)), [(-.02, .12, .12, .12), (.06, .10, .10, .10), (.10, .06, .06, .06)], 'iron', .8, 2.4, 8, 0); bigkey((0, HY + .46, .56), (0, .10, 1), .72, 0.)
-for a in ((-1.90, .10, .07, .08, .05, 0), (1.10, .08, .07, .06, .05, 0), (-1.02, .93, .10, .05, .05, 0), (1.90, .90, .07, .07, .05, 0), (.92, .06, .06, .05, .04, 0)): heap(*a, seed=int(abs(a[0] * 77 + a[1] * 31)))
+for a in ((1.10, .08, .07, .06, .05, 0), (-.80, .94, .10, .04, .05, 0), (1.90, .90, .07, .07, .05, 0), (.92, .06, .06, .05, .04, 0)): heap(*a, seed=int(abs(a[0] * 77 + a[1] * 31)))
 drape(lambda u, w: (CP.at(u, w, 0), CP.nrm(u, w)), [(-1.75, 1.46, 1.20), (-1.50, 1.46, 1.06), (-1.25, 1.46, 1.22), (-1.0, 1.46, 1.08), (-.8, 1.46, 1.26)], 'snow', .014, 3); drape(lambda u, w: (CP.at(u, w, 0), CP.nrm(u, w)), [(1.9, 1.46, 1.22), (2.15, 1.46, 1.04), (2.4, 1.46, 1.20), (2.7, 1.46, 1.02), (3.0, 1.46, 1.20)], 'snow', .014, 3)
-for s in (-1, 1): cap_on(MIR[s, 'r'], [(.0, .05, .5), (.2, .05, .26), (.38, .05, .55), (.52, .05, .3), (.7, .05, .7), (.88, .05, .3), (1., .05, .42)], .012, 3)
+for s in (1,): cap_on(MIR[s, 'r'], [(.0, .05, .5), (.2, .05, .26), (.38, .05, .55), (.52, .05, .3), (.7, .05, .7), (.88, .05, .3), (1., .05, .42)], .012, 3)
 U.use('worn')
 with xf(MM_): leaf([m(-.30, 2.03, .020), m(-.42, 1.985, .020), m(-.30, 1.955, .022), m(-.40, 1.905, .020)], [.012, .009, .008, 0], .4, (-.3, -1, 0), 0, 'ink', 0); leaf([m(.9, 2.02, .020), m(1.0, 1.96, .020), m(.9, 1.92, .022), m(1.05, 1.84, .020)], [.012, .009, .008, 0], .4, (.6, -1, 0), 0, 'ink', 0)
-for s in (-1, 1):
+for s in (1,):
     with xf(MIR[s]):
         c = V((s * .06, -.062, .14))
         for a, L in ((.3, .34), (1.5, .22), (2.6, .40), (3.9, .24), (5.1, .30)): d = V((S(a), 0, C(a))); e = V((C(a), 0, -S(a))); leaf([c, c + d * L * .5 + e * .02, c + d * L], [.012, .010, 0], .3, (0, -1, 0), 0, 'ink', 0)
 hole(lambda t, v: (CP.at(mix(.5, 1.5, t), mix(1.4, .95, v)), CP.nrm(mix(.5, 1.5, t), mix(1.4, .95, v))), .5, .5, .10, .20); arrow(CP.at(-.6, 1.05), CP.nrm(-.6, 1.05), (.1, -.1, .4)); arrow(HORN['R'][5] + UP * .2, (0, -.3, 1), (.2, -.1, 0))
 U.use('base')
+for o in F.new[n0:]: o.data.transform(Matrix.Translation(to((0, 0, 0)))); o.data.update()
 
 # ------------------------------------------------------------------ the elements
-U.kit(beacons={'at': BC + UP * .17, 'k': (.84, .84, .70)}, embers=[{'at': V((s * 1.49, .72, .76)), 'k': .8} for s in (-1, 1)], spires={'at': (0, HY + .02, 1.50), 'k': (.74, .74, .66), 'r': .36}, crowns=[{'at': HORN['L'][5] + UP * .10, 'k': .7, 'r': .22}, {'at': HORN['R'][5] + UP * .10, 'k': .7, 'r': .22}],
-      ridges=[{'pts': [(s * 1.30, .44, .88), (s * 1.68, .44, .88)], 'k': .5} for s in (-1, 1)], horns=[{'at': (s * .60, .02, .34), 's': s, 'k': .9} for s in (-1, 1)], sign=[{'M': MIR[s] @ Matrix.Translation((0, 0, -.02)) @ Matrix.Diagonal((.66, .7, .66, 1)), 'on': [MIR[s, 'g']]} for s in (-1, 1)],
-      arcs=[(HORN['M'][8] + UP * .2, HORN['L'][8]), (HORN['M'][8] + UP * .2, HORN['R'][8])], no_feet=[(0, -.95)])
+U.kit(beacons={'at': to(BC + UP * .17), 'k': (.84, .84, .70)}, embers=[{'at': to((1.49, .72, .76)), 'k': .8}], spires={'at': to((0, HY + .02, 1.50)), 'k': (.74, .74, .66), 'r': .36}, crowns=[{'at': to(HORN['L'][5] + UP * .10), 'k': .7, 'r': .22}, {'at': to(HORN['R'][5] + UP * .10), 'k': .7, 'r': .22}],
+      ridges=[{'pts': [to((1.30, .44, .88)), to((1.68, .44, .88))], 'k': .5}], horns=[{'at': to((s * .60, .02, .34)), 's': s, 'k': .9} for s in (-1, 1)], sign={'M': Matrix.Translation(to((0, 0, 0))) @ MIR[1] @ Matrix.Translation((0, 0, -.02)) @ Matrix.Diagonal((.66, .7, .66, 1)), 'on': [MIR[1, 'g']]},
+      arcs=[(to(HORN['M'][8] + UP * .2), to(HORN[k][8])) for k in 'LR'], no_feet=[(DX, -.95)])
 done(U, light=2300)

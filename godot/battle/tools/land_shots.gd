@@ -101,8 +101,8 @@ func _battle() -> void:
 	me.gold = 5000.0
 	for id in setup.playerIds:
 		var done := false
-		for y in 7:
-			for x in 7:
+		for y in 8:
+			for x in 8:
 				if not done and Sim.canPlace(me, GD.DEF[id], x, y, 0): Sim.place(st, 0, id, x, y, 0); done = true
 	for b in me.placed:
 		for k in 3:

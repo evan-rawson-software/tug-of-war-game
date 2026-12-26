@@ -212,7 +212,7 @@ func _over() -> void:
 		for r in 8:
 			for id in ids:
 				if not st.sides[0].placed.any(func(b): return b.def.id == id):
-					for x in 7:
+					for x in 8:
 						if Sim.place(st, 0, id, x, 1 if id == "h_fire" else 4) != null: break
 			if st.phase != "build": break
 			Sim.startRound(st)

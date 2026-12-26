@@ -29,7 +29,7 @@ Rules 1, 2, 3, 5, 7, 9 and 10 are his instructions. Rules 4, 6 and 8 are habits 
 
 A roguelite deckbuilder, base builder, tug of war autobattler for Steam. You place buildings on a grid. Each 20-second round the buildings trigger, mostly spawning units that march down one lane and fight; between rounds there is an untimed build phase. Destroy the enemy tower to win.
 
-- **Buildings:** 48, one per pairing of 8 factions and 6 elements: 40 spawners and 8 auras. Each has its own shape of 1 to 8 tiles that turns but never mirrors, and fitting them is part of the challenge. An aura strengthens the spawners it touches.
+- **Buildings:** 48, one per pairing of 8 factions and 6 elements: 40 spawners and 8 auras. Each has its own shape of 1 to 7 tiles that turns but never mirrors, and fitting them is part of the challenge. An aura strengthens the spawners it touches.
 - **Bonuses:** switch on at 2 (that tag only), 4 (whole army, and stronger) and 6 (an extra perk) different buildings of a faction or element.
 - **Levels:** no cap. A building's 4th level in a battle picks upgrade path A or B. The gold mine is the only income building.
 - **Combat:** four damage types against four armor types, one ability per unit, and overtime from round 8.

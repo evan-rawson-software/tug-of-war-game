@@ -45,9 +45,9 @@
   "towerMend": 0.35,
   "structSiege": 1.5,
   "structOther": 1,
-  "gridW": 7,
-  "gridH": 7,
-  "gridStart": 5,
+  "gridW": 8,
+  "gridH": 8,
+  "gridStart": 6,
   "unlockPerRound": 3,
   "upBase": 0.6,
   "upStep": 0.5,
@@ -258,7 +258,7 @@
    "kind": "spawner",
    "rarity": "Gold",
    "cost": 110,
-   "shape": ["#.#", "###", "#.#"],
+   "shape": [".##.", "####"],
    "unit": {"name": "Winterguard Knight", "n": 2, "hp": 440, "dmg": 26, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"challenge": true}},
    "card": {"name": "Taunt", "text": "Every 6s, up to 3 nearby enemies must attack it for 3s."},
    "paths": {
@@ -322,7 +322,7 @@
    "kind": "spawner",
    "rarity": "Silver",
    "cost": 75,
-   "shape": [".#.", "###", ".#.", ".#."],
+   "shape": [".#", "##", ".#", ".#"],
    "unit": {"name": "Paladin", "n": 1, "hp": 420, "dmg": 21, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"consecrate": 0.3}},
    "card": {"name": "Consecrate", "text": "Every 8s, nearby allies take 30% less damage for 3s."},
    "paths": {
@@ -338,7 +338,7 @@
    "kind": "spawner",
    "rarity": "Silver",
    "cost": 75,
-   "shape": ["#..#", "####"],
+   "shape": ["#...", "####"],
    "unit": {"name": "Firebrand", "n": 1, "hp": 210, "dmg": 15, "ivl": 1, "rng": 6, "spd": 4.5, "kind": "caster", "dt": "Magic", "at": "Heavy", "traits": {"spray": true}},
    "card": {"name": "Flame spray", "text": "Attacks hit up to 3 enemies in front."},
    "paths": {
@@ -386,7 +386,7 @@
    "kind": "spawner",
    "rarity": "Gold",
    "cost": 110,
-   "shape": ["###", "#.#", "#.#"],
+   "shape": ["..##", "####"],
    "unit": {"name": "Earthshaker", "n": 1, "hp": 620, "dmg": 37, "ivl": 1.7, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"quake": 2}},
    "card": {"name": "Quake", "text": "Hits slow the enemies around the target for 2s."},
    "paths": {
@@ -418,7 +418,7 @@
    "kind": "spawner",
    "rarity": "Silver",
    "cost": 95,
-   "shape": ["##..", "####"],
+   "shape": ["##.", "###"],
    "unit": {"name": "Dawn Cannon", "n": 1, "hp": 240, "dmg": 45, "ivl": 4.5, "rng": 24, "spd": 3.5, "kind": "siege", "dt": "Siege", "at": "Heavy", "traits": {"splash": {"r": 3, "pct": 0.6}, "breach": 3}},
    "card": {"name": "Breach shot", "text": "60% splash damage to 2 more enemies. Every 3rd tower shot: ×3 damage. Can't hit flyers."},
    "paths": {
@@ -514,7 +514,7 @@
    "kind": "aura",
    "rarity": "Gold",
    "cost": 160,
-   "shape": ["###", "#.#", "###"],
+   "shape": [".#.", "###", "###"],
    "aura": {"retrigger": true},
    "card": {"name": "Moonrise", "text": "The strongest adjacent building spawns twice each round."},
    "paths": {
@@ -530,7 +530,7 @@
    "kind": "spawner",
    "rarity": "Gold",
    "cost": 110,
-   "shape": [".#.", "###", "###"],
+   "shape": ["###", "###"],
    "unit": {"name": "Doomflinger", "n": 1, "hp": 130, "dmg": 56, "ivl": 3, "rng": 22, "spd": 4, "kind": "siege", "dt": "Siege", "at": "Unarmored", "traits": {"splash": {"r": 3, "pct": 0.6}, "launch": true}},
    "card": {"name": "Goblin toss", "text": "60% splash damage to 2 more enemies. Every 2nd shot spawns a goblin. Can't hit flyers."},
    "paths": {
@@ -594,7 +594,7 @@
    "kind": "spawner",
    "rarity": "Silver",
    "cost": 75,
-   "shape": ["#.#.", "####"],
+   "shape": ["..#.", "####"],
    "unit": {"name": "Headhunter", "n": 3, "hp": 35, "dmg": 9, "ivl": 1.1, "rng": 15, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"backline": true}},
    "card": {"name": "Snipe", "text": "Attacks the back line first."},
    "paths": {
@@ -674,7 +674,7 @@
    "kind": "spawner",
    "rarity": "Silver",
    "cost": 75,
-   "shape": [".##", "##.", "##."],
+   "shape": [".#", "##", "##"],
    "unit": {
     "name": "Bonehurler",
     "n": 1,
@@ -702,7 +702,7 @@
    "kind": "spawner",
    "rarity": "Gold",
    "cost": 110,
-   "shape": ["##..", ".##.", "..##"],
+   "shape": ["#..", "#..", "###"],
    "unit": {"name": "Wraith", "n": 2, "hp": 110, "dmg": 13, "ivl": 1.2, "rng": 8, "spd": 7, "kind": "flying", "dt": "Magic", "at": "Unarmored", "traits": {"harvest": true}},
    "card": {"name": "Soul harvest", "text": "Each kill gives Wraiths you spawn later +2% health and damage (max +100%)."},
    "paths": {
@@ -766,7 +766,7 @@
    "kind": "spawner",
    "rarity": "Gold",
    "cost": 110,
-   "shape": ["#..", "#..", "###", "#.#"],
+   "shape": ["##..", "####"],
    "unit": {"name": "Storm Tyrant", "n": 1, "hp": 180, "dmg": 36, "ivl": 2.2, "rng": 16, "spd": 5, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"splash": {"r": 3.5, "pct": 1}, "ramp": true}},
    "card": {"name": "Tempest", "text": "100% splash damage to 2 more enemies. +10% damage per attack, resets each round."},
    "paths": {
@@ -846,7 +846,7 @@
    "kind": "spawner",
    "rarity": "Gold",
    "cost": 110,
-   "shape": ["####", "####"],
+   "shape": ["###.", "####"],
    "unit": {"name": "Rimehorn", "n": 1, "hp": 800, "dmg": 36, "ivl": 1.7, "rng": 3, "spd": 5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"trample": true}, "rad": 1.7},
    "card": {"name": "Trample", "text": "Walks over enemies that have under a third of its own health, slowing them for 2s."},
    "paths": {
@@ -862,7 +862,7 @@
    "kind": "spawner",
    "rarity": "Silver",
    "cost": 75,
-   "shape": ["#..", "###", "#.#"],
+   "shape": ["###", ".#.", ".#."],
    "unit": {"name": "Stormcrow", "n": 4, "hp": 50, "dmg": 7, "ivl": 0.8, "rng": 3, "spd": 9.5, "kind": "flying", "dt": "Piercing", "at": "Unarmored", "traits": {"mob": 0.1}},
    "card": {"name": "Mob", "text": "+10% damage per other Stormcrow on the same target (max +80%)."},
    "paths": {
@@ -926,7 +926,7 @@
    "kind": "spawner",
    "rarity": "Gold",
    "cost": 110,
-   "shape": ["#.#", "###", "###"],
+   "shape": ["#..", "###", "###"],
    "unit": {"name": "Furnace Golem", "n": 1, "hp": 640, "dmg": 38, "ivl": 1.8, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"meltdown": true}, "rad": 1.6},
    "card": {"name": "Meltdown", "text": "Below 30% health, deals ×2 damage but burns itself."},
    "paths": {
@@ -958,7 +958,7 @@
    "kind": "spawner",
    "rarity": "Silver",
    "cost": 75,
-   "shape": [".#.", "###", "#.#"],
+   "shape": ["###", ".#.", ".#."],
    "unit": {"name": "Spark Drone", "n": 2, "hp": 80, "dmg": 15, "ivl": 1.2, "rng": 9, "spd": 7, "kind": "flying", "dt": "Magic", "at": "Light", "traits": {"relay": 0.5}},
    "card": {"name": "Relay", "text": "Hits chain to 1 enemy per nearby drone (max 2 enemies) for 50% damage."},
    "paths": {
@@ -990,7 +990,7 @@
    "kind": "spawner",
    "rarity": "Silver",
    "cost": 75,
-   "shape": ["####", ".##."],
+   "shape": ["###", "##."],
    "unit": {"name": "Decoy", "n": 1, "hp": 480, "dmg": 17, "ivl": 1.3, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"lure": true}},
    "card": {"name": "Decoy", "text": "Ranged attackers must target it first."},
    "paths": {
@@ -1048,7 +1048,7 @@
   },
   {
    "id": "c_cradle", "name": "Titan's Cradle", "faction": "Dwarves", "element": "Earth", "kind": "spawner", "rarity": "Silver", "cost": 90, "commander": "hadrum",
-   "shape": ["###", "###", "#.#"],
+   "shape": ["###", "###", "#.."],
    "unit": {"name": "Stone Titan", "n": 1, "hp": 1000, "dmg": 50, "ivl": 1.8, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "rad": 1.8, "traits": {"titan": 0.3}},
    "card": {"name": "Slumber", "text": "Every 3rd round, spawns a Titan (+30% health and damage each time)."},
    "paths": {
@@ -1089,8 +1089,8 @@
    }
   },
   {
-   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "o_light",
-   "shape": ["###", "###"],
+   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 75, "unique": true, "look": "o_frost",
+   "shape": [".##", "###"],
    "aura": {"traits": {}},
    "card": {"name": "Rabble", "text": "Every 3rd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade."},
    "paths": {
@@ -1304,7 +1304,7 @@
   ],
   "TWISTS": [
    {"id": "tight", "name": "Tight Quarters", "text": "both sides start with 9 tiles.", "on": true, "v": {"start": 3}},
-   {"id": "ley", "name": "Ley Line", "text": "units from buildings on the glowing row deal +40% damage.", "on": true, "v": {"rows": [0, 1, 5, 6], "dmg": 0.4}},
+   {"id": "ley", "name": "Ley Line", "text": "units from buildings on the glowing row deal +40% damage.", "on": true, "v": {"rows": [0, 1, 6, 7], "dmg": 0.4}},
    {"id": "fog", "name": "Thick Fog", "text": "max range is 7.", "on": true, "v": {"range": 7}},
    {"id": "scorch", "name": "Scorched Ground", "text": "ground units in the middle of the lane lose 4% health per second.", "on": true, "v": {"half": 10, "hp": 0.04}},
    {"id": "strike", "name": "Masons' Strike", "text": "building upgrades cost ×2 gold.", "on": true, "v": {"cost": 2}},
@@ -1328,25 +1328,25 @@
     "towerText": "−15 damage, but +3 for each building in your base.",
     "baseText": "Wide. Unlocks 4 tiles a round.",
     "v": {"first": 0.75, "upgrades": 1.2, "towerDmg": -15, "towerEach": 3}, "per": 4,
-    "base": ["8877788", "5443445", "0000000", "0000000", "0000000", "3222233", "6655667"]},
+    "base": ["88777788", "54433445", "00000000", "00000000", "00000000", "00000000", "32222233", "66555667"]},
    {"id": "odrane", "name": "Ser Odrane", "motto": "Few, but mighty", "building": "c_dais", "crowns": 200,
     "text": "Your buildings start 1 level higher.",
     "towerText": "Shoots 2 enemies at once for 25% less damage.",
     "baseText": "Small. Unlocks 2 tiles a round.",
     "v": {"levels": 1, "towerShots": 2, "towerPart": 0.75}, "per": 2,
-    "base": [".......", ".a879b.", ".00000.", ".00000.", ".00000.", ".53246.", "......."]},
+    "base": ["........", ".a8779b.", ".000000.", ".000000.", ".000000.", ".000000.", ".532246.", "........"]},
    {"id": "ilvane", "name": "Ilvane Towersong", "motto": "One element, all the way", "building": "c_spire", "crowns": 160,
     "text": "At each market, you can change one building's element for 40 crowns.",
     "towerText": "You pick its element before round 1. −1,500 health.",
     "baseText": "A star. Unlocks 3 tiles a round.",
     "v": {"retune": 40, "towerHp": -1500, "towerEl": 1}, "per": 3,
-    "base": ["8620269", "6200037", "3000003", "0000000", "4000004", "7400057", "9850589"]},
+    "base": ["86200269", "62000037", "30000003", "00000000", "00000000", "40000004", "74000057", "98500589"]},
    {"id": "hadrum", "name": "Hadrum the Patient", "motto": "Poor early, rich late", "building": "c_cradle", "crowns": 160,
     "text": "−15 income at the start, but it grows by 10 each round instead of 5.",
     "towerText": "+1,000 health. −15 damage.",
     "baseText": "Two halves. Unlocks 3 tiles a round.",
     "v": {"income": -15, "growth": 5, "towerHp": 1000, "towerDmg": -15}, "per": 3,
-    "base": ["0000899", "0000677", "0000455", "3322234", "6540000", "8760000", "a980000"]}
+    "base": ["00000899", "00000677", "00000455", "33222234", "33222234", "65400000", "87600000", "a9800000"]}
   ],
   "NAMES": {
    "currency": "Crowns",

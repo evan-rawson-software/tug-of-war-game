@@ -35,10 +35,10 @@ const SWAP_COL := Color("#ffb43c")    # where a building being moved takes other
 
 const BASE_S := 1.1
 const TOP := 0.32                # the tiles' top (board space)
-const MINE_AT := Vector2(-5.72, 1.95)   # the gold mine's middle from the board's (x, z)
+const MINE_AT := Vector2(-6.22, 1.95)   # the gold mine's middle from the board's (x, z), left of 8 columns
 
-var gw := 7
-var gh := 7
+var gw := 8
+var gh := 8
 var ctl                           # battle_controller.gd
 var fx_parent: Node3D             # where bursts go (the battle view)
 var calm := false

@@ -20,7 +20,7 @@ building shows in `docs/building-models.md`, and its footprint and unit in `godo
   roofs, yards, towers or arms run over every tile, and the gaps between tiles stay open to the ground. Never one house
   on a big empty slab, and never a building that hides its notch or hole. The main body stands on some of the tiles and
   the others carry a real part of the same building (a wing, a yard with a fence, a row of dens, a tower, a stair), high
-  enough to see (0.25 m or more, most of it 0.5 m or more). `docs/building-shapes.png` shows all 36 with what each hints at.
+  enough to see (0.25 m or more, most of it 0.5 m or more). `docs/building-shapes.png` shows them all.
 - **Inside the tiles.** Below 0.45 m nothing leaves the tiles, because neighbours stand there; higher up, roofs, wings
   and arms may hang over an open edge by up to 0.16 m. `u.shape = T` before `finish()` checks it and shows the plinth in
   the review picture, with a view from straight above as the last turnaround.

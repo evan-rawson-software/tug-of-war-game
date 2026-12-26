@@ -24,6 +24,7 @@ var real := false
 var catch := Catch.new()
 var battles := 0
 var did_quit := false
+var fought_kills := 0   # what the buildings of every battle killed: a run played at random can end without one
 var did_guide := false
 var did_hold := false
 var did_camp := 0           # camp stops played (the Camp before the boss)
@@ -122,7 +123,7 @@ func _go() -> void:
 	if real and "--tier" in args and main.progress.last_for("magra") >= 4: await weary_check()
 	if real:
 		ok(battles > 0, "battles went through the battle screen (%d)" % battles)
-		ok(int(store.totals.kills) > 0 and int(store.totals.damage) > 0, "Run history has the battles' kills and damage (%d, %d)" % [int(store.totals.kills), int(store.totals.damage)])
+		ok(int(store.totals.kills) == fought_kills and int(store.totals.damage) > 0, "Run history has the battles' kills and damage (%d of %d, %d)" % [int(store.totals.kills), fought_kills, int(store.totals.damage)])
 		ok(did_quit and did_guide and did_hold, "the pause, quit and Guide checks ran (%s %s %s)" % [did_quit, did_guide, did_hold])
 	if catch.errors.size():
 		for e in catch.errors.slice(0, 12): printerr("ERROR ", e)
@@ -1393,6 +1394,7 @@ func play_battle(r: int) -> void:
 	ok(cb != null, "the report has Continue")
 	var won: bool = ctl.won()
 	var was_quit: bool = ctl.st.get("quit", false)
+	for b in Run.Sim.owned(ctl.side()): fought_kills += b.kills
 	cb.pressed.emit()
 	await frames(3)
 	ok(main.battle_node == null, "leaving the report closes the battle screen")

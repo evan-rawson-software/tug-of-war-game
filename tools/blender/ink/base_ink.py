@@ -8,13 +8,15 @@ c0 to c3 what lies on a tile that isn't open yet (a fallen column, a heap of sla
 next    the pegs and rope round a tile that opens next round
 flag    the Mixed Ranks Pennant, planted on the back left pier (its foot at the origin)
 Places and sizes are the old base's (tools/blender/v2/buildings/base_parts.py): 1 m = 1 tile, the origin on the ground under the board's middle, front -Y, the tower and the lane at +X, the tiles' top at TOP,
-the ring between IN and EDGE, low in front. The gold mine stands at x under -4.2, y under 0: that is left free. The floor is a shader (godot/battle_ui/shaders/base_ground_ink.gdshader)."""
+the ring between IN and EDGE, low in front. The gold mine stands at x under -4.2 - E, y under 0: that is left free. The floor is a shader (godot/battle_ui/shaders/base_ground_ink.gdshader)."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ink_build import *
 import ink
-TOP, IN, EDGE = .32, 3.52, 3.95
+E = (DATA['CFG']['gridW'] - 7) / 2       # the places below were drawn for 7 by 7 tiles; whatever stands past its walls moves out by this much
+TOP, IN, EDGE = .32, 3.52 + E, 3.95 + E
+out = lambda q: q + (E if q > 3.4 else -E if q < -3.4 else q / 3.4 * E)
 HIGH = {'front': (.05, .05), 'right': (.07, .15), 'back': (.20, .20), 'left': (.07, .15)}      # how far each wall stands over the tiles, at its front end and at its back
-PIER = 3.78; GATE = 1.08
+PIER = 3.78 + E; GATE = 1.08
 PAL_ = {'own': ['#767189', '#48435c', '#1f1b2d'], 'ownD': ['#5e596f', '#3a354c', '#1a1726'], 'stone': ['#9791a8', '#625c78', '#2a2539'], 'hair': ['#857f97', '#544f69', '#252033'],
         'skin': ['#544f66', '#332e44', '#181522'], 'skinD': ['#423d53', '#292537', '#15121f'], 'wood': ['#8a6248', '#573b34', '#261a20'], 'hide': ['#b08a5c', '#75573f', '#33252a']}
 SIDES = (('front', lambda t, o, z: V((t, -o, z))), ('right', lambda t, o, z: V((o, t, z))), ('back', lambda t, o, z: V((-t, o, z))), ('left', lambda t, o, z: V((-o, -t, z))))
@@ -22,7 +24,7 @@ rg = random.Random(7); J = lambda k: rg.uniform(-k, k)
 FLAT = -pi / 3        # a hexagon with a flat face to the front: face 5
 
 def over(nm, t):
-    a, b = HIGH[nm]; k = (t + 3.6) / 7.2; k = 1 - k if nm == 'left' else k; return TOP + mix(a, b, k)
+    a, b = HIGH[nm]; k = (t + 3.6 + E) / (7.2 + 2 * E); k = 1 - k if nm == 'left' else k; return TOP + mix(a, b, k)
 def cuts(a, b, L):
     """a..b in stones about L long, no two alike"""
     n = max(1, round((b - a) / L)); q = [a] + [mix(a, b, (i + rg.uniform(-.22, .22)) / n) for i in range(1, n)] + [b]; return list(zip(q, q[1:]))
@@ -43,13 +45,13 @@ def wall(nm, at, a, b, up):
         T(loft(rs, (True, True), 0), 'stone' if k < .72 else 'hair', 1.2, back=('hair' if k < .72 else 'own', lambda p, n=n: p.normal.z > .5 and p.normal.dot(n) < 0))
         if k > .30: rib([(lp(u, 2, 3, 0), UP), (lp(u + q, 2, 3, .55), UP), (lp(u + q * .4, 2, 3, 1. if k < .6 else .8), UP)] + ([(lp(u + q * .7, 3, 4, .5), UP)] if k < .6 else []), .011, 'joint', 0., None, (1.4, .1))
 def teeth(nm, at, ts):
-    for i, (t, h, w) in enumerate(ts):              # broken blades of stone that stand on the wall, leaning
+    for i, (t, h, w) in enumerate((out(q[0]), *q[1:]) for q in ts):              # broken blades of stone that stand on the wall, leaning
         z0 = over(nm, t) - .03; l = (.10, -.07, .05, -.11)[i % 4] * h; s = 1 if i % 2 else -1; rs = []
         for o, k in ((IN + .05, 1.), (IN + .20, 1.06), (EDGE - .04, .9)): rs.append([at(t + (x * w * k + l * z) * s, o, z0 + z * h * (1. if o == IN + .20 else .86)) for x, z in ((-1, 0), (1, 0), (.72, .46), (-.34, 1.18), (-.86, .34))])
         T(loft(rs, (True, True), 0), ('own', 'stone', 'ownD')[i % 3], 1.3)
 def foot_stones(n):
     for k in range(n):
-        nm, at = SIDES[k % 4]; t = rg.uniform(-3.5, 3.5)
+        nm, at = SIDES[k % 4]; t = rg.uniform(-3.5 - E, 3.5 + E)
         if nm == 'right' and abs(t) < 1.5: continue
         s = rg.uniform(.07, .13); p = at(t, EDGE + rg.uniform(.05, .16), 0); slab(p - UP * .03, UP + V((J(.5), J(.5), 0)), s * 1.3, s, s * .75, (J(1), -1, 0), k + 20, 'ownD', .8, jag=.2)
 def tuft(p, L, seed, n=5):
@@ -69,8 +71,8 @@ def flamebowl(c):
     bowl(c - UP * .02, .255, .15, 'iron', 7, 1.1)
     for a, r, L, w in ((.3, .0, .50, .10), (2.2, .09, .30, .065), (4.0, .09, .36, .07)): d = polar(a); flame(c + UP * .06 + d * r, UP + d * .12, d.cross(UP), L, w, d, spl=5, ink=1.)
 def gatepost(y):
-    t = Tw([(0, .30, 3.76, y), (.09, .25, 3.76, y), (.70, .185, 3.76, y)], ph=FLAT); t.skin('own', 1.3); s = 1 if y > 0 else -1
-    q = roof([(.68, .25, 3.76, y), (.78, .17, 3.76, y), (.98, .085, 3.77, y + s * .01), (1.24, 0, 3.80, y + s * .04)], ink=1.3, lip=.035, under=.05, ph=FLAT); finial(q.v(0, 1.235), .12, .018, 0)
+    t = Tw([(0, .30, 3.76 + E, y), (.09, .25, 3.76 + E, y), (.70, .185, 3.76 + E, y)], ph=FLAT); t.skin('own', 1.3); s = 1 if y > 0 else -1
+    q = roof([(.68, .25, 3.76 + E, y), (.78, .17, 3.76 + E, y), (.98, .085, 3.77 + E, y + s * .01), (1.24, 0, 3.80 + E, y + s * .04)], ink=1.3, lip=.035, under=.05, ph=FLAT); finial(q.v(0, 1.235), .12, .018, 0)
     edges(q, .69, .98, .013, k=2)
 def slate(c, s, yaw=0., pal='stone', ink=1., tilt=0.):
     """A dressed block, a little out of true."""
@@ -85,9 +87,9 @@ def crate(x, y, s, yaw):
     for t in (-.18, .18): dec(M, [(t - .012, .1), (t + .012, .1), (t + .012, .88), (t - .012, .88)], 'ink', .515); rib([(M @ V((-.5, t, 1.03)), UP), (M @ V((.5, t, 1.03)), UP)], .008, 'ink', ends=(1, 1))
 def border():
     for nm, at in SIDES:
-        for a, b in (((-3.55, 3.55),) if nm != 'right' else ((-3.55, -GATE - .12), (GATE + .12, 3.55))): wall(nm, at, a, b, None)
+        for a, b in (((-3.55 - E, 3.55 + E),) if nm != 'right' else ((-3.55 - E, -GATE - .12), (GATE + .12, 3.55 + E))): wall(nm, at, a, b, None)
         for t in ((-1.9, .3, 2.2) if nm != 'right' else (-2.4, 2.4)):       # blades of stone that prop it
-            p = at(t + J(.2), EDGE - .02, 0); d = (at(0, 1, 0) - at(0, 0, 0)); fin3(p, d, .16, over(nm, t) - .04, .085, 'ownD', 1.1, 1.4, 2)
+            t = out(t); p = at(t + J(.2), EDGE - .02, 0); d = (at(0, 1, 0) - at(0, 0, 0)); fin3(p, d, .16, over(nm, t) - .04, .085, 'ownD', 1.1, 1.4, 2)
     teeth('back', SIDES[2][1], ((-2.95, .40, .25), (-2.35, .25, .19), (-1.55, .44, .27), (-.62, .30, .22), (.05, .42, .25), (.95, .27, .20), (1.55, .45, .27), (2.45, .33, .23), (3.02, .24, .16)))
     teeth('left', SIDES[3][1], ((-2.9, .22, .17), (-2.2, .15, .14))); teeth('right', SIDES[1][1], ((2.95, .20, .16),))
     for sx in (-1, 1):
@@ -97,18 +99,18 @@ def border():
         if sx > 0: flagpole(c + UP * .20, .95, .85, .20, WIND, .034)
     for s in (-1, 1): gatepost(s * GATE)
     # the way out: two broad steps down to the tower's yard, each of two cracked slabs
-    for k, (x0, x1, h) in enumerate(((3.50, 3.92, TOP - .008), (3.88, 4.24, .20), (4.20, 4.50, .09))):
+    for k, (x0, x1, h) in enumerate(((3.50 + E, 3.92 + E, TOP - .008), (3.88 + E, 4.24 + E, .20), (4.20 + E, 4.50 + E, .09))):
         m = J(.35); e = .92 - .03 * k
         for a, b in ((-e, m - .012), (m + .012, e)): T(loft([[V((x + J(.012), y, z)) for x, z in ((x0, 0), (x1 + .02, 0), (x1, h - .02), (x1 - .02, h), (x0, h))] for y in (a, b)], (True, True), 0), ('skin', 'own', 'stone')[k], 1.1)
     foot_stones(20)
-    for k, (x, y) in enumerate(((-4.14, -3.2), (-4.2, .4), (-4.15, 2.6), (-2.5, -4.16), (.7, -4.14), (3.1, -4.2), (4.15, -2.6), (4.2, 3.0), (-1.4, 4.15), (2.2, 4.15), (-4.4, -4.1), (4.36, -4.0))): tuft((x, y, 0), .22 + J(.05), k)
+    for k, (x, y) in enumerate(((-4.14, -3.2), (-4.2, .4), (-4.15, 2.6), (-2.5, -4.16), (.7, -4.14), (3.1, -4.2), (4.15, -2.6), (4.2, 3.0), (-1.4, 4.15), (2.2, 4.15), (-4.4, -4.1), (4.36, -4.0))): tuft((out(x), out(y), 0), .22 + J(.05), k)
     # the mason's yard behind the left wall: cut stones, a trestle with a slab on it, barrels; crates before the front one
-    for x, y, z, a in ((-4.78, 2.95, 0, .1), (-5.30, 2.80, 0, -.2), (-5.02, 2.86, .27, .35), (-4.68, 2.20, 0, .7)): slate((x, y, z), (.46, .32, .27), a, 'stone' if z else 'own', 1.1)
+    for x, y, z, a in ((-4.78, 2.95, 0, .1), (-5.30, 2.80, 0, -.2), (-5.02, 2.86, .27, .35), (-4.68, 2.20, 0, .7)): slate((x - E, y, z), (.46, .32, .27), a, 'stone' if z else 'own', 1.1)
     for s in (-1, 1):
-        for q in (-1, 1): beam((-5.6 + s * .36, 1.75 + q * .19, 0), (-5.6 + s * .34, 1.75 + q * .05, .42), .034, 'wood', .8, 3)
-    slate((-5.6, 1.75, .40), (1.05, .28, .06), .03, 'wood', 1.1); slate((-5.72, 1.75, .46), (.34, .21, .18), .2, 'stone', 1.); beam((-5.36, 1.70, .50), (-5.14, 1.80, .48), .016, 'wood', .6, 3); slate((-5.38, 1.70, .46), (.09, .15, .09), .4, 'iron', .7)
-    barrel(-4.55, 1.35); barrel(-4.92, 1.14, .85)
-    crate(1.85, -4.47, .34, .3); crate(2.28, -4.52, .26, -.25)
+        for q in (-1, 1): beam((-5.6 - E + s * .36, 1.75 + q * .19, 0), (-5.6 - E + s * .34, 1.75 + q * .05, .42), .034, 'wood', .8, 3)
+    slate((-5.6 - E, 1.75, .40), (1.05, .28, .06), .03, 'wood', 1.1); slate((-5.72 - E, 1.75, .46), (.34, .21, .18), .2, 'stone', 1.); beam((-5.36 - E, 1.70, .50), (-5.14 - E, 1.80, .48), .016, 'wood', .6, 3); slate((-5.38 - E, 1.70, .46), (.09, .15, .09), .4, 'iron', .7)
+    barrel(-4.55 - E, 1.35); barrel(-4.92 - E, 1.14, .85)
+    crate(1.85, -4.47 - E, .34, .3); crate(2.28, -4.52 - E, .26, -.25)
 
 def wild():
     F.g = 'c0'        # a fallen column

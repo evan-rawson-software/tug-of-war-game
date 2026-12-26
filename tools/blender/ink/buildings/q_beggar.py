@@ -1,5 +1,5 @@
 """The Beggar King's Hall, Ink Legend: a huge fat orc king sits on the ground like a child, his cheek on his fist, a crown of forks, spoons and broken swords askew on his head, and pushes a begging bowl
-at whoever comes by. His cloak of a hundred patches, thrown over two crooked tent poles, is the roof of the hall; his poor look out from under its hem and hold out bowls of their own (Unique, built as Gold)."""
+at whoever comes by. His cloak of a hundred patches, thrown over two crooked tent poles (one beside him, one a step in front of his fist), is the roof of the hall; his poor look out from under its hem and hold out bowls of their own (Unique, built as Gold)."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_orcs import *
 from build_humans import small, standard, weigh, lay
@@ -8,21 +8,26 @@ U = InkBuilding('q_beggar', ground='dirt'); keep(F.new[:], 9); U.use('base'); U.
 U.palette(**WOOD, **SKIN, clothD=('#7a5a78', '#4d3a55', '#241b2e'))
 HX, HY = max(x for x, y in U.tiles) + .5, max(y for x, y in U.tiles) + .5       # half its width and depth
 KY = .32                 # the king's spine, and the ridge of the hall
+PY = {-1: -.30, 1: KY}  # where the ridge ends: there is no tile behind the king's right hand, so on that side it swings forward
+def spine(s, x): return mix(KY, PY[s], sm(.15, .75, x))
 # ------------------------------------------------------------------ the cloak: a skin between a ridge (shoulders to pole, pole to shoulders) and a hem that lifts in doorways
 PX, PZ = {-1: HX - .50, 1: HX - .46}, {-1: 1.32, 1: 1.20}                      # the two poles
-DOORS = {}
+SD, BD = {-1: -.30, 1: .22}, {-1: (.95, -.055), 1: (HX - .72, HY - .055)}      # the doorways: y of those in the sides, (x, y) of those in the back
 def half(s):
     """The stations of one side, from the front edge round to the middle of the back: (hem point, ridge point, how the cloth falls: < 1 hollow like a tent, > 1 round like a shoulder)."""
-    X, Y, z1 = HX - .035, HY - .035, {-1: .70, 1: .66}[s]; fr = -HY + {-1: .41, 1: .36}[s]; out = []; p = V((s * PX[s], KY, PZ[s]))
+    X, Y, z1 = HX - .035, HY - .035, {-1: .70, 1: .66}[s]; fr = -HY + {-1: .41, 1: .36}[s]; out = []; p = V((s * PX[s], PY[s], PZ[s]))
     door = lambda c, w, t: [(c - w * 1.25, .06), (c - w * .72, z1 * .78), (c, z1), (c + w * .72, z1 * .78), (c + w * 1.25, .06)]
-    rz = lambda x, w: V((s * x, KY + w * (1 - sm(.35, PX[s], x)), mix(1.44, PZ[s], sm(.30, PX[s], x)) - {-1: .22, 1: .13}[s] * S(pi * clamp((x - .42) / (PX[s] - .42)))))
+    rz = lambda x, w: V((s * x, spine(s, x) + w * (1 - sm(.35, PX[s], x)), mix(1.44, PZ[s], sm(.30, PX[s], x)) - {-1: .22, 1: .13}[s] * S(pi * clamp((x - .42) / (PX[s] - .42)))))
     out.append((V((s * .74, fr + .08, .05)), rz(.40, -.22), 1.05))
     for i, (x, z) in enumerate(door(HX - .37, .19, 0)): out.append((V((s * x, fr - .02 * S(pi * i / 4), z)), rz(mix(.52, PX[s], i / 4), -.22), (1., .9, .8, .75, .72)[i]))
-    out.append((V((s * X, fr + .16, .04)), p, .70))
-    for i, (y, z) in enumerate(door(.22, .21, 0)): out.append((V((s * X, y, z)), p, .72))
-    out.append((V((s * X, Y - .17, .04)), p, .70)); out.append((V((s * (X - .16), Y, .04)), p, .72))
-    for i, (x, z) in enumerate(door(HX - .72, .20, 0)[::-1]): out.append((V((s * x, Y, z)), rz(mix(PX[s], .46, i / 4), .20), (.75, .8, .9, 1.05, 1.2)[i]))
-    out.append((V((s * .24, Y, .04)), rz(.26, .20), 1.4)); return out
+    out.append((V((s * X, fr + {-1: .05, 1: .16}[s], .04)), p, .70))
+    for i, (y, z) in enumerate(door(SD[s], {-1: .17, 1: .21}[s], 0)): out.append((V((s * X, y, z)), p, .72))
+    Y = {-1: 0, 1: HY}[s] - .035; out.append((V((s * X, Y - {-1: .01, 1: .135}[s], .04)), p, .70)); out.append((V((s * (X - .16), Y, .04)), p, .72))
+    for i, (x, z) in enumerate(door(BD[s][0], .20, 0)[::-1]): out.append((V((s * x, Y, z)), rz(mix(PX[s], .46, i / 4), {-1: .10, 1: .20}[s]), (.75, .8, .9, 1.05, 1.2)[i]))
+    if s > 0: out.append((V((s * .24, Y, .04)), rz(.26, .20), 1.4))
+    else:       # round the inner corner and along the king's side to the back
+        for h, q, e in (((-.47, Y), (-.42, .12, 1.36), 1.2), ((-.48, .30), (-.40, .30, 1.40), 1.4), ((-.455, .58), (-.40, .42, 1.42), 1.4), ((-.45, .84), (-.36, .50, 1.44), 1.4), ((-.26, HY - .035), (-.24, .52, 1.46), 1.4)): out.append((V((*h, .04)), V(q), e))
+    return out
 ST = half(1) + [(V((0, HY - .035, .10)), V((0, KY + .20, 1.52)), 1.5)] + half(-1)[::-1]; NU, NV = len(ST) - 1, 5
 VS = [0, .16, .36, .60, .82, 1.]
 def node(i, j):
@@ -32,7 +37,7 @@ def cl(i, j):
     """The cloak at station i, row j (both may be broken numbers), just as its sheet lies."""
     i, j = clamp(i, 0, NU), clamp(j, 0, NV); a, b = min(int(i), NU - 1), min(int(j), NV - 1); p, q = i - a, j - b; return GR[a][b].lerp(GR[a + 1][b], p).lerp(GR[a][b + 1].lerp(GR[a + 1][b + 1], p), q)
 def cn(i, j):
-    e = .3; a = cl(i + e, j) - cl(i - e, j); b = cl(i, j + e) - cl(i, j - e); n = a.cross(b); n = n if n.dot(cl(i, j) - V((0, KY, .2))) > 0 else -n; return n.normalized()
+    e = .3; a = cl(i + e, j) - cl(i - e, j); b = cl(i, j + e) - cl(i, j - e); n = a.cross(b); q = ST[int(round(clamp(i, 0, NU)))][1]; n = n if n.dot(cl(i, j) - V((q.x, q.y, .2))) > 0 else -n; return n.normalized()
 CL = keep(sheet(lambda u, v: GR[int(round(u * NU))][int(round(v * NV))], NU, NV, .022, 'field', 'ink', 1.6, 20, ref=(0, KY, .3)), 9); CL['freev'] = [0.] * len(CL.data.vertices)
 def patch(i0, i1, j0, j1, pal, sd=0, off=.013, stitch=True):
     """A piece sewn on, crooked; it follows every fold."""
@@ -40,21 +45,21 @@ def patch(i0, i1, j0, j1, pal, sd=0, off=.013, stitch=True):
     at = lambda p, q: C_[0].lerp(C_[1], p).lerp(C_[3].lerp(C_[2], p), q); nu, nv = max(2, int(math.ceil((i1 - i0) * 2))), max(2, int(math.ceil((j1 - j0) * 2))); vs = []
     for a in range(nu + 1):
         for b in range(nv + 1): c = at(a / nu, b / nv); vs.append(cl(c.x, c.y) + cn(c.x, c.y) * off * (1 if 0 < a < nu and 0 < b < nv else .9))
-    keep(raw(vs, [(a * (nv + 1) + b, (a + 1) * (nv + 1) + b, (a + 1) * (nv + 1) + b + 1, a * (nv + 1) + b + 1) for a in range(nu) for b in range(nv)], pal, .7, 0., lambda c: c - V((0, KY, .1))), 1.5)
+    keep(raw(vs, [(a * (nv + 1) + b, (a + 1) * (nv + 1) + b, (a + 1) * (nv + 1) + b + 1, a * (nv + 1) + b + 1) for a in range(nu) for b in range(nv)], pal, .7, 0., cn((i0 + i1) / 2, (j0 + j1) / 2)), 1.5)
     if stitch:
         for (p0, q0), (p1, q1) in (((0, 0), (1, 0)), ((1, 0), (1, 1)), ((1, 1), (0, 1)), ((0, 1), (0, 0))):
             for t in (.2, .5, .8):
                 p, q = mix(p0, p1, t), mix(q0, q1, t); A, B = at(.5 + (p - .5) * .80, .5 + (q - .5) * .80), at(.5 + (p - .5) * 1.16, .5 + (q - .5) * 1.16); A, B = ((cl(c.x, c.y) + cn(c.x, c.y) * (off + .012), cn(c.x, c.y)) for c in (A, B)); detail(rib([A, ((A[0] + B[0]) / 2, A[1]), B], .010, 'ink', ends=(.7, .7)))
 N_ = NU          # the left half counts back from the end
 patch(.4, 2.0, 1.3, 2.7, 'hide', 1); patch(6.5, 8.5, 1.7, 3.0, 'mark', 3); patch(9.6, 12.2, 2.4, 3.8, 'hide', 4); patch(14.6, 16.6, 1.7, 3.1, 'mark', 5); patch(17.4, 19.2, 2.9, 4.3, 'leather', 6)
-patch(N_ - 2.6, N_ - .8, 2.1, 3.3, 'mark', 7, .026); patch(N_ - 5.4, N_ - 3.6, 1.2, 2.7, 'hide', 8); patch(N_ - 9.2, N_ - 7.0, 1.7, 3.2, 'hide', 9); patch(N_ - 12.4, N_ - 10.2, 2.6, 3.9, 'leather', 10); patch(N_ - 16.2, N_ - 14.4, 1.5, 3.1, 'leather', 11); patch(N_ - 18.6, N_ - 17.0, 2.7, 4.2, 'hide', 12)
+patch(N_ - 2.6, N_ - .8, 2.1, 3.3, 'mark', 7, .026); patch(N_ - 5.4, N_ - 3.6, 1.2, 2.7, 'hide', 8); patch(N_ - 9.2, N_ - 7.0, 1.7, 3.2, 'hide', 9); patch(N_ - 12.4, N_ - 10.2, 2.6, 3.9, 'leather', 10); patch(N_ - 16.2, N_ - 14.4, 1.5, 3.1, 'leather', 11); patch(N_ - 18.6, N_ - 17.0, 2.7, 4.2, 'hide', 12); patch(N_ - 22.4, N_ - 20.5, 2.5, 3.8, 'mark', 13)
 for i in (1, 6, 12, 14, N_ - 1, N_ - 6, N_ - 12, N_ - 14): detail(rib([(cl(i, j) + cn(i, j) * .008, cn(i, j)) for j in (3.6, 4.2, 4.9)], .011, 'ink'))
 def knee(o, c, d, w, h, pal='hide'):
     """A patch on a trouser leg, thrown on it along d."""
     f_ = ray([o], d, .014); d = V(d).normalized(); M = frame(c, UP, -d); P = [M @ V((x * w, 0, z * h)) for x, z in ((-1, -.9), (0, -1.05), (1, -.8), (1.05, .1), (.9, 1), (0, .9), (-.95, 1.05), (-1.05, 0))]; keep(raw([f_(p) for p in P] + [f_(M.translation)], [(i, (i + 1) % 8, 8) for i in range(8)], pal, .7, 0., -d), 9)
     for i in (0, 2, 4, 6): a, b = P[i], P[(i + 1) % 8]; m = a.lerp(b, .5); detail(rib([(f_(M.translation.lerp(m, k)) - d * .012, -d) for k in (.8, 1.0, 1.22)], .010, 'ink', ends=(.7, .7)))
 # under it: black, and the poor, who look out
-IX = [i for i in range(NU + 1) if i % 2 == 0 or i in (NU,)]; IN = [[V((h.x * k, KY + (h.y - KY) * k, z)) for h, r_, e in (ST[i] for i in IX)] for k, z in ((.955, .010), (.86, .014), (.86, .28))] + [[(lambda q: V((q.x, q.y, q.z - .16)))(node(i, 2)) for i in IX], [ST[i][1] - UP * .22 for i in IX]]
+IX = [i for i in range(NU + 1) if i % 2 == 0 or i == NU - 19]; IN = [[(lambda d: V((*(h.xy + d * min(k / d.length, .75)), z)))((r_ - h).xy) for h, r_, e in (ST[i] for i in IX)] for k, z in ((.055, .010), (.18, .014), (.18, .28))] + [[(lambda q: V((q.x, q.y, q.z - .16)))(node(i, 2)) for i in IX], [ST[i][1] - UP * .22 for i in IX]]
 keep(T(loft(IN, (True, True), 0), 'ink', 0.), 9)
 def eyes(M, spots):
     for x, z, k in spots:
@@ -67,17 +72,18 @@ def doorway(c, out, w, h, seed, sp):
 DR = {}
 for s in (-1, 1):
     DR['f', s] = doorway((s * (HX - .37), -HY + {-1: .425, 1: .375}[s], 0), (0, -1, 0), .20, .66, 1, ((-.07, .30, 1.1), (.08, .17, .9)) if s > 0 else ((.06, .32, 1.1), (-.08, .18, .9)))
-    DR['s', s] = doorway((s * (HX - .055), .22, 0), (s, 0, 0), .21, .66, 2, ((-.06, .18, 1.), (.09, .33, 1.1)))
-    DR['b', s] = doorway((s * (HX - .72), HY - .055, 0), (0, 1, 0), .20, .66, 1, ((-.08, .32, 1.1), (.07, .18, 1.)))
+    DR['s', s] = doorway((s * (HX - .055), SD[s], 0), (s, 0, 0), {-1: .17, 1: .21}[s], .66, 2, ((-.06, .18, 1.), (.09, .33, 1.1)))
+    DR['b', s] = doorway((s * BD[s][0], BD[s][1], 0), (0, 1, 0), .20, .66, 1, ((-.08, .32, 1.1), (.07, .18, 1.)))
 # the poles come out through the cloth, tied with rope
 PT = {}
 for s in (-1, 1):
-    p = V((s * PX[s], KY, PZ[s]))
+    p = V((s * PX[s], PY[s], PZ[s]))
     for (dx, dy, L, r) in ((s * .16, -.05, .46, .040), (-s * .13, .04, .40, .036), (s * .0, .12, .30, .032)): d = V((dx, dy, L)); keep(stake(p - d * .35, p + d, r, 'wood', 'hide', .9, 5, dx * 9), 1.5)
     n0 = len(F.new); lash(p - UP * .02, p + UP * .12, .075, 2, 'hide', .7, .030); keep(F.new[n0:], 1); PT[s] = p + V((s * .16, -.05, .46))
 # ------------------------------------------------------------------ the king: a belly like a hill
 KX = 0.
 BL = keep(T(loft([kr((KX, KY + dy, z), rx, f, b, kl, 12, 0, 2.2) for dy, z, rx, f, b, kl in ((-.10, .0, .46, .42, .30, 0), (-.12, .16, .56, .54, .34, .01), (-.12, .42, .60, .60, .34, .015), (-.04, .98, .50, .40, .28, 0), (.0, 1.24, .52, .30, .26, 0), (.0, 1.42, .40, .22, .22, 0), (-.04, 1.56, .22, .18, .18, 0))], smooth=50), 'skin', 1.5), 2)
+warp(BL, lambda p: V((mix(p.x, max(p.x, -.34), sm(-.32, -.02, p.y)), p.y, p.z)))       # his right side stays under the cloak where the hall has its corner
 f = ray([BL]); line(f, [(-.035, -1, .60), (0, -1, .575), (.035, -1, .60)], [.004, .022, .004]); line(f, [(-.30, -1, .30), (0, -1, .235), (.30, -1, .30)], [.002, .012, .002], 7)
 for s in (-1, 1): line(f, [(s * .06, -1, 1.02), (s * .22, -1, .96), (s * .38, -1, 1.04)], [.002, .013, .002], 7)
 # legs: one knee up to lean on, one stretched out, its sole toward whoever comes
@@ -168,10 +174,10 @@ U.use('worn')
 for i, j in ((4.3, 1.4), (N_ - 6.4, 2.6), (15.5, 1.2)): arrow(cl(i, j), cn(i, j), (.1, -.1, .3))
 for i, j in ((5.6, 2.9), (N_ - 3.0, 3.8), (18.2, 1.8)): hole(lambda t, v: (cl(t * NU, v * NV), cn(t * NU, v * NV)), i / NU, j / NV, .022, .09, False)
 U.use('base')
-B1 = frame(cl(20.5, 3.2), cl(20.5, 2.4) - cl(20.5, 4.0), cn(20.5, 3.2)) @ Matrix.Diagonal((1.05, 1.05, 1.05, 1))
+B1 = frame(cl(19.5, 3.2), cl(19.5, 2.4) - cl(19.5, 4.0), cn(19.5, 3.2)) @ Matrix.Diagonal((1.05, 1.05, 1.05, 1))
 SF = frame(cl(3.1, 2.7), cl(3.1, 2.0) - cl(3.1, 3.5), cn(3.1, 2.7)) @ Matrix.Diagonal((.85, .85, .85, 1))
 U.kit(sign=[{'M': B1, 'on': [CL]}, {'M': SF, 'on': [CL]}], beacons={'at': BW + UP * (BH + .10), 'k': 1.25}, embers=[{'at': CUPS[i], 'k': .8} for i in (0, 3)], spires={'at': (0, KY + .10, 1.62), 'r': .42, 'k': .74},
-      crowns=[{'at': (s * PX[s], KY, PZ[s] + .02), 'r': .12, 'k': .66} for s in (-1, 1)], ridges=[{'pts': [V((s * x, KY, z)) for x, z in ((.62, 1.30), (.82, 1.18))], 'k': .5, 'yaw': 0} for s in (-1, 1)],
+      crowns=[{'at': (s * PX[s], PY[s], PZ[s] + .02), 'r': .12, 'k': .66} for s in (-1, 1)], ridges=[{'pts': [V((s * x, spine(s, x), z)) for x, z in ((.62, 1.30), (.82, 1.18))], 'k': .5, 'yaw': 0} for s in (-1, 1)],
       horns=[{'at': DR['f', s] @ V((s * .24, -.02, .30)), 's': s, 'k': .7} for s in (-1, 1)], arcs=[((-.2, 0, 2.5), PT[-1]), ((.2, 0, 2.5), PT[1]), (PT[1], BW + UP * .95)], no_feet=[(.68, -.8), (-.58, -.8), (.06, -.95)])
 small(.14); standard(U); count(U)
 if os.environ.get('TRIS'): weigh(24)
