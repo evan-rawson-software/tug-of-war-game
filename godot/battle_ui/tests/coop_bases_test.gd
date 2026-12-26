@@ -91,6 +91,7 @@ func _run() -> void:
 		for n in [2, 3, 4]:
 			await _build(n, "%s, %d players, building" % [size, n])
 			await _fight(n, "%s, %d players, fighting" % [size, n])
+			await _uncovered(n)
 	await _ground()
 	await _pad()
 	await _late()
@@ -244,6 +245,25 @@ func _fight(n: int, at: String) -> void:
 	ctl.quit_battle(); ctl.advance(0.0); await frames()
 	ok(ctl.at == -1 and not hud.whose.visible and not hud.names.visible and cam.build_goal == 0.0, at + ": the end is seen on the lane")
 	s.visit(1); ok(ctl.at == -1, at + ": nowhere to go after it")
+
+# no list lies over a tile, with a round behind you and everything open that can be
+func _uncovered(n: int) -> void:
+	await room(n)
+	ctl.apply_round([]); await frames()
+	for i in 9000:
+		if ctl.st.phase != "combat": break
+		Sim.tick(ctl.st, Sim.C("dt"))
+	ctl._check_phase()
+	for open in [false, true, false]:
+		if ctl.last_open != open: hud.box.toggle_last()
+		await frames(3); await still_view(); await frames(3); await still_view()
+		var at := "%s, %d players, the last round's list %s" % [root.size, n, "open" if open else "closed"]
+		ok(hud.box.last_pop.visible == open and hud.scouting.is_visible_in_tree(), at + ": there")
+		for l in [hud.bonuses, hud.partners, hud.scouting, hud.box.last_pop, hud.map_panel, hud.box.corner]:
+			if not l.is_visible_in_tree(): continue
+			for b in s.boards:
+				for c in [Vector2i(0, 0), Vector2i(b.gw - 1, 0), Vector2i(0, b.gh - 1), Vector2i(b.gw - 1, b.gh - 1), Vector2i(0, b.gh / 2), Vector2i(b.gw - 1, b.gh / 2)]:
+					ok(not l.get_global_rect().has_point(b.cell_screen(s.view.camera, c)), "%s: %s is off base %d's tiles (%s, %s)" % [at, l.name, b.place_of.x + 1, l.get_global_rect(), b.cell_screen(s.view.camera, c)])
 
 # firm ground under every base, its mine and the walk round it, on every battlefield, split lanes too
 func _ground() -> void:

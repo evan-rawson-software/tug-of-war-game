@@ -23,6 +23,7 @@ const Lent := preload("res://godot/battle/lent.gd")           # whose model a un
 const Warlord := preload("res://godot/battle/warlord.gd")   # what only the last boss does
 const Ink := preload("res://godot/ink/ink.gd")               # the Ink Legend art set
 const Traits := preload("res://godot/battle/unit_traits.gd") # what its building's trait hangs on a unit
+const Collar := preload("res://godot/battle/unit_collar.gd") # what a tamed unit wears
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
 const METRE := 1.2                               # world units per metre of the models
@@ -87,6 +88,7 @@ class Kind:
 	var ink: Ink.Source = null    # an Ink Legend model: what its looks are put together from
 	var pool: Array = []
 	var trait_fit: Traits.Fit = null   # where a trait's part goes on it, read when the first unit needs it (seat())
+	var collar_fit: Collar.Fit = null  # and a tamed one's collar (neck())
 
 class Rec:
 	var id: int
@@ -160,6 +162,7 @@ var pointed := -1                 # the unit under the mouse, where a click woul
 var player_cols := false          # co-op: a ring in each player's colour
 var power                         # unit_power.gd: the rings, motes, trails and bursts of high-level units
 var traits: Traits                # the parts that show the units' traits
+var collars: Collar               # what tamed units wear
 var look_of: Callable             # a test's own looks: (unit) -> Looks.Look
 var _st := {}
 var _slug_of := {}
@@ -167,6 +170,7 @@ var art_set := ""                 # the art set the models came from ("" until t
 
 func _ready() -> void:
 	traits = Traits.new(); traits.name = "Traits"; add_child(traits)
+	collars = Collar.new(); collars.name = "Collars"; add_child(collars)
 	var gs := get_node_or_null("/root/GameSettings")
 	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": refresh_art())
 
@@ -177,7 +181,7 @@ static func team_col(side: int) -> Color:
 
 # the setting changed: the units on the lane change their cloth
 func set_safe(on: bool) -> void:
-	safe_teams = on; Looks.safe = on
+	safe_teams = on; Looks.safe = on; Collar.set_safe(on)
 	for r in recs.values():
 		var tc := team_col(r.side)
 		r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
@@ -470,6 +474,7 @@ func clear() -> void:
 	for r in recs.values(): _release(r)
 	recs.clear(); risen.clear()
 	if traits: traits.begin(); traits.end()
+	if collars: collars.begin(); collars.end()
 	_last_t = 0.0; _last_alpha = 1.0
 	_lordless = false
 
@@ -773,7 +778,7 @@ func muzzle(r: Rec) -> Vector3:
 # blob shadows under every unit, and the rings: shields, invulnerable, the selected unit, co-op players
 func _marks() -> void:
 	if shadows == null: return
-	traits.begin()
+	traits.begin(); collars.begin()
 	for r in recs.values():
 		var D := death_of(r)
 		var fade := 1.0 - clampf((r.dying - (D - 0.8)) / 0.8, 0.0, 1.0) if r.dying >= 0 else 1.0
@@ -784,6 +789,7 @@ func _marks() -> void:
 		shadows.add(here, ss, Color(1, 1, 1, 0.9 if r.type != "flyer" else 0.6))
 		if power and not (r.boss and r.boss.coming() and not r.boss.stands()): power.mark(r, ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size, top_of(r), fade if r.dying < 0 else clampf(1.0 - r.dying, 0.0, 1.0))
 		if r.special != "" and r.node.visible: traits.mark(r, seat(r.kind), _sdt if _st.phase == "combat" else _rdt)
+		if r.node.visible and Collar.of(r.u): collars.mark(r, neck(r.kind))
 		if r.dying >= 0: continue
 		var u = r.u
 		if u.dugT > 0: continue
@@ -802,7 +808,7 @@ func _marks() -> void:
 			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.08 * 2 * up, Color(CHAMP_COL, 0.95)); rings.add(Vector3(r.x, 0.051, r.z), rr * 0.93 * 2 * up, Color(CHAMP_COL, 0.5))
 		if u.id == pointed and u.id != selected: rings.add(Vector3(r.x, 0.055, r.z), rr * 1.25 * 2, Color(1.0, 0.92, 0.7, 0.6))
 		if u.id == selected: rings.add(Vector3(r.x, 0.056, r.z), rr * 1.25 * 2, Color("#D9A441"))
-	traits.end()
+	traits.end(); collars.end()
 	if power:
 		power.end()
 		power.moments(_sdt if _st.phase == "combat" else _rdt)
@@ -819,6 +825,19 @@ func seat(k: Kind) -> Traits.Fit:
 		n.free()
 	k.trait_fit = _seats[key]
 	return k.trait_fit
+
+# the same for a tamed unit's collar
+static var _necks := {}
+func neck(k: Kind) -> Collar.Fit:
+	if k.collar_fit: return k.collar_fit
+	var key := k.scene.resource_path + k.slug + k.art
+	if not _necks.has(key):
+		var n: Node3D = k.scene.instantiate(); var mi := _mesh_of(n)
+		if k.ink: Ink.dress(mi, k.ink, 0)
+		_necks[key] = Collar.fit(n, mi, n.find_child("Skeleton3D", true, false), k.ink.box if k.ink else mi.get_aabb(), k.crown)
+		n.free()
+	k.collar_fit = _necks[key]
+	return k.collar_fit
 
 static func _flies(slug: String) -> bool: return str(_rarity(slug)[2].kind) == "flying"
 

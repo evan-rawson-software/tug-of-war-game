@@ -71,6 +71,7 @@ var _picked_from := Transform3D() # and from where the camera saw it
 var _touch := false               # the last pointer input was a touch
 var _touch_ghost := false         # a touch has put the placing ghost down (a second tap or Place builds it)
 var _seed := 7
+var _fit_x := 0.0        # where the free part of the screen began when the build view was fitted to it
 var _frame_wait := -1.0   # the build view frames your base in the free part of the screen once its glide ends
 var shell = null          # the run screens' router, when the battle is part of a run
 var _music := "battle"
@@ -294,6 +295,7 @@ func _process(dt: float) -> void:
 	view.units.selected = ctl.sel_unit
 	_show_aims()
 	if view.camera.moved: _frame_wait = -1.0
+	if ctl.is_build() and hud.free_rect().position.x != _fit_x: _make_room()
 	if ctl.at >= 0 and [view.camera.pan, view.camera.zoom] != _went: ctl.at = -1; hud.refresh()
 	if _frame_wait >= 0.0 and ctl.is_build() and is_equal_approx(view.camera.build_k, 1.0) and absf(view.camera._zoom / view.camera.zoom - 1.0) < 0.02:   # and its zoom, after Home
 		_frame_base()
@@ -309,12 +311,33 @@ func _process(dt: float) -> void:
 # then slides so the base sits in the middle of the free part (the player can still pan and zoom after)
 func _fit_build_view() -> void:
 	var vs := get_viewport().get_visible_rect().size
-	var fr: Rect2 = hud.free_rect()
+	var fr: Rect2 = hud.free_rect(); _fit_x = fr.position.x
 	# the camera already keeps the base above the console (its inset): only a narrow free width widens the box
 	var f := clampf(vs.x / fr.size.x, 1.0, 2.6)
 	var b := _bases_box()
 	var c := b.get_center()
-	view.camera.set_base_box(Rect2(c - b.size * f / 2.0, b.size * f))
+	var by := Vector2.ONE * f
+	if ctl.players() > 2: by = Vector2(1.0, 0.48 * vs.x / _row_room().y)
+	view.camera.set_base_box(Rect2(c - b.size * by / 2.0, b.size * by))
+
+# where a row of three or four bases goes across the screen: the middle and half the width of its near edge, in pixels, so that none of
+# their tiles lie under the bonuses, the teammates' buttons, the scouting under those or the last round's list
+const BONUS_W := 276.0         # how far in the bonuses reach
+const ROW_NARROWS := 0.91      # how wide its far edge looks beside the near one
+func _row_room() -> Vector2:
+	var fr: Rect2 = hud.free_rect(); var over := UI.px(24)     # the walls may
+	var near := Vector2(fr.position.x, fr.end.x)
+	var far := Vector2(maxf(near.x, UI.px(BONUS_W)) - over, near.y - maxf(UI.px(200), hud.partners.width) + over)
+	var q := ROW_NARROWS
+	var h := minf(minf((near.y - near.x) / 2.0, (far.y - far.x) / 2.0 / q), minf(far.y - near.x, near.y - far.x) / (1.0 + q))
+	return Vector2(maxf(near.x + h, far.x + q * h), h)
+
+# the last round's list came up beside the bases, or went: they move over, and are smaller meanwhile
+func _make_room() -> void:
+	var cam = view.camera; var d: float = cam.build_dist()
+	_fit_build_view()
+	cam._zoom *= d / cam.build_dist()   # it glides there
+	if ctl.at < 0: _frame_wait = 0.0
 
 func _frame_base() -> void:
 	_frame_wait = -1.0
@@ -324,6 +347,7 @@ func _frame_base() -> void:
 	var want: Vector2 = hud.free_rect().get_center()
 	if ctl.players() > 1 and absf(cam.turn) < 0.2:   # a row stands as low as the box over the hand lets it, clear of the lists in the upper corners
 		centre.x = _bases_box().position.x; want.y = hud.free_rect().end.y
+		if ctl.players() > 2: want = Vector2(_row_room().x, want.y - UI.px(52))   # smaller ones leave room under them for your mine's price
 	var g: Vector3 = cam.ground_ahead(want)
 	if g == Vector3.INF: return
 	var err := centre - g

@@ -231,6 +231,7 @@ func further() -> float:
 	if _turn == 0.0 or _fit_battle.is_empty(): return 1.0
 	return lerpf(1.0, clampf(1.1 * _frame().d * _zoom / _fit_battle.d, 1.0, 3.0), smoothstep(0.0, 0.5, absf(wrapf(_turn, -PI, PI))))
 
+func build_dist() -> float: return _fit_build.d
 func set_base_box(r: Rect2) -> void:
 	base_box = r
 	refit()

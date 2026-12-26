@@ -103,7 +103,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = false   # _notification
 	var args := OS.get_cmdline_user_args()
-	instant = "--instant" in args
+	instant = instant or "--instant" in args
 	force_standin = force_standin or "--standin" in args
 	if "--coop-port" in args: coop_port = int(args[args.find("--coop-port") + 1])
 	stage = Stage.new(); stage.name = "Stage"; add_child(stage)
@@ -149,7 +149,13 @@ func _ready() -> void:
 	root.add_child(curtain)
 	apply_theme()
 	GameSettings.changed.connect(_on_settings)
-	GameSettings.input_mode_changed.connect(func(p): if p: focus_default())
+	GameSettings.input_mode_changed.connect(func(p):
+		if not p: return
+		var none := get_viewport().gui_get_focus_owner() == null
+		focus_default()
+		# the main menu opens with nothing chosen: a controller's first press shows where it is, as an arrow key's does (_input)
+		if none and screen_name == "title" and get_viewport().gui_get_focus_owner() != null and ["ui_accept", "ui_up", "ui_down", "ui_left", "ui_right"].any(func(a): return Input.is_action_pressed(a)):
+			get_viewport().set_input_as_handled())
 	echo_store = EchoStore.new(SteamService)
 	SteamService.player_named.connect(func(id: int): _name_echoes(str(id)))
 	echo_store.wait = func(): return battle_node != null and battle_node.ctl != null and battle_node.ctl.st.get("phase") == "combat"
