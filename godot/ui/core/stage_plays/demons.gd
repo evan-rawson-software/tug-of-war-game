@@ -13,9 +13,9 @@ const PLAYS := {
 	# two of them under the same fire, one of them built up
 	"de_stormB": {"secs": 3.6, "shows": [[2, "atk"], [0, "hit"]], "view": [{"x": -2.8, "z": -2.3, "y": 3.4}], "cast": [{"who": "me", "x": -2.4, "z": 2.3, "set": {"ramp": 10}}, {"who": "me", "x": -2.8, "z": -2.3}, {"who": "archer", "x": 3.4, "z": 2.0, "foe": true, "still": true, "dmg": 0.25, "life": 40}, {"who": "archer", "x": 3.0, "z": -2.0, "foe": true, "still": true, "dmg": 0.25, "life": 40}]},
 	# everybody in a picture with the tower is within its reach, so the Gargoyle is held back by hand for a moment
-	"de_earth": {"secs": 3.6, "siege": true, "shows": ["gdive", [0, "towerHit"]], "do": [{"at": 0.9, "who": 0, "set": {"spd": 7.0, "trTowerDive": true}}], "cast": [{"who": "me", "x": -3.6, "z": -1.2, "spec": {"spd": 0}, "set": {"trTowerDive": false}},
+	"de_earth": {"secs": 3.6, "siege": true, "shows": ["gdive", [0, "towerHit"]], "do": [{"at": 0.9, "who": 0, "set": {"spd": 8.0, "trTowerDive": true}}], "cast": [{"who": "me", "x": -3.6, "z": -1.2, "spec": {"spd": 0}, "set": {"trTowerDive": false}},
 		{"who": "skeleton", "x": -0.6, "z": 1.2, "still": true, "dmg": 0.05}, {"who": "dummy", "x": 1.6, "z": 1.6}, {"who": "dummy", "x": 2.2, "z": -1.2}]},
-	"de_earthA": {"secs": 3.8, "siege": true, "shows": ["gdive", [0, "hit"]], "do": [{"at": 1.9, "who": 0, "set": {"spd": 7.0, "trTowerDive": true}}], "cast": [{"who": "me", "x": -3.6, "z": -1.0, "spec": {"spd": 0}, "set": {"trTowerDive": false}},
+	"de_earthA": {"secs": 3.8, "siege": true, "shows": ["gdive", [0, "hit"]], "do": [{"at": 1.9, "who": 0, "set": {"spd": 8.0, "trTowerDive": true}}], "cast": [{"who": "me", "x": -3.6, "z": -1.0, "spec": {"spd": 0}, "set": {"trTowerDive": false}},
 		{"who": "archer", "x": 1.4, "z": 1.8, "foe": true, "still": true, "dmg": 0.12, "spec": {"ivl": 0.7}}, {"who": "archer", "x": 2.4, "z": -0.8, "foe": true, "still": true, "dmg": 0.12, "spec": {"ivl": 0.7}}]},
 	"de_earthB": {"secs": 3.4, "siege": true, "shows": ["gdive", [0, "towerHit"]], "cast": [{"who": "me", "x": -1.0, "z": -0.8}, {"who": "skeleton", "x": 1.0, "z": 1.2, "still": true, "dmg": 0.05}, {"who": "dummy", "x": 3.2, "z": 1.4}]},
 	# the foes come closer than they would (a shorter reach, narrower bodies), so that they step in
