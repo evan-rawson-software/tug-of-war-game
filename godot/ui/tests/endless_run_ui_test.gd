@@ -245,6 +245,14 @@ func upgrades() -> void:
 	r.phase = "camp"
 	await go(r)
 	ok("1 building starts battles 1 level higher" in words(main.screen), "the camp, when all are Perfect")
+	r.phase = "map"
+	await go(r)
+	for row in r.map.floors:
+		for n in row:
+			if n.type == "upgrade" and main.sel_node == null: main.screen._scout(n.id)
+	await frames()
+	ok("1 building starts battles 1 level higher." in words(main.screen._sheet), "and the Forge on the map")
+	main.screen._close_sheet()
 
 # nothing of it in a normal run
 func normal() -> void:

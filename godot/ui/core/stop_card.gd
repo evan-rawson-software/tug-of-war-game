@@ -16,9 +16,12 @@ const ACT := {"shop": "Shop", "event": "Explore", "upgrade": "Upgrade", "camp": 
 const GIVES := {
 	"shop": "Buy buildings and relics, or sell buildings.",
 	"event": "A random event. You can always leave.",
-	"upgrade": "Reroll 1 building for better stats.",
 	"camp": "Get a life back, upgrade a building, or shop.",
 }
+
+# what an upgrade does; in an Endless run with nothing but Perfect rolls, a level instead (Run.levelsUp)
+static func upgrade_line(run: Dictionary) -> String:
+	return "1 building starts battles 1 level higher" if Run.endless(run) and not run.pool.any(Run.canUpgrade) else "Reroll 1 building for better stats"
 
 # the kind of stop, for tooltips
 static func kind_name(n: Dictionary) -> String:
@@ -127,7 +130,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		v.add_child(h)
 		_rule(h, e.name, "Your next battle: %s.\n%s." % [e.cost.left(1).to_lower() + e.cost.substr(1), e.gain])   # the fight isn't here
 	else:
-		_line(v, GIVES.get(n.type, ""))
+		_line(v, upgrade_line(main.run) + "." if n.type == "upgrade" else GIVES.get(n.type, ""))
 	if n.type == "boss" and Run.endless(main.run):   # it may have two rules and a twist: wider, so that it fits a small window with larger text
 		for l in v.find_children("*", "RichTextLabel", true, false): l.custom_minimum_size.x = 460
 	if not reachable: return P
