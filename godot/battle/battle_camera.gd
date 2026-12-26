@@ -147,7 +147,7 @@ func _battle_points() -> Array:
 		for z in [-lw / 2, lw / 2]: pts.append(Vector3(x, 0, z))
 	for x in [L.TOWER_X[0], foe_x]: pts.append(Vector3(x, 6.2, 0))
 	if way.gap:
-		for x in [L.TOWER_X[0] + L.FORK.y, foe_x - L.FORK.y]:
+		for x in [L.TOWER_X[0] + way.full, foe_x - way.full]:
 			for z in [-lw / 2 - way.gap, lw / 2 + way.gap]: pts.append(Vector3(x, 0, z))
 	return pts
 

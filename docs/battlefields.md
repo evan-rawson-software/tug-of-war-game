@@ -24,6 +24,10 @@ Every battle is fought on a mountain path in Ink Legend's look, put together fro
 
 The numbers, themes and sections are Claude's choices.
 
+## Two lanes
+
+Split Lane's battle has two, with a drop between them (`battle_lane.gd` `Way`). The same sections are dealt as for any lane; `field.gd` moves both sides out by `apart(x)`, moves each path section out with its lane (`_part`), and cuts the ground along `hole()` (the rock's edge at the gap) and `lip()` (where the path begins behind it). The walls are `_cliffs`, with lone spires below (`_depths`), and the mist stands 3 m higher there so that it reads as open air (`ink_inc.gdshaderinc` `mist_up`). See it with `ground_shots.gd --split 1`.
+
 ## What it was modelled on
 
 How other games build maps from pieces (read 2026-12-26):

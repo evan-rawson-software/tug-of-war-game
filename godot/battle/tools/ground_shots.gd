@@ -1,5 +1,5 @@
 # Pictures of the battlefield alone, one after the other, to look over its sections (godot/battle/lands/ink/):
-#   godot --path . -s godot/battle/tools/ground_shots.gd -- --out <dir> --seeds 1,2,3 [--players 1] [--strips 0] [--view lane,high,back,menu,mid,close]
+#   godot --path . -s godot/battle/tools/ground_shots.gd -- --out <dir> --seeds 1,2,3 [--players 1] [--strips 0] [--split 1] [--view lane,high,back,menu,mid,close]
 #     [--force "mark:broken_bridge;far:blades,mist_gap;near:spires;path:kerb;back:masses;camp:tents;theme:pines"] [--base 0] [--ground 640]
 #   --force: these sections come first (each once), whatever the seed. Prints how long each took to lay, its triangles and what was dealt.
 extends SceneTree
@@ -28,6 +28,7 @@ func _go() -> void:
 		var st: Dictionary = Sim.newBattle(["h_fire", "o_earth"], en, {})
 		st.laneHalf = Sim.C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)); st.laneLen = Sim.C("laneLen") * (1 + float(GD.COOP_CFG.laneLengthen[n - 1]))
 		if int(_arg("--strips", "0")): st.strips = int(_arg("--strips"))
+		if _arg("--split") != "": st.strips = 2      # Split Lane's two lanes
 		if not view.is_node_ready(): await process_frame
 		view.show_battle(st)
 		view.field._seed = -1

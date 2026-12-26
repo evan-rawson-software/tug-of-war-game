@@ -125,7 +125,7 @@ func _ground_points() -> Array:
 func _way() -> L.Way: return view.way if view else L.Way.new()
 func _bulge(lh: float) -> Array:
 	var g := _way().gap; var out := []
-	if g: for x in [L.TOWER_X[0] + L.FORK.y, _tower_x(1) - L.FORK.y]: for sd in [-1, 1]: out.append(Vector2(x, sd * (lh + g)))
+	if g: for x in [L.TOWER_X[0] + _way().full, _tower_x(1) - _way().full]: for sd in [-1, 1]: out.append(Vector2(x, sd * (lh + g)))
 	return out
 func _at(u) -> Vector2: return to_map(L.wx(float(u.pos)), _way().z(float(u.pos), float(u.lat)))
 

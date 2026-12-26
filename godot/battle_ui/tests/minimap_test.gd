@@ -110,5 +110,21 @@ func _run() -> void:
 		ctl.st.units.clear(); mm._front = line; mm._front_a = 1.0; mm._marks.queue_redraw(); await process_frame
 	OS.remove_logger(catch)
 	ok(catch.said.is_empty(), "the line draws at a tower (%s)" % str(catch.said.slice(0, 1)))
+	# Split Lane: both lanes on the map, units on their own, and a line of its own in each
+	var split: Dictionary = Ctl.sample_setup(7); split.opts["twists"] = ["riven"]
+	s.start(split, {"record": {}}); await frames(5)
+	var st: Dictionary = ctl.st; var way = s.view.way
+	for pos in range(0, int(st.laneLen) + 1, 5):
+		for lat in [-st.laneHalf, st.laneHalf]:
+			var at: Vector3 = way.at(pos, lat); ok(Rect2(Vector2.ZERO, mm.size).has_point(mm.to_map(at.x, at.z)), "Split Lane: %s at %d is on it" % [lat, pos])
+	Sim.startRound(st); st.units.clear()
+	for q in [[0, 30.0, -4.0], [1, 40.0, -4.0], [0, 80.0, 4.0], [1, 90.0, 4.0]]: Sim.makeUnit(st, q[0], GD.DEF.o_storm.unit, q[1], 0, "Orcs", "Storm", false, q[2])
+	for i in 60: mm._find_front(st, 0.1)
+	for i in 6: ok(absf(mm._front[i] - (35.0 if i < 3 else 85.0)) < 5.0, "Split Lane: the armies meet at another place in each lane (%s)" % str(mm._front))
+	OS.add_logger(catch)
+	for at in [0.0, 50.0, mm._len()]:
+		mm._front.fill(at); mm._front_a = 1.0; mm._marks.queue_redraw(); await process_frame
+	OS.remove_logger(catch)
+	ok(catch.said.is_empty(), "both lines draw (%s)" % str(catch.said.slice(0, 1)))
 	print("minimap test: %s" % ("OK" if fails == 0 else "%d failures" % fails))
 	quit(1 if fails else 0)

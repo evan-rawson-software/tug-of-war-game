@@ -1,7 +1,7 @@
 # Checks the battlefield and its sections (battle/lands/ink/, docs/battlefields.md): that they are dealt the same for a save and a co-op team
 # and fit at every joint, that each of them gets its turn, that none stands where units walk or hides the fight, that a battle goes the same
 # way on any battlefield, that it lies under the whole lane in every size of it, and that Ink Legend's colours can undo its light, in the
-# battle and on the minimap (ink/ink.gd tone()).
+# battle and on the minimap (ink/ink.gd tone()). And Split Lane's two lanes: a gap between them, ground under every unit, and all of it in view.
 extends "res://godot/tests/test.gd"
 
 const Coop := preload("res://godot/run/coop.gd")
@@ -26,6 +26,7 @@ func run() -> bool:
 	await process_frame
 	await _built()
 	await _field()
+	await _two_lanes()
 	return true
 
 # what each section says of itself
@@ -198,6 +199,51 @@ func _field() -> void:
 		if players == 1: counts.append([v.find_children("*", "", true, false).size(), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)])
 	ok(looks.size() >= 3, "another battle, another landmark (%s)" % [looks.keys()])
 	ok(counts[1][0] <= counts[0][0] * 1.3 and counts[2][0] <= counts[1][0] * 1.3 and counts[2][1] <= counts[1][1], "laid again and again, nothing piles up (%s)" % [counts])
+	v.queue_free(); await process_frame
+
+# Split Lane: the lanes part at one tower and meet at the other, with nothing between them, for 1 to 4 players. Only Split Lane has that
+func _two_lanes() -> void:
+	var v = View.instantiate(); root.add_child(v)
+	v.auto_draw = false
+	v.set_base_box(Board.world_box())
+	var walk := float(GD.COOP_CFG.chasmHalf)
+	for players in [1, 2, 3, 4]:
+		var o := {"twists": ["riven"]}
+		if players > 1: o.coop = range(players - 1).map(func(i): return {"ids": ["o_fire", "u_earth"], "enemy": Sim.rollEnemy(31 + i), "player": {}, "foe": {}})
+		var en: Dictionary = Sim.rollEnemy(3 + players); en.ground = 128 + players
+		var st: Dictionary = Sim.newBattle(["h_fire", "o_earth"], en, o)
+		v.show_battle(st)
+		v.camera.snap()
+		var what := "Split Lane, %d players: " % players
+		var f = v.field; var x0: float = L.TOWER_X[0]; var x1: float = L.foe_x(st.laneLen)
+		ok(v.way.gap > 0.0 and f._chasms.is_empty(), what + "two lanes, and no crack in one")
+		for side in [-1, 1]:
+			for x in [x0, x1]: ok(f.hole(x - f.mid(), side) == 0.0, what + "one piece of ground at each tower")
+			for k in 201:
+				var pos: float = st.laneLen * k / 200.0; var x := L.wx(pos)
+				var inner := absf(v.way.z(pos, side * walk)); var outer := absf(v.way.z(pos, side * st.laneHalf))
+				if x < x0 or x > x1: continue
+				ok(f.lip(x - f.mid(), side) <= inner + 0.45 and f.hole(x - f.mid(), side) <= inner - 0.3, what + "ground under the units beside the gap at %.0f" % x)
+				ok(f.reach(x, side) >= outer + 0.5, what + "and at the outer edge at %.0f" % x)
+			ok(f.hole(0.0, side) > 2.5, what + "open space halfway (%.1f)" % f.hole(0.0, side))
+		# a unit walks in its own lane, in even steps
+		for lat in [-walk, walk, -st.laneHalf, st.laneHalf]:
+			var last: Vector3 = v.way.at(0.0, lat)
+			for k in range(1, int(st.laneLen * 4)):
+				var at: Vector3 = v.way.at(k * 0.25, lat)
+				ok(signf(at.z) == signf(lat) and last.distance_to(at) < 0.25 * L.SX * 1.25, what + "an even walk at %.1f" % (k * 0.25))
+				last = at
+		for p in v.camera._battle_points(): ok(Rect2(0, 0, 1, 1).has_point(v.camera.battle_point(p)), what + "the camera shows both lanes (%s)" % p)
+		# units and their marks are drawn on their lanes
+		for lat in [-3.0, 3.0]: Sim.makeUnit(st, 0, GD.DEF.h_fire.unit, st.laneLen / 2.0, 0, "Humans", "Fire", false, lat)
+		v.draw(0.05)
+		for r in v.units.recs.values(): ok(absf(r.z) > v.way.gap and signf(r.z) == signf(r.u.lat), what + "a unit halfway stands on its lane (%.1f)" % r.z)
+		await process_frame
+	var plain: Dictionary = Sim.newBattle(["h_fire", "o_earth"], Sim.rollEnemy(5), {})
+	v.show_battle(plain)
+	ok(v.way.gap == 0.0 and v.field.hole(0.0, 1) == 0.0 and v.way.z(50.0, -3.0) == L.wz(-3.0) and v.camera.way.gap == 0.0, "the next battle has one lane again")
+	v.show_battle(Sim.newBattle(["h_fire"], Sim.rollEnemy(5), {"sunder": true, "coop": [{"ids": ["o_fire"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]}))
+	ok(v.way.gap == 0.0 and v.field._chasms.size() == 1, "The Sundered Field keeps its chasm")
 	v.queue_free(); await process_frame
 
 # its picture's tone curve is one the ink shaders can undo, and the one they were last told of

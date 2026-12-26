@@ -117,7 +117,7 @@ func _tell() -> void:
 	for m in _mats_all:
 		m.set_shader_parameter("place", Vector4(mid(), _more(), _wider(), 90.0 * lerpf(1.0, maxf(1.0, far), 0.6)))
 		m.set_shader_parameter("mist_lift", 3.0 if _thick else 0.0)
-		m.set_shader_parameter("drop", Vector4(way.gap, half_len(), L.FORK.x, L.FORK.y))
+		m.set_shader_parameter("drop", Vector4(way.gap, half_len(), L.FORK, way.full))
 		m.set_shader_parameter("still", 1.0 if calm else 0.0)
 
 func _more() -> float: return half_len() - L.TOWER_X[1]
@@ -248,8 +248,8 @@ func _part(B: Draw.Brush, ink: int, paving: Array, stones: int, side: int) -> vo
 
 # lone spires in the drop, their tops well below the path
 func _depths(K: Draw.Ink) -> void:
-	var x := -half_len() + 15.0 + K.rnd(0.0, 7.0)
-	while x < half_len() - 13.0:
+	var x := -half_len() + way.full - 1.0 + K.rnd(0.0, 7.0)
+	while x < half_len() - way.full + 3.0:
 		var room := hole(x, -1) + hole(x, 1)
 		if room > 4.0:
 			for k in 1 + int(K.r.call() * 2.6):
@@ -435,8 +435,8 @@ func _marks_on_path(B: Draw.Brush, r: Callable, paving: Array) -> void:
 			x += ln + B.rnd(0.3, 2.2)
 	# and along the gap between two lanes, on both sides of it
 	for side in [-1, 1] if way.gap else []:
-		var x := -half_len() + L.FORK.x
-		while x < half_len() - L.FORK.x:
+		var x := -half_len() + L.FORK
+		while x < half_len() - L.FORK:
 			var ln := B.rnd(3.5, 11.0); var p := []; var n := int(ln / 0.55)
 			for k in n + 1:
 				var xx := x + ln * k / n
