@@ -82,6 +82,30 @@ unit and in every art set, and a thin ring at its feet in the trait's colour (`g
 - Cost: one mesh and one MultiMesh for each trait, 160 to 952 triangles a unit, at most 9 draw calls in all. About 4 microseconds of script a unit
   each frame: 0.1 ms with 20 such units among 60, 0.8 ms with 200.
 
+## Tamed units
+
+A unit that Fenja Wildwhistle has tamed fights on her side with its own model in her side's colours, and wears a collar, the same on every unit
+and in every art set (`godot/battle/unit_collar.gd`): a broad band in the team's colour with gold rims, pale paw prints and one big round gold
+bell in front. It sits on the neck, so it shows together with a trait's part on the chest.
+
+- **The hook:** the battle draws it on every unit whose `traits` has `"tamed"` (any value), and on no other: `Collar.of(u)`. The rules set nothing else.
+- **Where it goes** is measured once for each model from slices through it (`fit()`, about 10 ms), so a new unit needs nothing:
+
+| `how` | For | Where |
+|---|---|---|
+| `neck` | a beast with a `neck` bone, its rider left out | round the thick of its neck, farther back where a broad head would hide it, wider where the chest swells |
+| `throat` | a `chest` (or `torso`) and a `head` | on the shoulders, under the chin |
+| `barrel` | an engine (`wheel_FL`) with a `barrel` | round the barrel, behind its mouth |
+| `prow` | any other engine | on the front of its frame, behind the skull there |
+| `body` | anything else (the Spark Drone) | round the middle of its body |
+
+- It moves with its bone, grows with a champion, is see-through on a cloaked unit and goes as the unit falls. A small unit's is big for it, so it reads.
+- It takes both pairs of team colours (`set_safe`). With Calm effects the bell doesn't swing.
+- **On a picture:** `Collar.wear(skeleton, units.neck(kind), side)` after the model is made, as `portrait.gd` does with `Traits.wear`.
+- The first tamed unit of a kind measures its model in the middle of the fight. `units.neck(units.kind(units.slug_of(u)))` beforehand avoids that.
+- Cost: one mesh and one MultiMesh, 376 triangles a unit and 2 draw calls (the parts and their pen line) however many wear it; 2 to 3 microseconds of script each, 0.15 ms a frame with 60 of them (computer without a graphics card).
+- Pictures: `looks_demo.tscn -- --art=ink --mode tamed --units all --out <dir>`. Test: `godot/tests/unit_collar_test.gd`.
+
 ## Champions
 
 One unit that stands for a whole group (the Champion's Dais, `Unit.champion`) is its own model drawn 1.55 times as big; one that is big already grows
@@ -122,6 +146,7 @@ cloth keeps its colour, a little brighter, and rarity's metal stays as it is. It
 |---|---|
 | `godot/battle/unit_looks.gd` | reads a model, makes its pieces, the shared materials, which look a unit has |
 | `godot/battle/unit_traits.gd` | what a trait hangs on a unit, `battle_overlay.gd` its badge |
+| `godot/battle/unit_collar.gd`, `godot/battle/shaders/collar*` | the collar of a tamed unit |
 | `godot/battle/shaders/trait*.gdshader` | those parts and their pen line, and the bubble |
 | `godot/battle/unit_power.gd` | rings, motes, trails, arrivals and deaths |
 | `godot/battle/battle_units.gd` | flourishes, size, crowd fading |
