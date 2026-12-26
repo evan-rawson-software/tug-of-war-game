@@ -15,6 +15,7 @@ Being built now, from his notes of 2026-12-26:
 - Flyers a little faster, to "catch up with fleeing units".
 - More tooltips on the battle report, and your own base beside the enemy's.
 - The Forge shows a building's new numbers before you pick it.
+- "Move the gold mine level menu closer to the gold mine".
 - Co-op bases: "The bases should be all visible in the space behind the tower". This will replace switching to a partner's base.
 - The models older than Ink Legend made again: "do a pass on the 3d models for the forge and any other similar events etc. Anything that was generated prior to us selecting our 3d art style".
 - Not picked yet: ideas for "fun wacky builds" (critic pass 25). They go to him one at a time before anything is built.
