@@ -1536,12 +1536,20 @@ func report() -> Dictionary:
 				"kills": u.kills, "aura": false, "sup": 0.0, "def": {}, "dt": u.dt, "who": who})
 	erows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	# the reason you lost, and the same in a few words for the end of the run
-	var why := ["", ""] if w else ["", "You left the battle"] if st.get("quit", false) else _what_beat(erows) if erows.size() or st.timeUp else ["", ""]
+	var why := ["", ""] if w else ["", "You left the battle"] if st.get("quit", false) else _what_beat(_team_rows(erows, e)) if erows.size() or st.timeUp else ["", ""]
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"bounty": [p.bounty, e.bounty], "rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)],
 		"enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
+
+# in co-op the whole enemy team's buildings, so that every player reads the same reason: the rows of the base you faced, and the others'
+func _team_rows(erows: Array, faced) -> Array:
+	var out := erows.duplicate()
+	for s in st.sides:
+		if s.team == faced.team and not is_same(s, faced):
+			for b in Sim.owned(s) + ([s.burnt] if s.burnt != null else []): out.append(_credit_row(b))
+	return out
 
 # what beat you, with one reason: flyers your army couldn't fight, armor that halved your damage, or else the damage type
 # that hurt most and what resists it (docs/ui-wording.md). [the report's line, the end screen's few words]
@@ -1601,7 +1609,10 @@ func _reason(erows: Array) -> Array:
 	var short := "Beaten by " + " and ".join(top)
 	var worst := ""; var wv := -1.0
 	for t in DMG:
-		if float(side().taken.get(t, 0.0)) > wv: wv = float(side().taken.get(t, 0.0)); worst = t
+		var took := 0.0
+		for x in st.sides:
+			if x.team == side().team: took += float(x.taken.get(t, 0.0))
+		if took > wv: wv = took; worst = t
 	# the advice is about the one named first: with two of different types, only that one is named, with its own type
 	if hurt and deals.has(top[0]):
 		worst = deals[top[0]]

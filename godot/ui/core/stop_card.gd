@@ -19,9 +19,10 @@ const GIVES := {
 	"camp": "Get a life back, upgrade a building, or shop.",
 }
 
-# what an upgrade does; in an Endless run with nothing but Perfect rolls, a level instead (Run.levelsUp)
+# what an upgrade does; in an Endless run a Perfect one gets a level instead (Run.levelsUp)
 static func upgrade_line(run: Dictionary) -> String:
-	return "1 building starts battles 1 level higher" if Run.endless(run) and not run.pool.any(Run.canUpgrade) else "Reroll 1 building for better stats"
+	if not Run.endless(run) or not run.pool.any(func(e): return Run.levelsUp(run, e)): return "Reroll 1 building for better stats"
+	return "1 building: better stats, or +1 starting level if Perfect" if run.pool.any(Run.canUpgrade) else "1 building starts battles 1 level higher"
 
 # the kind of stop, for tooltips
 static func kind_name(n: Dictionary) -> String:

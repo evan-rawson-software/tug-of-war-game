@@ -79,6 +79,7 @@ func _run() -> void:
 	await _pad()
 	await _late()
 	await _picked()
+	await _reason()
 	# alone there is nobody to look at
 	ctl.net = null; ctl.me = 0
 	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
@@ -270,3 +271,24 @@ func _picked() -> void:
 	ctl.look_at(-1); await frames()
 	ok(ctl.carried() == up, "and in hand again after")
 	shows(0, "with yours still up")
+
+# after a loss every player reads the same reason, whichever enemy base they faced (critic pass 24: two players were told of two different buildings)
+func _reason() -> void:
+	await room(2)
+	var most := ["", 0.0]
+	for si in [1, 3]:
+		var side = ctl.st.sides[si]
+		side.gold = 900.0
+		for d in side.loadout:
+			if d.kind != "spawner" or side.placed.size() == 2: continue
+			for c in side.unlocked:
+				if Sim.place(ctl.st, si, d.id, c.x, c.y) != null: break
+		for b in side.placed:
+			b.dmgDone = 1000.0 * si + 100 * side.placed.find(b); b.over = 0.0
+			if b.dmgDone > most[1]: most = [b.def.name, b.dmgDone]
+	ctl.st.phase = "over"; ctl.st.winner = 1
+	var said := []
+	for p in 2: ctl.me = 2 * p; said.append(ctl.report().beat)
+	ctl.me = 0
+	ok(said[0] == said[1], "one reason for the team: %s" % [said])
+	ok(most[0] != "" and most[0] in said[0], "%s did the most damage of both enemy bases: %s" % [most[0], said[0]])

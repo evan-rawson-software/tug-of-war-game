@@ -242,6 +242,9 @@ func upgrades() -> void:
 	ok(w != null and "Starts battles at" in words(w) and "Lv 1" in words(w) and "Lv 2" in words(w), "the window after it: %s" % [words(w) if w else ""])
 	ok(p.roll == TOP and Run.headOf(p) == 1 and main.starts_at(p) == 2, "its roll stays")
 	if w: w.close(); await frames()
+	r.phase = "camp"
+	await go(r)
+	ok("1 building: better stats, or +1 starting level if Perfect" in words(main.screen), "the camp, when some are Perfect")
 	for e in r.pool: e.roll = TOP.duplicate()
 	r.phase = "camp"
 	await go(r)

@@ -226,7 +226,7 @@
   "Orcs": ["Warband", "Orc units get +30% health and damage", "All your units get +40% health and damage", "War Drums: every 3rd round, your buildings spawn 1 more unit"],
   "Undead": ["Reanimation", "Undead units have a 50% chance to revive as a Skeleton with 70% of their health and damage", "All your units have an 85% chance to revive as a Skeleton with 70% of their health and damage", "Bone Colossus: every 30 deaths on either side, a giant joins your army"],
   "Demons": ["Terror", "Enemies near your Demon units deal 35% less damage", "Enemies near any of your units deal 55% less damage", "Hellgate: every 3rd round, a Greater Demon joins your army"],
-  "Beastkin": ["Open Range", "Beastkin units deal +6% damage per empty tile next to their building (max +36%)", "All your units deal +12% damage per empty tile next to their building (max +72%)", "Stampede: every 3rd round, your units move and attack twice as fast for the first 12s"],
+  "Beastkin": ["Open Range", "Beastkin units deal +6% damage per empty tile adjacent to their building (max +36%)", "All your units deal +12% damage per empty tile adjacent to their building (max +72%)", "Stampede: every 3rd round, your units move and attack twice as fast for the first 12s"],
   "Automata": ["Assembly Line", "Automata units get +12% health and damage per copy of their building", "All your units get +18% health and damage per copy of their building", "Overclock: every 2nd round, your best building spawns twice"],
   "Fire": ["Wildfire", "Fire units also hit 2 enemies beside the target for 50% damage", "All your units also hit 2 enemies beside the target for 90% damage", "Conflagration: enemies killed by those side hits explode"],
   "Frost": ["Chill", "Frost units slow enemies by 50%", "All your units slow enemies by 75%", "Shatter: an enemy slowed 5 times freezes and takes ×2 damage"],
@@ -1306,7 +1306,7 @@
    {"id": "laststand", "name": "Last Stand", "text": "when its tower is below 40% health, its units deal ×1.9 damage."}
   ],
   "TWISTS": [
-   {"id": "tight", "name": "Tight Quarters", "text": "both sides start with 9 tiles.", "on": true, "v": {"start": 3}},
+   {"id": "tight", "name": "Tight Quarters", "text": "both sides start with 3 by 3 tiles.", "on": true, "v": {"start": 3}},
    {"id": "ley", "name": "Ley Line", "text": "units from buildings on the glowing row deal +40% damage.", "on": true, "v": {"rows": [0, 1, 6, 7], "dmg": 0.4}},
    {"id": "fog", "name": "Thick Fog", "text": "max range is 7.", "on": true, "v": {"range": 7}},
    {"id": "scorch", "name": "Scorched Ground", "text": "ground units in the middle of the lane lose 3% health per second.", "on": true, "v": {"half": 10, "hp": 0.03}},

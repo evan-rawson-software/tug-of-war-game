@@ -181,8 +181,8 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Demons 2 | enemies near your units deal 20% less damage | Enemies near your Demon units deal 20% less damage |
 | Demons 4 | whole army, 35% | Enemies near any of your units deal 45% less damage |
 | Demons 6 | Hellgate: every third round a greater demon joins your front line | Hellgate: every 3rd round, a Greater Demon joins your army |
-| Beastkin 2 | each empty tile next to a spawner gives its units 3% more damage, up to 24% | Beastkin units deal +3% damage per empty tile next to their building (max +24%) |
-| Beastkin 4 | whole army, 6%, up to 48% | All your units deal +8% damage per empty tile next to their building (max +64%) |
+| Beastkin 2 | each empty tile next to a spawner gives its units 3% more damage, up to 24% | Beastkin units deal +3% damage per empty tile adjacent to their building (max +24%) |
+| Beastkin 4 | whole army, 6%, up to 48% | All your units deal +8% damage per empty tile adjacent to their building (max +64%) |
 | Beastkin 6 | Stampede: every third round your units move and attack twice as fast for the first 5 seconds | Stampede: every 3rd round, your units move and attack twice as fast for the first 5s |
 | Automata 2 | each copy of a building in your base gives all its copies 8% more health and damage | Automata units get +8% health and damage per copy of their building |
 | Automata 4 | whole army, 16% | All your units get +22% health and damage per copy of their building |
@@ -239,7 +239,7 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | The Sundered Field, − | A chasm splits the lane: each of you holds one strip alone, against enemies 8% stronger | Each player fights alone, vs enemies with +8% health and damage |
 | Swarm Lord | its spawners send 1 extra unit, each with 50% health. | its buildings spawn 1 more unit, but all its units have 50% less health. |
 | Last Stand | once its tower drops below 40% life, its units deal 1.9x damage. | when the boss is below 40% health, its units deal ×1.9 damage. |
-| Tight Quarters | both bases start with only 9 open tiles. | both sides start with 9 tiles. |
+| Tight Quarters | both bases start with only 9 open tiles. | both sides start with 3 by 3 tiles. |
 | Ley Line | buildings on the glowing row send units with 40% more damage. | units from buildings on the glowing row deal +40% damage. |
 | Thick Fog | no unit has a range above 7. | max range is 7. |
 | Scorched Ground | units walking the middle of the lane lose 4% of their health a second. | ground units in the middle of the lane lose 4% health per second. |
