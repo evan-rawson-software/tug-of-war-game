@@ -217,7 +217,7 @@ func proving() -> void:
 # an elite's pop-up says what it is and the relics a win gives (Evan, 2026-12-24: "Yes, add it"), as many as the win then offers, and
 # still fits with a relic of its own, a twist and a challenge
 func elites() -> void:
-	var all: Array = GD.RUN.RELICS.map(func(r): return r.id)
+	var all: Array = GD.RUN.RELICS.filter(func(r): return not r.get("team", false)).map(func(r): return r.id)   # those a run alone can be offered
 	var n := 0
 	for sd in [root.size.x % 7]:   # another map at each window
 		for x in [["pick 1 of 3 relics", 0, "", 0], ["pick 1 of 3 relics", 1, "", 0], ["pick 1 of 3 relics", 5, "hourglass", 0], ["pick 2 of 3 relics", 0, "gauntlet", 0], ["pick 2 of 3 relics", 5, "gauntlet", 0], ["pick 2 of 3 relics", 1, "sundered", 0],

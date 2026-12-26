@@ -51,7 +51,7 @@ func enter(_d := {}) -> void:
 		for i in o.relics.size():
 			var id: String = o.relics[i]
 			var r = Run.RELIC(id)
-			_items.append({"name": r.name, "line": Run.relicShort(id), "height": 350, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id),
+			_items.append({"name": r.name, "line": Run.relicShort(id), "height": 350, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id), "whose": r.has("rule"),
 				"detail": _relic_detail.bind(id), "actions": func(): return [_take_btn("Take", func(): _pick("relic", i))]})
 		_first(col, "Take 2 relics" if int(Sim.orf(o.get("relicPicks"), 1.0)) > 1 else "Take 1 relic", {"defs": [], "relics": o.relics}, "relics%d@%s/%d" % [int(run.seed), str(run.at), o.relics.size()])
 		return

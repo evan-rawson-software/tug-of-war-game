@@ -131,6 +131,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		var r = Run.RELIC(it.id)
 		w.name = r.name; w.line = Run.relicShort(it.id); w.width = _wide; w.height = 214; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
 		w.brings = TagCounts.relic_brings(main.run, it.id) if not it.sold else {}
+		w.whose = r.has("rule")
 		w.detail = func(): return _relic_detail(it)
 	elif it.kind == "boon":
 		w.merge(BoonUI.card(main.run, it.id))
