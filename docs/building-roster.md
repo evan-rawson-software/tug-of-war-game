@@ -118,7 +118,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Phoenix: The first Adept to die each round revives at full health. Does not grow.
 
 **Frostwing Aerie** (Frost, spawner, Bronze, 5 tiles, 50 gold)
-- Unit: 3 x Frostwing, flying, Slashing damage, Light armor. Health 50, damage 8 every 0.8s, range 3, speed 10.
+- Unit: 3 x Frostwing, flying, Slashing damage, Light armor. Health 50, damage 8 every 0.8s, range 3, speed 11.
 - Ability: Dive: Once the front lines meet, flies over them to attack the back line.
 - Path A, Frostbite: First hit freezes for 1s. Grows 25% of 1 per level after 4.
 - Path B, Sky screen: Attacks flyers first, for ×2 damage. Grows 25% of 1 per level after 4.
@@ -162,7 +162,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Hamstring: Hits slow by 30%. Grows 25% of 0.3 per level after 4.
 
 **Wyvern Roost** (Storm, spawner, Silver, 5 tiles, 75 gold)
-- Unit: 2 x Wyvern Rider, flying, Piercing damage, Light armor. Health 60, damage 10 every 1s, range 10, speed 8.
+- Unit: 2 x Wyvern Rider, flying, Piercing damage, Light armor. Health 60, damage 10 every 1s, range 10, speed 9.
 - Ability: Harpoon: Every 3rd attack on a flyer deals ×3 damage.
 - Path A, Dive bomb: Each rider's first attack deals ×3 damage. Grows 25% of 2 per level after 4.
 - Path B, Net throw: Hits pull flyers to the ground for 2s, where melee can hit them. Grows 25% of 2 per level after 4.
@@ -212,7 +212,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Plague shot: Shots leave a poison cloud for 3s. Grows 25% of 3 per level after 4.
 
 **Wraithspire** (Shadow, spawner, Gold, 5 tiles, 110 gold)
-- Unit: 2 x Wraith, flying, Magic damage, Unarmored armor. Health 110, damage 13 every 1.2s, range 8, speed 7.
+- Unit: 2 x Wraith, flying, Magic damage, Unarmored armor. Health 110, damage 13 every 1.2s, range 8, speed 8.5.
 - Ability: Soul harvest: Each kill gives Wraiths you spawn later +2% health and damage (max +100%).
 - Path A, Endless hunger: +4% per kill. Grows 25% of 0.04 per level after 4.
 - Path B, Phase: Dodges 30% of Piercing and Slashing attacks. Grows 25% of 0.3 per level after 4.
@@ -244,7 +244,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Static shield: After making 5 attacks in a round, takes 30% less damage. Grows 25% of 0.3 per level after 4.
 
 **Gargoyle Perch** (Earth, spawner, Bronze, 1 tile, 50 gold)
-- Unit: 1 x Gargoyle, flying, Siege damage, Heavy armor. Health 200, damage 29 every 1.8s, range 3, speed 7.
+- Unit: 1 x Gargoyle, flying, Siege damage, Heavy armor. Health 200, damage 29 every 1.8s, range 3, speed 8.
 - Ability: Tower dive: Once your front line reaches the enemy tower, flies straight at it.
 - Path A, Stone form: Takes 50% less damage until it dives. Grows 25% of 0.5 per level after 4.
 - Path B, Crushing dive: First hit on the tower deals ×3 damage. Grows 25% of 2 per level after 4.
@@ -276,7 +276,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Crushing hooves: The first trample on each enemy also hits for 80% damage. Grows 25% of 0.8 per level after 4.
 
 **Stormcrow Rookery** (Storm, spawner, Silver, 5 tiles, 75 gold)
-- Unit: 4 x Stormcrow, flying, Piercing damage, Unarmored armor. Health 50, damage 7 every 0.8s, range 3, speed 9.5.
+- Unit: 4 x Stormcrow, flying, Piercing damage, Unarmored armor. Health 50, damage 7 every 0.8s, range 3, speed 10.5.
 - Ability: Mob: +10% damage per other Stormcrow on the same target (max +80%).
 - Path A, Murder of crows: +18% per Stormcrow. Grows 25% of 0.18 per level after 4.
 - Path B, Eye peck: Enemies hit miss 20% of their attacks for 3s. Grows 25% of 0.2 per level after 4.
@@ -314,7 +314,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Quick relock: Keeps 50% of the bonus when it changes target. Does not grow.
 
 **Sparkwright Shop** (Storm, spawner, Silver, 5 tiles, 75 gold)
-- Unit: 2 x Spark Drone, flying, Magic damage, Light armor. Health 60, damage 11 every 1.2s, range 9, speed 7.
+- Unit: 2 x Spark Drone, flying, Magic damage, Light armor. Health 60, damage 11 every 1.2s, range 9, speed 8.5.
 - Ability: Relay: Hits chain to 1 enemy per nearby drone (max 2 enemies) for 50% damage.
 - Path A, Strong relay: Chained hits deal 80% damage. Grows 25% of 0.8 per level after 4.
 - Path B, Short circuit: Every 4th hit stuns for 0.8s. Grows 25% of 0.8 per level after 4.
