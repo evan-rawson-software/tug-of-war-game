@@ -19,7 +19,7 @@ compare at a glance:
 | Footer | Price in crowns (red when you can't afford it); a Deal, Full price or Sold note stands over the card |
 
 **One price on a card.** Crowns are the only price a card shows. What a building costs in battle is a small line in the
-inspector, "Costs 50 gold in battle", for a building on offer (Evan, 2026-12-23: "In the shop, showing the gold cost of a building so
+inspector, "Costs 500 gold in battle", for a building on offer (Evan, 2026-12-23: "In the shop, showing the gold cost of a building so
 much prevalence is confusing to the player who may think that is the crown cost"). In battle the gold cost stays on the cards.
 
 **What it brings.** A building you are offered (rewards, the market, the starting shop) shows what it takes your faction and element
@@ -231,7 +231,7 @@ Tooltips are written like this: `Humans faction`, `Aura: affects units from adja
 
 ## Pictures
 
-`godot/ui/core/pictures.gd` renders each building once, in a `SubViewport` with a transparent background, from 34° down
+`godot/ui/core/pictures.gd` renders each building once (and once more in the enemy's colour for the battle report's enemy list), in a `SubViewport` with a transparent background, from 34° down
 and 38° around, cached by its look.
 
 ## Names picked for this

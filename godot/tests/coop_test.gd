@@ -432,7 +432,7 @@ func _sizes() -> void:
 			var one = Sim.summon(solo, i, "skeleton", 50.0)
 			var two = Sim.summon(other, i, "skeleton", 50.0)
 			ok(is_equal_approx(two.maxHp, one.maxHp * other.sides[i].edge) and is_equal_approx(two.dmg, one.dmg * other.sides[i].edge), "%d players: a summoned unit too, side %d" % [n, i])
-		t.gold = 1000.0
+		t.gold = 10000.0
 		ok(Sim.upgradeTower(st, 0) and t.towerMaxHp == base * n + 400 + GD.CFG.towerUpHp, "%d players: an upgrade adds what it adds in solo" % n)
 		ok(Tower.level_of(t) == 2, "%d players: only what was bought shows on the tower" % n)
 		# both armies start at their own ends, and the enemy's tower is hit at the far one

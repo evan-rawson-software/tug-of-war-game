@@ -97,7 +97,7 @@ func _run() -> void:
 	ok(ctl.st.phase == "build", "back in the build phase")
 
 	# --- a clicked HUD button lets go of the keyboard ---
-	ctl.side().gold = 5000.0
+	ctl.side().gold = 50000.0
 	hud.refresh(); await frames(2)
 	var mine: Button = hud.command("GoldMine")
 	click(mine.get_global_rect().get_center()); await frames(2)
@@ -144,7 +144,7 @@ func _run() -> void:
 	ctl.select_building(b.uid); await frames(1)
 	var g2 := 0
 	while b.path == null and g2 < 12:
-		g2 += 1; ctl.side().gold = 5000.0; hud.refresh()
+		g2 += 1; ctl.side().gold = 50000.0; hud.refresh()
 		if hud.command("Upgrade") != null:
 			var lv: int = b.level
 			tap(KEY_U); ok(b.level == lv + 1, "U: upgrade")
@@ -157,7 +157,7 @@ func _run() -> void:
 	b = ctl.side().placed.back(); ctl.select_building(b.uid)
 	g2 = 0
 	while b.path == null and g2 < 12:
-		g2 += 1; ctl.side().gold = 5000.0; hud.refresh(); await frames(1)
+		g2 += 1; ctl.side().gold = 50000.0; hud.refresh(); await frames(1)
 		tap(KEY_U if hud.command("Upgrade") != null else KEY_Z)
 	ok(b.path == "A", "Z: path A")
 	tap(KEY_BACKSPACE); ok(not ctl.side().placed.has(b), "Backspace: sell")
@@ -210,7 +210,7 @@ func _run() -> void:
 	ok(cam.pan.distance_to(p0) > 0.5, "the right stick pans")
 	# the tower's element: the first upgrade brings the pick up with the focus on it, B leaves it for later, A picks, the focus stays on the card
 	var tw = ctl.tower_side()
-	ctl.side().gold = 5000.0; hud.refresh()
+	ctl.side().gold = 50000.0; hud.refresh()
 	hud.tower_btn.grab_focus(); await frames(1)
 	pad(JOY_BUTTON_A); await frames(4)
 	ok(tw.towerLvl == 1 and ctl.picking_element() and root.gui_get_focus_owner() == hud.tower_pick.get_node("BoxFire"), "A on the tower: its first upgrade, the focus on the six elements")
@@ -236,7 +236,7 @@ func _run() -> void:
 	ok(not ctl.picking_element() and hud.dialog == null, "Escape closes the pick, not the battle")
 	tap(KEY_T); await frames(1); tap(KEY_B); ok(not ctl.picking_element(), "B closes it")
 	# its faction at level 3, the same way: the controller, a key, the box and a touch
-	tw.towerEl = "Storm"; tw.towerLvl = 2; ctl.side().gold = 5000.0; hud.refresh()
+	tw.towerEl = "Storm"; tw.towerLvl = 2; ctl.side().gold = 50000.0; hud.refresh()
 	hud.tower_btn.grab_focus(); await frames(1)
 	pad(JOY_BUTTON_A); await frames(4)
 	ok(tw.towerLvl == 3 and ctl.picking_faction() and root.gui_get_focus_owner() == hud.tower_pick.get_node("BoxHumans"), "A on the tower: level 3, the focus on the factions")
@@ -292,7 +292,7 @@ func _run() -> void:
 
 # picking up with the mouse and the keyboard
 func _picking_up(b) -> void:
-	ctl.side().gold = 5000.0
+	ctl.side().gold = 50000.0
 	cam.reset_view(); cam.snap(); hud.hide_banner(); await frames(3)
 	var Sim = scr.Sim
 	var at: Vector2 = scr.board.building_screen(cam, b.uid)
