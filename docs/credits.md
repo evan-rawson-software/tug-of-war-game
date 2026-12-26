@@ -6,20 +6,20 @@ All music is by **Tanner Helland**, from his free music collection at https://gi
 
 | File | Track | Plays on |
 |---|---|---|
-| `godot/ui/music/menu.mp3` | Find You | Title screen |
+| `godot/ui/music/menu.mp3` | Find You | Title screen, and the screens before a run |
 | `godot/ui/music/map.mp3` | The Forest Awakes | Run map |
 | `godot/ui/music/camp.mp3` | Home | Markets, events, rewards and upgrades |
 | `godot/ui/music/battle-1.mp3` | Cyaron's Gate | Battles (alternates with Dark Knight) |
 | `godot/ui/music/battle-2.mp3` | Dark Knight | Battles (alternates with Cyaron's Gate) |
-| `godot/ui/music/boss.mp3` | March of the Zargansk | The boss battle |
-| `godot/ui/music/victory.mp3` | Find You (march remix) | A battle won |
-| `godot/ui/music/defeat.mp3` | Hidden Tears | A battle lost |
+| `godot/ui/music/boss.mp3` | March of the Zargansk | The last boss's battle |
+| `godot/ui/music/victory.mp3` | Find You (march remix) | A battle won, a run won |
+| `godot/ui/music/defeat.mp3` | Hidden Tears | A battle lost, a run lost |
 
 Changes made to the original recordings: leading and trailing silence trimmed, loudness levelled to the same level (-18 LUFS), and re-encoded as 96 kbps MP3 files to keep them small. The originals (FLAC, OGG and MP3) are in the collection linked above; a Steam build can take higher-quality copies from there under the same licence.
 
 Only Tanner Helland's own compositions were taken. His collection also holds arrangements of other people's music (for example Final Fantasy and Castlevania pieces), which his licence can't cover, so none of those are used.
 
-The same credits are shown in the game: Settings, then Credits.
+The same credits are shown in the game: Settings, then Credits (`_credits()` in `godot/ui/screens/settings.gd`).
 
 ## Fonts
 
@@ -31,4 +31,4 @@ The battle and interface sounds are made from scratch by our own tool (`tools/so
 
 ## Software
 
-The Godot Engine and GodotSteam, both under the MIT licence, and Valve's Steamworks SDK (see `godot/steam/README.md`). The model viewer pages in `tools/` use three.js, under the MIT licence.
+The Godot Engine and GodotSteam, both under the MIT licence, and Valve's Steamworks SDK (see `godot/steam/README.md`). The model viewer page (`tools/model-viewer.html`, not part of the game) uses three.js, under the MIT licence.

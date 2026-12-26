@@ -1,6 +1,6 @@
 # Building models
 
-The 3D models of the 52 buildings, as they show on the build board, the war table, rewards, the market, events, the forge
+The 3D models of the buildings (48, a commander's own for each of the seven, and four unique ones), as they show on the build board, the war table, rewards, the market, events, the forge
 and the battle report. `godot/battle_ui/building_models.gd` draws them.
 
 ## With Ink Legend, today's art
@@ -42,8 +42,9 @@ The table of buildings (tiles, ways) holds for every art set; its last column, t
 
 Tiles are the board tiles a building covers, drawn row by row from the back row to the front (`#` a tile, `.` open ground), as in
 `godot/data/game_data.json`. Ways is how many ways round it can be placed (1, 2 or 4). The front of every model faces the camera (+z). The last
-column is what the Classic model shows; the Warband models follow `tools/blender/v2/BUILDINGS.md`. The Beastkin and Automata
-buildings have only a Warband model, which Classic art shows too, and so have the commanders' own.
+column is what the Classic model shows; the Warband models follow `tools/blender/v2/BUILDINGS.md`. For the Beastkin, the Automata and the
+commanders' own it is the Warband model (Classic has simple ones for the first two and shows the commanders' Warband ones). The last seven rows have
+only an Ink Legend model, described here; the older sets borrow another building's (`docs/art-sets.md`).
 
 | Building | Faction, element | Kind | Tiles | Ways | What stands on them |
 |---|---|---|---|---|---|
@@ -99,6 +100,13 @@ buildings have only a Warband model, which Classic art shows too, and so have th
 | Singing Spire (Ilvane's) | Elves, the tower's element | spawner | 4: `.#. / ###` | 4 | a slender moonstone spire with a tall crystal floating between silver horns (glow paint all through, so it takes any element), two harp boughs hung with chimes over sounding pools, a round stage |
 | Titan's Cradle (Hadrum's) | Dwarves Earth | spawner | 7: `### / ### / #..` | 4 | a colossus asleep with its back in the mountain, half carved, its arms along a rune-cut rim, one foot out front and the other drawn up, with a scaffold, a ladder, a crane and a lamp |
 | Furnace Works | Automata Fire | spawner | 7: `#.. / ### / ###` | 4 | the Furnace Golem's face as a factory, two burning stacks, a casting bed and a press |
+| Paupers' Grave (Ysolt's) | Undead Shadow | spawner | 4: `## / ##` | 1 | a gravedigger's cart tipped at the edge of a black pit, shrouds sliding in, Paupers climbing out in front |
+| Casting Floor (Pell's) | Automata Storm | spawner | 3: `## / #.` | 4 | a great mould standing open like a book, a glowing Blank in one half, a crucible pouring between them |
+| Chimera Pit (Ozrith's) | Demons Fire | spawner | 4: `##. / .##` | 2 | a hood of stolen horns over a pit, a half-sewn Chimera breaking out of its cage |
+| The White Stag | Beastkin Frost, unique | spawner | 4: `## / ##` | 1 | a white stag curled round a still pool, its antlers a grove hung with ribbons |
+| Widow's Lantern | Undead Light, unique | aura | 2: `# / #` | 2 | a tall, bent widow holding out a gilded lantern, her gown the roof of a small crypt |
+| The Parley Stone | Humans Earth, unique | aura | 2: `##` | 2 | a standing stone split in two, a human king and an orc warlord carved in the halves, clasping hands |
+| The Beggar King's Hall | Orcs Storm, unique | aura | 5: `.## / ###` | 4 | a fat orc king with a crown of forks and a begging bowl, his patched cloak the roof of the hall |
 
 ## The plinth and the shape
 
@@ -131,7 +139,7 @@ For a Warband model the other tiles stay plain paving. For a Classic one every t
 
 | Faction | Yard |
 |---|---|
-| Humans | a fence with a sack of grain; crates |
+| Humans | a fence with a roll of hay; crates |
 | Dwarves | a rock and an anvil; barrels |
 | Elves | a small tree and stones |
 | Orcs | spiked stakes and a skull; a hide tent |
@@ -230,5 +238,7 @@ since those change during a battle. Turn off the moving parts' animation when Ca
 - `godot/battle_ui/gold_mine.gd` draws the mine (`gold_mine.glb`). Every piece is on a bone named after the level it appears at (`lv3` shows from
   level 3 on; `to0` only at level 0), and `bone_parts.gd` keeps the ones that show.
 - The models are baked by `tools/blender/v2/buildings/{base_court,base_wild,gold_mine}.py`, like the buildings.
+- With Ink Legend all of it is ink, in the same places: `assets/ink/base/base.glb` (`tools/blender/ink/base_ink.py`), a floor drawn by `base_ground_ink.gdshader`, and
+  `assets/ink/buildings/gold_mine.glb`.
 - Pictures: run `battle_screen.tscn` with `-- --shots DIR --base` (tile states, placing, safe colours, combat, Surveyor's Stakes) or
   `--base --mine` (the mine at every level).

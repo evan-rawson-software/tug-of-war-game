@@ -6,6 +6,7 @@ font = lambda n, s: ImageFont.truetype(F + n, s)
 TITLE, HEAD, NAME, SMALL = font('Cinzel.ttf', 56), font('Cinzel.ttf', 32), font('AlegreyaSans-Bold.ttf', 30), font('AlegreyaSans-Medium.ttf', 25)
 METAL = {'Bronze': (192, 128, 74), 'Silver': (201, 205, 214), 'Gold': (232, 184, 79), 'Unique': (214, 120, 220)}
 rows = [(f, [b for b in D['BUILDINGS'] if b['faction'] == f]) for f in D['FACTIONS']] + [('Commanders', D['COMMANDER_BUILDINGS']), ('Uniques', D['UNIQUE_BUILDINGS'])]
+rows = [(f if i == 0 else '', l[i:i + 6]) for f, l in rows for i in range(0, len(l), 6)]   # six in a line; the rest go under them
 CW, CH, M, T = 330, 270, 40, 34
 im = Image.new('RGB', (M * 2 + CW * 6, 140 + len(rows) * (CH + 52) + 20), (24, 21, 27)); d = ImageDraw.Draw(im)
 d.text((M, 30), 'Building shapes', font=TITLE, fill=(240, 207, 133)); d.text((M, 98), 'The bottom edge of each shape is the front of the building.', font=SMALL, fill=(190, 182, 170))

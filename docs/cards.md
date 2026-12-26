@@ -16,7 +16,7 @@ compare at a glance:
 | Picture | The building's 3D model, so its shape and footprint show (see Pictures below) |
 | Name | Cinzel, two lines at most |
 | Badges | Faction, element and rarity, and the aura mark on auras (icons, below) |
-| Footer | Price in crowns (red when you can't afford it) and a Deal or Sold note |
+| Footer | Price in crowns (red when you can't afford it); a Deal, Full price or Sold note stands over the card |
 
 **One price on a card.** Crowns are the only price a card shows. What a building costs in battle is a small line in the
 inspector, "Costs 500 gold in battle", for a building on offer (Evan, 2026-12-23: "In the shop, showing the gold cost of a building so
@@ -28,7 +28,7 @@ It is on gold when it reaches or passes 2, 4 or 6. A copy that adds nothing show
 room the tile leaves rarity to its top edge, and the aura mark to the sheet when both counts show. `TagCounts.brings(run, def)` counts as
 the battle does, relics and copies included.
 
-Where the count goes on gold, the sheet also says what that bonus does, in one line under its head: "Chill: Frost units slow enemies by 30%."
+Where the count goes on gold, the sheet also says what that bonus does, in one line under its head, like "Chill: Frost units slow enemies by 50%."
 (Evan, 2026-12-24: "Add the bonus line"). A card that switches on two bonuses has both lines. A count that only climbs has none. To keep
 the fullest sheets whole, the moving unit is smaller and the lines closer when two bonuses switch on, and on every sheet in co-op, where
 the team's strip takes room (`tight` in `Kit.sheet`). `godot/ui/tests/bonus_card_test.gd` checks every building.
@@ -39,7 +39,7 @@ element, each choice shows what that building would bring it to, and the tag it 
 once another is chosen. `TagCounts.relic_brings` and `retag_brings` work them out.
 
 **Choosing a tile.** Clicking a tile (or pressing A on a controller) selects it, and the **inspector** shows its full
-stat sheet and action buttons (`Take`, `Buy`, `Add` or `Remove`). The inspector is a parchment panel in a fixed place,
+stat sheet and its action button (`Take`, `Buy`, `Sell`, `Upgrade`, or `Swap one out` while the deck is full). The inspector is a parchment panel in a fixed place,
 usually on the right, so nothing moves when you choose. A tile starts selected (on the market, the first one you can
 afford), so the action button is always on screen. With a controller or the keyboard, pressing the chosen tile again
 takes it.
@@ -54,11 +54,12 @@ hold (`docs/deck.md`).
 
 **The roll mark** (`godot/ui/core/roll_mark.gd`; Evan, 2026-12-22: "a rarity indicator that tells you at a glance how close to the
 maximum rolls each building is"). Every copy you own or are offered wears a frame in its roll's colour round its picture, and seven
-pips, one lit for the worst rank up to all seven for the best, so colour is never the only sign. Enemy buildings show none.
+pips, one lit for the worst rank up to all seven for the best, so colour is never the only sign. Enemy buildings show none. Each of the two
+rolls, health and damage, goes up to 25% up or down (`RUN_CFG.rollMax`; 40% until 2026-12-25).
 
 | Rank | Colour | Share of the way from worst to best roll | How often |
 |---|---|---|---|
-| Bad | red | under 25% | 12% |
+| Bad | red | under 25% | 13% |
 | Poor | grey | 25% | 24% |
 | Average | white | 42% | 27% |
 | Good | green | 58% | 21% |
@@ -101,17 +102,16 @@ fail without them. Pictures: `godot/ui/tools/trait_shots.gd`, and `screen_shots.
 
 **Unique buildings** (`"unique": true`, `GD.UNIQUE_BUILDINGS`; `godot/ui/core/uniques.gd`). A dark card with a gold frame, a crown on its corner and
 the word "Unique" where the roll's word goes; no pips, no rarity gem. On the sheet one more line says what it depends on as your deck is now
-("Empty places in your deck: 3 (+75%)"), and the numbers under it, and on its card in battle, already count it. A new unique adds its case to `line()`, and
+("Empty places in your deck: 3 (+60%)"), and the numbers under it, and on its card in battle, already count it. A new unique adds its case to `line()`, and
 to `grow()` if its unit's numbers move. The first time one is on a shelf it is shown for about 2 seconds (`unique_reveal.gd`; any press skips it, shorter and
 still with Calm effects), and a co-op team reads who found it. Until it has a model of its own, `look` in `game_data.json` names the building whose model it is
 drawn with (`godot/battle/lent.gd`): one of the same shape, since each model stands on a plinth made for its shape. Its own files go before that, so once they are in, remove `look`.
 Test: `godot/ui/tests/uniques_ui_test.gd`. Pictures: `godot/ui/tools/unique_shots.gd`.
 
-**Hover.** With a mouse, hovering a tile shows its sheet in the inspector without selecting it; leaving brings the chosen
-one back. Controllers have no hover.
+**Hover.** Where buildings are picked, a hovered tile shows its sheet in the inspector without being chosen; leaving brings the chosen
+one back. Relics, boons and wares: see Choosing a tile. With a controller each tile shows as it is reached.
 
-**Icon tooltips.** Every icon has a tooltip: on hover with a mouse, on a tap on a phone (it stays about 2.5 seconds,
-or until you scroll). Screen readers read the same words from each icon's label.
+**Icon tooltips.** Every icon has a tooltip, on hover with a mouse.
 
 **Element icons** say what the element is strong and weak against, with the other two elements' icons (Evan, 2026-12-22). The text
 and the drawing are in one place, `element_tip.gd`: `Kit.element(e, px)` for an icon in a screen, `ElementTip.put(control, e)` for
@@ -137,7 +137,7 @@ the building's numbers in `godot/data/game_data.json`, in the words of `docs/wor
 number on a card against the rules, and that no old word comes back.
 
 **The footprint.** `card_text.gd` `cells_of(x, turned)` gives the tiles of a building definition or a placed building
-as `[Vector2i]` from (0, 0): the cell list it carries (`cells` or `shape`, a list of `[x, y]`), else its whole `w` by
+as `[Vector2i]` from (0, 0): the cell list it carries (`cells`, a list of `[x, y]`, made from `shape` in the data), else its whole `w` by
 `h`. `icons.gd` draws them: `footprint(cells)` a texture, `footprint_bb(cells)` the same picture for a rich text line.
 Everything that shows a size uses these, so any shape (L, T, S) shows as it is.
 
@@ -154,7 +154,7 @@ your unit going left to right. The camera only stands closer than a battle's can
 - **Then its abilities, one by one** (Evan, 2026-12-23: "a looping animation of it moving, attacking and using its abilities one by
   one"). A short scene of 2 to 4.5 seconds for the unit's own ability, then one for its path once it has one, with the ability's name
   at the foot of the picture, and it starts over. While the player points at a path's box on the sheet, the stage shows that path,
-  starting with its scene. The scenes are in `stage_plays/`, one file for each faction, and `stage_scenes.gd` says how to write one.
+  starting with its scene. The scenes are in `stage_plays/`, one file for each faction, one for the commanders' buildings and one for the uniques, and `stage_scenes.gd` says how to write one.
   A scene may set a unit up (its health, when an ability is ready), but the rules do the rest. **A new spawner or path needs a
   scene:** `godot/tests/stage_test.gd` fails without one, and plays each to see that its ability really happens.
 - **One thing isn't true to size:** units that shoot stand 6 to 9 m from the dummy, not at their full range (up to 24 m), or they
@@ -163,8 +163,8 @@ your unit going left to right. The camera only stands closer than a battle's can
   itself 30 seconds after the last one goes. The ground and the models load off the main thread. It uses the full models, since the
   light copies lose shafts, poles and chains up close.
 - **Auras** send no unit, so their sheet has no stage.
-- **Stills.** In a list (`sheet(def, {"still": true})`, the deck list) every unit is a still picture of its first blow, and only the
-  sheet under the pointer or with the controller's focus moves. With Calm effects on, everything holds that moment. Headless:
+- **Stills.** With `sheet(def, {"still": true})`, for a list of many sheets, every unit is a still picture of its first blow, and only the
+  sheet under the pointer or with the controller's focus moves. No screen uses it now: the deck shows one sheet at a time. With Calm effects on, everything holds that moment. Headless:
   nothing is drawn.
 
 ## Aether
@@ -174,7 +174,7 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
 
 - **The find** (`godot/ui/core/aether_sky.gd`). A night sky with slow stars behind the building's picture and a soft sea-green light round
   the card. The roll's frame stays over it, holographic too. In the battle's build menu the sky fills the button. Nothing flashes, and with Calm effects it stands still.
-- **What it counts for.** The tooltip (`element_tip.gd`, the one place) says `Strong against every element +10% damage` and `Counts as Fire`,
+- **What it counts for.** The tooltip (`element_tip.gd`, the one place) says `Strong against all elements +10% damage` and `Counts as Fire`,
   or `Fire and Frost` at a tie: the run as it is now, as it would be with a building on offer, or the side's `top` in battle.
   The sheet says the same in one line under the badges.
 - **Its count.** A card shows the Aether badge, the small icons of what it counts for, and their one count: `2 → 3`. The icons are left out when
@@ -183,7 +183,7 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
   count that moves (`Frost 3 → 2`); a building's card shows only its own. A relic's card shows two side by side with their icons, more only on the sheet.
 - **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with what it counts for. Only the Hollow Star makes it.
 - **The Hollow Star.** The chosen building's sheet opens with it before and after: two pictures, an arrow, and the element icon beside each. Under them
-  stand the price and the gain side by side, as big as each other: "Health 73 → 37" in red, "+10% damage against all" in green (Evan,
+  stand the price and the gain side by side, as big as each other: "Health 73 → 40" in red, "+10% damage against all" in green (Evan,
   2026-12-24: "Yes, show the gain"; an aura hits nobody, so it has no gain there). Then comes the sheet of what it becomes, with every count that moves and the bonus that switches on. With a controller A on a card goes to the Transform button,
   since it can't be taken back.
 - **Run history** never calls a run's main element Aether, and shows the sky behind the Aether buildings in its deck list.
@@ -195,11 +195,11 @@ curtain, no slide-in, and the scroll, the chosen card and the controller's focus
 `screen.gd` `place` and `put_back`). For a quarter of a second after it, a second press is ignored, so a double click
 can't take two. The curtain is only for moving to another screen.
 
-## One card per building
+## Upgrades and the battle's box
 
-Screens that keep one card per building (the Forge, the rest site and the upgrade event) show the
-full sheet. The battle's details panel leads with the unit and its ability, then the stat icons, the next level
-and the two path boxes.
+Where a building is upgraded (the Forge, the Camp's Upgrade, the upgrade events) your deck is a shelf too: each card shows the least roll it
+can get (`→ Great +`), and its sheet says "Rerolls to Great or better". In battle the box over your cards has the building's stats, its
+ability, small chips that say more on hover, and what the next level gives.
 
 ## Icons
 
@@ -217,7 +217,8 @@ Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawin
 | Rarity | A gem in the rarity colour | Bronze, Silver, Gold |
 | Footprint | Gold tiles in one dark outline, in the building's real shape | |
 | Stats | Painted pictures with a dark edge, the same on parchment and dark panels: `Icons.heart()`, `sword()`, `target()`, `gust()` | Health: a filled red heart. Damage: one sword. Range: an archery target with an arrow. Speed: a gust of wind |
-| Market | Relic gem; a deck of cards for Bigger deck; the element ring for New element | |
+| Trait | A six-sided badge (The trait mark, above) | |
+| Market | A relic's own picture (`docs/relic-icons.md`); a deck of cards for Bigger deck; the element ring for New element | |
 
 The stat pictures are the files `godot/battle_ui/icons/s_hp.svg`, `s_dmg.svg`, `s_range.svg` and `s_speed.svg`; the
 battle's rich text names the same files (`ui_skin.gd` `img("s_hp")`).
@@ -225,8 +226,8 @@ battle's rich text names the same files (`ui_skin.gd` `img("s_hp")`).
 The damage and armor icons are the files `godot/battle_ui/icons/k_*.svg`, drawn by `godot/battle_ui/tools/type_icons.py`, on every screen
 (`Icons.type("Heavy")`, `UI.img("k_Heavy")`). Factions, elements and the aura mark are the round ones.
 
-Tooltips are written like this: `Humans faction`, `Aura: boosts the spawners it touches`,
-`Piercing damage: strong vs Light, weak vs Heavy`, `Takes 3 tiles`.
+Tooltips are written like this: `Humans faction`, `Aura: affects units from adjacent buildings`,
+`Piercing damage: strong vs Light, weak vs Medium`, `Takes 3 tiles`.
 
 ## Pictures
 
@@ -234,6 +235,9 @@ Tooltips are written like this: `Humans faction`, `Aura: boosts the spawners it 
 and 38° around, cached by its look.
 
 ## Names picked for this
+
+As picked in December 2026. Since the text pass of 2026-12-24 a card uses the plain word where there is one (`docs/word-list.md`): Cloak is
+Stealth, Arc Chain, Regrowth Regeneration, Challenge Taunt and Bristle Thorns.
 
 Ability names the rules didn't have yet, made up for the cards: Cloak (Spymaster's Lodge), Arc (Lightning Rod),
 Dive, Regrowth (Heartwood Grove), Moonrise (Moonwell), Snipe, Undying (Bone Chill
@@ -246,7 +250,6 @@ inspector.
 ## Upgrade paths on the cards
 
 Every full stat sheet ends with the building's two upgrade paths as two boxes with "or" between them, each with the
-path's name and its one line. In battle the building's details show the same two boxes, with the letters of the command
-card's two buttons (A and B), until one is picked; they come first when the next upgrade picks one, and after that only
-the picked path shows. It also shows as a chip ("B: Skyguard") on the battle report and the scouted list, and on the 3D
-model as a small standard on the plinth's left edge: a gold spearhead for A, a round gold shield for B.
+path's name and its one line. In battle the box shows them as a chip ("Lv 4 paths") until the next upgrade picks one; then the two boxes
+come up, each with its button. After that only the picked path shows, as a chip ("B: Skyguard"), and by name in the row's tooltip in the
+battle report. On the 3D model it is a standard at a front corner: a spearhead for A, a round shield for B.

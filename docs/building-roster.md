@@ -1,8 +1,8 @@
 # Building roster (generated from godot/data/game_data.json)
 
-Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Every number is a placeholder chosen so the game plays; none is a design decision. All 48 buildings are unreviewed first drafts (40 spawners and 8 auras; the economy buildings were replaced by spawners on 2026-12-19, and the gold mine is the only income booster). Every building has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19); their numbers are placeholders.
+Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Most numbers are placeholders chosen so the game plays; `docs/numbers.md` says which ones Evan decided. The eight factions have 48 buildings (40 spawners and 8 auras); each commander's own building and the unique ones come after them. Every building has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19).
 
-## Placeholders for every battle
+## Numbers for every battle
 - Round length 26 seconds. Starting gold 1500. Base income 400 in round 1, growing by 50 every round.
 - Gold mine: +150 gold a round per level, up to level 8; upgrade costs 600 then +300 per level.
 - Tower: 4000 life, 45 damage every 0.7 seconds, range 28. Upgrade: +600 life and +15 damage for the first level, each later level giving 70% of the one before; costs 400 a level, up to level 6.
@@ -13,9 +13,9 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Grid: 8 by 8. The centre 6 by 6 is open at the start; 3 more tiles open each round in a fixed order.
 - Building levels: no cap. Each level adds 40% of base unit health and damage, plus a third of one unit's worth spread over the spawner's units; upgrades add no units. Level cost is 60% of base price, rising by 50% per level. Auras give affected units +10% health and damage per level.
 - Upgrade paths: level 4 (or arriving at it) picks path A or B for the battle. After the pick each level also adds 25% of the path's number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the 3-enemy splash cap.
-- Every building arrives at level 1. An upgrade between battles rolls its health and damage again, at least 2 colours better (run layer).
+- Every building arrives at level 1, but for Ser Odrane's and, in Endless, a Perfect one that was upgraded. An upgrade between battles rolls its health and damage again, at least 2 colours better (run layer).
 - Copy cost: +25% of base price for each copy already in the base. Selling refunds in full in the phase placed, 50% later.
-- You bring every building you own, each to be placed once.
+- You bring your whole deck, each building to be placed once.
 
 ## Count bonuses and level-6 perks
 - Humans, Discipline. At 2: Human units take 25% less damage. At 4: All your units take 35% less damage. At 6, Veterans: your units get +30% health and damage for each round they survive.
@@ -336,6 +336,80 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Spare shells: The first 2 units get the shield. Does not grow.
 - Path B, Live shells: Shielded units deal +25% damage. Grows 25% of 0.25 per level after 4.
+
+## Commander buildings
+
+Each comes with its commander and is never on offer.
+
+**Champion's Dais** (Humans Light, Ser Odrane, aura, Silver, 4 tiles, 600 gold)
+- Ability: Champion: The strongest adjacent building merges its units into 1 giant, just as strong.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
+- Path A, Second champion: The 2nd strongest adjacent building does too. Does not grow.
+- Path B, Unbroken: Giants spawn with a 30% health shield. Grows 25% of 0.3 per level after 4.
+
+**Mustering Field** (Orcs Storm, Magra Thousand-Tents, spawner, Bronze, 5 tiles, 500 gold)
+- Unit: 1 x Clansman, melee, Slashing damage, Light armor. Health 95, damage 12 every 1s, range 2.5, speed 7.5.
+- Ability: Muster: Spawns 1 Clansman per 2 buildings in your base (max 5).
+- Path A, War songs: +3% damage per different building in your base. Grows 25% of 0.03 per level after 4.
+- Path B, Thick hides: Takes 25% less damage from ranged and caster units. Grows 25% of 0.25 per level after 4.
+
+**Singing Spire** (Elves Light, Ilvane Towersong, spawner, Bronze, 4 tiles, 700 gold)
+- Unit: 2 x Spiresinger, caster, Magic damage, Unarmored armor. Health 40, damage 9 every 1.2s, range 14, speed 7.
+- Ability: Tower song: Every 8th hit, your tower also shoots the target, at any range. Has your tower's element.
+- Path A, Chorus: Every 5th hit. Does not grow.
+- Path B, Echoing note: The tower also shoots 1 more enemy near the target. Does not grow.
+
+**Titan's Cradle** (Dwarves Earth, Hadrum the Patient, spawner, Silver, 7 tiles, 900 gold)
+- Unit: 1 x Stone Titan, melee, Siege damage, Heavy armor. Health 1000, damage 50 every 1.8s, range 3, speed 4.5.
+- Ability: Slumber: Every 3rd round, spawns a Titan (+30% health and damage each time).
+- Path A, Last tremor: On death, stuns up to 3 nearby enemies for 2s. Grows 25% of 2 per level after 4.
+- Path B, Deep sleep: +50% each time. Grows 25% of 0.5 per level after 4.
+
+**Paupers' Grave** (Undead Shadow, Ysolt Gravetithe, spawner, Bronze, 4 tiles, 500 gold)
+- Unit: 3 x Pauper, melee, Slashing damage, Unarmored armor. Health 60, damage 7 every 1s, range 2.5, speed 7.5.
+- Ability: Mass grave: Spawns 1 more per 4 of your units that died last round (max +5).
+- Path A, Deep grave: 1 more per 3 units that died (max +8). Does not grow.
+- Path B, Burial coins: +20 gold when a Pauper dies. Does not grow.
+
+**Casting Floor** (Automata Storm, Pell Patternmaker, spawner, Silver, 3 tiles, 750 gold)
+- Unit: 2 x Blank, melee, Slashing damage, Medium armor. Health 95, damage 10 every 1.2s, range 2.5, speed 6.
+- Ability: Recast: Spawns the same units as the strongest adjacent building.
+- Path A, Finer mold: +15% health and damage. Grows 25% of 0.15 per level after 4.
+- Path B, Plating: Its units spawn with a 30% health shield. Grows 25% of 0.3 per level after 4.
+
+**Chimera Pit** (Demons Fire, Ozrith Manyskin, spawner, Silver, 4 tiles, 750 gold)
+- Unit: 1 x Chimera, melee, Slashing damage, Medium armor. Health 320, damage 22 every 1.2s, range 2.5, speed 7.
+- Ability: Chimera: Has every trait in your base.
+- Path A, Many skins: +8% health and damage per trait it has. Grows 25% of 0.08 per level after 4.
+- Path B, Raw power: Its traits are twice as strong. Does not grow.
+
+## Unique buildings
+
+A run finds one at most (an Endless run one in each loop). They have no roll.
+
+**The White Stag** (Beastkin Frost, spawner, Unique, 4 tiles, 500 gold)
+- Unit: 1 x White Stag, melee, Slashing damage, Heavy armor. Health 295, damage 20 every 1.3s, range 2.5, speed 5.5.
+- Ability: Last of its kind: +20% health and damage per empty place in your deck (max +60%).
+- Path A, Great antlers: Hits up to 2 more enemies beside the target for 50% damage. Grows 25% of 0.5 per level after 4.
+- Path B, Winter's end: On death, freezes up to 3 nearby enemies for 2s. Grows 25% of 2 per level after 4.
+
+**Widow's Lantern** (Undead Light, aura, Unique, 2 tiles, 750 gold)
+- Ability: Vigil: Units that revive come back as themselves at 50% health, not as Skeletons.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
+- Path A, Bright flame: They come back at 75% health. Does not grow.
+- Path B, Last light: They take no damage for 1.5s after reviving. Grows 25% of 1.5 per level after 4.
+
+**The Parley Stone** (Humans Earth, aura, Unique, 2 tiles, 750 gold)
+- Ability: Truce: Your faction bonuses at 2 affect all your units. Faction bonuses at 4 and 6 are off.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
+- Path A, Alliance: All your units have +4% health and damage per active faction bonus. Grows 25% of 0.04 per level after 4.
+- Path B, Safe passage: Units from adjacent buildings have a 20% health shield that refills each round. Grows 25% of 0.2 per level after 4.
+
+**The Beggar King's Hall** (Orcs Storm, aura, Unique, 5 tiles, 750 gold)
+- Ability: Rabble: Every 3rd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
+- Path A, Rags to riches: Units from Bronze buildings have +10% health and damage. Grows 25% of 0.1 per level after 4.
+- Path B, Thick skins: Units from Bronze buildings take 20% less damage from ranged and caster units. Grows 25% of 0.2 per level after 4.
 
 ## Summoned units
 - The Headsman: melee, Slashing damage, Heavy armor. Health 700, damage 55 every 1.6s.

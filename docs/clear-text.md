@@ -1,8 +1,10 @@
 # Clearer text: before and after (2026-12-24)
 
+> A dated record: the texts and numbers of that day. Many changed since; today's are in `godot/data/game_data.json`.
+
 Evan: "Readability is important. Some of the help text, event text, etc is confusing and sometimes uses wording that is not commonly used in games like this. Being intuitive is important because I don't like very much text in my games".
 
-The words to use are in `docs/word-list.md`. Every number here is checked against the rules by `godot/tests/cards_test.gd`.
+The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks the game's own texts against the rules, not this page.
 
 ## Buildings and paths
 

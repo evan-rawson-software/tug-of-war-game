@@ -1,8 +1,8 @@
-# Critic-agent playtests of the battle demo (2026-12-16)
+# Critic-agent playtests (since 2026-12-16)
 
-A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Eleven rounds, each followed by owner decisions and fixes. These are dated records of the browser demo as it was then: names, numbers and rules in them may have changed since (partners, economy buildings, milestone levels, the starting draft and 2×2 boxes are all gone). The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
+A separate agent plays the game through its interface using the owner's game-critic taste: 24 rounds so far, each followed by owner decisions and fixes. These are dated records of the game as it was then. The first eleven played the browser demo, which is gone (Playwright, mostly phone size, fast-forward on): names, numbers and rules in them may have changed since (partners, economy buildings, milestone levels, the starting draft and 2×2 boxes are all gone). The first four full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
 
-The verdict was "Would try a few runs" all eleven times. The fifth to tenth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, the eleventh in `docs/critic-pass-11-report.md`.
+The verdict was "Would try a few runs" until the seventeenth, "Would finish and recommend, just" from the eighteenth and "Would finish and recommend" since the twenty-first. The fifth to tenth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, the later ones in `docs/critic-pass-11-report.md` and up.
 
 ## Scores (1 to 5)
 
@@ -14,6 +14,18 @@ The verdict was "Would try a few runs" all eleven times. The fifth to tenth repo
 | Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 2 |
 | Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
 | Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 | 3 |
+
+The critic passes since (full reports in `docs/critic-pass-12-report.md` to `docs/critic-pass-24-report.md`):
+
+| Area | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Choice depth | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Compounding and synergy | 3 | 3 | 4 | 4 | 4 | 4 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
+| Readability | 4 | 4 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Run shape and pacing | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 |
+| Challenge and mastery | 3 | 3 | 3 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 2 | 3 |
+| Replay pull | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Co-op | - | - | - | - | - | - | 2 | 2 | 2 | 3 | 4 | 4 | 4 |
 
 ## First playtest: 8 battles (7 wins, 1 loss)
 

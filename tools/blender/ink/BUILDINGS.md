@@ -37,7 +37,7 @@ U.finish()
 ```
 - `Tw` (a crooked six-sided tower: `skin`, `p`, `v`, `M` for windows and cloth), `roof` (a needle roof), `hallwalls` + `hroof` (a hall and its blade of a roof), `needle`, `crown_gallery`, `hoard`, `palisade`, `merlon`, `window`, `bowl`, `shield`, `hang` (banner down a wall), `pennant`, `flagpole`, `finial`, `ridge`, `crest`, `edges`, `spikes`, `capsnow`, `eave_snow`, `gable_snow`, `drift`,
   `stones`, `wallstones`, `rib` (a pen stroke), `dec` (a flat drawn shape), `crack`, `arrow`, `hole`, `box`, `beam`, and all strokes of `strokes.py` and `kits.py` (`slab`, `leaf`, `sheet` ...). They are the keep's: give your faction its own roofs and walls (a module of your own), don't build seven keeps.
-- `place(at, k, rot)` makes a matrix; `frame(origin, up, facing)` another. The kits' anchors are in `InkBuilding.kit`'s docstring. Kits are drawn at the size of a 7-tile Gold keep: `k` .5 to .8 on smaller buildings.
+- `place(at, k, rot)` makes a matrix; `frame(origin, up, facing)` another. The kits' anchors are in `InkBuilding.kit`'s docstring. Kits are drawn at the size of the Gold keep: `k` .5 to .8 on smaller buildings.
 - For a face, a skull, a beast's head: loft it with `kr` rings and cut it with `leaf`, as the units do. You may take shapes from the unit scripts in `units/` and `race_*_ink.py`.
 
 ## Build and look

@@ -7,7 +7,7 @@ number or battle result knows about it. Which attacks count, the looks and the t
 
 | Mark | Left by | Lasts |
 |---|---|---|
-| Scorch | the Greater Demon's stomp, a Cinder Ghoul (or anything else) bursting as it dies, the fire when the last boss's gate bursts | 20 s |
+| Scorch | the Greater Demon's stomp, a Cinder Ghoul (or a Volatile unit) bursting as it dies, the fire when the last boss's gate bursts | 20 s |
 | Crater, paving smashed round a hole | the Earthshaker's quake, the Bone Colossus, a Stone Titan as it wakes, strikes and falls with Last tremor, the Dawnfire Battery's breach shot at a tower, a tower falling | 20 s |
 | Shell hole | a siege engine's shot | 12 s |
 | Ice | the Rimehorn trampling, a ground unit freezing solid | 20 s |
@@ -19,7 +19,7 @@ Every other attack leaves nothing.
 
 ## How they behave
 
-- The seconds are battle seconds, and a round is 20: marks wait while you build, and go by faster when the fight does.
+- The seconds are battle seconds, and a round is 26 (`roundTime`): marks wait while you build, and go by faster when the fight does.
 - They are whole for the first 60% of that time, then crumble away, thin parts first.
 - A second blow on the same spot deepens the mark there and starts its time again. Shells leave no hole in ground that is wrecked already.
 - At most 26 lie on the lane. Past that the oldest go within 1.5 seconds.
@@ -34,8 +34,8 @@ Every other attack leaves nothing.
 ## Code
 
 `godot/battle/battle_scars.gd` decides which attacks leave one and keeps the list; `battle_fx.gd` and `battle_view.gd` tell it
-what happened. `shaders/scar.gdshader` draws them all in one draw call. `tools/paint_scars.py` paints the two sheets in
+what happened. `shaders/scar.gdshader` draws them all in one draw call. `godot/battle/tools/paint_scars.py` paints the two sheets in
 `textures/scars/`. A new ability that should leave a mark needs a line in `ability()`. `godot/tests/scars_test.gd` checks it all.
 
-`godot --path . res://godot/battle/scars_demo.tscn -- --out <dir> --mode sheet` draws every mark; other modes: `fight`, `boss`,
+`godot --path . res://godot/battle/scars_demo.tscn -- --out <dir> --mode sheet` draws every mark; other modes: `fight`, `duels`, `boss`,
 `strip` and `bench`, with `--calm`, `--safe`, `--none` and `--clip <seconds>`.
