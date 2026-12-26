@@ -31,7 +31,8 @@ func _dive() -> void:
 	var b: Dictionary = GD.DEF.b_earth
 	var u = Sim.makeUnit(st, 0, b.unit, 50.0, null, b.faction, b.element, false, 0.0)
 	var dt := 0.05
-	for i in 4: view.units.update(st, dt, 1.0, false, dt)
+	for i in 4:
+		st.t += dt; view.units.update(st, dt, 1.0, true, dt)
 	var r = view.units.recs[u.id]
 	var home: Vector3 = r.node.position
 	ok(r.node.visible and r.kind.clips.has("dig"), "it stands there, and can dig")
@@ -42,7 +43,7 @@ func _dive() -> void:
 	var seen := 0.0
 	while u.dugT > 0:
 		u.dugT -= dt; u.pos += 0.4
-		view.units.update(st, dt, 1.0, false, dt)
+		st.t += dt; view.units.update(st, dt, 1.0, true, dt)
 		if u.dugT <= 0: break
 		if r.node.visible:
 			seen += dt
@@ -50,5 +51,5 @@ func _dive() -> void:
 	ok(seen > 0.3 and seen < float(GD.CFG.digTime) - 0.3, "seen for %.2f s, then gone" % seen)
 	Sim.ab(st, "surface", u, u, 0.5)
 	view.fx.abilities.start(st.fx[-1], view.units)
-	view.units.update(st, dt, 1.0, false, dt)
-	ok(r.abil_clip == "ability" and r.node.visible and r.node.position.x > home.x + 2, "and comes up further on")
+	st.t += dt; view.units.update(st, dt, 1.0, true, dt)
+	ok(r.abil_clip == "ability" and r.node.visible and r.node.position.x > home.x + 2, "and comes up further on: %s, %s, %.2f from %.2f" % [r.abil_clip, r.node.visible, r.node.position.x, home.x])
