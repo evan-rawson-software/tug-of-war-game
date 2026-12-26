@@ -5,8 +5,9 @@
 # The numbers are this round's (Building.round_counts() in godot/sim/sim.gd). Copies of a building share a row. Auras and towers have no
 # row here: the report has them. An enemy unit shows once you have met it. In co-op the bar is both teams', your rows are your own units
 # and theirs are the enemy team's; on The Sundered Field, where you fight alone, all of it is your own strip's.
-# While building, the last round's top rows pop up from a selected building's "last round" chip, with that building framed (build_box.gd):
-# auras (with a +) and the tower are in that one.
+# While building, the Last round button (N) opens the same list for the round before (Evan, 2026-12-26: "When in build mode, I want to be
+# able to see the stats from the round before"), a narrow one at the left, clear of the base, that stays until it is closed
+# (build_box.gd): yours on top, theirs under them, everyone while there is room. Both towers are in that one, and your auras (with a +).
 #
 # The rows are put in order at most once a second, so they don't jump about. Everything is drawn here in one go; a row's own node only
 # takes the mouse and the focus, for its building and what it did in the whole battle.
@@ -22,7 +23,7 @@ signal tip_wanted(row: Control, text: String)
 signal tip_over(row: Control)
 
 const TOP := 3             # rows a side in a fight
-const LAST := 5            # rows of the last round
+const LAST := 8            # rows a side of the last round, at most
 const LAST_W := 236.0      # and their list's width
 const SORT_EVERY := 1000   # ms
 
@@ -32,7 +33,7 @@ var last := false          # the last round, while building
 var pad := false
 var rows := [[], []]       # yours, theirs: [{key, name, n, def, icon, dmg, all: [dealt, taken, healed, kills], gone, plus, mine}]
 var army := [0.0, 0.0]     # the life left on the lane, yours and theirs
-var lines := TOP
+var _all := [[], []]       # the last round's rows before fit() cuts them
 var _order := [{}, {}]     # key -> its place
 var _sorted := -SORT_EVERY
 var _whose := -1           # whose buildings are on the left: ctl.look, a partner's while you look at their base
@@ -77,6 +78,7 @@ func prepare(c, sh) -> void:
 
 func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 	ctl = c; shots = sh; pad = pad_mode; last = last_round
+	if last and shots != null and not shots.ready_one.is_connected(_on_shot): shots.ready_one.connect(_on_shot)   # a fight is drawn again all the time
 	if ctl != null and _whose != ctl.look: _whose = ctl.look; _sorted = -SORT_EVERY
 	if ctl == null or ctl.st.is_empty(): return
 	if _round != int(ctl.st.round): _round = int(ctl.st.round); _out.clear(); _share = -1.0
@@ -89,7 +91,7 @@ func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 			living[u.owner * 100000 + u.src] = true
 			_out[u.owner * 100000 + u.src] = true
 			if not strip or u.owner in [ctl.me, ctl.me + 1]: army[u.side] += maxf(0.0, u.hp)
-	rows = [_rows_of(0, living), [] if last else _rows_of(1, living)]
+	rows = [_rows_of(0, living), _rows_of(1, living)]
 	var now := Time.get_ticks_msec()
 	var again := now - _sorted >= SORT_EVERY or last
 	if again: _sorted = now
@@ -103,21 +105,40 @@ func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 			for r in rows[i]:
 				if not o.has(r.key): o[r.key] = o.size()
 			rows[i].sort_custom(func(a, b): return o[a.key] < o[b.key])
-	if last:
-		var all: Array = rows[0]
-		rows[0] = all.slice(0, LAST)
-		var mine := all.filter(func(r): return r.mine)
-		if mine.size() and not rows[0].has(mine[0]) and rows[0].size() == LAST: rows[0][LAST - 1] = mine[0]
-	else:
-		for i in 2: rows[i] = rows[i].slice(0, TOP)
-	lines = maxi(1, rows[0].size()) if last else TOP
+	if last: _all = rows; return   # fit() goes on
+	for i in 2: rows[i] = rows[i].slice(0, TOP)
+	_done()
+
+# the last round's rows in this much height: each side its best, the building selected always
+func fit(room: float) -> void:
+	var most := clampi(int((room - _title_h() - _gap()) / _line_h()), 4, LAST * 2)
+	var n := _all.map(func(a): return mini(a.size(), LAST))
+	n[0] = mini(n[0], maxi(most - n[1], ceili(most / 2.0)))
+	n[1] = mini(n[1], most - n[0])
+	rows = [_all[0].slice(0, n[0]), _all[1].slice(0, n[1])]
+	var mine: Array = _all[0].filter(func(r): return r.mine)
+	if mine.size() and n[0] and not rows[0].has(mine[0]): rows[0][-1] = mine[0]
+	custom_minimum_size.y = height()
+	_done()
+
+func _done() -> void:
 	_place()
-	if _over and is_instance_valid(_over) and _over.visible: tip_wanted.emit(_over, _tip(_over))
+	if not last and _over and is_instance_valid(_over) and _over.visible: tip_wanted.emit(_over, _tip(_over.get_meta("row")))
 	queue_redraw()
 
-# is there a last round to show for the building selected?
-func has_last(c) -> bool:
-	return c.sel_uid != 0 and c.building(c.sel_uid) != null and c.st.round > 1 and Sim.owned(c.shown_side()).any(func(b): return b.round_counts()[0] > 0.0)
+func _on_shot(_id: String) -> void: queue_redraw()
+
+# is there a last round to show?
+static func has_last(c) -> bool:
+	return c.is_build() and c.st.round > 1 and c.fought.any(func(a): return a.any(func(b): return b.round_counts()[0] > 0.0))
+
+# what one of your buildings did in it, for its chip; "" for one that wasn't there
+func about(c, b) -> String:
+	if b == null or not has_last(c) or not c.fought[c.me].has(b): return ""
+	ctl = c; last = true
+	var r := _row(c.side(), b, 0)
+	_add(r, b)
+	return _tip(r)
 
 # The Sundered Field: each player has a strip and an enemy of their own
 func _alone() -> bool:
@@ -125,39 +146,43 @@ func _alone() -> bool:
 
 func _rows_of(i: int, living: Dictionary) -> Array:
 	var by := {}
-	for s in [ctl.shown_side()] if i == 0 else ([ctl.foe()] if _alone() else ctl.st.sides.filter(func(x): return x.team == 1)):
-		for b in Sim.owned(s):
+	for s in [ctl.side() if last else ctl.shown_side()] if i == 0 else ([ctl.foe()] if _alone() else ctl.st.sides.filter(func(x): return x.team == 1)):
+		for b in (Sim.owned(s) if not last else ctl.fought[s.idx]):
 			var aura: bool = b.def.kind == "aura"
-			if aura and not last: continue
+			if aura and (not last or i == 1): continue
 			var id: int = s.idx * 100000 + b.uid
 			var c: Array = b.round_counts()
-			var met: bool = _out.has(id) or c[0] > 0.0 or c[1] > 0.0
+			var met: bool = c[0] > 0.0 or c[1] > 0.0 or (_out.has(id) if not last else s.spawnLog.has(Sim.madeAs(s, b).unit.name) if not aura else true)
 			if i == 1 and not met: continue   # none of its units met this round
 			var key: String = b.def.name
-			if not by.has(key):
-				by[key] = {"key": key, "name": key if aura else str(Sim.madeAs(s, b).unit.name), "n": 0, "def": b.def, "look": b.def if aura else Sim.madeAs(s, b), "icon": null, "dmg": 0.0, "all": [0.0, 0.0, 0.0, 0], "gone": true, "plus": aura, "mine": false, "at": by.size()}
+			if not by.has(key): by[key] = _row(s, b, by.size())
 			_add(by[key], b)
 			if last or living.has(id) or not met: by[key].gone = false
-			if last and b.uid == ctl.sel_uid: by[key].mine = true
+			if last and i == 0 and b.uid == ctl.sel_uid and not ctl.looking(): by[key].mine = true
 	var first = ctl.st.sides[i]    # the tower and the last boss belong to each team's first side
-	if last: _extra(by, "tower", "Your tower" if ctl.players() == 1 else "Your team's tower", first.towerCount)
-	elif i == 1:
+	if last: _extra(by, "tower", "Enemy tower" if i == 1 else ("Your tower" if ctl.players() == 1 else "Your team's tower"), first.towerCount)
+	if i == 1:
 		var who = ctl.st.get("lord") if ctl.st.get("lord") != null else ctl.st.get("headsman")
 		if who != null:
 			_extra(by, "boss", who.name, first.champCount, Icons.badge("boss", 96) if who.lord else Icons.dare("headsman", 96))
-			if by.has("boss"): by.boss.gone = who.dead
+			if by.has("boss"): by.boss.gone = who.dead and not last
 	return by.values()
 
+func _row(s, b, at: int) -> Dictionary:
+	var aura: bool = b.def.kind == "aura"
+	var as_made: Dictionary = b.def if aura else Sim.madeAs(s, b)
+	return {"key": b.def.name, "name": b.def.name if aura else str(as_made.unit.name), "n": 0, "def": b.def, "look": as_made, "icon": null, "dmg": 0.0, "now": [0.0, 0.0, 0.0, 0], "all": [0.0, 0.0, 0.0, 0], "gone": true, "plus": aura, "mine": false, "at": at}
+
 func _add(r: Dictionary, b) -> void:
-	var a: Array = b.counts()
+	var a: Array = b.counts(); var c: Array = b.round_counts()
 	r.n += 1
-	r.dmg += b.round_counts()[0]
-	for k in 4: r.all[k] += a[k]
+	r.dmg += c[0]
+	for k in 4: r.all[k] += a[k]; r.now[k] += c[k]
 
 # a row that isn't a building's, once it has done something
 func _extra(by: Dictionary, key: String, title_: String, count, icon: Texture2D = null) -> void:
 	if count.round_counts()[0] <= 0.0: return
-	by[key] = {"key": key, "name": title_, "n": 0, "def": null, "icon": icon, "dmg": 0.0, "all": [0.0, 0.0, 0.0, 0], "gone": false, "plus": false, "mine": false, "at": by.size()}
+	by[key] = {"key": key, "name": title_, "n": 0, "def": null, "icon": icon, "dmg": 0.0, "now": [0.0, 0.0, 0.0, 0], "all": [0.0, 0.0, 0.0, 0], "gone": false, "plus": false, "mine": false, "at": by.size()}
 	_add(by[key], count)
 
 # ---------- where things go ----------
@@ -171,12 +196,14 @@ func _line_h() -> float: return maxf(UI.px(23.0 if last else 39.0), UI.font("bol
 func _head() -> float:
 	return _title_h() if last else _title_h() * 2.0 + _bar_h() + UI.px(17)
 
+func _gap() -> float: return float(UI.px(11)) if _all[0].size() and _all[1].size() else 0.0   # between your last round's rows and theirs
+
 func height() -> float:
-	return _head() + lines * _line_h()
+	return _head() + (TOP * _line_h() if not last else (rows[0].size() + rows[1].size()) * _line_h() + _gap())
 
 func _row_rect(i: int, k: int) -> Rect2:
-	var h := (size.y - _head()) / lines
-	if last: return Rect2(0, _head() + k * h, size.x, h)
+	if last: return Rect2(0, _head() + (k + i * rows[0].size()) * _line_h() + i * _gap(), size.x, _line_h())
+	var h := (size.y - _head()) / TOP
 	var gap := UI.px(30)
 	var w := (size.x - gap) / 2.0
 	return Rect2(i * (w + gap), _head() + k * h, w, h)
@@ -184,7 +211,7 @@ func _row_rect(i: int, k: int) -> Rect2:
 func _place() -> void:
 	var n := 0
 	for i in 2:
-		for k in mini(rows[i].size(), lines):
+		for k in rows[i].size():
 			if n == _hits.size(): _new_hit()
 			var h: Control = _hits[n]; n += 1
 			var r := _row_rect(i, k)
@@ -197,9 +224,9 @@ func _place() -> void:
 func _new_hit() -> void:
 	var h := Control.new(); h.name = "Row%d" % _hits.size()
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
-	h.mouse_entered.connect(func(): _over = h; tip_wanted.emit(h, _tip(h)))
+	h.mouse_entered.connect(func(): _over = h; tip_wanted.emit(h, _tip(h.get_meta("row"))))
 	h.mouse_exited.connect(func(): _leave(h))
-	h.focus_entered.connect(func(): _over = h; h.queue_redraw(); tip_wanted.emit(h, _tip(h)))
+	h.focus_entered.connect(func(): _over = h; h.queue_redraw(); tip_wanted.emit(h, _tip(h.get_meta("row"))))
 	h.focus_exited.connect(func(): h.queue_redraw(); _leave(h))
 	h.draw.connect(func(): if h.has_focus(): h.draw_rect(Rect2(Vector2.ZERO, h.size), Color(P.GOLD_LIGHT), false, 2.0))
 	add_child(h); _hits.append(h)
@@ -208,17 +235,19 @@ func _leave(h: Control) -> void:
 	if _over == h: _over = null
 	tip_over.emit(h)
 
-# a row's unit, its building and what it did in the whole battle
-func _tip(h: Control) -> String:
-	var r: Dictionary = h.get_meta("row")
+# a row's unit, its building and what it did in the whole battle, after what it did in the last round where that is what it's about
+func _tip(r: Dictionary) -> String:
 	var from: String = (r.name if r.def == null else str(r.def.name)) + (" ×%d" % r.n if r.n > 1 else "")
 	var t := "[b][color=#f0cf85]%s[/color][/b]" % from if r.def == null or r.plus else "[b][color=#f0cf85]%s[/color][/b]   [color=#b8ad99]%s[/color]" % [r.name, from]
-	t += "\n[color=#b8ad99]Whole battle[/color]   "
-	t += "%s %s" % [UI.img("s_dmg", 16), ("+" if r.plus else "") + ctl.fmt(r.all[0])]
-	if not r.plus:
-		t += "   %s %s" % [UI.img("s_guard", 16), ctl.fmt(r.all[1])]
-		if r.all[2] >= 0.5: t += "   %s %s" % [UI.img("s_hp", 16), ctl.fmt(r.all[2])]
-		t += "   Kills %s" % ctl.fmt(r.all[3])
+	if last: t += _did("Last round", r.now, r.plus)
+	return t + _did("Whole battle", r.all, r.plus)
+
+func _did(when: String, c: Array, plus: bool) -> String:
+	var t := "\n[color=#b8ad99]%s[/color]   %s %s" % [when, UI.img("s_dmg", 16), ("+" if plus else "") + ctl.fmt(c[0])]
+	if not plus:
+		t += "   %s %s" % [UI.img("s_guard", 16), ctl.fmt(c[1])]
+		if c[2] >= 0.5: t += "   %s %s" % [UI.img("s_hp", 16), ctl.fmt(c[2])]
+		t += "   Kills %s" % ctl.fmt(c[3])
 	return t
 
 # ---------- drawing ----------
@@ -232,8 +261,9 @@ func _draw() -> void:
 		y = _title_h() + _bar_h() + UI.px(14)
 		draw_rect(Rect2(size.x / 2.0 - UI.px(1), _head() + UI.px(2), UI.px(2), size.y - _head() - UI.px(4)), Color("#8a5f2a", 0.8))
 	_text(title(), Rect2(0, y, size.x, _title_h()), _title_px(), Color("#f0cf85"), HORIZONTAL_ALIGNMENT_CENTER)
+	if last and _gap() > 0.0: draw_rect(Rect2(0, _row_rect(1, 0).position.y - _gap() / 2.0 - UI.px(1), size.x, UI.px(2)), Color("#8a5f2a", 0.8))
 	for i in 2:
-		for k in mini(rows[i].size(), lines): _draw_row(rows[i][k], _row_rect(i, k), i)
+		for k in rows[i].size(): _draw_row(rows[i][k], _row_rect(i, k), i)
 
 func _text(t: String, r: Rect2, fs: int, col: Color, al: int) -> void:
 	var f := UI.font("bold")
