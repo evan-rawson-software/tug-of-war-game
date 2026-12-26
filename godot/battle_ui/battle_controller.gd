@@ -1088,7 +1088,7 @@ func info() -> Dictionary:
 		var who: String = "%d× %s" % [n, made]
 		if b != null and Sim.champions(s).has(b):   # one for the whole group
 			who = "Champion " + made
-			spec = spec.merged({"hp": spec.hp * n, "dmg": spec.dmg * n}, true)
+			Sim.asGiant(spec, n)
 		out.stats = "[b]%s[/b]   " % who + stat_line(spec, _roll_num(CT.hp(spec.hp), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
 		out.stats = "[hint=Bonus damage for units from adjacent buildings]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
@@ -1194,17 +1194,18 @@ func next_level() -> String:
 	var b = building(sel_uid)
 	if b == null: return ""
 	if b.def.get("unit") != null:
-		var a = _as_sent(b)
+		var a = as_sent(side(), b)
 		b.level += 1   # as if it were bought: what looks at the levels of the whole base (Balanced Scales, a Champion's Dais) counts it too
-		var nx = _as_sent(b)
+		var nx = as_sent(side(), b)
 		b.level -= 1
 		return "%s %s → [b]%s[/b]   %s %s → [b]%s[/b]" % [Look.img("s_hp", 16), CT.hp(a.hp), CT.hp(nx.hp), Look.img("s_dmg", 16), _r1(a.dmg), _r1(nx.dmg)]
 	return "%s +%d%% → [b]+%d%%[/b]   %s +%s → [b]+%s[/b]" % [Look.img("s_hp", 16), 10 * (b.level - 1), 10 * b.level, Look.img("s_dmg", 16), CT.pct1((Sim.supportMult(b.level) - 1) * Sim.supRoll(b.def)), CT.pct1((Sim.supportMult(b.level + 1) - 1) * Sim.supRoll(b.def))]
 
-# a placed building's unit in your base, one for the whole group if it is a champion, as in info()
-func _as_sent(b) -> Dictionary:
-	var u := _spec(side(), b)
-	return u.merged({"hp": u.hp * u.n, "dmg": u.dmg * u.n}, true) if Sim.champions(side()).has(b) else u
+# a placed building's unit, one for the whole group if it is a champion, as in info()
+func as_sent(s, b) -> Dictionary:
+	var u := _spec(s, b)
+	if Sim.champions(s).has(b): Sim.asGiant(u, u.n)
+	return u
 
 # the tiles under a building: the card being placed as it is turned now, or a placed one
 func cells_of(def: Dictionary, b = null) -> Array:

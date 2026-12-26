@@ -156,6 +156,17 @@ func _dais() -> bool:
 		var units: Array = st.units.filter(func(u): return u.side == 0 and u.src == c.keys()[0].uid)
 		ok(units.size() == 1 and units[0].champion and absf(units[0].maxHp - spec.hp * spec.n) < 1, "one giant with the health of all %d: %s, %s" % [spec.n, units.map(func(u): return u.maxHp), spec.hp * spec.n])
 		if path == "B": ok(units[0].shield >= units[0].maxHp * 0.3 - 1, "Unbroken: it comes with a shield")
+	# what each of the units had of its own, whatever its health, the giant has for all of them
+	for x in [["o_earth", "shielded"], ["o_earth", "volatile"], ["u_fire", ""]]:
+		var bs := _patch([["c_dais", ""], x], "odrane")
+		ok(Sim.champions(you).has(bs[1]), "a champion")
+		var one: Dictionary = Sim.effectiveSpec(you, bs[1])
+		Sim.startRound(st)
+		var big: Sim.Unit = st.units.filter(func(u): return u.src == bs[1].uid)[0]
+		if x[1] == "shielded": ok(big.shield == one.n * one.traits.shielded, "the shields of all %d: %s" % [one.n, big.shield])
+		else:
+			var blast := "volatile" if x[1] != "" else "deathBurst"
+			ok(big.traits[blast].dmg == one.n * one.traits[blast].dmg and big.traits[blast].r == one.traits[blast].r, "%s: the blasts of all %d: %s" % [blast, one.n, big.traits[blast]])
 	return true
 
 func _ilvane() -> bool:

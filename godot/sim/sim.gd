@@ -2015,6 +2015,14 @@ static func champions(side: SideState) -> Dictionary:
 		for b in sp.slice(0, 2 if a.path == "A" else 1): out[b] = maxf(out.get(b, 0.0), pathVal(a) if a.path == "B" else 0.0)
 	return out
 
+# a champion's numbers: those of n units in one, the shields and blasts they have whatever their health included
+static func asGiant(spec: Dictionary, n: float) -> void:
+	spec.hp *= n
+	spec.dmg *= n
+	if truthy(spec.traits.get("shielded")): spec.traits.shielded = float(spec.traits.shielded) * n
+	for k in ["volatile", "deathBurst"]:
+		if truthy(spec.traits.get(k)): spec.traits[k] = spec.traits[k].merged({"dmg": float(spec.traits[k].dmg) * n}, true)
+
 # Slumber: a Titan wakes only every titanEvery-th round, and each is stronger than the one before
 const TITAN_EVERY := 3
 static func sleeps(st: Dictionary, b: Building) -> bool:
@@ -2062,8 +2070,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	if giant:
 		worth *= int(paid)   # one that is worth the whole group
 		paid = minf(paid, 1.0)
-		spec.hp *= spec.n
-		spec.dmg *= spec.n
+		asGiant(spec, spec.n)
 		spec.n = 1.0
 		spec.rad = maxf(1.6, num(spec.rad))
 	var i = 0
