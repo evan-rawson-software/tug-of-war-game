@@ -13,10 +13,38 @@ func _init() -> void:
 	fails += shapes()
 	fails += beaten_line()
 	fails += own_hand()
+	fails += as_spawned()
 	for seed_v in [3, 7, 11]:
 		fails += play(seed_v)
 	print("controller test: ", "OK" if fails == 0 else "%d failures" % fails)
 	quit(1 if fails else 0)
+
+# with a relic, the card and the placed building show the units that then come out, how many and how strong
+func as_spawned() -> int:
+	var fails := 0
+	var Sim = load("res://godot/sim/sim.gd")
+	var CT = load("res://godot/ui/core/card_text.gd")
+	for rule in ["", "egg", "nest", "gem", "conch"]:
+		var s: Dictionary = Ctl.sample_setup(5)
+		s.playerIds = ["h_fire"]
+		s.opts.player = {"rules": {} if rule == "" else {rule: 3 if rule == "nest" else true}}
+		var c = Ctl.new(); c.start(s)
+		var card: String = c.info().stats
+		c.cell_tap(3, 3); c.select_building(c.side().placed[0].uid)
+		var placed: String = c.info().stats
+		var chips: Array = c.info().chips.map(func(x): return x.t)
+		c.deselect(); c.start_round(); c.advance(0.1)
+		var us: Array = c.st.units.filter(func(u): return u.side == 0)
+		var times := 2 if rule == "conch" else 1
+		for t in [card, placed]:
+			if not t.contains("%d× " % (us.size() / times)) or not t.contains("[b]%s[/b]" % CT.hp(us[0].maxHp)): print("FAIL: %s: %d units with %s health come out of what says %s" % [rule, us.size(), us[0].maxHp, t]); fails += 1
+		if chips.has("Spawns ×2") != (times == 2): print("FAIL: %s: %s" % [rule, chips]); fails += 1
+		if rule == "conch":
+			while c.st.phase == "combat": c.advance(2.0)
+			c.select_building(c.side().placed[0].uid)
+			if c.wakes(c.info_def()) != 3 or not c.info().chips.any(func(x): return x.t.contains("Spawns in round 3")): print("FAIL: the Conch's quiet round isn't told"); fails += 1
+	if not Ctl.relic_tip(Ctl.relic("r_scales")).contains("3 or more") or Ctl.relic_tip(Ctl.relic("r_motley")).contains("\n"): print("FAIL: a relic's tooltip in battle says all of its rule"); fails += 1
+	return fails
 
 # a co-op battle opens with a building of your own in hand, whichever player you are
 func own_hand() -> int:

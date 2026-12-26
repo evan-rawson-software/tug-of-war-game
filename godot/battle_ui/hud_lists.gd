@@ -69,6 +69,7 @@ func refresh(ctl, pad_mode: bool) -> void:
 	for c in _box.get_children():
 		_box.remove_child(c); c.queue_free()
 	for r in rows: _box.add_child(_row(r))
+	if not pad and is_inside_tree(): UI.mouse_again(self)
 	_grow()
 
 # ---------- good or bad against ----------
@@ -151,7 +152,7 @@ func _bonus_rows(ctl) -> Array:
 	var singles := []
 	for r in ctl.relic_marks(ctl.shown_side()).rows:
 		var x: Dictionary = ctl.relic(r[0])
-		out.append({"relic": r[0], "name": x.name, "end": r[1], "on": r[2], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [x.name, x.short]})
+		out.append({"relic": r[0], "name": x.name, "end": r[1], "on": r[2], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [x.name, ctl.relic_tip(x)]})
 	for l in ctl.bonus_lines(ctl.shown_side()):
 		var ic: String = ("f_" if P.FCOL.has(l.tag) else "e_") + str(l.tag)
 		if l.count < 2: singles.append({"icon": ic, "tip": l.tip})

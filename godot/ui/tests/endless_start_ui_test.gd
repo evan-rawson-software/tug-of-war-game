@@ -129,6 +129,8 @@ func _whole() -> void:
 	await play(func(): return Run.loopOf(main.run) == 2 and main.run.visited.size() == 3 and main.run.phase == "map")
 	ok(Run.floorsReached(main.run) == 16 and main.progress.best_floor("magra") == 16, "past the last boss to floor 16, which is kept at once")
 	ok(main.progress.open_for("magra") == 0, "and opens no tier")
+	var slip: Control = load("res://godot/ui/core/commander_ui.gd").slip(Run.commander(main.run))   # the commander's slip, when the pointer leaves at once
+	root.add_child(slip); slip.free(); await frames()   # (an error here fails the test)
 	main.to_title(); await frames()
 	ok("Endless run: floor 16, 3 of 3 lives" in texts(), "the title says where it is: " + texts())
 	main.continue_run(); await frames()
@@ -143,6 +145,7 @@ func _whole() -> void:
 	main.progress.best.magra = {"floor": 40, "won": 20, "seed": 1}
 	main.show_screen("end", {}, true); await frames()
 	ok("Best: floor 40" in texts() and not "New best!" in texts(), "a shorter run says how far the best one got")
+	await _all_relics()
 	main.show_screen("history", {}, true); await frames()
 	ok("Endless | Floor %d" % floor_ in texts() and not "Lost |" in texts(main.screen._body), "Run history lists it: " + texts(main.screen._body))
 	main.screen.on_tab(1); await frames()
@@ -150,6 +153,23 @@ func _whole() -> void:
 	ok(int(main.chronicle.store.totals.runs_lost) == 0 and int(main.chronicle.store.totals.bosses_beaten) == 1, "no run lost")
 	main.start_new(); await frames()
 	ok(main.screen.id == "magra" and main.screen.tier == main.screen.ENDLESS() and "Best: floor 40" in texts(find("Tiers")), "the next one starts from the same choice, with the best: " + texts(find("Tiers")))
+
+# the most a run can end with, in co-op with the largest text, stays on the screen
+func _all_relics() -> void:
+	var gs: Node = root.get_node("GameSettings")
+	var own: Dictionary = main.run
+	var was: Vector2i = root.size
+	root.size = Vector2i(1600, 900)
+	main.run = own.merged({"relics": Run.RELICS().map(func(x): return x.id), "boons": {"vigor": 2, "haste": 1}, "tower": {"hp": 400.0, "dmg": 20.0},
+		"coop": {"n": 2, "me": 0, "names": ["Evan", "Sam"], "leaders": ["magra", "odrane"], "phase": "over"}}, true)
+	main.beaten = "Beaten by Wisps"
+	for text in ["large", "xlarge"]:
+		gs.access.text = text; main.apply_theme()
+		main.show_screen("end", {}, true); await frames(6)
+		for p in main.screen.find_children("*", "PanelContainer", true, false):
+			ok(p.get_global_rect().end.y <= root.get_visible_rect().size.y, "all the relics fit with %s text (%d of %d)" % [text, p.get_global_rect().end.y, root.get_visible_rect().size.y])
+	gs.access.text = "normal"; main.apply_theme()
+	main.run = own; main.beaten = ""; root.size = was
 
 # a run given up for a new one keeps what it reached
 func _given_up() -> void:

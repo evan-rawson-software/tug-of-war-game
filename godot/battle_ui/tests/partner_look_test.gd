@@ -99,6 +99,7 @@ func _build(n: int, at: String) -> void:
 	for p in n - 1:
 		await click(mid(row(p)))
 		ok(ctl.look == p, at + ": a click on a row shows that base (%d, %d)" % [ctl.look, p])
+		ok(not hud.tip.visible or hud._tip_from == row(p), at + ": no other row's tooltip comes up under the mouse")
 		shows(p, at)
 		ok(hud.whose.visible and shown(hud.whose, "Text").text == "%s's base" % ctl.coop_names[p], at + ": it says whose")
 		apart([hud.whose, hud.map_panel, hud.cmd_panel, hud.partners, hud.tower_you], at)
@@ -208,6 +209,7 @@ func _pad() -> void:
 		var at: String = "controller, " + phase
 		net.asked.clear()
 		ok(hud.prompt_lbl.text.contains("R3"), at + ": the prompt names the button")
+		ok(hud.prompt_lbl.text.contains("ready") == (phase == "building"), at + ": and Ready while building")
 		await act("tow_partner")
 		ok(ctl.look == 1, at + ": R3")
 		ok(hud.prompt_lbl.text.contains("back") and hud.prompt_lbl.get_global_rect().size.x < root.size.x, at + ": the way back is in the prompts")

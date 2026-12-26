@@ -233,6 +233,11 @@ func _ashfall(Ctl, Sim, GD, how: String) -> int:
 	if how in ["watch", "calm"] and not burned: print("FAIL: Ashfall (%s): it should burn" % how); bad += 1
 	if not scr.board._ash.is_empty(): print("FAIL: Ashfall (%s): it should have burned down" % how); bad += 1
 	await create_timer(0.5).timeout
+	if how == "calm":   # co-op: a player who comes back after he has come out doesn't see it a second time
+		var st: Dictionary = ctl.st
+		scr.start(setup, {"state": st}); await process_frame
+		st.round += 1; scr._on_phase("combat", "build")
+		if scr.hud.banner_lbl.text != "Round %d" % st.round: print("FAIL: the last boss comes out again for a player who rejoined: %s" % scr.hud.banner_lbl.text); bad += 1
 	scr.queue_free()
 	await process_frame
 	return bad

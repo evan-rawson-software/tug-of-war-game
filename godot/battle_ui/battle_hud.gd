@@ -347,6 +347,7 @@ func _build() -> void:
 	root.add_child(banner)
 	# --- controller and mouse prompts over the console ---
 	prompt_lbl = UI.rich(14, Color(1, 0.96, 0.86, 0.9), 3); prompt_lbl.name = "Prompts"; prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	prompt_lbl.add_theme_stylebox_override("normal", UI.box("glass", "", Vector4(12, 2, 12, 3)))   # a light battlefield lies under it
 	root.add_child(prompt_lbl)
 	place_btn = UI.button("✓ Place", "gold", 19, Vector4(20, 10, 20, 11)); place_btn.name = "PlaceGhost"
 	place_btn.visible = false; place_btn.focus_mode = Control.FOCUS_NONE
@@ -1085,6 +1086,7 @@ func _fill_chips(row: HFlowContainer, list: Array) -> void:
 	if row.get_meta("sig", "") == sig: return
 	row.set_meta("sig", sig)
 	for c in row.get_children(): row.remove_child(c); c.queue_free()
+	if not pad_mode and row.is_inside_tree(): UI.mouse_again(row)
 	row.visible = not list.is_empty()
 	for x in list:
 		var chip := UI.panel("red" if x.get("warn", false) else "chip", Vector4(9, 2, 10, 3))
@@ -1407,17 +1409,19 @@ func _speed_refresh() -> void:
 	speed_btn.text = ""
 
 func _prompts_refresh() -> void:
+	prompt_lbl.visible = pad_mode and ctl.st.phase != "over"
 	if not pad_mode:
 		prompt_lbl.text = ""   # the card's buttons show their keys; Settings > Controls lists them all
 		return
 	var st: Dictionary = ctl.st
 	var mates: String = "" if ctl.players() < 2 else "   [b]R3[/b] teammate's base"
+	var go := "fight" if ctl.net == null else "ready"   # as its button says
 	if ctl.looking() and st.phase != "over":
 		prompt_lbl.text = ("[b]LB/RB[/b] next teammate   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   %s[b]B[/b] back" % ("[b]Y[/b] next unit   " if st.phase == "build" and not st.units.is_empty() else "") + ("   [b]☰[/b] ready" if st.phase == "build" else "")
 	elif ctl.picking_element() or ctl.picking_faction():
-		prompt_lbl.text = "[b]A[/b] pick   [b]B[/b] %s   [b]☰[/b] start round" % ("keep" if ctl.can_retune() and ctl.picking_element() else "later")
+		prompt_lbl.text = "[b]A[/b] pick   [b]B[/b] %s   [b]☰[/b] %s" % ["keep" if ctl.can_retune() and ctl.picking_element() else "later", go]
 	elif st.phase == "build":
-		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] start round" % ("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit") + ("   [b]RT[/b] road" if ctl.can_road() else "") + mates
+		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] pick up   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] %s" % [("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit"), go] + ("   [b]RT[/b] switch lane" if ctl.can_road() else "") + mates
 	elif st.phase == "combat":
 		prompt_lbl.text = ("[b]LB/RB[/b] target   [b]Y[/b] %s   [b]B[/b] close" % ("auto" if ctl.aim_id() else "close") if ctl.sel_tower else "[b]Y[/b] tower target   [b]X[/b] next unit   [b]B[/b] close") + "   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
 	else:
