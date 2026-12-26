@@ -153,10 +153,10 @@ func buttons() -> void:
 	var h: Control = list._hits[0]
 	h.mouse_entered.emit(); ok(hud.tip.visible and hud.tip_txt.text.contains(list.rows[0][0].name) and hud.tip_txt.text.contains(GD.DEF.h_fire.name + " ×2") and hud.tip_txt.text.contains("Whole battle") and hud.tip_txt.text.contains("640"), "pointing at a row names it, with the damage it took")
 	h.mouse_exited.emit(); ok(not hud.tip.visible, "and the tip goes with the mouse")
-	# the controller: the stick reaches the rows; Y and V do nothing here
+	# the controller: the stick reaches the rows; Y (your tower's target) and V change nothing here
 	hud.pad_mode = true; hud.refresh(true); await frames()
-	ok(not hud.prompt_lbl.text.contains("[b]Y[/b]"), "the prompt line has nothing for Y")
-	var was: Array = names(0); await pad(JOY_BUTTON_Y); await press(KEY_V); ok(names(0) == was and list.title() == "Damage this round", "and nothing changes")
+	ok(hud.prompt_lbl.text.contains("[b]Y[/b] tower target"), "the prompt line has Y for the tower's target")
+	var was: Array = names(0); await pad(JOY_BUTTON_Y); await press(KEY_V); ok(names(0) == was and list.title() == "Damage this round", "and nothing changes"); ctl.deselect()
 	list._hits[0].grab_focus(); await frames(1)
 	ok(hud.tip.visible and list._over == list._hits[0], "a focused row shows its tip")
 	await pad(JOY_BUTTON_DPAD_DOWN); ok(root.gui_get_focus_owner() == list._hits[1], "down is the next row (%s)" % root.gui_get_focus_owner())
