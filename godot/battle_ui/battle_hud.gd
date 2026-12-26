@@ -654,7 +654,7 @@ func _commands() -> Array:
 				"act": func(): ctl.deselect()}
 	return out
 
-# your tower's target (Evan, 2026-12-26): selects the tower; pressed again with a target picked, it is back to the nearest
+# your tower's target (Evan, 2026-12-25): selects the tower; pressed again with a target picked, it is back to the nearest
 func _target_cmd() -> Dictionary:
 	var k := Keys.label("Target")
 	var auto: bool = ctl.sel_tower and ctl.aim_id() != 0

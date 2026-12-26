@@ -38,6 +38,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `copyStep` | Each copy already in the base makes the next this much dearer. |
 | `mineIncome`, `mineBaseCost`, `mineStepCost`, `mineMax` | The gold mine: income for each level, the first upgrade's price, what each later one adds, the top level. |
 | `towerHp`, `towerDmg`, `towerIvl`, `towerRng` | The tower's life, damage, seconds between shots and range. |
+| `gunStagger`, `gunWobble` | Co-op, where the tower shoots once for every player: how long a player's first shot may wait after a rest, and how much each later one may come early or late, as shares of `towerIvl`. |
 | `rangeGap` | The tower outranges every unit (Evan, first playtest): whatever raises a unit's range, it stops this far short of the tower's. |
 | `shotTime` | Seconds a shot is in the air, by the kind of unit that shoots (or the tower). It does nothing until it strikes (Evan, 2026-12-23). The game draws shots with the same numbers. |
 | `towerUpCost`, `towerUpStep`, `towerUpHp`, `towerUpDmg`, `towerUpDecay`, `towerMax` | Tower upgrades: price, what each one adds to it, the first one's life and damage, how much of that the next one still gives, the top level. |

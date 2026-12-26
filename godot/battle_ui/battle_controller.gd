@@ -1360,7 +1360,7 @@ func next_unit() -> int:
 	unit_stepped.emit(sel_unit)
 	return sel_unit
 
-# ---------- what your tower shoots at (Evan, 2026-12-26: "Players should be able to select their tower and change what it is attacking") ----------
+# ---------- what your tower shoots at (Evan, 2026-12-25: "Players should be able to select their tower and change what it is attacking") ----------
 # In a fight only: select the tower, then the enemy. It stays selected, so the next enemy is one more press. Selecting it again goes back
 # to the nearest, as it does by itself once the picked one has fallen (Sim.aimTower). In co-op this is about your own shots
 func select_tower() -> void:

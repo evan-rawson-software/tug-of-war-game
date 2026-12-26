@@ -1,5 +1,5 @@
 # Picking what your tower shoots at, headless, with real mouse, touch, key and controller events through the whole battle screen (Evan,
-# 2026-12-26: "Players should be able to select their tower and change what it is attacking"): the tower on the field or the Target
+# 2026-12-25: "Players should be able to select their tower and change what it is attacking"): the tower on the field or the Target
 # button selects it, a click on an enemy picks, selecting it again goes back to the nearest, Esc and the rest close; the marks on the field;
 # alone and in co-op, where only your own pick is sent, at 1080p and a Steam Deck's size. In the build phase the tower's keys do what they did.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/tower_target_test.gd

@@ -887,7 +887,7 @@ func _units_near(p: Vector2) -> Array:
 	near.sort_custom(func(a, b): return a[0] < b[0])
 	return near.map(func(x): return x[1])
 
-# ---------- your tower's target (Evan, 2026-12-26) ----------
+# ---------- your tower's target (Evan, 2026-12-25) ----------
 const AIM_NEAR := 55.0            # how far from an enemy (pixels at 1080p) a click still takes it: they move, and fast at ×4
 # the enemy a click at p has your tower shoot at: the one under it, else the nearest close by; -1: none
 func _foe_near(p: Vector2) -> int:
@@ -1030,7 +1030,7 @@ func set_access(o: Dictionary) -> void:
 # the HUD control behind a Guide step's target, if it is one (the Guide frames it and listens for its press)
 const GUIDE_NODES := {"towers": "TowerYou", "gold": "Gold", "mine": "GoldMine", "tower": "TowerUpgrade", "startRound": "StartRound",
 	"roundTimer": "RoundTimer", "shelf": "Hand", "buildMenu": "Hand", "buildCard": "Hand", "details": "Details", "strip": "Strip",
-	"speed": "Speed", "bonuses": "Bonuses", "unitInfo": "UnitCard", "reportDamage": "ReportDamage", "report": "Scroll"}
+	"speed": "Speed", "aim": "Target", "bonuses": "Bonuses", "unitInfo": "UnitCard", "reportDamage": "ReportDamage", "report": "Scroll"}
 
 func tutorial_control(target: String) -> Control:
 	if not GUIDE_NODES.has(target) or target == "towers": return null

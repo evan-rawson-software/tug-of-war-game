@@ -3680,7 +3680,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		endRound(st)
 
 # ---------- what a tower shoots at ----------
-# The nearest enemy in its reach, or the one its player picked (Evan, 2026-12-26: "Players should be able to select their tower and change
+# The nearest enemy in its reach, or the one its player picked (Evan, 2026-12-25: "Players should be able to select their tower and change
 # what it is attacking"). A pick stands until that enemy falls or another is picked. While it is out of reach, underground or in Stealth the
 # tower shoots at the nearest, and at the pick again as soon as it can. The enemy's tower never has one.
 static func towerSees(e: Unit) -> bool:
@@ -3721,7 +3721,7 @@ static func towerTarget(st: Dictionary, side: SideState, but: Unit = null) -> Un
 	return best
 
 # One tick of a tower with an enemy in its reach. In co-op the shared tower shoots once for every player, each at their own target and in
-# their own time (Evan, 2026-12-26: "In coop, the tower should fire once per player but not always at the same exact time. Each player
+# their own time (Evan, 2026-12-25: "In coop, the tower should fire once per player but not always at the same exact time. Each player
 # controls their own tower target"). Together the shots deal what the one shot did: each carries its share of the damage.
 static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 	if side.aim and aimed(st, side) == null: side.aim = 0

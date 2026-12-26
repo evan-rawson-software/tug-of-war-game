@@ -1,4 +1,4 @@
-# What a tower shoots at (Evan, 2026-12-26: "Players should be able to select their tower and change what it is attacking. [...] In coop, the tower
+# What a tower shoots at (Evan, 2026-12-25: "Players should be able to select their tower and change what it is attacking. [...] In coop, the tower
 # should fire once per player but not always at the same exact time. Each player controls their own tower target"): the pick, what
 # happens when it falls, hides or is out of reach, Ser Odrane's second shot, a team's shots and what they deal together, where
 # they start, and recorded battles. tower_aim_net_test.gd plays it between copies of the game.
@@ -155,8 +155,9 @@ func _starts() -> void:
 			tick(st); v.draw(0.05)
 			for s in v.fx._shots:
 				if s.tower and s.shot.gun >= 0: ok(s.from.distance_to(tw.muzzle(s.shot.gun >> 1, n)) < 0.4, "%d players: player %d's arrow leaves from their point" % [n, (s.shot.gun >> 1) + 1])
-		tw.starts = {"shot_1": Vector3(1, 2, 3), "shot_2": Vector3(-1, 2, 3)}
-		ok(tw.muzzle(0, n) == tw.position + Vector3(1, 2, 3) and (n < 2 or tw.muzzle(1, n) == tw.position + Vector3(-1, 2, 3)), "the model's own points come first")
+		tw._points(n)
+		for p in n: tw.shot_points[p].position = Vector3(p, 2, 3)
+		ok(range(n).all(func(p): return tw.muzzle(p, n) == tw.position + Vector3(p, 2, 3)), "the model's own points come first")
 		v.free()
 
 # a recorded battle holds the picks, and plays the same again

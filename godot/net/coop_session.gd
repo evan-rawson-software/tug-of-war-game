@@ -6,7 +6,7 @@
 # Battles are lockstep, not mirrored (the host streams no unit positions): every copy runs the same battle
 # on its own battle screen from the same setup, and every building action and round start goes through the host,
 # which puts them in one order (seq) and sends them to everyone, so every copy applies the same actions in the same
-# order between the same rounds. In a fight there is one more: each player says what their shots of the tower go for ("aim", Evan, 2026-12-26: "Each
+# order between the same rounds. In a fight there is one more: each player says what their shots of the tower go for ("aim", Evan, 2026-12-25: "Each
 # player controls their own tower target"). The host applies it between two of its own ticks and sends it with the tick it stands at (n, Sim's tickN),
 # and every copy applies it before that same tick. So that no copy can be past it already, a guest never runs further than the host has
 # come: "bclear" says how far that is, and how many orders belong to it. A guest keeps LAG behind that, so that the messages' uneven way

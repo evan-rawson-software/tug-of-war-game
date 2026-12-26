@@ -23,7 +23,8 @@ Every tower has a node for each place its shots leave from, moved with its look 
 - **`ShotPoint1` to `ShotPoint4`**: the small towers of a keep, in player order: `ShotPoint1` is the first player's, the one whose side is `st.sides[0]`, then `st.sides[2]`, `[4]` and `[6]`.
 
 `view.field.towers[0].shot_from(player)` gives the place on the field for a player (0 for the first); `shot_points` holds the nodes. It is safe to ask for any
-player: a tower with fewer points gives one it has. `top` is still the first one.
+player: a tower with fewer points gives one it has. `top` is still the first one. The shots themselves ask `muzzle(player, players)`: the same places, or points round
+the crystal for a team whose tower has fewer than it needs.
 
 ## Upgrades
 
