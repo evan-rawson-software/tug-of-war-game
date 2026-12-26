@@ -103,6 +103,7 @@ only an Ink Legend model, described here; the older sets borrow another building
 | Paupers' Grave (Ysolt's) | Undead Shadow | spawner | 4: `## / ##` | 1 | a gravedigger's cart tipped at the edge of a black pit, shrouds sliding in, Paupers climbing out in front |
 | Casting Floor (Pell's) | Automata Storm | spawner | 3: `## / #.` | 4 | a great mould standing open like a book, a glowing Blank in one half, a crucible pouring between them |
 | Chimera Pit (Ozrith's) | Demons Fire | spawner | 4: `##. / .##` | 2 | a hood of stolen horns over a pit, a half-sewn Chimera breaking out of its cage |
+| Whistler's Pen (Fenja's) | Beastkin Frost | spawner | 5: `#.# / ###` | 4 | two roofed cages with a caught beast in each, and a great bone whistle on a stand between them |
 | The White Stag | Beastkin Frost, unique | spawner | 4: `## / ##` | 1 | a white stag curled round a still pool, its antlers a grove hung with ribbons |
 | Widow's Lantern | Undead Light, unique | aura | 2: `# / #` | 2 | a tall, bent widow holding out a gilded lantern, her gown the roof of a small crypt |
 | The Parley Stone | Humans Earth, unique | aura | 2: `##` | 2 | a standing stone split in two, a human king and an orc warlord carved in the halves, clasping hands |
