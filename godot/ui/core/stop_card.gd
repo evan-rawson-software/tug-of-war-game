@@ -86,8 +86,11 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		var fs: Array = (mirror if mirror != null else n.echo if n.get("echo") != null else n.enemy).factions.duplicate()
 		if main.coop != null and mirror == null and n.get("extra") != null:   # every enemy base's, not only the host's
 			for x in n.extra: for t in x.factions: if not fs.has(t): fs.append(t)
-		for t in fs:
-			f.add_child(Kit.chip(Icons.faction(t, 64), t, "Sub", 34))
+		for i in fs.size():   # an Echo or a team's enemies can have most of the eight: three to a line, or the pop-up runs off the screen
+			if i and i % 3 == 0:
+				v.add_child(f)
+				f = Kit.hbox(20)
+			f.add_child(Kit.chip(Icons.faction(fs[i], 64), fs[i], "Sub", 34))
 		f.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Sub", 30, "Enemy tower health"))
 		v.add_child(f)
 		if n.type == "elite":   # what it is and why you'd fight it (Evan, 2026-12-24: "Yes, add it")
