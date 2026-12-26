@@ -1659,7 +1659,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	# Muster: one unit for every 2 buildings in the base. War songs: stronger for each different one
 	if truthy(s.traits.get("muster")): s.n += clampi(ceili(side.placed.size() / 2.0), 1, int(s.traits.muster)) - 1
 	# Mass grave: one more for every few of its side's units that died in the last round
-	if truthy(s.traits.get("graves")): s.n += mini(int(s.traits.gravesMax), side.deathsLast / int(s.traits.graves))
+	if truthy(s.traits.get("graves")): s.n += mini(int(s.traits.graves.max), side.deathsLast / int(s.traits.graves.per))
 	if truthy(s.traits.get("warSong")):
 		var other = {}
 		for x in side.placed: other[base_id(x.def)] = true
@@ -1861,8 +1861,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"c_spireA": t.song = v
 		"c_spireB": t.echoNote = v
 		"c_cradleA": t.deathStun = v
-		"c_graveA":
-			t.graves = int(C("graveDeep")); t.gravesMax = int(v)
+		"c_graveA": t.graves = {"per": C("graveDeep"), "max": v}
 		"c_graveB": t.coins = v
 		"c_castingA":
 			s.hp *= 1 + v; s.dmg *= 1 + v

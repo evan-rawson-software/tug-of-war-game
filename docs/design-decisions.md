@@ -320,9 +320,9 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
 
 ## Run structure
 - Before a run: choose a commander and a difficulty tier.
-- Commander gives a passive bonus, a unique building, and changes the tower and the shape of the base. Four of them (Evan, 2026-12-23: "Yes, draft four", then "Build all 4" to Claude's drafts of Magra Thousand-Tents, Ser Odrane, Ilvane Towersong and Hadrum the Patient). What each does, and how it is built: `docs/run-layer.md`, "Commanders".
-  - All four can be chosen from a player's first run (Evan, 2026-12-23: "All 4 open first run").
-  - Each climbs the five difficulty tiers separately (Evan, 2026-12-23: "Separate climbs"): all four start at Normal, and a win opens the next tier for the one who led.
+- Commander gives a passive bonus, a unique building, and changes the tower and the shape of the base. Six of them: four (Evan, 2026-12-23: "Yes, draft four", then "Build all 4" to Claude's drafts of Magra Thousand-Tents, Ser Odrane, Ilvane Towersong and Hadrum the Patient), and two more, Ysolt Gravetithe and Pell Patternmaker (Evan, 2026-12-25: "Make 4 more commanders", then "Ysolt and pell, the other 2 need to be different" to Claude's four drafts). What each does, and how it is built: `docs/run-layer.md`, "Commanders".
+  - All can be chosen from a player's first run (Evan, 2026-12-23: "All 4 open first run").
+  - Each climbs the five difficulty tiers separately (Evan, 2026-12-23: "Separate climbs"): all start at Normal, and a win opens the next tier for the one who led.
   - Demo defaults, not decisions: the names and numbers; Magra is chosen the first time, then the one who led last; tiers opened before there were commanders open none for them (the old numbers stay in the file); in co-op each player picks one in the room, two may pick the same, and the shared tower takes nobody's bonus.
 - Start: a starting shop (see Starting shop below).
 - Normal battle win: choose one of 5 random buildings; a copy of one you own can be among them (Evan, 2026-12-23: "I dont like that enemy combat rewards offer upgrades let's have them only offer new buildings"). This replaces a 1 of 3 building or a 1 of 3 upgrade (a head start). No card is picked to fit your deck ("Keep all five random"). Relics are not offered on normal wins, so relics keep a cost.

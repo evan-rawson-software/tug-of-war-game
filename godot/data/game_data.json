@@ -1062,7 +1062,7 @@
   {
    "id": "c_grave", "name": "Paupers' Grave", "faction": "Undead", "element": "Shadow", "kind": "spawner", "rarity": "Bronze", "cost": 50, "commander": "ysolt",
    "shape": ["##", "##"],
-   "unit": {"name": "Pauper", "n": 3, "hp": 60, "dmg": 7, "ivl": 1, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"graves": 4, "gravesMax": 5}},
+   "unit": {"name": "Pauper", "n": 3, "hp": 60, "dmg": 7, "ivl": 1, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"graves": {"per": 4, "max": 5}}},
    "card": {"name": "Mass grave", "text": "Spawns 1 more per 4 of your units that died last round (max +5)."},
    "paths": {
     "A": {"name": "Deep grave", "text": "1 more per 3 units that died (max +8).", "v": 8, "fit": {"base": 1.1}, "grow": false},

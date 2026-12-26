@@ -253,6 +253,23 @@ func _run() -> void:
 	ctl.st.round = 2; hud.refresh()
 	ok(hud.command("TowerElement") == null, "from round 2 it stays")
 
+	led.call("ysolt", ["c_grave", "h_fire"]); await frames()
+	put.call("c_grave")
+	ok(tip_of.call("TowerUpgrade").contains("[b]30[/b] damage a shot"), "Ysolt: a weak tower at first (%s)" % tip_of.call("TowerUpgrade"))
+	ctl.side().deathsAll = 31; ctl.side().deathsLast = 9; hud.refresh()
+	ok(tip_of.call("TowerUpgrade").contains("[b]40[/b] damage a shot"), "that grows with the fallen")
+	ctl.select_building(ctl.side().placed[-1].uid)
+	ok(ctl.info().stats.contains("5× Pauper"), "and the Grave says how many come next round (%s)" % ctl.info().stats)
+	var second: String = load("res://godot/run/run.gd").defFor({"id": "h_fire", "faction": GD.DEF.h_fire.faction, "element": GD.DEF.h_fire.element}, 2).id
+	led.call("pell", ["c_casting", "h_fire", second]); await frames()
+	Sim.place(ctl.st, 0, "c_casting", 2, 3, 0); ctl.deselect(); ctl.select_building(ctl.side().placed[-1].uid)
+	ok(ctl.info().stats.contains("2× Blank"), "Pell: alone the Casting Floor spawns Blanks")
+	Sim.place(ctl.st, 0, "h_fire", 4, 3, 0); ctl.deselect(); ctl.select_building(ctl.side().placed[0].uid); await frames(1)
+	ok(Sim.recast(ctl.side(), ctl.side().placed[0]) != null and ctl.info().stats.contains(GD.DEF.h_fire.unit.name), "beside another it spawns that one's units (%s)" % ctl.info().stats)
+	ok(s.board._links.mesh != null, "and a line joins the two")
+	ctl.deselect(); hud.refresh()
+	ok(ctl.price(GD.DEF[second]) == float(GD.DEF.h_fire.cost) and not tip_of.call("Card_" + second).contains("costs more"), "a copy costs no more")
+
 	# f) where the lists float; i) the enemy's gold mine
 	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
 	for x in [["h_fire", 1, 1], ["e_earth", 2, 3], ["o_earth", 4, 3]]:
