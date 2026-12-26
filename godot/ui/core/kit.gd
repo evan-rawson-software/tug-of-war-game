@@ -317,6 +317,13 @@ static func footprint(def, cell := 17, turned := false) -> TextureRect:
 	t.name = "Footprint"
 	return t
 
+# the sheet of a relic or a boon on a shelf: its picture, its name and, in large writing, what it does (docs/ui-wording.md). The larger the writing
+# is set, the smaller the picture, and in co-op, where the team's strip takes room
+static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := false) -> VBoxContainer:
+	var l := label(rule, "InkRule", true, HORIZONTAL_ALIGNMENT_CENTER)
+	l.name = "Rule"
+	return vbox(12, [icon(tex, int((150 if coop else 220) / pow(_gs().text_scale(), 2))), label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
+
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
 # o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), still (true: the unit
 # only moves while the pointer or the controller is on this sheet, for lists of many)}

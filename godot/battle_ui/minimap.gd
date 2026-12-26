@@ -119,7 +119,15 @@ func _ground_points() -> Array:
 	var b: Rect2 = Board.world_box()
 	var lh: float = (view.field.lane_half if view else L.LANE_HALF) * L.SZ + 0.8
 	return [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y),
-		Vector2(L.TOWER_X[0], -lh), Vector2(L.TOWER_X[0], lh), Vector2(_tower_x(1) + 1.6, -lh), Vector2(_tower_x(1) + 1.6, lh)]
+		Vector2(L.TOWER_X[0], -lh), Vector2(L.TOWER_X[0], lh), Vector2(_tower_x(1) + 1.6, -lh), Vector2(_tower_x(1) + 1.6, lh)] + _bulge(lh)
+
+# two lanes swing out between the towers
+func _way() -> L.Way: return view.way if view else L.Way.new()
+func _bulge(lh: float) -> Array:
+	var g := _way().gap; var out := []
+	if g: for x in [L.TOWER_X[0] + _way().full, _tower_x(1) - _way().full]: for sd in [-1, 1]: out.append(Vector2(x, sd * (lh + g)))
+	return out
+func _at(u) -> Vector2: return to_map(L.wx(float(u.pos)), _way().z(float(u.pos), float(u.lat)))
 
 func _tower_x(i: int) -> float: return L.TOWER_X[0] if i == 0 else (view.field.foe_x if view else L.TOWER_X[1])
 func _len() -> float: return ctl.st.get("laneLen", L.LEN)
@@ -197,31 +205,35 @@ func _look_at_base() -> void:
 # the lane in STRIPS strips along it, each cut in BINS: the front in a strip is the cut with the fewest units on the wrong side
 # of it, the middle of the gap when there is one. A strip hears its neighbours, so the line bends without tearing
 const STRIPS := 5
+const SPLIT := 6             # with two lanes: three each, and neither hears the other
 const BINS := 34
 var _count := PackedFloat32Array()
 func _find_front(st: Dictionary, dt: float) -> void:
-	var goal := PackedFloat32Array(); goal.resize(STRIPS)
+	var split := _way().gap > 0.0
+	var many := SPLIT if split else STRIPS
+	var goal := PackedFloat32Array(); goal.resize(many)
 	var both := [0, 0]
 	if st.phase == "combat":
-		_count.resize(STRIPS * BINS * 2); _count.fill(0.0)
+		_count.resize(many * BINS * 2); _count.fill(0.0)
 		var lh: float = st.get("laneHalf", L.LANE_HALF)
 		for u in st.units:
 			if u.dead: continue
-			var y := clampi(int((u.lat / lh * 0.5 + 0.5) * STRIPS), 0, STRIPS - 1)
+			var y := clampi(int((u.lat / lh * 0.5 + 0.5) * many), 0, many - 1)
 			var x := clampi(int(u.pos * BINS / _len()), 0, BINS - 1)
-			_count[(int(u.side) * STRIPS + y) * BINS + x] += 1.0
+			_count[(int(u.side) * many + y) * BINS + x] += 1.0
 			both[int(u.side)] += 1
 	var on: bool = both[0] > 0 and both[1] > 0
 	_front_a = move_toward(_front_a, 1.0 if on else 0.0, dt * 3.0)
 	if not on: return
 	var row := PackedFloat32Array(); row.resize(BINS)      # theirs less yours, bin by bin
-	for y in STRIPS:
+	for y in many:
 		var wrong := 0.0
 		for x in BINS:
 			var mine := 0.0; var foe := 0.0
-			for o in STRIPS:
+			for o in many:
+				if split and (o < 3) != (y < 3): continue
 				var w: float = [1.0, 0.5, 0.2, 0.1, 0.05][absi(o - y)]
-				mine += _count[o * BINS + x] * w; foe += _count[(STRIPS + o) * BINS + x] * w
+				mine += _count[o * BINS + x] * w; foe += _count[(many + o) * BINS + x] * w
 			row[x] = foe - mine; wrong += mine
 		var best := wrong; var a := 0; var b := 0
 		for x in BINS:
@@ -229,9 +241,9 @@ func _find_front(st: Dictionary, dt: float) -> void:
 			if wrong < best - 1e-4: best = wrong; a = x + 1; b = x + 1
 			elif wrong < best + 1e-4 and b == x: b = x + 1
 		goal[y] = clampf((a + b) * _len() / 2.0 / BINS, 0.0, _len())
-	if _front.size() != STRIPS or _front_a < 0.05: _front = goal
+	if _front.size() != many or _front_a < 0.05: _front = goal
 	var ease := 1.0 - exp(-dt * 4.0)
-	for y in STRIPS: _front[y] = lerpf(_front[y], goal[y], ease)
+	for y in many: _front[y] = lerpf(_front[y], goal[y], ease)
 
 # ---------- drawing ----------
 func _put(cell: int, at: Vector2, s: float, col := Color.WHITE) -> void:
@@ -261,13 +273,13 @@ func _draw_marks() -> void:
 		if u.dead: continue
 		if u.lord or u.champion or is_same(u, headsman): crowned.append(u); continue
 		if u.flying: air.append(u); continue
-		_put(int(u.side), to_map(L.wx(u.pos), L.wz(u.lat)), dot * _bulk(u) * AS_BIG[int(u.side)], cols[int(u.side)])
+		_put(int(u.side), _at(u), dot * _bulk(u) * AS_BIG[int(u.side)], cols[int(u.side)])
 	for u in air:
-		var p := to_map(L.wx(u.pos), L.wz(u.lat))
+		var p := _at(u)
 		_put(MARK.shadow, p + Vector2(0, 2) * e, dot * 1.1)
 		_put(MARK.wing + int(u.side), p - Vector2(0, 3) * e, dot * 1.62 * _bulk(u), cols[int(u.side)])
 	for u in crowned:
-		var p := to_map(L.wx(u.pos), L.wz(u.lat))
+		var p := _at(u)
 		var s := dot * (2.5 if u.lord else (1.5 if u.champion else 1.9))
 		var body := (MARK.wing if u.flying else MARK.foot) + int(u.side)
 		if u.lord: _put(MARK.glow, p, s * 2.2, Color(1.0, 0.45, 0.12, 0.8))
@@ -277,12 +289,12 @@ func _draw_marks() -> void:
 	if ctl.sel_unit >= 0:
 		for u in st.units:
 			if int(u.id) != ctl.sel_unit or u.dead: continue
-			_put(MARK.ring, to_map(L.wx(u.pos), L.wz(u.lat)), dot * 2.6 * maxf(1.0, _bulk(u)) + (0.0 if calm else sin(_t * 6) * 1.2 * e), Color("#ffe89a"))
+			_put(MARK.ring, _at(u), dot * 2.6 * maxf(1.0, _bulk(u)) + (0.0 if calm else sin(_t * 6) * 1.2 * e), Color("#ffe89a"))
 	# ability flashes: a ring where one fires
 	for f in st.fx:
 		if f.get("k") == "ab" and f.get("pos") != null:
 			var a := clampf(float(f.t) * 3.0, 0, 0.9)
-			_put(MARK.glow, to_map(L.wx(float(f.pos)), L.wz(float(f.lat))), dot * 2.6, Color(1, 0.9, 0.55, a * 0.7))
+			_put(MARK.glow, _at(f), dot * 2.6, Color(1, 0.9, 0.55, a * 0.7))
 
 # your buildings: each a block in your colour, in its own shape, with an ink line round it
 func _draw_base() -> void:
@@ -320,19 +332,25 @@ static func _bulk(u) -> float:
 # the ground each army holds, in its colour, up to a bright line where they meet
 func _draw_front(st: Dictionary, cols: Array, e: float) -> void:
 	var lh: float = st.get("laneHalf", L.LANE_HALF) * L.SZ + 0.6
-	var line := PackedVector2Array(); var backs := [PackedVector2Array(), PackedVector2Array()]
-	for i in STRIPS + 1:
-		var f := _front[0] if i == 0 else (_front[STRIPS - 1] if i == STRIPS else (_front[i - 1] + _front[i]) / 2.0)
-		f = clampf(f, 1.0, _len() - 1.0)      # almost at a tower the ground behind it is too thin to draw
-		var z := (float(i) / STRIPS * 2.0 - 1.0) * lh
-		line.append(to_map(L.wx(f), z))
-		backs[0].append(to_map(L.wx(maxf(0.0, f - 26.0)), z)); backs[1].append(to_map(L.wx(minf(_len(), f + 26.0)), z))
-	for sd in 2:
-		var near := Color(cols[sd], 0.42 * _front_a); var far := Color(cols[sd], 0.0)
-		for i in STRIPS:
-			_marks.draw_polygon(PackedVector2Array([line[i], line[i + 1], backs[sd][i + 1], backs[sd][i]]), PackedColorArray([near, near, far, far]))
-	_marks.draw_polyline(line, Color(0.08, 0.04, 0.05, 0.5 * _front_a), 4.0 * e, true)
-	_marks.draw_polyline(line, Color(1.0, 0.95, 0.78, 0.9 * _front_a), 1.6 * e, true)
+	var way := _way(); var n := _front.size()
+	# a line across the lane, or one across each of the two
+	for part in [[0, n]] if way.gap == 0.0 else [[0, n / 2], [n / 2, n]]:
+		var i0: int = part[0]; var i1: int = part[1]; var sd := -1.0 if i0 == 0 else 1.0
+		var line := PackedVector2Array(); var backs := [PackedVector2Array(), PackedVector2Array()]
+		var spot := func(pos: float, z: float) -> Vector2: return to_map(L.wx(pos), z + sd * way.out(L.wx(pos)))
+		for i in range(i0, i1 + 1):
+			var f := _front[i0] if i == i0 else (_front[i1 - 1] if i == i1 else (_front[i - 1] + _front[i]) / 2.0)
+			f = clampf(f, 1.0, _len() - 1.0)      # almost at a tower the ground behind it is too thin to draw
+			var z := (float(i) / n * 2.0 - 1.0) * lh
+			if way.gap and i == n / 2: z = sd * 0.6
+			line.append(spot.call(f, z))
+			backs[0].append(spot.call(maxf(0.0, f - 26.0), z)); backs[1].append(spot.call(minf(_len(), f + 26.0), z))
+		for side in 2:
+			var near := Color(cols[side], 0.42 * _front_a); var far := Color(cols[side], 0.0)
+			for i in line.size() - 1:
+				_marks.draw_polygon(PackedVector2Array([line[i], line[i + 1], backs[side][i + 1], backs[side][i]]), PackedColorArray([near, near, far, far]))
+		_marks.draw_polyline(line, Color(0.08, 0.04, 0.05, 0.5 * _front_a), 4.0 * e, true)
+		_marks.draw_polyline(line, Color(1.0, 0.95, 0.78, 0.9 * _front_a), 1.6 * e, true)
 
 # the camera's view: where the screen's corners (above the console) meet the ground, its corners drawn heavier
 func _draw_view() -> void:

@@ -256,6 +256,10 @@ func _draw_parts(list: Array, b: Batch) -> void:
 # (unit_looks.gd): from level 4 its shots leave a trail of its element
 signal landed(type: String, at: Vector3)   # a unit's shot has struck; type: as in battle_units.gd's `attacked`
 
+# where the lanes lie (battle_view.gd sets it)
+var way := L.Way.new():
+	set(w): way = w; scars.way = w; snares.way = w
+
 func _launch(f: Dictionary, units, towers: Array) -> void:
 	var s := {"shot": f.shot, "kind": "orb", "r": null, "look": null, "t": 0.0, "dur": f.shot.dur, "tower": false, "hh": 0.0, "type": ""}
 	s.to = units.spot(Vector3(f.b.pos, f.b.lat, 2 if f.shot.tgt == null else 1 if f.shot.tgt.flying else 0), f.s)
@@ -282,7 +286,7 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 		heard.emit(TowerShot.HEARD[how], s.from)
 		_shots.append(s)
 		return
-	s.from = Vector3(L.wx(f.a.pos), 2.6 if f.fly else 1.6, L.wz(f.a.lat))
+	s.from = way.at(f.a.pos, f.a.lat, 2.6 if f.fly else 1.6)
 	s.col = Color(L.TEAMS[f.s].glow); s.s = 0.28
 	var r = units.recs.get(f.id)
 	if r != null:
@@ -314,7 +318,7 @@ func _land(s: Dictionary) -> void:
 		"stone":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#b49d7c"), 7, 0.6, 0.8, 0.9, 0.7, 0.6); sparks(Vector3(b.x, 0.4, b.z), Color("#d8c7a6"), 8, 4, 0.5, 0.08, -12, 1.2)
 			# by the rules' own place, so that every screen of a co-op battle has the hole in the same spot
-			if s.shot.landed and not s.shot.missed(): scars.shell(Vector3(L.wx(s.shot.at.x), 0, L.wz(s.shot.at.y)))
+			if s.shot.landed and not s.shot.missed(): scars.shell(way.at(s.shot.at.x, s.shot.at.y))
 		_:
 			sparks(b, s.col, 7, 3.0, 0.35, 0.08); flash(b, s.col, 0.9, 0.16)
 	if s.has("far"):
@@ -476,7 +480,7 @@ func _beam(a: Vector3, b: Vector3, thick: float, c: Color) -> void:
 
 # ---------- reading the battle's effects ----------
 func _on_fx(f: Dictionary, units, towers: Array) -> void:
-	if f.k in ["zap", "bolt", "horn"]: heard.emit(f.k, Vector3(L.wx(f.pos if f.has("pos") else f.b.pos), 1.0, L.wz(f.lat if f.has("lat") else f.b.lat)))
+	if f.k in ["zap", "bolt", "horn"]: heard.emit(f.k, way.at(f.pos if f.has("pos") else f.b.pos, f.lat if f.has("lat") else f.b.lat, 1.0))
 	match f.k:
 		"ab":
 			abilities.start(f, units)
@@ -486,10 +490,10 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			else: scars.ability(f)
 		"shot", "tshot": _launch(f, units, towers)
 		"zap":
-			var p := Vector3(L.wx(f.b.pos), 1, L.wz(f.b.lat))
+			var p := way.at(f.b.pos, f.b.lat, 1.0)
 			sparks(p, Color("#cfe8ff"), 6, 4, 0.3, 0.09); flash(p, Color("#9fd0ff"), 0.9, 0.15)
 		"bolt":
-			var x := L.wx(f.pos); var z := L.wz(f.lat)
+			var x := L.wx(f.pos); var z := way.z(f.pos, f.lat)
 			flash(Vector3(x, 0.6, z), Color("#cfe8ff"), 3.2, 0.3); sparks(Vector3(x, 0.3, z), Color("#e6f3ff"), 18, 7, 0.45, 0.11, -9, 1)
 			puffs(Vector3(x, 0.2, z), Color("#b9ad98"), 6, 0.7, 0.8, 1.2, 0.6, 0.5)
 			scars.thunder(x, z)
@@ -497,7 +501,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			var at := Vector3(L.wx(f.pos), 3.0, 0)
 			flash(at, Color("#ffd86a"), 4.5, 0.6); sparks(at, Color("#ffe9a8"), 30, 7, 0.9, 0.13, -3, 2)
 		"burst":
-			var x := L.wx(f.pos); var z := L.wz(f.lat); var c := Color(f.c); var fire: bool = f.c == "#F28A3C"
+			var x := L.wx(f.pos); var z := way.z(f.pos, f.lat); var c := Color(f.c); var fire: bool = f.c == "#F28A3C"
 			flash(Vector3(x, 0.9, z), c, 1.8, 0.25); sparks(Vector3(x, 0.6, z), c, 16 if fire else 12, 5.0 if fire else 3.0, 0.5 if fire else 0.8, 0.1, -3.0 if fire else 1.5, 1.4)
 			if fire: puffs(Vector3(x, 0.5, z), Color("#5b4e4a"), 4, 0.6, 0.9, 0.5, 1.2, 0.45)
 
@@ -534,14 +538,14 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 		if f.k != "zap" and f.k != "bolt" and f.k != "burst": continue
 		var sd := int(floor(t * 14.0)) * 7 + roundi(float(f.pos if f.get("pos") != null else (f.b.pos if f.get("b") != null else 0.0)) * 13.0)
 		if f.k == "zap":
-			_lightning(Vector3(L.wx(f.a.pos), 1.1, L.wz(f.a.lat)), Vector3(L.wx(f.b.pos), 1.0, L.wz(f.b.lat)), Color("#9fd0ff"), 0.05, al, sd + 1)
+			_lightning(way.at(f.a.pos, f.a.lat, 1.1), way.at(f.b.pos, f.b.lat, 1.0), Color("#9fd0ff"), 0.05, al, sd + 1)
 		elif f.k == "bolt":
-			_lightning(Vector3(L.wx(f.pos) + 1.2, 16, L.wz(f.lat) - 0.8), Vector3(L.wx(f.pos), 0.1, L.wz(f.lat)), Color("#a9d6ff"), 0.12, al, sd + 3)
+			_lightning(way.at(f.pos, f.lat) + Vector3(1.2, 16, -0.8), way.at(f.pos, f.lat, 0.1), Color("#a9d6ff"), 0.12, al, sd + 3)
 		elif f.k == "burst":
-			rings.add(Vector3(L.wx(f.pos), 0.06, L.wz(f.lat)), (0.5 + (0.4 - f.t) * 6) * 2, Color(Color(f.c), minf(1.0, f.t * 6)))
+			rings.add(way.at(f.pos, f.lat, 0.06), (0.5 + (0.4 - f.t) * 6) * 2, Color(Color(f.c), minf(1.0, f.t * 6)))
 	# ground fire and poison: a glowing patch that breathes, and embers or bubbles rising off it
 	for z in st.zones:
-		var p := Vector3(L.wx(z.pos), 0.04, L.wz(z.lat))
+		var p := way.at(z.pos, z.lat, 0.04)
 		var poison: bool = z.poison
 		var c := Color("#8FC85A") if poison else Color("#F28A3C")
 		var a := clampf(z.t * 2.0, 0.0, 1.0) * (0.55 + 0.12 * sin(t * 6.0 + p.x))

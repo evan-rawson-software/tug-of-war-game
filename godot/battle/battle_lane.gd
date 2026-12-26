@@ -38,3 +38,40 @@ static func foe_x(lane_len: float) -> float:
 
 static func wz(lat: float) -> float:
 	return lat * SZ
+
+# How the lane lies on the ground. It runs straight, but a Split Lane battle has two: they leave each tower's ground together, part
+# (FORK metres from it) and run side by side with a drop between them. Only the drawing knows: the rules keep one straight lane
+# with a chasm down its middle (Sim.stripAt), and nothing one unit does reaches the other lane, so how far apart they lie changes no fight.
+class Way:
+	var gap := 0.0                     # how far each lane moves out from the middle; 0: there is one lane
+	var full := 0.0                    # and how many metres from a tower they are all the way apart: wider lanes take longer, so units never seem to run there
+	var x0: float = TOWER_X[0]         # the towers, in the world
+	var x1: float = TOWER_X[1]
+
+	# at x in the world: how far out the lanes are there, and how fast they part
+	func out(x: float) -> float:
+		if gap == 0.0: return 0.0
+		return gap * smoothstep(FORK, full, minf(x - x0, x1 - x))
+	func slope(x: float) -> float:
+		return (out(x + 0.25) - out(x - 0.25)) * 2.0 if gap else 0.0
+
+	# a place of the rules on the ground
+	func z(pos: float, lat: float) -> float:
+		if gap == 0.0: return lat * SZ
+		var o := out((pos - 50.0) * SX)
+		return lat * SZ + (-o if lat < 0.0 else o)
+	func at(pos: float, lat: float, y := 0.0) -> Vector3:
+		return Vector3((pos - 50.0) * SX, y, z(pos, lat))
+
+const FORK := 4.4                      # metres from a tower: where the lanes begin to part
+const SWING := 2.9                     # metres along the lane they take for every metre outward
+const GAP := 4.0                       # GAP metres each, a little more on co-op's wider lanes, which are seen from further off
+const GAP_WIDER := 0.18                # for every metre of lane_half more
+
+static func way(st: Dictionary) -> Way:
+	var w := Way.new()
+	w.x1 = foe_x(st.get("laneLen", LEN))
+	# two lanes open to both armies: Split Lane. The Sundered Field's strips, one for each player, lie side by side
+	if int(st.get("strips", 0)) == 2 and st.sides[0].strip < 0: w.gap = GAP + GAP_WIDER * (float(st.get("laneHalf", LANE_HALF)) - LANE_HALF)
+	w.full = FORK + SWING * w.gap
+	return w

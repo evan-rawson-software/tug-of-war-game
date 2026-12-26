@@ -431,15 +431,11 @@ static func describeRelic(id) -> String:
 		return r.name + ": " + r.text
 	return r.name + ": counts as 1 " + ONE_OF.get(r.tag, r.tag) + " building."
 
-# what stands on its card, and what the card leaves out
-static func relicShort(id) -> String:
+# the same without its name, as a sentence
+static func relicRule(id) -> String:
 	var r = RELIC(id)
-	if r == null: return ""
-	return r.short if r.get("rule") else "Counts as 1 %s building" % ONE_OF.get(r.tag, r.tag)
-
-static func relicMore(id) -> String:
-	var r = RELIC(id)
-	return r.get("more", "") if r != null else ""
+	var t := describeRelic(id).trim_prefix(r.name + ": ") if r != null else ""
+	return t.left(1).to_upper() + t.substr(1)
 
 static func priceOf(id) -> float:
 	return float(CFG().price[BASE(id).rarity])
@@ -690,6 +686,18 @@ static func TIERS() -> Array:
 	return GD.RUN.TIERS
 static func tierOf(run: Dictionary) -> int:
 	return clampi(int(Sim.orf(run.get("tier"), 0.0)), 0, TIERS().size())
+# how much more damage and health a stop's enemy units have on the run's tier (Evan, 2026-12-26: "Yes, stronger each tier"): CFG.tierFoe for
+# each tier, only `early` of it before the mid-run boss, and nothing at the last boss. {} without a tier: a normal, an Endless or a co-op run
+static func tierFoe(run: Dictionary, n: Dictionary) -> Dictionary:
+	if tierOf(run) == 0 or endless(run) or n.type == "boss": return {}
+	var F: Dictionary = CFG().tierFoe
+	var k: float = tierOf(run) * (float(F.early) if int(n.floor) < planOf(run).find("midboss") else 1.0)
+	return {"dmg": float(F.dmg) * k, "hp": float(F.hp) * k}
+# the same in words: on the Commander screen and at the end of a run; and all of it, on the mark on the run's bar
+static func tierFoeText(tier: int, all := false) -> String:
+	if tier == 0: return ""
+	var F: Dictionary = CFG().tierFoe
+	return "Enemies: +%d%% damage, +%d%% health" % [roundi(float(F.dmg) * tier * 100), roundi(float(F.hp) * tier * 100)] + (". Half before the mid-run boss, none at the last boss." if all else "")
 # the rules a run is under: its tier's, or in an Endless run one more for every loop behind you (RUN.ENDLESS)
 static func tierRules(run: Dictionary) -> Array:
 	if not endless(run): return TIERS().slice(0, tierOf(run))
@@ -1255,6 +1263,8 @@ static func battleSetup(run: Dictionary, keys: Array):
 	var en: Dictionary = n.enemy
 	run.inBattle = n.id
 	var enemyOpts: Dictionary = en.adv.duplicate()
+	var tough := tierFoe(run, n)
+	if not tough.is_empty(): enemyOpts.up = tough
 	var rules := rulesAt(run, n)
 	if rules.size():
 		enemyOpts.rules = {}
@@ -1289,7 +1299,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 		match dare.id:
 			"duel":   # your deck as you bring it: copies, rolls, head starts and relics, against the same tower and wits
 				s.enemy.merge(mirror(run, defs), true)
-				for k in ["startLevel", "peak", "units", "grow"]: enemyOpts.erase(k)
+				for k in ["startLevel", "peak", "units", "grow", "up"]: enemyOpts.erase(k)
 				s.opts.player.erase("grow")
 				if s.opts.player.has("up"): enemyOpts.up = s.opts.player.up
 				enemyOpts.head = headStarts(entries, defs)

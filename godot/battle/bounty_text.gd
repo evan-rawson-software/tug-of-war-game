@@ -24,6 +24,7 @@ const UP := 1.9         # metres over the ground it starts, and over a flyer's
 const UP_AIR := 3.4
 
 var view                # battle_view.gd
+var way := L.Way.new()        # where the lanes lie (battle_view.gd sets it; the unit stage has one straight lane)
 var on := false
 var me := 0             # whose own gold it shows beside the team's: what Ysolt's fallen units bring is hers alone
 var calm := false
@@ -66,7 +67,7 @@ func _earn(g: Dictionary) -> void:
 	var gate: bool = g.get("gate", false)
 	var x := {"n": int(g.n), "gate": gate, "age": 0.0, "bump": POP, "off": Vector2.ZERO, "at": Vector3.ZERO}
 	if gate: x.at = view.field.towers[1].bar - Vector3(0, 0.6, 0)
-	else: x.at = Vector3(L.wx(g.pos), UP_AIR if g.get("air", false) else UP, L.wz(g.lat))
+	else: x.at = way.at(g.pos, g.lat, UP_AIR if g.get("air", false) else UP)
 	var p := place(x)
 	if p == Vector2.INF: live.append(x); return   # behind the camera
 	if live.size() < MOST:

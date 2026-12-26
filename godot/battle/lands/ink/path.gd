@@ -39,7 +39,7 @@ const SLAB := "#e0cfa6"
 const BONE := "#efe5c8"
 
 static func build(id: String, s: Draw.Site) -> void:
-	if s.field._chasms.size(): s.hw -= 1.1      # a split lane: each row lies between two chasms
+	if s.field.split() > 1: s.hw -= 1.1      # a split lane: each row lies between two chasms, or on a lane of its own
 	match id:
 		"bare": pass
 		"kerb": _kerb(s)
@@ -72,9 +72,9 @@ static func keep(s: Draw.Site, p: Vector2) -> float:
 	var y := absf(p.y)
 	var k := lerpf(0.5, 1.0, smoothstep(0.34, 0.62, y / s.hw)) * smoothstep(-0.05, 0.4, p.x) * smoothstep(-0.05, 0.4, s.long - p.x) * smoothstep(0.0, 0.25, s.hw + 0.05 - y)
 	var q := s.B.at * p; var hl: float = s.field.half_len(); var hw: float = s.field.half_wide()
-	if s.hw < hw * 0.9 and s.field._chasms.is_empty(): k *= lerpf(0.7, 1.0, smoothstep(0.3, 0.6, absf(q.y) / hw))      # co-op: the sides of an inner row are the fight's middle
+	if s.hw < hw * 0.9 and s.field.split() < 2: k *= lerpf(0.7, 1.0, smoothstep(0.3, 0.6, absf(q.y) / hw))      # co-op: the sides of an inner row are the fight's middle
 	if absf(q.x) > hl - 6.2: k *= smoothstep(5.0, 6.2, Vector2(absf(q.x) - hl, q.y).length())
-	if absf(q.y) > hw - 1.3: k *= smoothstep(0.15, 0.5, float(s.field.rim(q.x, -1 if q.y < 0 else 1)) - absf(q.y))
+	if absf(q.y) > hw - 1.3: k *= smoothstep(0.15, 0.5, float(s.field.rim(q.x, -1 if q.y < 0 else 1)) - s.field.apart(q.x) - absf(q.y))
 	var b: Rect2 = s.field.base_box
 	if b.has_area() and q.x < b.end.x + 3.4: k *= smoothstep(2.4, 3.4, maxf(q.x - b.end.x, maxf(b.position.y - q.y, q.y - b.end.y)))
 	return k

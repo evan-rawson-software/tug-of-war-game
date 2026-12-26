@@ -20,7 +20,6 @@ var _pic: TextureRect
 var _foot: Label
 var _stamp: Label
 var _strip: ColorRect
-var _lined := false
 var _ink := Pal.INK        # what it is written in: light on a unique's dark card (_crown())
 var _ink_poor := Pal.INK_RED
 
@@ -34,7 +33,7 @@ func _small_name(nm: Label, w: float) -> void:
 	var f: Font = Theme_.font("body_bold")
 	var px := Theme_.least(int(clampf(w / 8.5, 17, 24)))
 	_face.add_theme_stylebox_override("panel", Theme_.sbt("card.png", 20, Vector4(6, 12, 6, 12)))
-	_pic.custom_minimum_size.y = minf(_pic.custom_minimum_size.y, w * (0.47 if def else 0.39))   # a relic may have its count under a long name
+	_pic.custom_minimum_size.y = minf(_pic.custom_minimum_size.y, w * 0.47)
 	nm.custom_minimum_size.x = w - 14
 	var wide := func(g: Font) -> float: return Array(nm.text.split(" ")).map(func(t): return g.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x).max()
 	var longest: float = wide.call(f)
@@ -48,14 +47,13 @@ func _small_name(nm: Label, w: float) -> void:
 	nm.add_theme_font_override("font", f)
 	nm.add_theme_font_size_override("font_size", px)
 
-# o: {def | name+icon+rarity_col, line (what a relic does, under its name), height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it) or to_level (the level it starts battles at then), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
+# o: {def | name+icon+rarity_col, height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it) or to_level (the level it starts battles at then), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var w: float = o.get("width", 214)
 	var h: float = o.get("height", w * 1.52)
-	var line := str(o.get("line", ""))
 	custom_minimum_size = Vector2(w, h)
 	clip_contents = false
 	def = o.get("def")
@@ -103,39 +101,26 @@ func setup(o: Dictionary) -> Button:
 			_pic.add_child(fp)
 	else:
 		_pic.texture = o.get("icon"); _pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # drawn larger than it shows
-		_pic.custom_minimum_size.y = w * 0.5
-		if line == "": v.add_child(Kit.spacer(0, int(w * 0.08)))
 	v.add_child(_pic)
 	if int(o.get("count", 0)) > 0: load("res://godot/ui/core/boon_ui.gd").count(_pic, int(o.count), 22, true)
 	var nm := Kit.label(def.name if def else str(o.get("name", "")), "CardName", true, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.custom_minimum_size = Vector2(w - 28, 0)
 	nm.max_lines_visible = 2
-	var small := w < 130.0 or Theme_.shrink > 0.0 and w < 180.0
+	var px_name := Theme_.least(int(clampf(w / 9.2, 14, 22)), "display")
+	var small := w < 130.0 or Theme_.shrink > 0.0 and w < 180.0 \
+		or def == null and Array(nm.text.split(" ")).any(func(t): return Theme_.font("display").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px_name).x > w - 28)
 	if small: _small_name(nm, w)
-	else: nm.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 9.2, 14, 22)), "display"))
+	else: nm.add_theme_font_size_override("font_size", px_name)
 	nm.add_theme_constant_override("line_spacing", -4)
 	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	v.add_child(nm)
-	if line != "":
-		_lined = true
-		if w >= 200: _pic.custom_minimum_size.y = h * 0.4
-		else:
-			_pic.custom_minimum_size.y = 43.0   # and what the words leave free
-			_pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			_pic.size_flags_stretch_ratio = 3.0
-			v.add_theme_constant_override("separation", 2)
+	if def == null:   # its picture gets all that a name of two lines, a count and a price leave, so the pictures of a shelf are one size
+		_pic.custom_minimum_size.y = w * 0.3
+		_pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		nm.size_flags_vertical = Control.SIZE_FILL
-		var ln := Kit.label(line, "Ink", true, HORIZONTAL_ALIGNMENT_CENTER)
-		ln.name = "Line"
-		ln.custom_minimum_size = Vector2(w - (14 if small else 28), 0)
-		ln.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		ln.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		ln.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 10.0, 17, 23))))
-		ln.add_theme_constant_override("line_spacing", -3)
-		v.add_child(ln)
-	elif o.has("height"):   # a taller card: a larger picture
-		_pic.custom_minimum_size.y += h - w * 1.52 - 30
+		var f: Font = nm.get_theme_font("font") if small else Theme_.font("display")
+		nm.custom_minimum_size.y = 2 * f.get_height(nm.get_theme_font_size("font_size")) - 4
 	if def and has_word(w):
 		v.add_theme_constant_override("separation", 2)
 		var px := Theme_.least(int(clampf(w / 11.0, 14, 18)))
@@ -169,8 +154,8 @@ func setup(o: Dictionary) -> Button:
 			if brings.size() == 2 or o.get("whose", false):   # whose: its picture doesn't say (the Allied Standard)
 				row.add_child(Kit.icon(Icons.faction(tag, 48) if tag in Kit.GD.FACTIONS else Icons.element(tag, 48), int(clampf(w / 8.0, 18, 24))))
 			row.add_child(n)
-		if row.get_child_count(): v.add_child(row)
-		else: row.free()
+		row.custom_minimum_size.y = Theme_.font("body_bold").get_height(Theme_.least(int(clampf(w / 8.5, 17, 24))))
+		v.add_child(row)
 	_foot = Kit.label("", "InkBold", false, HORIZONTAL_ALIGNMENT_CENTER)
 	_foot.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
 	v.add_child(_foot)
@@ -261,7 +246,7 @@ func _words(roll: Control, trait_: Control, px: int, w: float) -> Control:
 
 func set_foot(text: String, poor := false) -> void:
 	_foot.text = text
-	if _lined: _foot.visible = text != ""   # the line has its room
+	if def == null: _foot.visible = text != ""
 	_foot.add_theme_color_override("font_color", _ink_poor if poor else _ink)
 
 func set_stamp(text: String) -> void:

@@ -29,6 +29,7 @@ const WIDE_MAX := 1.45             # seen along the lane, a framing goes no furt
 
 var lane_half := L.LANE_HALF
 var foe_x: float = L.TOWER_X[1]    # where the enemy's tower stands
+var way := L.Way.new()             # where the lanes lie: two of them take more room halfway
 var base_box := Rect2(-39.35, -4.35, 8.7, 8.7)   # (x, z) of the player's base; the build view frames it
 var build_k := 0.0                 # 0 battle view, 1 build view
 var build_goal := 0.0
@@ -145,6 +146,9 @@ func _battle_points() -> Array:
 	for x in [L.TOWER_X[0] - 1.4, foe_x + 1.4]:
 		for z in [-lw / 2, lw / 2]: pts.append(Vector3(x, 0, z))
 	for x in [L.TOWER_X[0], foe_x]: pts.append(Vector3(x, 6.2, 0))
+	if way.gap:
+		for x in [L.TOWER_X[0] + way.full, foe_x - way.full]:
+			for z in [-lw / 2 - way.gap, lw / 2 + way.gap]: pts.append(Vector3(x, 3.0 if z < 0.0 else 0.0, z))      # the far one's units clear of the counts under the round
 	return pts
 
 func _build_points() -> Array:
@@ -189,9 +193,9 @@ func _whole(by: float) -> Array:
 	return out
 const NOT_TURNED := [{"k": 1.0, "at": Vector3.ZERO}, {"k": 1.0, "at": Vector3.ZERO}]
 
-func set_lane(h: float, x1: float) -> void:
-	if is_equal_approx(h, lane_half) and is_equal_approx(x1, foe_x): return
-	lane_half = h; foe_x = x1
+func set_lane(h: float, x1: float, w := L.Way.new()) -> void:
+	if is_equal_approx(h, lane_half) and is_equal_approx(x1, foe_x) and w.gap == way.gap: return
+	lane_half = h; foe_x = x1; way = w
 	refit()
 	far_out = _far_off()
 
@@ -199,7 +203,7 @@ func set_lane(h: float, x1: float) -> void:
 var far_out := 1.0
 func _far_off() -> float:
 	if _fit_battle.is_empty(): refit()
-	if is_equal_approx(lane_half, L.LANE_HALF) and is_equal_approx(foe_x, L.TOWER_X[1]): return 1.0
+	if is_equal_approx(lane_half, L.LANE_HALF) and is_equal_approx(foe_x, L.TOWER_X[1]) and way.gap == 0.0: return 1.0
 	var c := new()
 	c.fov = fov; c.inset = inset; c.base_box = base_box
 	c._fit(_aspect)
@@ -455,7 +459,7 @@ func held() -> bool: return _drag and dragging
 func _clamp() -> void:
 	zoom = clampf(zoom, _zoom_min(), _zoom_max())
 	var at := _looking_at()
-	var hw := lane_half * L.SZ + 3.0
+	var hw := lane_half * L.SZ + 3.0 + way.gap
 	var x0: float = minf(L.TOWER_X[0] - 4.0, base_box.position.x)
 	pan.x += clampf(at.x, x0, foe_x + 4.0) - at.x
 	pan.z += clampf(at.z, -hw, hw) - at.z

@@ -132,8 +132,11 @@ func refresh(run: Dictionary, deck := _deck.visible) -> void:
 		create_tween().tween_property(_crowns, "modulate", Color.WHITE, 0.6)
 	_last_crowns = cr
 	for ch in _tier.get_children() + _rests.get_children(): ch.queue_free()
-	for t in Run.tierRules(run):
-		_tier.add_child(Kit.icon(Icons.tier(t.id, 96), 42, "%s: %s" % [t.name, t.text]))
+	var rules := Run.tierRules(run)
+	for i in rules.size():
+		var tip := "%s: %s" % [rules[i].name, rules[i].text]
+		if i == rules.size() - 1 and not Run.endless(run): tip += "\n" + Run.tierFoeText(Run.tierOf(run), true)   # on the tier's own mark, for all of them
+		_tier.add_child(Kit.icon(Icons.tier(rules[i].id, 96), 42, tip))
 	var tired = Run.entry(run, Run.resting(run))
 	if tired != null:
 		var d = Run.defFor(tired)
@@ -247,7 +250,7 @@ func _show_tip(id: String, at: Control) -> void:
 	_hide_tip()
 	var r = Run.RELIC(id)
 	var nm: String = r.name if r else id
-	var said := "[b]%s[/b]\n%s" % [nm, _cap(Run.describeRelic(id).trim_prefix(nm + ": "))]
+	var said := "[b]%s[/b]\n%s" % [nm, Run.relicRule(id)]
 	if r and r.get("tag"): said += "\n" + TagCounts.bonus_now(r.tag, TagCounts.relic_brings(_run, id)[r.tag][0])
 	var t := Kit.rich(said, "InkRich")
 	t.custom_minimum_size.x = 400
@@ -278,6 +281,3 @@ func _show_lead() -> void:
 func _hide_tip() -> void:
 	if _tip != null and is_instance_valid(_tip): _tip.queue_free()
 	_tip = null
-
-func _cap(t: String) -> String:
-	return t.substr(0, 1).to_upper() + t.substr(1)

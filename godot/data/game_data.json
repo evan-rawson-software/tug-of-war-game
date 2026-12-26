@@ -1239,7 +1239,7 @@
    "hourglassRounds": 12,
    "hourglassCrowns": 120,
    "relicTagMax": 1, "relicLean": {"win": 2, "shop": 1, "first": 1},
-   "upgradeRanks": 2,
+   "upgradeRanks": 2, "tierFoe": {"dmg": 0.1, "hp": 0.05, "early": 0.5},
    "campLife": 1
   },
   "DECK": {"size": 8, "most": 4, "price": 60, "priceStep": 30},
