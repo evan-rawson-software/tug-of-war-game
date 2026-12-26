@@ -1,29 +1,35 @@
-"""Moonwell, Ink Legend (Gold): the moon comes up out of its well. A golden crescent as tall as a tower stands over the back and pours its light down into a pool that runs all the way round the open middle;
-two long leaves of a roof climb from the front corners to the towers beside it like raised wings, and at the front a lotus of the team's petals holds the light."""
+"""Moonwell, Ink Legend (Gold): the moon comes up out of its well. A golden crescent as tall as a tower stands over the back and pours its light down into a lotus of the team's petals that floats in the pool at its foot; the pool runs forward in two arms round an open court, like a crescent itself,
+and over each arm the long leaf of a roof climbs from the front to the tower beside the moon like a raised wing."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_elves import *
 U = elf_building('e_light', dirt=('#4f8296', '#355a74', '#1c2b46')); U.door_r = 0
-def square(r, c): return [(-r + c, -r), (r - c, -r), (r, -r + c), (r, r - c), (r - c, r), (-r + c, r), (-r, r - c), (-r, -r + c)]
-def band(r, c, prof, pal, ink=1.): return keep(T(loft([[V((x * (1 + o / r), y * (1 + o / r), z)) for o, z in prof] for x, y in square(r, c)], closed=True, smooth=0), pal, ink), 40)
+def rim(d):       # the line of the well's wall, d further out than its middle: round the two arms and the back, open to the front
+    a, b, P = .63, 1.36, []; H = [(a, -b + .10), (a + .10, -b), (b - .28, -b), (b, -b + .28), (b, b - .30), (b - .30, b)]; Q = [(a, a - .10), (a - .10, a)]; L = H + [(-x, y) for x, y in H[::-1]] + [(-x, y) for x, y in Q] + Q[::-1]
+    for i, p in enumerate(L):
+        o, q, r = V((*L[i - 1], 0)), V((*p, 0)), V((*L[(i + 1) % len(L)], 0)); u, v = (q - o).normalized(), (r - q).normalized(); m = V((u.y + v.y, -u.x - v.x, 0)); P.append(q + m * (d * 2 / m.length_squared))
+    return P
+def band(prof, pal, ink=1.): return keep(T(loft([[p + UP * z for p, (_, z) in zip(k, prof)] for k in zip(*[rim(o) for o, _ in prof])], closed=True, smooth=0), pal, ink), 40)
 # ------------------------------------------------------------------ the well
-band(1.36, .30, ((-.055, .0), (.11, .0), (.075, .13), (.06, .19), (-.055, .19)), 'own', 1.3); band(1.36, .30, ((-.075, .185), (.085, .185), (.075, .225), (.01, .24), (-.065, .225)), 'metal', .9)
-band(.62, .10, ((-.09, .0), (.055, .0), (.055, .16), (-.055, .16)), 'own', 1.2); band(.62, .10, ((-.075, .155), (.075, .155), (.065, .19), (.0, .205), (-.065, .19)), 'metal', .8)
-o_, i_ = square(1.31, .28), square(.665, .11); vs = [V((x, y, .125)) for x, y in o_ + i_]; raw(vs, [(k, (k + 1) % 8, 8 + (k + 1) % 8, 8 + k) for k in range(8)], 'dirt', 0., 0., UP)
+band(((-.055, .0), (.11, .0), (.075, .13), (.06, .19), (-.055, .19)), 'own', 1.3); band(((-.075, .185), (.085, .185), (.075, .225), (.01, .24), (-.065, .225)), 'metal', .9)
+from mathutils.geometry import tessellate_polygon
+vs = [p + UP * .125 for p in rim(-.045)]; raw(vs, [tuple(f) for f in tessellate_polygon([vs])], 'dirt', 0., 0., UP)
 def pool(x, y, rx, ry, pal='glow', z=.131, n=11, seed=1, fr=.3): q = random.Random(seed); return raw([V((x + rx * C(2 * pi * i / n) * q.uniform(.82, 1.12), y + ry * S(2 * pi * i / n) * q.uniform(.82, 1.12), z)) for i in range(n)], [tuple(range(n))], pal, 0., fr, UP)
-pool(0, .93, .40, .20, seed=4); pool(0, -1.0, .47, .29, seed=6)
-Mw = Matrix.Translation((-.86, -1.0, .125)) @ Matrix.Rotation(-pi / 2, 4, 'X') @ Matrix.Rotation(.5, 4, 'Y'); moonsign(Mw, .15, 'glow')      # the moon in the water
+pool(0, .96, .56, .27, seed=4); pool(-1.0, -1.02, .25, .25, seed=6); pool(1.0, -.98, .25, .27, seed=7)
+Mw = Matrix.Translation((-.98, -1.04, .125)) @ Matrix.Rotation(-pi / 2, 4, 'X') @ Matrix.Rotation(.5, 4, 'Y'); moonsign(Mw, .15, 'glow')      # the moon in the water
 rg = random.Random(3)
-for x, y, a in ((-.62, -1.16, .1), (.58, -.86, -.1), (-.30, -.78, 0), (.92, -1.10, .6), (-1.02, -.98, .8), (.62, .98, .1), (-.62, .90, 0)): d = V((C(a), S(a), 0)); rib([(V((x, y, .129)) - d * .15, UP), (V((x, y + .02, .129)), UP), (V((x, y, .129)) + d * .14, UP)], .014, 'glow', ends=(0, 0))
-for x, y, k, a in ((-.55, -.98, 1., .4), (-.40, -1.14, .7, 2.), (.52, -1.12, .9, 1.2), (.70, -.94, .65, 3.), (.45, .92, .8, .3), (-.50, 1.08, .7, 1.)):       # lily pads
+for x, y, a in ((-.86, -.62, .1), (.84, -.70, -.1), (-.80, -.10, 1.4), (.98, -1.14, .3), (.82, .08, 1.7), (.66, .98, .1), (-.66, .90, 0)): d = V((C(a), S(a), 0)); rib([(V((x, y, .129)) - d * .15, UP), (V((x, y + .02, .129)), UP), (V((x, y, .129)) + d * .14, UP)], .014, 'glow', ends=(0, 0))
+for x, y, k, a in ((-.82, -.34, 1., .4), (-.92, -.72, .7, 2.), (.80, -.44, .9, 1.2), (.84, -.88, .65, 3.), (.52, .78, .8, .3), (-.54, .80, .7, 1.)):       # lily pads
     raw([V((x, y, .140))] + [V((x + .085 * k * C(a + t), y + .085 * k * S(a + t), .140)) for t in [.35 + 5.6 * j / 9 for j in range(10)]], [(0, j, j + 1) for j in range(1, 10)], 'leaf', .6, 0., UP)
 for s, y0, y1 in ((-1, -.7, .7), (1, -.7, .7)):
     for y, z in ((y0 * .7, .09), (0, .07), (y1 * .6, .10)): rib([(V((s * 1.462, y - .13, z)), V((s, 0, 0))), (V((s * 1.462, y, z + .01)), V((s, 0, 0))), (V((s * 1.462, y + .14, z)), V((s, 0, 0)))], .006, 'joint', .5)
-# ------------------------------------------------------------------ the lotus
-FC = V((0, -1.02, 0)); T(loft([ring(FC + UP * z, r, r, 9) for z, r in ((.02, .22), (.16, .14), (.27, .20), (.33, .27))], (True, True), 0), 'own', 1.)
+# ------------------------------------------------------------------ the lotus, where the moon's light falls
+FC = V((0, .92, 0)); T(loft([ring(FC + UP * z, r, r, 9) for z, r in ((.02, .22), (.16, .14), (.27, .20), (.33, .27))], (True, True), 0), 'own', 1.)
 for i in range(8): d = polar(2 * pi * i / 8 + .39); petal(FC + d * .16 + UP * .12, d, .40, .185, .17, .13, 'field', 'field', 'metal', ink=1.3, ribw=.017, root_=.35)
 for i in range(8): d = polar(2 * pi * i / 8); petal(FC + d * .20 + UP * .10, d, .20, .11, .12, .13, 'own', 'hide', None, ink=.9, nu=2, nv=4)
 for d in range(4):      # moons cut in the wall of the well
-    for t in (-.62, .62): moonsign(Matrix.Rotation(pi / 2 * d, 4, 'Z') @ frame((t, -1.466, .108), UP, (0, -1, 0)), .060, 'metal')
+    for t in (-.62, .62) if d else (-.90, .90): moonsign(Matrix.Rotation(pi / 2 * d, 4, 'Z') @ frame((t, -1.466, .108), UP, (0, -1, 0)), .060, 'metal')
+for s in (-1, 1):
+    for y in (-.90, .02): moonsign(frame((s * .524, y, .108), UP, (-s, 0, 0)), .055, 'metal')
 # ------------------------------------------------------------------ the towers at the back
 TW = {}
 for s in (-1, 1):
@@ -55,15 +61,14 @@ for s in (-1, 1):
 cr = crescent(MC, .80, MN, .33, .075, mid=mid, span=4.55, n=20, ink=1.7); crescent(MC + MN * .055, .735, MN, .10, .045, mid=mid, span=3.6, n=14, ink=.5, pal='glow')
 for i, t in enumerate((.20, .34, .5, .66, .80)): p = cr(t, -.01); e = (p - MC).normalized(); L = (.13, .17, .21, .17, .13)[i]; leaf([p - e * .03, p + e * L * .5, p + e * L], [.028, .042, 0], .5, MN, 0, 'metal', .7)
 SP = V((cr(0).x + .02, MC.y - .02, MC.z + .14)); T(loft([ring(SP + UP * z, max(1e-4, r), None, 6) for z, r in ((-.17, 0), (-.05, .085), (.05, .085), (.17, 0))], (False, False), 0), 'glow', .9); T(tube([cr(.0), SP + UP * .17], [.012, .012], 4, 2), 'metal', .4)       # the star it carries
-def fall(u, v): w = .115 + .07 * v; return V(((u * 2 - 1) * w, 1.0 - .10 * S(v * pi * .5) - .012 * abs(S(u * 9)), mix(1.13, .12, v ** 1.25)))
+def fall(u, v): w = .115 + .07 * v; return V(((u * 2 - 1) * w, 1.05 - .02 * S(v * pi * .5) - .012 * abs(S(u * 9)), mix(1.13, .32, v ** 1.25)))
 f_ = sheet(fall, 4, 4, .02, 'glow', 'glow', .9, 0, ref=(0, 3, .6)); f_['freev'] = [.75 if v.co.x * (1 if v.co.z > .6 else -1) > -.02 else .2 for v in f_.data.vertices]
 for x, a, b in ((-.05, .1, .6), (.045, .3, .95), (.0, .55, .8)): rib([(fall(.5 + x * 4, mix(a, b, k)) + V((0, -.03, 0)), V((0, -1, .1))) for k in (0, .5, 1)], .009, 'mark')
-for x in (-.17, .0, .17): T(ball(.055, (x, .84, .13), (1.3, .8, .5), 6, 4, 0), 'mark', .5)
 # ------------------------------------------------------------------ the front corners: lamps; what lies about
 EM = []
 for s in (-1, 1):
     b = V((s * 1.33, -.0, 0)); fern((s * 1.44, 1.44, 0), 5, .17, .03, 3 + s);
-    p = V((s * .46, -1.36, .22)); T(tube([p, p + UP * .16, p + V((s * .01, 0, .32))], [.036, .020, .026], 6, 4, smooth=0), 'own', .7); T(loft([ring(p + UP * z, r, None, 7) for z, r in ((.29, .02), (.34, .085), (.36, .06))], (True, True), 0), 'metal', .7); EM.append({'at': p + UP * .355, 'k': .95})
+    p = V((s * .70, -1.31, .22)); T(tube([p, p + UP * .16, p + V((s * .01, 0, .32))], [.036, .020, .026], 6, 4, smooth=0), 'own', .7); T(loft([ring(p + UP * z, r, None, 7) for z, r in ((.29, .02), (.34, .085), (.36, .06))], (True, True), 0), 'metal', .7); EM.append({'at': p + UP * .355, 'k': .95})
 for a in ((-.55, 1.42, .16, .05, .05, 0), (.60, 1.43, .14, .05, .05, 0), (1.44, .92, .05, .14, .05, 0), (-1.45, .80, .05, .14, .05, 0), (-1.42, -1.38, .09, .08, .06, 0), (-1.02, -1.45, .14, .04, .04, 0)): drift(*a, seed=int(abs(a[0] * 30)))
 for s in (-1, 1):
     for sd in (-1, 1): litter(R[s], sd, .22, .78, .10, .40, 4, 3 + s + sd)
@@ -72,5 +77,5 @@ for s in (-1, 1): t, b, H = TW[s]; wallcrack(t, [(.3, .52), (.6, .42), (.2, .32)
 rib([(cr(.36) + MN * .09 + V((.06, 0, .08)), MN), (cr(.38) + MN * .10 + V((.0, 0, .0)), MN), (cr(.37) + MN * .06 - V((.02, 0, .10)), MN)], .018, 'ink')
 U.use('base'); tuck_in(U)
 U.kit(beacons={'at': FC + UP * .36, 'k': 1.1}, embers=EM, spires={'at': (0, 1.12, 1.45), 'r': .42, 'k': .95}, crowns=[{'at': (s * 1.07, 1.08, TW[s][2]), 'r': .33, 'k': .8} for s in (-1, 1)], ridges=[{'pts': [R[s].P(1, t, 0) for t in (.30, .48, .66, .82)], 'k': .62} for s in (-1, 1)],
-      horns=None, sign=[R[-1].sign, R[1].sign], arcs=[(MC + UP * .7, TW[-1][1].top), (MC + UP * .7, TW[1][1].top), (TW[1][1].top, R[1].P(1, .5, 0)), (TW[-1][1].top, R[-1].P(1, .5, 0))], no_feet=[(0, -1.4)])
+      horns=None, sign=[R[-1].sign, R[1].sign], arcs=[(MC + UP * .7, TW[-1][1].top), (MC + UP * .7, TW[1][1].top), (TW[1][1].top, R[1].P(1, .5, 0)), (TW[-1][1].top, R[-1].P(1, .5, 0))])
 U.finish()

@@ -1,31 +1,31 @@
-"""Stormcrow Rookery, Ink Legend: a giant crow that mantles over its brood. It grips a crag in the middle, its two wings are the roofs: they reach out to both sides and round to the front in
-long boards of feather; behind the left one a tree that lightning has split holds the nest where the storm sits."""
+"""Stormcrow Rookery, Ink Legend: a giant crow that mantles over its brood. It grips a crag in the middle, its two wings are the roofs, long boards of feather: the right one
+reaches out and round to the front, the left one is held out to the side over the den; behind it a tree that lightning has split holds the nest where the storm sits."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_beastkin import *
-U = InkBuilding('b_storm', ground='stone'); U.use('base'); U.guard = .54; U.door = V((-1.27, -1.36, .10)); U.door_r = .10
+U = InkBuilding('b_storm', ground='stone'); U.use('base'); U.guard = .54; U.door = V((-1.28, -.30, .10)); U.door_r = .10
 U.palette(own=('#544d6e', '#322c48', '#14101f'), ownD=('#8b83a6', '#5a5275', '#241f36'), hair=('#e2b45c', '#96602c', '#3c2024'), wood=('#8a7f86', '#574c5c', '#231c2c'), stone=('#b9b2bd', '#7d7689', '#3a3447'))
 # ------------------------------------------------------------------ the wings
-W = {}
+W, OUT = {}, {}       # OUT: which side of each looks to the open (the right one's outer side, the left one's front)
 for s in (-1, 1):
-    tip = [(-.99, -.76, .74, .36, .32), (-.90, -1.02, .54, .32, .20)] if s < 0 else [(1.02, -.80, .74, .34, .34), (1.0, -1.14, .52, .30, .20)]
-    L = W[s] = Lodge([(s * .16, .10, 1.16, .72, .24), (s * .60, .18, 1.26, .54, .35), (s * 1.0, .04, 1.22, .44, .42), (s * 1.05, -.40, .98, .40, .38)] + tip, nt=13, p=1.15, hem=.05)
-    out = 1 if L.side(.5).x * s > 0 else -1           # the side away from the body
+    L = W[s] = Lodge([(.16, .10, 1.16, .72, .24), (.60, .18, 1.26, .54, .35), (1.0, .04, 1.22, .44, .42), (1.05, -.40, .98, .40, .38), (1.02, -.80, .74, .34, .34), (1.0, -1.14, .52, .30, .20)] if s > 0 else
+                     [(-.16, .10, 1.16, .72, .24), (-.56, .18, 1.26, .54, .35), (-.92, .22, 1.16, .44, .35), (-1.24, .20, .84, .34, .24)], nt=13 if s > 0 else 9, p=1.15, hem=.05)
+    out = OUT[s] = 1 if (L.side(.5).x if s > 0 else -L.side(.5).y) > 0 else -1
     L.walls('stone', k=.80, flare=.05); L.roof(trim=None, keel=.03)
     ribs(L, out, (.46, .58, .70, .82), 'bone', .030, .06, k=.80); ribs(L, -out, (.52, .66, .80), 'bone', .030, .06, k=.80)
     for sd in (-1, 1):
-        f = L.surf(sd); N = 11
+        f = L.surf(sd); N, m = (11, 8) if s > 0 else (8, 5)
         for i in range(N):
             t = mix(.06, .97, (i + .5) / N); p, n = f(t, .80); q = f(t, 1.)[0]; dn = (q - f(t, .5)[0]).normalized(); al = (L._(L.c, min(t + .05, 1)) - L._(L.c, max(t - .05, 0))).normalized(); bk = .55 if sd == out else .30
             if sd != out and .28 < t < .5 and i % 2: continue
             plume(p - n * .012, dn + al * bk, .36 if sd == out else .28, .088, n, 'own', 'ownD' if i % 2 else None, (0, 0, -.05))
-        for i in range(8):
-            t = mix(.10, .92, (i + .5) / 8); p, n = f(t, .36); dn = (f(t, .8)[0] - f(t, .2)[0]).normalized(); al = (L._(L.c, min(t + .05, 1)) - L._(L.c, max(t - .05, 0))).normalized(); plume(p + n * .008, dn + al * .5, .30, .105, n, 'field', 'metal' if i % 2 else None, ink=1.1, th=.16)
+        for i in range(m):
+            t = mix(.10, .92, (i + .5) / m); p, n = f(t, .36); dn = (f(t, .8)[0] - f(t, .2)[0]).normalized(); al = (L._(L.c, min(t + .05, 1)) - L._(L.c, max(t - .05, 0))).normalized(); plume(p + n * .008, dn + al * .5, .30, .105, n, 'field', 'metal' if i % 2 else None, ink=1.1, th=.16)
     Q = [tuple(L.P(1, i / 12, 0) + UP * .035) for i in range(13)]; keep(leaf(Q, [.01] + [.032] * 10 + [.022, .004], .9, UP, 0, 'metal', .8), 2)       # the arm of silver along the top
     e, m = L.P(1, 1, 0), (L._(L.c, 1) - L._(L.c, .94)).normalized(); X = m.cross(UP)
-    for i, a in enumerate((-.75, -.38, 0, .38, .75) if s > 0 else (-.2, .15, .5, .85)): a *= -s if s < 0 else 1; plume(e - m * .10 + X * S(a) * .06 - UP * (.02 + .012 * abs(i - 2)), m * C(a) + X * S(a) + UP * (-.25 if s > 0 else .05), (.40, .46, .48, .46, .40)[i] * (1 if s > 0 else .84), .080, UP + m * .3, 'field' if i % 2 == 0 else 'own', 'metal' if i % 2 == 0 else None, (0, 0, -.25))
-den(W[1].wallM(1 if W[1].side(.74).x < 0 else -1, .74, 0, .80, .05), .11, .25); window(W[1].wallM(-1 if W[1].side(.74).x < 0 else 1, .64, .10, .80, .05), .045, .14); window(W[-1].wallM(1 if W[-1].side(.5).x < 0 else -1, .64, .10, .80, .05), .045, .14)
+    for i, a in enumerate((-.75, -.38, 0, .38, .75)): plume(e - m * .10 + X * S(a) * .06 - UP * (.02 + .012 * abs(i - 2)), m * C(a) + X * S(a) + UP * (-.25 if s > 0 else -.75), (.40, .46, .48, .46, .40)[i] * (1 if s > 0 else .84), .080, UP + m * .3, 'field' if i % 2 == 0 else 'own', 'metal' if i % 2 == 0 else None, (0, 0, -.25))
+den(W[1].wallM(-OUT[1], .74, 0, .80, .05), .11, .25); window(W[1].wallM(OUT[1], .64, .10, .80, .05), .045, .14); window(W[-1].wallM(-OUT[-1], .72, .10, .80, .05), .045, .14)
 for s in (-1, 1): window(frame((s * .62, .47, .16), UP, (0, 1, 0)), .05, .17); window(frame((s * .56, -.17, .16), UP, (0, -1, 0)), .05, .17)
-DN = porch(frame((-.80, -1.20, 0), UP, (.12, -1, 0)), .150, .34, .30)
+DN = porch(frame((-.84, -.36, 0), UP, (.12, -1, 0)), .150, .34, .30)
 # ------------------------------------------------------------------ the crag and the bird
 T(loft([kr((0, y, z), rx, f, b, .05, 9, .1, 2.6) for y, z, rx, f, b in ((.0, 0, .46, .44, .46), (.02, .22, .40, .38, .42), (.03, .40, .37, .35, .38), (.04, .50, .30, .28, .32))], smooth=0), 'stone', 1.4)
 SPM = frame((0, -.375, .20), (0, .12, 1), (0, -1, .1)); dec(SPM, [(C(a) * .165, S(a) * .165) for a in [2 * pi * i / 10 for i in range(10)]], 'ink', .035); spiral(SPM, .135, off=.045, w=.017)
@@ -57,17 +57,17 @@ T(loft([ring(NC + UP * z, r, r * .95, 9, phase=.1) for z, r in ((-.14, .15), (-.
 for i in range(11): a = 2 * pi * i / 11; d, t = polar(a), polar(a + 1.5); c = NC + d * .30 + UP * (.02 + .03 * (i % 3)); (keep if i % 2 else detail)(leaf([c - t * .16 + d * .04, c + UP * .02, c + t * .17 + d * .05 + UP * .03], [.012, .021, .003], .8, d, 0, 'wood' if i % 2 else 'leather', .6))
 # ------------------------------------------------------------------ the front ledges, a brood in the small nest
 
-for x, y, r, h, sd in ((-1.36, .62, .10, .16, 11), (-1.40, -.62, .08, .13, 12), (1.40, .42, .09, .15, 13), (.60, -1.38, .08, .11, 14), (-.62, 1.38, .09, .15, 15), (-.58, -.62, .07, .11, 16), (1.42, -.95, .07, .12, 17)): rock((x, y, 0), r, h, sd)
+for x, y, r, h, sd in ((-1.36, .62, .10, .16, 11), (1.40, .42, .09, .15, 13), (.60, -1.38, .08, .11, 14), (-.62, 1.38, .09, .15, 15), (-.56, -.42, .06, .10, 16), (1.42, -.95, .07, .12, 17)): rock((x, y, 0), r, h, sd)
 
-for x, y in ((-1.42, 1.40), (-1.40, .40), (-.60, .66), (1.40, .10), (.60, -.56), (-.56, -1.38), (-1.42, -.86), (.10, .47)): grass(x, y, 4, .17)
+for x, y in ((-1.42, 1.40), (-.60, .66), (1.40, .10), (.60, -.56), (-1.06, -.42), (.10, .47)): grass(x, y, 4, .17)
 FB = V((.66, -1.02, 0)); rock(FB, .09, .16, 21, waist=1., top=.9); bowl(FB + UP * .15, .085, .06, ink=.7, n=6)
-drift(-.62, 1.02, .10, .16, .06, 0, seed=4); drift(1.36, .20, .08, .13, .05, 0, seed=5); drift(-1.38, -.25, .06, .14, .05, 0, seed=6)
+drift(-.62, 1.02, .10, .16, .06, 0, seed=4); drift(1.36, .20, .08, .13, .05, 0, seed=5); drift(-1.40, .56, .06, .10, .05, 0, seed=6)
 U.use('worn')
-for s, t, v in ((1, .62, .30), (-1, .36, .30)): L = W[s]; holes(L, ((1 if L.side(t).x * s > 0 else -1, t, v, .05, .16),))
+for s, t, v in ((1, .62, .30), (-1, .36, .30)): L = W[s]; holes(L, ((OUT[s], t, v, .05, .16),))
 arrow((.10, -.24, .92), (.2, -1, .2), (0, 0, .3)); arrow(W[-1].P(1, .5, .1), (-.4, -.5, .8), (0, 0, .1))
 U.use('base'); tidy(U)
 R_ = [o for o in F.groups['base']]; SG = []
-for s in (-1, 1): L = W[s]; sd = 1 if L.side(.5).x * s > 0 else -1; t = .40; p, n = L.on(sd, t, .50, .05); SG.append({'M': frame(p, UP - n * n.z, n) @ Matrix.Diagonal((.55, .55, .55, 1)), 'on': R_})
+for s in (-1, 1): L = W[s]; t = .40 if s > 0 else .50; p, n = L.on(OUT[s], t, .50, .05); SG.append({'M': frame(p, UP - n * n.z, n) @ Matrix.Diagonal((.55, .55, .55, 1)), 'on': R_})
 U.kit(beacons={'at': NC + UP * .08, 'k': 1.0}, embers={'at': FB + UP * .22, 'k': 1.0}, spires={'at': (0, .10, 1.38), 'k': .62, 'r': .36}, crowns=[{'at': W[s].P(1, .40, 0) - UP * .02, 'k': .62, 'r': .16} for s in (-1, 1)],
       ridges=[{'pts': [tuple(W[s].P(1, t, 0)) for t in (.58, .72, .86)], 'k': .52} for s in (-1, 1)], horns=[{'at': DN @ V((s * .19, -.03, .20)), 's': s, 'k': .8} for s in (-1, 1)], sign=SG,
       arcs=[(NC + UP * .7, HM @ V((-.05, .2, .5))), (HM @ V((.1, .1, .5)), W[1].P(1, .42, 0) + UP * .25), (NC + UP * .55, W[-1].P(1, .45, 0) + UP * .2)])

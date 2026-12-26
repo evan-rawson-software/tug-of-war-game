@@ -1,5 +1,5 @@
 """Stonebreaker Gate, Ink Legend: a stone king risen to his chest out of the mountain. The gate stands under his beard, his pauldrons roof the two corner towers, his arms are the walls of the yard:
-one fist on the ground, the other hand held open with what the mountain gave him."""
+one fist on the ground out in front, the other arm drawn in close, its hand held open below the shoulder with what the mountain gave him."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_dwarves import *
 U = InkBuilding('d_earth'); whole(U); U.use('base'); U.palette(hair=('#a96b4c', '#6c3e36', '#2a181f'), bone=('#f3e8c9', '#b9a68c', '#594a55'))
@@ -27,19 +27,20 @@ for s in (-1, 1):
     keep(leaf([P[1], P[1] + V((s * .06, 0, .13)), P[1] + V((s * .015, .02, .33))], [.075, .065, 0], .8, (0, -1, 0), 0, 'metal', .9), 2); keep(leaf([P[2], P[2] + V((s * .03, 0, .12)), P[2] + V((-s * .02, .02, .28))], [.065, .055, 0], .8, (0, -1, 0), 0, 'metal', .9), 2)
     slab((s * .98, 1.28, 1.20), (s * .1, .30, 1), .34, .15, .12, (.2, 1, 0), 31 + s, 'el', .9); slab((s * .78, 1.24, 1.26), (-s * .1, .2, 1), .26, .11, .09, (.2, 1, 0), 34 + s, 'el', .9)
 # ------------------------------------------------------------------ the arms: walls along the yard
+AY = lambda s, y: y if s < 0 else mix(.46, .14, -y / .74) if y < 0 else mix(.46, .66, y / .66)       # the right arm is the short one: its bracer shows below the pauldron, its hand ends the tile
 def sec(s, y, hw, h, z0=0., k=.05, dx=0.): c = s * 1.0 + dx; return [V((c + x, y, z)) for x, z in ((-hw * 1.05, z0), (-hw, z0 + (h - z0) * .60), (-hw * .55, h), (0, h + k), (hw * .55, h), (hw, z0 + (h - z0) * .60), (hw * 1.05, z0))]
 def yring(s, y, hw, h, d=.03, w=.05, pal='metal', k=.05):
     a, b = sec(s, y - w, hw - .02, h - .02, 0, k), sec(s, y - w * .85, hw + d, h + d, 0, k); e, f = sec(s, y + w * .85, hw + d, h + d, 0, k), sec(s, y + w, hw - .02, h - .02, 0, k); return T(loft([a, b, e, f], (True, True), 0), pal, .9)
 for s in (-1, 1):
-    up = T(loft([sec(s, y, hw, h) for y, hw, h in ((.66, .38, .84), (.40, .375, .80), (.12, .33, .66), (-.02, .30, .60))], (True, True), 0), 'stone', 1.4)
-    br = T(loft([sec(s, y, hw, h) for y, hw, h in ((.0, .40, .76), (-.10, .41, .77), (-.42, .355, .64), (-.60, .33, .585))], (True, True), 0), 'field', 1.5, back=('ink', lambda p: p.normal.y > .7)); keep(br, 1.6)
-    yring(s, -.03, .405, .77, .035, .055); yring(s, -.56, .335, .595, .03, .045); T(loft([sec(s, y, hw, h) for y, hw, h in ((-.58, .30, .52), (-.74, .29, .50))], (True, True), 0), 'stone', 1.2)
-    leaf([(s * 1.0, .10, .78), (s * 1.0, -.03, .90), (s * 1.0, -.34, .76), (s * 1.0, -.56, .665)], [.03, .055, .045, .02], .8, (0, 0, 1), 0, 'metal', .8); keep(leaf([(s * 1.0, -.03, .83), (s * 1.0, .10, 1.0), (s * 1.0, .16, 1.14)], [.085, .065, 0], .7, (0, -1, .3), 0, 'metal', .9), 2)
-    for y, w_, h_ in ((.32, .07, .20), ): 
+    up = T(loft([sec(s, AY(s, y), hw, h) for y, hw, h in ((.66, .38, .84), (.40, .375, .80), (.12, .33, .66), (-.02, .30, .60))], (True, True), 0), 'stone', 1.4)
+    br = T(loft([sec(s, AY(s, y), hw, h) for y, hw, h in ((.0, .40, .76), (-.10, .41, .77), (-.42, .355, .64), (-.60, .33, .585))], (True, True), 0), 'field', 1.5, back=('ink', lambda p: p.normal.y > .7)); keep(br, 1.6)
+    yring(s, AY(s, -.03), .405, .77, .035, .055); yring(s, AY(s, -.56), .335, .595, .03, .045); T(loft([sec(s, AY(s, y), hw, h) for y, hw, h in ((-.58, .30, .52), (-.74, .29, .50))], (True, True), 0), 'stone', 1.2)
+    leaf([(s * 1.0, AY(s, .10), .78), (s * 1.0, AY(s, -.03), .90), (s * 1.0, AY(s, -.34), .76), (s * 1.0, AY(s, -.56), .665)], [.03, .055, .045, .02], .8, (0, 0, 1), 0, 'metal', .8); keep(leaf([(s * 1.0, -.03, .83), (s * 1.0, .10, 1.0), (s * 1.0, .16, 1.14)], [.085, .065, 0], .7, (0, -1, .3), 0, 'metal', .9), 2) if s < 0 else None
+    for y, w_, h_ in ((.32, .07, .20), ) if s < 0 else (): 
         for t in (-1, 1): dwin(frame((s * 1.0 + t * .385, y, .17), UP, (t, 0, 0)), w_, h_, 'metal')
-    for t in (-1, 1): rune(frame((s * 1.0 + t * .402, -.30, .12), UP, (t, 0, 0)), 1 + s + t, .27, .022)
+    for t in (-1, 1): rune(frame((s * 1.0 + t * .402, AY(s, -.30), .12), UP, (t, 0, 0)), 1 + s + t, .27, .022)
     SK = Skin(up)
-    for q in ((-.30, .50, .60), (.0, .28, .90), (.26, .52, .7)): SK.pen([(s + q[0] - .12, q[1], q[2]), (s + q[0], q[1] - .02, q[2]), (s + q[0] + .10, q[1] + .01, q[2])], (q[0] * 2, 0, 1), .007, 'joint')
+    for q in ((-.30, .50, .60), (.0, .28, .90), (.26, .52, .7)) if s < 0 else (): SK.pen([(s + q[0] - .12, q[1], q[2]), (s + q[0], q[1] - .02, q[2]), (s + q[0] + .10, q[1] + .01, q[2])], (q[0] * 2, 0, 1), .007, 'joint')
 # the left fist, clenched on the ground
 def finger(P, r, pal='stone'): return T(tube(P, r, 4, None, smooth=0, up=(1, 0, 0)), pal, 1.1)
 cx = -1.0
@@ -49,12 +50,13 @@ for i, x in enumerate((-.295, -.098, .098, .295)):
     leaf([(cx + x, -1.12, z + .10), (cx + x, -1.26, z + .135), (cx + x, -1.40, z + .02)], [.03, .058, .02], .8, (0, -.5, 1), 0, 'metal', .7); leaf([(cx + x, -1.24, z + .11), (cx + x, -1.30, z + .20), (cx + x, -1.38, z + .27)], [.05, .04, 0], .8, (0, -.8, .6), 0, 'metal', .7)
 finger([(cx + .35, -.86, .36), (cx + .42, -1.06, .30), (cx + .40, -1.25, .22), (cx + .26, -1.36, .20)], [.10, .105, .095, .07])
 # the right hand, open, with the bowl
-cx = .98
+cx = .98; n0 = len(F.new)
 T(loft([[V((cx + x, y, z)) for x, z in ((-hw, .0), (-hw * 1.05, h * .7), (-hw * .75, h), (hw * .75, h), (hw * 1.05, h * .7), (hw, .0))] for y, hw, h in ((-.68, .28, .46), (-.80, .36, .40), (-1.10, .40, .24), (-1.22, .37, .18))], (True, True), 0), 'stone', 1.4)
 for i, (x, y1, z1) in enumerate(((-.29, -1.37, .50), (-.10, -1.385, .56), (.09, -1.38, .55), (.27, -1.25, .46))):
     P = [(cx + x, -1.10, .12), (cx + x * 1.08, y1 + .08, .13), (cx + x * 1.12, y1, .30), (cx + x * 1.05, y1 + .04, z1 - .10), (cx + x * .95, y1 + .13, z1)]; finger(P, [.10, .10, .095, .080, .045]); M = frame(P[2], (0, -.05, 1), (0, -1, 0)); T(loft([ring(M @ V((0, 0, z)), r, None, 4, phase=0) for z, r in ((-.04, .09), (-.035, .125), (.035, .125), (.04, .09))], (True, True), 0), 'metal', .7)
 finger([(cx - .30, -.76, .30), (cx - .40, -.92, .34), (cx - .41, -1.04, .50), (cx - .32, -1.10, .64)], [.10, .095, .085, .045])
-BC = V((cx, -1.0, .26)); bowl(BC, .235, .22); T(loft([ring(BC + UP * z, r, None, 8) for z, r in ((.19, .24), (.20, .275), (.25, .27), (.255, .235))], (True, True), 25), 'metal', .8, back=('ink', lambda p: len(p.vertices) == 8 and p.normal.z > .5))
+onto(Matrix.Translation((0, .82, 0)) @ Matrix.Diagonal((1, .89, 1, 1)), list(F.new[n0:]))       # drawn at the length of the left arm, then drawn in
+BC = V((cx, -.075, .26)); bowl(BC, .235, .22); T(loft([ring(BC + UP * z, r, None, 8) for z, r in ((.19, .24), (.20, .275), (.25, .27), (.255, .235))], (True, True), 25), 'metal', .8, back=('ink', lambda p: len(p.vertices) == 8 and p.normal.z > .5))
 # ------------------------------------------------------------------ the gate
 GM = ch.M('S', 0, 0); ddoor(GM, .185, .50, 'metal', 'wood', .09)
 for x in (-.34, .34): dec(GM, [(x - .055, .10), (x + .055, .10), (x + .05, .44), (x - .05, .44)], 'ink', .004); rune(GM, 0 if x < 0 else 6, .24, .018, 'glow', x, .15)
@@ -106,10 +108,10 @@ for i in (0, 1, 2): Skin(head).pen([((-.24, .02, .22)[i], .6, (1.13, 1.62, 1.6)[
 U.use('worn'); SKh = Skin(head)
 SKh.pen([(.10, .5, 1.60), (.16, .5, 1.52), (.24, .5, 1.36), (.20, .5, 1.24), (.30, .5, 1.12)], (.2, -1, .2), .020, 'ink'); mcrack(ch, 'S', [(-.50, .60), (-.44, .48), (-.50, .30), (-.42, .12)])
 m = Mass((-1.42, -.52, .58, 1.42), [(0, .065), (.16, .02), (.90, -.03)], .12); mcrack(m, 'W', [(.74, .80), (.82, .62), (.74, .44), (.86, .22)])
-arrow((-1.05, .50, 1.06), (-.3, -1, .4), (.1, 0, .4)); arrow((.86, .44, 1.0), (0, -1, .5), (.2, 0, .3)); arrow((1.0, -.35, .75), (.2, -.3, 1), (.3, 0, 0)); boards(frame((1.385, .32, .17), UP, (1, 0, 0)), .07, .2)
+arrow((-1.05, .50, 1.06), (-.3, -1, .4), (.1, 0, .4)); arrow((.86, .44, 1.0), (0, -1, .5), (.2, 0, .3)); arrow((-.90, -.35, .75), (.2, -.3, 1), (.3, 0, 0)); boards(frame((-1.385, .32, .17), UP, (-1, 0, 0)), .07, .2)
 U.use('base')
 SG = [{'M': frame(PK[j].at((s * .98, .40, 1.24), (0, -1, .7))[0], UP - PK[j].at((s * .98, .40, 1.24), (0, -1, .7))[1] * PK[j].at((s * .98, .40, 1.24), (0, -1, .7))[1].z, PK[j].at((s * .98, .40, 1.24), (0, -1, .7))[1]) @ Matrix.Diagonal((.95, .95, .95, 1))} for j, s in ((1, -1), (3, 1))]
 U.kit(beacons=[{'at': BC + UP * .18, 'k': .95}, {'at': (0, CY(1.8), 1.76), 'k': .85}], spires={'at': (0, CY(1.8) + .08, 1.62), 'r': .46, 'k': .95}, crowns=[{'at': (s * .92, .98, 1.22), 'r': .34, 'k': .85} for s in (-1, 1)],
-      ridges=[{'line': ((s * 1.0, .55, .84), (s * 1.0, .12, .72), 2), 'k': .5} for s in (-1, 1)], horns=[{'at': (s * .42, .56, .52), 's': s, 'k': .8} for s in (-1, 1)],
+      ridges=[{'line': ((-1.0, .55, .84), (-1.0, .12, .72), 2), 'k': .5}], horns=[{'at': (s * .42, .56, .52), 's': s, 'k': .8} for s in (-1, 1)],
       arcs=[(V((0, 1.0, 2.2)), V((-.92, .98, 1.65))), (V((0, 1.0, 2.2)), V((.92, .98, 1.65))), (V((.92, .98, 1.6)), BC + UP * .55)], sign=SG, no_feet=[(-1, -1.5), (0, .5), (-1.0, -1.4)])
 U.finish()

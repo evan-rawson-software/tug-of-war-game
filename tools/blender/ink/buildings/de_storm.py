@@ -1,12 +1,19 @@
 """Tempest Throne, Ink Legend: the throne is the tyrant. A horned giant of black rock sits here for ever; his lap is the seat, his train is the stair.
-Gold, spawner of the Storm Tyrant. The high back with its face, collar of blades and floating crown stands on the left; the right sleeve covers the hall beside it and the fist at its end holds the staff with the storm on it; his cloak falls down behind."""
+Gold, spawner of the Storm Tyrant. The high back with its face, collar of blades and floating crown stands on the left; the right sleeve covers the hall beside it and the fist at its end holds the staff with the storm on it; his cloak hangs down his back to the ground."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_demons import *
 U = Demon('de_storm'); U.door = V((-1.0, -1.66, .12)); U.door_r = .13
+# drawn in a frame of its own, the front edge at y = -2; home() moves it all onto the tiles, whose front edge is at -1.5
+SH = V((0, .5, 0)); AT, TILES, PLINTH = U.at, U.tiles, {o.name for q in F.groups.values() for o in q}; U.at = lambda c, r: (AT(c, r)[0], AT(c, r)[1] - SH.y); U.tiles = [(x, y - SH.y) for x, y in TILES]
+def home():
+    for q in F.groups.values():
+        for o in q:
+            if o.name not in PLINTH: move(o, SH)
+    U.at, U.tiles = AT, TILES; U.door += SH
 TX = -1.0
 # ------------------------------------------------------------------ dais, stair, the train in the side's colour
 base = [T(loft([[V((x, y, z)) for y, z in ((-.97, 0), (-.93, .12), (-.90, .44), (-.10, .44), (-.07, .12), (-.03, 0))] for x in (-1.47, 1.46)], (True, True), 0), 'own', 1.3)]
-rockwall([(0, .47, TX, .5, 1.0), (.3, .43, TX, .5, 1.05), (.7, .40, TX, .5, 1.0)], 'own', 1.2, 8, seed=2, ph=pi / 8, jag=.05)
+rockwall([(0, .47, TX, .47, .92), (.3, .43, TX, .47, .96), (.7, .40, TX, .47, .95)], 'own', 1.2, 8, seed=2, ph=pi / 8, jag=.05)
 SP = [(-1.94, .12, .47), (-1.52, .24, .43), (-1.26, .36, .40), (-1.02, .50, .37)]                 # a step: its front, its top, half its width
 for i, (y, z, w) in enumerate(SP):
     T(loft([[V((TX + x, yy, zz)) for x, zz in ((-w, 0), (w, 0), (w * .97, z), (-w * .97, z))] for yy in (y, -.90)], (True, True), 0), 'own' if i % 2 == 0 else 'ownD', 1.1)
@@ -57,7 +64,7 @@ bowl(CR + UP * -.10, .165, .10, 'metal', 8, .8)
 AN = [i / 10 * pi for i in range(11)]
 def arch(sec, a, k=1.):
     (x, y), d, r, z0, h = sec; d = V((*d, 0)).normalized(); n = V((d.y, -d.x, 0)); c = C(a); s = max(0, S(a)); return V((x, y, z0)) + n * (c * r * k * (1 + .12 * (1 - s))) + UP * ((h - z0) * s ** .80 + .07 * max(0, 1 - abs(c) * 3.2))
-KEY = [((-.74, -.30), (1, -.25), .34, .60, 1.66), ((-.52, -.42), (1, -.10), .40, .46, 1.52), ((-.22, -.47), (1, 0), .43, .36, 1.36), ((.20, -.49), (1, -.02), .445, .34, 1.20), ((.60, -.51), (1, -.12), .44, .34, 1.14), ((.90, -.62), (.75, -.75), .43, .34, 1.16), ((.98, -.90), (.10, -1), .42, .32, 1.13), ((.975, -1.20), (0, -1), .43, .27, 1.16)]
+KEY = [((-.74, -.30), (1, -.25), .34, .60, 1.66), ((-.52, -.42), (1, -.10), .40, .46, 1.52), ((-.22, -.49), (1, 0), .425, .36, 1.36), ((.20, -.50), (1, -.02), .435, .34, 1.20), ((.60, -.51), (1, -.12), .44, .34, 1.14), ((.90, -.62), (.75, -.75), .43, .34, 1.16), ((.98, -.90), (.10, -1), .42, .32, 1.13), ((.985, -1.20), (0, -1), .41, .27, 1.16)]
 SS = []
 for a, b in zip(KEY, KEY[1:]):
     for t in (0, 1 / 3, 2 / 3): g = -.045 if t else .015; SS.append((tuple(mix(p, q, t) for p, q in zip(a[0], b[0])), tuple(mix(p, q, t) for p, q in zip(a[1], b[1])), mix(a[2], b[2], t) * (.955 if t else 1.02), mix(a[3], b[3], t) + (.05 if t else 0), mix(a[4], b[4], t) + g))
@@ -88,11 +95,11 @@ for sg, x0 in ((-1, TX - .38), (1, TX + .37)):
     if sg < 0: sweep([w_ + V((0, .12, .02)), w_ + V((0, .10, .02)), w_ + V((0, .055, .01)), w_ + V((0, .045, .01))], [.155, .175, .172, .14], 'metal', (0, -.2, 1), .2, 9, .8, 20); sweep([w_ + V((0, .08, 0)), w_ + V((0, -.06, -.02))], [.085, .07], 'own', (0, -.2, 1), .2, 8, .9); hand(frame(w_ + V((0, -.13, -.035)), (0, -1, -.10), (0, -.12, 1)), 1, .56, 'own', 'metal', 4, .85, 1.1)
 # ------------------------------------------------------------------ the cloak behind
 def ck(u, v, k=1., o=0.):
-    q = u * 2 - 1; f = abs(S(u * 4 * pi)); t = v * (1 - .05 * f); y = mix(.70, 1.93, t ** 1.25); z = mix(1.66, .05, t ** .80) - .10 * S(t * pi) * .5; return V((TX + q * mix(.40, .47, t) * k, y + .05 * (f - .5) * t + o * .7, z + .07 * (f - .5) * S(t * pi) - .06 * q * q * (1 - t) + o))
-keep(sheet(ck, 16, 9, .014, 'field', 'ink', 1.5, 40, ref=(TX, .9, .2)), 1.4)
-for v0, v1 in ((.92, 1.), ): vs = [ck(i / 24, v, 1.0, .010) for i in range(25) for v in (v0, v1)]; raw(vs, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(24)], 'metal', .4, 0, lambda c: V((0, .5, 1)))
-cw = T(loft([[V((TX + x, y, z)) for y, z in ((.60, 0), (1.80, 0), (1.50, .24), (1.10, .62), (.80, .95), (.60, 1.20))] for x in (-.40, .40)], (True, True), 0), 'ownD', 1.2)
-for s in (-1, 1): window(frame((TX + s * .402, 1.04, .14), UP, (s, 0, 0)), .055, .27, True); window(frame((TX + s * .402, .76, .60), UP, (s, 0, 0)), .040, .20, True); fin3((TX + s * .40, 1.36, 0), (s, 0, 0), .085, .34, .05, 'own', .9)
+    q = u * 2 - 1; f = abs(S(u * 4 * pi)); t = v * (1 - .05 * f); y = mix(.80, .955, S(t * pi / 2) ** .6); return V((TX + q * mix(.40, .47, t) * k, y - .07 * abs(q) ** 3 + .050 * (f - .5) * min(1, t * 2) + o, mix(1.66, .05, t) - .06 * q * q * (1 - t)))
+keep(sheet(ck, 16, 9, .014, 'field', 'ink', 1.5, 40, ref=(TX, .3, .8)), 1.4)
+for u, v0, v1 in ((.25, .16, .84), (.5, .40, .90), (.75, .12, .72), (.12, .55, .88), (.88, .50, .90)): rib([(ck(u, mix(v0, v1, j / 5), 1., .014), V((0, 1, .1))) for j in range(6)], .011, 'ink', ends=(.1, .1))
+for v0, v1 in ((.93, 1.), ): vs = [ck(i / 24, v, 1.0, .012) for i in range(25) for v in (v0, v1)]; raw(vs, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(24)], 'metal', .4, 0, lambda c: V((0, 1, .2)))
+for s in (-1, 1): window(frame((TX + s * .452, .46, .60), UP, (s, 0, 0)), .050, .25, True); fin3((TX + s * .41, .74, 0), (s, 0, 0), .070, .46, .05, 'own', .9); fin3((TX + s * .41, .20, 0), (s, 0, 0), .070, .40, .05, 'own', .9)
 sweep([V((TX - .40, .66, 1.62)), V((TX - .15, .76, 1.70)), V((TX + .15, .76, 1.70)), V((TX + .40, .66, 1.62))], [.05, .055, .055, .05], 'metal', (0, 1, 1), .2, 7, .8, 25)
 # ------------------------------------------------------------------ the hall under the sleeve
 for x in (-.31, .09, .42): window(frame((x, -.942, .10), (0, .10, 1), (0, -1, 0)), .042, .18)
@@ -108,18 +115,18 @@ for P in ([(-1.35, .0, .9), (-1.30, .0, .98), (-1.38, .0, 1.1)], [(-.62, .4, .9)
 gash([bk], [(-.5, .30, 1.42), (-.5, .40, 1.25), (-.5, .30, 1.10), (-.5, .42, .95), (-.5, .34, .80)], .024); gash([bk], [(-1.5, .30, 1.40), (-1.5, .42, 1.22), (-1.5, .30, 1.05), (-1.5, .40, .88)], .024); gash([arm], [el.lerp(FH, t) + V((-.1, 0, .14)) for t in (.64, .70, .78, .86)], .016)
 for (x, y) in ((TX - .40, -1.90), (TX + .38, -1.90)):    # two lamps at the foot of the stair
     T(loft([ring((x, y, z), r, r, 6) for z, r in ((0, .065), (.04, .05), (.10, .022), (.42, .018))], smooth=0), 'metal', .7); bowl((x, y, .40), .075, .075, 'metal', 6, .7)
-for a in ((1.36, -1.10, .06, .07, .05, 0), (.66, -1.86, .08, .06, .05, 0), (-.15, -.03, .12, .03, .04, 0), (-1.42, 1.72, .05, .10, .05, 0), (-.56, 1.50, .05, .10, .05, 0), (-.52, -1.24, .04, .08, .04, 0)): drift(*a, seed=int(abs(a[0] * 77)))
+for a in ((1.36, -1.10, .06, .07, .05, 0), (.66, -1.86, .08, .06, .05, 0), (-.15, -.03, .12, .03, .04, 0), (-1.43, .48, .04, .10, .05, 0), (-.56, .50, .04, .10, .05, 0), (-.56, -1.24, .04, .08, .04, 0)): drift(*a, seed=int(abs(a[0] * 77)))
 def sl(u, w):                                           # what lies along the top of the sleeve
     i = min(int(u * (len(SS) - 1)), len(SS) - 2); f_ = u * (len(SS) - 1) - i; a = pi / 2 + w; P = lambda j, b: arch(SS[j], b); p = P(i, a).lerp(P(i + 1, a), f_); n = (P(i + 1, a) - P(i, a)).cross(P(i, a + .1) - P(i, a - .1)).normalized(); return p, n if n.z > 0 else -n
 for u0, u1, k, sd in ((.22, .40, 2, 1), (.46, .62, 2, 2), (.70, .93, 3, 3)):
     for sg in (-1, 1): drape(sl, [(u, 0, sg * b) for u, a, b in zig(k, u0, u1, .18, .62, sd * 3 + sg)], 'snow', .016, 3, .5)
-flagpole((TX - .46, .74, 1.30), 1.05, .55, .10, (.05, 1, 0), .020); flagpole((TX + .46, .74, 1.30), .90, .50, .09, (.05, 1, 0), .020); flagpole((1.40, -.08, .30), 1.35, .50, .10, (.2, -.8, 0), .022)
+flagpole((TX - .46, .66, 1.30), 1.05, .44, .10, (.05, 1, 0), .020); flagpole((TX + .46, .66, 1.30), .90, .42, .09, (.05, 1, 0), .020); flagpole((1.40, -.08, .30), 1.35, .50, .10, (.2, -.8, 0), .022)
 # ------------------------------------------------------------------ whole and worn
 U.use('whole'); [thorn(p, d, L, .055, (0, 0, .3), 'bone', .8) for p, d, L in (((.60, -.46, 1.10), (.05, .15, 1), .22), ((.15, -.44, 1.17), (.0, .15, 1), .20))]
 U.use('worn'); shafts([slv], [(.1, -.7, 1.0), (.6, -.75, .9), (-.25, -.7, 1.1), (1.3, -.8, .8)], (.1, -.3, .5)); split([slv], [arch(SS[6], a) for a in AN[2:5]], .04); split([slv], [arch(SS[12], a) for a in AN[2:5]], .04); split([bk], [(-1.4, .1, 1.3), (-1.32, .1, 1.18), (-1.40, .1, 1.05), (-1.34, .1, .92)], .022); split([hd], [HM @ V(p) for p in ((-.12, -.3, .42), (-.08, -.3, .33), (-.15, -.3, .24))], .014)
 split(base, [(.35, -.97, .40), (.42, -.97, .28), (.34, -.97, .18), (.40, -.97, .06)], .022)
 U.use('base')
 U.kit(beacons=[{'at': SF + UP * 1.73, 'k': .88}, {'at': CR + UP * .02, 'k': .62}], embers=[{'at': (TX - .40, -1.90, .475), 'k': .85}, {'at': (TX + .38, -1.90, .475), 'k': .85}], spires={'at': (TX, .62, 1.72), 'r': .30, 'k': .92},
-      crowns=[{'at': (1.05, -.48, 1.06), 'r': .24, 'k': .62}, {'at': (TX - .0, .74, 1.45), 'r': .42, 'k': .6}], ridges={'pts': [arch(SS[i], pi / 2) for i in (2, 5, 8)], 'k': .60}, horns=[{'at': (TX + s * .44, -1.0, .52), 's': s, 'k': .8} for s in (-1, 1)],
+      crowns=[{'at': (1.05, -.48, 1.06), 'r': .24, 'k': .62}, {'at': (TX - .0, .64, 1.45), 'r': .42, 'k': .6}], ridges={'pts': [arch(SS[i], pi / 2) for i in (2, 5, 8)], 'k': .60}, horns=[{'at': (TX + s * .44, -1.0, .52), 's': s, 'k': .8} for s in (-1, 1)],
       sign={'M': frame(G_(0, 1.16, .07), UP, (0, -1, .1)) @ Matrix.Diagonal((.82, .82, .86, 1)), 'on': [pn]}, arcs=[(HO[-1], HO[1]), (HO[1], SF + UP * 2.2), (SF + UP * 2.0, V((1.1, -.4, 1.3)))], no_feet=[(TX, -1.8), (1.38, -1.88)])
-U.finish()
+home(); U.finish()

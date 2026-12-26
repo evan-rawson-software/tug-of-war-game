@@ -1,17 +1,17 @@
 """Headhunter Camp, Ink Legend: a hooded thing with a horned skull for a face looms over the camp: a cloak of hides as tall as a tower, the way in under its chin, a quiver
-at its back. Beside it a bone bow as big as a house, drawn on a lookout; along the front a low sharp lodge with its trophies on poles, a target, and the hunters' fire."""
+at its side. Behind it a bone bow as big as a house, drawn on a lookout; along the front the yard where the hunters stand, a low sharp lodge with its trophies on poles, a target, and their fire."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_orcs import *
-U = begin('o_shadow'); U.door = V((-1.76, -.76, 0)); U.guard = .80
+U = begin('o_shadow'); U.door = V((-.74, -.70, 0)); U.guard = .80
 # ------------------------------------------------------------------ the hooded one: pleats that fall from the shoulders, a peak that leans over
-CXY = lambda z: V((-1.49 + .02 * z, .26 + .02 * z, 0))
-SEC = [(.05, .48, .70), (.22, .46, .66), (.50, .41, .55), (.80, .38, .46), (1.00, .36, .39), (1.12, .29, .31), (1.24, .31, .32), (1.44, .30, .32), (1.60, .22, .25)]
+CY = -.46; CXY = lambda z: V((-1.49 + .02 * z, CY + .02 * z, 0))
+SEC = [(.05, .47, .47), (.22, .455, .455), (.50, .41, .425), (.80, .38, .40), (1.00, .36, .39), (1.12, .29, .31), (1.24, .31, .32), (1.44, .30, .32), (1.60, .22, .25)]
 N = 16
 def cloak(z, rx, ry, i, k=1.):
     a = 2 * pi * i / N - pi / 2; f = (1.07 if i % 2 else .90) if z < 1.05 else (1.03 if i % 2 else .97); c = CXY(z); return V((c.x + rx * f * k * C(a), c.y + ry * f * k * S(a), z))
 rg = random.Random(6); hem = [(.05 if i % 2 else .20) + rg.uniform(-.03, .05) for i in range(N)]
-T(loft([[cloak(z, rx, ry, i, .90) for i in range(N)] for z, rx, ry in ((0, .47, .69), (.5, .41, .55), (.9, .36, .42))], (False, True), 0), 'leather', .8)
-rs = [[(lambda p: V((p.x, p.y, hem[i])))(cloak(.05, .48, .70, i, 1 - .12 * hem[i])) for i in range(N)]] + [[cloak(z, rx, ry, i) for i in range(N)] for z, rx, ry in SEC[1:]]
+T(loft([[cloak(z, rx, ry, i, .90) for i in range(N)] for z, rx, ry in ((0, .47, .47), (.5, .41, .42), (.9, .36, .39))], (False, True), 0), 'leather', .8)
+rs = [[(lambda p: V((p.x, p.y, hem[i])))(cloak(.05, .47, .47, i, 1 - .12 * hem[i])) for i in range(N)]] + [[cloak(z, rx, ry, i) for i in range(N)] for z, rx, ry in SEC[1:]]
 PK = [(1.74, .15, .17, .02, .02), (1.86, .085, .10, .05, .07), (1.95, .035, .04, .10, .16), (1.95, .0004, .0004, .14, .27)]
 rs += [[CXY(z) + V((x + rx * C(2 * pi * i / N - pi / 2), y + ry * S(2 * pi * i / N - pi / 2), z)) for i in range(N)] for z, rx, ry, x, y in PK]
 hood = keep(T(loft(rs, (False, True), 22), 'field', 1.6), 2.2); fr = ray([hood]); SRF = lambda x, z, l=0.: fr(V((x, 0, z))) + V((0, -l, 0))
@@ -23,11 +23,11 @@ rr = []
 for i, (x, z) in enumerate(RM): o_ = V((x, 0, z)).normalized(); p = SRF(hx + x, hz + z); k = 1.35 if z > .2 else 1.; rr.append([p - o_ * .012 + V((0, .0, 0)), p + V((0, -.075 * k, 0)), p + o_ * .055 * k + V((0, -.045, 0)), p + o_ * .075 * k + V((0, .02, 0))])
 keep(T(loft(rr, closed=True, smooth=25), 'field', 1.1), 2)
 sx = -1.485; SL = [(-.155, 0), (.155, 0), (.125, .30), (.055, .62), (0, .80), (-.055, .62), (-.125, .30)]
-raw([V((sx + x, min(SRF(sx + x, max(z, .08)).y, -.33) - .035, z)) for x, z in SL], [tuple(range(7))], 'ink', 0., 0., V((0, -1, 0)))
+raw([V((sx + x, min(SRF(sx + x, max(z, .08)).y, CY - .40) - .035, z)) for x, z in SL], [tuple(range(7))], 'ink', 0., 0., V((0, -1, 0)))
 for s in (-1, 1):
-    P = [V((sx + s * x, min(SRF(sx + s * x, max(z, .08)).y, -.33) - .04 - (.03 if z < .4 else 0), z)) for x, z in ((.20, .0), (.17, .30), (.09, .62), (-.02, .88))]; keep(leaf(P, [.050, .052, .042, 0], .7, (s * .3, -1, .1), 7, 'field', .9), 2)
-    raw([V((sx + s * a, -.50, .36 + b)) for a, b in ((.02, 0), (.085, .045), (.05, -.012))], [(0, 1, 2)], 'glow', 0., [.3, 1, .3], V((0, -1, 0)))
-SK = beast_skull(place((hx, -.075, 1.33), 1., (.62, 0, 0)), .62, .255, [(.10, .05, .03), (.30, .16, .07), (.44, .27, .20), (.43, .33, .40), (.35, .36, .58)], .062, 1., tk=0)
+    P = [V((sx + s * x, min(SRF(sx + s * x, max(z, .08)).y, CY - .40) - .04 - (.03 if z < .4 else 0), z)) for x, z in ((.20, .0), (.17, .30), (.09, .62), (-.02, .88))]; keep(leaf(P, [.050, .052, .042, 0], .7, (s * .3, -1, .1), 7, 'field', .9), 2)
+    raw([V((sx + s * a, CY - .57, .44 + b)) for a, b in ((.02, 0), (.085, .045), (.05, -.012))], [(0, 1, 2)], 'glow', 0., [.3, 1, .3], V((0, -1, 0)))
+SK = beast_skull(place((hx, CY - .335, 1.33), 1., (.62, 0, 0)), .62, .255, [(.10, .05, .03), (.30, .16, .07), (.44, .27, .20), (.43, .33, .40), (.35, .36, .58)], .062, 1., tk=0)
 for s in (-1, 1):      # silver caps on its horns, teeth and feathers strung over its breast
     q = SK @ V((s * (.143 + .29 * 1.06), .12, .20)); 
     for j in range(3): x = s * (.10 + .10 * j); z = 1.00 - .035 * j; p = SRF(hx + x, z, .02); keep(leaf([p, p + V((s * .01, -.02, -.08)), p + V((s * .02, -.005, -.19 + .03 * j))], [.026, .030, 0], .5, (s * .3, -1, 0), 0, 'bone', .7), 2)
@@ -38,8 +38,8 @@ for i, z0, z1 in ((13, .60, .30), (15, .72, .40), (1, .70, .42), (3, .62, .28), 
         for a, b in zip(SEC, SEC[1:]):
             if z <= b[0]: t = (z - a[0]) / (b[0] - a[0]); return cloak(z, mix(a[1], b[1], t), mix(a[2], b[2], t), i)
     n = V((C(2 * pi * i / N - pi / 2), S(2 * pi * i / N - pi / 2), .2)); detail(rib([(cp(z) * 1 + n * .010, n) for z in (z0, (z0 + z1) / 2, z1)], .009, 'ink'))
-# the quiver at its back
-qb, qt = V((-1.24, .70, .58)), V((-1.14, .76, 1.24)); d = (qt - qb).normalized(); X = d.orthogonal().normalized(); Y = d.cross(X)
+# the quiver at its side
+qb, qt = V((-1.10, CY + .20, .60)), V((-.98, CY + .28, 1.24)); d = (qt - qb).normalized(); X = d.orthogonal().normalized(); Y = d.cross(X)
 keep(T(loft([ring(qb, .08, None, 7, 2, X, Y), ring(qb + d * .30, .115, None, 7, 2, X, Y), ring(qt, .13, None, 7, 2, X, Y), ring(qt - d * .02, .10, None, 7, 2, X, Y), ring(qt - d * .10, .09, None, 7, 2, X, Y)], (True, True), 25), 'hide', 1.1, back=('ink', lambda p: (p.center - qt).dot(d) > -.12 and p.normal.dot(d) > .7)), 2); hoop(qt - d * .10, X * .13, Y * .13, .030, .012, 8, 'metal', .7); hoop(qb + d * .12, X * .098, Y * .098, .022, .012, 8, 'metal', .6)
 for a, L in ((.5, .44), (2.6, .52), (4.6, .40)):
     b = qt + X * C(a) * .06 + Y * S(a) * .06 - d * .1; e = b + (d + (X * C(a) + Y * S(a)) * .16) * L; T(tube([b, e], [.014, .014], 4, 2, smooth=0), 'wood', .5)
@@ -68,14 +68,14 @@ keep(leaf([e, e + AIM * .08, e + AIM * .30], [.022, .070, 0], .4, (0, -1, .3), 0
 for s in (-1, 1): claw(e + AIM * .05, AIM * -.6 + PP * s, .11, .022, (0, -1, .3), AIM * -1, 'steel', .4, .6)
 for k in (0, 1): n = BN if k else PP; keep(leaf([BC - AIM * .22, BC - AIM * .28, BC - AIM * .44, BC - AIM * .40], [.004, .060, .050, 0], .14, n, 0, 'fur', .6), 2)
 # ------------------------------------------------------------------ the lodge: low, sharp, its hides over crossed poles; trophies on the poles
-B = Hide([(-1.02, -.50), (0., -.50), (1.08, -.52)], [.41, .42, .40], [.70, .60, .66], 3, .85, .10); B.body('hide', 1.); B.skin(0, 1, -.92, .92, .16, 'leather', nu=6, seed=21, o=-.004, ink=.7); B.skin(0, 1, -.80, .80, .18, nu=6, seed=9, over=(.03, .05)); B.end(1., off=.03)
-for u in (.03, .335, .665, .97):
+B = Hide([(-.40, -.50), (.34, -.50), (1.08, -.52)], [.41, .42, .40], [.70, .61, .66], 2, .85, .10); B.body('hide', 1.); B.skin(0, 1, -.92, .92, .16, 'leather', nu=4, seed=21, o=-.004, ink=.7); B.skin(0, 1, -.80, .80, .18, nu=4, seed=9, over=(.03, .05)); B.end(0, off=.03); B.end(1., off=.03)
+for u in (.04, .5, .96):
     p = B.pt(u, 0); d = B.d(u); s_ = V((d.y, -d.x, 0))
     for sg in (-1, 1): a = B.pt(u, sg * .96, .02); a.z = 0; keep(stake(a, p + UP * .22 - s_ * sg * .13 + d * .02 * sg, .030, 'wood', 'hide', .8), 1.5)
     binding(p + UP * .05, d, .042, 2, 'hide', .016)
-B.slash(.50, .22, .60, .042, .024); B.slash(.50, -.60, -.22, .042, .024); B.seam(.13, .25, .19, .62); B.strokes([(.27, .2, .5), (.40, .45, .7), (.60, .2, .4), (.92, .3, .6), (.2, -.3, -.6), (.8, -.3, -.55)]); B.snow(.06, .30, 3, .12, .34, 1, 3); B.snow(.70, .94, 3, .12, .30, 1, 6); B.snow(.1, .9, 6, .10, .3, -1, 8)
-den(frame((.02, -.90, 0), (0, .25, 1), (0, -1, 0)), .13, .34, r=.030)
-for x, y, h, k, yw in ((-.68, -.10, 1.12, 1.9, -.2), (-.32, -.92, .72, 1.6, .15), (1.08, -.90, .80, 1.7, -.2), (1.10, -.08, 1.04, 1.9, .3)):
+B.slash(.27, .22, .60, .062, .024); B.slash(.73, -.60, -.22, .062, .024); B.seam(.88, .25, .94, .62); B.strokes([(.12, .2, .5), (.42, .45, .7), (.60, .2, .4), (.2, -.3, -.6), (.42, -.3, -.55)]); B.snow(.08, .40, 3, .12, .30, 1, 3); B.snow(.60, .92, 3, .12, .30, 1, 6); B.snow(.1, .9, 4, .10, .3, -1, 8)
+den(frame((.00, -.90, 0), (0, .25, 1), (0, -1, 0)), .13, .34, r=.030)
+for x, y, h, k, yw in ((-.72, -.12, 1.10, 1.9, -.2), (.34, -.93, .72, 1.6, .15), (1.08, -.90, .80, 1.7, -.2), (1.10, -.08, 1.04, 1.9, .3)):
     q = V((x, y, h)); stake((x, y, 0), q + UP * .10, .024, 'wood', 'hide', .8); skull(place(q + UP * .06, 1., (.05, 0, yw)), k)
     for s in (-1, 1): keep(leaf([q + V((s * .02, -.02, -.06)), q + V((s * .07, -.03, -.14)), q + V((s * .08, -.02, -.28))], [.014, .036, 0], .2, (s * .2, -1, 0), 0, 'fur' if s > 0 else 'mark', .5), 2)
     binding(q - UP * .07, UP, .026, 2, 'leather', .014)
@@ -90,17 +90,17 @@ for r, y0, pal in ((.27, .0, 'hide'), (.20, -.052, 'mark'), (.13, -.058, 'field'
 for s in (-1, 1): stake(M @ V((s * .16, .02, -.40)), M @ V((s * .07, .03, .36)), .024, 'wood', 'hide', .7)
 for x, z in ((.03, .05), (-.09, .02), (.08, -.12)): arrow(M @ V((x, -.05, z)), M.to_3x3() @ V((0, -1, 0)), (.05, 0, .25))
 stakes((1.93, -.22), (1.93, -.72), 3, .32, (.03, 0), 6, .045)
-for x, y, rx, ry, h, a, sd in ((-1.86, .3, .07, .40, .10, 0, 1), (-1.3, .93, .30, .05, .10, 0, 2), (-.55, -.93, .22, .05, .06, 0, 3), (.5, -.93, .24, .05, .06, 0, 4), (.5, .93, .26, .05, .06, 0, 5)): mound(x, y, rx, ry, h, a, 8, sd)
-for x, y, rx, ry, h, sd in ((-1.20, -.90, .10, .06, .05, 1), (.75, -.93, .12, .05, .04, 2), (1.35, -.92, .1, .05, .03, 3), (.18, .20, .08, .10, .05, 4), (-1.92, -.30, .05, .12, .05, 5), (.86, .84, .10, .08, .05, 6)): drift(x, y, rx, ry, h, 0, 8, sd)
-bones(-1.42, -.90, 1., .4); bones(.80, .16, 1., 1.2); pebbles(((-1.05, -.95, .025), (1.7, -.95, .025), (.5, .45, .05), (.62, .36, .035)))
+for x, y, rx, ry, h, a, sd in ((-1.45, -.06, .34, .05, .10, 0, 1), (-.46, -.08, .20, .06, .08, 0, 2), (-.32, -.93, .14, .05, .06, 0, 3), (.5, -.93, .24, .05, .06, 0, 4), (.5, .93, .26, .05, .06, 0, 5)): mound(x, y, rx, ry, h, a, 8, sd)
+for x, y, rx, ry, h, sd in ((-.94, -.24, .08, .06, .05, 1), (.75, -.93, .12, .05, .04, 2), (1.35, -.92, .1, .05, .03, 3), (.18, .20, .08, .10, .05, 4), (-1.12, -.93, .08, .05, .04, 5), (.86, .84, .10, .08, .05, 6)): drift(x, y, rx, ry, h, 0, 8, sd)
+bones(-.92, -.40, 1., .4); bones(.80, .16, 1., 1.2); pebbles(((-.52, -.94, .025), (1.7, -.95, .025), (.5, .45, .05), (.62, .36, .035)))
 # ------------------------------------------------------------------ worn
-U.use('worn'); B.patch(.36, .44, .25, .5, 'ink'); B.patch(.72, .80, .34, .6, 'hide'); B.patch(.2, .3, -.6, -.3, 'ink'); arrow(B.on(.30, .5), B.nrm(.30, .5), (.1, -.1, .4))
+U.use('worn'); B.patch(.60, .70, .25, .5, 'ink'); B.patch(.08, .16, .34, .6, 'hide'); B.patch(.2, .32, -.6, -.3, 'ink'); arrow(B.on(.30, .5), B.nrm(.30, .5), (.1, -.1, .4))
 for z, x in ((.62, .22), (.45, -.28)): arrow(SRF(-1.48 + x, z), (x * 2, -1, .1), (0, -.1, .4))
 P = [SK @ V(q) for q in ((.03, -.02, .150), (.06, -.12, .152), (.02, -.20, .135), (.05, -.30, .110))]; rib([(p, SK.to_3x3() @ UP) for p in P], .018, 'ink', ends=(.1, .1))
 U.use('base')
 # ------------------------------------------------------------------ the seven kits
-SP, SN = B.on(.83, .45, .02), B.nrm(.83, .45)
-U.kit(beacons={'at': FB + UP * .14, 'k': 1.05}, embers=[{'at': (.24, .20, ZP + .06), 'k': .9}], spires={'at': (-1.47, .36, 1.20), 'r': .34, 'k': .78}, crowns=[{'at': (.5, .46, .80), 'r': .34, 'k': .7}],
-      ridges=[{'pts': [B.pt(u, 0) for u in (.17, .5, .82)], 'k': .55}], horns=[{'at': (sx + s * .24, -.40, .40), 's': s, 'k': .9} for s in (-1, 1)], sign={'M': frame(SP, UP - SN * SN.z, SN) @ Matrix.Diagonal((.70, .6, .70, 1))},
-      arcs=[((-1.47, .36, 1.9), BC + AIM * .7), (BC + AIM * .7, FB + UP * .6)], no_feet=[(-1.48, -.9), (.02, -.95)])
+SP, SN = B.on(.75, .45, .02), B.nrm(.75, .45)
+U.kit(beacons={'at': FB + UP * .14, 'k': 1.05}, embers=[{'at': (.24, .20, ZP + .06), 'k': .9}], spires={'at': (-1.47, CY + .10, 1.20), 'r': .34, 'k': .78}, crowns=[{'at': (.5, .46, .80), 'r': .34, 'k': .7}],
+      ridges=[{'pts': [B.pt(u, 0) for u in (.15, .5, .85)], 'k': .55}], horns=[{'at': (sx + s * .24, CY - .47, .44), 's': s, 'k': .9} for s in (-1, 1)], sign={'M': frame(SP, UP - SN * SN.z, SN) @ Matrix.Diagonal((.70, .6, .70, 1))},
+      arcs=[((-1.47, CY + .10, 1.9), BC + AIM * .7), (BC + AIM * .7, FB + UP * .6)], no_feet=[(-1.48, -.9), (0, -.95)])
 settle(U); U.finish(light=1900)
