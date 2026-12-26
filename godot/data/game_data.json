@@ -209,7 +209,7 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.22, 0.18, 0.1], "chasmHalf": 1.2, "sunderFoe": 0.08},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.18, 0.15, 0.08], "chasmHalf": 1.2, "sunderFoe": 0.08},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
@@ -1147,13 +1147,13 @@
    "otherWeights": {"shop": 4, "event": 3, "upgrade": 3},
    "stages": [
     {"toFloor": 0, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1, "units": 0.2},
-    {"toFloor": 3, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1, "units": 0.4},
-    {"toFloor": 7, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1, "units": 0.42},
-    {"toFloor": 99, "tier": "late", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.2}, "startLevel": 1, "units": 0.48}
+    {"toFloor": 3, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1, "units": 0.48},
+    {"toFloor": 7, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1, "units": 0.43},
+    {"toFloor": 99, "tier": "late", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.2}, "startLevel": 1, "units": 0.49}
    ],
-   "elite": {"early": {"poolSize": 6, "units": 0.2}, "tier": "elite", "poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "extraSteps": 2, "maxElements": 4, "peakOpens": true, "units": 0.25},
+   "elite": {"early": {"poolSize": 6, "units": 0.25}, "tier": "elite", "poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "extraSteps": 2, "maxElements": 4, "peakOpens": true, "units": 0.25},
    "boss": {"tier": "boss", "poolSize": 8, "ai": {"delay": 1, "mistake": 0}, "extraSteps": 3, "startLevel": 1},
-   "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3, "modifier": "riven", "peak": 1, "peakOpens": true, "units": 0.3},
+   "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3, "modifier": "riven", "peak": 1, "peakOpens": true, "units": 0.4},
    "peakEvery": 9,
    "peakFrom": 5,
    "secondHalfPeak": 0,
@@ -1279,7 +1279,7 @@
     "teamRules": ["sight", "twin", "weight"],
     "eliteStep": 0.1,
     "eliteMost": 0.55,
-    "midboss": {"poolSize": 6, "ai": {"delay": 2, "mistake": 0.15}, "units": 0.3, "peak": 0},
+    "midboss": {"poolSize": 6, "ai": {"delay": 2, "mistake": 0.15}, "units": 0.4, "peak": 0},
     "bossCrowns": 60,
     "boonPrice": 60,
     "boonStep": 20,
