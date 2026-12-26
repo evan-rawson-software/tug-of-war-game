@@ -60,7 +60,7 @@ func _files() -> void:
 			if d == 5: ok(box.end.y < M.gem * 0.6, "fallen, it is a stump" + at)
 	ok(BM.failed.is_empty() or not BM.failed.keys().any(func(k): return "tower" in k), "no tower file failed")
 
-const KINDS := ["", "magra", "odrane", "ilvane", "hadrum", "ysolt", "pell", "ozrith", "keep2", "keep3", "keep4"]      # whose towers have models of their own
+const KINDS := ["", "magra", "odrane", "ilvane", "hadrum", "ysolt", "pell", "ozrith", "fenja", "keep2", "keep3", "keep4"]      # whose towers have models of their own
 func _ink_files() -> void:
 	var sun := {}
 	for kd in KINDS: for lv in Tower.LEVELS:
