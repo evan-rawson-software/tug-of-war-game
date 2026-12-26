@@ -2,6 +2,29 @@
 
 Looks only: nothing here changes a tower's life, damage, range or footprint. `godot/battle/battle_tower.gd` draws both towers.
 
+## Whose tower it is
+
+Evan, 2026-12-25: "Make the tower look unique per commander. Each commander has their own 3d tower model. In coop, there is a special tower model that looks like
+several smaller towers, connected to each other, perhaps resembling a keep."
+
+- Magra: tent upon tent between mammoth tusks. Ser Odrane: a knight with a plumed helm, a cloak and a planted sword. Ilvane: a lily on a singing stem between two harps.
+  Hadrum: a stone king with a beard to the ground, whose crown holds the crystal. (Claude's designs, 2026-12-25; the keep is being made.)
+- Solo: your commander's tower. Co-op: the keep, a small tower for each player. The enemy's is always the usual one, and so is yours without a commander.
+- `Tower.kind_of(st, side)` picks it: `""`, a commander's id (`RUN.COMMANDERS`), or `keep2` to `keep4`. The files are found by name in `assets/ink/towers/`:
+  `<kind>_0.glb` to `<kind>_6.glb`, `meta/<kind>_N.json`, `sun/<kind>_N_d0.png` to `_d5.png`. If any of the seven models is missing, the usual `tower_N` stands in,
+  so **a new commander's tower needs only its files** and nothing listed anywhere.
+- Only Ink Legend has them. Warband and Classic show the usual tower.
+
+### Where shots start
+
+Every tower has a node for each place its shots leave from, moved with its look (levels, damage, a leaning spire):
+
+- **`ShotPoint1`**: the crystal of a commander's tower, the usual one and the enemy's.
+- **`ShotPoint1` to `ShotPoint4`**: the small towers of a keep, in player order: `ShotPoint1` is the first player's, the one whose side is `st.sides[0]`, then `st.sides[2]`, `[4]` and `[6]`.
+
+`view.field.towers[0].shot_from(player)` gives the place on the field for a player (0 for the first); `shot_points` holds the nodes. It is safe to ask for any
+player: a tower with fewer points gives one it has. `top` is still the first one.
+
 ## Upgrades
 
 Evan, 2026-12-22: "I want the tower to look better as it's upgraded". Seven looks:

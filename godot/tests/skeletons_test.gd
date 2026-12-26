@@ -14,6 +14,7 @@ func run() -> bool:
 	_every_spawner()
 	_only_beside_it()
 	_pick_up()
+	_strength()
 	_other_ways()
 	_fights([])
 	_fights([{"ids": ["o_earth", "d_fire", "u_frost"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}])
@@ -85,6 +86,24 @@ func _pick_up() -> void:
 	ok(Sim.put(st, 0, ob.uid, at[0], at[1]), "placed again")
 	var r := fell(b)
 	ok(r[0] > 0 and r[1].size() == r[0], "and its Skeletons rise again")
+
+# a share of the fallen unit's health and damage, the same with and without the Undead bonus, and never less than a plain Skeleton's
+func _strength() -> void:
+	var share := float(GD.CFG.skeletonPct)
+	for bonus in [false, true]:
+		battle()
+		var b := put("u_fire" if bonus else "h_frost")
+		b.level = 3
+		obelisk(b)
+		if bonus: put("u_storm")
+		ok((s.lv("Undead") >= 2) == bonus, "the bonus")
+		var was: Dictionary = Sim.effectiveSpec(s, b)
+		var r := fell(b)
+		ok(r[1].size() == r[0] and r[1].all(func(u): return is_equal_approx(u.maxHp, was.hp * share) and u.hp == u.maxHp and is_equal_approx(u.dmg / u.ivl, was.dmg / was.ivl * share) and u.at == was.at), "70%% of what fell (%s)" % b.def.id)
+	battle()
+	var b := put("o_fire")
+	obelisk(b)
+	ok(fell(b)[1].all(func(u): return u.maxHp >= GD.SUMMONS.skeleton.hp and u.dmg >= GD.SUMMONS.skeleton.dmg), "never weaker than a plain Skeleton")
 
 # the Undead bonus, the Boneyard's kills and the twist Restless Dead
 func _other_ways() -> void:

@@ -119,7 +119,7 @@ func _play(n: int, s: int, quick: bool) -> bool:
 	# every player a commander, two of them now and then the same; none in every fifth run
 	var leads := range(n).map(func(p): return null if s % 5 == 0 else Run.COMMANDERS()[(s + p * (s % 3)) % 4].id)
 	var coop := Coop.newCoop(s * 1000 + n, ["Evan", "Sam", "Ana", "Lee"].slice(0, n), leads)
-	ok(range(n).all(func(p): return coop.runs[p].get("commander") == leads[p] and coop.runs[p].crowns == (160 if leads[p] == null else int(GD.commander(leads[p]).crowns))), "each player leads with their own commander")
+	ok(range(n).all(func(p): return coop.runs[p].get("commander") == leads[p] and coop.runs[p].crowns == (int(Run.CFG().startCrowns) if leads[p] == null else int(GD.commander(leads[p]).crowns))), "each player leads with their own commander")
 	ok(Coop.view(coop, 1).coop.leaders == leads, "and everyone sees who leads")
 	if s % 2 == 0: Coop.setAway(coop, n - 1, true)   # one player leaves at the start: the team still finishes
 	var steps := 0
