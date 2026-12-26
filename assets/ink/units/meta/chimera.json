@@ -1,0 +1,88 @@
+{
+ "slug": "chimera",
+ "hit": 13,
+ "abilityHit": 13,
+ "actions": {
+  "idle": 96,
+  "walk": 32,
+  "attack": 30,
+  "ability": 36,
+  "die": 60
+ },
+ "tier": 1,
+ "element": "Fire",
+ "groups": {
+  "base": 11442,
+  "E_Fire_0": 732,
+  "E_Fire_1": 1196,
+  "E_Fire_2": 940,
+  "E_Frost_0": 708,
+  "E_Frost_1": 580,
+  "E_Frost_2": 400,
+  "E_Storm_0": 628,
+  "E_Storm_1": 2464,
+  "E_Storm_2": 588,
+  "E_Earth_0": 380,
+  "E_Earth_1": 1056,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 668,
+  "E_Shadow_1": 1136,
+  "E_Shadow_2": 920,
+  "E_Light_0": 872,
+  "E_Light_1": 1076,
+  "E_Light_2": 920,
+  "E_Aether_0": 178,
+  "E_Aether_1": 280,
+  "E_Aether_2": 254,
+  "W_0": 112
+ },
+ "top": 2.343,
+ "mounts": {},
+ "tris": [
+  12174,
+  13370,
+  14310
+ ],
+ "light": [
+  4300,
+  4770,
+  5380
+ ],
+ "palette": {
+  "skin": [
+   "#9c5d57",
+   "#5d3040",
+   "#271223"
+  ],
+  "skinD": [
+   "#d9b093",
+   "#98696a",
+   "#43283a"
+  ],
+  "hair": [
+   "#5c3c66",
+   "#362142",
+   "#140b1d"
+  ],
+  "own": [
+   "#cfc9d3",
+   "#8f879d",
+   "#3b3449"
+  ],
+  "ownD": [
+   "#635c78",
+   "#37314a",
+   "#14111f"
+  ],
+  "bone": [
+   "#f7ead0",
+   "#c2a68e",
+   "#5b4350"
+  ],
+  "flesh": [
+   "#a33a4e",
+   "#5e1f38",
+   "#260d1e"
+  ]
+ }
+}

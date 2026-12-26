@@ -1050,7 +1050,19 @@ static func _mixed(run: Dictionary, free: Array, n: int, lean: int, but = null) 
 
 static func makeOffer(run: Dictionary, kind: String) -> Dictionary:
 	var buildings := drawBuildings(run, kind)
+	_offerCopy(run, buildings, kind)
 	return {"kind": kind, "buildings": buildings, "rolls": rollAll(run, buildings), "skipValue": float(CFG().skipValue), "canSkip": true}
+
+# Pell: one of the buildings offered is a copy of one in the deck, any but a commander's own or a unique one
+static func _offerCopy(run: Dictionary, buildings: Array, kind: String) -> void:
+	var c = commander(run)
+	if c == null or not c.v.get("offerCopy") or buildings.is_empty(): return
+	var own := {}
+	for e in run.pool:
+		if isUnique(e.id) or BASE(e.id).get("commander") != null: continue
+		if kind != "midboss" or BASE(e.id).rarity == "Gold": own[e.id] = true   # his reward is Gold buildings only
+	if own.is_empty() or buildings.any(func(id): return own.has(id)): return
+	buildings[-1] = own.keys()[ri(run, own.size())]
 
 # ---- the deck: a plain set of buildings with a limit (Evan, 2026-12-24: "We should bring back the deck size limitation"; full means
 # "Sell or skip"). Everything in it comes to every battle. run.slots counts the places bought at markets ----
@@ -1182,6 +1194,8 @@ static func tagBonus(run: Dictionary) -> Dictionary:
 		var r = RELIC(id)
 		if r != null and r.get("tag"):
 			t[r.tag] = t.get(r.tag, 0) + 1
+	var c = commander(run)
+	if c != null and c.v.get("copies"): t[Sim.COPIES] = int(c.v.copies)   # Pell's copies count too (Sim.tagCounts)
 	return t
 
 static func relicRules(run: Dictionary) -> Dictionary:
@@ -1272,6 +1286,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 				if s.opts.player.has("up"): enemyOpts.up = s.opts.player.up
 				enemyOpts.head = headStarts(entries, defs)
 				var tags := tagBonus(run)
+				tags.erase(Sim.COPIES)   # that is the commander's, who stays yours
 				for t in enemyOpts.get("tagBonus", {}): tags[t] = tags.get(t, 0) + enemyOpts.tagBonus[t]
 				enemyOpts.tagBonus = tags
 				enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged(relicRules(run))

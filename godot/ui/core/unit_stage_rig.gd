@@ -18,6 +18,7 @@ const Field := preload("res://godot/battle/battle_field.gd")
 const View := preload("res://godot/battle/battle_view.gd")
 const Cam := preload("res://godot/battle/battle_camera.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
+const Bounty := preload("res://godot/battle/bounty_text.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Dummy := preload("res://godot/ui/core/stage_dummy.gd")
 const Scenes := preload("res://godot/ui/core/stage_scenes.gd")
@@ -38,6 +39,7 @@ var units: Units
 var fx: Fx
 var power: Power
 var bars: Overlay
+var gold: Bounty                # the gold the fallen bring (Burial coins)
 var veil: ColorRect             # dips the picture between two scenes
 var stage: Control = null       # the stage it draws for
 var jobs: Array = []            # still pictures to draw: [look, def, stage]
@@ -97,6 +99,7 @@ func _ready() -> void:
 	camera = cam
 	var cl := CanvasLayer.new(); vp.add_child(cl)
 	bars = Overlay.new(); bars.view = self; bars.badges = false; cl.add_child(bars)
+	gold = Bounty.new(); gold.view = self; gold.on = true; cl.add_child(gold)
 	veil = ColorRect.new(); veil.color = Color(0.13, 0.1, 0.08, 1.0)   # drawn until the ground is in: without it the stage is a white box
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT); cl.add_child(veil)
 	_gauge = Cam.new(); _gauge.fov = Cam.FOV
@@ -238,7 +241,7 @@ func open(def: Dictionary, level: int, path, sz: Vector2) -> void:
 	units.refresh_art()
 	Dummy.teach(units)
 	var calm := _calm()
-	power.set_calm(calm); fx.calm = calm
+	power.set_calm(calm); fx.calm = calm; gold.calm = calm
 	var screen := get_viewport().get_visible_rect().size
 	_look = Cam.lane_look(screen.x / maxf(1.0, screen.y))
 	cam.fov = _look.fov; _gauge.fov = _look.fov
@@ -269,6 +272,7 @@ func begin(i: int, from_blow := false) -> void:
 	b.uid = 1; b.def = _def; b.level = _level; b.path = _path
 	st.sides[0].placed.append(b)
 	state = st; me = null
+	gold.begin(st)
 	st.evenRing = true   # the scenes are staged by numbers: which element meets which must not change them
 	_mid = float(GD.CFG.laneLen) - Scenes.TOWER_X if scene.get("siege", false) else MID
 	if scene.get("siege", false): field.add_enemy_tower()
@@ -311,6 +315,7 @@ func _enter(j: int) -> void:
 	var walk := float(scene.get("walk", 0.0)) if mine and not _held else 0.0
 	var u = Sim.makeUnit(state, side, spec, _mid + float(c.x) - walk * float(spec.spd) * (1 if side == 0 else -1), 1 if mine else 0, sf, se, false, float(c.get("z", 0.0)))
 	cast[j] = u
+	if mine: u.shield += u.maxHp * float(spec.traits.get("plated", 0.0))   # the building gives it as it spawns them (Sim.spawnBuilding)
 	if c.has("hp"): u.hp = u.maxHp * float(c.hp)
 	if me == null and mine:
 		me = u
@@ -339,6 +344,9 @@ func _direct() -> void:
 		if d.has("hp"):
 			if u.maxHp * float(d.hp) < u.hp: u.hit = 0.15
 			u.hp = u.maxHp * float(d.hp)
+		if d.get("gone", false):
+			u.dead = true; state.units.erase(u)
+			if units.recs.has(u.id): units._release(units.recs[u.id]); units.recs.erase(u.id)
 		if d.get("kill", false): Sim.dealDamage(state, cast[int(d.by)] if d.has("by") else null, u, 1e9, null, {})
 
 # the picture: the battle camera's angle, as close as the cast at its places allows. While my unit walks in it stands still
@@ -422,4 +430,5 @@ func step(dt: float) -> void:
 	fx.update(state, dt, dt, _clock, units, field.towers)
 	fx.end_frame()
 	bars.queue_redraw()
+	gold.step(state, dt)
 	veil.modulate.a = 0.0 if plan.is_empty() else clampf(maxf(1.0 - t / DIP, 1.0 - (secs - t) / DIP), 0.0, 1.0)

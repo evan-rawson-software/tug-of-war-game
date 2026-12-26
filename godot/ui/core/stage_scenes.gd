@@ -22,11 +22,12 @@
 #           set    {property: value} set on the Unit after it is made (cd, howlCd, shield ...)
 #           at     the second it comes in (0)
 #   do      what happens to them: [{at: second, who: place in the cast, ...}] with one or more of
-#           hp: its health drops or rises to this share; kill: true, it falls; by: place in the cast of who gets the kill;
+#           hp: its health drops or rises to this share; kill: true, it falls; gone: true, it vanishes (Recast); by: place in the cast of who gets the kill;
 #           set: {property: value}; wake: n, it steps out of the Titan's Cradle as the n-th of them. Or {at, volley: true}: Opening volley, which the rules shoot as a round starts
 #   view    [{x, z, y}] more points the picture must hold (the cast that starts in it is always in the picture)
 #   siege   true: it plays before the enemy's tower, which stands TOWER_X to the right of the middle
-#   shows   what must happen: ability events by name (docs/unit-abilities.md) or fx kinds ("zap", "burst"), or
+#   shows   what must happen: ability events by name (docs/unit-abilities.md) or fx kinds ("zap", "burst"), "gold" (the
+#           fallen bring gold), or
 #           [place in the cast, "property"]: that property of that unit goes above 0 (or true). A list; all of them
 #   name    given by plan(): the ability's name, shown at the foot of the picture
 extends RefCounted

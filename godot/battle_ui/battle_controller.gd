@@ -38,6 +38,7 @@ const TRAIT := {
 	"quake": "Quake", "howl": "Howl", "snare": "Trap", "spears": "Set spears", "challenge": "Taunt", "feast": "Bone feast", "stomp": "Brimstone stomp",
 	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Decoy", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
+	"graves": "Mass grave", "coins": "Burial coins", "recast": "Recast", "plated": "Plating",
 	"thorns": "Thorns", "shielded": "Shielded", "volatile": "Volatile", "freezing": "Freezing", "vampiric": "Vampiric",   # found with the building (RUN.TRAITS)
 	"lonely": "Last of its kind",
 }
@@ -1078,9 +1079,10 @@ func info() -> Dictionary:
 	if def.get("unit") != null:
 		var spec = _spec(s, b) if b != null else card_unit(def)
 		var n := int(spec.get("n", def.unit.n))
-		var who: String = "%d× %s" % [n, def.unit.name]
+		var made: String = def.unit.name if b == null else Sim.madeAs(s, b).unit.name   # a Casting Floor's are its neighbour's
+		var who: String = "%d× %s" % [n, made]
 		if b != null and Sim.champions(s).has(b):   # one for the whole group
-			who = "Champion " + def.unit.name
+			who = "Champion " + made
 			spec = spec.merged({"hp": spec.hp * n, "dmg": spec.dmg * n}, true)
 		out.stats = "[b]%s[/b]   " % who + stat_line(spec, _roll_num(CT.hp(spec.hp), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:

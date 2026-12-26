@@ -1,5 +1,5 @@
-# Before a new run: who leads it, and how hard it is. Four portraits with the chosen one's sheet beside them, and the difficulty tiers
-# under them. Each commander climbs the tiers on their own (Evan, 2026-12-23: "Separate climbs"), so the row shows the chosen one's.
+# Before a new run: who leads it, and how hard it is. The commanders' portraits in two rows with the chosen one's sheet beside
+# them, and the difficulty tiers under them. Each commander climbs the tiers on their own (Evan, 2026-12-23: "Separate climbs"), so the row shows the chosen one's.
 # Each tier adds its rule to the ones before it: every mark up to the chosen one is lit. A locked one still says what it will ask.
 # Behind them, set apart, the Endless run (Evan, 2026-12-25: "Make an infinite run mode where it gets harder and harder until the player
 # loses"): open from the start, with the chosen commander's best.
@@ -8,10 +8,14 @@ extends "res://godot/ui/core/screen.gd"
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const MARK := 76
+const GAP := 16             # between two cards
+const SHEET := 536.0        # the width of the sheet's writing
+const FRAME := 20.0         # what a card's frame takes of its width and of its height
 
 var id := ""                # who is chosen
 var tier := 0               # the mark chosen in the row: the difficulty tier, or ENDLESS
-var _cards := {}            # commander id -> [button, its glow, its picture, its tier mark's holder]
+var _cards := {}            # commander id -> [button, its glow, its picture]
+var _grid: Control          # holds the cards
 var _marks: Array = []      # [button, its icon, its number, its lock, its ring]
 var _sheet: VBoxContainer
 var _said: VBoxContainer
@@ -30,12 +34,15 @@ func enter(_d := {}) -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 	col.add_child(Kit.ribbon("Commander"))
-	var row := Kit.hbox(16)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.set_meta("tut", "commanders")
-	col.add_child(row)
-	for c in Run.COMMANDERS(): _card(row, c)
+	_grid = Control.new()
+	_grid.name = "Cards"
+	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_grid.set_meta("tut", "commanders")
+	col.add_child(_grid)
+	for c in Run.COMMANDERS(): _card(c)
+	_grid.resized.connect(_lay)
+	_lay()
 	col.add_child(_tiers())
 	_sheet = make_inspector()
 	_go = Kit.btn("New run", "gold", func(): main.begin(id, 0 if tier == ENDLESS() else tier, tier == ENDLESS()), "main")
@@ -44,21 +51,37 @@ func enter(_d := {}) -> void:
 	action_bar([Kit.btn("Back", "", main.to_title, "back"), _go])
 	lead(main.progress.leader)
 
-# ---------- the four ----------
-func _card(row: Control, c: Dictionary) -> void:
+# ---------- the cards ----------
+# the cards' buttons in their two rows, the upper one first: three over three, four over four, and an odd one in the upper row
+func _rows() -> Array:
+	var all: Array = _cards.values().map(func(x): return x[0])
+	var n := ceili(all.size() / 2.0)
+	return [all.slice(0, n), all.slice(n)].filter(func(r): return not r.is_empty())
+
+# every card as large as fits, no wider than its portrait is, and each row in the middle
+func _lay() -> void:
+	var rows := _rows()
+	var h := (_grid.size.y - GAP * (rows.size() - 1)) / rows.size()
+	var w := minf((_grid.size.x - GAP * (rows[0].size() - 1)) / rows[0].size(), (h - FRAME) * CUI.CARD.x / CUI.CARD.y + FRAME)
+	for r in rows.size():
+		var from: float = (_grid.size.x - w * rows[r].size() - GAP * (rows[r].size() - 1)) / 2.0
+		for i in rows[r].size():
+			rows[r][i].position = Vector2(from + i * (w + GAP), r * (h + GAP)).round()
+			rows[r][i].size = Vector2(w, h).round()
+
+func _card(c: Dictionary) -> void:
 	var b := Kit.btn("", "clear", lead.bind(c.id), "", "page")
 	b.name = c.id.capitalize()
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var glow := NinePatchRect.new()
 	glow.texture = Theme_.tex("select.png")
 	for m in ["left", "right", "top", "bottom"]: glow.set("patch_margin_" + m, 30)
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(Kit.full(glow))
 	glow.offset_left = -14; glow.offset_top = -14; glow.offset_right = 14; glow.offset_bottom = 14
-	var pic := CUI.portrait(c, Vector2(286, 500))
+	var pic := CUI.portrait(c, Vector2(330, 290))
 	pic.custom_minimum_size = Vector2.ZERO
 	b.add_child(Kit.full(pic))
-	# the name and the motto on a dark foot that fades up into the picture
+	# the name on a dark foot that fades up into the picture
 	var foot := TextureRect.new()
 	var g := Gradient.new()
 	g.set_color(0, Color(0.05, 0.03, 0.04, 0.0)); g.set_color(1, Color(0.05, 0.03, 0.04, 0.96))
@@ -71,20 +94,16 @@ func _card(row: Control, c: Dictionary) -> void:
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ts: float = GameSettings.text_scale()
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	foot.offset_top = -190 * ts; foot.offset_left = 11; foot.offset_right = -11; foot.offset_bottom = -11
+	foot.offset_top = -92 * ts; foot.offset_left = 11; foot.offset_right = -11; foot.offset_bottom = -11
 	pic.add_child(foot)
 	pic.move_child(foot, pic.get_child_count() - 2)
 	var v := Kit.vbox(2)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	v.offset_left = 14; v.offset_right = -14; v.offset_bottom = -20; v.offset_top = -124 * ts
+	v.offset_left = 14; v.offset_right = -14; v.offset_bottom = -14; v.offset_top = -62 * ts
 	var nm := Kit.label(CUI.short(c), "Heading", false, HORIZONTAL_ALIGNMENT_CENTER)
-	nm.add_theme_font_size_override("font_size", int(minf(40 * ts, 42)))
+	nm.add_theme_font_size_override("font_size", int(minf(36 * ts, 40)))
 	v.add_child(nm)
-	var mt := Kit.label(c.motto, "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
-	mt.add_theme_constant_override("line_spacing", -2)
-	mt.add_theme_font_size_override("font_size", Theme_.least(int(22 * ts)))
-	v.add_child(mt)
 	pic.add_child(v)
 	var far := Control.new()
 	far.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -98,7 +117,7 @@ func _card(row: Control, c: Dictionary) -> void:
 		far.add_child(m)
 		b.tooltip_text = "Unlocked up to tier %s" % Icons.ROMAN[open]
 	b.focus_entered.connect(func(): if GameSettings.pad_mode: lead(c.id))
-	row.add_child(b)
+	_grid.add_child(b)
 	_cards[c.id] = [b, glow, pic]
 
 func lead(who: String) -> void:
@@ -112,15 +131,19 @@ func lead(who: String) -> void:
 	_fill()
 	_wire()
 
-# where the stick goes: along the four and on to the building of the chosen one, down to the chosen difficulty and back up
+# where the stick goes: along a row and on to the building of the chosen one, up and down between the rows, from the last one down to the
+# chosen difficulty, and from there back up to the chosen commander
 func _wire() -> void:
-	var row: Array = _cards.values().map(func(x): return x[0])
+	var rows := _rows()
 	var here: Control = _cards[id][0]
 	var own: Control = _sheet.find_child("Brings", true, false)
-	for i in row.size():
-		row[i].focus_neighbor_left = row[maxi(0, i - 1)].get_path()
-		row[i].focus_neighbor_right = (row[i + 1] if i + 1 < row.size() else own).get_path()
-		row[i].focus_neighbor_bottom = _marks[tier][0].get_path()
+	for r in rows.size():
+		var row: Array = rows[r]
+		for i in row.size():
+			row[i].focus_neighbor_left = row[maxi(0, i - 1)].get_path()
+			row[i].focus_neighbor_right = (row[i + 1] if i + 1 < row.size() else own).get_path()
+			row[i].focus_neighbor_top = rows[maxi(0, r - 1)][i].get_path()
+			row[i].focus_neighbor_bottom = (rows[r + 1][mini(i, rows[r + 1].size() - 1)] if r + 1 < rows.size() else _marks[tier][0]).get_path()
 	for m in _marks: m[0].focus_neighbor_top = here.get_path()
 	own.focus_neighbor_left = here.get_path()
 	own.focus_neighbor_bottom = _go.get_path()
@@ -138,8 +161,10 @@ func _fill() -> void:
 	var v := Kit.vbox(int(20 / ts / ts))
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var nm := Kit.label(c.name, "InkHeading", true)
-	nm.add_theme_font_size_override("font_size", int(36 * ts))
-	v.add_child(nm)
+	var px := int(36 * ts)   # on one line, with the largest text too
+	var wide: float = main.root.theme.get_font("font", "InkHeading").get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	nm.add_theme_font_size_override("font_size", mini(px, int(px * SHEET / wide)))
+	v.add_child(Kit.vbox(0, [nm, Kit.label(c.motto, "InkSmall", true)]))
 	for ln in CUI.lines(c): v.add_child(CUI.row(ln, 48))
 	var plan: Control = CUI.Plan.new().setup(c, 196 / ts / (ts if size.y < 1150 else 1.0))
 	var base := Kit.label(c.baseText, "Ink", true)

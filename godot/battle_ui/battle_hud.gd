@@ -700,7 +700,7 @@ func _build_commands() -> Array:
 			out[n] = {"btn": c.button, "key": "" if picking else key, "cap": "[color=#ffe08a]Lv %d[/color]" % ctl.card_level(id), "at": "hand", "sel": ctl.sel_card == id, "enabled": true, "tip": tipt + "\n[color=#9fe0a0]Free, at Lv %d[/color]" % ctl.card_level(id)}
 			n += 1
 			continue
-		if own: tipt += "\n[color=#d8cbb0]%d built%s[/color]" % [own, "" if s.rules.get("twin") else " · each copy costs more"]
+		if own: tipt += "\n[color=#d8cbb0]%d built%s[/color]" % [own, "" if s.rules.get("twin") or Sim.cmdV(s, "copies") else " · each copy costs more"]
 		if hs > 0: tipt += "\n[color=#9fe0a0]Starts at Lv %d[/color]" % (1 + hs)
 		out[n] = {"btn": c.button, "key": "" if picking else key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else ("[color=#9fe0a0]%s[/color]" if less else "%s")) % UI.coin(pr, 16), "enabled": true,
 			"at": "hand", "sel": ctl.sel_card == id, "poor": s.gold < pr, "badge": ("Lv%d" % (1 + hs)) if hs > 0 else "", "tip": tipt}

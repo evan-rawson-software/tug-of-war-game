@@ -623,7 +623,9 @@ func ghost_screen(cam: Camera3D) -> Vector2:
 		if out == Vector2.INF or at.y > out.y + 0.5: out = at
 	return out
 
-# the aura (gold) lines: for the ghost what it would touch, for a selection what it touches
+static func _casts(def: Dictionary) -> bool: return def.get("unit") != null and def.unit.traits.has("recast")
+
+# the aura (gold) lines, and a Casting Floor's (blue) to the building it copies: for the ghost what it would touch, for a selection what it touches
 func _draw_links(s, b, gdef, at: Vector2i, f: Vector2i) -> void:
 	var lines := []   # [from, to, colour, alpha]
 	var centre := func(x) -> Vector3: return heart(x.def, x.rot, x.x, x.y, TOP + 0.15)
@@ -637,6 +639,7 @@ func _draw_links(s, b, gdef, at: Vector2i, f: Vector2i) -> void:
 		for u in near:
 			var n = Sim.byUid(s, u)
 			if n == null: continue
+			if _casts(gdef) and n.def.kind == "spawner" and not _casts(n.def): lines.append([centre.call(n), c, Color("#8fe0ff"), 0.9])
 			if (gdef.kind == "aura" and n.def.kind == "spawner") or (gdef.kind == "spawner" and n.def.kind == "aura"): lines.append([c, centre.call(n), Color("#ffd24a"), 0.9])
 	elif b != null:
 		var c: Vector3 = centre.call(b)
@@ -646,6 +649,9 @@ func _draw_links(s, b, gdef, at: Vector2i, f: Vector2i) -> void:
 		else:
 			for a in s.placed:
 				if a.def.kind == "aura" and Sim.auraTouch(s, a).has(b): lines.append([centre.call(a), c, Color("#ffd24a"), 0.9])
+				if is_same(Sim.recast(s, a), b): lines.append([c, centre.call(a), Color("#8fe0ff"), 0.9])
+			var of = Sim.recast(s, b)   # the Casting Floor: whose units it spawns
+			if of != null: lines.append([centre.call(of), c, Color("#8fe0ff"), 0.9])
 	if lines.is_empty():
 		_links.mesh = null; return
 	var im := ImmediateMesh.new()

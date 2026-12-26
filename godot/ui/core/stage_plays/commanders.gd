@@ -34,4 +34,36 @@ const PLAYS := {
 	"c_cradleB": {"secs": 4.6, "shows": [[1, "kills"]], "cast": [
 		{"who": "me", "still": true, "x": -1.3, "z": -2.0, "set": {"nth": 1}}, {"who": "me", "still": true, "x": -1.3, "z": 2.0, "dmg": 0.13, "set": {"nth": 5, "cd": 0.8}},
 		{"who": "dummy", "x": 1.3, "z": -1.8, "life": 4.4}, {"who": "dummy", "x": 1.3, "z": 2.2, "life": 4.4}]},
+	# Mass grave: three of them fall to a brute, and seven come after them
+	"c_grave": {"secs": 4.0, "view": [{"x": -4.6, "z": 0.0}], "shows": [[4, "atk"], [5, "atk"]],
+		"do": [{"at": 0.7, "who": 0, "kill": true, "by": 3}, {"at": 0.95, "who": 1, "kill": true, "by": 3}, {"at": 1.2, "who": 2, "kill": true, "by": 3}], "cast": [
+		{"who": "me", "still": true, "x": -0.2, "z": 0.2}, {"who": "me", "still": true, "x": 0.1, "z": -1.4}, {"who": "me", "still": true, "x": 0.1, "z": 1.8},
+		{"who": "brute", "foe": true, "still": true, "x": 2.0, "z": 0.2, "dmg": 0.1, "life": 22.0},
+		{"who": "me", "x": -3.4, "z": 0.2, "at": 2.0}, {"who": "me", "x": -3.6, "z": -1.2, "at": 2.0}, {"who": "me", "x": -3.6, "z": 1.6, "at": 2.0}, {"who": "me", "x": -4.6, "z": -0.5, "at": 2.0},
+		{"who": "me", "x": -4.6, "z": 0.9, "at": 2.0}, {"who": "me", "x": -4.8, "z": -1.9, "at": 2.0}, {"who": "me", "x": -4.8, "z": 2.3, "at": 2.0}]},
+	# Deep grave: ten come, against two brutes
+	"c_graveA": {"secs": 3.8, "view": [{"x": -5.8, "z": 0.0}], "shows": [[8, "atk"], [9, "atk"]],
+		"do": [{"at": 0.7, "who": 0, "kill": true, "by": 3}, {"at": 0.95, "who": 1, "kill": true, "by": 3}, {"at": 1.2, "who": 2, "kill": true, "by": 4}], "cast": [
+		{"who": "me", "still": true, "x": -0.2, "z": 0.2}, {"who": "me", "still": true, "x": 0.1, "z": -1.4}, {"who": "me", "still": true, "x": 0.1, "z": 1.8},
+		{"who": "brute", "foe": true, "still": true, "x": 2.0, "z": -0.8, "dmg": 0.1, "life": 18.0}, {"who": "brute", "foe": true, "still": true, "x": 2.0, "z": 1.4, "dmg": 0.1, "life": 18.0},
+		{"who": "me", "x": -3.4, "z": 0.2, "at": 2.0}, {"who": "me", "x": -3.6, "z": -1.2, "at": 2.0}, {"who": "me", "x": -3.6, "z": 1.6, "at": 2.0}, {"who": "me", "x": -4.6, "z": -0.5, "at": 2.0},
+		{"who": "me", "x": -4.6, "z": 0.9, "at": 2.0}, {"who": "me", "x": -4.8, "z": -1.9, "at": 2.0}, {"who": "me", "x": -4.8, "z": 2.3, "at": 2.0}, {"who": "me", "x": -5.8, "z": -1.2, "at": 2.0},
+		{"who": "me", "x": -5.8, "z": 0.2, "at": 2.0}, {"who": "me", "x": -5.8, "z": 1.6, "at": 2.0}]},
+	# Burial coins: one after another falls, and each pays
+	"c_graveB": {"secs": 4.4, "view": [{"x": 0.0, "z": 0.0, "y": 4.4}], "shows": ["gold"],
+		"do": [{"at": 0.8, "who": 0, "kill": true, "by": 3}, {"at": 1.6, "who": 1, "kill": true, "by": 3}, {"at": 2.4, "who": 2, "kill": true, "by": 3}], "cast": [
+		{"who": "me", "still": true, "x": -0.2, "z": 0.2}, {"who": "me", "still": true, "x": -0.3, "z": -1.9}, {"who": "me", "still": true, "x": -0.3, "z": 2.3},
+		{"who": "brute", "foe": true, "still": true, "x": 1.9, "z": 0.2, "dmg": 0.05, "life": 40.0}]},
+	# Recast: beside another building's unit, the Blank becomes one more of it
+	"c_casting": {"secs": 4.2, "shows": [[2, "kills"]], "do": [{"at": 1.1, "who": 0, "gone": true}], "cast": [
+		{"who": "me", "still": true, "x": -2.8, "z": -1.3}, {"who": "o_frost", "still": true, "x": -2.8, "z": 1.3, "dmg": 0.2}, {"who": "o_frost", "x": -2.8, "z": -1.3, "at": 1.1, "dmg": 0.2},
+		{"who": "dummy", "x": 2.4, "z": -0.9, "life": 5.0}]},
+	# Finer mold: two of them cut down what stood for four blows
+	"c_castingA": {"secs": 3.6, "shows": [[0, "kills"], [2, "kills"]], "cast": [
+		{"who": "me", "still": true, "x": -0.9, "z": -1.0, "set": {"cd": 0.3}}, {"who": "dummy", "x": 1.0, "z": -0.8, "life": 1.9},
+		{"who": "me", "still": true, "x": -0.9, "z": 1.5, "set": {"cd": 0.55}}, {"who": "dummy", "x": 1.0, "z": 1.8, "life": 1.9}]},
+	# Plating: archers shoot at them all the way, and only the shields wear
+	"c_castingB": {"secs": 3.8, "shows": [[0, "shield"], [0, "hit"], [2, "kills"]], "cast": [
+		{"who": "me", "x": -3.8, "z": -0.9}, {"who": "archer", "foe": true, "still": true, "x": 3.2, "z": -0.6, "dmg": 0.1, "life": 1.8, "set": {"cd": 0.3}},
+		{"who": "me", "x": -4.2, "z": 1.3}, {"who": "archer", "foe": true, "still": true, "x": 3.4, "z": 1.6, "dmg": 0.1, "life": 0.9, "set": {"cd": 0.7}}]},
 }

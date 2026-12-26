@@ -25,7 +25,7 @@ const Classic := preload("res://godot/battle/classic_tower.gd")
 const View := preload("res://godot/battle/battle_view.tscn")
 const Looks := preload("res://godot/battle/unit_looks.gd")
 const STATES := ["Whole", "80%", "60%", "40%", "20%", "Fallen"]
-const STAND := Vector3(0, 0, 60)       # open grass, away from the lane
+const STAND := Vector3(0, 0, 60)       # away from the lane
 
 var a := {"--out": "user://towers", "--mode": "stages", "--art": "warband", "--side": "1", "--size": "2000x700", "--el": "42", "--level": "3",
 	"--state": "0", "--levels": "0,2,4,6", "--t": "16", "--zoom": "1", "--name": "", "--fps": "30", "--life": "0.95,0.75,0.55,0.35,0.15,0", "--hold": "2", "--at": "foe"}
@@ -89,9 +89,11 @@ func _grid() -> void:
 		rows.append(cells); names.append("Start" if lv == 0 else "Upgrade %d" % lv)
 	await _sheet(rows, names, "grid")
 
-# rows of towers on open grass, straight on to the camera, which looks down as the lane's does and from the same side
+# rows of towers on open ground, straight on to the camera, which looks down as the lane's does and from the same side
 func _sheet(rows: Array, names: Array, file: String) -> void:
-	for c in view.field.get_children(): if c.name != "Grass": c.visible = false
+	for c in view.field.get_children(): c.visible = false
+	var sand := MeshInstance3D.new(); sand.mesh = PlaneMesh.new(); sand.mesh.size = Vector2(400, 400); sand.position = STAND; add_child(sand)      # the lane's own colour under them
+	var sm := StandardMaterial3D.new(); sm.albedo_color = Color("#8f8166"); sm.roughness = 1.0; sm.metallic_specular = 0.0; sand.material_override = sm
 	view.overlay.visible = false
 	view.env.fog_enabled = false
 	for c in view.get_children(): if c is CanvasLayer: c.visible = false

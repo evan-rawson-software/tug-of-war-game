@@ -1,9 +1,9 @@
-# The gold your team earns, where it was earned: "+3" floats up from a fallen enemy and fades (Evan, 2026-12-25: "show "+N" in gold text
+# The gold your team earns, where it was earned: "+3" floats up from a fallen enemy (or one of Ysolt's own) and fades (Evan, 2026-12-25: "show "+N" in gold text
 # floating where they died. It should float up slightly over a few seconds and then fade away"). The enemy tower's marks (Sim.gateBounty)
 # show theirs bigger, at the tower. What the enemy earns isn't drawn: the battle report has it.
 # It reads st.golds, which only grows, and draws in 2D over the 3D view, so the figures keep one readable size however far out the
 # camera is. Many at once move apart; where there is no room left, or MOST are up, a new one joins one that has just come, so what
-# is shown always adds up to what was earned. Off unless a screen turns it `on` (the menu's battle and the unit stages leave it off).
+# is shown always adds up to what was earned. Off unless a screen turns it `on` (the menu's battle leaves it off).
 extends Control
 
 const L := preload("res://godot/battle/battle_lane.gd")
@@ -25,6 +25,7 @@ const UP_AIR := 3.4
 
 var view                # battle_view.gd
 var on := false
+var me := 0             # whose own gold it shows beside the team's: what Ysolt's fallen units bring is hers alone
 var calm := false
 var live: Array = []    # {n, at: the place in the world, off: moved aside by (pixels), age, bump, gate}
 var _seen := 0
@@ -55,7 +56,7 @@ func step(st: Dictionary, rdt: float) -> void:
 	while _seen < golds.size():
 		var g: Dictionary = golds[_seen]
 		_seen += 1
-		if g.team == 0: _earn(g)
+		if g.team == 0 and g.get("own", me) == me: _earn(g)
 	if live.size() > 1 and view.camera.global_transform != _from: _spread()
 	_from = view.camera.global_transform
 	if had or live.size(): queue_redraw()
