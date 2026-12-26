@@ -151,7 +151,7 @@ func _bonus_rows(ctl) -> Array:
 	var singles := []
 	for r in ctl.relic_marks(ctl.shown_side()).rows:
 		var x: Dictionary = ctl.relic(r[0])
-		out.append({"relic": r[0], "name": x.name, "end": r[1], "on": r[2], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [x.name, x.short]})
+		out.append({"relic": r[0], "name": x.name, "end": r[1], "on": r[2], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [x.name, ctl.relic_tip(x)]})
 	for l in ctl.bonus_lines(ctl.shown_side()):
 		var ic: String = ("f_" if P.FCOL.has(l.tag) else "e_") + str(l.tag)
 		if l.count < 2: singles.append({"icon": ic, "tip": l.tip})

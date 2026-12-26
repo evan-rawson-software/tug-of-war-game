@@ -43,6 +43,7 @@ func as_spawned() -> int:
 			while c.st.phase == "combat": c.advance(2.0)
 			c.select_building(c.side().placed[0].uid)
 			if c.wakes(c.info_def()) != 3 or not c.info().chips.any(func(x): return x.t.contains("Spawns in round 3")): print("FAIL: the Conch's quiet round isn't told"); fails += 1
+	if not Ctl.relic_tip(Ctl.relic("r_scales")).contains("3 or more") or Ctl.relic_tip(Ctl.relic("r_motley")).contains("\n"): print("FAIL: a relic's tooltip in battle says all of its rule"); fails += 1
 	return fails
 
 # a co-op battle opens with a building of your own in hand, whichever player you are

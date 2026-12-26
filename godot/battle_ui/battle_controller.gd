@@ -1110,7 +1110,7 @@ func info() -> Dictionary:
 				if not (w in own_words): chip.call(w)
 		for id in relic_marks(s).by.get(b.uid, []):
 			var x := relic(id)
-			chip.call("◆ " + str(x.name), str(x.short))
+			chip.call("◆ " + str(x.name), relic_tip(x))
 		if def.kind == "spawner" and Sim.onLey(s, b): chip.call("[color=#8fe0ff]Ley Line[/color] +%d%% damage" % roundi(100 * float(s.twists.ley.dmg)))
 	if def.get("paths") != null and not out.picking and (b == null or b.path == null and not Sim.hasBoth(b, b.level)):
 		var tip := []
@@ -1268,6 +1268,10 @@ static func relic(id: String) -> Dictionary:
 	for x in GD.RUN.get("RELICS", []):
 		if x.id == id: return x
 	return {"name": id, "short": ""}
+
+# what its card says and what its sheet adds, such as how many buildings it needs
+static func relic_tip(x: Dictionary) -> String:
+	return str(x.short) + ("\n" + str(x.more) if x.has("more") else "")
 
 # ---------- bonuses ----------
 # [{name, tag, count, level, next: the count the next step needs, tip}], the strongest first
