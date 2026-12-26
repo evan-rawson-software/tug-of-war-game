@@ -10,6 +10,8 @@ const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 const BoonUI := preload("res://godot/ui/core/boon_ui.gd")
 const TeamCounts := preload("res://godot/ui/core/team_counts.gd")
 
+const PRIZE_H := 300   # a relic's or a boon's card
+
 var shelf: Shelf
 var _items: Array = []
 var _box: VBoxContainer
@@ -43,7 +45,7 @@ func enter(_d := {}) -> void:
 	_box = make_inspector()
 	if o.get("boons") != null:
 		for i in o.boons.size():
-			_items.append(BoonUI.card(run, o.boons[i]).merged({"height": 350, "actions": func(): return [_take_btn("Take", func(): _pick("boon", i))]}))
+			_items.append(BoonUI.card(run, o.boons[i]).merged({"height": PRIZE_H, "actions": func(): return [_take_btn("Take", func(): _pick("boon", i))]}))
 		_first(col, "Take 1 boon", {"defs": [], "boons": o.boons}, "boons%d@%s/%d" % [int(run.seed), str(run.at), Run.loopOf(run)])
 		return
 	# an elite win: pick one of the relics first (owner's decision after the tenth playtest, "Pick of three")
@@ -51,7 +53,7 @@ func enter(_d := {}) -> void:
 		for i in o.relics.size():
 			var id: String = o.relics[i]
 			var r = Run.RELIC(id)
-			_items.append({"name": r.name, "line": Run.relicShort(id), "height": 350, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id), "whose": r.has("rule"),
+			_items.append({"name": r.name, "height": PRIZE_H, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id), "whose": r.has("rule"),
 				"detail": _relic_detail.bind(id), "actions": func(): return [_take_btn("Take", func(): _pick("relic", i))]})
 		_first(col, "Take 2 relics" if int(Sim.orf(o.get("relicPicks"), 1.0)) > 1 else "Take 1 relic", {"defs": [], "relics": o.relics}, "relics%d@%s/%d" % [int(run.seed), str(run.at), o.relics.size()])
 		return
@@ -85,7 +87,7 @@ func enter(_d := {}) -> void:
 func _first(col: VBoxContainer, title: String, scene: Dictionary, key: String) -> void:
 	col.add_child(_heading(title))
 	shelf = Shelf.new()
-	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 240})
+	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 240, "hover": true})
 	col.add_child(centered(shelf))
 	main.stage.show_scene("spoils", scene, key)
 	_wire()

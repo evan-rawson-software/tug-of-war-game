@@ -47,6 +47,7 @@ func put_back(p: Dictionary) -> void:
 	var sh := shelf_node()
 	if sh and int(p.sel) >= 0 and sh.items.size() > 0:
 		sh.select(mini(int(p.sel), sh.items.size() - 1), false)
+		sh.rested = true
 	if not p.focus.is_empty():
 		var n: Node = self
 		for i in p.focus:

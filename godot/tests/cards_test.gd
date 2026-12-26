@@ -138,11 +138,9 @@ func _numbers() -> void:
 		"r_egg": [G.eggN, pc(1 - G.egg)], "r_conch": [2], "r_allied": [G.allied]}
 	for r in GD.RUN.RELICS.filter(func(x): return x.has("rule")):
 		agree(r.name, r.text, RELICS.get(r.id, []))
-		# Tidecaller's Conch's card names its rounds too (relics_test.gd plays them)
-		agree(r.name + "'s card and sheet", r.short + " " + r.get("more", ""), [2, 2, 1, 3, 5] if r.id == "r_conch" else RELICS.get(r.id, []))
-	for r in GD.RUN.RELICS:   # its line, under its name on its card (docs/ui-wording.md)
-		var line: String = load("res://godot/run/run.gd").relicShort(r.id)
-		ok(line != "" and line.length() <= 50 and not line.ends_with("."), "%s: a line of 50 characters at most: \"%s\"" % [r.name, line])
+	for r in GD.RUN.RELICS:   # its rule, in large writing beside its card (docs/ui-wording.md)
+		var line: String = load("res://godot/run/run.gd").relicRule(r.id)
+		ok(line != "" and line.length() <= 110 and line.ends_with(".") and not line.begins_with(r.name), "%s: a sentence of 110 characters at most: \"%s\"" % [r.name, line])
 	var BOSS := {"swarm": [G.swarmN, pc(G.swarmHp)], "laststand": [pc(G.lastStandAt), G.lastStandDmg]}
 	for r in GD.RUN.BOSS_RULES: agree(r.name, r.text, BOSS.get(r.id, []))
 	var TWISTS := {"tight": func(v): return [v.start, v.start], "ley": func(v): return [pc(v.dmg)], "fog": func(v): return [v.range], "scorch": func(v): return [pc(v.hp)],

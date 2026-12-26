@@ -424,15 +424,11 @@ static func describeRelic(id) -> String:
 		return r.name + ": " + r.text
 	return r.name + ": counts as 1 " + ONE_OF.get(r.tag, r.tag) + " building."
 
-# what stands on its card, and what the card leaves out
-static func relicShort(id) -> String:
+# the same without its name, as a sentence
+static func relicRule(id) -> String:
 	var r = RELIC(id)
-	if r == null: return ""
-	return r.short if r.get("rule") else "Counts as 1 %s building" % ONE_OF.get(r.tag, r.tag)
-
-static func relicMore(id) -> String:
-	var r = RELIC(id)
-	return r.get("more", "") if r != null else ""
+	var t := describeRelic(id).trim_prefix(r.name + ": ") if r != null else ""
+	return t.left(1).to_upper() + t.substr(1)
 
 static func priceOf(id) -> float:
 	return float(CFG().price[BASE(id).rarity])

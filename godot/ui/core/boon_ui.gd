@@ -52,15 +52,16 @@ static func count(at: Control, n: int, px := 18, inside := false) -> void:
 
 # a card on a shelf (shelf.gd)
 static func card(run: Dictionary, id: String) -> Dictionary:
-	return {"name": Run.BOON(id).name, "line": text(id).trim_suffix("."), "icon": Icons.boon(id, 192), "rarity_col": Color(COL[id]), "count": have(run, id),
+	return {"name": Run.BOON(id).name, "icon": Icons.boon(id, 192), "rarity_col": Color(COL[id]), "count": have(run, id),
 		"detail": sheet.bind(run, id)}
 
-# the chosen one's sheet: its picture, its name, and what one more makes of those you own (its card says what one does)
+# the chosen one's sheet: what one does, and what one more makes of those you own
 static func sheet(run: Dictionary, id: String) -> Control:
-	var v := Kit.vbox(12, [Kit.icon(Icons.boon(id, 192), 220), Kit.label(Run.BOON(id).name, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER)])
+	var v := Kit.rule_sheet(Icons.boon(id, 192), Run.BOON(id).name, text(id), run.get("coop") != null)
 	var n := have(run, id)
 	if n > 0:
 		var l := Kit.label("Total: %s → %s" % [sum(id, n), sum(id, n + 1)], "InkBold", true, HORIZONTAL_ALIGNMENT_CENTER)
 		l.name = "Total"
+		l.add_theme_font_size_override("font_size", 30)
 		v.add_child(l)
 	return v
