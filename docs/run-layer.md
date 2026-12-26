@@ -252,7 +252,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | `COOP_CFG.chasmHalf` | 1.2 | Half the width of the chasm between two strips, in metres, where nobody walks |
 | The shared tower's element, with its first upgrade | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
 | The shared tower's faction, at level 3 | Any player picks, the first pick stands, out of the factions anyone on the team brought | It counts as one more building of that faction for every player's own bonuses |
-| Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready and has no building picked up to be moved (picking one up takes your Ready back); each partner's row under the gold shows a tick |
+| Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready (picking a building up takes your Ready back); each partner's row under the gold shows a tick |
 | The roll for the next stop | From the run's seed and the floor | The host's copy draws one of the votes, each as likely as the next, as soon as everyone has voted, and every player's view carries the draw. The same run with the same votes rolls the same |
 | A missing player | The game pauses; the AI plays for them once everyone else agrees | See "A missing player" below |
 | Rejoining | At any time while the run is on | See "A missing player" below. After the run, once someone has pressed Play again, the room's code lets anyone in for the next one |

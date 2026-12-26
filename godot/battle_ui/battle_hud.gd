@@ -689,7 +689,7 @@ func _build_commands() -> Array:
 		if less: tipt += "\n[color=#9fe0a0]−%d%%: first building this round[/color]" % roundi(100 - 100 * Sim.cmdV(s, "first"))
 		if ctl.wakes(def): tipt += "\n[color=#cfe0ff]Spawns in round %d[/color]" % ctl.wakes(def)
 		if id in picked:   # picked up: placed again for free, at its level
-			out[n] = {"btn": c.button, "key": "" if picking else key, "cap": "Lv %d" % ctl.card_level(id), "at": "hand", "sel": ctl.sel_card == id, "enabled": true, "tip": tipt + "\n[color=#9fe0a0]Free, at Lv %d[/color]" % ctl.card_level(id)}
+			out[n] = {"btn": c.button, "key": "" if picking else key, "cap": "[color=#ffe08a]Lv %d[/color]" % ctl.card_level(id), "at": "hand", "sel": ctl.sel_card == id, "enabled": true, "tip": tipt + "\n[color=#9fe0a0]Free, at Lv %d[/color]" % ctl.card_level(id)}
 			n += 1
 			continue
 		if own: tipt += "\n[color=#d8cbb0]%d built%s[/color]" % [own, "" if s.rules.get("twin") else " · each copy costs more"]
