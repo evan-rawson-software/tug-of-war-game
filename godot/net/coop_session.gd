@@ -903,7 +903,7 @@ func _pump() -> void:
 					_order({"t": "bdo", "b": battle.b, "r": r, "p": q.p, "a": q.a, "args": q.args})
 				elif q.p != 0:
 					room.to(q.p, {"t": "bno", "b": battle.b, "a": q.a})
-			elif r < _round() or ctl.st.phase == "over":
+			elif r < _round() or ctl.st.phase in ["combat", "over"] and r == _round():   # answered now, not when the round is over
 				if q.p != 0: room.to(q.p, {"t": "bno", "b": battle.b, "a": "late"})
 			else:
 				keep.append(q)   # the host's own battle hasn't reached that build phase yet

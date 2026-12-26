@@ -223,8 +223,12 @@ func _too_late() -> void:
 	_go(1.0)
 	_build(); _start(); _go(3.0, _picks)
 	for bad in [[], ["x"], [1.5], [1, 2], null]: l[1].room.send({"t": "bact", "b": 1, "r": 2, "a": "aim", "args": bad})
+	l[1].room.send({"t": "bact", "b": 1, "r": 2, "a": "upgradeMine", "args": []})   # a building action that comes after the round has begun
+	_go(1.0)
+	ok(ctl(0).st.phase == "combat" and ctl(1).hint != "" and l[0].battle.reqs.is_empty(), "a late building action is refused at once")
 	_until(func(st): return st.phase == "build" and st.round == 3, 40.0)
 	_go(0.5)
+	ok(ctl(1).hint == "", "and not once more in the next build phase: %s" % ctl(1).hint)
 	_in_step("too late")
 	_free_all()
 
