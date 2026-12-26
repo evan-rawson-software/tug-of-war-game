@@ -98,6 +98,7 @@ func _away() -> void:
 
 # nothing to be won by picking a building up and placing it again
 func _no_gain() -> void:
+	_six()
 	# Magra's cheaper first building of the round, and her tower's strength by the buildings in the base
 	var m := Sim.newBattle(["o_fire", "h_fire"], Sim.rollEnemy(4), {"player": {"rules": {"commander": "magra"}}})
 	var side: Sim.SideState = m.sides[0]
@@ -156,6 +157,47 @@ func _no_gain() -> void:
 
 func _fight(st: Dictionary) -> void:
 	while st.phase == "combat": Sim.tick(st, Sim.C("dt"))
+
+# the bonuses at 6: one free upgrade a round for Dwarves, one building that spawns twice for Automata, however often they are picked up
+func _six() -> void:
+	for f in ["Dwarves", "Automata"]:
+		var ids: Array = GD.BUILDINGS.filter(func(d): return d.faction == f and d.kind == "spawner").map(func(d): return d.id).slice(0, 6)
+		var st := _battle(ids)
+		var side: Sim.SideState = st.sides[0]
+		side.tagBonus = {f: maxi(0, 6 - ids.size())}
+		for id in ids:
+			var p = spot(side, GD.DEF[id])
+			if p != null: Sim.place(st, 0, id, p[0], p[1], p[2])
+		side.tagBonus = {f: 6 - side.placed.size()}; Sim.recount(side)
+		ok(side.lv(f) == 6, "six " + f)
+		var again := func():
+			for b in side.placed.duplicate(): Sim.lift(st, 0, b.uid)
+			for b in side.stored.duplicate(): Sim.put(st, 0, b.uid, b.x, b.y, b.rot)
+		if f == "Dwarves":
+			again.call()
+			ok(not side.masterwork and Sim.upgradeCost(side, side.placed[0]) > 0, "no free upgrade for picking six up before they have fought")
+			Sim.startRound(st); _fight(st); open_all(side)
+			if st.phase != "build": ok(false, "over too soon"); continue
+			again.call()
+			var a = side.placed[0]; var b = side.placed[1]
+			ok(Sim.upgradeCost(side, a) == 0 and Sim.upgrade(st, 0, a.uid, "A"), "one after a round")
+			var c := Sim.upgradeCost(side, b)
+			for i in 3: again.call()
+			ok(c > 0 and Sim.upgradeCost(side, b) == c and Sim.upgradeCost(side, a) > 0 and not side.masterwork, "and no second one for picking them all up")
+			# out of the base as the round starts: none next round
+			Sim.lift(st, 0, b.uid); Sim.startRound(st); _fight(st); open_all(side)
+			if st.phase == "build":
+				Sim.put(st, 0, b.uid, b.x, b.y, b.rot)
+				ok(side.lv(f) == 6 and Sim.upgradeCost(side, b) > 0, "nor for a sixth that sat the round out")
+		else:
+			st.round = int(Sim.C("overclockEvery"))
+			var top = Sim.overclocked(st, side)
+			for i in 3: again.call()
+			ok(top != null and is_same(Sim.overclocked(st, side), top), "the same building spawns twice")
+			Sim.startRound(st)
+			var n := {}
+			for u in st.units: if u.side == 0 and not u.summon: n[u.src] = n.get(u.src, 0) + 1
+			ok(side.placed.all(func(b): return Sim.sleeps(st, b) or n.get(b.uid, 0) == int(Sim.effectiveSpec(side, b).n) * (2 if is_same(b, top) else 1)), "it alone, and only twice")
 
 # many moves in a row: the tiles always agree with the buildings, and nothing is won or lost
 func _random() -> void:
