@@ -1,4 +1,4 @@
-# The six commanders (RUN.COMMANDERS): each one's passive, tower, base and building with both its paths, how they meet the battle
+# The seven commanders (RUN.COMMANDERS): each one's passive, tower, base and building with both its paths, how they meet the battle
 # twists, the dares, markets, co-op and the enemy, and that a run saved without one still plays.
 extends "res://godot/tests/test.gd"
 
@@ -11,7 +11,7 @@ var st: Dictionary
 var you: Sim.SideState
 
 func run() -> bool:
-	return _data() and _bases() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _team() and _runs() and _markets() and _counts()
+	return _data() and _bases() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _ozrith() and _chimera() and _team() and _runs() and _markets() and _counts()
 
 func battle(who, ids: Array, opts := {}) -> void:
 	st = Sim.newBattle(ids, Sim.rollEnemy(5), opts.merged({"player": {"rules": {"commander": who} if who != null else {}}}))
@@ -40,7 +40,7 @@ func dummy(side: int, pos: float, hp := 1e6) -> Sim.Unit:
 	return Sim.makeUnit(st, side, {"name": "Dummy", "kind": "melee", "hp": hp, "dmg": 0.0, "ivl": 1.0, "rng": 2.5, "spd": 0.0, "dt": "Slashing", "at": "Light", "traits": {}}, pos, 0, null, null, false, 0.0)
 
 func _data() -> bool:
-	ok(GD.RUN.COMMANDERS.map(func(c): return c.id) == ["magra", "odrane", "ilvane", "hadrum", "ysolt", "pell"], "six commanders")
+	ok(GD.RUN.COMMANDERS.map(func(c): return c.id) == ["magra", "odrane", "ilvane", "hadrum", "ysolt", "pell", "ozrith"], "seven commanders")
 	for c in GD.RUN.COMMANDERS:
 		var d: Dictionary = GD.DEF[c.building]
 		ok(d.commander == c.id and not GD.BUILDINGS.any(func(b): return b.id == d.id), d.name + " is hers or his, and in no other list")
@@ -379,6 +379,86 @@ func _casting() -> bool:
 	ok(near(Sim.effectiveSpec(you, bs[0]).hp, plain * 1.1), "its own roll counts")
 	Sim.lift(st, 0, bs[0].uid)
 	ok(Sim.recast(you, bs[0]) == null, "picked up it copies nobody")
+	return true
+
+# Ozrith: a trait on every building he finds, auras too, whatever it rolled, and shared with the buildings beside it
+func _found(id: String, trait_id := "") -> Dictionary:
+	return Run.defFor({"id": id, "faction": Run.BASE(id).faction, "element": Run.BASE(id).element, "trait": trait_id}) if trait_id != "" else GD.DEF[id]
+
+# these buildings ([id, trait]) in his base, each beside the first, which stands in the middle
+func _patch(list: Array, who = "ozrith") -> Array:
+	battle(who, list.map(func(x): return _found(x[0], x[1]).id))
+	Sim.setUnlocked(you, 99)
+	var out := []
+	for x in list:
+		var d := _found(x[0], x[1])
+		var got = Sim.place(st, 0, d.id, 3, 3, 0) if out.is_empty() else null
+		for t in Sim.turns(d):
+			for y in int(Sim.C("gridH")):
+				for xx in int(Sim.C("gridW")):
+					if got != null or not Sim.canPlace(you, d, xx, y, t): continue
+					var g: Sim.Building = Sim.place(st, 0, d.id, xx, y, t)
+					if Sim.has_same(Sim.neighbors(you, out[0]), g): got = g
+					else: Sim.sell(st, 0, g.uid)
+		ok(got != null, x[0] + " stands beside it")
+		out.append(got)
+	return out
+
+func _ozrith() -> bool:
+	var r := Run.newRun(11, 0, "ozrith")
+	var top := 0
+	for i in 400:
+		for id in ["o_fire", "de_fire", "u_fire"]:
+			var roll = Run.rollFor(r, id)
+			Run.ri(r, 7)
+			if Run.isAether(roll): continue
+			ok(Run.traitOf(roll) != "" and Run.canCarry(id, Run.traitOf(roll)), "%s has a trait: %s" % [id, roll])
+			top = maxi(top, Run.rollRank(roll))
+	ok(top > int(GD.RUN.CFG.traitRank), "a high roll keeps it: %d" % top)
+	ok(Run.rollFor(r, "q_stag") == null, "a unique has none")
+	var aura := _found("de_fire", "thorns")
+	ok(aura.trait == "thorns" and Run.defForId(aura.id) == aura, "an aura with one is a building like any other: " + aura.id)
+	ok(Run.defForId("o_light##Orcs#Light###thorns") == null, "but not one it may never have")
+	for i in 40: ok(Run.freeRelics(r).all(func(x): return x.id != "r_thread"), "the Weaver's Spindle would do nothing for him")
+	ok(Run.freeRelics(Run.newRun(11, 0, "magra")).any(func(x): return x.id == "r_thread"), "others can find it")
+	# shared: with each building beside it, both ways, and through an aura
+	var bs := _patch([["o_earth", "thorns"], ["d_fire", "freezing"], ["de_fire", "vampiric"], ["h_fire", ""]])
+	ok(Sim.traitsOn(you, bs[0]) == ["thorns", "freezing", "vampiric"], "the middle one has all three: %s" % [Sim.traitsOn(you, bs[0])])
+	var t: Dictionary = Sim.effectiveSpec(you, bs[0]).traits
+	ok(t.thorns == 0.5 and t.freezing == 3 and t.vampiric == 0.45, "and so do its units")
+	ok(Sim.traitsOn(you, bs[1]).has("thorns") and Sim.traitsOn(you, bs[3]).has("thorns"), "the ones round it have its")
+	ok(Sim.traitsOn(you, bs[2]) == ["vampiric"], "an aura only passes its own on")
+	ok(Sim.traitsIn(you) == ["thorns", "freezing", "vampiric"], "three in the base")
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 25 + 15, "his tower: -25 damage, +5 for each: %s" % Sim.towerPower(st, you))
+	bs = _patch([["o_light", ""], ["o_earth", "thorns"]])
+	ok(Sim.traitsOn(you, bs[0]).is_empty() and not Sim.effectiveSpec(you, bs[0]).traits.has("thorns"), "never one a building may not have")
+	bs = _patch([["o_earth", "thorns"], ["d_fire", "freezing"]], "magra")
+	ok(Sim.traitsOn(you, bs[0]) == ["thorns"], "nobody else's are shared")
+	return true
+
+func _chimera() -> bool:
+	var bs := _patch([["o_earth", "thorns"], ["d_fire", "freezing"], ["c_chimera", "shielded"]])
+	var far: Sim.Building = null
+	var d := _found("e_light", "volatile")
+	you.loadout.append(d)
+	var at = null
+	for y in int(Sim.C("gridH")):
+		for x in int(Sim.C("gridW")):
+			if at != null or not Sim.canPlace(you, d, x, y, 0): continue
+			var g: Sim.Building = Sim.place(st, 0, d.id, x, y, 0)
+			if g != null and not Sim.has_same(Sim.neighbors(you, bs[2]), g): at = [x, y]; far = g
+			elif g != null: Sim.sell(st, 0, g.uid)
+	ok(far != null, "one stands away from the pit")
+	ok(Sim.traitsOn(you, bs[2]) == ["thorns", "shielded", "volatile", "freezing"], "the Chimera has every trait in the base: %s" % [Sim.traitsOn(you, bs[2])])
+	var L := int(Sim.C("pathLevel"))
+	var plain: Dictionary = Sim.effectiveSpec(you, bs[2], L)
+	to_level(bs[2], L, "A")
+	var a: Dictionary = Sim.effectiveSpec(you, bs[2])
+	ok(near(a.hp / plain.hp, 1.32) and near(a.dmg / plain.dmg, 1.32), "Many skins: +8%% for each of the four: %s" % (a.hp / plain.hp))
+	bs[2].path = "B"
+	var b: Dictionary = Sim.effectiveSpec(you, bs[2])
+	ok(b.traits.thorns == 1.0 and b.traits.freezing == 6.0 and near(b.traits.shielded, 2 * plain.traits.shielded) and near(b.traits.volatile.dmg, 2 * plain.traits.volatile.dmg) and near(b.hp, plain.hp), "Raw power: twice as strong: %s" % b.traits)
+	ok(GD.RUN.TRAITS.all(func(x): return not x.gives[x.id] is Dictionary or x.gives[x.id].dmg == 22), "and only there")
 	return true
 
 func _offers() -> bool:

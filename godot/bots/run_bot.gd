@@ -44,7 +44,7 @@ const DEFAULTS := {
 	"echoes": Echo.ON,  # battle stops hold training Echoes, when the game has them
 	"commander": "",    # who leads the run: an id of RUN.COMMANDERS, or nobody
 	"lean": 0.08,       # Ilvane: what a building of her main element is worth more
-	"plan": 0.06,       # Ysolt: what each unit more that a building spawns is worth to it. Pell: what each copy it has already is. Below 0: it plays against them
+	"plan": 0.06,       # Ysolt: what each unit more that a building spawns is worth to it. Pell: what each copy it has already is. Ozrith: a trait it has none of. Below 0: it plays against them
 	"tier": 0,          # the difficulty tier it plays on
 	"endless": false,   # an Endless run, to its end
 	"loops": 30,        # and no more than this many loops of it
@@ -250,6 +250,7 @@ func best_building(ids: Array, rolls: Array) -> Array:
 		if hits_air(ids[i]) and not sp.any(hits_air): s += 0.1
 		if o.commander == "ysolt" and not aura: s += o.plan * (clampf(d.unit.n, 1, 4) - 2)
 		if o.commander == "pell" and not aura: s += o.plan * pool.count(ids[i])
+		if o.commander == "ozrith" and Run.traitOf(rolls[i]) != "" and not run.pool.any(func(e): return e.get("trait", "") == Run.traitOf(rolls[i])): s += o.plan
 		if o.commander == "ilvane" and d.element == Sim.mostElement(run.pool.map(func(e): return Run.defFor(e))): s += o.lean
 		if s > best[0]: best = [s, i]
 	return best

@@ -189,6 +189,11 @@ static func traitsFor(id) -> Array:
 	if b == null or b.kind != "spawner" or b.get("unique", false): return []
 	return GD.RUN.TRAITS.filter(func(t): return not t.never.has(id))
 
+# whether a building can carry this trait at all: Ozrith finds auras with one too, which they pass on to the buildings beside them
+static func canCarry(id, trait_id: String) -> bool:
+	var b = BASE(id)
+	return traitsFor(id).any(func(t): return t.id == trait_id) or (b != null and b.kind == "aura" and not b.get("unique", false) and TRAIT(trait_id) != null)
+
 # the roll brought down to this rank, a step at a time from the better of its two numbers
 static func capRoll(roll: Array, rank: int) -> Array:
 	var out := roll.duplicate()
@@ -244,10 +249,12 @@ static func rollFor(run: Dictionary, id = null):
 		return null if isUnique(id) else out
 	# the same way, so a seed's run is otherwise the one it was before traits
 	var can := traitsFor(id) if id != null else []
+	var traited: bool = commander(run) != null and Sim.truthy(commander(run).v.get("traited"))   # Ozrith: always one, whatever it rolled, and on auras too
+	if traited and id != null: can = TRAITS().filter(func(t): return canCarry(id, t.id))
 	var g := Sim.Rng.new(to_i32(int(run.rng)) ^ 0x7A17)
-	if can.size() and g.next() < float(C.traitChance):
+	if can.size() and (g.next() < float(C.traitChance) or traited):
 		var t: Dictionary = can[int(g.next() * can.size())]
-		out = capRoll(out, int(C.traitRank)) + [0, t.id]
+		out = (out if traited else capRoll(out, int(C.traitRank))) + [0, t.id]
 	return null if isUnique(id) else out
 
 # the least rank an upgrade between battles gives this roll
@@ -303,7 +310,7 @@ static func defFor(e, copy: int = 0):
 	var roll = e.get("roll")
 	var rolled := hasRoll(roll)
 	var nth := copy if copy > 1 else 0
-	var trait_id := str(e.get("trait", "")) if base.kind == "spawner" else ""
+	var trait_id := str(e.get("trait", ""))
 	if e.faction == base.faction and e.element == base.element and not rolled and not nth and trait_id == "":
 		return base
 	var parts = [base.id, "-", e.faction, e.element]
@@ -325,7 +332,7 @@ static func defFor(e, copy: int = 0):
 		applyRoll(d, roll.slice(0, 2))
 	if trait_id != "":
 		d.trait = trait_id
-		d.unit = d.unit.merged({"traits": d.unit.traits.merged(TRAIT(trait_id).gives, true)}, true)
+		if d.get("unit") != null: d.unit = d.unit.merged({"traits": d.unit.traits.merged(TRAIT(trait_id).gives, true)}, true)
 	GD.DEF[id] = d
 	return d
 
@@ -398,7 +405,7 @@ static func defForId(id):
 			return null
 		copy = int(parts[5])
 	var trait_id: String = parts[6] if parts.size() > 6 else ""
-	if trait_id != "" and not traitsFor(base).any(func(t): return t.id == trait_id):
+	if trait_id != "" and not canCarry(base, trait_id):
 		return null
 	var d = defFor({"id": base, "faction": faction, "element": element, "roll": roll, "trait": trait_id}, copy)
 	if d != null and d.id != id:
@@ -1022,7 +1029,8 @@ static func hampers(d: Dictionary) -> bool:
 
 # the relics a run can still be offered
 static func freeRelics(run: Dictionary) -> Array:
-	return RELICS().filter(func(r): return not run.relics.has(r.id) and (not r.get("team", false) or int(run.get("team", 0)) > 1))
+	var sharing: bool = commander(run) != null and Sim.truthy(commander(run).v.get("share"))   # Ozrith's buildings share their traits already
+	return RELICS().filter(func(r): return not run.relics.has(r.id) and (not r.get("team", false) or int(run.get("team", 0)) > 1) and not (sharing and r.get("rule", "") == "thread"))
 
 # n relics you don't have, `lean` of them drawn by relicWeight, in no telling order; never the one called `but`
 static func drawRelics(run: Dictionary, n: int, lean: int, but = null) -> Array:

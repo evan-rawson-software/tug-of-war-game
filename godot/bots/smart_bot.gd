@@ -99,9 +99,12 @@ static func spot(side: Sim.SideState, def: Dictionary, carry, paid := false) -> 
 				if Sim.truthy(side.rules.get("hermit")) and not aura and (carry == null or not is_same(carry.def, def)):
 					# Hermit's Lantern: away from the others, and never beside one that stands alone
 					v -= 1.5 * real.filter(func(n): return n.def.kind != "aura").size()
-				if Sim.truthy(side.rules.get("thread")) and not aura:   # Weaver's Spindle: beside buildings with another trait than its own
-					for n in real:
-						if n.def.kind == "spawner" and (n.def.has("trait") or def.has("trait")) and n.def.get("trait") != def.get("trait"): v += 2.0
+				if Sim.shares(side):   # Weaver's Spindle, Ozrith: beside buildings with other traits, the carry first
+					var on := Sim.traitsWith(side, def, real, [])
+					v += 1.2 * (on.size() - int(def.has("trait")))
+					if def.has("trait"):
+						for n in real:
+							if n.def.kind == "spawner" and not Sim.traitsOn(side, n).has(def.trait): v += 1.2 + (2.5 if carry != null and is_same(n, carry) else 0.0)
 				if Sim.truthy(side.rules.get("mason")): v += 1.6 * _rows(side, g)
 				v -= 0.05 * (absf(x + (g.w - 1) / 2.0 - mx) + absf(y + (g.h - 1) / 2.0 - my))
 				if v > bs:

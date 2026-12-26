@@ -1590,7 +1590,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	var lvl = levelMult(u, L)
 	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
 		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "rad": u.get("rad", 0), "traits": u.traits.duplicate(), "sup": []}
-	if truthy(side.rules.get("thread")): _spread(side, b, s.traits)
+	if shares(side) or truthy(s.traits.get("chimera")): _spread(side, b, s.traits)
 	if truthy(s.traits.get("volatile")): s.traits.volatile = s.traits.volatile.merged({"dmg": float(s.traits.volatile.dmg) * lvl}, true)   # it grows with the level, as health and damage do
 	if truthy(s.traits.get("shielded")): s.traits.shielded = float(s.traits.shielded) * lvl   # so does this
 	for n in auraTouch(side, b):
@@ -1711,13 +1711,31 @@ static func rough(def: Dictionary) -> bool:
 static func rooted(round_n: int, b: Building) -> float:
 	return minf(C("acornMax"), C("acorn") * maxi(0, round_n - b.stood))
 
-# Weaver's Spindle: the traits of the buildings beside it, but none that this building may never have
+# Weaver's Spindle and Ozrith: whether buildings share the trait they were found with. An aura has nothing of its own to use one for: it only passes it on
+static func shares(side: SideState) -> bool:
+	return truthy(side.rules.get("thread")) or cmdV(side, "share") != 0
+
+# the ids of the traits a building has with these beside it, in the order of RUN.TRAITS: its own, theirs if buildings share
+# them, and every one in the base (all) for the Chimera Pit; none that this building may never have
+static func traitsWith(side: SideState, def: Dictionary, near: Array, all: Array) -> Array:
+	var has := {str(def.get("trait", "")): true}
+	if def.kind == "spawner":
+		if shares(side): for n in near: has[str(n.def.get("trait", ""))] = true
+		if truthy(def.unit.traits.get("chimera")): for id in all: has[id] = true
+	return GD.RUN.TRAITS.filter(func(x): return has.has(x.id) and (x.id == str(def.get("trait", "")) or not x.never.has(base_id(def)))).map(func(x): return x.id)
+
+static func traitsOn(side: SideState, b: Building) -> Array:
+	return traitsWith(side, b.def, neighbors(side, b), traitsIn(side))
+
+# the different traits in a base, in the order of RUN.TRAITS
+static func traitsIn(side: SideState) -> Array:
+	return GD.RUN.TRAITS.map(func(x): return x.id).filter(func(id): return side.placed.any(func(b): return b.def.get("trait", "") == id))
+
 static func _spread(side: SideState, b: Building, t: Dictionary) -> void:
 	if b.def.kind != "spawner": return
-	for n in neighbors(side, b):
-		if not n.def.has("trait"): continue
-		for x in GD.RUN.TRAITS:
-			if x.id == n.def.trait and not x.never.has(base_id(b.def)): t.merge(x.gives)
+	var on := traitsOn(side, b)
+	for x in GD.RUN.TRAITS:
+		if on.has(x.id): t.merge(x.gives)
 
 # Master's Blueprint: whether a building that spawns units has both of its paths
 static func hasBoth(b: Building, L: int) -> bool:
@@ -1865,6 +1883,14 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"c_graveB": t.coins = v
 		"c_castingA":
 			s.hp *= 1 + v; s.dmg *= 1 + v
+		"c_chimeraA":   # Many skins
+			var skins: float = 1 + v * GD.RUN.TRAITS.filter(func(x): return truthy(t.get(x.id))).size()
+			s.hp *= skins; s.dmg *= skins
+		"c_chimeraB":   # Raw power
+			for x in GD.RUN.TRAITS:
+				var has = t.get(x.id)
+				if has is Dictionary: t[x.id] = has.merged({"dmg": float(has.dmg) * v}, true)
+				elif truthy(has): t[x.id] = float(has) * v
 		"c_castingB": t.plated = v
 		"c_cradleB": t.titan = v
 		"q_stagA": t.shatter = v
@@ -3899,7 +3925,8 @@ static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 # what a tower's shot deals now
 static func towerPower(st: Dictionary, side: SideState) -> float:
 	var dmg: float = C("towerDmg") + side.towerDmgBonus
-	return dmg if st.players > 1 else (dmg + side.grow * (cmdV(side, "towerEach") * side.placed.size() + minf(cmdV(side, "towerDeadMax"), floorf(side.deathsAll / cmdV(side, "towerDead", 1.0))))) * cmdV(side, "towerPart", 1.0)
+	return dmg if st.players > 1 else (dmg + side.grow * (cmdV(side, "towerEach") * side.placed.size() + minf(cmdV(side, "towerDeadMax"), floorf(side.deathsAll / cmdV(side, "towerDead", 1.0)))
+		+ (cmdV(side, "towerTrait") * traitsIn(side).size() if cmdV(side, "towerTrait") else 0.0))) * cmdV(side, "towerPart", 1.0)
 
 # the last boss's tower is empty once he has come out (st.lord)
 static func towerGone(st: Dictionary, team: int) -> bool:

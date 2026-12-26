@@ -1078,6 +1078,16 @@
     "A": {"name": "Finer mold", "text": "+15% health and damage.", "v": 0.15, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Plating", "text": "Its units spawn with a 30% health shield.", "v": 0.3, "fit": {"base": 1}, "grow": true}
    }
+  },
+  {
+   "id": "c_chimera", "name": "Chimera Pit", "faction": "Demons", "element": "Fire", "kind": "spawner", "rarity": "Silver", "cost": 75, "commander": "ozrith", "look": "b_shadow",
+   "shape": ["##.", ".##"],
+   "unit": {"name": "Chimera", "look": "b_shadow", "n": 1, "hp": 320, "dmg": 22, "ivl": 1.2, "rng": 2.5, "spd": 7, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"chimera": true}},
+   "card": {"name": "Chimera", "text": "Has every trait in your base."},
+   "paths": {
+    "A": {"name": "Many skins", "text": "+8% health and damage per trait it has.", "v": 0.08, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Raw power", "text": "Its traits are twice as strong.", "v": 2, "fit": {"base": 1.1}, "grow": false}
+   }
   }
  ],
  "UNIQUE_BUILDINGS": [
@@ -1382,7 +1392,13 @@
     "towerText": "Repairs 200 health each round.",
     "baseText": "A long hall. Unlocks a row each round.",
     "v": {"copies": 6, "offerCopy": 1, "mend": 200}, "per": 6,
-    "base": [".444444.", ".222222.", ".000000.", ".000000.", ".000000.", ".000000.", ".000000.", ".333333."]}
+    "base": [".444444.", ".222222.", ".000000.", ".000000.", ".000000.", ".000000.", ".000000.", ".333333."]},
+   {"id": "ozrith", "name": "Ozrith Manyskin", "motto": "Every trait at once", "building": "c_chimera", "crowns": 160,
+    "text": "Buildings on offer always have a trait and share it with adjacent ones. −15 income.",
+    "towerText": "−25 damage, but +5 for each different trait in your base.",
+    "baseText": "A cross. Unlocks 4 tiles a round.",
+    "v": {"traited": 1, "share": 1, "income": -15, "towerDmg": -25, "towerTrait": 5}, "per": 4,
+    "base": ["..5555..", "..2222..", ".000000.", "30000003", "30000003", ".000000.", "..4444..", "..6666.."]}
   ],
   "NAMES": {
    "currency": "Crowns",
