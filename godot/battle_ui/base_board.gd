@@ -852,6 +852,28 @@ func tiles_on(cam: Camera3D) -> Array:
 func mine_box(cam: Camera3D) -> Rect2:
 	return _box_on(cam, _mine_node().global_position, 1.45, 1.3)
 
+# the mine's outline on the screen, as it is modelled at its level; empty while a part of it is behind the camera
+func mine_outline(cam: Camera3D) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for m in _mine_node().find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.visible: continue
+		if not _hulls.has(m.mesh): _hulls = {m.mesh: m.mesh.create_convex_shape(true, false).points}
+		for v in _hulls[m.mesh]:
+			var q: Vector3 = m.global_transform * v
+			if cam.is_position_behind(q): return PackedVector2Array()
+			out.append(cam.unproject_position(q))
+	return Geometry2D.convex_hull(out) if out.size() > 2 else PackedVector2Array()
+var _hulls := {}   # the mine's mesh -> its hull's corners
+
+# the ground your base covers on the screen, its wall with it
+func outline(cam: Camera3D) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var q := global_transform * Vector3(c.x * (gw + 0.9) / 2.0, TOP, c.y * (gh + 0.9) / 2.0)
+		if cam.is_position_behind(q): return PackedVector2Array()
+		out.append(cam.unproject_position(q))
+	return out
+
 func tower_box(cam: Camera3D) -> Rect2:
 	return _box_on(cam, Vector3(L.TOWER_X[0], 0, 0), 1.5, 2.0)
 

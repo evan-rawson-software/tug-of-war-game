@@ -3,7 +3,7 @@
 #   the hand    your cards in a row at the bottom, always there: picture, name, faction and element, price
 #   the box     over the hand (the HUD's mid_panel with another frame): the page of what is selected, what the next level gives, and
 #               the actions with their names. At the pick of a path the two paths stand there, each with its own Upgrade button
-#   the tags    the gold mine's and the tower's level and price, on the field beside them, wherever the camera goes
+#   the tags    the gold mine's and the tower's level and price, on the field at them, wherever the camera goes
 #   the corners the map with Last round over it, which opens that round's damage (damage_list.gd) in a list at the left edge, and Fight or
 #               Ready with Next unit over it
 # Sizes are design pixels, scaled by UI.k; writing that has its least size in a small window gets the room it needs.
@@ -334,7 +334,7 @@ func tip_at(c: Control, size: Vector2, vs: Vector2, m: float) -> Vector2:
 
 # ---------- the tags on the field ----------
 var _seen := []
-# every frame: beside the mine and the tower as the camera shows them, off your tiles and clear of the HUD; at the screen's edge while
+# every frame: at the mine and the tower as the camera shows them, off your tiles and clear of the HUD; at the screen's edge while
 # what they belong to is out of view, so that both can always be bought
 func follow() -> void:
 	if not hud.building() or not tags.mine.panel.visible or hud.view == null or hud.board == null: return
@@ -352,8 +352,56 @@ func follow() -> void:
 	for k in ["mine", "tower"]:
 		var p: Control = tags[k].panel
 		p.reset_size()
-		p.position = _beside(hud.board.mine_box(cam) if k == "mine" else hud.board.tower_box(cam), p.size, vs, solid, tiles, k == "mine").round()
+		var close: Variant = _at_mine(hud.board.mine_outline(cam), hud.board.mine_screen(cam), hud.board.outline(cam), p.size, vs, solid.slice(1), solid[0], tiles) if k == "mine" else null
+		if close != null: p.position = close.round()
+		else: p.position = _beside(hud.board.mine_box(cam) if k == "mine" else hud.board.tower_box(cam), p.size, vs, solid, tiles, k == "mine").round()
 		solid.append(p.get_rect())
+
+# the gold mine's tag touches the mine (Evan, 2026-12-26: "Move the gold mine level menu closer to the gold mine"): on top of it, where
+# neither the box nor the last round's list comes up, else under its door or at a side, sliding along its outline to where nothing of the
+# HUD or your base is under the tag. mid: the mine's middle on the screen. null: no room there, or the mine is out of view
+func _at_mine(shape: PackedVector2Array, mid: Vector2, base: PackedVector2Array, size: Vector2, vs: Vector2, solid: Array, box_room: Rect2, tiles: Array) -> Variant:
+	var m := float(UI.px(EDGE)); var screen := Rect2(Vector2(m, m), vs - Vector2(m, m) * 2.0)
+	if shape.is_empty(): return null
+	var a := Rect2(shape[0], Vector2.ZERO)
+	for v in shape: a = a.expand(v)
+	if not a.intersects(screen): return null
+	var gap := float(UI.px(3)); var best: Variant = null; var least := INF
+	for spot in [3, 0, 1, 2]:   # over, under, left, right
+		var flat: bool = spot in [0, 3]   # under and over it slide sideways, the sides up and down
+		var far := (a.size.x if flat else a.size.y) / 2.0
+		for i in range(-8, 9):
+			var off := far * i / 8.0
+			var at := mid - size / 2.0 + (Vector2(off, 0) if flat else Vector2(0, off))
+			var span := _reach(shape, at.x if flat else at.y, (at.x + size.x) if flat else (at.y + size.y), flat)
+			if span == Vector2.INF: continue
+			match spot:
+				0: at.y = span.y + gap
+				1: at.x = span.x - gap - size.x
+				2: at.x = span.y + gap
+				3: at.y = span.x - gap - size.y
+			for tuck in ([0.0, 0.5, 1.0] if spot == 0 else [0.0]):   # over the rails before its door, where the box comes up close under it
+				var r := Rect2(at - Vector2(0, tuck * minf(a.size.y * 0.12, size.y * 0.5)), size)
+				var cost: float = float(UI.px(float([15, 40, 40, 0][spot]))) + absf(off) + UI.px(12) * tuck
+				if cost >= least or not screen.encloses(r) or _first(r, solid) != null: continue
+				if r.intersects(box_room): cost += UI.px(150)   # it would have to go when the box comes up
+				for t in tiles: if r.grow(UI.px(6)).has_point(t): cost += UI.px(400)
+				if base.size() and Geometry2D.intersect_polygons(base, PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])).size(): cost += UI.px(120)
+				if cost < least: least = cost; best = r.position
+	return best
+
+# how far a shape on the screen reaches between two lines: its least and its greatest y between two x (flat), or x between two y
+func _reach(shape: PackedVector2Array, from: float, to: float, flat: bool) -> Vector2:
+	var out := Vector2(INF, -INF)
+	for i in shape.size():
+		var p := shape[i]; var q := shape[(i + 1) % shape.size()]
+		if not flat: p = Vector2(p.y, p.x); q = Vector2(q.y, q.x)
+		if p.x > q.x: var w := p; p = q; q = w
+		if q.x < from or p.x > to: continue
+		for x in [maxf(from, p.x), minf(to, q.x)]:
+			var y := p.y if is_equal_approx(p.x, q.x) else lerpf(p.y, q.y, (x - p.x) / (q.x - p.x))
+			out = Vector2(minf(out.x, y), maxf(out.y, y))
+	return out if out.x <= out.y else Vector2.INF
 
 # the spot for a tag of this size by what covers a on the screen: under it, else at a side or over it
 func _beside(a: Rect2, size: Vector2, vs: Vector2, solid: Array, tiles: Array, left_first: bool) -> Vector2:
