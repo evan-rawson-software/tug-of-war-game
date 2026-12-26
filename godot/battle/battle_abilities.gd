@@ -46,7 +46,7 @@ func _live(units, id):
 
 func _near(units, pos: float, lat: float, not_side: int):
 	var best = null; var bd := 2.2
-	var x := L.wx(pos); var z := L.wz(lat)
+	var x := L.wx(pos); var z: float = fx.way.z(pos, lat)
 	for r in units.recs.values():
 		if r.dying >= 0 or r.side == not_side: continue
 		var d: float = (r.x - x) * (r.x - x) + (r.z - z) * (r.z - z)
@@ -93,14 +93,14 @@ func start(f: Dictionary, units) -> void:
 	if f.get("pos") == null: return
 	var actor = _live(units, f.get("id"))
 	var fly: bool = f.get("fly", false) == true
-	var s := {"t0": maxf(0.05, float(T0.get(name, f.get("t", 0.4)))), "a": Vector3(L.wx(float(f.pos)), 0, L.wz(float(f.lat))), "b": Vector3.ZERO,
+	var s := {"t0": maxf(0.05, float(T0.get(name, f.get("t", 0.4)))), "a": fx.way.at(float(f.pos), float(f.lat)), "b": Vector3.ZERO,
 		"r": float(f.get("r", 0.0)) if f.get("r") != null else 0.0, "reach": 0.0, "col": _c("storm")}
 	var at_target: bool = name in AT_TARGET
 	var near = _near(units, float(f.pos), float(f.lat), int(f.s)) if at_target and not name in ["grave", "fling", "embertrail"] else null
 	s.a.y = _mid(units, near, false) if at_target else _mid(units, actor if actor != null else _near(units, float(f.pos), float(f.lat), 1 - int(f.s)), name == "dive" or name == "gdive")
 	if actor != null and not at_target: s.a.x = actor.x; s.a.z = actor.z
 	if f.get("b") != null and f.b.get("pos") != null:
-		var bx := L.wx(float(f.b.pos)); var bz := L.wz(float(f.b.lat))
+		var bx := L.wx(float(f.b.pos)); var bz: float = fx.way.z(float(f.b.pos), float(f.b.lat))
 		var own = actor if name == "drain" else null
 		var nb = own if own != null else (null if name == "breach" else _near(units, float(f.b.pos), float(f.b.lat), 1 - int(f.s) if name in ["mend", "drain"] else int(f.s)))
 		var by := 2.6 if name == "breach" else _mid(units, nb, fly)

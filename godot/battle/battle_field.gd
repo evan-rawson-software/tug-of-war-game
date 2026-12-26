@@ -217,6 +217,8 @@ func set_scorch(half: float) -> void:
 
 # a split lane (Sim.stripAt): a chasm between every two of its n strips, from yard to yard. cols: whose strip is whose, as a rim in their
 # colour; empty for nobody's
+var way := L.Way.new()     # where the lanes lie: a Split Lane battle has two, with a gap between them that the field itself is built round
+func set_way(w: L.Way) -> void: way = w
 var _chasms: Array = []
 func set_chasm(n: int, cols := []) -> void:
 	for c in _chasms: c.queue_free()

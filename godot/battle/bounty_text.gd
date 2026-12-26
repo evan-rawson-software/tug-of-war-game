@@ -65,7 +65,7 @@ func _earn(g: Dictionary) -> void:
 	var gate: bool = g.get("gate", false)
 	var x := {"n": int(g.n), "gate": gate, "age": 0.0, "bump": POP, "off": Vector2.ZERO, "at": Vector3.ZERO}
 	if gate: x.at = view.field.towers[1].bar - Vector3(0, 0.6, 0)
-	else: x.at = Vector3(L.wx(g.pos), UP_AIR if g.get("air", false) else UP, L.wz(g.lat))
+	else: x.at = view.way.at(g.pos, g.lat, UP_AIR if g.get("air", false) else UP)
 	var p := place(x)
 	if p == Vector2.INF: live.append(x); return   # behind the camera
 	if live.size() < MOST:

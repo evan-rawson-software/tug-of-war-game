@@ -182,10 +182,12 @@ func _draw_aims(cam: Camera3D, units, pxu: float) -> void:
 	if st.phase != "combat": return
 	var w := maxf(2.5, roundf(pxu / 7.0)) * minf(1.4, bar_scale)
 	if aiming:
-		var x := L.wx(float(GD.CFG.towerRng)); var z := L.wz(st.laneHalf)
+		var far: float = GD.CFG.towerRng; var x := L.wx(far); var half: float = st.laneHalf
 		var foot := Vector3(L.TOWER_X[0], 0.05, 0)
-		var ends := [Vector3(x, 0.05, -z), Vector3(x, 0.05, z)]
-		if not ends.any(cam.is_position_behind): _dashes(cam.unproject_position(ends[0]), cam.unproject_position(ends[1]), Color(AIM, 0.75), w)
+		var gap: float = GD.COOP_CFG.chasmHalf
+		for q in [[-half, half]] if view.way.gap == 0.0 else [[-half, -gap], [gap, half]]:      # across the lane, or each of the two
+			var ends := [view.way.at(far, q[0], 0.05), view.way.at(far, q[1], 0.05)]
+			if not ends.any(cam.is_position_behind): _dashes(cam.unproject_position(ends[0]), cam.unproject_position(ends[1]), Color(AIM, 0.75), w)
 		var ring := PackedVector2Array()
 		for i in 33: ring.append(cam.unproject_position(foot + Vector3(cos(i * TAU / 32), 0, sin(i * TAU / 32)) * 3.1))
 		if not cam.is_position_behind(foot): draw_polyline(ring, INK, w + 2.5, true); draw_polyline(ring, AIM, w, true)

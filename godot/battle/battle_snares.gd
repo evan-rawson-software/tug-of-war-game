@@ -99,7 +99,7 @@ func update(st: Dictionary, units, rings, sdt: float, rdt: float) -> void:
 
 # a snare shut on a unit: from where it lay, for as long as it holds
 func snap(f: Dictionary) -> void:
-	var p := Vector3(L.wx(f.b.pos), 0, L.wz(f.b.lat))
+	var p := way.at(f.b.pos, f.b.lat)
 	var owner_of := int(f.s)
 	for q in _lying:
 		if q[0].pos == f.b.pos and q[0].lat == f.b.lat: owner_of = int(q[0].owner)
@@ -109,8 +109,9 @@ func snap(f: Dictionary) -> void:
 static func _col(units, side: int, owner_of: int) -> Color:
 	return Color(L.player_col(owner_of >> 1)) if units.player_cols and side == 0 else units.team_col(side)
 
-static func _place(s: Dictionary) -> Vector3:
-	return Vector3(L.wx(s.pos), 0, L.wz(s.lat))
+var way := L.Way.new()          # where the lanes lie (battle_view.gd sets it)
+func _place(s: Dictionary) -> Vector3:
+	return way.at(s.pos, s.lat)
 
 static func _size(wide: bool) -> float:
 	return SIZE * (WIDE if wide else 1.0)

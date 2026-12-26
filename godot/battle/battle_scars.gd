@@ -99,7 +99,7 @@ static func _wide(r: float) -> float:
 	return r * (L.SX + L.SZ) * 0.5
 
 func ability(f: Dictionary) -> void:
-	var x := L.wx(float(f.pos)); var z := L.wz(float(f.lat))
+	var x := L.wx(float(f.pos)); var z := way.z(float(f.pos), float(f.lat))
 	match str(f.a):
 		"stomp": hit("scorch", x, z, _wide(float(f.r)) * 1.35)
 		"cinder": hit("scorch", x, z, _wide(float(f.r)) * 0.95)
@@ -107,7 +107,7 @@ func ability(f: Dictionary) -> void:
 		"wake": hit("crater", x, z, 2.7)
 		"tremor": hit("crater", x, z, _wide(float(f.r)) * 1.15)
 		"trample": hit("ice", x, z, _wide(float(f.r)) * 1.2)
-		"charge": hit("bolt", L.wx(float(f.b.pos)), L.wz(float(f.b.lat)), 2.2)
+		"charge": hit("bolt", L.wx(float(f.b.pos)), way.z(float(f.b.pos), float(f.b.lat)), 2.2)
 		"hooked":   # the furrow of what a Chain hook dragged in, up to where it lies
 			var b := _ground(f.b); var d := Vector2(x - b.x, z - b.z)
 			if d.length() < 0.2: d = Vector2(1.0 if int(f.s) == 0 else -1.0, 0)
@@ -118,10 +118,11 @@ func ability(f: Dictionary) -> void:
 			hit("crater", b.x, b.z, 2.8)
 
 var foe_x: float = L.TOWER_X[1]   # where the enemy's tower stands
+var way := L.Way.new()            # and where the lanes lie
 # where a blow at the tower meets the ground: at its foot
 func _ground(p: Dictionary) -> Vector3:
 	var x := clampf(L.wx(float(p.pos)), L.TOWER_X[0] + 2.9, foe_x - 2.9)
-	return Vector3(x, 0, L.wz(float(p.lat)))
+	return Vector3(x, 0, way.z(float(p.pos), float(p.lat)))
 
 # the Storm bonus's thunderbolt
 func thunder(x: float, z: float) -> void:
@@ -150,7 +151,7 @@ func _watch(units) -> void:
 		if r.dying >= 0: continue
 		var u = r.u
 		if u.frozenT > 0:
-			if not _frozen.has(r.id) and not u.flying: hit("ice", L.wx(u.pos), L.wz(u.lat), 1.5)
+			if not _frozen.has(r.id) and not u.flying: hit("ice", L.wx(u.pos), way.z(u.pos, u.lat), 1.5)
 			_frozen[r.id] = true
 		elif _frozen.has(r.id): _frozen.erase(r.id)
 		if u.lord or u.name == "Bone Colossus" or u.nth > 0:

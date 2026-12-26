@@ -31,6 +31,7 @@ var fx
 var camera: Camera3D
 var overlay: Control
 var bounty: Control           # bounty_text.gd: the gold your team earns; off until a screen turns it on
+var way := L.Way.new()        # where the lane, or a Split Lane battle's two, lies on the ground
 var power                     # unit_power.gd: what the units' levels show round them
 var sun: DirectionalLight3D
 var env: Environment
@@ -146,13 +147,14 @@ func show_battle(st: Dictionary) -> void:
 func _lay(st: Dictionary) -> void:
 	var lh: float = st.get("laneHalf", L.LANE_HALF)
 	var x1 := L.foe_x(st.get("laneLen", L.LEN))
-	field.set_lane(lh, x1); camera.set_lane(lh, x1)
+	way = L.way(st); units.way = way; fx.way = way
+	field.set_way(way); field.set_lane(lh, x1); camera.set_lane(lh, x1, way)
 	units.foe_x = x1; fx.scars.foe_x = x1
 	var far: float = maxf(1.0, camera.far_out)   # a bigger lane is looked at from further away: no thicker haze and no lost shadows for that
 	var rules: Dictionary = st.get("twists", {})
 	field.set_scorch(float(rules.scorch.half) if rules.has("scorch") else 0.0)
 	var strips: int = st.get("strips", 0)
-	field.set_chasm(strips, range(strips).map(func(p): return Color(L.player_col(p))) if st.sides[0].strip >= 0 else [])   # nobody's own: Split Lane
+	field.set_chasm(0 if way.gap else strips, range(strips).map(func(p): return Color(L.player_col(p))) if st.sides[0].strip >= 0 else [])
 	field.style_fog(env, rules.has("fog"))
 	_haze = Vector2(env.fog_depth_begin, env.fog_depth_end) * far
 	_further = 0.0; _air()

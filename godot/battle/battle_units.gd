@@ -434,7 +434,7 @@ func _acquire(u) -> Rec:
 	var seed_v := (int(u.id) * 2654435761) & 0xFFFFFFFF
 	r.t = (seed_v % 1000) / 97.0
 	r.cd = u.cd; r.hit_prev = u.hit
-	r.cx = L.wx(u.pos); r.cz = L.wz(u.lat); r.px = r.cx; r.pz = r.cz; r.x = r.cx; r.z = r.cz
+	r.cx = L.wx(u.pos); r.cz = way.z(u.pos, u.lat); r.px = r.cx; r.pz = r.cz; r.x = r.cx; r.z = r.cz
 	r.pos = u.pos; r.lat = u.lat
 	r.yaw = PI / 2 if u.side == 0 else -PI / 2
 	r.size = pow(maxf(0.8, u.rad) / 0.8, 0.8) * (1.15 if u.reborn else 1.0)
@@ -542,21 +542,22 @@ func _moved(r: Rec, u, n: int) -> void:
 	r.hauled = u.dragOn
 	if far > own + 1e-6 and not (u.dragOn or hauled):
 		var k := 1.0 - own / far
-		r.ox -= dp * k * L.SX; r.oz -= dl * k * L.SZ
+		r.ox -= dp * k * L.SX; r.oz -= way.z(u.pos, u.lat) - way.z(u.pos - dp * k, u.lat - dl * k)
 		dp -= dp * k; dl -= dl * k
-	r.cx = L.wx(u.pos); r.cz = L.wz(u.lat)
-	r.px = r.cx - dp * L.SX / n; r.pz = r.cz - dl * L.SZ / n
+	r.cx = L.wx(u.pos); r.cz = way.z(u.pos, u.lat)
+	r.px = r.cx - dp * L.SX / n; r.pz = way.z(u.pos - dp / n, u.lat - dl / n)
 
 # faces the target (else down the lane); in reach means the next blow lands when the cooldown ends
 func _aim(r: Rec, u) -> void:
 	var want := PI / 2 if u.side == 0 else -PI / 2
 	var tg = u.tg
 	if tg != null and not tg.dead:
-		var dx: float = L.wx(tg.pos) - r.x; var dz: float = L.wz(tg.lat) - r.z
+		var dx: float = L.wx(tg.pos) - r.x; var dz: float = way.z(tg.pos, tg.lat) - r.z
 		if dx * dx + dz * dz > 0.01: want = atan2(dx, dz)
 		r.in_r = Vector2(tg.pos - u.pos, tg.lat - u.lat).length() <= u.rng + 0.05
 		r.tg_pos = spot(Vector3(tg.pos, tg.lat, 1 if tg.flying else 0), u.side)
 	else:
+		if way.gap: want = atan2(signf(want), signf(want) * way.slope(r.x) * (-1.0 if u.lat < 0.0 else 1.0))   # down its own lane, which bends
 		var tp := L.LEN + (foe_x - L.TOWER_X[1]) / L.SX if u.side == 0 else 0.0
 		r.in_r = absf(tp - u.pos) <= u.rng + 0.05
 		r.tg_pos = spot(Vector3(tp, u.lat, 2), u.side)
@@ -586,9 +587,10 @@ func _ink_marks(on: bool) -> void:
 var _lordless := false          # the last frame drew this battle, and the last boss wasn't out yet
 # where on the screen's lane an attack goes; at: as the rules keep it in Unit.struck
 var foe_x: float = L.TOWER_X[1]   # where the enemy's tower stands
+var way := L.Way.new()            # and where the lanes lie
 func spot(at: Vector3, side: int) -> Vector3:
 	if at.z == 2: return Vector3((foe_x if side == 0 else L.TOWER_X[0]) - (1.2 if side == 0 else -1.2), 2.8, L.wz(at.y) * 0.3)
-	return Vector3(L.wx(at.x), 2.4 if at.z == 1 else 1.1, L.wz(at.y))
+	return way.at(at.x, at.y, 2.4 if at.z == 1 else 1.1)
 
 # how far into the next tick the drawing is (0 to 1)
 func part() -> float: return _last_alpha
