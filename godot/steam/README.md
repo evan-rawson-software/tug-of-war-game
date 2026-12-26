@@ -65,7 +65,14 @@ difficulty and commander, and what the player chose, step by step, with every ac
 3. **Makes the Echo from that run**: deck, rolls, relics, tower, commander, each round's base and its strength. The board's strength,
    floor, seed and stop must be the same.
 
-The name on the map is one of ours (`NAMES`), always the same one for the same player.
+**Whose it is** (Evan, 2026-12-26: "i want the player to see their steam name and which commander they are before the fight"). The name never
+comes from the file: `SteamService.name_of()` asks Steam for the name of the player whose board entry it is, by their Steam ID
+(`getFriendPersonaName`, and `requestUserInformation` for someone Steam doesn't know here yet). It is asked for as the proof starts, so it is
+there long before the Echo is met; one that comes later takes its place on the open screen (`player_named`). Until then, offline or for a
+blank name it says "Another player" (`NOBODY`). A saved run keeps the last name it had. The name goes through Steam's own text filter, as
+each player has set it, and then `EchoStore.clean_name()`: one line, 32 letters, no invisible or direction-turning characters, no piles of
+accents. Every screen shows it as plain text, cut with dots where it is too long. The commander comes out of the proven run
+(`rules.commander`). Training Echoes keep our made-up names (`NAMES`) and have no commander.
 
 **Echoes met on the way.** The run can have met another Echo, which isn't in the file. Only whether that battle was won is believed, and
 only on a stop where an Echo can stand. A cheater gains no more than by fighting the usual enemy there again and again until it is won,
@@ -94,7 +101,7 @@ call for a game to report a leaderboard entry. We can take an entry away ourselv
 bans only do something in multiplayer sessions ([Valve](https://partner.steamgames.com/doc/features/anticheat/vac_integration)).
 
 Tests: `godot/tests/echo_proof_test.gd` (honest runs, one hacked file per way of cheating, random changes, boards),
-`godot/ui/tests/echo_report_test.gd` (the button), and
+`godot/ui/tests/echo_report_test.gd` (the button), `godot/ui/tests/echo_player_test.gd` (name and commander, with a stand-in for Steam), and
 `ui_run_test.gd -- --instant --real --runs 1 --echoes`, whose Echoes come from the real screens.
 
 Training Echoes: `godot --headless --path . -s godot/bots/make_echoes.gd` plays runs with bots and writes
