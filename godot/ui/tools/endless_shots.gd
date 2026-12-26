@@ -245,12 +245,13 @@ func late(r: Dictionary) -> void:
 	for e in r.pool: e.merge({"roll": [25, 25], "head": 1})
 	r.at = null; r.visited = []
 	Run.travel(r, r.map.floors[0].filter(func(n): return Run.isFight(n))[0].id)
+	root.scaling_3d_scale = 0.4   # drawn without a graphics card, a frame takes seconds
 	main.run = r
 	main.go()
 	for i in 600:
 		await process_frame
 		if main.battle_node != null and not main.busy: break
-	await settle(1.0)
+	print("open")
 	var scr = main.battle_node
 	var ctl = scr.ctl
 	var bot = load("res://godot/bots/smart_bot.gd").new({"strong": true})
