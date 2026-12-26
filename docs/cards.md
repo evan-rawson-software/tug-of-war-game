@@ -231,7 +231,7 @@ Tooltips are written like this: `Humans faction`, `Aura: affects units from adja
 
 ## Pictures
 
-`godot/ui/core/pictures.gd` renders each building once, in a `SubViewport` with a transparent background, from 34° down
+`godot/ui/core/pictures.gd` renders each building once (and once more in the enemy's colour for the battle report's enemy list), in a `SubViewport` with a transparent background, from 34° down
 and 38° around, cached by its look.
 
 ## Names picked for this
