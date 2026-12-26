@@ -183,9 +183,9 @@ func arrange(cmds: Array) -> void:
 	acts.visible = n > 0
 	for e in cmds: if e != null and e.at == "unit": corner.move_child(e.btn, 0)
 	for e in cmds: if e != null and e.at == "unit": e.btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var own: bool = not hud.ctl.looking()
 	var s = hud.ctl.side()
-	tags.mine.panel.visible = own; tags.tower.panel.visible = own
+	tags.tower.panel.visible = true
+	tags.mine.panel.visible = hud.ctl.at < 0 or 2 * hud.ctl.at == hud.ctl.me   # close to a teammate's base it would read as theirs
 	tags.mine.lv.text = "" if s.twists.has("veins") else "Lv %d" % s.mine
 	tags.mine.lv.visible = tags.mine.lv.text != ""
 	tags.tower.name.text = "Team tower" if hud.ctl.players() > 1 else "Tower"
@@ -337,7 +337,7 @@ var _seen := []
 # every frame: beside the mine and the tower as the camera shows them, off your tiles and clear of the HUD; at the screen's edge while
 # what they belong to is out of view, so that both can always be bought
 func follow() -> void:
-	if not hud.building() or not tags.mine.panel.visible or hud.view == null or hud.board == null: return
+	if not hud.building() or not tags.tower.panel.visible or hud.view == null or hud.board == null: return
 	var cam: Camera3D = hud.view.camera
 	if cam.global_position.y < 1.0: return   # not placed yet
 	var vs: Vector2 = hud.root.size
@@ -345,6 +345,7 @@ func follow() -> void:
 	for c in [hud.map_panel, hud.mid_panel, corner, over_map.get_child(0) if over_map.get_child_count() else over_map, last_pop, hud.gold_panel, hud.partners, hud.scouting, hud.bonuses, hud.tower_you, hud.tower_foe, hud.quit_btn, hud.root.get_node("RoundPlaque"), hud.twist_chips, hud.strip_panel, hud.prompt_lbl]:
 		if c.is_visible_in_tree() and c.size.x > 1: solid.append(c.get_global_rect())
 	solid.append(Rect2(hand.position.x, _hand_top, hand.size.x, vs.y))
+	solid.append_array(hud.names.places())
 	var now := [cam.global_transform, cam.fov, solid, tags.mine.panel.size, tags.tower.panel.size]
 	if now == _seen: return
 	_seen = now
@@ -352,11 +353,11 @@ func follow() -> void:
 	for k in ["mine", "tower"]:
 		var p: Control = tags[k].panel
 		p.reset_size()
-		p.position = _beside(hud.board.mine_box(cam) if k == "mine" else hud.board.tower_box(cam), p.size, vs, solid, tiles, k == "mine").round()
+		p.position = _beside(hud.board.mine_box(cam) if k == "mine" else hud.board.tower_box(cam), p.size, vs, solid, tiles, k == "mine", hud.board.span(cam) if k == "mine" and hud.ctl.players() > 1 else Vector2(-INF, INF)).round()
 		solid.append(p.get_rect())
 
-# the spot for a tag of this size by what covers a on the screen: under it, else at a side or over it
-func _beside(a: Rect2, size: Vector2, vs: Vector2, solid: Array, tiles: Array, left_first: bool) -> Vector2:
+# the spot for a tag of this size by what covers a on the screen: under it, else at a side or over it; own: from where to where it is your base's
+func _beside(a: Rect2, size: Vector2, vs: Vector2, solid: Array, tiles: Array, left_first: bool, own := Vector2(-INF, INF)) -> Vector2:
 	var m := float(UI.px(EDGE)); var gap := float(UI.px(4))
 	var screen := Rect2(Vector2(m, m), vs - size - Vector2(m, m) * 2.0)
 	var c := a.get_center()
@@ -366,6 +367,7 @@ func _beside(a: Rect2, size: Vector2, vs: Vector2, solid: Array, tiles: Array, l
 	if left_first: spots.push_front(spots.pop_at(1))   # the box doesn't come up over it there
 	for i in spots.size():
 		var q: Vector2 = spots[i]
+		if own.y - own.x > size.x and own.y < INF: q.x = clampf(q.x, own.x, own.y - size.x)   # before a teammate's base it would read as theirs
 		for way in [-1, 1]:   # what stands there already is passed upwards or downwards
 			var at: Vector2 = q.clamp(screen.position, screen.end)
 			for step in 5:
@@ -374,6 +376,7 @@ func _beside(a: Rect2, size: Vector2, vs: Vector2, solid: Array, tiles: Array, l
 				at.y = clampf(hit.position.y - size.y - gap if way < 0 else hit.end.y + gap, screen.position.y, screen.end.y)
 			var cost := UI.px(24) * float(i) + at.distance_to(q)   # the first spots rather
 			for x in solid: if x.intersects(Rect2(at, size)): cost += 4000.0
+			cost += 4.0 * (maxf(0.0, own.x - at.x) + maxf(0.0, at.x + size.x - own.y))
 			for t in tiles: if Rect2(at, size).grow(UI.px(6)).has_point(t): cost += 400.0
 			if cost < least - 1.0: least = cost; best = at
 	return best

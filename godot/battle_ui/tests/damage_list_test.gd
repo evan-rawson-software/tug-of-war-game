@@ -306,8 +306,8 @@ func coop() -> void:
 	var both: Array = await theirs.call()
 	ok(l._all[0].map(func(r): return r.name).filter(func(n): return n != "Your team's tower") == [GD.DEF.h_fire.unit.name], "last round, co-op: your own units (%s)" % str(l._all[0].map(func(r): return r.name)))
 	ok(both.has(GD.DEF.o_storm.unit.name), "the enemy team's (%s)" % str(both))
-	ctl.look_at(1); await frames(); ok(l.is_visible_in_tree() and hud.command("LastRound") != null and l._all[0].map(func(r): return r.name).has(GD.DEF.h_fire.unit.name), "and still yours with a teammate's base on show")
-	await press(KEY_N); ok(not l.is_visible_in_tree(), "where its key works too"); ctl.look_at(-1); await press(KEY_N)
+	ctl.read(1, ctl.st.sides[2].placed[0].uid); await frames(); ok(l.is_visible_in_tree() and hud.command("LastRound") != null and l._all[0].map(func(r): return r.name).has(GD.DEF.h_fire.unit.name), "and still yours while you read a teammate's building")
+	await press(KEY_N); ok(not l.is_visible_in_tree(), "where its key works too"); ctl.deselect(); await press(KEY_N)
 	ctl.st["strips"] = 2
 	both = await theirs.call()
 	ok(both.filter(func(n): return n != "Enemy tower") == [GD.DEF.o_storm.unit.name], "alone on a strip: only the enemy on it (%s)" % str(both))

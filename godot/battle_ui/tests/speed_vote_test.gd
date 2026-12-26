@@ -228,9 +228,9 @@ func _buttons(n: int, at: String) -> void:
 	for p in n: net.votes[p] = 2
 	hud.refresh(); await frames(); faces(at + ", all together", net)
 	net.votes = [4, 2, 1, 1].slice(0, n); hud.refresh(); await frames(); faces(at + ", all different", net)
-	# while you look at a partner's base, and with a unit picked
-	ctl.look_at(1); await frames(); faces(at + ", looking", net)
-	await key(KEY_1); ok(net.votes[0] == 1 and ctl.looking(), at + ": you can vote from there"); ctl.look_at(-1)
+	# with the view at a partner's base
+	s.visit(1); await frames(); faces(at + ", at their base", net)
+	await key(KEY_1); ok(net.votes[0] == 1 and ctl.at == 1, at + ": you can vote from there"); s.visit(-1)
 	net.away[n - 1] = true; hud.refresh(); await frames(); faces(at + ", one left", net)
 	ok(Ctl.speed == kept, at + ": the speed of your own battles is left alone")
 	ctl.paused = false

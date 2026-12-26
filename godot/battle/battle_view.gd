@@ -111,7 +111,10 @@ var _sun_reach := 110.0       # how far the shadows go on solo's lane
 
 # where the player's base stands (x, z on the ground): the scenery keeps clear of it, the build view frames it.
 # Rect2() for none (then your camp stands there).
-func set_base_box(r: Rect2) -> void:
+# row: every base of a co-op team, side by side (field.bases); drawn with the next battle
+func set_base_box(r: Rect2, row := []) -> void:
+	camera.set_row(row.size() > 1, r)
+	field.bases = row
 	_base = r
 	field.place_base(r)
 	if r.has_area(): camera.set_base_box(r)
