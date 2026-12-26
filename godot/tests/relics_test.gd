@@ -80,6 +80,11 @@ func _stats() -> void:
 	b = put("h_fire", 0, 0)
 	var hp: float = Sim.effectiveSpec(s, b).hp
 	ok(Sim.upgradeTower(st, 0) and near(Sim.effectiveSpec(s, b).hp, hp * (1 + C.keystone)), "a tower upgrade strengthens units")
+	Sim.upgradeTower(st, 0)
+	var e: Sim.SideState = st.sides[1]
+	e.rules.keystone = 1
+	Sim.setBase(st, 1, Sim.snapshot(s))
+	ok(near(Sim.effectiveSpec(e, e.placed[0]).hp, hp * (1 + 2 * C.keystone)), "an Echo's too")
 
 	s = battle(["mason"], ["h_fire"])
 	b = put("h_fire", 0, 0)

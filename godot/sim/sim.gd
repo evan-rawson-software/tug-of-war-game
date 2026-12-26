@@ -914,6 +914,8 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 		side.towerLvl += 1
 		side.towerMaxHp += g.hp
 		side.towerDmgBonus += g.dmg
+	side.walls = side.towerLvl
+	st.gates[side.team] = maxi(st.gates[side.team], gatesPassed(side))   # as upgradeTower
 	side.mine = int(orf(snap.get("mine"), 0.0))
 
 static func echoBase(st: Dictionary) -> Dictionary:
