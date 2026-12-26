@@ -45,6 +45,8 @@ const DEFAULTS := {
 	"commander": "",    # who leads the run: an id of RUN.COMMANDERS, or nobody
 	"lean": 0.08,       # Ilvane: what a building of her main element is worth more
 	"tier": 0,          # the difficulty tier it plays on
+	"endless": false,   # an Endless run, to its end
+	"loops": 30,        # and no more than this many loops of it
 	"missing": 0,       # co-op: this many players of the team are missing, and the game plays for them (coop_bot.gd)
 	"on_echo": Callable(),  # (rec, run): takes the Echo of every battle that makes one
 	"trace": false,     # both towers' life after every round
@@ -73,13 +75,14 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 	var steps := 0
 	while run.phase != "over":
 		steps += 1
-		assert(steps < 500, "run stuck in " + run.phase)
+		assert(steps < (4000 if Run.endless(run) else 500), "run stuck in " + run.phase)
 		if o.has("each_step"): run = o.each_step.call(run)
 		if o.has("until") and run.phase == "map" and run.at != null and int(Run.node(run, run.at).floor) >= o.until: break
 		var off = run.get("offer")
 		match run.phase:
 			"reward":
-				if off.get("relics") != null and off.relics.size(): act(run, "pick", ["relic", r.pick(off.relics.size())])
+				if off.get("boons") != null: act(run, "pick", ["boon", r.pick(off.boons.size())])
+				elif off.get("relics") != null and off.relics.size(): act(run, "pick", ["relic", r.pick(off.relics.size())])
 				elif off.get("prize") != null: # the deck is full: leave it
 					if not (off.prize.size() and act(run, "pick", ["prize", r.pick(off.prize.size())])): act(run, "pick", ["prize", -1])
 				elif not (off.buildings.size() and act(run, "pick", ["building", r.pick(off.buildings.size())])): act(run, "skip") # the deck is full
@@ -254,7 +257,7 @@ func note_cards(rec: Dictionary, ids: Array) -> void:
 
 # which of these pool entries to upgrade: the one a new roll does most for. The spawner it builds around does about half its damage
 func upgrade_for(keys: Array) -> Variant:
-	var es := keys.map(func(k): return Run.entry(run, k)).filter(Run.canUpgrade)
+	var es := keys.map(func(k): return Run.entry(run, k)).filter(func(e): return Run.canUpgrade(e) or Run.levelsUp(run, e))
 	if es.is_empty(): return null
 	for e in es:
 		if e.id == o.upgrade_to: return e.key
@@ -267,6 +270,7 @@ static var _gains := {}
 static func strong(roll) -> float:
 	return sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0))
 static func gain(e: Dictionary) -> float:
+	if not Run.canUpgrade(e): return 0.5 / (1 + 0.5 * Run.headOf(e))   # one level higher from the start of a battle (an Endless run)
 	var roll: Array = e.roll if Run.hasRoll(e.get("roll")) else [0, 0]
 	var k := [Run.rollRank(Run.wholeRoll(e)), int(e.get("lost", 0))]
 	if not _gains.has(k):
@@ -274,8 +278,16 @@ static func gain(e: Dictionary) -> float:
 		_gains[k] = all.reduce(func(s, x): return s + strong(x), 0.0) / all.size()
 	return _gains[k] / strong(roll) - 1
 
+# the boon it has least of, damage and health before the others
+func best_boon(ids: Array) -> int:
+	var w := ids.map(func(id): return int(run.get("boons", {}).get(id, 0)) + {"might": 0.0, "vigor": 0.1, "haste": 0.3, "tribute": 1.0, "chest": 1.2}.get(id, 2.0))
+	return w.find(w.min())
+
 func reward(rec: Dictionary) -> void:
 	var off: Dictionary = run.offer
+	if off.get("boons") != null:
+		act(run, "pick", ["boon", best_boon(off.boons)])
+		return
 	if off.get("relics") != null and off.relics.size():
 		if not off.has("seen"): # once for each offer
 			off.seen = true
@@ -472,6 +484,13 @@ func market(rec: Dictionary) -> void:
 		var i := _find(it, func(x): return x.kind == "relic" and not x.sold and x.price <= run.crowns and tags.get(Run.RELIC(x.id).get("tag"), 0) in [1, 3, 5])
 		if i < 0 and o.any_relic: i = _find(it, func(x): return x.kind == "relic" and not x.sold and x.price <= run.crowns)
 		if i >= 0: act(run, "shopBuy", [i])
+	while true:   # an Endless run's boons, with what is left
+		var on := it.filter(func(x): return x.kind == "boon" and not x.sold and x.price <= run.crowns)
+		if on.is_empty(): break
+		var pick: Dictionary = on[best_boon(on.map(func(x): return x.id))]
+		var had: float = run.crowns
+		if not act(run, "shopBuy", [it.find(pick)]): break
+		rec.spent.boon = rec.spent.get("boon", 0.0) + had - run.crowns
 	for x in it:
 		if x.sold: rec.spent[x.kind] = rec.spent.get(x.kind, 0.0) + float(x.price)
 	act(run, "leave")
@@ -507,7 +526,7 @@ func way() -> Variant:
 func play(seed_value: int) -> Dictionary:
 	r = Value.Rand.new(seed_value)
 	bot.path_rand = Value.Rand.new(seed_value + 77777)
-	run = Run.newRun(seed_value * 31337, int(o.tier), o.commander)
+	run = Run.newRun(seed_value * 31337, int(o.tier), o.commander, o.endless)
 	if o.on_echo.is_valid(): Journal.begin(run, Echo.rules_version())
 	run.relics.append_array(o.relics)
 	if o.force != "":
@@ -515,8 +534,8 @@ func play(seed_value: int) -> Dictionary:
 		if e == null: push_error("no such building: " + o.force)
 		else: forced = e.key
 	var rec := new_record(seed_value)
-	for step in 500:
-		if run.phase == "over": break
+	for step in 500 if not o.endless else 100000:
+		if run.phase == "over" or Run.loopOf(run) > int(o.loops): break
 		if at_stop(rec): continue
 		match run.phase:
 			"map":
@@ -542,6 +561,11 @@ func close_record(rec: Dictionary) -> Dictionary:
 	rec.lives = int(run.lives)
 	rec.size = Run.deckSize(run)
 	rec.left = run.crowns
+	if Run.endless(run):
+		rec.reached = Run.floorsReached(run)
+		rec.bosses = int(run.stats.get("bosses", 0))
+		rec.boons = run.boons.duplicate()
+		rec.heads = run.pool.map(Run.headOf)
 	return rec
 
 # one choice at a reward, a market, an event or a rest site; false when the run waits for something else
@@ -645,7 +669,7 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 	for b: Sim.Building in e.placed:
 		if b.def.kind == "spawner": el[1][b.def.element] = el[1].get(b.def.element, 0.0) + b.spent
 	var level := func(s: Sim.SideState): return s.placed.reduce(func(m, b): return maxi(m, b.level), 0)
-	return {"floor": int(node.floor), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
+	return {"floor": int(node.floor), "loop": Run.loopOf(run), "grow": snappedf(float(node.enemy.adv.get("grow", 1.0)), 0.01), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
 		"towers": [roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)], "tower_max": [st.sides[0].towerMaxHp, st.sides[1].towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine], "tower_lvl": st.sides[0].towerLvl, "tower_el": p.towerEl, "tower_fa": p.towerFa,
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
 		"brought": brought, "ranks": run.pool.map(func(x): return Run.rollRank(x.get("roll"))), "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el}

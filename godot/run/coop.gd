@@ -51,6 +51,8 @@ static func link(coop: Dictionary) -> void:
 		r.lives = coop.lives
 		r.at = coop.at
 		r.visited = coop.visited
+		for k in ["endless", "loop", "climbed"]:
+			if coop.has(k): r[k] = coop[k]
 
 static func log_(coop: Dictionary, s: String) -> void:
 	coop.log.append(s)
@@ -65,20 +67,15 @@ static func _clean_name(s, i: int) -> String:
 	return t if t != "" else "Player " + str(i + 1)
 
 # leaders: the commander each player picked (an id of RUN.COMMANDERS; none for a run without one)
-static func newCoop(seed_value, names: Array, leaders := []) -> Dictionary:
+# without_end: an Endless run (run.gd ENDLESS)
+static func newCoop(seed_value, names: Array, leaders := [], without_end := false) -> Dictionary:
 	GD.ensure()
 	var s: int = (randi() % 1000000000) if seed_value == null else Sim.Rng.to_u32(seed_value)
 	var n: int = maxi(1, mini(MAX, names.size()))
 	# the shared map comes from a run made only for it; its enemies get one more base for every extra player
 	var holder = Run.newRun(s)
 	holder.team = n
-	Run.provingGround(holder, holder.map.floors)   # a dare a team can take
-	for row in holder.map.floors:
-		for node in row:
-			if node.get("enemy") != null:
-				node.extra = []
-				for k in range(1, n):
-					node.extra.append(Run.makeEnemy(holder, node))
+	_teamMap(holder)
 	var nm = []
 	for i in n:
 		nm.append(_clean_name(names[i] if i < names.size() else null, i))
@@ -92,11 +89,34 @@ static func newCoop(seed_value, names: Array, leaders := []) -> Dictionary:
 		"battle": 0, "battles": {"won": 0, "lost": 0}, "result": null, "log": [],
 		"runs": [],
 	}
+	if without_end: coop.merge({"endless": true, "loop": 1, "climbed": 0})
 	for p in n:
-		coop.runs.append(Run.newRun((s + 7919 * (p + 1)) & 0xFFFFFFFF, 0, leaders[p] if p < leaders.size() else null))
+		coop.runs.append(Run.newRun((s + 7919 * (p + 1)) & 0xFFFFFFFF, 0, leaders[p] if p < leaders.size() else null, without_end))
 		coop.runs[p].team = n   # which dares there are for it (Run.meant)
 	link(coop)
 	return coop
+
+static func _teamMap(holder: Dictionary) -> void:
+	Run.provingGround(holder, holder.map.floors)   # a dare a team can take
+	for row in holder.map.floors:
+		for node in row:
+			if node.get("enemy") != null:
+				node.extra = []
+				for k in range(1, int(holder.team)):
+					node.extra.append(Run.makeEnemy(holder, node))
+
+# an Endless run past the last boss: the team's next map, from the run's seed and the loop alone, so a saved run goes on the same way
+static func nextLoop(coop: Dictionary) -> void:
+	for r in coop.runs: Run.turnLoop(r)
+	var r0: Dictionary = coop.runs[0]
+	for k in ["loop", "climbed", "at", "visited"]: coop[k] = r0[k]
+	var holder := {"seed": coop.seed, "endless": true, "loop": coop.loop, "climbed": coop.climbed, "team": coop.n, "relics": [], "pool": [], "map": null}
+	holder.rng = Run.to_i32(Run.mapSeed(holder) ^ 0x5bd1e995)
+	holder.map = Run.makeMap(holder)
+	_teamMap(holder)
+	coop.map = holder.map
+	link(coop)
+	log_(coop, "Loop %d begins." % coop.loop)
 
 # ---- the vote for the next map stop ----
 static func reachable(coop: Dictionary) -> Array:
@@ -129,7 +149,7 @@ static func roll(coop: Dictionary):
 	var by = range(coop.n).filter(func(p): return coop.votes[p] != null)
 	if by.is_empty():
 		return null
-	var step: int = coop.visited.size() + 1
+	var step: int = int(coop.get("climbed", 0)) + coop.visited.size() + 1
 	var k: int = by[int(Sim.Rng.new(Sim.Rng.to_u32(int(coop.seed) ^ (step * 0x9E3779B1))).next() * by.size())]
 	return {"step": step, "votes": coop.votes.duplicate(), "by": k, "to": int(coop.votes[k])}
 
@@ -171,7 +191,7 @@ static func travel(coop: Dictionary, id) -> bool:
 	coop.visited = coop.runs[0].visited.duplicate()
 	link(coop)
 	coop.votes = coop.votes.map(func(_v): return null)
-	log_(coop, "The team went to floor " + str(int(node.floor) + 1) + ".")
+	log_(coop, "The team went to floor " + str(Run.floorNo(coop.runs[0], node)) + ".")
 	if isFight(node):
 		coop.phase = "loadout"
 		coop.ready = coop.ready.map(func(_v): return null)
@@ -221,8 +241,8 @@ static func battleSetup(coop: Dictionary):
 		if s.enemy.get("mirror", false):   # this player's Glass Duel
 			foe = s.opts.enemy
 			them = s.enemy
-		if node.enemy.get("rule") != null:
-			foe.rules = {node.enemy.rule: true} # the boss rule is the run's one rule, for every base
+		for id in Run.rulesAt(coop.runs[0], node):   # the boss rule is the run's one rule, for every base
+			foe.rules = (foe.get("rules", {}) as Dictionary).merged({id: true})
 		extra.append({"ids": s.playerIds, "enemy": them, "player": s.opts.player, "foe": foe})
 	s0.opts.coop = extra
 	s0.battle = coop.battle
@@ -302,6 +322,8 @@ static func sync(coop: Dictionary, stop_done := Callable()) -> Dictionary:
 			for r in coop.runs: Run.eventChoose(r, {"key": "yes"})
 			moved = true
 		if coop.phase == "prep" and _all(coop.runs, func(r): return r.phase == "map"):
+			var here = Run.node(coop.runs[0], coop.at)
+			if coop.get("endless", false) and here != null and here.type == "boss": nextLoop(coop)
 			coop.phase = "vote"
 			moved = true
 			if stop_done.is_valid(): stop_done.call()

@@ -1,4 +1,4 @@
-# The Wayfarer's Market: one shelf of wares (buildings, relics,
+# The Wayfarer's Market: one shelf of wares (buildings, relics, in an Endless run boons,
 # one more place in your deck), the first market's deals, and your deck under it, where buildings are sold. The stalls in 3D
 # hold the wares that are still for sale.
 extends "res://godot/ui/core/screen.gd"
@@ -7,12 +7,17 @@ const Shelf := preload("res://godot/ui/core/shelf.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const DeckView := preload("res://godot/ui/core/deck_view.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+const BoonUI := preload("res://godot/ui/core/boon_ui.gd")
 const TeamCounts := preload("res://godot/ui/core/team_counts.gd")
 
-const RELIC_W := 178   # a relic's card
+const RELIC_W := 178   # a relic's or a boon's card
+const FULL_W := 154    # that on a shelf with a third such card,
+const SLIM_W := 112    # and one there that needs only a word or two
 
 var _shelf: Shelf
 var _order: Array = []
+var _wide := RELIC_W
+var _slim := false
 var _tall := false    # a small window's larger writing: the cards are taller
 var deck: DeckView
 
@@ -30,13 +35,16 @@ func enter(_d := {}) -> void:
 	col.add_child(_reroll_row("shopReroll"))
 	col.add_child(Kit.spacer(0, 0, true))
 	var box := make_inspector()
-	# a relic says what it does on its card, which takes a wide one; the others share the rest, up to the same width
-	var gap := 14
-	var relics := items.filter(func(x): return x.kind == "relic").size()
+	# a relic and a boon say what they do on their card, which takes a wide one; the others share the rest, up to the same width
+	var relics := items.filter(func(x): return x.kind in ["relic", "boon"]).size()
+	var slim := items.filter(func(x): return x.kind in ["slot", "retune"]).size() if relics > 2 else 0
+	var gap := 14 if slim < 2 else 10
+	_wide = RELIC_W if slim == 0 else FULL_W
+	_slim = slim > 0
 	_tall = relics > 0 and Theme_.shrink > 0.0
 	if _tall: col.offset_bottom = -60   # beside the Leave button, in a window that is taller for its width
 	var w := RELIC_W
-	if relics < items.size(): w = mini(w, (1196 - gap * (items.size() - 1) - relics * RELIC_W) / (items.size() - relics))
+	if relics < items.size(): w = mini(w, (1196 - gap * (items.size() - 1) - relics * _wide - slim * SLIM_W) / maxi(1, items.size() - relics - slim))
 	_stock(items, {"inspector": box, "columns": items.size(), "width": w, "gap": gap})
 	_shelf.set_meta("tut", "shopWares")
 	col.add_child(centered(_shelf))
@@ -94,7 +102,7 @@ func _deck_row(sell: bool, box: Container) -> Control:
 # the shelf of wares, buildings first; it opens on o.sel, else on the first ware you can buy
 func _stock(items: Array, o: Dictionary) -> void:
 	_order = []
-	for k in ["building", "relic", "retune", "slot"]:
+	for k in ["building", "relic", "boon", "retune", "slot"]:
 		for i in items.size():
 			if items[i].kind == k: _order.append(i)
 	var first_buy := -1
@@ -121,9 +129,12 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "tight": under_strip() > 0, "extra": _deal_line(it), "brings": w.brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true})
 	elif it.kind == "relic":
 		var r = Run.RELIC(it.id)
-		w.name = r.name; w.line = Run.relicShort(it.id); w.width = RELIC_W; w.height = 214; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
+		w.name = r.name; w.line = Run.relicShort(it.id); w.width = _wide; w.height = 214; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
 		w.brings = TagCounts.relic_brings(main.run, it.id) if not it.sold else {}
 		w.detail = func(): return _relic_detail(it)
+	elif it.kind == "boon":
+		w.merge(BoonUI.card(main.run, it.id))
+		w.width = _wide; w.height = 214
 	elif it.kind == "retune":
 		w.name = "New element"
 		w.icon = Icons.elements_ring(160); w.rarity_col = Pal.BRASS
@@ -132,6 +143,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		w.name = "Bigger deck"
 		w.icon = Icons.glyph("deck", Color("#5a3a0c"), 160, 1.8); w.rarity_col = Pal.BRASS
 		w.detail = func(): return _slot_detail(it)
+	if _slim and it.kind in ["slot", "retune"]: w.width = SLIM_W; w.height = 214
 	if _tall: w.height = 300
 	return w
 

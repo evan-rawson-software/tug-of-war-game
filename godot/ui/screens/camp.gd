@@ -3,6 +3,7 @@
 # Market. It can be left without choosing. The 3D camp at dusk behind it.
 extends "res://godot/ui/core/screen.gd"
 
+const StopCard := preload("res://godot/ui/core/stop_card.gd")
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 
 var _shelf: Shelf
@@ -34,7 +35,7 @@ func enter(d := {}) -> void:
 	col.add_child(row)
 	_rest = _option(row, "Rest", "Rest", Icons.run_icon("heart", 192), "Get 1 life back", op.life, "Your lives are full",
 		func(): main.run_act("campChoose", ["life"]))
-	_option(row, "Temper", "Upgrade", Icons.badge("upgrade", 192), "Reroll 1 building for better stats", op.upgrade, "All buildings have perfect stats",
+	_option(row, "Temper", "Upgrade", Icons.badge("upgrade", 192), StopCard.upgrade_line(run), op.upgrade, "All buildings have perfect stats",
 		func(): main.show_screen("camp", {"upgrade": true}, true))
 	_trade = _option(row, "Trade", "Market", Icons.badge("shop", 192), "Buy and sell", op.shop, "",
 		func(): main.run_act("campChoose", ["shop"]))

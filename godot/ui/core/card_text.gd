@@ -51,9 +51,23 @@ static func arm_tip(at: String) -> String:
 # numbers as people write them: 7 not 7.0, 1.2 stays 1.2
 static func num(v) -> String:
 	var f := float(v)
+	if f >= 10000: return big(f)
 	if is_equal_approx(f, roundf(f)):
 		return str(int(roundf(f)))
 	return str(snappedf(f, 0.1))
+
+# a unit's health or damage from 10,000 up, which only an Endless run reaches: "12.3k", "123k", "1.23m"; "" for a smaller one
+static func big(v) -> String:
+	var f := float(v)
+	if roundf(f) < 10000: return ""
+	var k := f / 1000.0
+	if roundf(k) < 1000: return (str(snappedf(k, 0.1)).trim_suffix(".0") if k < 99.95 else str(roundi(k))) + "k"
+	var m := f / 1000000.0
+	return (str(snappedf(m, 0.01 if m < 9.995 else 0.1)) if m < 99.95 else str(roundi(m))) .trim_suffix(".0") + "m"
+# whole health
+static func hp(v) -> String:
+	var b := big(v)
+	return b if b != "" else str(roundi(v))
 
 static func pct(x) -> String:
 	return "%d%%" % roundi(float(x) * 100)

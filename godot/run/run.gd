@@ -102,12 +102,15 @@ static func entry(run: Dictionary, key):
 
 # pool buildings an upgrade between battles can go to: all but those with a roll of the top rank
 static func upgradable(run: Dictionary) -> Array:
-	return run.pool.filter(canUpgrade).map(func(e): return e.key)
+	return run.pool.filter(func(e): return canUpgrade(e) or levelsUp(run, e)).map(func(e): return e.key)
 static func canUpgrade(e) -> bool:
 	return not isUnique(e.id) and rollRank(wholeRoll(e)) < CFG().rollRanks.size() - 1
+# in an Endless run an upgrade never goes to waste: a building with the top roll starts every battle one level higher instead (e.head)
+static func levelsUp(run: Dictionary, e) -> bool:
+	return endless(run) and not isUnique(e.id) and not canUpgrade(e)
 
 # every entry is one copy, with its own tags and stat roll; the same building can be owned more than once. head is only above 0
-# in a run saved before 2026-12-24, when an upgrade between battles was a level at the start of each: those levels stay.
+# in an Endless run (levelsUp) and in one saved before 2026-12-24, when an upgrade between battles was a level at the start of each: those levels stay.
 # null when the deck is full; with `out` (a pool key) that building is then sold for it.
 static func addToPool(run: Dictionary, id, roll = null, out = null):
 	var b = BASE(id)
@@ -137,16 +140,17 @@ static func isUnique(id) -> bool:
 	return b != null and b.get("unique", false)
 
 static func uniqueOf(run: Dictionary) -> String:
-	var r := Sim.Rng.new(to_i32(int(run.seed)) ^ 0x5A17)
-	if r.next() >= float(CFG().uniqueChance) or GD.UNIQUE_BUILDINGS.is_empty(): return ""
-	return GD.UNIQUE_BUILDINGS[int(r.next() * GD.UNIQUE_BUILDINGS.size())].id
+	var r := Sim.Rng.new(mapSeed(run) ^ 0x5A17)
+	var of: Array = GD.UNIQUE_BUILDINGS.filter(func(b): return not run.get("uniquesMet", []).has(b.id))   # an Endless run's earlier loops had those
+	if r.next() >= float(CFG().uniqueChance) or of.is_empty(): return ""
+	return of[int(r.next() * of.size())].id
 
 # puts the run's unique in one place of the reward or market just drawn, when it is time; o.unique is that place
 static func _hideUnique(run: Dictionary, o: Dictionary, sure: bool) -> void:
 	var n = node(run, run.at)
 	var id := uniqueOf(run)
 	if id == "" or run.get("unique") != null or n == null or int(n.floor) > planOf(run).find("midboss"): return
-	var r := Sim.Rng.new(to_i32(int(run.seed)) ^ (0x71B3 + 977 * int(n.floor)))
+	var r := Sim.Rng.new(mapSeed(run) ^ (0x71B3 + 977 * int(n.floor)))
 	if not sure and (int(n.floor) < int(CFG().uniqueFrom) or r.next() >= float(CFG().uniqueLate)): return
 	if o.has("items"):
 		var free: Array = range(o.items.size()).filter(func(i): return o.items[i].kind == "building" and not o.items[i].get("cheap", false))
@@ -444,7 +448,9 @@ static func sellValue(run: Dictionary, key) -> float:
 static func nodeType(run: Dictionary, kind: String, f: int) -> String:
 	var C = CFG()
 	var battle = func() -> String:
-		return "elite" if (f >= int(C.eliteFrom) and rnd(run) < float(C.eliteChance)) else "battle"
+		var chance := float(C.eliteChance)
+		if loopOf(run) > 1: chance = maxf(chance, minf(float(ENDLESS().eliteMost), chance + float(ENDLESS().eliteStep) * (loopOf(run) - 1)))
+		return "elite" if (f >= int(C.eliteFrom) and rnd(run) < chance) else "battle"
 	var other = func() -> String:
 		var w: Dictionary = C.otherWeights
 		return pickWeighted(run, w.keys(), func(k): return w[k])
@@ -568,7 +574,7 @@ static func makeMap(run: Dictionary) -> Dictionary:
 	for n in flat:
 		if n.type == "midboss" and others.size():
 			n.enemy.rule = others[int(n.enemy.seed) % others.size()].id
-	Sim.Twists.deal(run, floors)
+	Sim.Twists.deal(mapSeed(run), floors, loopOf(run) > 1)
 	provingGround(run, floors)
 	return {"floors": floors}
 
@@ -587,7 +593,7 @@ static func provingGround(run: Dictionary, floors: Array) -> void:
 	if spots.is_empty(): spots = can.filter(func(n): return n.type == "shop" or n.type == "upgrade")
 	if spots.is_empty(): return
 	var rng = run.rng
-	run.rng = to_i32(int(run.seed) ^ 0x3c6ef372)
+	run.rng = to_i32(mapSeed(run) ^ 0x3c6ef372)
 	var n: Dictionary = spots[ri(run, spots.size())]
 	var w: Dictionary = CFG().eventWeights
 	var elites := _nextFights(floors, n).all(func(x): return x.type == "elite")
@@ -680,11 +686,88 @@ static func TIERS() -> Array:
 	return GD.RUN.TIERS
 static func tierOf(run: Dictionary) -> int:
 	return clampi(int(Sim.orf(run.get("tier"), 0.0)), 0, TIERS().size())
-# the tier rule with this id when the run has it, else null
-static func tierRule(run: Dictionary, id: String):
-	for t in TIERS().slice(0, tierOf(run)):
+# the rules a run is under: its tier's, or in an Endless run one more for every loop behind you (RUN.ENDLESS)
+static func tierRules(run: Dictionary) -> Array:
+	if not endless(run): return TIERS().slice(0, tierOf(run))
+	return ENDLESS()["teamRules" if run.get("team", false) else "rules"].slice(0, loopOf(run) - 1).map(tierById)
+static func tierById(id: String):
+	for t in TIERS():
 		if t.id == id: return t
 	return null
+# the one of these with this id when the run has it, else null
+static func tierRule(run: Dictionary, id: String):
+	for t in tierRules(run):
+		if t.id == id: return t
+	return null
+
+# ---- Endless (Evan, 2026-12-25: "Make an infinite run mode where it gets harder and harder until the player loses"; the rest is
+# Claude's, docs/run-layer.md "Endless"). run.endless marks such a run, and run.loop counts its maps from 1. The first is a normal
+# run's. After its last boss comes another map of the same kinds of stops, and so on until no life is left. An enemy's strength is
+# the normal run's, counted on past its last boss (loopSteps), times ENDLESS.grow for every stop after that. ----
+static func ENDLESS() -> Dictionary:
+	GD.ensure()
+	return GD.RUN.ENDLESS
+static func endless(run: Dictionary) -> bool:
+	return Sim.truthy(run.get("endless"))
+static func loopOf(run: Dictionary) -> int:
+	return maxi(1, int(run.get("loop", 1))) if endless(run) else 1
+# the seed of what a map gets beside the run's own numbers: the run's on its first
+static func mapSeed(run: Dictionary) -> int:
+	return to_i32(to_i32(int(run.seed)) ^ Sim.Rng.imul(loopOf(run) - 1, 0x9E3779B1))
+# a stop's floor, counted from 1 over every map of the run; and the floor you are on, or reached
+static func floorNo(run: Dictionary, n) -> int:
+	return int(run.get("climbed", 0)) + int(n.floor) + 1
+static func floorsReached(run: Dictionary) -> int:
+	return int(run.get("climbed", 0)) + run.visited.size()
+# how many times as strong the enemies of a stop are as the normal run's: no end to it
+static func growth(run: Dictionary, f: int) -> float:
+	return pow(1.0 + float(ENDLESS().grow), int(run.get("climbed", 0)) + f - planOf(run).size() + 1) if loopOf(run) > 1 else 1.0
+# the climb steps of the maps behind you
+static func loopSteps(run: Dictionary) -> int:
+	return climb(CFG().floorPlan, CFG().floorPlan.size()) * (loopOf(run) - 1)
+
+# past the last boss: the next map. Co-op gives the whole team one (coop.gd nextLoop), and each player's own part turns here
+static func nextLoop(run: Dictionary) -> void:
+	turnLoop(run)
+	run.map = null
+	run.map = makeMap(run)
+	_spoils(run)
+	log_(run, "Loop %d begins." % loopOf(run))
+static func turnLoop(run: Dictionary) -> void:
+	run.climbed = int(run.get("climbed", 0)) + run.map.floors.size()
+	run.loop = loopOf(run) + 1
+	run.at = null
+	run.visited = []
+	run.dare = null
+	run.eventsMet = []
+	if run.get("unique") != null:
+		run.uniquesMet = run.get("uniquesMet", []) + [run.unique]
+		run.erase("unique")
+
+# boons (names and numbers are Claude's): they stack without limit, so there is always something to win and to spend crowns on.
+# run.boons is {id: how many}
+static func BOONS() -> Array:
+	GD.ensure()
+	return GD.RUN.BOONS
+static func BOON(id):
+	for b in BOONS():
+		if b.id == id: return b
+	return null
+static func drawBoons(run: Dictionary, n: int) -> Array:
+	return shuffle(run, BOONS().map(func(b): return b.id)).slice(0, n)
+static func addBoon(run: Dictionary, id: String) -> void:
+	if run.get("boons") == null: run.boons = {}
+	run.boons[id] = int(run.boons.get(id, 0)) + 1
+static func boonPrice(run: Dictionary) -> float:
+	return float(ENDLESS().boonPrice) + float(ENDLESS().boonStep) * int(run.get("boonsBought", 0))
+# what they add up to in a battle: {hp, dmg, haste, gold, income}
+static func boonSum(run: Dictionary) -> Dictionary:
+	var out := {}
+	for id in run.get("boons", {}):
+		var b = BOON(id)
+		if b == null: continue
+		for k in b.gives: out[k] = float(out.get(k, 0.0)) + float(b.gives[k]) * int(run.boons[id])
+	return out
 
 # the tier's marks on a new run. The map and everything rolled stay what the seed makes them without a tier
 static func setTier(run: Dictionary, tier: int) -> void:
@@ -747,7 +830,7 @@ static func _stage_for(f: int) -> Dictionary:
 	for s in CFG().stages:
 		if f <= int(s.toFloor):
 			return s
-	return {}
+	return CFG().stages[-1]   # a far loop of an Endless run
 
 # what each floor of this run's own map holds. A run saved before the map got shorter (Evan, 2026-12-24) keeps its longer one,
 # so ask this and not CFG().floorPlan about a run under way; there a floor of several stops is just "other"
@@ -767,9 +850,11 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 	var C = CFG()
 	var plan := planOf(run)
 	var mid := plan.find("midboss")
-	var f: int = climb(plan, int(node.floor))
+	var loop := loopOf(run)
+	var f: int = climb(plan, int(node.floor)) + loopSteps(run)
 	var st: Dictionary = C.boss if node.type == "boss" else (C.midboss if node.type == "midboss" else (C.elite if node.type == "elite" else _stage_for(f)))
-	if st.has("early") and int(node.floor) < mid: st = st.merged(st.early, true)   # gentler elites before the mid-run boss
+	if st.has("early") and int(node.floor) < mid and loop == 1: st = st.merged(st.early, true)   # gentler elites before the mid-run boss
+	if node.type == "midboss" and loop > 1: st = st.merged(ENDLESS().midboss, true)
 	var size: int = int(st.poolSize)
 	var nf: int = 2 if size >= 5 else (1 if rnd(run) < 0.5 else 2)
 	var factions: Array = shuffle(run, GD.FACTIONS).slice(0, nf)
@@ -821,7 +906,7 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 	var steps: int = f + int(Sim.orf(st.get("extraSteps"), 0.0))
 	var startLevel: int = int(st.startLevel) if Sim.truthy(st.get("startLevel")) else int(Sim.orf(_stage_for(f).get("startLevel"), 1.0))
 	var peakLv: int = 1 + int(floorf(float(f - int(C.peakFrom)) / float(C.peakEvery))) if f >= int(C.peakFrom) else 0
-	if node.type != "boss" and int(node.floor) > mid: peakLv += int(C.secondHalfPeak)
+	if node.type != "boss" and (int(node.floor) > mid or loop > 1): peakLv += int(C.secondHalfPeak)
 	peakLv += int(Sim.orf(st.get("peak"), 0.0))
 	var sortedSp = Sim.ssort(spawners, func(a, b):
 		var d = spawnerPower(BASE(b)) - spawnerPower(BASE(a))
@@ -850,9 +935,12 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 			if BASE(id).element == el:
 				elements.append(el); break
 	var adv = {"towerHp": float(C.advTowerHp) * steps, "towerDmg": float(C.advTowerDmg) * steps, "startLevel": startLevel,
-		"income": float(C.firstHalfIncome) if int(node.floor) <= mid else 0.0,
+		"income": float(C.firstHalfIncome) if int(node.floor) <= mid and loop == 1 else 0.0,
 		"units": float(st.get("units", 0.0)),
 		"peak": {"id": peakId, "level": startLevel + peakLv} if (peakLv and peakId != null) else null}
+	if loop > 1:
+		adv.grow = growth(run, int(node.floor))
+		adv.units = (1 + adv.units) * adv.grow - 1
 	var rules: Array = GD.RUN.BOSS_RULES
 	return {
 		"name": name, "factions": fs, "elements": elements,
@@ -973,7 +1061,7 @@ static func slotPrice(run: Dictionary) -> float:
 static func _offered(run: Dictionary) -> Array:
 	if run.phase != "reward" or run.offer == null:
 		return []
-	if run.offer.get("relics") != null and run.offer.relics.size():
+	if run.offer.get("relics") != null and run.offer.relics.size() or run.offer.get("boons") != null:
 		return []
 	if run.offer.get("prize") != null:
 		return run.offer.prize.map(func(p): return p.id)
@@ -984,12 +1072,22 @@ static func needsRoom(run: Dictionary) -> bool:
 static func afterOffer(run: Dictionary) -> void:
 	run.offer = null
 	run.phase = "map"
+	var here = node(run, run.at)
+	if endless(run) and here != null and here.type == "boss" and not run.get("team", false): nextLoop(run)
 
 # out: the building sold for the one taken, when the deck is full
 static func pick(run: Dictionary, what: String, i: int, out = null) -> bool:
 	var o = run.offer
 	if o == null or run.phase != "reward":
 		return false
+	if what == "boon":   # an Endless run's, before anything else
+		var id = o.boons[i] if o.get("boons") != null and i >= 0 and i < o.boons.size() else null
+		if id == null or BOON(id) == null: return false
+		addBoon(run, id)
+		o.boons = null
+		log_(run, "Took the boon " + BOON(id).name + ".")
+		return true
+	if o.get("boons") != null: return false
 	if what == "relic":
 		var id = o.relics[i] if o.get("relics") != null and i >= 0 and i < o.relics.size() else null
 		if id == null or run.relics.has(id):
@@ -1031,7 +1129,7 @@ static func pick(run: Dictionary, what: String, i: int, out = null) -> bool:
 
 static func skip(run: Dictionary) -> bool:
 	var o = run.offer
-	if o == null or not o.canSkip or run.phase != "reward" or (o.get("relics") != null and o.relics.size()) or o.get("prize") != null:
+	if o == null or not o.canSkip or run.phase != "reward" or o.get("boons") != null or (o.get("relics") != null and o.relics.size()) or o.get("prize") != null:
 		return false
 	gain(run, o.skipValue)
 	log_(run, "Skipped the reward for " + jstr(o.skipValue) + " " + NAMES().currency + ".")
@@ -1152,20 +1250,24 @@ static func battleSetup(run: Dictionary, keys: Array):
 		},
 	}
 	if commander(run) != null: s.opts.player.rules.commander = run.commander
+	if not run.get("boons", {}).is_empty(): s.opts.player.up = boonSum(run)
+	if enemyOpts.has("grow"): s.opts.player.grow = enemyOpts.grow   # both towers grow
 	if entries.any(func(e): return e.id == "q_stag"): s.opts.player.rules.empty = maxi(0, deckSize(run) - run.pool.size())
 	if dare != null:
 		s.opts.player.dare = dare.id
 		match dare.id:
 			"duel":   # your deck as you bring it: copies, rolls, head starts and relics, against the same tower and wits
 				s.enemy.merge(mirror(run, defs), true)
-				for k in ["startLevel", "peak", "units"]: enemyOpts.erase(k)
+				for k in ["startLevel", "peak", "units", "grow"]: enemyOpts.erase(k)
+				s.opts.player.erase("grow")
+				if s.opts.player.has("up"): enemyOpts.up = s.opts.player.up
 				enemyOpts.head = headStarts(entries, defs)
 				var tags := tagBonus(run)
 				for t in enemyOpts.get("tagBonus", {}): tags[t] = tags.get(t, 0) + enemyOpts.tagBonus[t]
 				enemyOpts.tagBonus = tags
 				enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged(relicRules(run))
 				if s.opts.player.rules.has("empty"): enemyOpts.rules.empty = s.opts.player.rules.empty
-			"headsman": enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({"headsman": float(CFG().headsmanHp) + float(CFG().headsmanGrow) * int(n.floor)})
+			"headsman": enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({"headsman": (float(CFG().headsmanHp) + float(CFG().headsmanGrow) * (floorNo(run, n) - 1)) * float(enemyOpts.get("grow", 1.0))})
 			"sundered": s.opts.sunder = true   # the whole battle's (Coop.battleSetup)
 			"hourglass": s.opts.player.rules.hourglass = 1.0 / float(CFG().hourglassRounds)
 	var ec = n.get("echo")
@@ -1211,7 +1313,7 @@ static func relicPrize(run: Dictionary, n: Dictionary) -> Array:
 	var C = CFG()
 	var dare = dareAt(run, n)
 	dare = dare.id if dare != null else ""
-	if n.type != "elite" and n.type != "midboss" and dare != "sundered": return [0, 0]
+	if n.type != "elite" and n.type != "midboss" and n.type != "boss" and dare != "sundered" or n.type == "boss" and not endless(run): return [0, 0]
 	var of := mini(int(C.eliteRelicChoices), freeRelics(run).size())
 	return [mini(int(C.gauntletRelics) if dare == "gauntlet" or dare == "sundered" and n.type == "elite" else 1, of), of]
 
@@ -1239,18 +1341,20 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 			run.echoesMet = []
 		if not run.echoesMet.has(n.echo.id):
 			run.echoesMet.append(n.echo.id)
-	if n.type == "boss":
+	if n.type == "boss" and not endless(run):
 		run.result = "won" if won else "lost"
 		run.phase = "over"
 		run.offer = null
 		log_(run, "Defeated " + foe + ". The run is won." if won else "Fell to " + foe + ". The run is over.")
 		return true
+	if n.type == "boss" and won: run.stats.bosses = int(run.stats.get("bosses", 0)) + 1
 	if n.type == "midboss" and won:
 		run.stats.midbossWon = int(Sim.orf(run.stats.get("midbossWon"), 0.0)) + 1
 	if won:
 		var elite: bool = n.type == "elite"
-		var mid: bool = n.type == "midboss"
-		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else (float(C.midboss.crowns) if mid else 0.0)) + (float(C.hourglassCrowns) if dare == "hourglass" else 0.0)
+		var boss: bool = n.type == "boss"
+		var mid: bool = n.type == "midboss" or boss
+		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else float(ENDLESS().bossCrowns) if boss else (float(C.midboss.crowns) if mid else 0.0)) + (float(C.hourglassCrowns) if dare == "hourglass" else 0.0)
 		gain(run, c)
 		var relics = []
 		if prize[1]:
@@ -1261,6 +1365,9 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 		run.offer = makeOffer(run, "midboss" if mid else ("elite" if elite else "win"))
 		_hideUnique(run, run.offer, elite or mid)
 		run.offer.gained = {"crowns": c, "relic": null}
+		if boss: run.offer.kind = "boss"
+		if boss or endless(run) and (elite or mid) and prize[1] == 0:   # and in place of a relic once you have them all
+			run.offer.boons = drawBoons(run, int(ENDLESS().boonChoices))
 		if relics.size():
 			run.offer.relics = relics
 			if prize[0] > 1: run.offer.relicPicks = prize[0]
@@ -1273,7 +1380,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 				var rolls := rollAll(run, gold)
 				run.offer.prize = range(gold.size()).map(func(i): return {"id": gold[i], "roll": rolls[i], "faction": BASE(gold[i]).faction, "element": GD.AETHER if isAether(rolls[i]) else BASE(gold[i]).element, "head": 0}.merged({"trait": traitOf(rolls[i])} if traitOf(rolls[i]) != "" else {}))
 		if dare != "": run.offer.dare = dare
-		log_(run, "Beat " + foe + (", the mid-run boss" if mid else "") + " (+" + jstr(c) + " " + NAMES().currency + ").")
+		log_(run, "Beat " + foe + (", the mid-run boss" if mid and not boss else "") + " (+" + jstr(c) + " " + NAMES().currency + ").")
 	else:
 		run.lives = maxi(0, int(run.lives) - 1)
 		if Sim.truthy(C.lossCrowns):
@@ -1286,7 +1393,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 			log_(run, "No lives left. The run is over.")
 			return true
 		run.offer = makeOffer(run, "loss")
-		if n.type != "midboss": _hideUnique(run, run.offer, false)
+		if n.type != "midboss" and n.type != "boss": _hideUnique(run, run.offer, false)
 		run.offer.gained = {"crowns": C.lossCrowns, "relic": null}
 	run.phase = "reward"
 	return true
@@ -1322,6 +1429,9 @@ static func makeShop(run: Dictionary) -> Dictionary:
 			items.append({"kind": "relic", "id": r.id, "price": float(C.firstShopRelic), "sold": false, "cheap": true})
 		else:
 			items.append({"kind": "relic", "id": r.id, "price": float(C.relicPrice), "sold": false})
+	if loopOf(run) > 1:   # one boon, and one more in place of each relic you have already
+		for id in drawBoons(run, 1 + maxi(0, int(C.shopRelics) - picked.size())):
+			items.append({"kind": "boon", "id": id, "price": boonPrice(run), "sold": false})
 	if int(run.slots) < int(DECK().most):
 		items.append({"kind": "slot", "id": "slot", "price": slotPrice(run), "sold": false})
 	var c = commander(run)
@@ -1492,6 +1602,17 @@ static func shopBuy(run: Dictionary, i: int, out = null) -> bool:
 		tune(run)
 		_spoils(run)
 		log_(run, "Bought the relic " + RELIC(it.id).name + ".")
+	elif it.kind == "boon":
+		addBoon(run, it.id)
+		run.boonsBought = int(run.get("boonsBought", 0)) + 1
+		run.crowns -= it.price
+		var left: Array = BOONS().map(func(b): return b.id).filter(func(id): return not run.shop.items.any(func(x): return x.kind == "boon" and x.id == id))
+		var was: String = it.id
+		it.id = left[ri(run, left.size())] if left.size() else it.id   # another takes its place, and the next one costs more
+		for x in run.shop.items:
+			if x.kind == "boon": x.price = boonPrice(run)
+		log_(run, "Bought the boon " + BOON(was).name + ".")
+		return true
 	elif it.kind == "slot": # one more place in the deck; the next market asks more for its own
 		run.slots = int(run.slots) + 1
 		log_(run, "Your deck holds %d buildings now." % deckSize(run))
@@ -1537,10 +1658,16 @@ static func _sell(run: Dictionary, key) -> void:
 # rarity"): health and damage roll again, and the roll comes back at least upgradeRanks colours better ----
 # run.rerolled is the last upgrade, for the screens: its number in the run (n), and each building's key with its old and new roll
 static func upgrade(run: Dictionary, es: Array, where = null) -> bool:
-	if es.is_empty() or not es.all(func(e): return e != null and canUpgrade(e)):
+	if es.is_empty() or not es.all(func(e): return e != null and (canUpgrade(e) or levelsUp(run, e))):
 		return false
 	var list := []
 	for e in es:
+		if not canUpgrade(e):
+			e.head = headOf(e) + 1
+			var kept: Array = e.roll.slice(0, 2)
+			list.append({"key": e.key, "from": kept, "to": kept.duplicate(), "level": 1 + int(e.head) + arriveUp(run)})
+			log_(run, "%s was upgraded%s: it starts battles at level %d now." % [BASE(e.id).name, " at the " + where if where != null else "", list[-1].level])
+			continue
 		var was: Array = e.roll.slice(0, 2) if hasRoll(e.get("roll")) else [0, 0]
 		var can := betterRolls(e)
 		e.roll = can[ri(run, can.size())]
@@ -1799,9 +1926,11 @@ static func _wholeEnemy(en: Dictionary) -> void:
 
 # JSON gives every number back as a float: the run's ids and counters go back to whole numbers
 static func fromSave(r: Dictionary) -> Dictionary:
-	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen", "tier", "slots"]:
+	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen", "tier", "slots", "loop", "climbed", "boonsBought"]:
 		if r.get(k) != null and typeof(r[k]) == TYPE_FLOAT: r[k] = int(r[k])
 	r.visited = r.visited.map(func(x): return int(x))
+	for id in r.get("boons", {}): r.boons[id] = int(r.boons[id])
+	if r.get("stats", {}).get("bosses") != null: r.stats.bosses = int(r.stats.bosses)
 	for o in [r.get("offer"), r.get("shop")]:
 		if o != null and o.get("unique") != null: o.unique = int(o.unique)
 	if r.get("tower") != null: r.tower.bought = int(r.tower.get("bought", 0))
@@ -1820,7 +1949,8 @@ static func fromSave(r: Dictionary) -> Dictionary:
 	return r
 
 # ---- new run ----
-static func newRun(seed_value = null, tier := 0, leader = null) -> Dictionary:
+# without_end: an Endless run, which has no tier of its own
+static func newRun(seed_value = null, tier := 0, leader = null, without_end := false) -> Dictionary:
 	GD.ensure()
 	var s: int
 	if seed_value == null:
@@ -1834,8 +1964,9 @@ static func newRun(seed_value = null, tier := 0, leader = null) -> Dictionary:
 		"map": null, "at": null, "visited": [], "offer": null, "shop": null, "event": null,
 		"battles": {"won": 0, "lost": 0}, "result": null, "log": [], "stats": {"crownsEarned": 0.0}, "inBattle": null,
 	}
+	if without_end: run.merge({"endless": true, "loop": 1, "climbed": 0, "boons": {}})
 	run.map = makeMap(run)
-	if tier > 0: setTier(run, tier)
+	if tier > 0 and not without_end: setTier(run, tier)
 	if GD.commander(leader) != null:
 		run.commander = leader
 		addToPool(run, commander(run).building)

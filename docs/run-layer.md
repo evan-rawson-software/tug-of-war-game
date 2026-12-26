@@ -71,6 +71,23 @@ Four, chosen before a run beside the difficulty (`godot/ui/screens/commander.gd`
 - Where one shows: the portrait at the left end of the top bar (what they change on hover, focus or tap), the end of a run, Run history, and in battle only where a rule changes something you read (Magra's first price in green, the tower's tooltip, Ilvane's Element button in round 1, Zzz over a sleeping Cradle). `godot/ui/core/commander_ui.gd` draws them all; portraits are `godot/ui/commanders/<id>.webp`, and a crest stands in for a missing one.
 - Changing what a commander says: `text`, `towerText` and `baseText` in the data. Pictures: `godot/ui/tools/commander_shots.gd`.
 
+## Endless
+
+Evan, 2026-12-25: "Make an infinite run mode where it gets harder and harder until the player loses". Everything below is Claude's choice, and the numbers are placeholders (`RUN.ENDLESS`, `RUN.BOONS`; `docs/numbers.md`).
+
+- **Picked on the Commander screen**, beside the difficulty tiers. It has no tier of its own and opens none. In co-op the host picks it in the room.
+- **The first map is a normal run's**, stop for stop and number for number (the same seed makes the same one). After the last boss and his reward comes another map of the same 13 stops, "Loop 2", and so on. Floors count on: loop 2 begins on floor 14.
+- **Enemies** go on from where the normal run ends: the climb's tower strength and levels count on, and from floor 14 their units have 3% more health and damage for every floor (`grow`), compounding, without a cap: ×1.5 at the end of loop 2, ×2.2, ×3.2, ×4.7. It is worked out from the normal run's numbers, so a change to those changes Endless too. Both towers grow by the same factor, or one lost round would end a late battle.
+- **What they bring changes too.** From loop 2 every battle has a twist, the last boss's too, elites come up more often (25%, then 10 points more each loop, up to 55%) and nobody is on the gentler numbers of the first floors. Each loop adds one of the difficulty rules: Spoils of War, Watchful Foes, Weary Champions, Twin Crowns, Dead Weight; in co-op Watchful Foes, Twin Crowns, Dead Weight, the ones that work for a team.
+- **Boons** stack without limit: Vigor +10% health, Might +10% damage, Haste +8% attack speed, War Chest +60 starting gold, Tribute +8 gold each round. You pick 1 of 3 for beating the last boss, before his relic and building; from loop 2 on every market sells one, 60 crowns and 20 more for each one bought in the run, and another takes its place at once. When you own every relic, elites and the mid-run boss give a boon and markets sell more of them.
+- **Upgrades never run dry.** A building with the top roll starts battles one level higher instead (`Run.levelsUp`).
+- **Events and uniques come round again** each loop; a unique you were offered doesn't return.
+- **Lives** work as ever. A loss to the last boss costs one and leads on to the next loop, without his prize; the run ends with the last life. Camps still give one back.
+- **How far you got** is the floor. The best is kept for each commander, and for each team size in co-op (`godot/ui/core/progress.gd`), on this computer and in the player's own Steam cloud save. It goes up while the run goes on. Endless runs stay out of runs won, lost and streaks.
+- Echoes never appear in it, when they are on.
+
+Measured 2026-12-26 with `sims.gd` (`endless=true`): the ordinary test player (40 runs) gets past the first last boss in 45% and reaches floor 11 in the middle run, 17 when it got past; the stronger one (Odrane, `strong=true tower=1 any_relic=true`, 30 runs) floor 17, 20 when it got past, the best 56; one that starts with six relics and earns twice the crowns, to stand in for a very good player, floor 42 in the middle run of 20, the best 74. It wins 89, 84, 71, 50 and 55% of its battles in loops 1 to 5. Two players against enemies a quarter weaker (8 runs): floor 29, the best 42. Every run ended. `godot/tests/endless_test.gd` goes to loop 25.
+
 ## Battle twists
 
 Every battle and elite between the mid-run boss and the last boss is fought under one rule, the same for both sides. Its badge is on the stop from the start of the run, its text in the stop's pop-up, and in battle a chip under the round (hover it for the text). They are `RUN.TWISTS` in `game_data.json`; `"on": false` leaves one out of new runs. The nine below are on. Names and numbers are Claude's.

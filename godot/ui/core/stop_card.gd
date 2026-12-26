@@ -16,9 +16,12 @@ const ACT := {"shop": "Shop", "event": "Explore", "upgrade": "Upgrade", "camp": 
 const GIVES := {
 	"shop": "Buy buildings and relics, or sell buildings.",
 	"event": "A random event. You can always leave.",
-	"upgrade": "Reroll 1 building for better stats.",
 	"camp": "Get a life back, upgrade a building, or shop.",
 }
+
+# what an upgrade does; in an Endless run with nothing but Perfect rolls, a level instead (Run.levelsUp)
+static func upgrade_line(run: Dictionary) -> String:
+	return "1 building starts battles 1 level higher" if Run.endless(run) and not run.pool.any(Run.canUpgrade) else "Reroll 1 building for better stats"
 
 # the kind of stop, for tooltips
 static func kind_name(n: Dictionary) -> String:
@@ -38,17 +41,25 @@ static func relic_line(run: Dictionary, n: Dictionary) -> String:
 	if p[0] < p[1]: return "pick %d of %d relics" % p
 	return "a relic" if p[1] == 1 else "%d relics" % p[1]
 
+# and all of what an elite, or in an Endless run the last boss, is beaten for: a boon comes from the boss, and in place of a relic once you have them all
+static func win_line(run: Dictionary, n: Dictionary) -> String:
+	var relics := relic_line(run, n)
+	if not Run.endless(run) or n.type != "boss" and relics != "": return relics
+	var boon := "pick 1 of %d boons" % int(Run.ENDLESS().boonChoices)
+	return boon if relics == "" else boon + " and " + relics.trim_prefix("pick ")
+
 static func act_word(n: Dictionary) -> String:
 	return "Fight" if Run.isFight(n) else "Enter" if n.has("dare") else ACT.get(n.type, "Go")
 
 static func tower_life(n: Dictionary) -> int:
 	var extra = n.echo.tower.get("hp", 0) if n.get("echo") != null else (n.enemy.get("adv", {}) if n.enemy.get("adv") != null else {}).get("towerHp", 0)
 	var life := int(GD.CFG.towerHp * (1 + float(GD.COOP_CFG.foeTowerGrow) * (n.get("extra") as Array).size() if n.get("extra") != null else 1.0)) + int(extra)   # extra: the other players' enemies in co-op
+	if n.get("enemy") != null and n.get("echo") == null: life = int(Sim.jround(life * float(n.enemy.get("adv", {}).get("grow", 1.0))))   # a later loop of an Endless run
 	var tw = Run.twist(n)
 	return life if tw == null or tw.id != "crumble" else int(Sim.jround(life * float(tw.v.life)))
 
 static func thousands(v: int) -> String:
-	return str(v) if v < 1000 else "%d,%03d" % [v / 1000, v % 1000]
+	return str(v) if v < 1000 else CT.big(v) if v >= 1000000 else "%d,%03d" % [v / 1000, v % 1000]
 
 static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -> PanelContainer:
 	var P := Kit.panel("DarkFrame")
@@ -74,9 +85,12 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		f.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Sub", 30, "Enemy tower health"))
 		v.add_child(f)
 		if n.type == "elite":   # what it is and why you'd fight it (Evan, 2026-12-24: "Yes, add it")
-			var won := relic_line(main.run, n)
+			var won := win_line(main.run, n)
 			_line(v, "[color=#f0cf85][b]Elite[/b][/color]" + ("  Win: %s." % won if won != "" else ""))
 			v.get_child(-1).name = "Elite"
+		elif n.type == "boss" and Run.endless(main.run):
+			_line(v, "Win: %s." % win_line(main.run, n))
+			v.get_child(-1).name = "Prize"
 		if n.get("echo") == null:
 			for id in Run.rulesAt(main.run, n):
 				var br = Run.bossRule(id)
@@ -117,7 +131,9 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		v.add_child(h)
 		_rule(h, e.name, "Your next battle: %s.\n%s." % [e.cost.left(1).to_lower() + e.cost.substr(1), e.gain])   # the fight isn't here
 	else:
-		_line(v, GIVES.get(n.type, ""))
+		_line(v, upgrade_line(main.run) + "." if n.type == "upgrade" else GIVES.get(n.type, ""))
+	if n.type == "boss" and Run.endless(main.run):   # it may have two rules and a twist: wider, so that it fits a small window with larger text
+		for l in v.find_children("*", "RichTextLabel", true, false): l.custom_minimum_size.x = 460
 	if not reachable: return P
 	if main.coop != null and main.run.get("coop") != null:   # the team votes, and a roll weighted by the votes picks
 		var c: Dictionary = main.run.coop

@@ -87,8 +87,14 @@ static func step(r: Dictionary) -> bool:
 			return k != null and Run.campChoose(r, "upgrade", k) or Run.campChoose(r, "shop")
 	return false
 
+# the boon they have least of
+static func boon(r: Dictionary, ids: Array) -> int:
+	var w := ids.map(func(id): return int(r.get("boons", {}).get(id, 0)))
+	return w.find(w.min())
+
 static func _reward(r: Dictionary) -> bool:
 	var o = r.offer
+	if o != null and o.get("boons") != null: return Run.pick(r, "boon", boon(r, o.boons))
 	if o != null and o.get("relics") != null and o.relics.size():
 		if not Run.pick(r, "relic", relic(r, o.relics)): o.relics = null
 		return true
@@ -120,6 +126,8 @@ static func _market(r: Dictionary) -> bool:
 	while _buy(r, GOOD): pass
 	for i in it.size():
 		if it[i].kind == "relic" and Run.RELIC(it[i].id).get("tag") and int(_counts(r).get(Run.RELIC(it[i].id).tag, 0)) + 1 in STEPS and Run.buyBlock(r, i) == "": Run.shopBuy(r, i)
+	for i in it.size():
+		if it[i].kind == "boon" and Run.buyBlock(r, i) == "": Run.shopBuy(r, i)
 	return Run.leave(r)
 
 static func _event(r: Dictionary) -> bool:

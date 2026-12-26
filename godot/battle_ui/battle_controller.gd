@@ -1067,7 +1067,7 @@ func info() -> Dictionary:
 		if b != null and Sim.champions(s).has(b):   # one for the whole group
 			who = "Champion " + def.unit.name
 			spec = spec.merged({"hp": spec.hp * n, "dmg": spec.dmg * n}, true)
-		out.stats = "[b]%s[/b]   " % who + stat_line(spec, _roll_num(str(roundi(spec.hp)), def, 0), spec.dmg, _roll_num("%s", def, 1))
+		out.stats = "[b]%s[/b]   " % who + stat_line(spec, _roll_num(CT.hp(spec.hp), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
 		out.stats = "[hint=Bonus damage for units from adjacent buildings]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
 		if L > 1: out.stats += "   [hint=Bonus health for units from adjacent buildings]%s [b]+%d%%[/b][/hint]" % [Look.img("s_hp", 20), 10 * (L - 1)]
@@ -1125,6 +1125,8 @@ func card_unit(def: Dictionary) -> Dictionary:
 	if side().rules.get("skyhook") and u.kind == "melee": u = u.merged({"traits": u.get("traits", {}).merged({"reach": true}, true)}, true)   # as Sim.effectiveSpec
 	var lone := Uniques.grow(def, int(Sim.num(side().rules.get("empty"))))   # the White Stag's, too
 	if lone != 1.0: u = u.merged({"hp": u.hp * lone, "dmg": u.dmg * lone}, true)
+	var s = side()   # an Endless run's boons
+	if s.hpUp != 1.0 or s.dmgUp != 1.0 or s.haste != 1.0: u = u.merged({"hp": u.hp * s.hpUp, "dmg": u.dmg * s.dmgUp, "ivl": u.ivl / s.haste}, true)
 	return u
 
 # a number in the colour of its own roll (k 0 health, 1 damage, 2 both: an aura), plain when it rolled about average. An aura's has a
@@ -1154,7 +1156,7 @@ func next_level() -> String:
 		var a = Sim.effectiveSpec(side(), b); var nx = Sim.effectiveSpec(side(), b, b.level + 1)
 		if Sim.champions(side()).has(b):   # one for the whole group, as in info()
 			a = a.merged({"hp": a.hp * a.n, "dmg": a.dmg * a.n}, true); nx = nx.merged({"hp": nx.hp * nx.n, "dmg": nx.dmg * nx.n}, true)
-		return "%s %d → [b]%d[/b]   %s %s → [b]%s[/b]" % [Look.img("s_hp", 16), roundi(a.hp), roundi(nx.hp), Look.img("s_dmg", 16), _r1(a.dmg), _r1(nx.dmg)]
+		return "%s %s → [b]%s[/b]   %s %s → [b]%s[/b]" % [Look.img("s_hp", 16), CT.hp(a.hp), CT.hp(nx.hp), Look.img("s_dmg", 16), _r1(a.dmg), _r1(nx.dmg)]
 	return "%s +%d%% → [b]+%d%%[/b]   %s +%s → [b]+%s[/b]" % [Look.img("s_hp", 16), 10 * (b.level - 1), 10 * b.level, Look.img("s_dmg", 16), CT.pct1((Sim.supportMult(b.level) - 1) * Sim.supRoll(b.def)), CT.pct1((Sim.supportMult(b.level + 1) - 1) * Sim.supRoll(b.def))]
 
 # the tiles under a building: the card being placed as it is turned now, or a placed one
@@ -1354,7 +1356,7 @@ func unit_info() -> Dictionary:
 	var whose := "Ally" if u.side == 0 else "Enemy"
 	if players() > 1 and u.side == 0: whose = "Yours" if u.owner == me else "Ally"
 	var from := _maker(u)
-	var hp := "%d/%d" % [clampi(ceili(u.hp), 0, roundi(u.maxHp)), roundi(u.maxHp)]
+	var hp := "%s/%s" % [CT.hp(clampi(ceili(u.hp), 0, roundi(u.maxHp))), CT.hp(u.maxHp)]
 	var def := def_of_unit(u.name)
 	var sh := card_text(def) if not def.is_empty() else {"a": "", "d": ""}
 	var chips := []
@@ -1402,7 +1404,7 @@ func statuses(u) -> Array:
 	for x in Hud.STATUS:
 		var t := float(u.get(x[0]))
 		if t > 0: out.append({"name": x[1], "t": t, "col": x[2], "text": x[3]})
-	if u.shield > 0: out.append({"name": "Shield %d" % ceili(u.shield), "t": 0.0, "col": "#C9C2B0", "text": "Takes damage before health does."})
+	if u.shield > 0: out.append({"name": "Shield %s" % CT.hp(ceili(u.shield)), "t": 0.0, "col": "#C9C2B0", "text": "Takes damage before health does."})
 	if u.growth > 0.05: out.append({"name": "Bloodlust +%d%%" % roundi(u.growth * 100), "t": 0.0, "col": "#ffe08a", "text": "Bonus damage from kills."})
 	if u.ramp > 0 and truthy_trait(u, "ramp"): out.append({"name": "Tempest %d" % mini(int(u.ramp), 99), "t": 0.0, "col": "#D9C8FF", "text": "+10% damage per attack."})
 	if u.melt: out.append({"name": "Meltdown", "t": 0.0, "col": "#ff7a2a", "text": "×2 damage, but burns itself."})
@@ -1556,13 +1558,14 @@ static func _pct(m: float) -> String:
 	return "%d%%" % roundi((m - 1) * 100)
 
 static func _r1(x: float) -> String:
-	return _n(roundf(x * 10) / 10)
+	return _n(roundf(x * 10) / 10) if x < 10000 else CT.big(x)
 
 static func _n(x) -> String:
 	var f := float(x)
 	return str(int(f)) if is_equal_approx(f, roundf(f)) else str(snappedf(f, 0.01))
 
 static func fmt(n: float) -> String:
+	if n >= 1e6: return CT.big(n)
 	var s := str(roundi(n))
 	var out := ""
 	var neg := s.begins_with("-")

@@ -213,18 +213,23 @@ func upgrade_shelf(col: VBoxContainer, keys: Array, take: Callable) -> GridConta
 	var items := []
 	for k in keys:
 		var p = Run.entry(main.run, k)
-		items.append({"def": Run.defFor(p), "to_rank": Run.upgradeRank(p),
+		items.append({"def": Run.defFor(p),
 			"detail": func(): return main.upgrade_sheet(p),
 			"actions": func():
 				var b := Kit.btn("Upgrade", "gold", func(): take.call(k), "main")
 				b.custom_minimum_size = Vector2(360, 72)
-				return [b]})
+				return [b]}.merged(upgrade_to(p)))
 	col.add_child(section("Upgrade one building"))
 	var shelf: GridContainer = S.new()
 	shelf.setup(items, {"inspector": make_inspector(), "sel": 0, "columns": mini(7, items.size()), "width": 150, "gap": 18})
 	shelf.activated.connect(func(i): take.call(keys[i]))
 	col.add_child(deck_scroll(shelf, items.size(), 7, 150, 18))
 	return shelf
+
+# what an upgrade makes of this one, for its card (tile.gd): a better roll, or in an Endless run a higher starting level once its roll is Perfect
+func upgrade_to(p: Dictionary) -> Dictionary:
+	if Run.canUpgrade(p): return {"to_rank": Run.upgradeRank(p)}
+	return {"to_level": main.starts_at(p) + 1} if Run.levelsUp(main.run, p) else {}
 
 # a shelf of deck cards: two rows show whole, and a bigger deck scrolls instead of running off the screen
 func deck_scroll(shelf: Control, n: int, cols: int, w: int, gap: int) -> Control:

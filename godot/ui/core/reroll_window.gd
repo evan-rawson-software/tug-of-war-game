@@ -1,6 +1,6 @@
 # How an upgrade between battles came out (Evan, 2026-12-24: "have it reroll it's stats at a higher rarity"): each building with its new
 # roll's colour round it, its old pips and its new ones, and its old numbers beside the new. It opens once, over the screen that
-# follows the upgrade (main.gd _show_rerolled). The colour climbs from the old one to the new; with Calm effects it is there at once.
+# follows the upgrade (main.gd _show_rerolled). A Perfect building of an Endless run keeps its roll and starts battles a level higher: its levels show instead. The colour climbs from the old one to the new; with Calm effects it is there at once.
 extends Control
 
 const Kit := preload("res://godot/ui/core/kit.gd")
@@ -21,7 +21,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	name = "RerollWindow"
 
-# list: [{key, from, to}], as in run.rerolled
+# list: [{key, from, to, level (the new one, when that is what it got)}], as in run.rerolled
 func build(list: Array) -> void:
 	var dim := ColorRect.new(); dim.color = Kit.VEIL
 	Kit.full(dim)
@@ -39,7 +39,7 @@ func build(list: Array) -> void:
 	var climb := []
 	for x in list:
 		var e = Run.entry(main.run, x.key)
-		if e != null: row.add_child(_one(e, x.from, x.to, climb))
+		if e != null: row.add_child(_one(e, x.from, x.to, climb, int(x.get("level", 0))))
 	_go = Kit.btn("Continue", "gold", close, "main")
 	_go.custom_minimum_size = Vector2(360, 72)
 	_go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -51,7 +51,7 @@ func build(list: Array) -> void:
 	create_tween().tween_property(frame, "modulate:a", 1.0, 0.15)
 	_climb(climb)
 
-func _one(e: Dictionary, from: Array, to: Array, climb: Array) -> Control:
+func _one(e: Dictionary, from: Array, to: Array, climb: Array, level := 0) -> Control:
 	var was: Dictionary = Run.defFor(e.merged({"roll": from}, true))
 	var now: Dictionary = Run.defFor(e.merged({"roll": to}, true))
 	var v := Kit.vbox(12)
@@ -62,16 +62,21 @@ func _one(e: Dictionary, from: Array, to: Array, climb: Array) -> Control:
 	v.add_child(Kit.label(now.name, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER))
 	var a := Run.rollRank(from)
 	var b := Run.rollRank(to)
-	v.add_child(_pair(null, RollMark.tag(a, 24), RollMark.tag(b, 24), ""))
-	var L: int = main.starts_at(e)
+	var L: int = level if level > 0 else main.starts_at(e)
+	var L0 := L - 1 if level > 0 else L
+	if level > 0:
+		var lvs := [L0, L].map(func(n): return Kit.label("Lv %d" % n, "InkHeading"))
+		v.add_child(Kit.label("Starts battles at", "Ink", false, HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(_pair(null, lvs[0], lvs[1], ""))
+	else: v.add_child(_pair(null, RollMark.tag(a, 24), RollMark.tag(b, 24), ""))
 	if now.get("unit") != null:
-		var u0 := Sim.arrivalUnit(was.unit, L)
+		var u0 := Sim.arrivalUnit(was.unit, L0)
 		var u1 := Sim.arrivalUnit(now.unit, L)
-		v.add_child(_pair(Icons.heart(), _number(str(roundi(u0.hp)), Run.statRank(from[0])), _number(str(roundi(u1.hp)), Run.statRank(to[0])), "Health"))
+		v.add_child(_pair(Icons.heart(), _number(CT.hp(u0.hp), Run.statRank(from[0])), _number(CT.hp(u1.hp), Run.statRank(to[0])), "Health"))
 		v.add_child(_pair(Icons.sword(), _number(CT.num(u0.dmg), Run.statRank(from[1])), _number(CT.num(u1.dmg), Run.statRank(to[1])), "Damage"))
 	else:   # an aura's two rolls make one number: the damage it gives the spawners it touches
-		var gives := func(d): return "+" + CT.pct1((Sim.supportMult(L) - 1) * float(d.get("supRoll", 1.0)))
-		v.add_child(_pair(Icons.sword(), _number(gives.call(was), mini(5, a)), _number(gives.call(now), mini(5, b)), "Damage for units from adjacent buildings"))
+		var gives := func(d, lv): return "+" + CT.pct1((Sim.supportMult(lv) - 1) * float(d.get("supRoll", 1.0)))
+		v.add_child(_pair(Icons.sword(), _number(gives.call(was, L0), mini(5, a)), _number(gives.call(now, L), mini(5, b)), "Damage for units from adjacent buildings"))
 	climb.append([pic.get_node("RollMark"), a, b])
 	return Kit.panel("Parchment", v)
 

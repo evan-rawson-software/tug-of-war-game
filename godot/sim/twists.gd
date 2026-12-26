@@ -30,17 +30,18 @@ static func rules(ids: Array, seed_value = 0) -> Dictionary:
 
 # gives the stops of act two their twists. Its own random numbers, so the rest of a seed's run stays as it was. A stop gets the twist
 # seen least on the roads that lead to it and on its own floor, so a run meets as many different ones as it can
-static func deal(run: Dictionary, floors: Array) -> void:
+# from_start: a later loop of an Endless run, where every battle has one, the last boss's too
+static func deal(seed_value: int, floors: Array, from_start := false) -> void:
 	var ids: Array = GD.RUN.get("TWISTS", []).filter(func(t): return t.get("on", true)).map(func(t): return t.id)
 	if ids.is_empty(): return
-	var r := Rng.new(int(run.seed) ^ 0x7A3D19C5)
+	var r := Rng.new(seed_value ^ 0x7A3D19C5)
 	var before := {}   # stop id -> {twist: how near the last one on a road to it was, 1 for the stop right before}
 	var used := {}
-	var act := 1
+	var act := 2 if from_start else 1
 	for row in floors:
 		var here := {}
 		for n in row:
-			if act == 2 and n.type in ["battle", "elite"]:
+			if act == 2 and (n.type in ["battle", "elite"] or from_start and n.type == "boss"):
 				var seen: Dictionary = before.get(int(n.id), {})
 				var best = null
 				var least := INF

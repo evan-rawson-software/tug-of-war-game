@@ -149,11 +149,11 @@ static func _tags(ids: Array, list: Array, key: String) -> Array:
 
 # may an Echo stand on this stop: the usual battles after the first floor (owner's decision: "AI first floor"), unless a dare waits there
 static func can_meet(run: Dictionary, n) -> bool:
-	return n != null and n.type == "battle" and int(n.floor) >= 1 and Run.dareAt(run, n) == null
+	return n != null and n.type == "battle" and int(n.floor) >= 1 and Run.dareAt(run, n) == null and not Run.endless(run)
 
 # may the battle at this stop become an Echo: a base built under a twist or a dare is none
 static func shares(run: Dictionary, n: Dictionary) -> bool:
-	return Run.twist(n) == null and Run.dareAt(run, n) == null
+	return Run.twist(n) == null and Run.dareAt(run, n) == null and not Run.endless(run)
 
 # is this Echo near enough for this floor and strength, by the widest of the matching steps
 static func fits(e: Dictionary, floor_n: int, mine: int) -> bool:

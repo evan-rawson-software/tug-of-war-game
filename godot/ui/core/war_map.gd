@@ -304,6 +304,7 @@ func _stop(id: int) -> void:
 			draw_set_transform(Vector2.ZERO)
 		_sprite(t + ".png", p + Vector2(0, 98 if t == "boss" else 64), 1.0, Color(1, 1, 1, 0.75) if s in ["done", "lost"] else Color.WHITE)
 		if s == "done": _tick(p + Vector2(46, 42), 17)
+		elif t == "boss": _twist(id, p + Vector2(66, -46), 62.0)   # the last boss of an Endless run's later loops has one too
 		return
 	var r := stop_radius(id)
 	var a := 0.42 if s == "lost" else 1.0
@@ -318,16 +319,18 @@ func _stop(id: int) -> void:
 	draw_circle(p, r - 6, Color(face.lerp(Color("#8d7a5c"), 0.45) if s == "done" else face, a), true, -1, true)
 	var z := Vector2.ONE * r * 1.22
 	draw_texture_rect(Icons.map_glyph(t), Rect2(p - z / 2, z), false, Color(1, 1, 1, a))
-	var tw = Run.twist(_node[id])   # the battle twist's badge on its shoulder
-	if tw != null and s != "done":
-		var w := Vector2.ONE * (54.0 if r > 40 else 47.0)
-		draw_texture_rect(Icons.twist(tw.id, 96), Rect2(p + Vector2(r, -r) * 0.72 - w / 2, w), false, Color(1, 1, 1, a))
+	if s != "done": _twist(id, p + Vector2(r, -r) * 0.72, 54.0 if r > 40 else 47.0, a)   # on its shoulder
 	var dare = Run.dareAt(_d.run, _node[id]) if _d.get("run") != null else null   # and a dare's, on the other one
 	if proving: dare = Run.EVENT(_node[id].dare)
 	if dare != null and s != "done":
 		var w := Vector2.ONE * (56.0 if r > 40 else 48.0)
 		draw_texture_rect(Icons.dare(dare.id, 96), Rect2(p + Vector2(-r, -r) * 0.72 - w / 2, w), false, Color(1, 1, 1, a))
 	if s == "done": _tick(p + Vector2(r * 0.72, r * 0.68), 12)
+
+# the battle twist's badge
+func _twist(id: int, at: Vector2, w: float, a := 1.0) -> void:
+	var tw = Run.twist(_node[id])
+	if tw != null: draw_texture_rect(Icons.twist(tw.id, 96), Rect2(at - Vector2(w, w) / 2, Vector2(w, w)), false, Color(1, 1, 1, a))
 
 func _tick(p: Vector2, r: float) -> void:
 	draw_circle(p, r, INK, true, -1, true)
