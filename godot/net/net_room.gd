@@ -34,7 +34,7 @@ const MAX := 4
 # turns another version away. Raise the first part when the messages change; the rest follows the game's data and rules
 static var _version := ""
 static func version() -> String:
-	if _version == "": _version = "7.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
+	if _version == "": _version = "8.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
 	return _version
 const Saves := preload("res://godot/net/coop_saves.gd")
 const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ"

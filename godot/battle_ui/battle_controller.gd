@@ -56,6 +56,8 @@ var me := 0                          # this player's side (0 solo; co-op players
 var sel_card := ""                   # the loadout card being placed, or the placed building being moved (carried)
 var sel_uid := 0                     # the placed building selected
 var _tower_open := ""                # the tower's pick asked for: "element" or "faction" (picking_element and picking_faction say whether it shows)
+var sel_tower := false               # in a fight: your tower is selected, and picking an enemy has it shoot at that one
+var _aim_sent := -1                  # co-op: the pick on its way to the host (-1: none, 0: back to the nearest)
 var rot := 0                         # the card's quarter turns clockwise
 var hint := ""
 var just_placed := 0
@@ -66,7 +68,7 @@ var paused := false
 var access_speed := 1.0              # Accessibility: Battle speed (×1, ×0.75, ×0.5 of real time), on top of speed
 var battle_n := 0
 var _last_phase := ""
-# co-op over the network (godot/net/coop_session.gd): every building action and the round start go through `net`,
+# co-op over the network (godot/net/coop_session.gd): every building action, the round start and the tower's target in a fight go through `net`,
 # whose host puts them in one order and sends them back to every copy (lockstep: each copy runs the same battle from
 # the same setup and the same ordered actions). null in a solo battle and in the local test battle.
 #   net.battle_request(name, args) -> void   a building action of this player (or "ready" for the round)
@@ -76,6 +78,7 @@ var _last_phase := ""
 #   net.vote_speed(v) -> void                this player's vote on the speed of the fight
 #   net.battle_speeds() -> Dictionary        {votes, on}: everyone's vote by player number (0: they left), and the speed it runs at
 #   net.battle_pace() -> float               how fast this copy runs the fight just now
+#   net.battle_may_tick() -> bool            whether the next tick may run: a guest never goes past the host. Applies the targets picked before it
 var net = null
 var coop_names: Array = []           # co-op: the players' names, by player number (side = 2 × number)
 var look := -1                       # co-op: the partner whose base is on show, by player number; -1: your own
@@ -111,6 +114,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	battle_n += 1
 	sel_card = side().loadout[0].id if side().loadout.size() else ""   # in co-op each player their own
 	lane = Sim.laneFor(side())
+	sel_tower = false; _aim_sent = -1
 	sel_uid = 0; _tower_open = ""; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
 	look = -1
 	_last_phase = st.phase
@@ -159,7 +163,7 @@ func look_at(p: int) -> void:
 	if st.is_empty() or p == look or p >= players() or 2 * p == me or (p >= 0 and st.phase == "over"): return
 	if p >= 0 and not looking(): _put_by = [sel_card, rot]
 	look = maxi(p, -1)
-	sel_card = ""; sel_uid = 0; sel_unit = -1; _tower_open = ""; rot = 0
+	sel_card = ""; sel_uid = 0; sel_unit = -1; sel_tower = false; _tower_open = ""; rot = 0
 	if not looking():   # the card you were placing is in your hand again
 		if is_build() and loadout_ids().has(_put_by[0]): sel_card = _put_by[0]; rot = _put_by[1]
 		_put_by = ["", 0]
@@ -187,6 +191,7 @@ func advance(delta: float) -> int:
 		var most := 40
 		var from := Time.get_ticks_msec()
 		while acc >= Sim.C("dt") and st.phase == "combat" and n < most:
+			if net != null and not net.battle_may_tick(): acc = Sim.C("dt"); break   # as far as the host has come: ready for the next one
 			Sim.tick(st, Sim.C("dt")); acc -= Sim.C("dt"); n += 1
 			# co-op: a computer too slow for the team's speed goes on drawing and falls behind instead; the others wait for it
 			if net != null and Time.get_ticks_msec() - from > FRAME_MS: most = n
@@ -210,6 +215,7 @@ func _check_phase() -> void:
 			if b != null: _came_at[u.id] = b.level
 	if sel_unit >= 0 and _unit(sel_unit) == null: sel_unit = -1
 	if looking(): look = -1; sel_uid = 0; _put_by = ["", 0]
+	if st.phase != "combat": sel_tower = false; _aim_sent = -1
 	phase_changed.emit(from, st.phase)
 	changed.emit()
 
@@ -326,10 +332,10 @@ func pick_twin(id: String) -> void:
 
 # whether something is up that Escape, B or a right click closes
 func has_selection() -> bool:
-	return sel_card != "" or sel_uid != 0 or sel_unit >= 0 or picking_element() or picking_faction()
+	return sel_card != "" or sel_uid != 0 or sel_unit >= 0 or sel_tower or picking_element() or picking_faction()
 
 func deselect() -> void:
-	sel_unit = -1
+	sel_unit = -1; sel_tower = false
 	sel_card = ""; sel_uid = 0; _tower_open = ""; rot = 0; hint = ""
 	changed.emit()
 
@@ -794,7 +800,7 @@ func mates_tip(ms: Array, bonus: String) -> String:
 	return "".join(ms.map(func(m): return "\n[color=%s]%s[/color]  %d → %d" % [Coop.hex(m.p), partner_name(m.p).replace("[", "[lb]"), m.from, m.to] + ("  [color=%s]%s[/color]" % [GOLD_T, bonus] if m.on else "")))
 
 # ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
-const NET_ACTIONS := ["place", "lift", "put", "sell", "upgrade", "choosePath", "upgradeMine", "upgradeTower", "chooseElement", "chooseFaction", "lane"]
+const NET_ACTIONS := ["place", "lift", "put", "sell", "upgrade", "choosePath", "upgradeMine", "upgradeTower", "chooseElement", "chooseFaction", "lane", "aim"]
 
 # true when args have the right shape for the action (they may come from another copy of the game)
 static func net_args_ok(a: String, args) -> bool:
@@ -802,7 +808,7 @@ static func net_args_ok(a: String, args) -> bool:
 	var isint := func(v): return typeof(v) == TYPE_INT
 	match a:
 		"place": return args.size() in [4, 5] and (args.size() == 4 or _is_lane(args[4])) and typeof(args[0]) == TYPE_STRING and isint.call(args[1]) and isint.call(args[2]) and (typeof(args[3]) == TYPE_BOOL or (isint.call(args[3]) and args[3] >= 0 and args[3] <= 3))
-		"sell", "lift": return args.size() == 1 and isint.call(args[0])
+		"sell", "lift", "aim": return args.size() == 1 and isint.call(args[0])
 		"put": return args.size() == 4 and args.all(isint) and args[3] >= 0 and args[3] <= 3
 		"upgrade": return args.size() == 2 and isint.call(args[0]) and (args[1] == null or args[1] in ["A", "B"])
 		"choosePath": return args.size() == 2 and isint.call(args[0]) and args[1] in ["A", "B"]
@@ -866,6 +872,11 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 		"chooseFaction":
 			ok = Sim.chooseFaction(st, si, args[0])
 			if ok: acted.emit("faction", 0)
+		"aim":
+			ok = Sim.aimTower(st, si, args[0])
+			if mine and args[0] == _aim_sent: _aim_sent = -1
+			changed.emit()
+			return ok   # an enemy that fell meanwhile is no mistake of the player's
 	if mine and not ok: _sent = 0; acted.emit("refused", 0)
 	if si == 2 * look and sel_uid:   # they sold or picked up the building you were reading
 		var it = building(sel_uid)
@@ -884,6 +895,7 @@ func apply_round(away := []) -> bool:
 # same point, right before the round, so the battles stay in step
 func _stand_in(si: int) -> void:
 	var s = st.sides[si]
+	s.aim = 0
 	Sim.putBack(st, si)   # what they had picked up
 	if s.foe == null:
 		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}
@@ -892,6 +904,7 @@ func _stand_in(si: int) -> void:
 
 # the host refused one of this player's actions (it came too late, or someone else changed the team tower's price)
 func net_refused(a: String) -> void:
+	if a == "aim": _aim_sent = -1; changed.emit(); return
 	_sent = 0
 	hint = "The round has already started." if a == "late" else "That didn't go through: the host's battle had changed."
 	acted.emit("refused", 0)
@@ -1326,7 +1339,7 @@ func _unit(id: int):
 # in the build phase too (Evan, 2026-12-23: "I want to be able to select and read units during build phase"). One thing is
 # selected at a time: a unit takes the place of a building or a card, and they of it
 func select_unit(id: int) -> void:
-	sel_unit = id
+	sel_unit = id; sel_tower = false
 	if id >= 0: sel_uid = 0; sel_card = ""; _tower_open = ""; rot = 0; hint = ""
 	changed.emit()
 
@@ -1354,10 +1367,60 @@ func next_unit() -> int:
 	unit_stepped.emit(sel_unit)
 	return sel_unit
 
+# ---------- what your tower shoots at (Evan, 2026-12-25: "Players should be able to select their tower and change what it is attacking") ----------
+# In a fight only: select the tower, then the enemy. It stays selected, so the next enemy is one more press. Selecting it again goes back
+# to the nearest, as it does by itself once the picked one has fallen (Sim.aimTower). In co-op this is about your own shots
+func select_tower() -> void:
+	if st.is_empty() or st.phase != "combat" or looking(): return
+	if sel_tower:
+		if not aim_at(0): deselect()
+		return
+	select_unit(-1)
+	sel_tower = true
+	changed.emit()
+
+func can_aim(id: int) -> bool:
+	return Sim.canAim(st, me, id)
+
+# the enemy your tower goes for, by your pick (0: none, it takes the nearest). In co-op at once, before the host has answered
+func aim_id() -> int:
+	if _aim_sent >= 0: return _aim_sent
+	return side().aim if Sim.aimed(st, side()) != null else 0
+
+func aim_at(id: int) -> bool:
+	if st.phase != "combat" or looking() or id == aim_id() or id != 0 and not can_aim(id): return false
+	if net != null:
+		_aim_sent = id
+		net.battle_request("aim", [id])
+	elif not Sim.aimTower(st, me, id): return false
+	acted.emit("aim", id)
+	changed.emit()
+	return true
+
+# the next enemy to shoot at (d 1) or the one before, by how near they are to your tower
+func step_aim(d: int) -> int:
+	var l: Array = st.bySide[1].filter(func(e): return Sim.towerSees(e))
+	if l.is_empty() or st.phase != "combat": return 0
+	l.sort_custom(func(a, b): return a.pos < b.pos or (a.pos == b.pos and a.id < b.id))
+	var now := aim_id()
+	if now == 0:   # from the one it shoots at by itself
+		var t = Sim.towerTarget(st, side())
+		if t != null: now = t.id
+	var i := -1
+	for j in l.size():
+		if l[j].id == now: i = j
+	var to: int = l[posmod(i + d, l.size()) if i >= 0 else (0 if d > 0 else l.size() - 1)].id
+	aim_at(to)
+	return to
+
+# the unit the console is about: the one selected, or your tower's target while the tower is
+func read_id() -> int:
+	return aim_id() if sel_tower and aim_id() else sel_unit
+
 func unit_info() -> Dictionary:
-	if sel_unit < 0: return {}
-	var u = _unit(sel_unit)
-	if u == null: return {"dead": true}
+	if read_id() < 0: return {}
+	var u = _unit(read_id())
+	if u == null: return {} if sel_tower else {"dead": true}
 	var src = null
 	if u.side == 0 and u.src and u.owner < st.sides.size(): src = Sim.byUid(st.sides[u.owner], u.src)
 	var whose := "Ally" if u.side == 0 else "Enemy"

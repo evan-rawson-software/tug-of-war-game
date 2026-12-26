@@ -26,6 +26,7 @@ class Net:
 	func battle_speeds() -> Dictionary: return {"votes": range(votes.size()).map(func(p): return 0 if away[p] else votes[p]), "on": Session.tally(votes, away)}
 	func vote_speed(v: int) -> void: votes[me] = v
 	func battle_pace() -> float: return battle_speeds().on
+	func battle_may_tick() -> bool: return true
 
 var fails := 0
 func ok(c: bool, what: String) -> void:

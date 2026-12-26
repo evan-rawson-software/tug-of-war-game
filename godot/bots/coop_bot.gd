@@ -77,6 +77,7 @@ func _battle() -> void:
 			else: team[p].bot.build(st, ids[p])
 		Sim.startRound(st)
 		while st.phase == "combat":
+			for p in team.size(): if not coop.away[p]: team[p].bot.aim(st)
 			Sim.tick(st, dt)
 			if met < 0:
 				var px: Sim.PosIndex = st.posIndex

@@ -6,7 +6,7 @@
 # Scenarios: 2, 3 and 4 players with instant battles (the host settles each battle with a seeded coin); a guest who
 # leaves half way and one whose process is killed (the room's silence check); and lockstep battles fought by the real
 # battle rules on every copy (godot/battle_ui/battle_controller.gd, no screen), where each copy's fingerprint of every
-# round must match; two runs one after the other with Play again, the second with whoever is still there; one run stops when the host leaves in a battle, and every player's process starts again to resume it; in two of them a guest leaves, between battles or in the middle of one, and their base goes on being built. Each player process writes its result to a JSON file; this conductor compares them.
+# round must match, with everyone picking targets for the tower in the middle of the fights, each at the same tick on every copy; two runs one after the other with Play again, the second with whoever is still there; one run stops when the host leaves in a battle, and every player's process starts again to resume it; in two of them a guest leaves, between battles or in the middle of one, and their base goes on being built. Each player process writes its result to a JSON file; this conductor compares them.
 # A player process is this same script with -- --role host|guest (see _player()).
 extends SceneTree
 
@@ -91,6 +91,7 @@ func _clock_check(sc: Dictionary, res: Array) -> int:
 		var n: int = sc.clock - 1
 		if g.battle_hashes.size() < n or g.battle_hashes.slice(0, n) != res[0].battle_hashes.slice(0, n): print(at, "its fingerprints differ (%d, %d)" % [g.battle_hashes.size(), res[0].battle_hashes.size()]); f += 1
 		print(at, "at most %.1f s ahead, waited %.1f s in all after its fights, %.0f ticks a second in the last ones" % [g.ahead, g.waited, g.rate])
+		if g.aims.is_empty() or g.aims.filter(func(x): return x[1] < n) != res[0].aims.filter(func(x): return x[1] < n): print(at, "its targets for the tower differ (%d, %d)" % [g.aims.size(), res[0].aims.size()]); f += 1
 		if g.ahead > 3.0: print(at, "too far ahead"); f += 1
 	if int(res[0].desyncs) if res[0] != null else 0: print("  %d battle fingerprints differed from the host's" % int(res[0].desyncs)); f += 1
 	return f
@@ -151,6 +152,7 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 		for g in back:
 			if g == null or int(g.returns) < 2 or int(g.late) < 1: print("  didn't drop out and come back into a battle as planned: ", g.returns if g != null else null, " ", g.late if g != null else null); f += 1
 			elif g.battle_hashes.any(func(x): return not x in host.battle_hashes): print("  whoever came back fought another battle"); f += 1
+			elif g.aims.any(func(x): return not x in host.aims): print("  whoever came back had the tower shoot at something else"); f += 1
 			else: print("  player %d came back %d times, %d of them into a battle, and checked %d rounds" % [int(g.me), int(g.returns), int(g.late), g.battle_hashes.size()])
 	# the host numbers the guests in the order they connected: each guest reports its number (me)
 	for i in range(1, sc.n):
@@ -181,10 +183,12 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 			if int(g.speeds) < 2 or int(host.speeds) < 2 or int(g.vote) != int(host.votes[p]):   # the votes: the speed itself changes as the players go home
 				print("  player %d saw %d speeds and voted x%d last, the host saw %d and has x%d" % [p, int(g.speeds), int(g.vote), int(host.speeds), int(host.votes[p])]); f += 1
 			if int(g.moves) < 5: print("  player %d moved only %d buildings" % [p, int(g.moves)]); f += 1
+			if int(g.asked) < 20 or g.aims.is_empty() or g.aims != host.aims.slice(0, g.aims.size()) or g.aims.size() < host.aims.size():
+				print("  player %d's targets for the tower differ from the host's (%d vs %d, asked for %d)" % [p, g.aims.size(), host.aims.size(), int(g.asked)]); f += 1
 			if gb.is_empty() or gb != hb.slice(0, gb.size()) or gb.size() < hb.size():
 				print("  player %d's battle fingerprints differ (%d vs %d rounds)" % [p, gb.size(), hb.size()]); f += 1
-	print("  %s: %s %s, %d battles, %d steps, %d battle rounds checked, %d KB sent by the host" % [sc.name, host.get("result"),
-		host.get("battles"), int(host.get("battle_count", 0)), int(host.get("steps", 0)), host.get("battle_hashes", []).size(), int(host.get("bytes_out", 0)) / 1024])
+	print("  %s: %s %s, %d battles, %d steps, %d battle rounds checked, %d targets, %d KB sent by the host" % [sc.name, host.get("result"),
+		host.get("battles"), int(host.get("battle_count", 0)), int(host.get("steps", 0)), host.get("battle_hashes", []).size(), host.get("aims", []).size(), int(host.get("bytes_out", 0)) / 1024])
 	return f
 
 # ======================= a player =======================
@@ -222,6 +226,39 @@ var clock := 0
 var ahead := 0.0
 var waited := 0.0
 var ran := [0, 0.0]                 # ticks and seconds in the fights at x4
+
+# the battle's controller, noting every target as it is given here: [battle, round, tick, side, enemy]
+class Watched extends "res://godot/battle_ui/battle_controller.gd":
+	var to: Array
+	var b := 0
+	func apply_net(si: int, a: String, args: Array) -> bool:
+		var done := super(si, a, args)
+		if a == "aim" and done: to.append([b, int(st.round), int(st.tickN), si, int(args[0])])
+		return done
+func _watched(b: int) -> Watched:
+	var c := Watched.new()
+	c.to = aims; c.b = b
+	return c
+
+# ---- targets for the tower: at any moment, a few in a row, at the last moment of a round, and at enemies that have just fallen
+var aims := []
+var asked := 0
+var _enemies := []
+func _aim() -> void:
+	var st: Dictionary = ctl.st
+	if st.phase != "combat": return
+	var last: bool = st.t > Sim.C("roundTime") - 3.0
+	if eyes.randf() > (0.8 if last else 0.25): return
+	var now: Array = st.bySide[1].filter(func(e): return not e.dead).map(func(e): return e.id)
+	var fell := _enemies.filter(func(id): return not id in now)
+	_enemies = now
+	for i in 1 + eyes.randi() % 2:
+		asked += 1
+		var x := eyes.randf()
+		if x < 0.1: ctl.aim_at(0)
+		elif x < 0.25 and fell.size(): session.battle_request("aim", [fell[eyes.randi() % fell.size()]])   # this copy knows it fell; the other way round comes by itself
+		elif x < 0.3: session.battle_request("aim", [987654])
+		elif now.size(): ctl.aim_at(now[eyes.randi() % now.size()])
 
 class Catch extends Logger:
 	var errors := []
@@ -422,14 +459,14 @@ func _on_battle(setup: Dictionary, info: Dictionary) -> void:
 	var state := {}
 	if info.get("late", false):
 		late += 1
-		var c := Ctl.new()
+		var c := _watched(info.b)
 		c.me = 2 * int(info.p)
 		var s := session
 		state = await s.catch_up(setup, c)
 		if s != session or session.battle.get("b") != info.b: return   # gone again, or the next battle is on already
 		if state.is_empty():
 			session.battle_closed(); _decide_soon(); return
-	ctl = Ctl.new()
+	ctl = _watched(info.b)
 	ctl.me = 2 * int(info.p)
 	ctl.coop_names = session.battle_names()
 	ctl.start(setup, {})
@@ -474,6 +511,7 @@ func _process_battle() -> void:
 			else: ctl.cycle_speed()
 		ctl.advance(2.0)   # 40 ticks a frame: as fast as the frames come
 	speeds[session.team_speed] = true
+	_aim()
 	var st: Dictionary = ctl.st
 	if clock and "--drop" in args and st.phase == "combat" and st.round == 3 and st.t > 5.0:
 		_finish("left"); session.leave(); return
@@ -592,7 +630,7 @@ func _finish(why: String) -> void:
 		"p": p, "me": session.me, "why": why, "steps": steps, "errors": errors + catch.errors,
 		"phase": v.get("coop", {}).get("phase", ""), "result": v.get("coop", {}).get("result"),
 		"battles": "%d-%d" % [int(v.get("coop", {}).get("battles", {}).get("won", 0)), int(v.get("coop", {}).get("battles", {}).get("lost", 0))],
-		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought, "elements": elements, "moves": moves,
+		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought, "elements": elements, "moves": moves, "aims": aims, "asked": asked,
 		"speed": session.team_speed, "vote": session.my_speed(), "votes": session.speed_votes, "speeds": speeds.size(), "ahead": ahead, "waited": waited, "rate": ran[0] / maxf(ran[1], 0.001),
 		"runs": runs, "returns": returns, "late": late, "firsts": firsts, "desyncs": session.desyncs, "bytes_out": session.room.bytes_out if session.room != null else 0,
 	}

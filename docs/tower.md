@@ -28,7 +28,8 @@ Every tower has a node for each place its shots leave from, moved with its look 
   They count from the left as the battle camera sees them: left, right; left, back, right; left, back, front, right.
 
 `view.field.towers[0].shot_from(player)` gives the place on the field for a player (0 for the first); `shot_points` holds the nodes. It is safe to ask for any
-player: a tower with fewer points gives one it has. `top` is still the first one.
+player: a tower with fewer points gives one it has. `top` is still the first one. The shots themselves ask `muzzle(player, players)`: the same places, or points round
+the crystal for a team whose tower has fewer than it needs.
 
 ### What they cost to draw
 

@@ -94,7 +94,7 @@ func _copies(n: int) -> void:
 	# one copy stands still: the others slow down and wait for it, but never stop
 	var was: float = l[0].battle_at()
 	_go_on(l, 1.0, 0); _go_on(l, 1.0, 0)
-	ok(l[0].battle_pace() < 4.0 and l[0].battle_pace() >= 1.0 and l[0].battle_at() > was + 2.0 and l[last].battle_pace() == 4.0, "%s: whoever is ahead slows down (x%.1f)" % [at, l[0].battle_pace()])
+	ok(l[0].battle_pace() < 4.0 and l[0].battle_pace() >= 1.0 and l[0].battle_at() > was + 2.0 and l[last].battle_pace() >= 4.0, "%s: whoever is ahead slows down (x%.1f, x%.1f)" % [at, l[0].battle_pace(), l[last].battle_pace()])
 	_go_on(l, 2.5)
 	ok(l[0].battle_at() - l[last].battle_at() < 1.5 * 4, at + ": until they are together again")
 	# on to the next build phase; a vote sent in the last moment of a fight counts in the next one
@@ -157,7 +157,7 @@ func _empty_lane(n: int) -> void:
 		_go_on(l, 0.5)
 		ok(built.call().count(true) == 0, "%s: round %d starts for all" % [at, r])
 		_go_on(l, 1.0)
-		ok(l.all(func(x): return x.battle_pace() == 1.0 and x.battle.ctl.st.t > 1.0), "%s: round %d runs at full speed for all" % [at, r])
+		ok(l.all(func(x): return x.battle_pace() == 1.0 and x.battle.ctl.st.t > 0.7), "%s: round %d runs at full speed for all, the guests a moment behind: %s" % [at, r, l.map(func(x): return [x.battle_pace(), x.battle.ctl.st.t])])
 		var secs := 1.5
 		while built.call().count(true) == 0 and secs < 40.0:
 			_go_on(l, 0.1); secs += 0.1

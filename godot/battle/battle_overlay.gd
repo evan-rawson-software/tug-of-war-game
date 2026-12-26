@@ -9,6 +9,7 @@ const TRACK := Color("#4a3f4e")
 const CREAM := Color("#f1e6cf")
 const GOLD := Color("#d9a441")
 const GD := preload("res://godot/sim/game_data.gd")
+const L := preload("res://godot/battle/battle_lane.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 # a trait's badge stands over its unit: one for units of the same building standing together, and past BADGE_FULL of them on the screen one
@@ -156,6 +157,51 @@ func _draw_risen(cam: Camera3D, units, sz: Vector2, pxu: float) -> void:
 		if at.x < -size or at.x > sz.x + size or at.y < -size or at.y > sz.y + size: continue
 		draw_texture_rect(_skull, Rect2(at - Vector2.ONE * size * pop * 0.5, Vector2.ONE * size * pop), false, Color(1, 1, 1, clampf((RISE_FOR - age) / 0.35, 0.0, 1.0)))
 
+# what the players' towers shoot at by their pick (battle_screen.gd sets it): [{id, col, mine}], and what a click would pick now
+var aims: Array = []
+var aim_hover := -1
+var aiming := false             # your tower is selected: its reach shows, and a line to its target
+var aim_from := Vector3.ZERO    # where your shots start
+const AIM := Color("#ffe08a")
+
+# a target mark round a unit: a ring with four ticks, on a dark edge
+func _mark_target(at: Vector2, r: float, col: Color, w: float) -> void:
+	for q in [[INK, w + 2.5], [col, w]]:
+		draw_arc(at, r, 0, TAU, 32, q[0], q[1], true)
+		for i in 4:
+			var d := Vector2.from_angle(i * PI / 2)
+			var out: float = 1.0 if q[0] == INK else 0.0
+			draw_line(at + d * (r * 0.62 - out), at + d * (r * 1.4 + out), q[0], q[1], true)
+
+func _dashes(a: Vector2, b: Vector2, col: Color, w: float) -> void:
+	draw_dashed_line(a, b, Color(INK, col.a * 0.7), w + 2.0, 9.0, true, true)
+	draw_dashed_line(a, b, col, w, 9.0, true, true)
+
+func _draw_aims(cam: Camera3D, units, pxu: float) -> void:
+	var st: Dictionary = view.state
+	if st.phase != "combat": return
+	var w := maxf(2.5, roundf(pxu / 7.0)) * minf(1.4, bar_scale)
+	if aiming:
+		var x := L.wx(float(GD.CFG.towerRng)); var z := L.wz(st.laneHalf)
+		var foot := Vector3(L.TOWER_X[0], 0.05, 0)
+		var ends := [Vector3(x, 0.05, -z), Vector3(x, 0.05, z)]
+		if not ends.any(cam.is_position_behind): _dashes(cam.unproject_position(ends[0]), cam.unproject_position(ends[1]), Color(AIM, 0.75), w)
+		var ring := PackedVector2Array()
+		for i in 33: ring.append(cam.unproject_position(foot + Vector3(cos(i * TAU / 32), 0, sin(i * TAU / 32)) * 3.1))
+		if not cam.is_position_behind(foot): draw_polyline(ring, INK, w + 2.5, true); draw_polyline(ring, AIM, w, true)
+	var taken := {}
+	for q in aims + ([{"id": aim_hover, "col": Color(AIM, 0.55), "mine": false}] if aim_hover >= 0 else []):
+		var r = units.recs.get(q.id)
+		if r == null or r.dying >= 0 or r.u.dugT > 0: continue
+		var p3 := Vector3(r.x, units.top_of(r) * 0.55, r.z)
+		if cam.is_position_behind(p3): continue
+		var at := cam.unproject_position(p3)
+		var size := clampf(at.distance_to(cam.unproject_position(Vector3(r.x, units.top_of(r), r.z))) * 1.15, 11.0, 60.0) * minf(1.4, bar_scale)
+		if q.mine and aiming and not cam.is_position_behind(aim_from): _dashes(cam.unproject_position(aim_from), at, Color(q.col, 0.55), maxf(1.5, w * 0.6))
+		var n: int = taken.get(q.id, 0)   # two players on one enemy: a ring each
+		taken[q.id] = n + 1
+		_mark_target(at, size + n * (w + 4.0), q.col, w if q.mine else maxf(1.5, w * 0.7))
+
 func _draw() -> void:
 	if view == null or view.state == null: return
 	var t0 := Time.get_ticks_usec()
@@ -188,6 +234,7 @@ func _draw() -> void:
 			var p := cam.unproject_position(p3)
 			if p.x < -40 or p.x > sz.x + 40 or p.y < -40 or p.y > sz.y + 40: continue
 			bar(p.x, p.y, 15.0 * k * bar_scale * (1.5 if r.big > 1.0 else 1.0), maxf(3.0, roundf(3.2 * minf(1.5, k) * bar_scale)), fr, r.chip, u.side, false)
+	_draw_aims(cam, units, pxu)
 	_draw_badges(k, pxu)
 	_draw_risen(cam, units, sz, pxu)
 	# each tower's life, over its crystal

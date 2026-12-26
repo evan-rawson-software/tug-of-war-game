@@ -24,7 +24,7 @@ static var on := ON
 const TRAINING_PATH := "res://godot/data/training_echoes.json"   # made by godot/bots/make_echoes.gd
 # bump when sim.gd or run.gd change how a battle plays in a way the numbers in game_data.json don't show;
 # godot/tests/echoes_test.gd fails when the training Echoes no longer replay, as a reminder
-const SIM_VERSION := 35
+const SIM_VERSION := 36
 const CFG := {
 	# matching steps (placeholders): floors apart, and the strength gap as a share of your strength
 	"steps": [{"floors": 0, "gap": 0.15}, {"floors": 0, "gap": 0.30}, {"floors": 1, "gap": 0.15}],
@@ -193,7 +193,7 @@ static func check(ec) -> Dictionary:
 	for r in ec.rounds.size():
 		if st.phase != "build":
 			return _bad("battle ended early")
-		while i < ec.acts.size() and typeof(ec.acts[i]) == TYPE_ARRAY and ec.acts[i].size() >= 2 and int(ec.acts[i][0]) == st.round:
+		while i < ec.acts.size() and typeof(ec.acts[i]) == TYPE_ARRAY and ec.acts[i].size() >= 2 and int(ec.acts[i][0]) == st.round and str(ec.acts[i][1]) != "aim":
 			if not _do_act(st, ec.acts[i]):
 				return _bad("action refused in round %d" % st.round)
 			i += 1
@@ -202,6 +202,9 @@ static func check(ec) -> Dictionary:
 		Sim.startRound(st)
 		var g := 0
 		while st.phase == "combat":
+			while i < ec.acts.size() and _aims(ec.acts[i], st):
+				if not Sim.aimTower(st, 0, int(ec.acts[i][2])): return _bad("target refused in round %d" % st.round)
+				i += 1
 			Sim.tick(st, dt)
 			g += 1
 			if g > 1000000:
@@ -221,6 +224,10 @@ static func _all_different(a: Array) -> bool:
 
 static func _bad(why: String) -> Dictionary:
 	return {"ok": false, "why": why}
+
+# an action of the fight itself: a target for the tower, given before the tick it says
+static func _aims(a, st: Dictionary) -> bool:
+	return typeof(a) == TYPE_ARRAY and a.size() == 4 and str(a[1]) == "aim" and int(a[0]) == st.round and int(a[3]) == st.tickN
 
 static func _do_act(st: Dictionary, a: Array) -> bool:
 	var what := str(a[1])

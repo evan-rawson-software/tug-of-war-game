@@ -137,6 +137,12 @@ static func kind_of(st: Dictionary, side: int) -> String:
 # where a player's shots start (0: the first player), from the field's middle
 func shot_from(player := 0) -> Vector3: return position + shot_points[posmod(player, shot_points.size())].position
 
+# the same for a team of n on a tower without a point for each of them: from points round its crystal
+func muzzle(player := 0, n := 1) -> Vector3:
+	if n < 2 or shot_points.size() >= n: return shot_from(player)
+	var a := TAU * player / n + (PI / 2 if n == 2 else PI / 4)   # two stand side by side across the lane
+	return shot_from(0) + Vector3(cos(a), -1.0, sin(a)) * 1.15
+
 func _points(n: int) -> void:
 	while shot_points.size() > n: shot_points.pop_back().free()
 	while shot_points.size() < n:
