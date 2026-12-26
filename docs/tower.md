@@ -7,7 +7,8 @@ Looks only: nothing here changes a tower's life, damage, range or footprint. `go
 Evan, 2026-12-25: "Make the tower look unique per commander. Each commander has their own 3d tower model. In coop, there is a special tower model that looks like
 several smaller towers, connected to each other, perhaps resembling a keep."
 
-- (The first models are being made; until a kind has its files the usual tower stands in.)
+- Magra: tent upon tent between mammoth tusks. Ser Odrane: a knight with a plumed helm, a cloak and a planted sword. Ilvane: a lily on a singing stem between two harps.
+  Hadrum: a stone king with a beard to the ground, whose crown holds the crystal. (Claude's designs, 2026-12-25; the keep is being made.)
 - Solo: your commander's tower. Co-op: the keep, a small tower for each player. The enemy's is always the usual one, and so is yours without a commander.
 - `Tower.kind_of(st, side)` picks it: `""`, a commander's id (`RUN.COMMANDERS`), or `keep2` to `keep4`. The files are found by name in `assets/ink/towers/`:
   `<kind>_0.glb` to `<kind>_6.glb`, `meta/<kind>_N.json`, `sun/<kind>_N_d0.png` to `_d5.png`. If any of the seven models is missing, the usual `tower_N` stands in,
