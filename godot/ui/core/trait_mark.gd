@@ -120,6 +120,10 @@ static func word_bb(id: String) -> String: return "[b][color=#%s]%s[/color][/b]"
 static func line_bb(id: String, size: int, traits := {}) -> String:
 	return "%s [b][color=#%s]%s:[/color][/b] %s" % [img(id, size), colour(id).to_html(false), word(id), text_now(id, traits)]
 
+# several on one line, each with its text as a tooltip
+static func names_bb(ids: Array, size: int) -> String:
+	return "   ".join(ids.map(func(id): return "[hint=%s]%s %s[/hint]" % [tip(id), img(id, size), word_bb(id)]))
+
 # its text with the numbers a unit has now: a shield and a blast grow with the level, and the card's are those at level 1
 static func text_now(id: String, traits: Dictionary) -> String:
 	var base = null

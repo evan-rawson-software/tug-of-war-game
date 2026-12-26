@@ -1215,8 +1215,11 @@ func _details_refresh() -> void:
 
 # "Thorns: Melee attackers take 50% of their damage back." on a line of its own, with its icon; "" for a building without a trait
 func _trait_line(def: Dictionary, b = null) -> String:
-	var now: Dictionary = {} if TraitMark.of(def) == "" else (Sim.effectiveSpec(ctl.shown_side(), b) if b != null else ctl.card_unit(def)).get("traits", {})
-	return "\n" + TraitMark.line_bb(TraitMark.of(def), _img_px(19), now) if TraitMark.of(def) != "" else ""
+	var own := TraitMark.of(def)
+	var now = {} if own == "" or def.get("unit") == null else (Sim.effectiveSpec(ctl.shown_side(), b) if b != null else ctl.card_unit(def)).get("traits", {})
+	var out := "\n" + TraitMark.line_bb(own, _img_px(19), now) if own != "" else ""
+	var got: Array = Sim.traitsOn(ctl.shown_side(), b).filter(func(t): return t != own) if b != null else []   # from the buildings beside it
+	return out + ("\n+ " + TraitMark.names_bb(got, _img_px(17)) if got.size() else "")
 static func _img_px(size: float) -> int: return UI.px(size * UI.text_k * UI.boost)   # as UI.img
 
 # a building's faction and element, and the aura mark on the few that send no units
@@ -1247,7 +1250,8 @@ func _unit_refresh() -> void:
 	unit_roll.visible = u.rolled
 	if u.rolled: unit_roll.show_roll(u.roll)
 	unit_stats.text = u.stats
-	unit_does.text = (u.ability + u.traits.map(func(t): return "\n" + TraitMark.line_bb(t, _img_px(17), u.ref.traits if u.get("ref") != null else {})).reduce(func(a, l): return a + l, "")).strip_edges()
+	var lines: Array = [TraitMark.names_bb(u.traits, _img_px(17))] if u.traits.size() > 2 else u.traits.map(func(t): return TraitMark.line_bb(t, _img_px(17), u.ref.traits if u.get("ref") != null else {}))
+	unit_does.text = "\n".join([u.ability] + lines).strip_edges()
 	unit_does.visible = unit_does.text != ""
 	# its level and what it gained, then the statuses abilities left on it, with seconds left
 	var chips: Array = u.chips.duplicate()

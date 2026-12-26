@@ -414,7 +414,7 @@ func _ozrith() -> bool:
 			if Run.isAether(roll): continue
 			ok(Run.traitOf(roll) != "" and Run.canCarry(id, Run.traitOf(roll)), "%s has a trait: %s" % [id, roll])
 			top = maxi(top, Run.rollRank(roll))
-	ok(top > int(GD.RUN.CFG.traitRank), "a high roll keeps it: %d" % top)
+	ok(top > int(GD.RUN.RUN_CFG.traitRank), "a high roll keeps it: %d" % top)
 	ok(Run.rollFor(r, "q_stag") == null, "a unique has none")
 	var aura := _found("de_fire", "thorns")
 	ok(aura.trait == "thorns" and Run.defForId(aura.id) == aura, "an aura with one is a building like any other: " + aura.id)

@@ -400,7 +400,7 @@ func prefetch(st: Dictionary, per_kind := 4) -> void:
 			if d is Dictionary and d.get("unit") != null: names[d.unit.name] = names.get(d.unit.name, false) or Looks.made_of(d.get("roll")) >= Looks.MASTER
 	for sd in st.sides:
 		for d in sd.placed.map(func(b): return b.def) + sd.loadout:
-			if d is Dictionary and d.has("trait"): seat(kind(slug_of(d.unit))); Traits.mesh(d.trait)
+			if d is Dictionary and d.has("trait") and d.get("unit") != null: seat(kind(slug_of(d.unit))); Traits.mesh(d.trait)
 	for nm in names:
 		var slug := slug_of({"name": nm, "kind": ""})
 		var k := kind(slug)

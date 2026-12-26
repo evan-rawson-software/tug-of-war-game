@@ -38,7 +38,7 @@ const TRAIT := {
 	"quake": "Quake", "howl": "Howl", "snare": "Trap", "spears": "Set spears", "challenge": "Taunt", "feast": "Bone feast", "stomp": "Brimstone stomp",
 	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Decoy", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
-	"graves": "Mass grave", "coins": "Burial coins", "recast": "Recast", "plated": "Plating",
+	"graves": "Mass grave", "coins": "Burial coins", "recast": "Recast", "chimera": "Chimera", "plated": "Plating",
 	"thorns": "Thorns", "shielded": "Shielded", "volatile": "Volatile", "freezing": "Freezing", "vampiric": "Vampiric",   # found with the building (RUN.TRAITS)
 	"lonely": "Last of its kind",
 }
@@ -1108,7 +1108,7 @@ func info() -> Dictionary:
 			for x in twice: if not x in why: why.append(x)
 			if times > 1: chip.call("Spawns ×%d" % times, "\n".join(why))
 			var own_words := trait_words(def.unit.get("traits", {}))
-			for w in trait_words(spec.get("traits", {})):
+			for w in trait_words(spec.get("traits", {}).keys().filter(func(k): return k not in found_traits(spec.traits))):   # (the traits it was found with, and its neighbours', have a line of their own)
 				if not (w in own_words): chip.call(w)
 		for id in relic_marks(s).by.get(b.uid, []):
 			var x := relic(id)
