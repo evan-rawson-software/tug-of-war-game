@@ -172,9 +172,9 @@ func _marks() -> void:
 	ctl.side().scout = [ctl.foe().placed[0].uid]; hud.refresh(); await frames()
 	var row: Array = hud.scouting._scout_rows(ctl).filter(func(x): return x.get("road", -1) >= 0)
 	ok(row.size() == 1 and row[0].road == ctl.foe().placed[0].strip, "a scouted building says its road")
-	scr.board.show_side(ctl.foe()); await frames()
+	scr.board.view_side = ctl.foe(); scr.board.start_over(); await frames()
 	ok(scr.board._roads.size() == ctl.foe().placed.filter(func(x): return x.def.kind == "spawner").size(), "the enemy's base shows theirs")
-	scr.board.show_side(null)
+	scr.board.view_side = null; scr.board.start_over()
 
 # with any number of cards the button is there, and no button twice
 func _full_card() -> void:

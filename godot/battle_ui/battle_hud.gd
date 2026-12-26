@@ -1485,7 +1485,7 @@ func frame(dt: float) -> void:
 func _turn_road_icons() -> void:
 	if roads == null or view == null or view.camera == null: return
 	var up: Vector3 = view.camera.global_basis.orthonormalized().inverse() * Vector3(0, 0, -1)
-	var a := atan2(up.x, up.y) if absf(view.camera._turn) > 0.03 else 0.0
+	var a := atan2(up.x, up.y) if absf(view.camera._turn) > 0.03 or view.camera.row and ctl.is_build() else 0.0
 	var pics := range(2).map(func(l): return roads.get_node("Road%d/Row/Icon" % l))
 	if _named.has("Road") and is_instance_valid(_named.Road): pics.append(_named.Road.get_node("Pic"))
 	for p in pics: p.pivot_offset = p.size / 2.0; p.rotation = a
