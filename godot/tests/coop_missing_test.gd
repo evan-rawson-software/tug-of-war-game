@@ -252,6 +252,7 @@ func _leaves_a_battle(h: Session, n: int, who: String, at: String, turn: int, se
 	await until(func():
 		if h.battle.is_empty() or h.battle.done or h.battle.b != b: mine[0] = true; return true
 		_fight(h)
+		if h.battle.is_empty(): mine[0] = true; return true      # that fight was the last
 		mine[0] = h.battle.log.any(func(x): return x.t == "bdo" and x.p == p and x.seq > 0) or h.battle.ready.values().any(func(l): return l[p])
 		return mine[0], 30.0)
 	ok(mine[0], at + ": and they play")
