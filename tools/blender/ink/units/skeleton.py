@@ -1,5 +1,6 @@
-"""Skeleton, Ink Legend: a bent hook of bones under a torn cowl. A big long-jawed skull thrust forward on a thorned spine, black gaps between the ribs, one shoulder of
-rusted scrap, a notched rusty blade, and on the left arm a round shield with a third of it split away. A summon: plain, no gold, no silver, only grave cloth in its side's colour."""
+"""Skeleton, Ink Legend: a bare bent hook of bones. A big long-jawed skull thrust forward on a thorned spine, black gaps between the ribs, one shoulder of
+rusted scrap, a notched rusty blade, and on the left arm a big round shield with a bite out of it. A summon: plain, no gold, no silver. It wears no cloth (Evan, 2026-12-26: "Take off its
+clothes, the shield is enough to indicate color"): the shield alone, both its faces, is in its side's colour, so it is held out where the front, the side and the back show it."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from ink import *
 from race_undead_ink import *
@@ -60,21 +61,17 @@ for y, z, L in ((-.045, .085, .15), (.035, .10, .19)): b = sh + V((-.045, y, z))
 U.use('base', 'fore_R'); limb(ELB[-1].lerp(WR[-1], .24), ELB[-1].lerp(WR[-1], .90), [(0, .050), (.06, .062), (.55, .054), (.94, .046), (1., .036)], 'own', 8, 1., .3, (-1, -.5, 0), 25)
 U.use('base', 'shin_R'); limb(KNEE[-1].lerp(ANK[-1], .16), KNEE[-1].lerp(ANK[-1], .86), [(0, .050), (.04, .070), (.35, .066), (.94, .048), (1., .038)], 'own', 8, 1.1, .45, (-.2, -1, 0), 25)
 leaf([KNEE[-1] + V((0, -.065, -.055)), KNEE[-1] + V((0, -.105, .02)), KNEE[-1] + V((0, -.105, .10))], [.036, .034, 0], .5, (0, -1, .2), 0, 'own', .9)
-for t in (.30, .55): U.use('base', 'shin_L'); limb(KNEE[1].lerp(ANK[1], t), KNEE[1].lerp(ANK[1], t + .17), [(0, .036), (.15, .050), (.8, .046), (1., .032)], 'clothD', 7, .7, .2, (0, -1, 0), 20)
 
-# ------------------------------------------------------------------ grave cloth: the cowl and the torn cloak behind it, loin rags front and back
+# ------------------------------------------------------------------ what the cloth used to hide: the neck, the top of the ribs, the tail end of the spine
+U.use('base', 'hips')
+T(loft([[V((x, y, z)) for x, y, z in ((-w, y0, z0), (0, y0 + .030, z0), (w, y0, z0), (0, y0 - .02, z0))] for w, y0, z0 in ((.052, .070, .985), (.058, .092, .935), (.030, .100, .860), (.006, .080, .800))], smooth=0), 'bone', .9)
+leaf([(0, .098, .845), (0, .092, .790), (0, .066, .745)], [.017, .013, 0], .8, (0, 1, 0), 0, 'bone', .8)      # the tailbone
+for s, sd in SD: leaf([(s * .05, -.080, .845), (s * .085, -.055, .790), (s * .075, .0, .765), (s * .045, .045, .80)], [.014, .018, .018, .012], .7, (s * .3, -.4, -1), 0, 'bone', .8)      # the loops under the pelvis
 U.use('base', 'chest')
-def cowl(u, v):         # a loose ring round the neck, dipping to a point on the breast
-    a = u * 2 * pi; fr = max(0, C(a)); r = [.098, .148, .205, .245][min(3, int(v * 3 + .01))]; z = [1.545, 1.555, 1.500, 1.415][min(3, int(v * 3 + .01))]
-    j = abs(((u * 8) % 1) - .5) * 2; z -= v * v * (.07 * fr ** 3 + .055 * (1 - j)) ; return V((S(a) * r * 1.10, -.012 - C(a) * r * (.86 if C(a) > 0 else .80), z - .02 * fr))
-sheet(cowl, 16, 3, .012, 'team', 'lining', 1.2, 35, True)
-def ct(u): a = mix(-1.45, 1.45, u); return V((S(a) * .235, .035 + C(a) * .125, 1.475 - .03 * abs(S(a))))
-ragsheet(ct, lambda u: V((S(mix(-1.2, 1.2, u)) * .5, 1, 0)), .84, 5, 6, .42, .24, 1.25, .060, 4, lens=[.62, .95, .72, 1.0, .55], ink=1.5)
-U.use('base', 'hips'); T(loft([kr((0, .005, z), rx, y, y, 0, 12, 0, 2.3) for z, rx, y in ((.925, .135, .105), (.932, .152, .122), (.968, .150, .120), (.975, .130, .10))], smooth=30), 'leather', .8)
-T(move(plate([(-.05, 0), (-.02, .036), (.03, .030), (.045, -.01), (.0, -.05)], .02, crown=.012, smooth=0), (0, -.128, .95)), 'metal', .7)
-U.use('base', 'tabard'); ragsheet(lambda u: V((mix(-.115, .115, u), -.128 + .03 * (2 * u - 1) ** 2, .955)), lambda u: V((0, -1, 0)), .58, 3, 5, .36, .05, 1.2, .014, 7, lens=[.80, 1.0, .66], ref=(0, 1, .9), ink=1.3)
-U.use('base', 'rag'); ragsheet(lambda u: V((mix(-.13, .13, u), .128 - .03 * (2 * u - 1) ** 2, .955)), lambda u: V((0, 1, 0)), .52, 3, 4, .40, .09, 1.3, .016, 9, pal='clothD', inner='clothD', lens=[1., .7, .9], ref=(0, -1, .9))
-for s, sd in SD: U.use('base', 'hips'); ragsheet(lambda u: V((s * (.162 - .02 * (2 * u - 1) ** 2), mix(-.075, .085, u), .945)), lambda u: V((s, 0, 0)), .30 if s < 0 else .38, 2, 3, .45, .10, 1.2, .012, 11 + s, pal='clothD', inner='clothD', ref=(0, 0, .9))
+for s, sd in SD: leaf([(s * .045, .075, 1.475), (s * .115, .035, 1.475), (s * .110, -.055, 1.445), (s * .030, -.115, 1.415)], [.014, .017, .016, .010], .6, (0, 0, 1), 0, 'bone', .8)      # the first rib, round the neck
+leaf([(0, -.128, 1.430), (0, -.142, 1.385), (0, -.140, 1.33)], [.026, .018, .006], .6, (0, -1, 0), 0, 'bone', .8)      # the breastbone's handle
+for z, y, k in ((1.470, .005, .030), (1.515, -.030, .028), (1.555, -.062, .027)):      # the front of the neck's bones
+    T(loft([[V((a * k, y - .012 - .022 * (1 - abs(a)), z + b * .017)) for a, b in ((-1, -.6), (0, -1), (1, -.6), (1, .6), (0, 1), (-1, .6))], [V((a * k * .9, y + .02, z + b * .015)) for a, b in ((-1, -.6), (0, -1), (1, -.6), (1, .6), (0, 1), (-1, .6))]], smooth=0), 'bone', .6)
 
 # ------------------------------------------------------------------ the blade: one flat rusted through, the other still bright, bitten along its edge
 SM = frame(GR[-1], (0, -1, 0), (-1, 0, 0))
@@ -90,10 +87,13 @@ zl = [.09, .20, .28, .31, .35, .40, .43, .47, .60, .635, .67, .76, .80, .84, .84
 blade_(zl, [.046, .046, .049, .028, .050, .052, .022, .053, .056, .018, .056, .058, .040, .012, 0], [.044, .040, .038, .038, .036, .036, .036, .036, .020, .035, .034, .034, .028, -.012, 0])
 
 # ------------------------------------------------------------------ the broken shield
-U.use('base', 'shield'); SF = frame((.465, -.02, .965), (0, 0, 1), (1, 0, 0)); RS = .345
+U.use('base', 'shield'); GUARD = Matrix(((.83, .53, -.17), (-.11, .46, .88), (.55, -.71, .44)))      # how the clips' guard turns the shield's bone, from (.40, -.02, .98) to (.47, -.20, 1.05)
+rest = lambda v: GUARD.transposed() @ V(v)
+# where it is in his guard: before and beside him, turned half to the front, so that the front, the back and both sides show one of its faces
+SF = frame(V((.40, -.02, .98)) + rest(V((.40, -.47, .91)) - V((.47, -.20, 1.05))), rest((0, 0, 1)), rest((.70, -.71, .05))); RS = .40
 def G(o): o.data.transform(SF); o.data.update(); return o
-B0, B1 = .22, 1.62       # the sector that is gone (angle from the top, toward the front of the figure)
-BRK = [(1.62, .97), (1.50, .62), (1.34, .74), (1.14, .36), (.92, .52), (.74, .22), (.52, .60), (.40, .52), (.22, .985)]
+B0, B1 = .40, 1.36       # the sector that is gone (angle from the top, toward the front of the figure)
+BRK = [(1.36, .97), (1.27, .66), (1.14, .76), (1.0, .42), (.86, .55), (.74, .34), (.60, .66), (.50, .58), (.40, .985)]
 ang = [B1 + (2 * pi - (B1 - B0)) * i / 17 for i in range(18)]; OUTL = [(a, 1.) for a in ang[1:-1]] + [(a, r) for a, r in BRK[::-1]]
 OUTL = [(B1, .97)] + OUTL[:16] + [(a + 2 * pi, r) for a, r in BRK[::-1]][:-1]
 dish = lambda r: -.075 + .060 * (r / RS) ** 2
@@ -118,7 +118,7 @@ for a0, a1, r0, r1 in ((3.6, 3.35, .30, .98), (5.4, 5.65, .32, .95)): G(nstroke(
 # ------------------------------------------------------------------ element kits
 U.kit(crest={'at': hp((0, .012, .012)), 'k': .98, 'rot': (.10, 0, 0)},
       shoulders=[{'at': SH[-1] + V((-.06, .02, .09)), 's': -1, 'k': .95, 'bone': 'arm_R', 'first': False}, {'at': SH[1] + V((.035, .02, .05)), 's': 1, 'k': .95, 'bone': 'arm_L'}],
-      weapon={'M': SM @ Matrix.Diagonal((1.25, 1.2, .86, 1)), 'bone': 'sword'}, sign={'M': SF @ Matrix.Translation((.035, 0, -.070)) @ Matrix.Diagonal((.86, 1, .80, 1)), 'bone': 'shield', 'on': [fc]},
+      weapon={'M': SM @ Matrix.Diagonal((1.25, 1.2, .86, 1)), 'bone': 'sword'}, sign={'M': SF @ Matrix.Translation((.035, 0, -.070)) @ Matrix.Diagonal((.66, 1, .62, 1)), 'bone': 'shield', 'on': [fc]},
       rim={'bone': 'shield', 'points': [(SF @ V((-S(a) * RS, dish(RS), C(a) * RS)), SF.to_3x3() @ V((-S(a), 0, C(a))), .95) for a in (2.3, 3.1, 4.0, 4.9, 5.8)]},
       back={'at': (0, .13, 1.40), 'k': .82}, feet={'k': .9})
 U.finish()
