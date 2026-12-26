@@ -1900,7 +1900,7 @@ static func pennantKinds(side: SideState) -> int:
 	var k = {}
 	for p in side.placed:
 		if p.def.kind == "spawner" and p.def.get("unit") != null:
-			k[p.def.unit.kind] = true
+			k[madeAs(side, p).unit.kind] = true   # a Casting Floor's units are its neighbour's
 	return k.size()
 
 static func has(side: SideState, tag: String, u: Unit) -> bool:

@@ -1221,7 +1221,7 @@ func relic_marks(s) -> Dictionary:
 		if not by[b.uid].has(id): by[b.uid].append(id)
 	for b in s.placed:
 		var sp: bool = b.def.kind == "spawner"
-		if r.get("skyhook") and sp and b.def.get("unit") != null and b.def.unit.kind == "melee": add.call(b, "r_skyhook")
+		if r.get("skyhook") and sp and b.def.get("unit") != null and Sim.madeAs(s, b).unit.kind == "melee": add.call(b, "r_skyhook")
 		if r.get("lone") and sp and owned_in(s, b.def) == 1: add.call(b, "r_lone")
 		if Sim.hermit(s, b): add.call(b, "r_hermit")
 		if Sim.hasBoth(b, b.level): add.call(b, "r_both")

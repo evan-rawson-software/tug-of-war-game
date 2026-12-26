@@ -380,6 +380,14 @@ func _casting() -> bool:
 		Sim.startRound(st)
 		var u: Sim.Unit = st.units.filter(func(x): return x.side == 0 and x.src == bs[0].uid)[0]
 		ok(near(u.shield, u.maxHp * 0.3 if path == "B" else 0.0), "path %s: a shield of %s" % [path, u.shield])
+	# relics that count unit types count what it sends, not the Blanks it would send alone
+	bs = _cast(["h_fire"])
+	ok(Sim.pennantKinds(you) == 1, "a base of archers only: %d type" % Sim.pennantKinds(you))
+	var slow: float = Sim.effectiveSpec(you, bs[1]).ivl
+	you.rules.drill = 1
+	ok(near(slow / Sim.effectiveSpec(you, bs[1]).ivl, 1.35), "so the Drillmaster's Whistle works")
+	Sim.sell(st, 0, bs[1].uid)
+	ok(Sim.pennantKinds(you) == 1 and Sim.recast(you, bs[0]) == null, "and its own Blanks count when it stands alone")
 	# rolls: the neighbour's units as they rolled there, with its own roll on top
 	bs = _cast(["o_earth"])
 	var plain: float = Sim.effectiveSpec(you, bs[0]).hp
