@@ -7,7 +7,7 @@
 # grid:   levels 0, 2, 4 and 6 (--levels 0,2,4,6) against the six states.
 # kinds:  whose towers they are, side by side: --kinds magra,odrane,ilvane,hadrum --names "Magra,Ser Odrane,..." at --level and --state. Every sheet takes --kind magra, too.
 # battle: the real battle from the battle camera, for each of --stages 5,1 0.8,0.6,...: --you and --foe are level,life
-#         (--foe 3,0.35), --leader magra, or --players 3 [--leaders hadrum,ilvane,magra], for a tower that is somebody's (--usual: the usual one all the same; --kind ysolt: just the look), --t battle seconds first, --zoom, --at you|foe (centre on that tower), --land <a battlefield of godot/battle/lands>; --name the file's.
+#         (--foe 3,0.35), --leader magra, or --players 3 [--leaders hadrum,ilvane,magra], for a tower that is somebody's (--usual: the usual one all the same; --kind ysolt: just the look), --t battle seconds first, --zoom, --at you|foe (centre on that tower), --ground <which stop: another landmark>; --name the file's.
 # cost:   what the picture of --mode battle takes to draw: the middle of 40 frames, draw calls, triangles, texture and mesh memory (one line, COST).
 # clip:   frames of a real battle (--fps 30) while the --at tower's life steps down: --life 0.9,0.75,0.55,0.35,0.15,0 with
 #         --hold seconds on each; --level its level. Then:  ffmpeg -framerate 30 -i <dir>/f_%04d.png -pix_fmt yuv420p clip.mp4
@@ -194,7 +194,7 @@ func _start(t: float) -> void:
 	if a.has("--players"): o.coop = range(int(a["--players"]) - 1).map(func(k): return {"ids": sc.pool, "enemy": Sim.rollEnemy(9 + k), "player": {"rules": {"commander": a.get("--leaders", ",,,,").split(",")[k + 1]}}})
 	if a.has("--leaders"): o.player = o.get("player", {}).merged({"rules": {"commander": a["--leaders"].split(",")[0]}}, true)
 	st = Sim.newBattle(sc.pool, Sim.rollEnemy(int(a.get("--seed", "3"))), o)
-	if a.has("--land"): st.enemy.land = a["--land"]
+	if a.has("--ground"): st.enemy.ground = int(a["--ground"])
 	Trace.bot(st, sc.r, sc.pool); Sim.startRound(st)
 	view.set_base_box(view.camera.base_box)
 	view.show_battle(st)

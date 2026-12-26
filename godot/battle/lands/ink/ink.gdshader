@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled, cull_back;
 #include "res://godot/battle/lands/ink/ink_inc.gdshaderinc"
-uniform vec3 pal[36];
+uniform vec3 pal[48];
 uniform float ink_at = 0.40;
 varying vec3 wp;
 varying vec3 c_lit;
@@ -39,6 +39,8 @@ void fragment() {
 	vec2 uv = UV + vec2(COLOR.g * 37.0, COLOR.g * 11.0);
 	bool flat_top = UV2.x > 900.0;
 	if (flat_top) uv = wp.zx * vec2(0.8, 1.0) + COLOR.g * 9.0;
+	bool water = id == 12;
+	if (water) uv = vec2(wp.x + wp.z * 0.7, wp.y * 0.5 + CLOCK * 1.5);
 	vec4 t = texture(tex, uv * vec2(0.13, 0.075));
 	float stone = id < 2 ? 1.0 : 0.0;
 	float d = min(min(UV.x, UV2.x - UV.x), min(UV.y, UV2.y - UV.y) * 1.7);      // lines across a rock are finer than those down it
@@ -46,12 +48,12 @@ void fragment() {
 	float brk = texture(tex, uv.yx * 0.07 + 0.3).b;
 	float w = COLOR.b * 0.13 * (0.35 + 1.1 * brk);
 	float ln = (1.0 - smoothstep(w - px, w + px, d)) * step(0.01, COLOR.b) * smoothstep(0.10, 0.2, brk + 0.05);
-	float st = smoothstep(0.48, 0.62, t.r) * stone;
+	float st = smoothstep(0.48, 0.62, t.r) * (water ? 0.5 : stone);
 	// where a tone turns on a face, it turns along the face: the brush runs dry toward one side and the foot
 	float run = flat_top ? 0.0 : (UV.x / UV2.x - 0.5) * (COLOR.g > 0.5 ? 0.16 : -0.16) + (UV.y / UV2.y - 0.5) * -0.14;
 	bool cloth = id >= 4 && id <= 7;
-	turn = cloth ? 0.42 + 0.5 * max(0.0, NORMAL.z) : run;
-	mk = vec4(cloth ? 0.5 : (id == 2 || id == 11 ? mix(0.5, t.g, 0.45) : t.g), clamp(fwidth(t.g) * 1.2, 0.02, 0.4), st, ln);
+	turn = cloth ? 0.42 + 0.5 * max(0.0, NORMAL.z) : (water ? 0.3 : run);
+	mk = vec4(cloth ? 0.5 : (id == 2 || id == 11 || id == 14 ? mix(0.5, t.g, 0.45) : t.g), clamp(fwidth(t.g) * 1.2, 0.02, 0.4), st, ln);
 	mist = mist_at(wp, CLOCK);
 	plain = ON_MAP;
 	hue = map_mist(mist_hue(wp, CLOCK), plain);

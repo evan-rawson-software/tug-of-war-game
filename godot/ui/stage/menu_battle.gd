@@ -37,7 +37,7 @@ var _steps: Array = []     # what is still to do before the battle shows, or bef
 var _todo := 1
 var _next := {}           # the next battle
 var _ground := 0           # the seed the scenery grew from: the same field for every battle of this sitting
-var _land := ""            # and which battlefield it is
+var _stop := -1            # and which landmark it has
 var _over := 0.0
 var _shade: ColorRect
 
@@ -106,8 +106,8 @@ func _plan() -> void:
 	BM.Ink.trim()
 	_next = _pick()
 	if _ground == 0:
-		_ground = _next.enemy.seed; _land = _next.enemy.land
-	_next.enemy.seed = _ground; _next.enemy.land = _land
+		_ground = _next.enemy.seed; _stop = _next.enemy.ground
+	_next.enemy.seed = _ground; _next.enemy.ground = _stop
 	var load_all: Array = _next.playerIds.map(func(id): return _load.bind(id, true)) + _next.enemy.pool.map(func(id): return _load.bind(id, false))
 	_todo += load_all.size()
 	_steps = load_all + _steps

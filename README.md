@@ -44,7 +44,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `docs/art-sets.md` | The two older sets of models, Warband (stands in for what is missing) and Classic. |
 | `docs/unit-looks.md` | How a unit's rarity, level and roll show on its model. |
 | `docs/tower.md` | How the towers look at each upgrade and each step of damage. |
-| `docs/battlefields.md` | The five battlefields, which stop is fought on which, and how to add or picture one. |
+| `docs/battlefields.md` | The battlefield: how it is put together from sections, and how to add or picture one. |
 | `docs/battle-scars.md` | Which big attacks leave a mark on the lane, and for how long. |
 | `docs/credits.md` | Music, font and sound credits. The music credits are required by its licence. |
 | `docs/ui-wording.md` | The first UI and wording pass (2026-12-17), before and after. A dated record. |
@@ -65,7 +65,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `bots/` | Bots that play whole runs without a screen: win rates (`sims.gd`), training Echoes (`make_echoes.gd`) and the roster page (`make_roster.gd`). Not in the exported game. |
 | `ui/` | The run's screens, menus, Settings, the Guide, Run history, music and the War Map. |
 | `battle_ui/` | The battle screen: board, HUD, controls, building models and the report. |
-| `battle/` | The 3D battlefield, units, effects and camera. `lands/` holds the five battlefields. |
+| `battle/` | The 3D battlefield, units, effects and camera. `lands/ink/` holds the battlefield's sections. |
 | `net/` | Co-op: the room, Steam and local network connections, and lockstep battles. |
 | `steam/` | Steam and Echoes through Steam, with the check that keeps hacked ones out. See its `README.md`. |
 | `tests/`, `ui/tests/`, `battle_ui/tests/` | Headless tests. `tests/all.gd` runs them all; each file's header says what it checks. |
