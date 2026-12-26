@@ -1458,6 +1458,7 @@ static func upgradeTower(st: Dictionary, si: int) -> bool:
 	T.towerDmgBonus += g.dmg
 	for o in st.sides:
 		if o.team == T.idx: o.walls = T.towerLvl
+	st.gates[T.idx] = maxi(st.gates[T.idx], gatesPassed(T))   # a level raises the most it can have: a mark passed that way is nobody's bounty
 	if T.towerEl != "": recount(T)   # Ilvane's counts for its element from level towerElementAt on
 	logAct(st, si, ["tower"])
 	return true
