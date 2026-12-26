@@ -50,7 +50,7 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
   `ability` clip, with its shot on the same moment as the normal one.
 - A powerful unit arrives with sparks and burns away into its element when it falls.
 - Summons come from no building, so their look is set in `SUMMONS` in `unit_looks.gd`: Bone Colossus and Greater Demon are
-  Gold at the second step, the rest plain.
+  Gold at the look of level 4, The Headsman (a Grunt's model, much bigger) is Gold at the highest, the rest plain.
 - **The Ashen Warlord** (the last boss himself) wears none of these pieces: his model carries his own fire, crown and
   shoulders. He keeps the rune ring, the trail behind the blow, the size and the burning away of the highest step, and
   `godot/battle/warlord.gd` adds what only he has: he comes out of the burst gate once, his sweep and his slam take turns,
@@ -60,7 +60,7 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 
 ## Traits
 
-A building can be found with a trait (RUN.TRAITS, `godot/run/run.gd`). Each of its units wears one part that says which, the same on every
+A building can be found with a trait (`RUN.TRAITS` in `godot/data/game_data.json`). Each of its units wears one part that says which, the same on every
 unit and in every art set, and a thin ring at its feet in the trait's colour (`godot/ui/core/trait_mark.gd`):
 
 | Trait | On the unit |
@@ -71,6 +71,7 @@ unit and in every art set, and a thin ring at its feet in the trait's colour (`g
 | Freezing | a cluster of ice on each shoulder |
 | Vampiric | four drops of blood that circle it |
 
+- A unit with several traits (a Chimera, shared traits) wears only the first of them in the table's order (`of()` in `unit_traits.gd`).
 - One badge stands over each squad, pointing at one of its units; a unit that gets away from its squad has its own. One that would cover
   another's goes up above it. With more than 7 on the screen each building keeps one; from far off, or with more than 10, there are none, and
   the parts and rings tell.
@@ -195,7 +196,7 @@ battle screen with the HUD and the report `res://godot/battle_ui/tools/lord_shot
 
 `godot --path . res://godot/battle/looks_demo.tscn -- --art=warband --mode sheet --units paladin,nightblade --out <dir>` draws
 units at levels 1, 3, 5, 7 and 10. Other modes: `rolls` (one level, worst roll to best), `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe`, `--rolls`, `--full` (the full models) and `--clip <seconds>`.
-`traits` shows each unit plain and with each trait, `brawl` a fight with traits on five squads; `--with <n>` gives every n-th unit one (`crowd`, `bench`). On the battle
+`champion` shows each unit beside itself as a champion, `traits` each unit plain and with each trait, `brawl` a fight with traits on five squads; `--with <n>` gives every n-th unit one (`crowd`, `bench`). On the battle
 screen with its HUD: `res://godot/battle_ui/battle_screen.tscn -- --shots <dir> --trait-fight`.
 `--aether <n>` makes every n-th unit an Aether one. `pair` shows each unit as it is and as Aether side by side; `buildings` and `cardpics`
 do the same for `--buildings h_light,o_fire`.
