@@ -285,6 +285,7 @@ func _run() -> void:
 	s.board.set_cursor(Vector2i(-1, -1))
 	Sim.place(ctl.st, 0, four[2], 1, 3, 0); ctl.deselect(); ctl.select_building(ctl.side().placed[0].uid); await frames(1)
 	ok(over.call(false).size() == 4 and hud.details_ability.text.contains("Thorns") and hud.details_ability.text.contains("Freezing"), "the picked one's panel has its neighbour's trait too: %s" % hud.details_ability.text)
+	for l in [hud.details_ability, hud.details_stats, hud.details_head]: ok(not l.get_parsed_text().contains("[") and not l.get_parsed_text().contains("hint"), "in words, not in code: %s" % l.get_parsed_text())
 	ok(not hud.details_chips.get_children().any(func(c): return all_text(c).contains("Freezing")), "and no chip says it again")
 
 	# f) where the lists float; i) the enemy's gold mine

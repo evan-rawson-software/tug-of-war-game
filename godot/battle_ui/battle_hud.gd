@@ -1251,7 +1251,7 @@ func _tags(def: Dictionary, px: float) -> String:
 
 # an element's icon in a line of text, with its tooltip (element_tip.gd)
 func _element(e: String, px: float, top: Array) -> String:
-	return "[hint=%s]%s[/hint]" % [ElementTip.line(e, top), UI.img("e_" + e, px)]
+	return "[hint=\"%s\"]%s[/hint]" % [ElementTip.line(e, top), UI.img("e_" + e, px)]
 # a controller can't hover the icon: its chip can hold the focus instead
 func _element_chip(e: String, top: Array, foes := false) -> Dictionary:
 	return {"t": "%s %s" % [UI.img("e_" + e, 15), e], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [e, ElementTip.bb(e, 16.0, false, top, foes)]}
