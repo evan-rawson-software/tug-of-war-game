@@ -1,1 +1,1 @@
-{"top": 2.556, "crest": [0.0, 2.556, -0.02], "shape": "#.#/###/#.#", "slug": "h_frost", "hit": 10, "abilityHit": null, "actions": {"idle": 48}, "tris": 8590}
+{"top": 2.556, "crest": [0.0, 2.556, -0.02], "shape": "..#/###/#.#", "slug": "h_frost", "hit": 10, "abilityHit": null, "actions": {"idle": 48}, "tris": 8590}
