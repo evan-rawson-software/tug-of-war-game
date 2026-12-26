@@ -182,7 +182,7 @@ func _go() -> void:
 		await settle()
 		await shot("coop_loop")
 	if wants("battle"): await battle(a_run(8, 6, many))
-	if "late" in only: await late(a_run(4, 6, {"vigor": 4, "might": 5, "haste": 2, "tribute": 2}))
+	if "real" in only: await late(a_run(4, 6, {"vigor": 4, "might": 5, "haste": 2, "tribute": 2}))
 	quit()
 
 # a battle whose units and towers are 30 times as strong: a building picked, a fight with a unit picked, and the report
@@ -261,13 +261,13 @@ func late(r: Dictionary) -> void:
 			bot.build(ctl.st, ctl.st.sides[0].loadout.map(func(d): return d.id))
 			ctl.changed.emit()
 			if ctl.st.round == 5:
-				await settle(1.0); await shot("late_build")
+				await settle(1.0); await shot("real_build")
 			ctl.start_round()
 			if ctl.st.round == 5:
 				for i in 5: ctl.advance(2.0)
 				await create_timer(1.5).timeout
 				scr.hud.hide_banner()
-				await shot("late_fight")
+				await shot("real_fight")
 				print("units ", ctl.st.units.size(), " towers ", ctl.st.sides[0].towerHp, " ", ctl.st.sides[1].towerHp)
 				break
 		ctl.advance(2.0)
