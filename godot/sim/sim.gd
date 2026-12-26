@@ -833,9 +833,9 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		aiBuild(st)
 	return st
 
-# the faction most of these buildings are of, copies once; of equals, the first in the list
-static func topFaction(defs: Array) -> String:
-	var c := tagCounts(defs)
+# the faction most of these buildings are of, copies once (most: up to this many, Pell's); of equals, the first in the list
+static func topFaction(defs: Array, most := 1) -> String:
+	var c := tagCounts(defs, {COPIES: most})
 	return GD.FACTIONS.reduce(func(m, k): return k if c.get(k, 0) > c.get(m, 0) else m) if defs.size() else ""
 
 # the relic Allied Standard (teams only): the faction its owner brought most of counts 1 higher for the whole team
@@ -844,7 +844,7 @@ static func _allied(sides: Array) -> void:
 	for s: SideState in sides:
 		if not truthy(s.rules.get("allied")): continue
 		var t: Dictionary = more.get_or_add(s.team, {})
-		var top := topFaction(s.loadout)
+		var top := topFaction(s.loadout, int(cmdV(s, "copies", 1.0)))
 		if top != "": t[top] = t.get(top, 0) + int(C("allied"))
 	for s: SideState in sides:
 		if not more.has(s.team): continue

@@ -13,7 +13,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 static func _bonus(run: Dictionary) -> Dictionary:
 	var more := Run.tagBonus(run)
 	if run.relics.has("r_allied") and run.pool.size():
-		var top := Sim.topFaction(_defs(run))
+		var top := Sim.topFaction(_defs(run), Run.copiesCount(run))
 		more[top] = more.get(top, 0) + 1
 	return more
 
@@ -64,7 +64,7 @@ static func aether_as(run: Dictionary) -> Array:
 static func relic_brings(run: Dictionary, id: String) -> Dictionary:
 	var r = Run.RELIC(id)
 	if r == null: return {}
-	var up: Array = [r.tag] if r.get("tag") else [Sim.topFaction(_defs(run))] if r.rule == "allied" and run.pool.size() else []   # Allied Standard: your top faction
+	var up: Array = [r.tag] if r.get("tag") else [Sim.topFaction(_defs(run), Run.copiesCount(run))] if r.rule == "allied" and run.pool.size() else []   # Allied Standard: your top faction
 	if up.is_empty(): return {}
 	var more := _bonus(run)
 	for tag in up: more[tag] = more.get(tag, 0) + 1

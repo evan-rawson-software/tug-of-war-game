@@ -1004,12 +1004,13 @@ static func drawBuildings(run: Dictionary, kind: String, avoid = null, count: in
 	return drawWeighted(run, c, n, func(b): return w[b.rarity]).map(func(b): return b.id)
 
 # ---- relic offers: some places in an offer lean toward what you own, the others are open to every relic ----
-# How much a relic has to do with your buildings: for a faction or element, how many different ones you own (0 once its last
+# How much a relic has to do with your buildings: for a faction or element, how many different ones you own, Pell's copies too (0 once its last
 # bonus is on); for a rule, 1 when your buildings can use it. It never looks at whether the relic would complete a bonus
 static func relicWeight(run: Dictionary, r: Dictionary) -> int:
 	var defs: Array = run.pool.map(func(e): return defFor(e))
+	var counts := Sim.tagCounts(defs, {Sim.COPIES: copiesCount(run)})
 	if r.get("tag"):
-		var c: int = Sim.tagCounts(defs).get(r.tag, 0)
+		var c: int = counts.get(r.tag, 0)
 		return c if c < 6 else 0
 	match r.rule:
 		"lattice": return int(defs.any(func(d): return d.kind == "aura"))
@@ -1020,7 +1021,7 @@ static func relicWeight(run: Dictionary, r: Dictionary) -> int:
 				if d.kind == "spawner": kinds[d.unit.kind] = true
 			return int(kinds.size() >= 2)
 		"twin": return int(defs.any(func(d): return defs.filter(func(x): return Sim.base_id(x) == Sim.base_id(d)).size() > 1))
-		"vulture": return int(Sim.tagCounts(defs).get("Frost", 0) >= 2 or defs.any(hampers))
+		"vulture": return int(counts.get("Frost", 0) >= 2 or defs.any(hampers))
 		"drill":
 			var types := {}
 			for d in defs:
@@ -1218,9 +1219,13 @@ static func tagBonus(run: Dictionary) -> Dictionary:
 		var r = RELIC(id)
 		if r != null and r.get("tag"):
 			t[r.tag] = t.get(r.tag, 0) + 1
-	var c = commander(run)
-	if c != null and c.v.get("copies"): t[Sim.COPIES] = int(c.v.copies)   # Pell's copies count too (Sim.tagCounts)
+	if copiesCount(run) > 1: t[Sim.COPIES] = copiesCount(run)
 	return t
+
+# how many copies of a building count toward bonuses: 1, but Pell's do too, up to 6 (Sim.tagCounts)
+static func copiesCount(run: Dictionary) -> int:
+	var c = commander(run)
+	return maxi(1, int(c.v.get("copies", 1))) if c != null else 1
 
 static func relicRules(run: Dictionary) -> Dictionary:
 	var t = {}

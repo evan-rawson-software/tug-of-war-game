@@ -302,6 +302,20 @@ func _pell() -> bool:
 	for i in 3: Run.addToPool(plain, "o_fire")
 	ok(TagCounts.count(plain).eFire == 1, "but nobody else's do")
 	ok(TagCounts.brings(r, GD.DEF.o_fire) == {"Orcs": [4, 5], "Fire": [3, 4]}, "and a card says so")
+	# so relics that go by what you own count them too
+	r.slots = 4
+	Run.addToPool(r, "d_light"); Run.addToPool(r, "d_earth")
+	ok(Run.relicWeight(r, Run.RELIC("r_orcs")) == 4 and Run.relicWeight(plain, Run.RELIC("r_orcs")) == 2, "a relic for Orcs suits four Orc buildings")
+	for i in 3: Run.addToPool(r, "o_earth")
+	ok(TagCounts.count(r).fOrcs == 7 and Run.relicWeight(r, Run.RELIC("r_orcs")) == 0, "and none once the last bonus is on")
+	r.pool = r.pool.slice(0, 7)
+	ok(TagCounts.relic_brings(r, "r_allied") == {"Orcs": [4, 5]}, "the Allied Standard strengthens the faction the deck shows most of: %s" % TagCounts.relic_brings(r, "r_allied"))
+	var four := ["o_fire", "o_fire#-#Orcs#Fire##2", "o_fire#-#Orcs#Fire##3", "d_light", "d_earth"]
+	for d in four: Run.defForId(d)
+	for who in ["pell", "magra"]:
+		st = Sim.newBattle(four, Sim.rollEnemy(5), {"player": {"rules": {"commander": who, "allied": 1}}, "coop": [{"ids": ["h_fire"], "enemy": Sim.rollEnemy(6)}]})
+		ok(st.sides[2].counts == ({"Orcs": 1} if who == "pell" else {"Dwarves": 1}), "%s: and so for the whole team: %s" % [who, st.sides[2].counts])
+	r.pool = r.pool.slice(0, 5); r.slots = 0
 	var ids := Run.battleDefs(r.pool).map(func(d): return d.id)
 	battle("pell", ids)
 	Sim.setUnlocked(you, 99)
