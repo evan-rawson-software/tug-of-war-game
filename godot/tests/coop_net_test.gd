@@ -478,7 +478,7 @@ func _process_battle() -> void:
 	if clock and st.round >= clock:
 		if p or session.battle.pace >= session.battle_at(): _finish_soon()   # the host waits for the slowest
 		return
-	if "--back" in args and returns < 5 and battles_fought >= 1 + returns and rng.randf() < 0.004 and session.battle.b > 0 and not session.held():
+	if "--back" in args and returns < 5 and battles_fought >= 1 + returns and (rng.randf() < 0.004 or returns < 2 and st.phase == "combat" and st.round >= 3) and session.battle.b > 0 and not session.held():
 		_drop_out(); return
 	if p == 0 and battles_fought == int(arg("--stop-at", "-1")) and st.phase == "combat" and st.round == 3:
 		_finish("stopped"); session.leave(); return
