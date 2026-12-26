@@ -16,6 +16,7 @@ func run() -> bool:
 	_beastkin()
 	_automata()
 	_at_the_tower()
+	_shatter()
 	return true
 
 # a battle with an empty enemy base and all tiles open; put: [[id, x, y, level, path], ...], a repeated id being one more copy of it
@@ -54,6 +55,16 @@ func _at_the_tower() -> void:
 	s.trophies = 10
 	var now: Array = both.call()
 	ok(near(now[0] / was[0], 1 + 10 * GD.DEF.o_shadow.paths.A.v) and near(now[0] / was[0], now[1] / was[1]), "Trophies: ten kills, +50%% on the tower too: %s, %s" % [was, now])
+
+# Shatter: the fifth slow freezes, and never makes a longer freeze shorter
+func _shatter() -> void:
+	battle([["u_shadow", 2, 2]])
+	s.levels = {"Frost": 6}
+	var u := unit(0, {"pos": 50.0}); var e := unit(1, {"pos": 52.0})
+	for had in [0.0, 3.0]:
+		e.frozenT = had
+		for i in int(C.shatterStacks): Sim.applyChill(st, u, e)
+		ok(near(e.frozenT, maxf(had, C.shatterTime)), "frozen for %s: %s after the fifth slow" % [had, e.frozenT])
 
 # starts the round and keeps only the first k units of the first building, placed at pos
 func field(k: int, pos: float) -> Array:

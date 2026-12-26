@@ -2785,7 +2785,7 @@ static func applyChill(st: Dictionary, att: Unit, tgt: Unit) -> void:
 		tgt.chill += 1
 		if tgt.chill >= int(C("shatterStacks")):
 			tgt.chill = 0
-			tgt.frozenT = C("shatterTime")
+			tgt.frozenT = maxf(tgt.frozenT, C("shatterTime"))   # it may be frozen for longer already
 
 static func setBurn(tgt: Unit, u: Unit, secs: float, dps: float) -> void:
 	if not (tgt.burnT > 0) or dps >= tgt.burnDps:
