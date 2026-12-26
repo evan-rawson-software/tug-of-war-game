@@ -1092,7 +1092,7 @@
    }
   },
   {
-   "id": "c_pen", "name": "Whistler's Pen", "faction": "Beastkin", "element": "Frost", "kind": "spawner", "rarity": "Bronze", "cost": 500, "commander": "fenja", "look": "b_earth",
+   "id": "c_pen", "name": "Whistler's Pen", "faction": "Beastkin", "element": "Frost", "kind": "spawner", "rarity": "Bronze", "cost": 500, "commander": "fenja", "look": "b_fire",
    "shape": ["#.#", "###"],
    "unit": {"name": "Trapper", "look": "h_fire", "n": 2, "hp": 55, "dmg": 6, "ivl": 1.1, "rng": 13, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"tamer": true}},
    "card": {"name": "Litter", "text": "Also spawns one more of the enemy you tamed."},
