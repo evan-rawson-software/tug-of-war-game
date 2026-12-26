@@ -1725,7 +1725,11 @@ static func traitsWith(side: SideState, def: Dictionary, near: Array, all: Array
 	return GD.RUN.TRAITS.filter(func(x): return has.has(x.id) and (x.id == str(def.get("trait", "")) or not x.never.has(base_id(def)))).map(func(x): return x.id)
 
 static func traitsOn(side: SideState, b: Building) -> Array:
-	return traitsWith(side, b.def, neighbors(side, b), traitsIn(side))
+	var on := traitsWith(side, b.def, neighbors(side, b), traitsIn(side))
+	var made := madeAs(side, b)
+	if is_same(made, b.def): return on
+	# a Casting Floor's units: with the trait of the building they are copied from, and none that one may never have
+	return GD.RUN.TRAITS.filter(func(x): return x.id == made.get("trait", "") or on.has(x.id) and not x.never.has(base_id(made))).map(func(x): return x.id)
 
 # the different traits in a base, in the order of RUN.TRAITS
 static func traitsIn(side: SideState) -> Array:

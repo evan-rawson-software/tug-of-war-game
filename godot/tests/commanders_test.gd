@@ -397,6 +397,12 @@ func _casting() -> bool:
 	ok(near(Sim.effectiveSpec(you, bs[0]).hp, hp * 1.2), "its Wraiths harvest too")
 	Sim.sell(st, 0, bs[1].uid)
 	ok(near(Sim.effectiveSpec(you, bs[0]).hp, Sim.effectiveSpec(you, bs[2], 1).hp), "but no Grunt has a share in that")
+	# traits: its units' own, which its card shows (battle_hud.gd), and with the Weaver's Spindle never one they may not have
+	bs = _patch([["c_casting", ""], ["de_earth", "thorns"], ["o_fire", "freezing"]], "pell")
+	to_level(bs[1], 9)
+	ok(is_same(Sim.recast(you, bs[0]), bs[1]) and Sim.traitsOn(you, bs[0]) == ["thorns"], "a Gargoyle's trait comes with it: %s" % [Sim.traitsOn(you, bs[0])])
+	you.rules.thread = 1
+	ok(Sim.traitsOn(you, bs[0]) == ["thorns"] and not Sim.effectiveSpec(you, bs[0]).traits.has("freezing"), "Gargoyles never freeze: %s" % [Sim.traitsOn(you, bs[0])])
 	# rolls: the neighbour's units as they rolled there, with its own roll on top
 	bs = _cast(["o_earth"])
 	var plain: float = Sim.effectiveSpec(you, bs[0]).hp
