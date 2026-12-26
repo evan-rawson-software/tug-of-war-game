@@ -77,6 +77,10 @@ func open(c, is_standalone: bool) -> void:
 	if r.beat != "":
 		var b := UI.rich(18, Color("#7a2318")); b.name = "Beat"; b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.custom_minimum_size.x = w - UI.px(80)
 		b.text = "[b]What beat you:[/b] " + r.beat
+		# no wider than its words, so that its tooltip opens at them
+		var long: float = UI.font("bold").get_string_size("What beat you: ", HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(18)).x + UI.font("body").get_string_size(r.beat, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(18)).x
+		b.custom_minimum_size.x = minf(b.custom_minimum_size.x, ceilf(long) + UI.px(8))
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(b)
 		_tell(b, _title("What beat you") + "\nThe main reason you lost." + _types_in(r.beat))
 	# your base and the enemy's, each with its list
@@ -419,7 +423,7 @@ func _say(by: Control, text: String) -> void:
 	if not is_instance_valid(by) or _tip_of != by: return
 	_tip.reset_size()
 	var at := by.get_global_rect()
-	if by in _boards: at = Rect2(get_global_mouse_position() - Vector2(0, UI.px(8)), Vector2(UI.px(8), UI.px(28)))   # a building on it, where the pointer is
+	if by in _boards: at = Rect2(by.get_global_transform() * by.get_meta("at", Vector2.ZERO) - Vector2(0, UI.px(8)), Vector2(UI.px(8), UI.px(28)))   # a building on it, where the pointer is
 	_tip.global_position = _beside(at, _tip.size, get_viewport_rect().size, UI.px(8))
 	_tip.modulate.a = 1.0
 
@@ -455,6 +459,7 @@ func _base_board(i: int, title: String) -> Control:
 	_tell(view, said)
 	view.gui_input.connect(func(e: InputEvent):
 		if not e is InputEventMouseMotion: return
+		view.set_meta("at", e.position)
 		var uid: int = board.building_at(cam, e.position)
 		var b = Sim.byUid(s, uid) if uid else null
 		var now: String = said if b == null else _title(b.def.name) + "\nLv %d" % b.level + (", " + ctl.path_names(b) if ctl.path_names(b) != "" else "")
