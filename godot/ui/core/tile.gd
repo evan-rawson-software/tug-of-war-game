@@ -213,7 +213,7 @@ func _change(c: Dictionary, w: float) -> Control:
 		var f: Font = Theme_.font("body_bold")
 		var words := h.get_children().slice(1)
 		var long: float = words.reduce(func(s, l): return s + f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, 0.0)
-		var free := w - 12.0 - int(px * 1.05) - 12
+		var free := w - 26.0 - int(px * 1.05) - 12
 		if long > free:   # large writing in a small window: set narrower, never smaller
 			var v: FontVariation = f.duplicate() if f is FontVariation else FontVariation.new()
 			if not f is FontVariation: v.base_font = f
