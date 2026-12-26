@@ -411,11 +411,20 @@ func _ozrith() -> bool:
 		for id in ["o_fire", "de_fire", "u_fire"]:
 			var roll = Run.rollFor(r, id)
 			Run.ri(r, 7)
-			if Run.isAether(roll): continue
 			ok(Run.traitOf(roll) != "" and Run.canCarry(id, Run.traitOf(roll)), "%s has a trait: %s" % [id, roll])
 			top = maxi(top, Run.rollRank(roll))
 	ok(top > int(GD.RUN.RUN_CFG.traitRank), "a high roll keeps it: %d" % top)
 	ok(Run.rollFor(r, "q_stag") == null, "a unique has none")
+	var usual: float = GD.RUN.RUN_CFG.aetherChance
+	GD.RUN.RUN_CFG.aetherChance = 1.0
+	for id in ["o_fire", "de_fire"]:
+		var roll = Run.rollFor(r, id)
+		var d: Dictionary = Run.offerDef(id, roll)
+		ok(d.element == GD.AETHER and d.get("trait", "") != "" and Run.addPool(r, id, roll).get("trait") == d.trait and r.pool[-1].element == GD.AETHER, "Aether, and a trait too: %s" % [roll])
+	ok(Run.rollFor(r, "q_stag") == null, "a unique has none then either")
+	var other := Run.newRun(11, 0, "magra")
+	ok(range(60).all(func(_i): return Run.isAether(Run.rollFor(other, "o_fire")) and Run.traitOf(Run.rollFor(other, "o_fire")) == ""), "nobody else's Aether building has one")
+	GD.RUN.RUN_CFG.aetherChance = usual
 	var aura := _found("de_fire", "thorns")
 	ok(aura.trait == "thorns" and Run.defForId(aura.id) == aura, "an aura with one is a building like any other: " + aura.id)
 	ok(Run.defForId("o_light##Orcs#Light###thorns") == null, "but not one it may never have")

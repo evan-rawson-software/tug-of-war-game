@@ -812,7 +812,8 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		if n > 1 and truthy(opts.get("sunder")):
 			s.strip = s.idx >> 1
 			if s.idx % 2: s.edge += float(GD.COOP_CFG.sunderFoe)
-		if s.idx % 2 and s.twists.has("riven"): s.bonusIncome += float(s.twists.riven.income)   # he has two roads to fill
+		# he has two roads to fill, so what he earns less is made up for; never more than that (Evan, 2026-12-17: no extra enemy gold or income)
+		if s.idx % 2 and s.twists.has("riven") and s.bonusIncome < 0: s.bonusIncome = minf(0.0, s.bonusIncome + float(s.twists.riven.income))
 		if s.idx < 2 and s.grow != 1.0:   # towers as big as the armies that reach them, or one lost round would end a late battle
 			for k in ["towerHp", "towerMaxHp", "towerBase"]: s.set(k, jround(s.get(k) * s.grow))
 			s.towerDmgBonus = jround((C("towerDmg") + s.towerDmgBonus) * s.grow * 10) / 10 - C("towerDmg")
