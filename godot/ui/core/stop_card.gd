@@ -87,7 +87,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		if main.coop != null and mirror == null and n.get("extra") != null:   # every enemy base's, not only the host's
 			for x in n.extra: for t in x.factions: if not fs.has(t): fs.append(t)
 		for t in fs:
-			f.add_child(Kit.chip(Icons.faction(t, 64), t, "Sub", 34))
+			f.add_child(Kit.chip(Icons.faction(t, 64), t if fs.size() <= 4 else "", "Sub", 34, t))   # more of them would make it too wide: their icons, named on hover
 		f.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Sub", 30, "Enemy tower health"))
 		v.add_child(f)
 		if n.type == "elite":   # what it is and why you'd fight it (Evan, 2026-12-24: "Yes, add it")
