@@ -75,7 +75,7 @@ flight time and targets. Which tower shoots what is Claude's choice:
 | --- | --- | --- | --- |
 | arrow | Magra (war bows), Ser Odrane (castle archers), nobody's tower, the enemy's | a big arrow with a steel head (Evan, 2026-12-25: "Yes, a big arrow") | `bolt`, the giant bow he picked |
 | gun | Hadrum (dwarven powder), Pell (clockwork) | a steel-nosed shell that flies straight, a bang and smoke at the tower | `gun`, the Dawn Cannon made smaller and shorter |
-| spell | Ilvane (the song of her harps), Ysolt (a hand of bone casts it) | a spinning star with two threads of light winding behind it, a ring round the crystal | `zap`, the towers' sound until 2026-12-25 |
+| spell | Ilvane (the song of her harps), Ysolt (a hand of bone casts it), Ozrith (a demon's magic) | a spinning star with two threads of light winding behind it, a ring round the crystal | `zap`, the towers' sound until 2026-12-25 |
 
 - **A new commander needs one line** in `KINDS` in `godot/battle/tower_shot.gd`: `"<id>": "arrow"`, `"gun"` or `"spell"`. `tower_shot_test.gd` fails until it is there.
 - The element's colour (or the side's, or in co-op the player's, before there is one) is on the arrow's feathers, the shell's casing and the bang, the star and its ring, and every streak.

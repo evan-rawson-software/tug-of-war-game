@@ -66,4 +66,15 @@ const PLAYS := {
 	"c_castingB": {"secs": 3.8, "shows": [[0, "shield"], [0, "hit"], [2, "kills"]], "cast": [
 		{"who": "me", "x": -3.8, "z": -0.9}, {"who": "archer", "foe": true, "still": true, "x": 3.2, "z": -0.6, "dmg": 0.1, "life": 1.8, "set": {"cd": 0.3}},
 		{"who": "me", "x": -4.2, "z": 1.3}, {"who": "archer", "foe": true, "still": true, "x": 3.4, "z": 1.6, "dmg": 0.1, "life": 0.9, "set": {"cd": 0.7}}]},
+	# Every trait in the base: its first hit freezes a brute, its blows heal it, and its death takes the rest along
+	"c_chimera": {"secs": 4.4, "shows": [[1, "frozenT"], "burst"], "do": [{"at": 3.2, "who": 0, "kill": true, "by": 1}], "cast": [
+		{"who": "me", "x": -3.0, "z": -0.2, "hp": 0.4, "spec": {"thorns": 0.5, "freezing": 3, "vampiric": 0.45, "volatile": {"r": 3, "dmg": 60}}},
+		{"who": "brute", "foe": true, "still": true, "x": 1.6, "z": 0.2, "dmg": 0.05, "life": 9.0}, {"who": "skeleton", "foe": true, "still": true, "x": 1.4, "z": -1.7, "dmg": 0.02, "life": 0.9}, {"who": "skeleton", "foe": true, "still": true, "x": 1.4, "z": 2.0, "dmg": 0.02, "life": 0.9}]},
+	# Many skins: two of them cut down what stood for four blows
+	"c_chimeraA": {"secs": 3.6, "shows": [[0, "kills"], [2, "kills"]], "cast": [
+		{"who": "me", "still": true, "x": -0.9, "z": -1.0, "set": {"cd": 0.3}}, {"who": "dummy", "x": 1.0, "z": -0.8, "life": 1.9},
+		{"who": "me", "still": true, "x": -0.9, "z": 1.5, "set": {"cd": 0.55}}, {"who": "dummy", "x": 1.0, "z": 1.8, "life": 1.9}]},
+	# Raw power: the brute stays frozen for all of it
+	"c_chimeraB": {"secs": 4.4, "shows": [[1, "frozenT"], [0, "kills"]], "cast": [
+		{"who": "me", "x": -3.0, "z": -0.2, "spec": {"thorns": 1.0, "freezing": 6, "vampiric": 0.9}}, {"who": "brute", "foe": true, "still": true, "x": 1.6, "z": 0.2, "dmg": 0.1, "life": 1.9}]},
 }
