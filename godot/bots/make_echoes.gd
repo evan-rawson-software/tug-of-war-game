@@ -1,7 +1,7 @@
 # Makes godot/data/training_echoes.json: Echoes recorded by the simple bot, for battles against an Echo before other players' are
 # there. Run it again whenever the rules or the numbers change (godot/tests/echoes_test.gd fails when they no longer replay):
-#   godot --headless --path . -s godot/bots/make_echoes.gd -- [runs, 150] [processes, 4]
-# With 4 processes it takes about 5 minutes.
+#   godot --headless --path . -s godot/bots/make_echoes.gd -- [runs, 220] [processes, 4]
+# With 4 processes it takes about 6 minutes.
 extends SceneTree
 
 const Jobs := preload("res://godot/bots/jobs.gd")
@@ -27,7 +27,7 @@ func _initialize() -> void:
 	if a.size() == 4 and a[0] == "play": return _play(int(a[1]), int(a[2]), a[3])
 	if a.size() == 4 and a[0] == "check": return _check(int(a[1]), int(a[2]), a[3])
 	jobs = Jobs.new(int(a[1]) if a.size() > 1 else 4)
-	var runs := int(a[0]) if a.size() else 150
+	var runs := int(a[0]) if a.size() else 220
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://echo-maker"))
 	for s in range(1, runs + 1, PIECE):
 		files.append("user://echo-maker/%d.json" % s)
