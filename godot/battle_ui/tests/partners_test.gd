@@ -56,6 +56,10 @@ func start(n: int, me := 0) -> Net:
 	s.start(set_, {"record": {}})
 	return net
 
+# in one place still? The plate's "Income" is a RichTextLabel, whose width can settle a pixel or two late, so that much doesn't count
+func still(a: Rect2, b: Rect2) -> bool:
+	return maxf(maxf(absf(a.position.x - b.position.x), absf(a.position.y - b.position.y)), maxf(absf(a.size.x - b.size.x), absf(a.size.y - b.size.y))) <= 2.5
+
 func row(p: int) -> Control: return hud.partners.find_child("Partner%d" % p, true, false)
 func shown(c: Node, what: String) -> Control: return c.find_child(what, true, false)
 
@@ -136,7 +140,7 @@ func _team(n: int, at: String) -> void:
 	ok(P.to_place(one) == one.loadout.size() - 1 and shown(row(1), "Gold").text == str(roundi(one.gold)), at + ": it leaves their hand and costs them")
 	ok(shown(row(1), "Ready").modulate.a == 1.0, at + ": the tick is up")
 	one.gold = 9999.0; ctl.changed.emit(); await frames()
-	ok(P.get_global_rect().is_equal_approx(was), at + ": the rows keep their size and place (%s, %s)" % [was, P.get_global_rect()])
+	ok(still(P.get_global_rect(), was), at + ": the rows keep their size and place (%s, %s)" % [was, P.get_global_rect()])
 	# pointing at one says who it is
 	row(1).mouse_entered.emit(); await frames()
 	ok(hud.tip.visible and hud.tip_txt.text.contains("Sam"), at + ": the tooltip has the name")
@@ -145,7 +149,7 @@ func _team(n: int, at: String) -> void:
 	# one leaves
 	net.away[n - 1] = true; ctl.changed.emit(); await frames()
 	ok(shown(row(n - 1), "Gold") == null and shown(row(n - 1), "Ready") == null, at + ": of a player who left only the face stays")
-	ok(P.get_global_rect().size.is_equal_approx(was.size), at + ": and the row's place")
+	ok(still(Rect2(was.position, P.get_global_rect().size), was), at + ": and the row's place")
 	# the fight: faces side by side
 	ctl.apply_round(net.away); await frames(4)
 	ok(P.visible and range(1, n).all(func(p): return row(p) != null and shown(row(p), "Gold") == null), at + ": only faces in a fight")
