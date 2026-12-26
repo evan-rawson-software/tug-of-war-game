@@ -30,6 +30,7 @@
 # Sell, Turn, Deselect, CancelPlacing, Bonuses, Scouting, StartRound, Speed, Quit, UnitCard, Minimap, Portrait.
 extends CanvasLayer
 
+const StopCard := preload("res://godot/ui/core/stop_card.gd")
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
 const P := preload("res://godot/ui/theme/palette.gd")
 const GD := preload("res://godot/sim/game_data.gd")
@@ -244,6 +245,9 @@ func _build() -> void:
 	quit_btn.tooltip_text = "Menu (Esc)"
 	root.add_child(quit_btn)
 	# --- the floating lists ---
+	foe_team = UI.panel("slab", Vector4(12, 6, 12, 7)); foe_team.name = "FoeTeam"; foe_team.visible = false
+	foe_team.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(foe_team)
 	bonuses = Lists.make("bonuses"); root.add_child(bonuses)
 	scouting = Lists.make("scouting", func(k: String) -> Control:
 		var g := Glyph.new(); g.kind = k; return g)
@@ -480,6 +484,42 @@ func _foe_is_player(l: Label, cmd) -> void:
 	crest.add_sibling(pic)
 	crest.visible = false
 
+# the foe is a co-op team's Echo: everyone in it hangs under their tower's plate, by face and name while you build, and by face in a fight
+var foe_team: PanelContainer
+var _foe_sig := ""
+func _foe_team_refresh(build: bool) -> void:
+	var party: Array = ctl.st.get("echo_team", [])
+	foe_team.visible = not party.is_empty() and ctl.st.phase != "over"
+	if not foe_team.visible: return
+	var sig := str([party, build, UI.k, UI.text_k])
+	if sig == _foe_sig: return
+	_foe_sig = sig
+	for c in foe_team.get_children(): foe_team.remove_child(c); c.queue_free()
+	var all: BoxContainer = VBoxContainer.new() if build else HBoxContainer.new()
+	all.add_theme_constant_override("separation", UI.px(4 if build else 10))
+	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	all.alignment = BoxContainer.ALIGNMENT_CENTER
+	foe_team.add_child(all)
+	for p in party:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", UI.px(9))
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		all.add_child(h)
+		if p.get("away", false): h.modulate = Color(0.62, 0.62, 0.66)
+		var c = GD.commander(p.get("commander"))
+		var pic: Control = StopCard.face_of(c, roundi(UI.px(30 if build else 38)))
+		pic.tooltip_text = StopCard.seat_name(p) + ("" if c == null else "\n" + c.name)
+		pic.mouse_filter = Control.MOUSE_FILTER_PASS
+		h.add_child(pic)
+		if not build: continue
+		var l := UI.label(StopCard.seat_name(p), 17, P.TEXT, "bold", 4)
+		l.name = "Player"
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		h.add_child(l)
+
 # the console's top edge (screen y): the wings and the middle
 func console_top() -> float:
 	return get_viewport().get_visible_rect().size.y - UI.px(SIDE_H)
@@ -524,6 +564,9 @@ func _layout() -> void:
 	tower_you.reset_size(); tower_foe.reset_size()
 	tower_you.position = Vector2(rp.position.x - tower_you.size.x - UI.px(6), m)
 	tower_foe.position = Vector2(rp.position.x + rp.size.x + UI.px(6), m)
+	foe_team.custom_minimum_size.x = tower_foe.size.x if building() else 0.0
+	foe_team.reset_size()
+	foe_team.position = Vector2(tower_foe.position.x if building() else tower_foe.position.x + (tower_foe.size.x - foe_team.size.x) / 2.0, tower_foe.position.y + tower_foe.size.y + UI.px(3))
 	gold_panel.reset_size()
 	gold_panel.position = Vector2(vs.x - gold_panel.size.x - m, m)
 	# a narrow screen: gold sits under the enemy tower's plaque instead of beside it
@@ -1385,7 +1428,9 @@ func refresh(_force := false) -> void:
 			tf.accessibility_name = st.sides[i].towerFa
 	var foe_name := tower_foe.find_child("Name", true, false) as Label
 	foe_name.text = st.enemy.name if st.get("lord") != null else str(st.echo.name) if st.get("echo") != null else "Enemy"
+	if st.has("echo_team"): foe_name.text = "Enemy team"
 	if st.get("echo") != null and not foe_name.clip_text: _foe_is_player(foe_name, st.sides[1].cmd)
+	_foe_team_refresh(build)
 	_round_refresh()
 	_roads_refresh()
 	_speed_refresh()

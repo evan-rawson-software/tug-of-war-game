@@ -55,6 +55,7 @@ static func act_word(n: Dictionary) -> String:
 	return "Fight" if Run.isFight(n) else "Enter" if n.has("dare") else ACT.get(n.type, "Go")
 
 static func tower_life(n: Dictionary) -> int:
+	if n.get("echo") != null and n.echo.has("team"): return int(GD.CFG.towerHp) * n.echo.team.size() + int(n.echo.tower.get("hp", 0))   # the tower they had
 	var extra = n.echo.tower.get("hp", 0) if n.get("echo") != null else (n.enemy.get("adv", {}) if n.enemy.get("adv") != null else {}).get("towerHp", 0)
 	var led = _leader(n.echo) if n.get("echo") != null else null
 	if led != null: extra = float(extra) + float(led.v.get("towerHp", 0))   # Ilvane's has less, Hadrum's more
@@ -79,15 +80,18 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 	row.add_child(v)
 	var dare = Run.dareAt(main.run, n)
 	var mirror = Run.mirror(main.run, Run.battleDefs(Run.oathCan(main.run))) if dare != null and dare.id == "duel" else null
-	if n.get("echo") != null and mirror == null: _whose(main, row, v, n.echo)
+	var party: Array = n.echo.get("team", []) if n.get("echo") != null and mirror == null else []   # a co-op team's Echo: everyone in it
+	if not party.is_empty(): _party(main, v, party)
+	elif n.get("echo") != null and mirror == null: _whose(main, row, v, n.echo)
 	else: v.add_child(Kit.label(mirror.name if mirror != null else title(n), "Subhead"))
 	if n.get("enemy") != null:
 		var f := Kit.hbox(20)
 		var fs: Array = (mirror if mirror != null else n.echo if n.get("echo") != null else n.enemy).factions.duplicate()
-		if main.coop != null and mirror == null and n.get("extra") != null:   # every enemy base's, not only the host's
+		if main.coop != null and mirror == null and n.get("extra") != null and party.is_empty():   # every enemy base's, not only the host's
 			for x in n.extra: for t in x.factions: if not fs.has(t): fs.append(t)
 		for t in fs:
-			f.add_child(Kit.chip(Icons.faction(t, 64), t, "Sub", 34))
+			if party.is_empty(): f.add_child(Kit.chip(Icons.faction(t, 64), t, "Sub", 34))
+			else: f.add_child(_mark(t))   # a team brings up to all eight: no words
 		f.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Sub", 30, "Enemy tower health"))
 		v.add_child(f)
 		if n.type == "elite":   # what it is and why you'd fight it (Evan, 2026-12-24: "Yes, add it")
@@ -127,7 +131,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				th.name = "Types"
 				v.add_child(th)
 				if GD.RUN.ASHFALL.on: _rule(v, GD.RUN.ASHFALL.name, GD.RUN.ASHFALL.text)
-		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
+		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty() and party.is_empty():
 			var more := int(round(100 * (float(GD.COOP_CFG.foeStats[n.extra.size()]) + (float(GD.COOP_CFG.sunderFoe) if dare != null and dare.id == "sundered" else 0.0))))
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()) + (", units [b]+%d%%[/b] health and damage" % more if more else ""))
 	elif n.has("dare"):   # the Challenge says what it dares you to
@@ -144,7 +148,13 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 	if main.coop != null and main.run.get("coop") != null:   # the team votes, and a roll weighted by the votes picks
 		var c: Dictionary = main.run.coop
 		var mine: bool = c.votes[c.me] != null and int(c.votes[c.me]) == int(n.id)
-		_button(row, "Take back vote" if mine else "Vote", "" if mine else "gold", on_go).name = "Vote"
+		var by: BoxContainer = row
+		if not party.is_empty():
+			by = Kit.vbox(8)
+			by.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.add_child(by)
+		_button(by, "Take back vote" if mine else "Vote", "" if mine else "gold", on_go).name = "Vote"
+		if by != row: report_button(by, func(): pass)
 	else:
 		var side: BoxContainer = row
 		if n.get("echo") != null and n.echo.get("owner") != null:   # another player's Echo can be reported, under the button
@@ -158,15 +168,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 # an Echo is another player's: their name on Steam as they write it, and the commander they play, by face and name (Evan, 2026-12-26: "i want
 # the player to see their steam name and which commander they are before the fight")
 static func _whose(main: Node, row: Control, v: Control, echo: Dictionary) -> void:
-	var who := Kit.label(echo.name, "Subhead")
-	who.name = "Player"
-	var f := Kit.Theme_.font("body_bold")
-	who.add_theme_font_override("font", f)   # the heading's own letters are all capitals
-	# a long one ends in dots, whatever alphabet it is in
-	var wide: float = f.get_string_size(who.text, HORIZONTAL_ALIGNMENT_LEFT, -1, main.root.theme.get_font_size("font_size", "Subhead")).x
-	who.custom_minimum_size.x = minf(ceilf(wide) + 6, NAME_WIDE)
-	who.clip_text = true
-	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var who := _player_name(main, echo.name, NAME_WIDE)
 	v.add_child(who)
 	var c = _leader(echo)
 	if c == null: return
@@ -177,6 +179,74 @@ static func _whose(main: Node, row: Control, v: Control, echo: Dictionary) -> vo
 	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(pic)
 	row.move_child(pic, 0)
+
+static func _player_name(main: Node, text: String, most: int) -> Label:
+	var who := Kit.label(text, "Subhead")
+	who.name = "Player"
+	var f := Kit.Theme_.font("body_bold")
+	who.add_theme_font_override("font", f)   # the heading's own letters are all capitals
+	# a long one ends in dots, whatever alphabet it is in
+	var wide: float = f.get_string_size(who.text, HORIZONTAL_ALIGNMENT_LEFT, -1, main.root.theme.get_font_size("font_size", "Subhead")).x
+	who.custom_minimum_size.x = minf(ceilf(wide) + 6, most)
+	who.clip_text = true
+	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return who
+
+# a co-op team's Echo: each player's face, name and commander, two to a row. party: [{name, commander, away}]. LOOK is for the pictures
+static var look := "pairs"
+static func _party(main: Node, v: Control, party: Array) -> void:
+	var g := GridContainer.new()
+	g.name = "Party"
+	g.columns = party.size() if look == "columns" else 2
+	g.add_theme_constant_override("h_separation", 26)
+	g.add_theme_constant_override("v_separation", 10)
+	v.add_child(g)
+	for p in party:
+		var c = GD.commander(p.get("commander"))
+		var cell: BoxContainer = Kit.vbox(4) if look == "columns" else Kit.hbox(14)
+		g.add_child(cell)
+		var px := 104 if look == "columns" else 84
+		var pic := face_of(c, px)
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if p.get("away", false): cell.modulate = Color(0.62, 0.62, 0.66)
+		cell.add_child(pic)
+		var t := Kit.vbox(0)
+		t.alignment = BoxContainer.ALIGNMENT_CENTER
+		cell.add_child(t)
+		var who := _player_name(main, seat_name(p), 176 if look == "columns" else 280)
+		if look == "columns": who.custom_minimum_size.x = 176
+		t.add_child(who)
+		var led := Kit.label("" if c == null else c.name, "Sub")
+		led.visible = c != null
+		t.add_child(led)
+		if look == "columns":
+			for l in [who, led]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+# the player's name, or "AI" for a seat the game played in that battle: the base is not that player's then
+static func seat_name(p: Dictionary) -> String:
+	return "AI" if p.get("away", false) else p.name
+
+# the commander's face, or a plain crest for a player who took none
+static func face_of(c, px: int) -> Control:
+	if c != null: return CUI.portrait(c, Vector2(px, px), true)
+	var p := Panel.new()
+	p.custom_minimum_size = Vector2(px, px)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#2a2029"); sb.border_color = Color("#d9a441"); sb.set_border_width_all(3); sb.set_corner_radius_all(7)
+	p.add_theme_stylebox_override("panel", sb)
+	var mid := CenterContainer.new()
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(Kit.icon(Icons.glyph("banner", Color("#b9a98c"), 128), roundi(px * 0.62)))
+	p.add_child(Kit.full(mid))
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return p
+
+static func _mark(tag: String) -> Control:
+	var i := Kit.icon(Icons.faction(tag, 64), 34)
+	i.tooltip_text = tag
+	i.mouse_filter = Control.MOUSE_FILTER_PASS
+	return i
 
 # the commander an Echo was made with (as the proof found it: echo_proof.gd), or null
 static func _leader(echo: Dictionary) -> Variant:
