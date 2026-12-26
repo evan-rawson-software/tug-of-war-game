@@ -1235,7 +1235,7 @@ func _unit_refresh() -> void:
 	if u.has("ref") and view and not building(): portrait.show_unit(u.ref, view.units)
 	var tag_col := "#8fb3ff" if u.side == 0 else "#ff9a7a"
 	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]" % [UI.fs(20 / UI.boost), u.name]
-	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19, u.top) + "  " if u.element != null else "", tag_col, u.whose, u.kills]
+	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19, u.top) + "  " if u.element != null else "", tag_col, u.whose, u.kills] + ("   [color=#f0cf85]%s[/color]" % u.bounty if u.bounty != "" else "")
 	unit_whose.set_meta("foes", u.side == 1)
 	unit_roll.visible = u.rolled
 	if u.rolled: unit_roll.show_roll(u.roll)

@@ -84,7 +84,7 @@ func run() -> bool:
 	Sim.startRound(ctl.st)
 	for u in ctl.st.units:
 		ctl.select_unit(u.id)
-		ok(("Bounty" in ctl.unit_info().stats) == (u.bounty > 0), "a unit's card says its bounty, if it has one")
+		ok((ctl.unit_info().bounty != "") == (u.bounty > 0), "a unit's card says its bounty, if it has one")
 		if u.id > 20: break
 	s.queue_free()
 	return true
