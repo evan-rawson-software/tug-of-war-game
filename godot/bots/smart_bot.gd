@@ -16,6 +16,7 @@ const DEFAULTS := {
 	"copy": 0.9,        # a second copy of a building counts this much
 	"own": 1.5,         # the commander's own building counts this much, so that it is played
 	"elements": true,   # weighs a spawner by how its element does against the units the enemy had last round
+	"pick_up": true,    # back into the inventory with a building to make room for a stronger one, and into the base again when there is room
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
 	"random_paths": false,
@@ -68,9 +69,9 @@ static func ghost(def: Dictionary, at: Array) -> Dictionary:
 	return {"uid": -1, "def": def, "x": at[0], "y": at[1], "w": f.x, "h": f.y, "rot": at[2], "path": null}
 
 # the best place for a building: auras and spawners together, the carry's surroundings kept free for auras, and near the middle.
-# [x, y, turn] or null
-static func spot(side: Sim.SideState, def: Dictionary, carry) -> Variant:
-	if Sim.cost(side, def) > side.gold: return null
+# [x, y, turn] or null. paid: one from the inventory
+static func spot(side: Sim.SideState, def: Dictionary, carry, paid := false) -> Variant:
+	if not paid and Sim.cost(side, def) > side.gold: return null
 	var best = null
 	var bs := -1e9
 	var aura: bool = def.kind == "aura"
@@ -114,6 +115,49 @@ static func _rows(side: Sim.SideState, g: Dictionary) -> float:
 		if open.get(y, 0) >= int(GD.CFG.rowMin): v += 2.0 if full.get(y, 0) + mine[y] == open[y] else float(full.get(y, 0) + mine[y]) / open[y]
 	return v
 
+# the buildings to pick up so that this one has a place, those worth least together: [what they are worth, their uids, x, y, turn], or null.
+# The carry and the auras beside it stay. worth: (building) -> number
+static func way_for(side: Sim.SideState, def: Dictionary, carry, worth: Callable) -> Variant:
+	var stay := {}
+	if carry != null:
+		stay[carry.uid] = true
+		for n in Sim.auraTouch(side, carry):
+			if n.def.kind == "aura": stay[n.uid] = true
+	var v := {}
+	for b: Sim.Building in side.placed: v[b.uid] = worth.call(b)
+	var best = null
+	for rot in Sim.turns(def):
+		for y in int(GD.CFG.gridH):
+			for x in int(GD.CFG.gridW):
+				var out := []
+				var sum := 0.0
+				for c in Sim.tilesAt(def, x, y, rot):
+					var u = side.cells.get(c)
+					if not side.unlocked.has(c) or stay.has(u): sum = INF; break
+					if u != null and not u in out: out.append(u); sum += v[u]
+				if sum < (best[0] if best != null else INF): best = [sum, out, x, y, rot]
+	return best
+
+# places a building where way_for says, those in its way going back to the inventory. b: one from the inventory, or null for a new one
+func swap_in(st: Dictionary, way: Array, def: Dictionary, b) -> bool:
+	for u in way[1]: Sim.lift(st, me, u)
+	if b != null: return Sim.put(st, me, b.uid, way[2], way[3], way[4])
+	return Value.put(st, def.id, way.slice(2), path_for, me) != null
+
+# puts what is in the inventory back into the base, the strongest first, where there is room or something weaker stands
+func bring_back(st: Dictionary, carry, worth: Callable) -> void:
+	var side: Sim.SideState = st.sides[me]
+	for guard in 12:
+		var did := false
+		for b: Sim.Building in Sim.ssort(side.stored, func(p, q): return worth.call(q) - worth.call(p)):
+			var at = spot(side, b.def, carry, true)
+			if at != null: did = Sim.put(st, me, b.uid, at[0], at[1], at[2])
+			else:
+				var way = way_for(side, b.def, carry, worth)
+				if way != null and way[0] * 1.05 < worth.call(b): did = swap_in(st, way, b.def, b)
+			if did: break
+		if not did: return
+
 func put(st: Dictionary, def: Dictionary, carry) -> bool:
 	var at = spot(st.sides[me], def, carry)
 	return at != null and Value.put(st, def.id, at, path_for, me) != null
@@ -122,6 +166,9 @@ static func placed_of(side: Sim.SideState, def: Dictionary) -> Variant:
 	for b: Sim.Building in side.placed:
 		if is_same(b.def, def): return b
 	return null
+
+static func _room(side: Sim.SideState, def: Dictionary) -> bool:
+	return Value.spot(side, def) != null
 
 # the spawner it builds around: the one asked for, else the strongest for its gold
 func carry_def(ids: Array, want := "") -> Variant:
@@ -172,8 +219,11 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 	if cd == null: return
 	if st.round >= 2 and st.round <= o.mine_to and side.mine < mini(4, st.round - 1): Sim.upgradeMine(st, me)
 	if side.placed.size(): tower(st)
+	var worth := func(b: Sim.Building) -> float:
+		return (power(b.def, b.level) * (1.0 + rate(b.def)) * ring.call(b.def) if not Sim.sleeps(st, b) else 1.0) if b.def.kind == "spawner" else 40.0
 	for g in 40:
 		var carry = placed_of(side, cd)
+		if side.stored.size(): bring_back(st, carry, worth)
 		if carry == null:
 			if side.gold >= Sim.cost(side, cd) and put(st, cd, null): continue
 			# can't afford it in the first round: the cheapest other spawner holds the lane meanwhile
@@ -204,7 +254,12 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			if d.has("commander"): k *= o.own
 			if Sim.truthy(side.rules.get("bell")): k *= 1.4    # it comes twice this round
 			if Sim.truthy(side.rules.get("drill")) and d.unit.kind != cd.unit.kind and Sim.pennantKinds(side) == 1: k *= 0.35   # it would end the bonus
-			opts.append([power(d, 1) * (1.0 + rate(d)) / c * k * ring.call(d), func(): return put(st, d, placed_of(side, cd))])
+			var w: float = power(d, 1) * (1.0 + rate(d)) * ring.call(d)
+			if o.pick_up and not _room(side, d):
+				var way = way_for(side, d, carry, worth)
+				if way != null and w > way[0] * 1.05: opts.append([(w - way[0]) / c * k, func(): return swap_in(st, way, d, null)])
+				continue
+			opts.append([w / c * k, func(): return put(st, d, placed_of(side, cd))])
 		var up := func(b: Sim.Building): return func(): return Sim.upgrade(st, me, b.uid, path_for(st, me, b))
 		for b: Sim.Building in side.placed:
 			if b.def.kind != "spawner": continue
