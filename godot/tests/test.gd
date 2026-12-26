@@ -45,6 +45,12 @@ func _done(t: int, errors: Errors) -> void:
 	print("%s: %d checks, %d failed, %.1f s" % [get_script().resource_path.get_file().trim_suffix(".gd"), checks, fails, (Time.get_ticks_msec() - t) / 1000.0])
 	quit(1 if fails else 0)
 
+# waits this many seconds of the clock on the wall. all.gd runs most tests with --fixed-fps: there create_timer() counts frames, which
+# come as fast as the computer makes them, but what the game times by Time.get_ticks_msec() (a second press, a silent player) doesn't
+static func by_the_clock(sec: float) -> void:
+	var end := Time.get_ticks_msec() + int(sec * 1000)
+	while Time.get_ticks_msec() < end: await Engine.get_main_loop().process_frame
+
 # the first place a building fits, as [x, y, turn], or null
 static func spot(side: Sim.SideState, def: Dictionary) -> Variant:
 	for t in Sim.turns(def):

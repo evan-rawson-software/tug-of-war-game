@@ -4,6 +4,7 @@
 # Run: godot --headless --path . -s godot/ui/tests/relic_cards_test.gd -- --instant
 extends SceneTree
 
+const Test := preload("res://godot/tests/test.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Small := preload("res://godot/ui/tools/small_text.gd")
@@ -114,7 +115,7 @@ func act() -> Button:
 # the mouse on a card, lying still there for a while; and on to the panel's button, over these cards
 func over(i: int, rest := 0.0) -> void:
 	await point(main.screen.shelf_node().tile(i).get_global_rect().get_center())
-	if rest > 0.0: await create_timer(rest).timeout
+	if rest > 0.0: await Test.by_the_clock(rest)
 func to_button(cross := [], click := true) -> void:
 	for i in cross: await over(i)
 	await point(act().get_global_rect().get_center()); await frames()

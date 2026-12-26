@@ -197,9 +197,8 @@ func found() -> void:
 		run.offer.erase("unique_seen"); main._unique_seen = ""
 		main._show_unique(); await frames(2)
 		ok(reveal() != null, "again, for a new one")
-		var t0 := Time.get_ticks_msec()
-		while reveal() != null and Time.get_ticks_msec() - t0 < 8000: await process_frame
-		var secs := (Time.get_ticks_msec() - t0) / 1000.0
+		var secs := 0.0
+		while reveal() != null and secs < 8.0: await process_frame; secs += root.get_process_delta_time()
 		ok(secs < (1.9 if calm else 3.2) and secs > (0.9 if calm else 1.5), "it goes by itself after about 2 seconds, sooner with Calm effects: %.1f" % secs)
 	gs.access.calm = false
 	main.instant = true

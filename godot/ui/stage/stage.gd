@@ -33,6 +33,7 @@ var _flame_mats: Array = []
 var _art := ""                     # the art set the scene was built in (a switch builds it again)
 var _last := []                    # the scene shown: [name, data, key]
 var _menu: MenuBattle              # the menu's battle; it waits out of sight while Run history and the like show, until a run's map or battle
+static var menu_battle := DisplayServer.get_name() != "headless"   # nobody sees it without a screen: the tests that need it switch it on
 var _we: WorldEnvironment          # leaves the tree while a battle shows: one world, one environment (the battle's)
 
 func _ready() -> void:
@@ -314,10 +315,10 @@ func _stall(pos: Vector3, rot: float, awning: String) -> void:
 # TITLE: a battle of the game itself. in_steps: the splash is up, so it loads a piece a frame
 func _title(d: Dictionary) -> void:
 	_own_light(false)
-	if _menu == null:
+	if _menu == null and menu_battle:
 		_menu = MenuBattle.new()
 		_menu.in_steps = d.get("in_steps", false)
-	_root.add_child(_menu)
+	if _menu != null: _root.add_child(_menu)
 	camera.current = true
 	set_view(MenuBattle.VIEW)
 

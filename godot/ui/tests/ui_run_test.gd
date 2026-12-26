@@ -13,6 +13,7 @@
 # One check alone, by its function's name:  ... ui_run_test.gd -- --instant --only pad_overlays
 extends SceneTree
 
+const Test := preload("res://godot/tests/test.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
@@ -823,7 +824,7 @@ func start_shop_checks() -> void:
 	bb = buy_button(s)
 	var price := int(main.run.shop.items[k].price)
 	ok(bb.text == "Buy: %d crowns" % price and not bb.disabled, "the buy button names the price (%s)" % bb.text)
-	await create_timer(0.3).timeout   # a press right after a refresh is ignored (main.gd run_act)
+	await Test.by_the_clock(0.3)   # a press right after a refresh is ignored (main.gd run_act)
 	bb.pressed.emit()
 	ok(not main.busy and main.curtain.color.a == 0.0 and main.screen_name == "start_shop", "buying redraws the shop in place, without the fade")
 	await frames(2); s = main.screen
@@ -833,7 +834,7 @@ func start_shop_checks() -> void:
 	ok(int(main.load_saved().crowns) == int(Run.CFG().startCrowns) - price, "the buy is saved")
 	# the reroll: the unsold wares change, once
 	var ids: Array = main.run.shop.items.map(func(x): return x.id)
-	await create_timer(0.3).timeout
+	await Test.by_the_clock(0.3)
 	find_button(s, "Free reroll").pressed.emit()
 	ok(not main.busy and main.curtain.color.a == 0.0 and main.screen_name == "start_shop", "rerolling too")
 	await frames(2); s = main.screen
@@ -1227,9 +1228,9 @@ func pad_held() -> void:
 		ev.call(0.9); await frames(1)
 		if how == "stick": for i in 12: ev.call(0.9 - 0.05 * (i % 9)); await frames(1)
 		ok(seen[0] == 1, "pad: pushing the %s is one step (%d)" % [how, seen[0]])
-		var t := Time.get_ticks_msec()
-		while seen[0] < 5 and Time.get_ticks_msec() - t < 8000: await frames(1)
-		ok(seen[0] == 5 and Time.get_ticks_msec() - t > 500, "pad: holding the %s repeats, after a moment (%d steps in %d ms)" % [how, seen[0], Time.get_ticks_msec() - t])
+		var t := 0.0
+		while seen[0] < 5 and t < 8.0: await frames(1); t += root.get_process_delta_time()
+		ok(seen[0] == 5 and t > 0.5, "pad: holding the %s repeats, after a moment (%d steps in %.1f s)" % [how, seen[0], t])
 		ev.call(0.0); await frames(2)
 		var n: int = seen[0]
 		await create_timer(0.7).timeout
