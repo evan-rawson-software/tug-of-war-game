@@ -204,6 +204,12 @@ func _upgrades() -> bool:
 	for k in 3:
 		r.phase = "upgrade"
 		ok(Run.upgradeNode(r, r.pool[0].key) and int(r.pool[0].head) == k + 1 and Run.rollRank(r.pool[0].roll) == top and int(r.rerolled.list[0].level) == k + 2, "Endless: a level at the start of battles")
+	# the Oath of Three too
+	var o := at_loop(4, 2)
+	for e in o.pool.slice(0, 2): e.roll = [int(Run.CFG().rollMax), int(Run.CFG().rollMax)]
+	at_stop(o, stops(o).filter(func(x): return x.type == "battle")[0])
+	o.dare = {"id": "oath", "stops": [int(o.at)], "keys": keys(o)}
+	ok(Run.finishBattle(o, true) and o.rerolled.list.size() == 3 and o.pool.map(func(e): return int(e.head)) == [1, 1, 0], "the Oath's Perfect ones a level, the other a better roll")
 	Run.addToPool(r, "q_stag")
 	ok(not Run.upgradable(r).has(r.pool[1].key), "a unique still can't be upgraded")
 	at_stop(r, stops(r).filter(func(x): return x.type == "battle")[0])

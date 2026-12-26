@@ -1382,7 +1382,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 			if prize[0] > 1: run.offer.relicPicks = prize[0]
 		match dare:
 			"oath":
-				upgrade(run, run.pool.filter(func(e): return sworn.has(e.key) and canUpgrade(e)))
+				upgrade(run, run.pool.filter(func(e): return sworn.has(e.key) and (canUpgrade(e) or levelsUp(run, e))))
 			"duel": run.offer.prize = run.pool.filter(func(e): return not isUnique(e.id)).map(func(e): return e.duplicate(true))   # there is only one of a unique
 			"headsman":
 				var gold := drawBuildings(run, "midboss")
@@ -1706,7 +1706,7 @@ static func eventOpen(run: Dictionary, id: String) -> bool:
 		"gauntlet": return to.any(func(n): return n.type != "elite")
 		"oath":
 			var can := oathCan(run)
-			return can.size() > int(CFG().oathKeep) and can.any(func(e): return isSpawner(e.id)) and can.filter(canUpgrade).size() >= int(CFG().oathKeep)
+			return can.size() > int(CFG().oathKeep) and can.any(func(e): return isSpawner(e.id)) and can.filter(func(e): return canUpgrade(e) or levelsUp(run, e)).size() >= int(CFG().oathKeep)
 		"duel": return run.pool.any(func(e): return isSpawner(e.id))
 		"headsman": return prizeCands(run).size() > 0
 	return true
