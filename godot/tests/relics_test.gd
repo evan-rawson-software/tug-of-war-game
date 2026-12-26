@@ -14,6 +14,8 @@ func run() -> bool:
 	_blows()
 	_rounds()
 	_offers()
+	_second()
+	_team()
 	return true
 
 # a battle with these relics on your side, and gold and room for everything
@@ -189,3 +191,114 @@ func _offers() -> void:
 		# with every rule owned the others fill the offer
 		r.relics = Run.RELICS().filter(func(x): return x.has("rule")).map(func(x): return x.id)
 		ok(Run.drawRelics(r, 3, 2).size() == 3, "an offer is never short while relics are left")
+
+# the second set (Evan, 2026-12-26: "Make more relics")
+func _second() -> void:
+	var with := func(s: Sim.SideState, b: Sim.Building, rule: String) -> Array:   # [health, damage] with the relic against without
+		var a: Dictionary = Sim.effectiveSpec(s, b)
+		var was = s.rules.get(rule); s.rules.erase(rule)
+		var c: Dictionary = Sim.effectiveSpec(s, b)
+		s.rules[rule] = was
+		return [a.hp / c.hp, a.dmg / c.dmg]
+	var both := func(got: Array, k: float, why: String) -> void: ok(near(got[0], k) and near(got[1], k), "%s: %s" % [why, got])
+
+	# Balanced Scales
+	var s := battle(["scales"], ["h_fire", "h_storm", "h_earth", "d_storm"])
+	var b := put("h_fire", 0, 0)
+	put("h_storm", 3, 0)
+	both.call(with.call(s, b, "scales"), 1.0, "two buildings are too few")
+	var c := put("d_storm", 6, 6)
+	both.call(with.call(s, b, "scales"), 1 + C.scales, "three of one level, an aura too")
+	level(c, 2); both.call(with.call(s, b, "scales"), 1.0, "one level apart")
+
+	# Patchwork Cloak
+	s = battle(["motley"], ["h_fire", "h_storm", "d_fire"])
+	b = put("h_fire", 0, 0)
+	both.call(with.call(s, b, "motley"), 1.0, "no bonus yet")
+	put("h_storm", 3, 0); put("d_fire", 3, 3)
+	ok(Sim.activeBonuses(s) == 2, "Humans and Fire")
+	both.call(with.call(s, b, "motley"), 1 + 2 * C.motley, "two bonuses")
+
+	# Rough Diamond
+	for x in [[[0, 0], true], [[-25, -25], true], [[25, 25], false], [null, true]]:
+		var d = Run.defFor({"id": "h_fire", "faction": "Humans", "element": "Fire", "roll": x[0]})
+		ok(Sim.rough(d) == x[1] and x[1] == (Run.rollRank(x[0]) <= int(C.gemRank)), "roll %s" % [x[0]])
+	for a in range(-8, 9): for e in range(-8, 9):
+		var roll := [Run.rollAt(a), Run.rollAt(e)]
+		ok(Sim.rough({"roll": roll}) == (Run.rollRank(roll) <= int(C.gemRank)), "as the word on its card says: %s" % [roll])
+	ok(not Sim.rough(GD.DEF.q_stag), "a unique has no roll")
+	s = battle(["gem"], ["h_fire"])
+	both.call(with.call(s, put("h_fire", 0, 0), "gem"), 1 + C.gem, "an average building")
+
+	# Magpie's Nest
+	var r := Run.newRun(3)
+	r.relics = ["r_nest", "r_fire", "r_bell"]
+	ok(Run.relicRules(r).nest == 3, "counts every relic, itself too")
+	s = battle(["nest"], ["h_fire"]); s.rules.nest = 3
+	both.call(with.call(s, put("h_fire", 0, 0), "nest"), 1 + 3 * C.nest, "three relics")
+
+	# Deeproot Acorn
+	s = battle(["acorn"], ["h_fire"])
+	b = put("h_fire", 0, 0)
+	both.call(with.call(s, b, "acorn"), 1.0, "just placed")
+	st.round = 4; Sim.setUnlocked(s, 4)
+	for y in int(C.gridH): for x in int(C.gridW): s.unlocked[Vector2i(x, y)] = true
+	both.call(with.call(s, b, "acorn"), 1 + 3 * C.acorn, "three rounds in place")
+	Sim.lift(st, 0, b.uid); Sim.put(st, 0, b.uid, 0, 0)
+	both.call(with.call(s, b, "acorn"), 1 + 3 * C.acorn, "picked up and set down where it was")
+	Sim.lift(st, 0, b.uid); Sim.put(st, 0, b.uid, 3, 0)
+	both.call(with.call(s, b, "acorn"), 1.0, "moved")
+	Sim.setUnlocked(s, 30)
+	both.call(with.call(s, b, "acorn"), 1 + C.acornMax, "no more than the most")
+
+	var got: Array
+	# Broodmother's Egg, Tidecaller's Conch
+	var sent := func(rule: String, round_n: int) -> Array:   # [units, health of one]
+		var q := battle([rule] if rule != "" else [], ["h_fire"])
+		put("h_fire", 0, 0); st.round = round_n; start()
+		Sim.triggerSide(st, 0)
+		var l: Array = st.units.filter(func(u): return u.owner == 0)
+		return [l.size(), l[0].maxHp if l.size() else 0.0]
+	var plain: Array = sent.call("", 1)
+	got = sent.call("egg", 1); ok(got[0] == plain[0] + C.eggN and near(got[1], plain[1] * C.egg), "one more, weaker: %s" % [got])
+	got = sent.call("conch", 1); ok(got[0] == 2 * plain[0] and near(got[1], plain[1]), "twice as many: %s" % [got])
+	ok(sent.call("conch", 2)[0] == 0 and sent.call("conch", 3)[0] == 2 * plain[0], "and none in the next round")
+	battle(["conch"], ["h_fire"]); b = put("h_fire", 0, 0)
+	st.sides[1].rules.warlord = true; st.round = 5; start(); Sim.gateBreaks(st)
+	ok(st.round == 6 and not Sim.ebb(st, st.sides[0], b), "a wave as the last boss comes out")
+	st.round = 7; ok(Sim.ebb(st, st.sides[0], b), "and every 2nd round from there")
+
+	# Prospector's Pick
+	s = battle(["shaft"], ["h_fire"]); Sim.setUnlocked(s, 1)
+	var open: int = s.unlocked.size()
+	ok(Sim.upgradeMine(st, 0) and s.unlocked.size() == open + int(C.shaftTiles), "the mine opens tiles at once")
+	Sim.setUnlocked(s, 2)
+	ok(s.unlocked.size() == open + int(C.shaftTiles) + Sim.perRound(s), "and they stay")
+
+	# Twin Spires, Traveler's Trunk
+	s = battle(["spires"], ["h_fire", "h_storm"]); put("h_fire", 0, 0)
+	Sim.upgradeTower(st, 0); Sim.chooseElement(st, 0, "Fire")
+	ok(s.counts.Fire == 1 + int(C.spires), "its tower counts for %d" % int(C.spires))
+	s = battle(["trunk"], ["h_fire", "h_storm"]); b = put("h_fire", 0, 0); c = put("h_storm", 3, 0)
+	Sim.lift(st, 0, c.uid)
+	ok(s.counts.Humans == 2 and s.lv("Humans") == 2, "one in the inventory still counts")
+	s.rules.erase("trunk"); Sim.recount(s)
+	ok(s.counts.Humans == 1, "without the relic it doesn't")
+
+	# Weaver's Spindle
+	var thorny: Dictionary = Run.defFor({"id": "h_storm", "faction": "Humans", "element": "Storm", "roll": [0, 0], "trait": "thorns"})
+	s = battle(["thread"], ["h_fire", thorny.id]); b = put("h_fire", 0, 0)
+	ok(not Sim.effectiveSpec(s, b).traits.has("thorns"), "nothing beside it")
+	put(thorny.id, 1, 0)
+	ok(near(Sim.effectiveSpec(s, b).traits.get("thorns", 0.0), 0.5) and not GD.DEF.h_fire.unit.traits.has("thorns"), "the neighbour's trait, and only in the battle")
+
+func _team() -> void:
+	var r := Run.newRun(4)
+	ok(not Run.freeRelics(r).any(func(x): return x.get("team", false)), "a team's relic isn't offered alone")
+	r.team = 2
+	ok(Run.freeRelics(r).any(func(x): return x.id == "r_allied"), "a team is offered it")
+	st = Sim.newBattle(["h_fire", "h_storm", "d_fire"], {"pool": ["h_fire"], "opening": [], "seed": 5}, {"player": {"rules": {"allied": 1}},
+		"coop": [{"ids": ["e_frost"], "enemy": {"pool": ["h_fire"], "opening": [], "seed": 6}, "player": {}}]})
+	ok(st.sides.size() == 4, "two players")
+	for i in [0, 2]: ok(st.sides[i].counts.get("Humans", 0) == 1 and st.sides[i].counts.get("Fire", 0) == 1, "both count one more Human and Fire: %s" % [st.sides[i].counts])
+	ok(st.sides[1].counts.get("Humans", 0) <= 1 and st.sides[3].tagBonus == null, "the enemy doesn't")

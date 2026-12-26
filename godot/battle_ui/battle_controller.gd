@@ -955,7 +955,7 @@ func hint_line(keys := true) -> String:
 	if st.round > 1:
 		var any := false
 		for b in s.placed:
-			if b.def.kind == "spawner" and not Sim.sleeps(st, b): any = true
+			if b.def.kind == "spawner" and not Sim.sleeps(st, b) and not Sim.ebb(st, s, b): any = true
 		for u in st.units:
 			if u.side == 0 and u.owner == me: any = true
 		if not any: return "You have no units to defend your tower."
@@ -1191,6 +1191,10 @@ func relic_marks(s) -> Dictionary:
 		if r.get("lone") and sp and owned_in(s, b.def) == 1: add.call(b, "r_lone")
 		if Sim.hermit(s, b): add.call(b, "r_hermit")
 		if Sim.hasBoth(b, b.level): add.call(b, "r_both")
+		if r.get("gem") and sp and Sim.rough(b.def): add.call(b, "r_gem")
+		if r.get("acorn") and sp and st.round > b.stood: add.call(b, "r_acorn")
+		if r.get("thread") and b.def.has("trait"):
+			for n in Sim.neighbors(s, b): if n.def.kind == "spawner": add.call(n, "r_thread")
 		if r.get("bell") and sp and st.phase == "build" and b.placedRound == st.round: add.call(b, "r_bell")
 		if r.get("lattice") and b.def.kind == "aura":
 			var ns := Sim.neighbors(s, b)
@@ -1207,6 +1211,9 @@ func relic_marks(s) -> Dictionary:
 	if r.get("mason"): pct.call("r_mason", Sim.C("mason") * Sim.fullRows(s).size())
 	if r.get("keystone"): pct.call("r_keystone", Sim.C("keystone") * s.walls)
 	if r.get("drill"): pct.call("r_drill", Sim.C("drill") if Sim.pennantKinds(s) == 1 else 0.0)
+	if r.get("scales"): pct.call("r_scales", Sim.C("scales") if Sim.evenLevels(s) else 0.0)
+	if r.get("motley"): pct.call("r_motley", Sim.C("motley") * Sim.activeBonuses(s))
+	if r.get("nest"): pct.call("r_nest", Sim.C("nest") * float(r.nest))
 	return {"by": by, "pennant": pen, "rows": rows}
 
 # the battle's twists, as the data has them: {id, name, text, ...}
@@ -1244,7 +1251,7 @@ func bonus_lines(s) -> Array:
 		var parley: bool = s.uniq.has("q_parley") and GD.FACTIONS.has(tag)
 		for x in [[2, Uniques.stretched(i[1])]] if parley else [[2, i[1]], [4, i[2]], [6, i[3]]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
-		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as 1."
+		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as %d." % (int(Sim.C("spires")) if s.rules.get("spires") else 1)
 		if GD.ELEMENTS.has(tag): tip += "\n" + ElementTip.bb(tag)
 		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 or parley else (4 if c < 4 else 6), "tip": tip})
 	return out

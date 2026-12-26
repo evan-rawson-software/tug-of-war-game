@@ -513,7 +513,6 @@ class SideState:
 	var hornAt: int = 0      # the relic Last Horn: the round it blew (0: not yet)
 	var walls: int = 0       # its team's tower level, for the relic Keystone
 	var now: int = 1         # the round, for Deeproot Acorn
-	var fallen: int = 0      # how many of its units have died, summoned ones aside (the relic Widow's Tally)
 	var tagBonus = null
 	var bonusIncome: float = 0.0
 	var edge: float = 1.0   # co-op: its units' health and damage, against the usual
@@ -1642,7 +1641,6 @@ static func relicStats(side: SideState, b: Building, s: Dictionary) -> void:
 	s.dmg *= k
 	if truthy(r.get("mason")): s.dmg *= 1 + C("mason") * fullRows(side).size()
 	if truthy(r.get("drill")) and pennantKinds(side) == 1: s.ivl /= 1 + C("drill")
-	if truthy(r.get("tally")): s.dmg *= 1 + grudge(side)
 
 # Balanced Scales: at least scalesMin buildings in the base, all of the same level
 static func evenLevels(side: SideState) -> bool:
@@ -1664,10 +1662,6 @@ static func rough(def: Dictionary) -> bool:
 static func rooted(round_n: int, b: Building) -> float:
 	return minf(C("acornMax"), C("acorn") * maxi(0, round_n - b.stood))
 
-# Widow's Tally: the damage its dead give the living
-static func grudge(side: SideState) -> float:
-	return minf(C("tallyMax"), C("tally") * (side.fallen / int(C("tallyPer"))))
-
 # Weaver's Spindle: the traits of the buildings beside it, but none that this building may never have
 static func _spread(side: SideState, b: Building, t: Dictionary) -> void:
 	if b.def.kind != "spawner": return
@@ -1675,11 +1669,6 @@ static func _spread(side: SideState, b: Building, t: Dictionary) -> void:
 		if not n.def.has("trait"): continue
 		for x in GD.RUN.TRAITS:
 			if x.id == n.def.trait and not x.never.has(base_id(b.def)): t.merge(x.gives)
-
-# whether a unit is Strong vs another: it hits it this many times as hard as it is hit (the word matchups.gd shows; its EDGE)
-const EDGE := 1.6
-static func strongVs(a: Unit, b: Unit) -> bool:
-	return float(GD.TYPE_TABLE[a.dt][b.at]) * matchup(elementOf(a), elementOf(b)) >= float(GD.TYPE_TABLE[b.dt][a.at]) * matchup(elementOf(b), elementOf(a)) * EDGE - 0.001
 
 # Master's Blueprint: whether a building that spawns units has both of its paths
 static func hasBoth(b: Building, L: int) -> bool:
@@ -1971,8 +1960,6 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	if shells: b.shellRound = st.round
 	if wave:   # the relic Tidecaller's Conch
 		spec.n *= 2
-		spec.hp *= 1 + C("conch")
-		spec.dmg *= 1 + C("conch")
 	var champ = champions(side)
 	var giant: bool = champ.has(b)
 	if giant:
@@ -2049,9 +2036,9 @@ static func triggerSide(st: Dictionary, si: int) -> void:
 	var over := overclocked(st, side)
 	if over != null: spawnBuilding(st, si, over)
 
-# Tidecaller's Conch: whether a building waits this round. A Titan keeps its own time
+# Tidecaller's Conch: whether a building waits this round. A Titan keeps its own time. The waves begin again as the last boss comes out (gateBreaks): nobody faces him with an empty lane
 static func ebb(st: Dictionary, side: SideState, b: Building) -> bool:
-	return truthy(side.rules.get("conch")) and st.round % 2 == 0 and b.def.kind == "spawner" and not titan(b)
+	return truthy(side.rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 and b.def.kind == "spawner" and not titan(b)
 
 static func titan(b: Building) -> bool:
 	return b.def.get("unit") != null and truthy(b.def.unit.traits.get("titan"))
@@ -2442,7 +2429,6 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if tgt.lord: m *= 1 + overtimePush(st.round)   # his life is the tower's, so overtime counts
 	if att != null:
 		if (tgt.slowT > 0 or tgt.stunT > 0 or tgt.frozenT > 0 or tgt.burnT > 0) and not fl.get("tick", false) and st.sides[att.owner].rules.has("vulture"): m *= 1 + C("vulture")   # each enemy hit for itself
-		if st.sides[att.owner].rules.has("almanac") and not fl.has("el") and strongVs(att, tgt): m *= 1 + C("almanac")
 		if att.weakT > 0: m *= 0.75
 		m *= terror(st, att)
 		if truthy(T.get("shieldWall")) and (att.kind == "ranged" or att.kind == "caster"): m *= 1 - float(T.shieldWall)
@@ -2517,7 +2503,6 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			return
 	tgt.dead = true
 	ts.deathsRound += 1
-	if not tgt.summon: ts.fallen += 1
 	for s in st.sides:
 		if s.lv("Undead") >= 6:
 			s.colossus += 1
@@ -2920,7 +2905,6 @@ static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 static func hitTower(st: Dictionary, u: Unit, d: float) -> void:
 	var as_: SideState = st.sides[u.owner]
 	var es: SideState = st.sides[1 - u.side]
-	if as_.rules.has("ram"): d *= 1 + C("ram")   # the relic Ram's Skull
 	var over := clampf(d - es.towerHp, 0.0, d)
 	es.towerHp -= d
 	u.hasHit = true
@@ -3859,6 +3843,7 @@ static func gateBreaks(st: Dictionary) -> void:
 	st["lord"] = u
 	if GD.RUN.ASHFALL.on: ashfall(st)
 	endRound(st)
+	st["wave0"] = st.round
 
 # Ashfall (GD.RUN.ASHFALL): as the last boss's gate bursts, the fire also burns the building of each base that has dealt the
 # most damage (the top spawner of the damage list), and all the gold spent on it comes back. It is gone for the rest of the battle, so the build phase that

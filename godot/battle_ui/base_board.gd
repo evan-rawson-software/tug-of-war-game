@@ -281,7 +281,7 @@ func sync() -> void:
 		BM.Trim.set_crowd(models[b.uid].node, prizes)
 		# the path pick waiting: a bobbing gold mark over it
 		var waits: bool = Sim.needsPath(b, b.level) and ctl.is_build() and view_side == null
-		var sleeps: bool = not waits and ctl.is_build() and view_side == null and Sim.sleeps(ctl.st, b)   # a Titan's Cradle, quiet this round
+		var sleeps: bool = not waits and ctl.is_build() and view_side == null and (Sim.sleeps(ctl.st, b) or Sim.ebb(ctl.st, s, b))   # a Titan's Cradle, or any building under Tidecaller's Conch, quiet this round
 		var says := "Zzz" if sleeps else "!"
 		waits = waits or sleeps
 		if waits and _waits.has(b.uid) and _waits[b.uid].text != says: _waits[b.uid].queue_free(); _waits.erase(b.uid)
@@ -414,7 +414,7 @@ func _soon(s) -> Dictionary:
 
 # the rule relics' markers: one bobbing gold gem per relic over each building it affects (its name on hover in the
 # details panel), and the Mixed Ranks Pennant's flag on the board's back corner with its bonus
-const RELIC_COL := {"r_skyhook": "#9fd8ff", "r_lone": "#ffd86a", "r_lattice": "#c8f07a", "r_hermit": "#ffb45a", "r_both": "#7fb2ff", "r_bell": "#fff0b8"}
+const RELIC_COL := {"r_skyhook": "#9fd8ff", "r_lone": "#ffd86a", "r_lattice": "#c8f07a", "r_hermit": "#ffb45a", "r_both": "#7fb2ff", "r_bell": "#fff0b8", "r_gem": "#6fe6f5", "r_acorn": "#a6e05a", "r_thread": "#c77bff"}
 func _sync_marks(s) -> void:
 	for c in _marks.get_children(): c.queue_free()
 	var rm: Dictionary = ctl.relic_marks(s)
