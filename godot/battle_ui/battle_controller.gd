@@ -68,7 +68,7 @@ var paused := false
 var access_speed := 1.0              # Accessibility: Battle speed (×1, ×0.75, ×0.5 of real time), on top of speed
 var battle_n := 0
 var _last_phase := ""
-# co-op over the network (godot/net/coop_session.gd): every building action and the round start go through `net`,
+# co-op over the network (godot/net/coop_session.gd): every building action, the round start and the tower's target in a fight go through `net`,
 # whose host puts them in one order and sends them back to every copy (lockstep: each copy runs the same battle from
 # the same setup and the same ordered actions). null in a solo battle and in the local test battle.
 #   net.battle_request(name, args) -> void   a building action of this player (or "ready" for the round)
@@ -78,6 +78,7 @@ var _last_phase := ""
 #   net.vote_speed(v) -> void                this player's vote on the speed of the fight
 #   net.battle_speeds() -> Dictionary        {votes, on}: everyone's vote by player number (0: they left), and the speed it runs at
 #   net.battle_pace() -> float               how fast this copy runs the fight just now
+#   net.battle_may_tick() -> bool            whether the next tick may run: a guest never goes past the host. Applies the targets picked before it
 var net = null
 var coop_names: Array = []           # co-op: the players' names, by player number (side = 2 × number)
 var look := -1                       # co-op: the partner whose base is on show, by player number; -1: your own
@@ -190,6 +191,7 @@ func advance(delta: float) -> int:
 		var most := 40
 		var from := Time.get_ticks_msec()
 		while acc >= Sim.C("dt") and st.phase == "combat" and n < most:
+			if net != null and not net.battle_may_tick(): acc = Sim.C("dt"); break   # as far as the host has come: ready for the next one
 			Sim.tick(st, Sim.C("dt")); acc -= Sim.C("dt"); n += 1
 			# co-op: a computer too slow for the team's speed goes on drawing and falls behind instead; the others wait for it
 			if net != null and Time.get_ticks_msec() - from > FRAME_MS: most = n
@@ -893,6 +895,7 @@ func apply_round(away := []) -> bool:
 # same point, right before the round, so the battles stay in step
 func _stand_in(si: int) -> void:
 	var s = st.sides[si]
+	s.aim = 0
 	Sim.putBack(st, si)   # what they had picked up
 	if s.foe == null:
 		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}

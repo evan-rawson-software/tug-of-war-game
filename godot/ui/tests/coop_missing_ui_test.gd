@@ -144,6 +144,7 @@ func _host_waits() -> void:
 	ok("Bryn is back." in texts(main.battle_node.hud.news), "the line says it: %s" % texts(main.battle_node.hud.news))
 	var r: int = c.st.round
 	ok(await play(all, func(): return c.st.phase == "over" or c.st.round >= r + 2), "all three play on")
+	await play(all, func(): return all[1].battle_hashes.size() >= h.battle_hashes.size() or all[1].battle_hashes.size() > 2, false, 20.0)   # a guest is a moment behind the host
 	ok(h.desyncs == 0 and all[1].battle_hashes.size() > 2 and all[1].battle_hashes.all(func(x): return x in h.battle_hashes), "the same battle for everyone (%d rounds)" % all[1].battle_hashes.size())
 	await close(all)
 

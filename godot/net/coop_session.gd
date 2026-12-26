@@ -6,10 +6,14 @@
 # Battles are lockstep, not mirrored (the host streams no unit positions): every copy runs the same battle
 # on its own battle screen from the same setup, and every building action and round start goes through the host,
 # which puts them in one order (seq) and sends them to everyone, so every copy applies the same actions in the same
-# order between the same rounds. Nobody acts on a battle during combat. The team votes on how fast it plays (Evan, 2026-12-24: "You
+# order between the same rounds. In a fight there is one more: each player says what their shots of the tower go for ("aim", Evan, 2026-12-26: "Each
+# player controls their own tower target"). The host applies it between two of its own ticks and sends it with the tick it stands at (n, Sim's tickN),
+# and every copy applies it before that same tick. So that no copy can be past it already, a guest never runs further than the host has
+# come: "bclear" says how far that is, and how many orders belong to it. A guest keeps LAG behind that, so that the messages' uneven way
+# doesn't show, by running a little slower or faster (_guest_pace). The team votes on how fast it plays (Evan, 2026-12-24: "You
 # should be able to vote for the combat speed in coop"): that changes when each copy runs its ticks, never what they do, so a
-# vote needs no order and may come at any moment. So that everyone sees the same moment, a copy that gets ahead of the
-# slowest one (a slower computer, a vote that took a while to arrive) runs slower until they meet again. The base of a player who left is
+# vote needs no order and may come at any moment. So that everyone sees the same moment, the host runs slower while it is ahead of the
+# slowest copy (a slower computer, a vote that took a while to arrive), and the guests with it, until they meet again. The base of a player who left is
 # built on every copy as the round starts, from the same battle and by the same rules. After every round each
 # guest sends a fingerprint of its battle (round, towers, gold, buildings, units); the host counts any that differ
 # (`desyncs`). The host's battle result is the one the run uses.
@@ -26,9 +30,9 @@
 # A player who is missing (Evan, 2026-12-24: "the game should be paused automatically when a player disconnects and only replaced by Ai if the
 # other players all agree to continue without waiting. If a player returns, the ai stops playing for them"):
 # - The host's copy keeps `missing`: who left, lost the connection or is on the way back in. While there is anyone, the run and the fight stand
-#   still on every copy (held). A fight can stop anywhere: nobody acts on it, and each copy's ticks are the same whenever they run.
+#   still on every copy (held). A fight can stop anywhere: each copy's ticks are the same whenever they run.
 # - Everyone who is here may agree to go on. Once all of them have, coop.away is set for the missing ones and the game plays for them
-#   (ally_ai.gd; in battle from the next round on, _stand_in). Another player going missing asks again. A saved run asks the same in its room.
+#   (ally_ai.gd; in battle from the next round on, _stand_in, when their tower's target goes back to the nearest too). Another player going missing asks again. A saved run asks the same in its room.
 # - Whoever comes back gets their seat, their view, and during a battle its setup with every action so far (battle.log): their copy plays
 #   the battle through from the start as fast as it can (catch_up), which gives the same battle as everywhere, and says `caught`. From then on
 #   they play again: at once in a building phase, after the round when a fight is on. Until then the team stays paused, or the game goes on
@@ -38,8 +42,8 @@
 # Messages (besides the room's own, see net_room.gd):
 #   guest -> host: act {name, args, pv}, bact {b, r, a, args}, bready {b, r, on}, bsum {b, r, ph, h}, speed {v}, bat {b, at}, again, goon {on},
 #                  caught {b}
-#   host -> guest: view {v, pv}, bstart {b, setup, names, away} and for someone back in {log, at}, bdo {b, seq, r, p, a, args}, bround {b, seq, r, away},
-#                  saved {at}, bno {b, a}, bteam {b, r, ready, away}, speeds {votes, on}, bpace {b, at}, hold {h}
+#   host -> guest: view {v, pv}, bstart {b, setup, names, away} and for someone back in {log, n}, bdo {b, seq, r, p, a, args, and n for one in a fight}, bround {b, seq, r, away},
+#                  saved {at}, bno {b, a}, bteam {b, r, ready, away}, speeds {votes, on}, bclear {b, n, seq, on}, hold {h}
 extends Node
 
 const Coop := preload("res://godot/run/coop.gd")
@@ -112,11 +116,16 @@ var speed_votes: Array = []        # by player number, as the host has them
 var team_speed := 1                # what the votes come to; the host works it out
 var _my_speed := 0                 # guest: a vote on its way to the host (0: none)
 
-# keeping together in a fight: how far ahead of the slowest copy this one may be, in seconds
-const PACE_EVERY := 0.2            # how often the copies say how far they are
-const PACE_FREE := 1.0             # up to here is only the messages' way
-const PACE_FULL := 2.0             # from here on this copy runs at PACE_LEAST of the speed. It never stands still, so nothing can hang on it
+# keeping together in a fight: how far ahead of the slowest copy the host may be, in seconds
+const PACE_EVERY := 0.2            # how often the guests say how far they are
+const PACE_FREE := 1.2             # up to here is only LAG and the messages' way
+const PACE_FULL := 2.2             # from here on the host runs at PACE_LEAST of the speed. It never stands still, so nothing can hang on it
 const PACE_LEAST := 0.25
+# and how far the guests stay behind what the host has told them of, in seconds
+const CLEAR_EVERY := 0.1           # how often the host says how far it is
+const CLEAR_TICKS := 8             # or sooner, after this many ticks
+const LAG := 0.3
+const LAG_FREE := 0.1              # this much either way is as good
 var paced := true                  # tests that run battles faster than the clock switch it off
 var _pace_t := 0.0
 
@@ -481,8 +490,9 @@ func _on_message(p: int, m: Dictionary) -> void:
 				team_speed = int(m.on)
 				if me >= 0 and me < speed_votes.size() and speed_votes[me] == _my_speed: _my_speed = 0
 				battle_team_changed.emit()
-			"bpace":
-				if not battle.is_empty() and m.get("b") == battle.b: battle.pace = float(m.at)
+			"bclear":
+				if not battle.is_empty() and m.get("b") == battle.b:
+					battle.clear = int(m.n); battle.clear_seq = int(m.seq); battle.clear_on = m.on; battle.clear_t = 0.0
 
 # ---------- somebody is missing ----------
 # the run and the fight stand still on this copy
@@ -569,7 +579,7 @@ func _on_returned(p: int) -> void:
 	room.to(p, {"t": "speeds", "votes": speed_votes, "on": team_speed})
 	if coop.phase == "battle" and not battle.is_empty() and not battle.done:
 		room.loading(p)
-		room.to(p, {"t": "bstart", "b": battle.b, "setup": battle.setup, "names": coop.names, "away": battle.away, "log": battle.log, "at": _slowest()})
+		room.to(p, {"t": "bstart", "b": battle.b, "setup": battle.setup, "names": coop.names, "away": battle.away, "log": battle.log, "n": battle.ctl.st.tickN if battle.ctl != null else 0})
 	else: _caught(p)
 
 # p plays their own part again
@@ -585,9 +595,15 @@ func _caught(p: int) -> void:
 	_team_changed()
 
 # ---------- battles (lockstep) ----------
+# seq: the last order given (host) or applied (guest). ops: a guest's orders still to come
+# setup, log (host): what a player who comes back needs; at: how far each guest is; pace: how far the slowest copy is
+# late (guest): this copy is behind the others and hurries
+# clear (guest): the tick the host has come to, with the orders up to clear_seq; clear_on: its fight goes on; clear_t: seconds since it said so.
+#   On the host they are what it said last. off (guest): this copy's fight is under way (_guest_pace)
 func _new_battle(b: int, away: Array) -> Dictionary:
 	return {"b": b, "ctl": null, "seq": 0, "ops": [], "reqs": [], "ready": {}, "away": away.duplicate(), "sums": {}, "own_sums": {},
-		"done": false, "won": null, "at": {}, "said": -1.0, "pace": INF, "setup": {}, "log": [], "late": false}   # setup, log (host): what a player who comes back needs; late: this copy is behind the others and hurries; at: how far each guest is (host); pace: how far the slowest copy is
+		"done": false, "won": null, "at": {}, "said": -1.0, "pace": INF, "setup": {}, "log": [], "late": false,
+		"clear": 0, "clear_seq": 0, "clear_on": false, "clear_t": 0.0, "off": false}
 
 func _start_battle() -> void:
 	var s = Coop.battleSetup(coop)
@@ -606,12 +622,13 @@ func _guest_bstart(m: Dictionary) -> void:
 	battle.late = m.has("log")
 	if battle.late:
 		battle.ops = m.log
-		battle.pace = m.at
+		battle.clear = int(m.n)
+		battle.clear_seq = m.log.size()
 	battle_started.emit(s, {"b": battle.b, "p": me, "names": m.names, "away": m.away, "host": false, "late": battle.late})
 
-# is this copy behind the others? An action it hasn't come to yet says so as well as their clock
+# guest: is this copy behind the host? An action it hasn't come to yet says so as well as the host's clock
 func _behind() -> bool:
-	return battle_at() < battle.pace or not battle.ops.is_empty()
+	return int(battle.ctl.st.tickN) < battle.clear or not battle.ops.is_empty()
 
 # Back in the middle of a battle: plays it through on a controller without a screen, a few milliseconds a frame, up to where the others are.
 # Returns the battle as it stands then; empty when it ended or the room closed meanwhile
@@ -626,7 +643,7 @@ func catch_up(setup: Dictionary, ctl) -> Dictionary:
 			_pump()
 			if ctl.st.phase != "combat": break
 			for i in 8:
-				if ctl.st.phase == "combat" and _behind(): Sim.tick(ctl.st, Sim.C("dt"))
+				if ctl.st.phase == "combat" and battle_may_tick(): Sim.tick(ctl.st, Sim.C("dt"))
 			ctl._check_phase()
 			if not _behind(): break
 		if ctl.st.phase == "over" or not _behind(): break
@@ -763,8 +780,29 @@ func battle_pace() -> float:
 	if held() and not battle.get("late", false): return 0.0
 	if battle.get("late", false): return team_speed * (8.0 if _behind() else 1.0)
 	if not paced or battle.is_empty() or battle.ctl == null: return team_speed
+	if not is_host: return _guest_pace()
 	var ahead: float = (battle_at() - battle.pace) / team_speed   # in seconds of real time
 	return team_speed * clampf(remap(ahead, PACE_FREE, PACE_FULL, 1.0, PACE_LEAST), PACE_LEAST, 1.0)
+
+# A guest stays LAG behind the host. A fight begins once the host is that far into it, so that it runs through from there on
+func _guest_pace() -> float:
+	var dt: float = Sim.C("dt")
+	var tick: float = float(battle.ctl.st.tickN) + battle.ctl.acc / dt
+	var host: float = battle.clear + (minf(battle.clear_t, LAG) * team_speed / dt if battle.clear_on else 0.0)   # and what it has run since it said so
+	var lag: float = (host - tick) * dt / team_speed
+	if not battle.off:
+		if lag < LAG - LAG_FREE / 2 and (battle.clear_on or int(battle.ctl.st.tickN) >= battle.clear): return 0.0
+		battle.off = true
+	if not battle.clear_on: return team_speed   # the host's round is over: nothing left to keep away from
+	if lag < LAG - LAG_FREE: return team_speed * lerpf(0.4, 1.0, clampf(lag / (LAG - LAG_FREE), 0.0, 1.0))
+	if lag > LAG + LAG_FREE: return team_speed * (1.0 + minf((lag - LAG - LAG_FREE) * 0.6, 0.25 if lag < 1.5 else 2.0))
+	return team_speed
+
+# may this copy run its next tick? A guest only what the host has run, and with every order that belongs before it
+func battle_may_tick() -> bool:
+	if is_host or battle.is_empty() or battle.ctl == null: return true
+	_pump()
+	return int(battle.ctl.st.tickN) < battle.clear and battle.seq + battle.ops.size() >= battle.clear_seq
 
 # how far into the battle this copy is, in seconds of battle time
 func battle_at() -> float:
@@ -789,13 +827,20 @@ func _tell_pace(dt: float) -> void:
 			battle.said = battle_at()
 			room.send({"t": "bat", "b": battle.b, "at": battle.said})
 		return
-	var slowest := _slowest()
-	if slowest != battle.pace:
-		battle.pace = slowest
-		room.all({"t": "bpace", "b": battle.b, "at": slowest})
+	battle.pace = _slowest()
+
+# host: how far its battle is, for the guests to follow. now: the round has just ended, and they needn't wait for the next word
+func _tell_clear(dt: float, now := false) -> void:
+	var st: Dictionary = battle.ctl.st
+	if st.is_empty(): return
+	battle.clear_t += dt
+	var on: bool = st.phase == "combat"
+	if st.tickN == battle.clear and on == battle.clear_on or not now and battle.clear_t < CLEAR_EVERY and st.tickN - battle.clear < CLEAR_TICKS: return
+	battle.clear = st.tickN; battle.clear_on = on; battle.clear_t = 0.0
+	room.all({"t": "bclear", "b": battle.b, "n": st.tickN, "seq": battle.seq, "on": on})
 
 func _host_bact(p: int, m: Dictionary) -> void:
-	if battle.is_empty() or m.get("b") != battle.b or typeof(m.get("r")) != TYPE_INT: return
+	if battle.is_empty() or m.get("b") != battle.b or typeof(m.get("r")) != TYPE_INT or typeof(m.get("args", [])) != TYPE_ARRAY: return
 	battle.reqs.append({"p": p, "r": m.r, "a": str(m.get("a", "")), "args": m.get("args", [])})
 	_pump()
 
@@ -835,6 +880,14 @@ func _guest_op(m: Dictionary) -> void:
 	battle.ops.append(m)
 	_pump()
 
+# host: a target picked in the fight. It counts from the tick the host stands at; one that comes too late (the round is over, that enemy has fallen)
+# is let go without a word on the screen
+func _host_aim(q: Dictionary) -> void:
+	var st: Dictionary = battle.ctl.st
+	if st.phase == "combat" and battle.ctl.apply_net(2 * int(q.p), "aim", q.args):
+		_order({"t": "bdo", "b": battle.b, "r": int(st.round), "p": q.p, "a": "aim", "args": q.args, "n": st.tickN})
+	elif q.p != 0: room.to(q.p, {"t": "bno", "b": battle.b, "a": "aim"})
+
 # applies whatever can be applied now: the host its queued requests, a guest the host's ordered actions
 func _pump() -> void:
 	if battle.is_empty() or battle.ctl == null: return
@@ -843,7 +896,8 @@ func _pump() -> void:
 		var keep := []
 		for q in battle.reqs:
 			var r: int = q.r
-			if _in_build(r):
+			if str(q.a) == "aim": _host_aim(q)
+			elif _in_build(r):
 				var ok: bool = ctl.apply_net(2 * int(q.p), q.a, q.args)
 				if ok:
 					_order({"t": "bdo", "b": battle.b, "r": r, "p": q.p, "a": q.a, "args": q.args})
@@ -859,11 +913,13 @@ func _pump() -> void:
 	while not battle.ops.is_empty():
 		var op: Dictionary = battle.ops[0]
 		var r := int(op.r)
-		if not _in_build(r):
-			if ctl.st.phase == "over" or r < _round():
-				battle.ops.pop_front(); continue   # can't happen when in step; skipped
+		var there: bool = ctl.st.phase == "combat" and ctl.st.tickN == int(op.n) if op.has("n") else _in_build(r)
+		if not there:
+			if ctl.st.phase == "over" or r < _round() or op.has("n") and ctl.st.tickN > int(op.n):
+				battle.ops.pop_front(); battle.seq = int(op.seq); continue   # can't happen when in step; skipped
 			break
 		battle.ops.pop_front()
+		battle.seq = int(op.seq)
 		if op.t == "bround":
 			_ready_list(r).fill(false)
 			ctl.apply_round(op.away)
@@ -877,12 +933,17 @@ func _process(dt: float) -> void:
 		elif battle.late and not _behind() and not battle.ctl.coop_names.is_empty():   # back where the others are
 			battle.late = false
 			room.send({"t": "caught", "b": battle.b})
-	if not battle.is_empty() and battle.ctl != null and room != null and not over: _tell_pace(dt)
+	if not battle.is_empty() and battle.ctl != null and room != null and not over:
+		_tell_pace(dt)
+		if is_host: _tell_clear(dt)
+		else: battle.clear_t += dt
 
 # the round ended (or the battle did): fingerprints, and on the host the run moves on at once
 func _on_phase(_from: String, to: String) -> void:
 	if battle.is_empty() or battle.ctl == null: return
 	var st: Dictionary = battle.ctl.st
+	battle.off = false
+	if is_host: _tell_clear(0.0, true)
 	if to == "build" or to == "over":
 		var h := battle_hash(st)
 		var key := "%d/%s" % [int(st.round), to]
@@ -933,17 +994,17 @@ func settle_battle(won: bool) -> void:
 	_battle_over(won)
 	_changed()
 
-# a fingerprint of a battle: round, phase, winner, every side's tower, gold and buildings, every unit
+# a fingerprint of a battle: round, phase, winner, every side's tower, its target and next shot, gold and buildings, every unit
 static func battle_hash(st: Dictionary) -> String:
 	var parts := PackedStringArray([str(st.round), str(st.phase), "-" if st.winner == null else str(st.winner)])
 	for s in st.sides:
-		parts.append("%s,%s,%s,%d,%d" % [_hx(s.towerHp), _hx(s.towerMaxHp), _hx(s.gold), s.placed.size(), s.towerLvl] + s.towerEl + s.towerFa)
+		parts.append("%s,%s,%s,%d,%d" % [_hx(s.towerHp), _hx(s.towerMaxHp), _hx(s.gold), s.placed.size(), s.towerLvl] + s.towerEl + s.towerFa + ",%d,%s" % [s.aim, _hx(s.towerCd)])
 		for b in s.placed:
 			parts.append("%s:%d:%s:%d,%d" % [b.def.id, b.level, b.path if b.path != null else "-", b.x, b.y] + ("/%d" % b.strip if b.strip >= 0 else ""))
 		for b in s.stored: parts.append("%s:%d in hand" % [b.def.id, b.level])
 	for u in st.units:
 		parts.append("%d:%s:%s:%s" % [u.id, _hx(u.pos), _hx(u.lat), _hx(u.hp)])
-	parts.append(str(st.rng.a))
+	parts.append("%s %s" % [st.rng.a, st.gunRng.a])
 	return "%08x" % hash("|".join(parts))
 
 static func _hx(v) -> String:
