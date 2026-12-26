@@ -1,7 +1,7 @@
 # Building pictures for the cards (docs/cards.md "Pictures"): each building's miniature rendered once into a
 # transparent picture at the cards' camera angle (34 degrees down, 38 around), cached by its look. picture(def) returns
 # a texture at once; it is blank until its turn comes (one per frame), then filled in place, so cards that show it
-# update by themselves. In a headless run nothing is drawn and the pictures stay blank.
+# update by themselves. An enemy's building (foe) wears the enemy's colour, as its model does in the battle. In a headless run nothing is drawn and the pictures stay blank.
 extends Node
 
 const Minis := preload("res://godot/ui/core/minis.gd")
@@ -13,7 +13,7 @@ var _cam: Camera3D
 var _env: Environment
 var _holder: Node3D
 var _cache := {}       # look key -> ImageTexture
-var _queue: Array = [] # [key, def]
+var _queue: Array = [] # [key, def, foe]
 var _busy := false
 var headless := false
 
@@ -39,15 +39,15 @@ func _ready() -> void:
 	_cam = Camera3D.new(); _cam.fov = 30; _vp.add_child(_cam)
 	_holder = Node3D.new(); _vp.add_child(_holder)
 
-func picture(def: Dictionary) -> Texture2D:
-	var k := Minis.look_key(def)
+func picture(def: Dictionary, foe := false) -> Texture2D:
+	var k: String = Minis.look_key(def) + ("|foe " + Minis.BM.TEAM[1] if foe else "")   # the colour itself: the Team colours setting changes it
 	if _cache.has(k):
 		return _cache[k]
 	var img := Image.create(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8)
 	var t := ImageTexture.create_from_image(img)
 	_cache[k] = t
 	if not headless:
-		_queue.append([k, def])
+		_queue.append([k, def, foe])
 		if not _busy:
 			_run.call_deferred()
 	return t
@@ -66,7 +66,7 @@ func _run() -> void:
 		var job: Array = _queue.pop_front()
 		for c in _holder.get_children():
 			c.queue_free()
-		var m := Minis.model(job[1], {"no_guard": true})   # the cards leave out the unit at the door
+		var m := Minis.model(job[1], {"no_guard": true}.merged({"team": 1} if job[2] else {}))   # the cards leave out the unit at the door
 		_holder.add_child(m)
 		Minis.BM.Ink.grade(_env, _cam, Minis.BM.art() == "ink")
 		var w := float(job[1].get("w", 1)); var h := float(job[1].get("h", 1))
