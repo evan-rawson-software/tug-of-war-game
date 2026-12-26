@@ -52,6 +52,8 @@ needed: `echo-v<rules>-floor<NN>`, for example `echo-v2-uvnpj0-floor03`. The rul
   never waits for Steam or for a proof.
 - `EchoStore.foe_setup(echo, seed)` gives the enemy and opts for `Sim.newBattle` that make the Echo the foe.
 
+Echoes are for solo runs. Echoes of co-op parties are planned and not built: `docs/coop-echoes.md`.
+
 ## Keeping hacked Echoes out
 
 We can't stop a player changing their own copy of the game, and Steam lets every copy write to a board (a "trusted" board only takes

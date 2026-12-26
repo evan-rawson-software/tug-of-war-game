@@ -29,6 +29,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `docs/numbers.md` | Every number in `godot/data/game_data.json`: what it means, which ones Evan decided, and what to run after changing one. |
 | `docs/building-shapes.png` | A picture of every building's shape, drawn by `tools/building_shapes.py`. |
 | `docs/run-layer.md` | How a run works: its rules, placeholder numbers, co-op defaults and the names Claude made up. |
+| `docs/coop-echoes.md` | Echoes for co-op parties: planned, not built. The design, pictures, build order and risks. |
 | `docs/playtests.md` | The critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on are beside it (`docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, `docs/playtest-10-relic-critic-report.md` and `docs/critic-pass-11-report.md`). Dated records. |
 | `docs/balance-pass-1.md` | The first balance study (2026-12-18). A dated record. |
 | `docs/balance-pass-4.md` | The latest balance pass (2026-12-22): what changed, every building's win rate, and how it was measured. |

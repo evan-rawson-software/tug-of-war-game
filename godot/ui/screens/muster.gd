@@ -1,8 +1,9 @@
 # The Muster screen (docs/splash-and-loading.md): the key art of the two armies meeting under their towers, the logo,
-# then an oak panel with a brass progress bar, the step being loaded and a tip on parchment. When it's done the bar gives
-# way to the "Enter the battlefield" button; any key, click, tap or controller button works as well. The bar follows real
-# work: the sound bank being built, the battle behind the main menu (menu_battle.gd) and the building pictures for the first cards.
-# The panel never changes size: the tip box holds the longest tip, and the button stands where the bar was.
+# then an oak panel with a brass progress bar, the step being loaded and a tip on parchment. When the bar is full the main
+# menu opens by itself (Evan, 2026-12-26). The bar follows real work: the sound bank being built, the battle behind the main
+# menu (menu_battle.gd) and the building pictures for the first cards. It takes at least MIN_S, so a fast load doesn't flash by.
+# A press only brings the panel up sooner, and the main menu never gets it (title.gd _input).
+# The panel never changes size: the tip box holds the longest tip.
 # Calm effects: no fades, no drift, no embers.
 extends "res://godot/ui/core/screen.gd"
 
@@ -25,7 +26,8 @@ const TIPS := [
 	"You can turn a building before you place it.",
 ]
 const TIP_S := 14.0        # how long a tip stays
-const SPLASH_S := 1.4
+const SPLASH_S := 1.4      # the art and the logo alone, before the panel
+const MIN_S := 3.0         # the least the bar takes, from when this screen opens
 const MAX_S := 25.0
 
 var phase := "splash"
@@ -35,8 +37,6 @@ var _bar: ProgressBar
 var _step: Label
 var _pct: Label
 var _tip: Label
-var _go: Button
-var _load: VBoxContainer
 var _panel: Control
 var _logo: TextureRect
 var _art: TextureRect
@@ -74,13 +74,9 @@ func enter(_d := {}) -> void:
 	v.add_child(pc)
 	var pv := Kit.vbox(14)
 	_panel.add_child(pv)
-	# the bar and the button share one slot, as tall as the taller of them
-	var slot := MarginContainer.new()
-	slot.custom_minimum_size = Vector2(680, 0)
-	pv.add_child(slot)
-	_load = Kit.vbox(8)
-	_load.alignment = BoxContainer.ALIGNMENT_CENTER
-	slot.add_child(_load)
+	var load_box := Kit.vbox(8)
+	load_box.custom_minimum_size = Vector2(680, 0)
+	pv.add_child(load_box)
 	_bar = ProgressBar.new()
 	_bar.show_percentage = false
 	_bar.custom_minimum_size = Vector2(560, 30)
@@ -90,21 +86,13 @@ func enter(_d := {}) -> void:
 	_bar.add_theme_stylebox_override("background", bg_sb)
 	_bar.add_theme_stylebox_override("fill", fill_sb)
 	_bar.max_value = 1.0
-	_load.add_child(_bar)
+	load_box.add_child(_bar)
 	var sr := Kit.hbox(8)
 	_step = Kit.label(STEPS[0], "Sub")
 	_step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pct = Kit.label("0%", "Subhead")
 	sr.add_child(_step); sr.add_child(_pct)
-	_load.add_child(sr)
-	_go = Kit.btn("Enter the battlefield", "title_gold", _start, "accept")
-	_go.custom_minimum_size = Vector2(560, 76)
-	_go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_go.modulate.a = 0.0          # kept in place while it loads, so the panel is its full size from the start
-	_go.disabled = true
-	_go.focus_mode = Control.FOCUS_NONE
-	_go.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot.add_child(_go)
+	load_box.add_child(sr)
 	var tp := Kit.panel("Parchment")
 	_tip = Kit.label("", "Ink", true, HORIZONTAL_ALIGNMENT_CENTER)
 	_tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -192,7 +180,7 @@ func progress() -> float:
 	return s / _parts.size()
 
 func _process(dt: float) -> void:
-	_t += dt
+	_t += minf(dt, 0.25)   # the first frame carries the time the game took to start: it isn't time on screen
 	if not Kit.calm(): _art.scale = Vector2.ONE * (1.03 + 0.02 * sin(_t * 0.12))   # a slow drift
 	_parts[STEPS[2]] = GameAudio.progress()
 	if not _warm and _t > 0.2:
@@ -203,7 +191,7 @@ func _process(dt: float) -> void:
 			if GD.DEF.has(id): main.pictures.picture(GD.DEF[id])
 	var pend: int = main.pictures.pending()
 	_parts[STEPS[3]] = 1.0 if (main.pictures.headless or pend == 0) and _warm else clampf(1.0 - pend / 6.0, 0, 1)
-	_parts[STEPS[4]] = minf(_t / 0.6, main.stage.title_loaded())
+	_parts[STEPS[4]] = minf(_t / MIN_S, main.stage.title_loaded())
 	var target := progress()
 	if _t > MAX_S: target = 1.0
 	_shown = target if Kit.calm() else _shown + (target - _shown) * (1.0 - exp(-dt / 0.16))
@@ -218,41 +206,25 @@ func _process(dt: float) -> void:
 	if phase == "splash" and _t >= (0.9 if Kit.calm() else SPLASH_S):
 		_set_phase("loading")
 	if phase == "loading" and target >= 0.999 and _shown >= 0.999:
-		_set_phase("ready")
+		_start()
 
 func _set_phase(p: String) -> void:
 	phase = p
 	if p == "loading":
 		if Kit.calm(): _panel.modulate.a = 1.0
 		else: create_tween().tween_property(_panel, "modulate:a", 1.0, 0.3)
-	if p == "ready":
-		_panel.modulate.a = 1.0
-		_load.modulate.a = 0.0
-		_go.modulate.a = 1.0
-		_go.disabled = false
-		_go.focus_mode = Control.FOCUS_ALL
-		_go.mouse_filter = Control.MOUSE_FILTER_STOP
-		if GameSettings.pad_mode or main.kbd_mode: _go.grab_focus()
-		if not Kit.calm():
-			var tw := create_tween().set_loops()
-			tw.tween_property(_go, "modulate", Color(1.15, 1.1, 0.95), 0.8)
-			tw.tween_property(_go, "modulate", Color.WHITE, 0.8)
 
 func _unhandled_input(e: InputEvent) -> void:
-	var press: bool = (e is InputEventKey and e.pressed and not e.echo and e.keycode not in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_TAB]) \
-		or (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed) or (e is InputEventJoypadButton and e.pressed)
-	if not press: return
+	if not is_press(e): return
 	get_viewport().set_input_as_handled()
 	if phase == "splash":
 		_set_phase("loading")
-	elif phase == "ready":
-		_start()
 
 func _start() -> void:
 	if phase == "gone": return
 	phase = "gone"
 	main.stage.visible = true
-	main.show_screen("title")
+	main.show_screen("title", {"after_splash": true})
 
 func default_focus() -> Control:
-	return _go if phase == "ready" else null
+	return null
