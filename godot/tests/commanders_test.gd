@@ -496,18 +496,18 @@ func _fenja() -> bool:
 	ok(not Sim.tame(st, 0, 3) and not Sim.tame(st, 0, -1), "and only what is there")
 	Sim.startRound(st)
 	var mine: Array = Sim.tamedOf(st, you)
-	ok(mine.size() == 1 and mine[0].name == "Shot" and mine[0].maxHp == 100.0 and mine[0].dmg == 12.0 and mine[0].sf == "Orcs" and mine[0].se == "Fire" and mine[0].bounty == 0, "it comes as it was")
-	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") + int(v.towerDmg) + int(v.towerTame), "and helps her tower")
+	ok(mine.size() == int(v.tameN) and mine[0].name == "Shot" and mine[0].maxHp == 100.0 and mine[0].dmg == 12.0 and mine[0].sf == "Orcs" and mine[0].se == "Fire" and mine[0].bounty == 0, "it comes as it was")
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") + int(v.towerDmg) + int(v.towerTame) * mine.size(), "and helps her tower")
 	ok(not Sim.tame(st, 0, 0) and you.cages.is_empty(), "none are tamed in a fight")
 	var foe := dummy(1, 60.0, 50.0); Sim.indexUnits(st)
 	Sim.dealDamage(st, mine[0], foe, 20.0, "Slashing", {})
 	ok(you.tameCount.dmgDone > 0 and you.restCount.dmgDone == 0, "what it does counts as the tamed units'")
-	mine[0].spd = 0.0
+	for u in mine: u.spd = 0.0
 	_end_round()
-	ok(Sim.tamedOf(st, you).size() == 1 and you.cages.is_empty(), "it stays while it lives")
+	ok(Sim.tamedOf(st, you).size() == mine.size() and you.cages.is_empty(), "it stays while it lives")
 	Sim.startRound(st)
 	var gold: float = st.sides[1].gold
-	Sim.kill(st, mine[0], foe, {})
+	for u in mine: Sim.kill(st, u, foe, {})
 	ok(st.sides[1].gold == gold and Sim.towerPower(st, you) == Sim.C("towerDmg") + int(v.towerDmg), "and pays the enemy nothing when it falls")
 	battle("magra", ["h_earth"])
 	Sim.startRound(st); _kill("Big", 8.0, dummy(0, 30.0)); _end_round()
@@ -533,7 +533,7 @@ func _pen() -> bool:
 		Sim.startRound(st)
 		var got: Array = Sim.tamedOf(st, you)
 		var up: float = 1 + (Sim.pathVal(b) if path == "B" else 0.0)
-		ok(got.size() == (3 if path == "A" else 2), "path '%s': %d of it" % [path, got.size()])
+		ok(got.size() == int(GD.commander("fenja").v.tameN) + (2 if path == "A" else 1), "path '%s': %d of it" % [path, got.size()])
 		ok(got.all(func(u): return absf(u.maxHp - 100.0 * up) < 0.01 and absf(u.dmg - 12.0 * up) < 0.01), "path '%s': each at %s times its health and damage" % [path, up])
 	return true
 

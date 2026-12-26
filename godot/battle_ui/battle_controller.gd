@@ -742,7 +742,7 @@ func _tamed(ok: bool) -> void:
 func tame_choices() -> Array:
 	var s = side()
 	var back: float = Sim.tameCost(s, s.pet) if s.pet >= 0 else 0.0
-	var n: int = 1 + Sim.tamers(s).reduce(func(m, b): return m + (int(Sim.pathVal(b)) if b.path == "A" else 1), 0)
+	var n := Sim.tamedCome(s)
 	return range(s.cages.size()).map(func(i):
 		var u = s.cages[i]
 		var def: Dictionary = u.kin.def if u.kin != null else def_of_unit(u.name)

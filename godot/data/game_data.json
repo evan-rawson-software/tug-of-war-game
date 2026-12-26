@@ -1413,7 +1413,7 @@
     "text": "Each round, tame one enemy you killed last round, for gold. It fights until it dies. −10 income.",
     "towerText": "−15 damage, but +5 for each tamed unit alive.",
     "baseText": "A paw. Unlocks a toe each round.",
-    "v": {"tame": 3, "tamePrice": 4, "income": -10, "towerDmg": -15, "towerTame": 5}, "per": 4,
+    "v": {"tame": 3, "tameN": 2, "tamePrice": 5, "income": -10, "towerDmg": -15, "towerTame": 5}, "per": 4,
     "base": ["..2233..", "..2233..", "11555544", "11000044", ".000000.", ".000000.", ".000000.", "..0000.."]}
   ],
   "NAMES": {

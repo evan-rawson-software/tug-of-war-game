@@ -74,7 +74,7 @@ flight time and targets. Which tower shoots what is Claude's choice:
 
 | Kind | Whose | Looks like | Sounds like |
 | --- | --- | --- | --- |
-| arrow | Magra (war bows), Ser Odrane (castle archers), nobody's tower, the enemy's | a big arrow with a steel head (Evan, 2026-12-25: "Yes, a big arrow") | `bolt`, the giant bow he picked |
+| arrow | Magra (war bows), Ser Odrane (castle archers), Fenja (a hunter's bow), nobody's tower, the enemy's | a big arrow with a steel head (Evan, 2026-12-25: "Yes, a big arrow") | `bolt`, the giant bow he picked |
 | gun | Hadrum (dwarven powder), Pell (clockwork) | a steel-nosed shell that flies straight, a bang and smoke at the tower | `gun`, the Dawn Cannon made smaller and shorter |
 | spell | Ilvane (the song of her harps), Ysolt (a hand of bone casts it), Ozrith (out of the maw between his horns) | a spinning star with two threads of light winding behind it, a ring round the crystal | `zap`, the towers' sound until 2026-12-25 |
 

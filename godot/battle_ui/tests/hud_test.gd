@@ -301,7 +301,7 @@ func _run() -> void:
 	ctl._check_phase(); await frames()
 	var strong: String = GD.DEF.o_earth.unit.name
 	ok(ctl.picking_tame() and hud.tower_pick.visible and hud.pick_box(0).accessibility_name == strong, "after a round the enemies she killed come up, the strongest first")
-	ok(all_text(hud.pick_box(0)).contains("×2") and hud.command("Tame") != null, "with how many come, her Pen's among them")
+	ok(all_text(hud.pick_box(0)).contains("×%d" % Sim.tamedCome(ctl.side())) and hud.command("Tame") != null, "with how many come, her Pen's among them")
 	ctl.side().gold = 100.0; var due: float = Sim.tameCost(ctl.side(), 0)
 	hud.pick_box(0).pressed.emit(); await frames()
 	ok(ctl.side().pet == 0 and ctl.side().gold == 100.0 - due and not hud.tower_pick.visible, "a press tames it and closes the row")
@@ -314,7 +314,7 @@ func _run() -> void:
 	Sim.startRound(ctl.st); ctl._check_phase()
 	var pets: Array = Sim.tamedOf(ctl.st, ctl.side())
 	ctl.select_unit(pets[0].id); hud.refresh(); await frames()
-	ok(pets.size() == 2 and ctl.unit_info().chips.any(func(c): return c.t == "Tamed"), "in the fight its card says it is tamed")
+	ok(pets.size() == int(ctl.side().cmd.v.tameN) + 1 and ctl.unit_info().chips.any(func(c): return c.t == "Tamed"), "in the fight its card says it is tamed")
 	ctl.side().tameCount.dmgDone += 5000.0; ctl.deselect(); hud.refresh(); await frames()
 	ok(hud.damage.rows[0].any(func(r): return r.name == "Tamed" and r.dmg >= 5000.0), "and the damage list has a line for them")
 

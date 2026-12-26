@@ -2158,7 +2158,14 @@ static func tamedOf(st: Dictionary, side: SideState) -> Array:
 static func tamers(side: SideState) -> Array:
 	return side.placed.filter(func(b): return b.def.get("unit") != null and truthy(b.def.unit.traits.get("tamer")))
 
-# as a round starts: the one she paid for, and one more for each Whistler's Pen (Twins: two)
+# how many of the enemy she paid for come: hers (tameN), and one more for each Whistler's Pen (Twins: two)
+static func tamedCome(side: SideState) -> int:
+	return tamers(side).reduce(func(n, b): return n + _litter(b), int(cmdV(side, "tameN")))
+
+static func _litter(b: Building) -> int:
+	return int(pathVal(b)) if b.path == "A" else 1
+
+# as a round starts
 static func comeTamed(st: Dictionary, side: SideState) -> void:
 	if side.pet >= 0 and side.pet < side.cages.size():
 		var caught: Unit = side.cages[side.pet]
@@ -2166,9 +2173,9 @@ static func comeTamed(st: Dictionary, side: SideState) -> void:
 		var pens := tamers(side)
 		for b in pens:
 			if b.path == "B": k += pathVal(b)
-		_sendTamed(st, side, caught, k, side.strip if side.strip >= 0 else caught.strip)
+		for n in int(cmdV(side, "tameN")): _sendTamed(st, side, caught, k, side.strip if side.strip >= 0 else caught.strip)
 		for b in pens:
-			for n in int(pathVal(b)) if b.path == "A" else 1: _sendTamed(st, side, caught, k, b.strip if b.strip >= 0 else side.strip)
+			for n in _litter(b): _sendTamed(st, side, caught, k, b.strip if b.strip >= 0 else side.strip)
 	side.pet = -1
 	side.cages = []
 

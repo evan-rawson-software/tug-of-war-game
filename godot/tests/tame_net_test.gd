@@ -75,7 +75,7 @@ func _refused() -> void:
 	ok(now.call()[1] == 0 and c.side().pet == 0, "after all that it can still tame")
 	_start()
 	l[1].room.send({"t": "bact", "b": 1, "r": 2, "a": "tame", "args": [0]}); _go(0.6)
-	ok(ctl(0).st.phase == "combat" and c.hint != "" and Sim.tamedOf(ctl(0).st, side_of(l[0], 1)).size() == 2, "too late once the round has begun")
+	ok(ctl(0).st.phase == "combat" and c.hint != "" and Sim.tamedOf(ctl(0).st, side_of(l[0], 1)).size() == Sim.tamedCome(side_of(l[0], 1)), "too late once the round has begun")
 	_until(func(st): return st.phase == "build", 40.0); _go(0.5)
 	_in_step("refused")
 	_free_all()
