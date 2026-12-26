@@ -4,10 +4,10 @@ extends RefCounted
 # by the unit's name: what it holds, not what kind of unit it is
 const UNIT := {
 	"Winterguard Knight": "sword", "Paladin": "sword", "Wight": "sword", "Ironhide": "sword", "Decoy": "sword", "Nightblade": "sword",
-	"Grunt": "sword", "Clansman": "sword", "Skeleton": "sword", "Flung Goblin": "sword",
+	"Grunt": "sword", "Clansman": "sword", "Skeleton": "sword", "Pauper": "sword", "Flung Goblin": "sword",
 	"Pikeman": "spear", "Thunder Rider": "spear", "Fallen Lancer": "spear", "Wyvern Rider": "spear", "Rimehorn": "spear", "White Stag": "spear",
-	"Frost Wolf": "bite", "Cinderfox": "bite", "Duskpanther": "bite", "Burrowback": "bite", "Cinder Ghoul": "bite", "Shade Imp": "bite",
-	"The Ashen Warlord": "heavy", "The Headsman": "heavy", "Frostbreaker": "heavy", "Earthshaker": "heavy", "Furnace Golem": "heavy", "Bone Colossus": "heavy", "Greater Demon": "heavy",
+	"Frost Wolf": "bite", "Cinderfox": "bite", "Duskpanther": "bite", "Burrowback": "bite", "Cinder Ghoul": "bite", "Shade Imp": "bite", "Chimera": "bite",
+	"The Ashen Warlord": "heavy", "The Headsman": "heavy", "Frostbreaker": "heavy", "Earthshaker": "heavy", "Furnace Golem": "heavy", "Bone Colossus": "heavy", "Blank": "heavy", "Greater Demon": "heavy",
 	"Cobblekin": "rock", "Gargoyle": "rock", "Stone Titan": "rock",
 	"Wraith": "shadow", "Spark Drone": "storm",
 	"Coldsteel Sentry": "crossbow", "Rimefiend": "frost", "Dawn Cannon": "cannon",
