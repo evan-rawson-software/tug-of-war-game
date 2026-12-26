@@ -262,6 +262,7 @@ func _say(i: int) -> void:
 		_said.add_child(Kit.hbox(0, [Kit.label(t.name, "Subhead"), Kit.spacer(0, 0, true), b]))
 	else: _said.add_child(Kit.label(t.name, "Subhead", true))
 	if t.text != "": _said.add_child(Kit.label(t.text, "Sub", true))
+	if i > 0 and i < ENDLESS(): _said.add_child(Kit.label(Run.tierFoeText(i), "Sub", true))
 	if not _locked(i): return
 	var l := Kit.label("To unlock: win on %s with %s." % ["Normal" if i == 1 else "tier " + Icons.ROMAN[i - 1], CUI.short(GD.commander(id))], "Small", true)
 	l.add_theme_color_override("font_color", Pal.GOLD_LIGHT)

@@ -683,6 +683,17 @@ static func TIERS() -> Array:
 	return GD.RUN.TIERS
 static func tierOf(run: Dictionary) -> int:
 	return clampi(int(Sim.orf(run.get("tier"), 0.0)), 0, TIERS().size())
+# how much more damage and health a stop's enemy units have on the run's tier (Evan, 2026-12-26: "Yes, stronger each tier"): CFG.tierFoe for
+# each tier, only `early` of it before the mid-run boss, and nothing at the last boss. {} without a tier: a normal, an Endless or a co-op run
+static func tierFoe(run: Dictionary, n: Dictionary) -> Dictionary:
+	if tierOf(run) == 0 or endless(run) or n.type == "boss": return {}
+	var F: Dictionary = CFG().tierFoe
+	var k: float = tierOf(run) * (float(F.early) if int(n.floor) < planOf(run).find("midboss") else 1.0)
+	return {"dmg": float(F.dmg) * k, "hp": float(F.hp) * k}
+# the same in words, for the difficulty's own places: the Commander screen, the mark on the run's bar and the end of a run
+static func tierFoeText(tier: int) -> String:
+	var F: Dictionary = CFG().tierFoe
+	return "Enemies: +%d%% damage, +%d%% health. Half before the mid-run boss, none at the last boss." % [roundi(float(F.dmg) * tier * 100), roundi(float(F.hp) * tier * 100)] if tier else ""
 # the rules a run is under: its tier's, or in an Endless run one more for every loop behind you (RUN.ENDLESS)
 static func tierRules(run: Dictionary) -> Array:
 	if not endless(run): return TIERS().slice(0, tierOf(run))
@@ -1233,6 +1244,8 @@ static func battleSetup(run: Dictionary, keys: Array):
 	var en: Dictionary = n.enemy
 	run.inBattle = n.id
 	var enemyOpts: Dictionary = en.adv.duplicate()
+	var tough := tierFoe(run, n)
+	if not tough.is_empty(): enemyOpts.up = tough
 	var rules := rulesAt(run, n)
 	if rules.size():
 		enemyOpts.rules = {}
@@ -1267,7 +1280,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 		match dare.id:
 			"duel":   # your deck as you bring it: copies, rolls, head starts and relics, against the same tower and wits
 				s.enemy.merge(mirror(run, defs), true)
-				for k in ["startLevel", "peak", "units", "grow"]: enemyOpts.erase(k)
+				for k in ["startLevel", "peak", "units", "grow", "up"]: enemyOpts.erase(k)
 				s.opts.player.erase("grow")
 				if s.opts.player.has("up"): enemyOpts.up = s.opts.player.up
 				enemyOpts.head = headStarts(entries, defs)

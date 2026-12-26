@@ -132,8 +132,11 @@ func refresh(run: Dictionary, deck := _deck.visible) -> void:
 		create_tween().tween_property(_crowns, "modulate", Color.WHITE, 0.6)
 	_last_crowns = cr
 	for ch in _tier.get_children() + _rests.get_children(): ch.queue_free()
-	for t in Run.tierRules(run):
-		_tier.add_child(Kit.icon(Icons.tier(t.id, 96), 42, "%s: %s" % [t.name, t.text]))
+	var rules := Run.tierRules(run)
+	for i in rules.size():
+		var tip := "%s: %s" % [rules[i].name, rules[i].text]
+		if i == rules.size() - 1 and not Run.endless(run): tip += "\n" + Run.tierFoeText(Run.tierOf(run))   # on the tier's own mark, for all of them
+		_tier.add_child(Kit.icon(Icons.tier(rules[i].id, 96), 42, tip))
 	var tired = Run.entry(run, Run.resting(run))
 	if tired != null:
 		var d = Run.defFor(tired)

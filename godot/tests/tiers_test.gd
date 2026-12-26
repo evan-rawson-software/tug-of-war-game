@@ -17,7 +17,7 @@ class Files extends Node:   # stands in for SteamService
 		return true
 
 func run() -> bool:
-	return _normal() and _spoils() and _weight() and _sight() and _weary() and _twin() and _whole_runs() and _progress()
+	return _normal() and _foes() and _spoils() and _weight() and _sight() and _weary() and _twin() and _whole_runs() and _progress()
 
 func fights(r: Dictionary, type: String) -> Array:
 	var out := []
@@ -46,6 +46,37 @@ func _normal() -> bool:
 		var setup: Dictionary = Run.battleSetup(old, old.pool.map(func(e): return e.key))
 		ok(not setup.opts.ai.has("sight") and not setup.opts.enemy.has("tagBonus") and setup.opts.enemy.rules.size() == 1, "a normal battle has no tier rules")
 	ok(Run.tierOf(saved(old)) == 0 and Run.tierOf({"tier": 99}) == Run.TIERS().size() and Run.tierOf({"tier": null}) == 0, "old and odd saves have a tier that exists")
+	return true
+
+# each tier makes enemy units stronger too (Evan, 2026-12-26: "Yes, stronger each tier"): half of it before the mid-run boss, none at the last boss
+func _foes() -> bool:
+	for tier in range(0, Run.TIERS().size() + 1):
+		for s in 6:
+			var r := Run.newRun(s, tier)
+			var mid := Run.planOf(r).find("midboss")
+			for n in fights(r, "battle") + fights(r, "elite") + fights(r, "midboss") + fights(r, "boss"):
+				at_stop(r, n, ["h_fire", "h_earth"])
+				var o: Dictionary = Run.battleSetup(r, r.pool.map(func(e): return e.key)).opts
+				var k := tier * (0.5 if n.floor < mid else 1.0) * (0.0 if n.type == "boss" else 1.0)
+				ok(not o.player.has("up") and (not o.enemy.has("up") if k == 0 else is_equal_approx(o.enemy.up.dmg, 0.1 * k) and is_equal_approx(o.enemy.up.hp, 0.05 * k)), "tier %d, %s on floor %d: %s" % [tier, n.type, n.floor, o.enemy.get("up")])
+	ok(Run.tierFoeText(0) == "" and Run.tierFoeText(5).begins_with("Enemies: +50% damage, +25% health."), "in words: " + Run.tierFoeText(5))
+	# in the fight itself: the same enemy building's units on Normal and on tier 5
+	var got := []
+	for tier in [0, 5]:
+		var r := Run.newRun(4, tier)
+		var n: Dictionary = fights(r, "midboss")[0]
+		n.enemy.erase("relic")
+		at_stop(r, n, ["h_fire", "h_earth"])
+		var setup: Dictionary = Run.battleSetup(r, r.pool.map(func(e): return e.key))
+		var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
+		got.append([st.sides[1].hpUp, st.sides[1].dmgUp, st.sides[0].hpUp, st.sides[0].dmgUp])
+	ok(got[0] == [1.0, 1.0, 1.0, 1.0] and is_equal_approx(got[1][0], 1.25) and is_equal_approx(got[1][1], 1.5) and got[1][2] == 1.0 and got[1][3] == 1.0, "only the enemy's: %s" % [got])
+	# the Glass Duel is a fight against your own deck: just as strong as yours
+	var d := Run.newRun(9, 5)
+	var f: Dictionary = fights(d, "battle")[0]
+	at_stop(d, f, ["h_fire", "h_earth"])
+	d.dare = {"id": "duel", "stops": [f.id], "keys": [], "was": {}}
+	ok(not Run.battleSetup(d, d.pool.map(func(e): return e.key)).opts.enemy.has("up"), "none in the Glass Duel")
 	return true
 
 func _spoils() -> bool:
