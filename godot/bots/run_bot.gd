@@ -28,6 +28,7 @@ const DEFAULTS := {
 	"force": "",        # a building it starts with, never sells and builds around
 	"ban": "",          # a building it never takes
 	"upgrade_to": "",   # a building that gets every upgrade it can
+	"blind": false,     # it picks an upgrade without looking at what each building would become, as before 2026-12-26
 	"anvil": 3.0,       # how much it wants an anvil on its road (way: a market it has crowns for is 2.5, an event 2, a battle 1)
 	"camp_shop": 0,     # with this many crowns it trades at a rest site rather than upgrade (0: never)
 	"relics": [],       # relics it starts with
@@ -269,7 +270,7 @@ func note_cards(rec: Dictionary, ids: Array) -> void:
 	rec.cards[0] += ids.size()
 	if Run.deckFull(run): rec.cards[1] += ids.size()
 
-# which of these pool entries to upgrade: the one a new roll does most for. The spawner it builds around does about half its damage
+# which of these pool entries to upgrade: the one its new roll, which the screen shows, does most for. The spawner it builds around does about half its damage
 func upgrade_for(keys: Array) -> Variant:
 	var es := keys.map(func(k): return Run.entry(run, k)).filter(func(e): return Run.canUpgrade(e) or Run.levelsUp(run, e))
 	if es.is_empty(): return null
@@ -277,8 +278,12 @@ func upgrade_for(keys: Array) -> Variant:
 		if e.id == o.upgrade_to: return e.key
 	var val := func(e): return bot.carry_val(Run.defFor(e))
 	var main: Dictionary = Sim.ssort(run.pool.filter(func(e): return Run.isSpawner(e.id)), func(a, b): return val.call(b) - val.call(a))[0]
-	var does := func(e): return (1.0 if is_same(e, main) else 0.4 + 0.2 * val.call(e) if Run.isSpawner(e.id) else 0.3) * gain(e)
+	var does := func(e): return (1.0 if is_same(e, main) else 0.4 + 0.2 * val.call(e) if Run.isSpawner(e.id) else 0.3) * (gain(e) if o.blind else shown_gain(e))
 	return Sim.ssort(es, func(a, b): return does.call(b) - does.call(a))[0].key
+# how much stronger the upgrade on offer makes this building
+func shown_gain(e: Dictionary) -> float:
+	if not Run.canUpgrade(e): return gain(e)
+	return strong(Run.upgraded(run, e).roll) / strong(e.roll if Run.hasRoll(e.get("roll")) else [0, 0]) - 1
 # how much stronger an upgrade makes a building with this roll, on average
 static var _gains := {}
 static func strong(roll) -> float:

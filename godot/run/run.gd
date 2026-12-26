@@ -1697,11 +1697,15 @@ static func _sell(run: Dictionary, key) -> void:
 
 # ---- upgrades between battles (Evan, 2026-12-24: "instead of having it start at a certain level, have it reroll it's stats at a higher
 # rarity"): health and damage roll again, and the roll comes back at least upgradeRanks colours better ----
-# run.rerolled is the last upgrade, for the screens: its number in the run (n), and each building's key with its old and new roll
-static func upgrade(run: Dictionary, es: Array, where = null) -> bool:
+# Where you pick the building (the Forge, the Camp, the smith's event) you see what each would become first (Evan, 2026-12-26: "I should see
+# the new numbers for the upgraded versions of the buildings so I can judge which one to pick"): upgraded() says it, and that is what it gets.
+# run.rerolled is the last upgrade nobody saw beforehand (the Oath of Three's), for the screens: its number in the run (n), and each
+# building's key with its old and new roll
+static func upgrade(run: Dictionary, es: Array, where = null, seen := false) -> bool:
 	if es.is_empty() or not es.all(func(e): return e != null and (canUpgrade(e) or levelsUp(run, e))):
 		return false
 	var list := []
+	var to := es.map(func(e): return upgraded(run, e)) if seen else []   # before the run's numbers move on
 	for e in es:
 		if not canUpgrade(e):
 			e.head = headOf(e) + 1
@@ -1711,12 +1715,24 @@ static func upgrade(run: Dictionary, es: Array, where = null) -> bool:
 			continue
 		var was: Array = e.roll.slice(0, 2) if hasRoll(e.get("roll")) else [0, 0]
 		var can := betterRolls(e)
-		e.roll = can[ri(run, can.size())]
+		var i := ri(run, can.size())   # drawn when seen too, so the rest of a seed's run is the same either way
+		e.roll = to[list.size()].roll if seen else can[i]
 		list.append({"key": e.key, "from": was, "to": e.roll.duplicate()})
 		log_(run, "%s was upgraded%s: its roll is %s now, was %s." % [BASE(e.id).name, " at the " + where if where != null else "", CFG().rollRanks[rollRank(e.roll)].name, CFG().rollRanks[rollRank(was)].name])
+	if seen: return true
 	var last = run.get("rerolled")
 	run.rerolled = {"n": int(last.n) + 1 if last != null else 1, "list": list}
 	return true
+
+# this building as an upgrade at the stop you are on makes it: its new roll, or in an Endless run a starting level more. Each building has
+# numbers of its own, made from where the run's stand (without moving them on), the stop and its key. Nothing there changes those, so
+# closing the screen, saving or quitting can't bring another result
+static func upgraded(run: Dictionary, e: Dictionary) -> Dictionary:
+	if not canUpgrade(e): return e.merged({"head": headOf(e) + 1}, true)
+	var can := betterRolls(e)
+	var at := int(run.at) + 1 if run.get("at") != null else 0
+	var own := Sim.Rng.imul(str(e.key).substr(1).to_int(), 0x9E3779B1) ^ Sim.Rng.imul(at, 0x85EBCA6B)
+	return e.merged({"roll": can[int(Sim.Rng.new(to_i32(int(run.rng)) ^ own).next() * can.size())]}, true)
 
 # ---- events and the upgrade node ----
 # The dares (RUN.EVENTS): a harder next battle for a bigger prize, to take or to leave. eventWeights says how often each comes up
@@ -1876,7 +1892,7 @@ static func eventChoose(run: Dictionary, choice) -> bool:
 		e.merge(starTurned(e), true)
 		tune(run)
 	elif ev.kind == "upgrade":
-		if not ev.keys.has(e.key) or not upgrade(run, [e]):
+		if not ev.keys.has(e.key) or not upgrade(run, [e], null, true):
 			return false
 	else:
 		return false
@@ -1912,7 +1928,7 @@ static func upgradeNode(run: Dictionary, key) -> bool:
 	if run.phase != "upgrade":
 		return false
 	var e = entry(run, key)
-	if not upgrade(run, [e], NAMES().upgradeNode):
+	if not upgrade(run, [e], NAMES().upgradeNode, true):
 		return false
 	run.phase = "map"
 	return true
@@ -1931,7 +1947,7 @@ static func campChoose(run: Dictionary, choice: String, key = null) -> bool:
 		run.lives = mini(int(C.lives), int(run.lives) + int(C.campLife))
 		log_(run, "Rested at the " + NAMES().camp + ": a life back (" + str(run.lives) + " of " + jstr(C.lives) + ").")
 	elif choice == "upgrade":
-		if not upgrade(run, [entry(run, key)], NAMES().camp):
+		if not upgrade(run, [entry(run, key)], NAMES().camp, true):
 			return false
 	elif choice == "shop":
 		run.shop = makeShop(run)

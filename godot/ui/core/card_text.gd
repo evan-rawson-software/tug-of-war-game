@@ -54,7 +54,8 @@ static func num(v) -> String:
 	if f >= 10000: return big(f)
 	if is_equal_approx(f, roundf(f)):
 		return str(int(roundf(f)))
-	return str(snappedf(f, 0.1))
+	f = snappedf(f, 0.1)
+	return str(int(roundf(f))) if is_equal_approx(f, roundf(f)) else str(f)
 
 # a whole number with a comma at the thousands, as every gold and tower health is written: "950", "1,100", "−2,000" (a million and more as "1.23m")
 static func whole(v) -> String:

@@ -1,5 +1,5 @@
 # The practice dummy on the unit stage (unit_stage_rig.gd): a straw body and head on a post, a wooden crossbar and a painted
-# ring on its chest. It is drawn by the battle's own unit code as one more kind of unit (battle_units.gd Kind), so it flinches,
+# ring on its chest (in Ink Legend a straw man with a pot on his head). It is drawn by the battle's own unit code as one more kind of unit (battle_units.gd Kind), so it flinches,
 # flashes, freezes, burns, shows its health and falls over as a unit on the lane does.
 extends RefCounted
 
@@ -8,7 +8,11 @@ const BKit := preload("res://godot/battle/battle_kit.gd")
 const NAME := "Practice Dummy"
 const SLUG := "practice_dummy"
 
+const Ink := preload("res://godot/ink/ink.gd")
+
 static var _scene: PackedScene
+static var _ink_scene: PackedScene      # Ink Legend's: a model (tools/blender/ink/stage_common.py), moved by the same clips
+static var _ink: Ink.Source
 static var _mats: Array = []
 
 # the unit a battle makes of it: it stands where it is put and never strikes
@@ -20,6 +24,9 @@ static func teach(units: Units) -> void:
 	if _scene == null: _make()
 	var k := Units.Kind.new()
 	k.slug = SLUG; k.scene = _scene; k.mats = _mats; k.art = units.art_set
+	if units.art_set == "ink":
+		if _ink_scene == null: _make_ink()
+		k.scene = _ink_scene; k.ink = _ink; k.mats = []
 	k.die_len = 0.7; k.top = 2.1; k.scale = 1.0
 	units._slug_of[NAME] = SLUG
 	units.kinds[SLUG] = k
@@ -48,6 +55,16 @@ static func _make() -> void:
 		if tint != null: m.set_shader_parameter("tint", tint)
 		m.set_shader_parameter("tex", from.get_shader_parameter("tex"))
 		_mats.append(m)
+	_scene = _pack(mesh)
+
+static func _make_ink() -> void:
+	var S := Ink.source("res://assets/ink/stage/common.glb")
+	_ink = Ink.Source.new(); _ink.path = "practice_dummy"; _ink.groups = {"base": S.groups.dummy}; _ink.pal = S.pal; _ink.meta = {"palette": S.meta.palette, "element": "Light", "tier": 1}
+	var mesh := Ink.mesh(_ink, "", 0, 0, 1); _ink.box = mesh.custom_aabb.grow(-1.2)
+	_ink_scene = _pack(mesh)
+
+# a unit's scene of one mesh, with the clips the battle plays
+static func _pack(mesh: Mesh) -> PackedScene:
 	var root := Node3D.new(); root.name = "Dummy"
 	var mi := MeshInstance3D.new(); mi.name = "Body"; mi.mesh = mesh
 	root.add_child(mi); mi.owner = root
@@ -64,6 +81,6 @@ static func _make() -> void:
 			for k in [[0.38, -1.5], [0.48, -1.34], [0.58, -1.5]]: a.track_insert_key(t, k[0], Vector3(k[1], 0, 0), 2.0 if k[0] < 0.4 else 1.0)
 		lib.add_animation(c[0], a)
 	ap.add_animation_library("", lib)
-	_scene = PackedScene.new()
-	_scene.pack(root)
+	var out := PackedScene.new(); out.pack(root)
 	root.free()
+	return out
