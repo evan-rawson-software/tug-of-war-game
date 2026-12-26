@@ -9,7 +9,7 @@ What shows from starting the game to the title screen. The look is Claude's work
 
 ## The battle behind the main menu
 
-Evan, 2026-12-23: "On the main menu, the animated 3d background is out of date. Can you use the real game engine to render it so any updates get reflected there automatically? I like its current moving camera perspective". So the title, Difficulty and Online Co-op screens show a real battle (`godot/ui/stage/menu_battle.gd`): the battle view, the rules and the enemy's own building brain, on both sides, with armies off a made-up run. No list of units or models is kept for it.
+Evan, 2026-12-23: "On the main menu, the animated 3d background is out of date. Can you use the real game engine to render it so any updates get reflected there automatically? I like its current moving camera perspective". So the title, Commander and Online Co-op screens show a real battle (`godot/ui/stage/menu_battle.gd`): the battle view, the rules and the enemy's own building brain, on both sides, with armies off a made-up run. No list of units or models is kept for it.
 
 - The camera is the first menu's: the same angle, height and slow sway, set back for the longer lane.
 - Both sides start rich and with tougher towers, and the losing side gets gold each round, so the fight sways. When a tower falls it stays in view 5 seconds, then the picture fades into another battle.
@@ -19,4 +19,4 @@ Evan, 2026-12-23: "On the main menu, the animated 3d background is out of date. 
 
 ## The logo and the key art
 
-Original art, made in Blender by the scripts in `tools/blender/logo/` (see its README): `logo.py` the logo and the icon's emblem, `scene.py`, `sky.py` and `comp.py` the key art, built from the game's own Warband models. Files: `godot/ui/theme/textures/logo.png`, `splash_art.jpg`, `boot_splash.png`, `icon.png`.
+Original art. The logo and the icon's emblem are made in Blender by `logo.py` in `tools/blender/logo/` (see its README). The key art shows the game's own Ink Legend models since 2026-12-23, taken by `godot/ink/tools/ink_art.tscn` with the sky and land of `tools/blender/ink/splash.py` (`docs/ink-legend.md`). Files: `godot/ui/theme/textures/logo.png`, `splash_art.jpg`, `boot_splash.png`, `icon.png`.

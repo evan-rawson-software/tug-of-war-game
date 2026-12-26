@@ -13,8 +13,8 @@ in the same battles; nothing about the rules changes with the art.
 | **Classic** (first set) | `tools/blender/units/` | `assets/units/<slug>.glb` (full), `assets/units/lod/<slug>.glb` (light), `assets/units/previews/` | |
 
 `<slug>` is the unit's name in lower case with spaces as underscores (`Winterguard Knight` is `winterguard_knight`).
-`assets/units/index.json` lists the units (both sets use it). The battles draw the light copies (about 2,400 to 3,000
-triangles, up to 4,500 for the siege engines and giants, a 512 texture); a unit's little stage on its building's sheet draws the
+`assets/units/index.json` lists the units (both sets use it). The battles draw the light copies (about 2,300 to 3,600
+triangles, up to 4,400 for the siege engines and giants, a 512 texture); a unit's little stage on its building's sheet draws the
 full model. `tools/blender/lod_cut.py` cuts the light copies and keeps their thin parts (hammer shafts, bowstrings, spears, arms),
 which used to shrink to slivers; `godot/tests/unit_models_test.gd` fails when something a unit holds is lost again.
 
@@ -22,10 +22,13 @@ which used to shrink to slivers; `godot/tests/unit_models_test.gd` fails when so
 
 An ink unit without a model falls back to Warband, a Warband one to Classic, quietly. The fallback goes by the model file alone; it doesn't read the meta json.
 
-The Beastkin and the Automata (10 units, 12 buildings) were made only in Warband, so Classic art draws their Warband models.
-`assets/units/v2/index.json` lists these units. So is the Ashen Warlord, the last boss's second phase; before 2026-12-23 he borrowed the Wight's.
-So are the commanders' own units and buildings (`GD.COMMANDER_BUILDINGS`): the Clansman, the
+The 10 units of the Beastkin and the Automata were never made in Classic, so Classic art draws their Warband models (`assets/units/v2/index.json` lists
+them); their 12 buildings have simple Classic models. Without a Classic model of his own is also the Ashen Warlord, the last boss's second phase; before 2026-12-23 he borrowed the Wight's.
+So are the units and buildings of the first four commanders: the Clansman, the
 Champion's Dais and the Mustering Field; the Spiresinger, the Stone Titan, the Singing Spire and the Titan's Cradle.
+
+The later commanders' (Ysolt, Pell, Ozrith) and the unique buildings have models only in Ink Legend. In the two older sets they borrow the model of the
+building and the unit named under `look` in `godot/data/game_data.json` (`godot/battle/lent.gd`).
 
 ## The switch
 
@@ -44,7 +47,7 @@ Champion's Dais and the Mustering Field; the Spiresinger, the Stone Titan, the S
 Written by `tools/blender/v2/kit.py` (`finish(..., hit=, ability_hit=)`) next to each Warband model:
 
 ```json
-{ "slug": "grunt", "hit": 10, "abilityHit": 14, "actions": { "idle": 48, "walk": 24, "attack": 24, "ability": 30, "die": 48 }, "tris": 6300 }
+{ "slug": "grunt", "hit": 10, "abilityHit": 21, "actions": { "idle": 60, "walk": 24, "attack": 26, "ability": 36, "die": 50 }, "tris": 9698 }
 ```
 
 - `hit`: the attack frame (24 a second, from frame 0) on which the blow lands, the arrow is loosed or the shot leaves.
@@ -69,16 +72,17 @@ Sizes: Warband models stand within about 10% of their Classic heights; the game'
 `battle_units.gd` `play_ability(unit id)` plays a unit's `ability` clip once, then blends back to walk or idle. A model
 without the clip plays its attack. The rules never wait on it: a battle plays out the same with either set, or with no models at all.
 
-`battle_abilities.gd` starts it on nine of the ability events in `st.fx` (`docs/unit-abilities.md`): `spears`, `challenge`,
-`consecrate`, `howl`, `bristle`, `harpoon`, `breach`, `feast` and `stomp`. Every other unit keeps its plain attack.
+`battle_abilities.gd` starts it on twenty of the ability events in `st.fx` (`docs/unit-abilities.md`): `spears`, `challenge`,
+`consecrate`, `howl`, `bristle`, `harpoon`, `breach`, `feast`, `stomp`, `dig`, `surface`, `pounce`, `trample`, `reassemble`, `lure`, `meltdown`,
+`song`, `snare`, `wake` and `hook`. Every other unit keeps its plain attack.
 High-level shooters, casters and siege engines also use it as their flourish: see `docs/unit-looks.md`.
 
 `play_ability(unit id, clip)` plays another one-off clip instead. The Burrowback has one, `dig` (0.5 s: it dives under), beside
-its `ability` (it bursts out of the ground). What the ten Beastkin and Automata units' `ability` clips show, with the key frame
+its `ability` (it bursts out of the ground), but nothing plays it yet: the `dig` event starts `ability` too. What the ten Beastkin and Automata units' `ability` clips show, with the key frame
 at 24 a second: Cinderfox spins and sweeps its burning tail (14), Burrowback surfaces (5), Duskpanther pounces (14), Stormcrow
 caws and flares its wings (13), Rimehorn rears and stamps (13), Coldsteel Sentry kneels for a heavy shot (17), Cobblekin
 puts itself back together from a pile (10), Spark Drone throws a bigger spark (14), Decoy raises and flashes its mirrors (9),
-Furnace Golem opens its grate and boils over (18). The Clansman beats his axe on his shield twice and howls (20); nothing plays it yet.
+Furnace Golem opens its grate and boils over (18). The Clansman beats his axe on his shield twice and howls (20); no ability event starts it.
 
 The Spiresinger lifts her staff in one long note while three
 rings of light climb off her (12), as she calls the tower; the Stone Titan heaves itself up from its knees and throws its arms wide (12), as it wakes.
@@ -103,7 +107,7 @@ building reads as the unit it makes. Classic art shows the buildings as before. 
 and the card pictures leave it out.
 
 ## Warband buildings and tower
-- Models: `assets/buildings/v2/<id>.glb` (full), `lod/<id>.glb` (light, about 2,600 to 6,400 triangles; `godot/tests/building_models_test.gd` checks that their posts, poles and spikes are whole),
+- Models: `assets/buildings/v2/<id>.glb` (full), `lod/<id>.glb` (light, about 2,500 to 6,300 triangles; `godot/tests/building_models_test.gd` checks that their posts, poles and spikes are whole),
   `meta/<id>.json` (`top`: height above the plinth top; `crest`: [x, up, toward the camera] of the highest point, where
   the level crown goes), `index.json`, previews. Built by `tools/blender/v2/buildings/` (brief: `tools/blender/v2/BUILDINGS.md`).
 - A building model's origin is the middle of the plinth's top; 1 unit = 1 tile; front toward +z, with the origin in the
@@ -119,7 +123,7 @@ and the card pictures leave it out.
   in the selection portrait) on the Classic plinth, team edge and level pieces, with the meta's top and crest, and the
   unit at the door from `assets/units/v2/lod/` (left out of the placing ghost and the card pictures);
   each glb is loaded once, its meshes copied without the skin and merged into the look's one mesh
-  (`shaders/warband_paint.gdshader` colours Team and Glow). `godot/battle/battle_tower.gd` draws the towers on the lane (`docs/tower.md`) and gives look 3 to the
-  menu stage (title and market). A missing or broken file falls back to the Classic drawing. The
+  (`shaders/warband_paint.gdshader` colours Team and Glow). `godot/battle/battle_tower.gd` draws the towers on the lane (`docs/tower.md`) and gives look 3, fallen, to the
+  scene at a run's end. A missing or broken file falls back to the Classic drawing. The
   art set is `battle_units.gd`'s `wanted_art()` (`--art=warband`, else Settings > Debug), and switching it remakes the
   board, towers, stage scene and pictures at once.

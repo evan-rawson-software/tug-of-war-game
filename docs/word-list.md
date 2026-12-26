@@ -29,7 +29,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | units from adjacent buildings | who an aura helps | touching spawners' units |
 | upgrade, level (`Lv 3`) | in battle | temper, strengthen, head start |
 | reroll for better stats | an upgrade between battles. The card says the roll: "Rerolls to Great or better", in its colour | starts at Lv 2, temper |
-| starts battles at Lv 2 | Ser Odrane's buildings, only | arrives a level higher |
+| starts battles at Lv 2 | Ser Odrane's buildings, and Perfect ones upgraded in an Endless run, only | arrives a level higher |
 | unlock | tiles that open during a battle | open |
 | gold | earned and spent in a battle | |
 | bounty | the gold a unit is worth to the other side when it dies, and a tower at 75%, 50% and 25% health. On screen the coin and the number do | reward, loot, kill gold |

@@ -1,7 +1,8 @@
 # Warband buildings: art direction
 
-The 36 buildings and the tower get a Warband version (the Classic ones stay in
-`godot/battle_ui/data/building_parts.json`, behind the same Classic/Warband switch). Evan asked for Warcraft 3 vibes ("go crazy with the art")
+How the Warband set's buildings were made: the first 36 and the tower, then the Beastkin's and Automata's 12 (last section) and four commanders' own. Later buildings
+are Ink Legend's only (`tools/blender/ink/BUILDINGS.md`). The Classic ones stay in
+`godot/battle_ui/data/building_parts.json`, behind the same art set switch. Evan asked for Warcraft 3 vibes ("go crazy with the art")
 and, on Dec 18: "Buildings should look more distinct from each other and should look like the unit they produce".
 Original art only: the feel of a hand-painted RTS base, never a copy of any real game's building.
 
@@ -63,7 +64,7 @@ building shows in `docs/building-models.md`, and its footprint and unit in `godo
 `buildings/tower.py`: each side's great tower on the lane, seven levels (0 to 6) in six states of repair each, a file a level. Not tied to a
 faction (both sides use it). The foot is the same 2.3 m in radius at every level, so units and the lane never notice a change; the tower
 grows from about 7.7 m to 12.4 m. The game floats its crystal in the empty cradle and lights the torches, fires and smoke from the meta file.
-`python tower.py --quick 3` shows a level's six states in flat colours in under a minute; `python tower.py 3` bakes it (about 3 minutes; `KIT_OUT` as above,
+`python tower.py --quick 3` shows a level's six states in flat colours in under a minute; `python tower.py 3` bakes it (3 to 4 minutes; `KIT_OUT` as above,
 `TOWER_TEX=512` for a rough one). Breaks are cut out of the whole keep with rough stones (`bite`), and `tidy` drops whatever is left hanging in the air.
 
 ## Beastkin and Automata

@@ -71,10 +71,11 @@ Every unit needs all seven (an event can change a building's element), and `U.ki
 - `crest`: over the skull (origin mid skull, arc radius .125 by .135). Every unit with a head has one: at level 1 it is what tells the element. For a hood, a beast or a machine put it along the spine, the neck or the roof. It must stand clear of hair, hats and horns.
 - `shoulders`: two (haunches, wheels, or knuckles of a spine do as well). `weapon`: along the striking part; `'blade': False` keeps your own weapon at level 10 (hammers, bows, claws, guns). Only for swords, sabres and spear heads let the element's own blade replace what you put in group `blade_good` (and its notched copy, `blade_worn`).
 - `sign` on something flat (a shield, a chest, a saddle cloth, a banner), `rim` on edges, `back` behind the shoulders (level 10; for flyers and beasts smaller, or along the spine), `feet` the ring on the ground (flyers: `None`).
-- The unit's own element deserves more: add parts of your own in `E_<Element>_0/_1/_2`.
+- The unit's own element deserves more: add parts of your own in `E_<Element>_0/_1/_2`: shown from levels 1, 4 and 9. ("Level 5" and "level 10" on this page and in `BUILDINGS.md` mean the second and the third step.)
 Level 10 must look mighty, level 1 clean. The kit may not hide the team's colour or the face.
 
 ## Build and look
+`sheet.sh` is not in the repository: it stands for `godot --path . res://godot/ink/tools/ink_sheet.tscn -- --glb <file> --sheet <name> --out <png> [k=v ...]` (needs a display).
 ```bash
 cd tools/blender/ink
 INK_QUICK=1 INK_OUT=/tmp/<you> /home/claude/bl/bin/python units/<slug>.py 2>&1 | grep "INK\|WARN\|Error\|line"     # a few seconds: own element only, no shading

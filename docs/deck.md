@@ -9,8 +9,8 @@ fitted in battle and nowhere else. All of the deck comes to every battle. It rep
 ## Rules (`godot/run/run.gd`)
 
 - The deck holds `Run.deckSize(run)` buildings: 8 when a run begins, plus the places bought at markets, less one from difficulty tier 2
-  up (Dead Weight).
-- With a full deck a new building means selling one or skipping it (Evan: "Sell or skip"). One step does both: `Run.pick` and
+  up (Dead Weight; in an Endless run from the loop that brings that rule).
+- With a full deck a new building from a reward or a market means selling one or skipping it (Evan: "Sell or skip"). One step does both: `Run.pick` and
   `Run.shopBuy` take the key of the building to sell (`out`), pay its sale and take the new one, or change nothing at all.
   `Run.canSwap(run, key, id)` says which may go.
 - Selling pays half the price, any time between battles (not in the starting shop, nor while a battle is set up). Never the last
@@ -24,10 +24,10 @@ fitted in battle and nowhere else. All of the deck comes to every battle. It rep
 | `most` | 4 | places one run can buy |
 | `price`, `priceStep` | 60, 30 | crowns for the first place, and how much more each later one costs |
 
-Changing them retires recorded Echoes, like any number of the run (`docs/numbers.md`). To try others: `sims.gd -- 'patch={"DECK": {"size": 10}}'`.
+Changing them retires recorded Echoes (hidden for now), like any number of the run (`docs/numbers.md`). To try others: `sims.gd -- 'patch={"DECK": {"size": 10}}'`.
 
 Sizes tried with `godot/bots/sims.gd` on 2026-12-24, the same runs each, a fifth with no
-commander and a fifth with each of the four:
+commander and a fifth with each of the four there were then:
 
 | Deck | Runs | Runs won | Buildings owned at the end | Offers left at a full deck | Sold | Places bought |
 |---|---|---|---|---|---|---|
@@ -39,13 +39,13 @@ commander and a fifth with each of the four:
 - 8 and 10 are the same within chance (5 points either way over 400 runs). 8 is in because the limit is felt: nearly twice as many offers mean
   a choice between selling and skipping. At 8 the four commanders and no commander all won 48 to 52% of 80 runs.
 - 6 is too few: a run can't both answer the enemy and reach its faction and element bonuses.
-- At 8 with no commander: tier 1 won 41% of 100 runs, and tier 2, where Dead Weight takes a place, 35% of the same 100.
-- Teams of two at 8 won 65% of 100 runs (63% of 84 with the grid).
+- At 8 with no commander, the same day: tier 1 won 41% of 100 runs, and tier 2, where Dead Weight takes a place, 35% of the same 100.
+- Teams of two at 8 won 65% of 100 runs (63% of 84 with the grid), before enemies got stronger for them.
 
 ## Data
 
 - `run.slots` is how many places the run has bought. A run's `pool` is the deck, in the order it was won.
-- `Run.buyBlock` says `'full'` when only a sale stands in the way.
+- `Run.buyBlock` says `"full"` when only a sale stands in the way.
 - A run saved with the grid keeps every building: `Run.upgradeSave` gives it a place for each lot of room it bought, and more if it owns
   more than that.
 
