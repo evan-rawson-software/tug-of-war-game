@@ -3,11 +3,15 @@
 # The buttons keep their full size and the logo takes the room that's left, so the last button always shows.
 extends "res://godot/ui/core/screen.gd"
 
+const LATE_S := 0.6        # after the splash, presses meant for it are dropped this long
+
 var _first: Button
+var _late := 0.0
 
 func music() -> String: return "title"
 
-func enter(_d := {}) -> void:
+func enter(d := {}) -> void:
+	if d.get("after_splash", false): _late = LATE_S
 	guide_screen = "newRun"
 	main.stage.show_scene("title", {}, "title")
 	# a dark band on the left so the menu reads over the scene
@@ -83,6 +87,15 @@ func enter(_d := {}) -> void:
 			tw.tween_interval(0.08 * i)
 			tw.tween_property(b, "modulate:a", 1.0, 0.25)
 			i += 1
+
+# The splash leaves by itself, so a press to hurry it along can land here: it must not start a run
+func _process(dt: float) -> void:
+	_late -= minf(dt, 0.1)   # the first picture of the battle can take a while, and presses wait behind it
+
+func _input(e: InputEvent) -> void:
+	if _late <= 0.0 or not is_press(e): return
+	GameSettings._input(e)   # it still tells what you play with
+	get_viewport().set_input_as_handled()
 
 func default_focus() -> Control:
 	return _first
