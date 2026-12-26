@@ -1883,8 +1883,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.cd = st.rng.next() * 0.4
 	u.cloaked = spec.get("traits") != null and truthy(spec.traits.get("cloak"))
 	u.summon = is_summon
-	if has(side, "Earth", u):
-		u.shield = u.maxHp * bonusC(side, "Earth", "stoneskin")
+	stoneskin(side, u)
 	if truthy(u.traits.get("livingStone")):
 		u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
 	if truthy(u.traits.get("shielded")): u.shield += float(u.traits.shielded)
@@ -1903,6 +1902,10 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	side.sent += 1
 	if fightsAir(u): side.sentAir += 1
 	return u
+
+# Earth's shield, a share of its health: again for one that gets its real health only after makeUnit (a risen Skeleton, a big goblin)
+static func stoneskin(side: SideState, u: Unit) -> void:
+	if has(side, "Earth", u): u.shield = u.maxHp * bonusC(side, "Earth", "stoneskin")
 
 static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.traits = t
@@ -2627,6 +2630,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		if sk != null and lamp == null and truthy(TT.get("boneArmy")):
 			sk.maxHp *= 1 + float(TT.boneArmy)
 			sk.hp = sk.maxHp
+			stoneskin(ts, sk)
 		# Restless Dead: every unit that falls rises as a skeleton for the other side (a skeleton that falls stays down)
 		if st.twists.has("restless"):
 			var w = summon(st, tgt.owner ^ 1, "skeleton", tgt.pos, null, tgt.lat)
@@ -2634,6 +2638,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				w.maxHp = float(st.twists.restless.hp)
 				w.hp = w.maxHp
 				w.dmg = float(st.twists.restless.dmg)
+				stoneskin(st.sides[w.owner], w)
 				ab(st, "rise", w, w, 0.9, {"up": w.id})
 
 # Reanimation and Undying: a fallen unit gets up as a Skeleton with this share of its health and damage (never less than a plain
@@ -2646,6 +2651,7 @@ static func raise(st: Dictionary, u: Unit):
 	sk.hp = sk.maxHp
 	sk.dmg = maxf(sk.dmg, u.dmg / u.ivl * sk.ivl * C("skeletonPct"))
 	sk.at = u.at
+	stoneskin(st.sides[u.owner], sk)
 	return sk
 
 # Widow's Lantern: a unit that would rise as a Skeleton rises as itself, hurt, once
@@ -3009,6 +3015,7 @@ static func fling(st: Dictionary, u: Unit, at: Dictionary) -> void:
 		g.maxHp *= k
 		g.hp = g.maxHp
 		g.dmg *= k
+		stoneskin(st.sides[u.owner], g)
 
 # tgt is a Unit, or null for the enemy tower
 static func attack(st: Dictionary, u: Unit, tgt) -> void:

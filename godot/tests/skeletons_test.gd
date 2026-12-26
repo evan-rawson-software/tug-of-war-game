@@ -104,6 +104,14 @@ func _strength() -> void:
 	var b := put("o_fire")
 	obelisk(b)
 	ok(fell(b)[1].all(func(u): return u.maxHp >= GD.SUMMONS.skeleton.hp and u.dmg >= GD.SUMMONS.skeleton.dmg), "never weaker than a plain Skeleton")
+	# four Earth: its shield is a share of the health it gets up with, not of a plain Skeleton's
+	for path in [null, "A"]:
+		battle({"player": {"tagBonus": {"Earth": 4}}})
+		b = put("h_frost")
+		var ob := obelisk(b)
+		if path != null: ob.level = 4; ob.path = path
+		var l: Array = fell(b)[1]
+		ok(l.size() == 2 and l.all(func(u): return is_equal_approx(u.shield, u.maxHp * GD.CFG.stoneskin4)), "Earth's shield on a Skeleton: %s" % [l.map(func(u): return [u.maxHp, u.shield])])
 
 # the Undead bonus, the Boneyard's kills and the twist Restless Dead
 func _other_ways() -> void:
