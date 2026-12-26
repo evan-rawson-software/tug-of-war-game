@@ -258,6 +258,12 @@ func _second() -> void:
 	both.call(with.call(s, b, "acorn"), 1 + 3 * C.acorn, "picked up and set down where it was")
 	Sim.lift(st, 0, b.uid); Sim.put(st, 0, b.uid, 3, 0)
 	both.call(with.call(s, b, "acorn"), 1.0, "moved")
+	Sim.lift(st, 0, b.uid); Sim.put(st, 0, b.uid, 0, 0)
+	both.call(with.call(s, b, "acorn"), 1 + 3 * C.acorn, "and back again before a round was fought")
+	Sim.lift(st, 0, b.uid); st.round = 5; Sim.put(st, 0, b.uid, 0, 0); st.round = 4
+	both.call(with.call(s, b, "acorn"), 1.0, "but not after a round in the hand")
+	b.stood = 1; b.home = []; b.liftRound = 0
+	Sim.lift(st, 0, b.uid); Sim.put(st, 0, b.uid, 3, 0)
 	Sim.setUnlocked(s, 30)
 	both.call(with.call(s, b, "acorn"), 1 + C.acornMax, "no more than the most")
 

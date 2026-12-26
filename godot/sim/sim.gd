@@ -308,6 +308,7 @@ class Building:
 	var placedRound: int = 1
 	var stood: int = 1       # the round it came to stand where it is (the relic Deeproot Acorn)
 	var liftRound: int = 0   # the round it was last picked up in
+	var home := []           # where it stood when it was first picked up in that round: [x, y, rot, stood]
 	var spent: float = 0.0
 	var price: float = 0.0   # the part of it paid to place it
 	var aged: float = 0.0    # Twin Seal: the part of `spent` a copy from an earlier round left it (sell): it gives back what that copy's gold did
@@ -1273,6 +1274,7 @@ static func lift(st: Dictionary, si: int, uid: int) -> bool:
 		return false
 	for c in tilesOf(b): side.cells.erase(c)
 	b.held = true
+	if b.liftRound != st.round or b.home.is_empty(): b.home = [b.x, b.y, b.rot, b.stood]
 	b.liftRound = st.round
 	side.placed = side.placed.filter(func(p): return not is_same(p, b))
 	side.stored.append(b)
@@ -1286,7 +1288,7 @@ static func put(st: Dictionary, si: int, uid: int, x: int, y: int, rot = 0) -> b
 	if st.phase != "build" or b == null or not b.held or not canPlace(side, b.def, x, y, rot):
 		return false
 	var wh = foot(b.def, rot)
-	if b.liftRound != st.round or b.x != x or b.y != y or b.rot != turnOf(b.def, rot): b.stood = st.round   # set down where it stood a moment ago, it never moved
+	b.stood = b.home[3] if b.liftRound == st.round and b.home.slice(0, 3) == [x, y, turnOf(b.def, rot)] else st.round   # set down where the round found it, it never moved
 	b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = turnOf(b.def, rot)
 	for c in tilesOf(b): side.cells[c] = uid
 	b.held = false
