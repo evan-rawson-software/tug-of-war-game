@@ -1322,7 +1322,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 				enemyOpts.tagBonus = tags
 				enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged(relicRules(run))
 				if s.opts.player.rules.has("empty"): enemyOpts.rules.empty = s.opts.player.rules.empty
-			"headsman": enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({"headsman": (float(CFG().headsmanHp) + float(CFG().headsmanGrow) * (floorNo(run, n) - 1)) * float(enemyOpts.get("grow", 1.0))})
+			"headsman": enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({"headsman": (float(CFG().headsmanHp) + float(CFG().headsmanGrow) * (floorNo(run, n) - 1)) * float(enemyOpts.get("grow", 1.0)) * (1 + float(tough.get("hp", 0.0)))})   # his damage grows by itself (Sim.summon)
 			"sundered": s.opts.sunder = true   # the whole battle's (Coop.battleSetup)
 			"hourglass": s.opts.player.rules.hourglass = 1.0 / float(CFG().hourglassRounds)
 	var ec = n.get("echo")
