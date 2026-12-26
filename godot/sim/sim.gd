@@ -2530,12 +2530,12 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				w.dmg = float(st.twists.restless.dmg)
 				ab(st, "rise", w, w, 0.9, {"up": w.id})
 
-# Reanimation and Undying: a fallen unit gets up as a Skeleton. With Reanimation on it keeps its own armor and at least this share of its health and damage
+# Reanimation and Undying: a fallen unit gets up as a Skeleton with this share of its health and damage (never less than a plain
+# Skeleton's) and its own armor, the same whichever of the two raised it: both together add nothing (Evan, 2026-12-26: "Make them last longer")
 static func raise(st: Dictionary, u: Unit):
 	var sk = summon(st, u.owner, "skeleton", u.pos, u, u.lat)
 	if sk == null: return null
 	ab(st, "rise", sk, sk, 0.9, {"up": sk.id})   # so that players see it get up (Evan, 2026-12-26: "I dont see any skeletons being created")
-	if not has(st.sides[u.owner], "Undead", u): return sk
 	sk.maxHp = maxf(sk.maxHp, u.maxHp * C("skeletonPct"))
 	sk.hp = sk.maxHp
 	sk.dmg = maxf(sk.dmg, u.dmg / u.ivl * sk.ivl * C("skeletonPct"))

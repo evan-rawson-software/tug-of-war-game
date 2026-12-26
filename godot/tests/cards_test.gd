@@ -83,7 +83,7 @@ func _numbers() -> void:
 		"o_shadow": [[], [pc(v.call("o_shadow", "A"))], [pc(v.call("o_shadow", "B")), S.dotT]],
 		"o_light": [[G.bristleEvery, G.bristleTime, pc(tr.call("o_light").bristle)], [pc(v.call("o_light", "A"))], []],
 		"u_fire": [[cap], [pc(v.call("u_fire", "A")), pc(v.call("u_fire", "A"))], [cap, pc(v.call("u_fire", "B")), S.ashT]],
-		"u_frost": [[], [1 + v.call("u_frost", "A")], [cap, v.call("u_frost", "B")]],
+		"u_frost": [[pc(G.skeletonPct)], [1 + v.call("u_frost", "A")], [cap, v.call("u_frost", "B")]],
 		"u_storm": [[pc(tr.call("u_storm").lifesteal)], [pc(v.call("u_storm", "A"))], [v.call("u_storm", "B")]],
 		"u_earth": [[share.call("u_earth"), cap - 1], [cap], [v.call("u_earth", "B")]],
 		"u_shadow": [[S.harvest, S.harvestMax], [pc(v.call("u_shadow", "A"))], [pc(v.call("u_shadow", "B"))]],
