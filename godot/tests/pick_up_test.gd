@@ -127,7 +127,7 @@ func _no_gain() -> void:
 	var were: int = b.units.filter(func(u): return u.side == 0).size()
 	Sim.startRound(b)
 	ok(b.units.filter(func(u): return u.side == 0).size() - were == twice / 2, "the bell doesn't ring again")
-	# what arrives at a higher level by a bonus doesn't rise again: Dwarves, and an Overclock
+	# six Dwarves out and in again: no level comes of it, and no free upgrade
 	var ids: Array = GD.BUILDINGS.filter(func(d): return d.faction == "Dwarves" and not d.get("unique", false)).map(func(d): return d.id)
 	var w := _battle(ids)
 	for id in ids:
@@ -135,7 +135,7 @@ func _no_gain() -> void:
 		if p != null: Sim.place(w, 0, id, p[0], p[1], p[2])
 	var l: Array = w.sides[0].placed.map(func(x): return x.level)
 	for x in w.sides[0].placed.duplicate(): Sim.lift(w, 0, x.uid); Sim.put(w, 0, x.uid, x.x, x.y, x.rot)
-	ok(w.sides[0].placed.map(func(x): return x.level) == l, "levels stay as they were: %s" % [l])
+	ok(w.sides[0].placed.map(func(x): return x.level) == l and not w.sides[0].masterwork, "levels stay as they were: %s" % [l])
 	# Twin Seal: the dearer copy in the inventory still counts for what the cheaper one is worth
 	var t := _battle(["h_fire", "h_fire_x", "o_earth"].filter(func(id): return GD.DEF.has(id)))
 	t.sides[0].rules.twin = true
