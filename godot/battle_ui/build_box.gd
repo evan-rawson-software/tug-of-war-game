@@ -350,7 +350,8 @@ func follow() -> void:
 	if now == _seen: return
 	_seen = now
 	var tiles: Array = hud.board.tiles_on(cam); var bases := []
-	for b in hud.view.get_children().filter(func(n): return n.has_method("outline")): bases.append_array([b.outline(cam, 0.45), b.outline(cam)])
+	for b in hud.view.get_children().filter(func(n): return n.has_method("outline")):
+		bases.append_array([b.outline(cam, 0.45), b.outline(cam)] + ([b.mine_outline(cam)] if b != hud.board else []))
 	for k in ["mine", "tower"]:
 		var p: Control = tags[k].panel
 		p.reset_size()
@@ -364,7 +365,7 @@ func follow() -> void:
 # neither the box nor the last round's list comes up, else under its door or at a side, sliding along its outline to where nothing of the
 # HUD or your base is under the tag. Close up, with a part of the mine out of view, it may stand on the mine itself rather than on your
 # buildings. mid: the mine's middle on the screen; bases: the bases' outlines there, with their walls and
-# without; own: from where to where across it your base stands. null: no room there but on
+# without, and the teammates' mines; own: from where to where across it your base stands. null: no room there but on
 # your tiles, or the mine is out of view
 func _at_mine(shape: PackedVector2Array, mid: Vector2, bases: Array, own: Vector2, size: Vector2, vs: Vector2, solid: Array, box_room: Rect2, tiles: Array) -> Variant:
 	var m := float(UI.px(EDGE)); var screen := Rect2(Vector2(m, m), vs - Vector2(m, m) * 2.0)
@@ -376,8 +377,8 @@ func _at_mine(shape: PackedVector2Array, mid: Vector2, bases: Array, own: Vector
 	for spot in ["over", "under", "left", "right", "on"]:
 		var flat: bool = spot in ["over", "under"]   # those slide sideways, the others up and down
 		var far := (a.size.x if flat else a.size.y) / 2.0
-		for i in range(-8, 9):
-			var off := far * i / 8.0
+		for i in range(-12, 13):
+			var off := far * i / 12.0
 			var at := mid - size / 2.0 + (Vector2(off, 0) if flat else Vector2(0, off))
 			var span := _reach(shape, at.x if flat else at.y, (at.x + size.x) if flat else (at.y + size.y), flat)
 			if span == Vector2.INF: continue
@@ -391,7 +392,7 @@ func _at_mine(shape: PackedVector2Array, mid: Vector2, bases: Array, own: Vector
 				var r := Rect2(at - Vector2(0, tuck * minf(a.size.y * 0.12, size.y * 0.5)), size)
 				var cost: float = UI.px({"over": 0.0, "under": 15.0, "left": 40.0, "right": 40.0, "on": 200.0}[spot]) + absf(off) + UI.px(12) * tuck
 				if cost >= least or not screen.encloses(r) or _first(r, solid) != null: continue
-				cost += 2.0 * (maxf(0.0, own.x - r.position.x) + maxf(0.0, r.end.x - own.y))   # before a teammate's base it would read as theirs
+				cost += 2.0 * maxf(0.0, maxf(own.x - r.position.x, r.end.x - own.y) - UI.px(50))   # far before a teammate's base it would read as theirs
 				if r.intersects(box_room): cost += UI.px(150)   # it would have to go when the box comes up
 				var ring := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 				for b in bases: if b.size() and Geometry2D.intersect_polygons(b, ring).size(): cost += UI.px(120)
