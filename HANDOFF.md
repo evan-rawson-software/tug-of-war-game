@@ -67,7 +67,7 @@ A whole run plays, and all of this is on `main`:
 - The starting shop, the War Map, 48 shaped buildings with Warband models, the new battle HUD and RTS controls, and Evan's notes applied to every screen, all from 2026-12-21 and 22. Partners (bonuses for touching buildings) and economy buildings are gone.
 - Every copy you own can be placed once per battle, the whole deck comes along, and each copy has its own rolled health and damage with a colour for how good the roll is.
 - Your deck is a plain set of buildings with a size limit; all of it comes to every battle, and a full one means selling or skipping (`docs/deck.md`).
-- Upgrade paths, unit abilities, upgrades between battles that reroll a building's stats at a better colour, two acts with rest sites, 12 tag relics and 17 rule relics (`docs/design-decisions.md` lists them).
+- Upgrade paths, unit abilities, upgrades between battles that reroll a building's stats at a better colour, two acts with rest sites, 12 tag relics and 26 rule relics (`docs/design-decisions.md` lists them).
 - Co-op by Steam lobby or local network. Echoes. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
 
 The ordinary test bot wins 45% of whole runs (400 runs with `godot/bots/sims.gd`, 2026-12-25, after the enemy retune); the aim is 45 to 50%. `docs/balance-pass-4.md` has every building's win rate and what that pass changed; the easier start and tougher end that came after it are in `docs/design-decisions.md`.
