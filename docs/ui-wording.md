@@ -18,7 +18,7 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 - A relic that adds to a faction or element says in one line what that bonus does (Evan, 2026-12-23: "When choosing relics, if they affect a bonus, say what the bonus does"): the step it brings you to ("**Evasion**, whole army: units dodge 45% of attacks."), else the next one ("**At 4: ...**"), and nothing past 6. The same line stands at the Turncoat's Oath and under a relic you own. `TagCounts.bonus_line` makes it from `BONUS_INFO`, so change the words there.
 - "Your bonuses" and "Enemy units seen" panels can be collapsed.
 - Unit inspector: an Ally or Enemy tag, and a ✕ close button.
-- End report: a big Victory or Defeat with both towers side by side; then one list a side: the tower and every building, a row each (2026-12-23).
+- End report: a big Victory or Defeat with both towers side by side; then one list a side: the tower and every building, a row each (2026-12-23), under "Your base" and "Enemy base" with a picture of each (2026-12-26). What things mean is in their tooltips.
 - Levels read "Lv 3" everywhere, with a small badge.
 
 ## Wording, before and after
