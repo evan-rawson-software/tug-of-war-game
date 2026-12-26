@@ -46,7 +46,7 @@ func _conduct() -> void:
 		{"name": "2 players, lockstep battles, then play again", "n": 2, "seed": 111, "mode": "real", "again": true},
 		{"name": "2 players, lockstep battles", "n": 2, "seed": 505, "mode": "real"},
 		{"name": "3 players, lockstep battles, one leaves", "n": 3, "seed": 606, "mode": "real", "leave": 1},
-		{"name": "3 players, lockstep battles, stopped in a battle and resumed", "n": 3, "seed": 909, "mode": "real", "stop": 4},
+		{"name": "3 players, lockstep battles, stopped in a battle and resumed", "n": 3, "seed": 909, "mode": "real", "stop": 4, "lives": 6},   # lives enough to reach the fourth battle however the first three go, and a few more after it
 		{"name": "2 players, lockstep battles, one drops out and comes back", "n": 2, "seed": 515, "mode": "real", "back": 1},
 		{"name": "4 players, lockstep battles, two drop out and come back", "n": 4, "seed": 525, "mode": "real", "back": 1, "back2": 3},
 		{"name": "4 players, on the clock, one slow, one leaves in a fight", "n": 4, "seed": 707, "mode": "real", "clock": 5, "slow": 1, "drop": 3},
@@ -68,6 +68,7 @@ func _spawn(role: String, p: int, sc: Dictionary, port: int, out: String) -> int
 	var a := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://godot/tests/coop_net_test.gd", "--",
 		"--role", role, "--p", str(p), "--n", str(sc.n), "--seed", str(sc.seed), "--port", str(port), "--out", out, "--mode", sc.mode]
 	if sc.has("stop"): a.append_array(["--saves", out.get_base_dir().path_join("saves%d" % port)] + (["--stop-at", str(sc.stop)] if sc.get("first", false) else ["--resume"]))
+	if sc.has("lives"): a.append_array(["--lives", str(sc.lives)])
 	if sc.get("leave", -1) == p: a.append_array(["--leave-after", "12"])
 	if sc.get("drop", -1) == p: a.append("--drop")
 	if p in [sc.get("back", -1), sc.get("back2", -1)]: a.append("--back")
@@ -234,6 +235,7 @@ class Catch extends Logger:
 func _player() -> void:
 	OS.add_logger(catch)
 	GD.ensure()
+	if "--lives" in args: Run.CFG().lives = int(arg("--lives", "3"))      # the same on every copy
 	p = int(arg("--p", "0")); n = int(arg("--n", "2")); mode = arg("--mode", "instant")
 	out_path = arg("--out", "user://coop_p.json")
 	clock = int(arg("--clock", "0"))
@@ -254,7 +256,7 @@ func _player() -> void:
 		session.lobby_changed.connect(_host_lobby)
 		if "--resume" in args:
 			var l: Array = session.saves.list()
-			if l.size() != 1 or l[0].why != Saves.OK or session.host_saved("Host", l[0].id, port) != Saves.OK: errors.append("nothing to resume: %s" % [l])
+			if l.size() != 1 or l[0].why != Saves.OK or session.host_saved("Host", l[0].id, port) != Saves.OK: errors.append("nothing to resume: %s" % [l]); _finish("nothing to resume"); return
 		else: session.host_enet("Host", port)
 	else:
 		session.lobby_changed.connect(func(): if not session.started: session.set_lobby_ready(true))
@@ -480,7 +482,7 @@ func _process_battle() -> void:
 		return
 	if "--back" in args and returns < 5 and battles_fought >= 1 + returns and (rng.randf() < 0.004 or returns < 2 and st.phase == "combat" and st.round >= 3) and session.battle.b > 0 and not session.held():
 		_drop_out(); return
-	if p == 0 and battles_fought == int(arg("--stop-at", "-1")) and st.phase == "combat" and st.round == 3:
+	if p == 0 and "--stop-at" in args and battles_fought >= int(arg("--stop-at", "0")) and st.phase == "combat" and st.round == 3:
 		_finish("stopped"); session.leave(); return
 	if st.phase == "over":
 		if p == 0:   # whoever left before this battle's last round: their base was built all the same
@@ -529,6 +531,8 @@ func _process_battle() -> void:
 		ctl.choose_element(GD.ELEMENTS[rng.randi_range(0, 5)]); return
 	if ctl.needs_faction():
 		ctl.choose_faction(ctl.faction_choices()[0].fa); return
+	if moves < 5 and st.round > 1 and bot_moves % 2 == 0 and s.placed.size():   # five buildings moved before the run ends, however soon that is
+		ctl.deselect(); ctl.select_building(s.placed[rng.randi_range(0, s.placed.size() - 1)].uid); ctl.pick_up(); return
 	if battles_fought == 1 and ctl.tower_side().towerLvl < 5 and x < 0.6:
 		ctl.upgrade_tower(); return
 	if x < 0.1 and st.round > 1:
