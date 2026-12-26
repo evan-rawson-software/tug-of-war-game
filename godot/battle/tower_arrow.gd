@@ -6,9 +6,10 @@ extends RefCounted
 const LONG := 3.0
 enum { WOOD, BIND, STEEL, OWN }
 
-static func mesh() -> ArrayMesh:
+# parts: the arrow's own, or another shot's (tower_shot.gd)
+static func mesh(parts := _parts()) -> ArrayMesh:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var t := PackedFloat32Array(); var uv := PackedVector2Array()
-	for p in _parts():      # [slot, triangles' corners, 1 for the shaded half]: flat faces, and for the pen line a normal all faces at a corner share
+	for p in parts:      # [slot, triangles' corners, 1 for the shaded half]: flat faces, and for the pen line a normal all faces at a corner share
 		var c: PackedVector3Array = p[1]; var soft := {}
 		for i in range(0, c.size(), 3):
 			var f := (c[i + 2] - c[i]).cross(c[i + 1] - c[i]).normalized()      # Godot's faces wind clockwise

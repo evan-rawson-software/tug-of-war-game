@@ -62,9 +62,26 @@ Evan, 2026-12-22: "I want the tower to look better as it's upgraded". Seven look
   in `battle_tower.gd`). So a tougher tower shows from the first round: Hadrum's, one from an old saved run that bought life at markets, and enemy towers, which never
   buy upgrades but grow tougher by 100 life a floor, grow grander through the run: the last boss's is look 4.
 - The crystal, its halo and its shots take the colour of the element the tower took with its first upgrade.
-- Its shot is a big arrow (Evan, 2026-12-25: "Yes, a big arrow", in place of a glowing orb): `godot/battle/tower_arrow.gd`, with a steel head and a wooden shaft; the feathers, the collar and the streak
-  behind it have the element's colour, or the side's before there is one. It flies and strikes as the orb did.
+- Its shots: "How it shoots" below.
 - A gold stud on the footing still counts the upgrades bought in this battle.
+
+## How it shoots
+
+Evan, 2026-12-26: "Some towers should shoot arrows, others can shoot a gun or a spell, it should be based on the tower/class. If you change a tower from shooting an
+arrow, it should also have a different attack sound. We can probably use one of the old sounds from before". Looks and sound only: every kind has the same damage, pace,
+flight time and targets. Which tower shoots what is Claude's choice:
+
+| Kind | Whose | Looks like | Sounds like |
+| --- | --- | --- | --- |
+| arrow | Magra (war bows), Ser Odrane (castle archers), nobody's tower, the enemy's | a big arrow with a steel head (Evan, 2026-12-25: "Yes, a big arrow") | `bolt`, the giant bow he picked |
+| gun | Hadrum (dwarven powder), Pell (clockwork) | a steel-nosed shell that flies straight, a bang and smoke at the tower | `gun`, the Dawn Cannon made smaller and shorter |
+| spell | Ilvane (the song of her harps), Ysolt (a hand of bone casts it) | a spinning star with two threads of light winding behind it, a ring round the crystal | `zap`, the towers' sound until 2026-12-25 |
+
+- **A new commander needs one line** in `KINDS` in `godot/battle/tower_shot.gd`: `"<id>": "arrow"`, `"gun"` or `"spell"`. `tower_shot_test.gd` fails until it is there.
+- The element's colour (or the side's, or in co-op the player's, before there is one) is on the arrow's feathers, the shell's casing and the bang, the star and its ring, and every streak.
+- In co-op each player's shots are their own commander's kind. A shot that a Spiresinger calls for is a spell there, and in solo whatever the tower shoots.
+- Drawn by `battle_fx.gd` (`_launch`, `_step_shots`, `_land`, `_leave`); the arrow's shape is in `tower_arrow.gd`. The sounds' names are in `sound_map.gd` `EFFECT`: `tshot`, `tgun`, `tspell`.
+- In busy late rounds the three stand out about as often as each other, and four towers together stay 9 to 17 dB under the battle (worked out from two logged four-player battles, not heard).
 
 ## Damage
 
@@ -93,4 +110,4 @@ Evan, 2026-12-22: "I want the tower to look more visible damaged at 20% breakpoi
   picture in under a minute). The big breaks are made on the two corners the lane's camera sees.
 - Classic: `godot/battle/classic_tower.gd` draws the same looks from simple shapes.
 - Pictures and clips: `godot/battle/tools/tower_shots.tscn` (its header has the commands). In the battle demo, `--tower you=3/0.55,foe=4/0.3` sets levels and life.
-- Tests: `godot/tests/tower_looks_test.gd`, and `shots_test.gd` for its arrow.
+- Tests: `godot/tests/tower_looks_test.gd`, `shots_test.gd` for its arrow and `tower_shot_test.gd` for every kind of shot. `tower_shots.tscn -- --mode arrow --leader hadrum --strip 6` takes pictures of one on its way.

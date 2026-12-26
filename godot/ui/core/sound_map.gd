@@ -26,8 +26,8 @@ const ABILITY := {
 	"wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5], "relight": ["bless", 0.6],
 	"grave": ["bones", 0.9], "rise": ["bones", 0.9], "reassemble": ["bones", 1.0], "dive": ["dive", 1.0], "gdive": ["dive", 1.0],
 }
-# the battle's other effects: a tower's shot, lightning jumping between units, lightning from the sky
-const EFFECT := {"tshot": ["bolt", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0], "horn": ["horn", 1.0]}
+# the battle's other effects: a tower's shot (its arrow, gun or spell: godot/battle/tower_shot.gd), lightning jumping between units, lightning from the sky
+const EFFECT := {"tshot": ["bolt", 1.0], "tgun": ["gun", 1.0], "tspell": ["zap", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0], "horn": ["horn", 1.0]}
 
 static func attack(type: String, element, name: String) -> String:
 	if UNIT.has(name): return UNIT[name]
