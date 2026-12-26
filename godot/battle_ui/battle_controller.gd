@@ -357,11 +357,16 @@ func pick_up() -> bool:
 	var b = building(sel_uid)
 	if b == null or looking() or not is_build(): return false
 	if net != null:
+		_unready()
 		net.battle_request("lift", [b.uid])
 		return false
 	if not Sim.lift(st, me, b.uid): return false
 	_after_lift(b)
 	return true
+
+# co-op: picking one up takes your Ready back, or the round could start before you place it again. Said first, so that it is there before it
+func _unready() -> void:
+	if net.battle_is_ready(): net.battle_request("ready", [])
 
 func _after_lift(b) -> void:
 	_take(b.def.id)
@@ -386,6 +391,7 @@ func _put(b, at: Vector2i, r: int) -> bool:
 		return false
 	if net != null:
 		_sent = b.uid
+		if over.size(): _unready()
 		for u in over: net.battle_request("lift", [u])
 		net.battle_request("put", [b.uid, at.x, at.y, r])
 		if _sent: sel_card = ""; rot = 0; hint = ""; changed.emit()   # not answered at once (the host's own are)
@@ -828,7 +834,6 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 				var up = Sim.byUid(side(), args[0])
 				if not _sent: _after_lift(up)
 				elif sel_card in ["", Sim.byUid(side(), _sent).def.id]: _take(up.def.id)   # the first that makes way for the one being placed
-				if net != null and net.battle_is_ready(): net.battle_request("ready", [])   # no longer ready
 		"put":
 			ok = Sim.put(st, si, args[0], args[1], args[2], args[3])
 			if mine and ok: _after_put(Sim.byUid(side(), args[0]))

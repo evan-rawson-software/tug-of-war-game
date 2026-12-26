@@ -369,12 +369,19 @@ func _coop() -> void:
 		ok(Rows.to_place(o.st.sides[c.me]) == c.loadout_ids().size(), "a partner's row counts it as still to place")
 		o.start_round(); _deliver(l)
 		ok(c.st.phase == "build" and o.st.phase == "build", "the round waits for " + who)
+		o.start_round(); _deliver(l)   # not ready again
+		# Ready pressed right after Pick up, before the host's answer, counts
+		c.deselect(); c.place_at(Vector2i(0, 0)); c.pick_card(a.def.id); c.place_at(Vector2i(0, 0)); _deliver(l)
+		c.start_round(); _deliver(l); c.select_building(a.uid); c.pick_up(); c.start_round(); _deliver(l)
+		ok(a.held and l[mover].battle_is_ready() and l[1 - mover].battle_team().ready[mover] and c.st.phase == "build", who + " is ready again with it in the hand")
+		c.start_round(); _deliver(l)
+		_in_step(l, who + " thought better of it")
 		# taking the other one's place
 		ok(c.place_at(Vector2i(3, 3)), "sent"); _deliver(l)
 		_in_step(l, who + " swapped them")
 		ok(not a.held and a.x == 3 and b.held and is_same(c.carried(), b), who + " has the second in hand")
 		# Ready with one in the hand: the round starts without it
-		c.deselect(); c.start_round(); _deliver(l)
+		c.deselect(); o.start_round(); c.start_round(); _deliver(l)
 		_in_step(l, "the round started")
 		ok(c.st.phase == "combat" and o.st.phase == "combat" and b.held, "everyone ready: the round starts with one still in the hand of " + who)
 		for x in l: _fight(x.battle.ctl.st); x.battle.ctl._check_phase()
