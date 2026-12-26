@@ -4134,7 +4134,9 @@ static func endRound(st: Dictionary) -> void:
 		if side.bountyRound: lines.append(["Bounties", side.bountyRound])   # it has those already (pay)
 		if side.tollRound: lines.append(["Fallen units", side.tollRound])   # and these (kill)
 		side.deathsLast = side.deathsRound
-		if cmdV(side, "mend") and st.players == 1: side.towerHp = minf(side.towerMaxHp, side.towerHp + cmdV(side, "mend") * side.grow)   # Pell
+		if cmdV(side, "mend") and st.players == 1:   # Pell. What the Burning Hourglass has burned stays burned, or it would never burn down
+			var whole: float = side.towerMaxHp if not truthy(side.rules.get("hourglass")) else (side.towerMaxHp - towerGained(side)) * (1 - float(side.rules.hourglass) * st.round)
+			side.towerHp = maxf(side.towerHp, minf(whole, side.towerHp + cmdV(side, "mend") * side.grow))
 		if side.rules.has("satchel"):   # Surgeon's Satchel
 			for u in st.units:
 				if u.owner == si and not u.dead and not u.lord:

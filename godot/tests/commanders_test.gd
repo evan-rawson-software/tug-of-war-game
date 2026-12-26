@@ -326,6 +326,16 @@ func _pell() -> bool:
 	while st.phase == "combat":
 		st.units.clear(); Sim.tick(st, 0.05)
 	ok(you.towerHp == you.towerMaxHp, "and never past its full health")
+	# the Burning Hourglass still burns it down in its twelve rounds: only what the enemy did is repaired
+	st = Sim.newBattle(["o_fire"], Sim.rollEnemy(5), {"player": {"rules": {"commander": "pell", "hourglass": 1.0 / 12}}})
+	you = st.sides[0]
+	var life: float = you.towerHp
+	for k in range(1, 13):
+		if k == 3: you.towerHp -= 150
+		st.phase = "combat"
+		Sim.endRound(st)
+		ok(absf(you.towerHp - life * (12 - k) / 12.0) < 0.01, "round %d of the Hourglass leaves %s" % [k, you.towerHp])
+	ok(st.phase == "over" and st.winner == 1 and st.round == 12, "and the twelfth is the last")
 	return true
 
 # a Casting Floor and these round it, wherever they fit beside it
