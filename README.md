@@ -2,15 +2,15 @@
 
 A roguelite deckbuilder, base builder, tug of war autobattler, made in Godot 4.7 for Steam (Windows, Linux and Steam Deck): the whole run in 3D, solo or in co-op.
 
-Status (2026-12-22): a whole run plays from start to finish. The browser demo that came first, and all its code, is gone (Evan, 2026-12-22: "Get rid of the browser demo and it's code"); git history keeps it. Godot is the only version, and its tests, practice battles and Echo maker run in Godot too.
+Status (2026-12-26): a whole run plays from start to finish, alone or in co-op, with seven commanders, six difficulty settings and an Endless mode. The browser demo that came first, and all its code, is gone (Evan, 2026-12-22: "Get rid of the browser demo and it's code"); git history keeps it. Godot is the only version, and its tests, practice battles and Echo maker run in Godot too.
 
-Evan decides the design; most numbers are still placeholders. What is decided, and what is decided but not built yet, is in `docs/design-decisions.md`. New here? Read `HANDOFF.md`.
+Evan decides the design; numbers he hasn't settled are placeholders. What is decided, and what is decided but not built yet, is in `docs/design-decisions.md`. New here? Read `HANDOFF.md`.
 
 ## Play it
 
 Open the folder in Godot 4.7 and press Play, or run `godot --path .`. The main scene is `godot/ui/main.tscn`. `export_presets.cfg` builds it for Windows and Linux (into `build/`).
 
-A run: spend 200 crowns in the starting shop, travel the run map, build your base between 20-second rounds, and spend crowns in markets, up to a mid-run boss and the final boss. The Guide walks a new player through it and can be replayed from Settings.
+A run: pick a commander and a difficulty, spend your crowns in the starting shop, travel the run map, build your base between 26-second rounds, and spend crowns in markets, up to a mid-run boss and the last boss. The Guide walks a new player through it and can be replayed from Settings.
 
 ### Co-op
 
@@ -25,15 +25,19 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | Path | What it is |
 |---|---|
 | `docs/design-decisions.md` | Every decision Evan has confirmed, and the ones not built yet. Anything not in it is undecided. |
-| `docs/building-roster.md` | The 48 buildings and their numbers, written by `godot/bots/make_roster.gd`. |
+| `docs/building-roster.md` | Every building and its numbers: the 48 of the factions, the commanders' and the unique ones. Written by `godot/bots/make_roster.gd`. |
+| `docs/deck.md` | The deck and its size limit. |
+| `docs/coop-echoes.md` | The plan for co-op Echoes. Not built. |
 | `docs/numbers.md` | Every number in `godot/data/game_data.json`: what it means, which ones Evan decided, and what to run after changing one. |
 | `docs/building-shapes.png` | A picture of every building's shape, drawn by `tools/building_shapes.py`. |
 | `docs/run-layer.md` | How a run works: its rules, placeholder numbers, co-op defaults and the names Claude made up. |
 | `docs/coop-echoes.md` | Echoes for co-op parties: planned, not built. The design, pictures, build order and risks. |
-| `docs/playtests.md` | The critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on are beside it (`docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, `docs/playtest-10-relic-critic-report.md` and `docs/critic-pass-11-report.md`). Dated records. |
+| `docs/playtests.md` | The critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on are beside it (`docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, then `docs/critic-pass-11-report.md` to `docs/critic-pass-24-report.md`). Dated records. |
 | `docs/balance-pass-1.md` | The first balance study (2026-12-18). A dated record. |
-| `docs/balance-pass-4.md` | The latest balance pass (2026-12-22): what changed, every building's win rate, and how it was measured. |
+| `docs/balance-pass-4.md` | The fourth balance pass (2026-12-22). A dated record; the later ones are in `docs/design-decisions.md`. |
 | `docs/screen-rules.md` | The rules every screen follows, from Evan's notes. |
+| `docs/word-list.md` | The words the game uses, one for each thing, and how to write a line. |
+| `docs/clear-text.md` | The text pass of 2026-12-24, before and after. A dated record. |
 | `docs/cards.md` | Building cards and the shelf used by the starting shop, rewards, market and deck. |
 | `docs/controls.md` | Controller, Steam Deck, keyboard and mouse controls. |
 | `docs/accessibility.md` | The Accessibility options in Settings. |
@@ -42,6 +46,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `docs/unit-abilities.md` | Each unit's ability as the battle code shows it to whatever draws it. |
 | `docs/building-models.md` | The building models: forms, shapes, plinths and level pieces. |
 | `docs/ink-legend.md` | Ink Legend, the game's look: files, how looks are put together, colours, adding a unit or building. |
+| `docs/relic-icons.md` | The relic pictures: how they are drawn and how to add one. |
 | `docs/art-sets.md` | The two older sets of models, Warband (stands in for what is missing) and Classic. |
 | `docs/unit-looks.md` | How a unit's rarity, level and roll show on its model. |
 | `docs/tower.md` | How the towers look at each upgrade and each step of damage. |
@@ -88,7 +93,7 @@ godot --headless --path . -s godot/bots/sims.gd -- runs=400                     
 godot --headless --path . -s godot/bots/sims.gd -- runs=400 'patch={"h_fire": {"cost": 60}}'   # the same with a number changed, the file left alone
 ```
 
-The bot plays an ordinary game; the aim is 45 to 50% wins with it. `strong=true` plays better, and `force=ID upgrade_to=ID` builds around one building. 400 runs take about 16 minutes on 4 cores.
+The bot plays an ordinary game. The aim is that it wins 25% of solo runs on Normal (Evan, 2026-12-26: "Keep it at 25%"; before, 45 to 50%). `strong=true` plays better, and `force=ID upgrade_to=ID` builds around one building. 400 runs take about 16 minutes on 4 cores.
 
 After changing a rule or a number, run these in order (the first only when the change is more than words):
 
