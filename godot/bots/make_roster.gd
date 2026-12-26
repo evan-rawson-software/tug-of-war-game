@@ -53,7 +53,7 @@ static func tag(b: Dictionary) -> String:
 static func entry(b: Dictionary, C: Dictionary) -> Array:
 	var o := []
 	o.append("**%s** (%s, %s, %s, %d tile%s, %s gold)" % [b.name, tag(b), b.kind, b.rarity, b.cells.size(), "s" if b.cells.size() > 1 else "", n(b.cost)])
-	if b.has("unit"): o.append("- Unit: %s x %s" % [n(b.unit.n), unit(b.unit, ", range %s, speed %s" % [n(b.unit.rng), n(b.unit.spd)], ", ")])
+	if b.has("unit"): o.append("- Unit: %s x %s" % [n(b.unit.n), unit(b.unit, ", range %s, speed %s" % [n(b.unit.rng), n(b.unit.spd)], ", ")] + " Bounty %s gold." % n(b.bounty))
 	o.append("- Ability: %s: %s" % CT.short(b))
 	if b.kind == "aura": o.append("- Support: every spawner it touches deals %s more damage, and %s more for each level. Supports on one spawner add up, to at most %s more (placeholders)." % [pct(C.supportDmg), pct(C.supportStep), pct(C.supportCap)])
 	for p in ["A", "B"]:

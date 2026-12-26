@@ -360,7 +360,7 @@ func _casting() -> bool:
 	Sim.startRound(st)
 	var made: Array = st.units.filter(func(u): return u.side == 0 and u.src == bs[0].uid)
 	ok(made.size() == 4 and made.all(func(u): return u.name == "Grunt" and u.sf == "Orcs" and u.se == "Earth"), "they are of its faction and element")
-	ok(made.all(func(u): return u.bounty == Sim.bountyOf(bs[0], GD.DEF.o_earth.unit) and u.bounty >= 1), "their bounty is what the Casting Floor costs, shared out")
+	ok(made.all(func(u): return u.bounty == Sim.bountyOf(bs[0], GD.DEF.o_earth) and u.bounty >= GD.DEF.o_earth.bounty), "they pay the bounty of the units they are, at its own level")
 	for path in ["A", "B"]:
 		bs = _cast(["o_earth"])
 		var was: Dictionary = Sim.effectiveSpec(you, bs[0], int(Sim.C("pathLevel")))

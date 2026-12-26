@@ -15,6 +15,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | Field | What it is |
 |---|---|
 | `id` | Never changes, even when the name does: saves, Echoes and models use it. |
+| `bounty` | What the other side earns for one of its units at level 1 with an average roll, an even number of gold (`Sim.bountyOf` grows it with the level, as the unit's strength does, and with the roll). Every building that sends units has its own. The rule behind the numbers is under Bounties in `docs/design-decisions.md`; a new building starts at @@SHARE@@ of its price, split over its units. A Titan, who comes every third round, counts as three. |
 | `faction`, `element`, `rarity`, `cost` | Two of a faction or element turn its bonus on (`BONUS_INFO`); rarity sets how often it is offered and its price in markets. |
 | `kind` | `spawner` (has a `unit`) or `aura` (has an `aura`, which works on the spawners it touches: `traits` it lends their units, `dmgMult` and `hpMult`, and rules of their own such as `pride`, `retrigger` and `champion`). |
 | `shape` | The tiles it covers, one text for each row, back row first, `#` for a tile. |
@@ -35,7 +36,6 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. An empty lane ends the round sooner (`EMPTY_PAUSE` in `sim.gd`). |
 | `priceStep` | Prices come out in steps of this many gold. Gold is ten times finer than prices need, so that bounties can be tuned (Evan, 2026-12-26: "I suggest we multiply all gold values by 10 so that we can have more fine control over how much bounty a unit gives"). Gold in older documents and notes is ten times smaller. |
 | `startGold`, `baseIncome`, `incomeGrowth` | Gold at the start, the first round's income, and how much it grows each round. |
-| `bounty` | A unit's bounty: this share of its building's price, split over its units and grown by its level (`Sim.levelMult`) and its roll, to an even number of gold (Evan, 2026-12-25: "The better the unit, the more gold it is worth to the opponent when it dies"). The share is a placeholder. |
 | `towerKill` | The share of its bounty a unit pays when the tower kills it (Evan, 2026-12-26: "Tower kills should be worth 50% gold"). |
 | `gateMarks`, `gateGold` | The shares of a tower's health that pay the other team the first time it falls to them (Evan: "maybe 25% intervals"), and the gold for each (a placeholder). |
 | `lonelyMax` | The White Stag: the most its empty places can add. |
