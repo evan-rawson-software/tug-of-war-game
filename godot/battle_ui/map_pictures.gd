@@ -128,12 +128,12 @@ static func _mark(n: Node) -> void:
 # a side's tower as it stands on the lane; does nothing while it looks the same
 func take_tower(i: int, tw) -> void:
 	if _off or tw == null or tw.level < 0: return
-	var key := "%d|%d|%s|%s" % [tw.level, tw.stage, tw.T.main, tw._art]
+	var key := "%d|%d|%s|%s|%s" % [tw.level, tw.stage, tw.T.main, tw._art, tw.kind]
 	if key == _shown[i]: return
 	_shown[i] = key
 	var mi: MeshInstance3D = _body[i][0]
 	for k in mi.get_surface_override_material_count(): mi.set_surface_override_material(k, null)
-	Tower.dress(mi, Tower.look(tw.level, tw.stage, tw.T, i))
+	Tower.dress(mi, Tower.look(tw.level, tw.stage, tw.T, i, 0, "", tw.kind))
 	Ink.grade(_body[i][2], _body[i][1], tw._art == "ink")
 	var box := mi.get_aabb()
 	var cam: Camera3D = _body[i][1]

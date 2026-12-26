@@ -9,6 +9,7 @@ const TRACK := Color("#4a3f4e")
 const CREAM := Color("#f1e6cf")
 const GOLD := Color("#d9a441")
 const GD := preload("res://godot/sim/game_data.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 # a trait's badge stands over its unit: one for units of the same building standing together, and past BADGE_FULL of them on the screen one
 # for each building. None from so far off that a world unit is smaller than BADGE_FAR pixels, and none with more than BADGE_MOST: the
@@ -137,6 +138,24 @@ func _draw_badges(k: float, pxu: float) -> void:
 			for q in _tops: draw_texture_rect(_icon(q[0], int(size)), q[1], false)      # over all the points
 	_marks.clear(); _had = shown
 
+# the skulls over Skeletons that have just got up: each pops in, floats up and fades. In a big fight only the newest
+const RISE_FOR := 1.3
+const RISE_MOST := 10
+static var _skull: Texture2D
+func _draw_risen(cam: Camera3D, units, sz: Vector2, pxu: float) -> void:
+	for q in units.risen: q[1] += view.real_dt
+	units.risen = units.risen.filter(func(q): return q[1] < RISE_FOR).slice(-RISE_MOST)
+	if units.risen.is_empty(): return
+	if _skull == null: _skull = Icons.from_svg("skull", "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10.6\" fill=\"#1f8a55\" stroke=\"#1a1418\" stroke-width=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"none\" stroke=\"#8ff0bd\" stroke-width=\"1\"/><path d=\"M12 5.2c-3.6 0-6 2.400-6 5.500 0 2 .9 3.300 2.300 4.100V18h7.400v-3.200c1.400-.8 2.300-2.100 2.300-4.100 0-3.100-2.400-5.500-6-5.500z\" fill=\"#f4efe0\"/><circle cx=\"9.500\" cy=\"11.200\" r=\"1.700\" fill=\"#1a1418\"/><circle cx=\"14.500\" cy=\"11.200\" r=\"1.700\" fill=\"#1a1418\"/><path d=\"M10.700 15.800V18M13.300 15.800V18\" stroke=\"#1a1418\" stroke-width=\".9\"/></svg>", 96)
+	var size := clampf(pxu * 1.5, 28.0, 44.0) * bar_scale
+	for q in units.risen:
+		var p3: Vector3 = q[0] + Vector3(0, 3.0, 0)
+		if cam.is_position_behind(p3): continue
+		var age: float = q[1]; var pop := minf(1.0, age / 0.18); pop = pop * (1.0 + 0.6 * sin(pop * PI))
+		var at := cam.unproject_position(p3) - Vector2(0, size * (0.4 + 0.7 * age / RISE_FOR))
+		if at.x < -size or at.x > sz.x + size or at.y < -size or at.y > sz.y + size: continue
+		draw_texture_rect(_skull, Rect2(at - Vector2.ONE * size * pop * 0.5, Vector2.ONE * size * pop), false, Color(1, 1, 1, clampf((RISE_FOR - age) / 0.35, 0.0, 1.0)))
+
 func _draw() -> void:
 	if view == null or view.state == null: return
 	var t0 := Time.get_ticks_usec()
@@ -170,6 +189,7 @@ func _draw() -> void:
 			if p.x < -40 or p.x > sz.x + 40 or p.y < -40 or p.y > sz.y + 40: continue
 			bar(p.x, p.y, 15.0 * k * bar_scale * (1.5 if r.big > 1.0 else 1.0), maxf(3.0, roundf(3.2 * minf(1.5, k) * bar_scale)), fr, r.chip, u.side, false)
 	_draw_badges(k, pxu)
+	_draw_risen(cam, units, sz, pxu)
 	# each tower's life, over its crystal
 	for i in view.field.towers.size():
 		var tw = view.field.towers[i]

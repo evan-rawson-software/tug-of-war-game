@@ -74,7 +74,7 @@ func _tower(side: int, x: float, z: float, lv: int) -> void:
 	t.position = Vector3(x, 0, z); t.keep.rotation.y = 0.5 if side == 0 else -0.5
 	t._wear(lv, 0)
 	var W: Dictionary = Tower.look(lv, 0, L.TEAMS[side], side, 0)
-	Tower.dress(t.body, W); t._gem_at = Vector3(0, float(W.bar) * Tower.S, 0); t._gem = t._gem_at
+	Tower.dress(t.body, W); t._gems[0].to = Vector3(0, float(W.bar) * Tower.S, 0); t.snap_gems()
 	t._gem_moves(0.0, 0.9, {"calm": false}); t._studs.visible = false
 	for f in t._flames: f.visible = false
 	spots.append([x, z, 2.1])

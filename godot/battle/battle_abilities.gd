@@ -10,9 +10,9 @@ extends RefCounted
 const L := preload("res://godot/battle/battle_lane.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth": "#C9A66B", "shadow": "#B9A4E6", "light": "#F2E3A0",
-	"gold": "#ffd76a", "dust": "#c9b08a", "bone": "#efe6d2", "blood": "#ff3b2a", "heal": "#c8ffd0", "drain": "#8fe07a"}
+	"gold": "#ffd76a", "dust": "#c9b08a", "bone": "#efe6d2", "blood": "#ff3b2a", "heal": "#c8ffd0", "drain": "#8fe07a", "soul": "#5fe39a"}
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
-	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.6, "harvest": 0.6,
+	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.9, "rise": 0.9, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
 	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9}
 const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap"]
@@ -120,6 +120,7 @@ func start(f: Dictionary, units) -> void:
 	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown", "song", "snare", "wake", "hook"]:
 		units.play_ability(int(f.id))
 	if f.get("id") != null and name != "snap": fx.ability_used.emit(int(f.id))
+	if f.get("up") != null: units.rise(int(f.up), s.a)
 	fx.heard.emit(name, s.a)
 	_burst(name, f, s, units)
 
@@ -185,9 +186,9 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(A, _c("drain"), 1.0, 0.15)
 		"mend":
 			fx.flash(B, _c("heal"), 1.4, 0.22); fx.sparks(B - Vector3(0, 0.3, 0), Color("#e8ffe0"), 10, 2, 0.6, 0.08, 2.5, 1.2)
-		"grave":
-			fx.puffs(Vector3(A.x, 0.15, A.z), Color("#4a4050"), 6, 0.6, 0.7, 0.5, 0.6, 0.55); fx.sparks(Vector3(A.x, 0.3, A.z), _c("bone"), 10, 4, 0.5, 0.1, -10, 1.6)
-			fx.flash(Vector3(A.x, 0.4, A.z), Color("#9fe0a0"), 1.4, 0.2)
+		"grave", "rise":  # a Skeleton climbs out of the ground: earth and bones thrown up, in a green light
+			fx.puffs(Vector3(A.x, 0.15, A.z), Color("#4a4050"), 6, 0.6, 0.7, 0.5, 0.6, 0.55); fx.sparks(Vector3(A.x, 0.4, A.z), _c("bone"), 14, 5, 0.6, 0.12, -10, 2.2)
+			fx.flash(Vector3(A.x, 0.8, A.z), _c("soul"), 2.6, 0.25)
 		"harvest":
 			fx.sparks(A, Color("#d8c8ff"), 6, 2, 0.5, 0.07, 1.5, 1.4)
 		"feast":  # Bone feast: a bone burst where the unit fell; the bones fly to the Colossus (per frame)
@@ -351,10 +352,13 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 		"mend":
 			_beam(A + Vector3(0, 0.5, 0), B, 0.3, Color("#b8f5c8"), al * 0.35); _beam(A + Vector3(0, 0.5, 0), B, 0.08, Color("#f2fff4"), al * 0.85)
 			_glow(B, 1.3, _c("heal"), al * 0.5)
-		"grave":
-			var up := _ease(minf(1.0, k * 2.5))
-			_glow(Vector3(A.x, 0.05 + 0.65 * up, A.z), 1.0 * (0.6 + 0.4 * up), Color("#cfe8c0"), minf(1.0, k * 8) * al * 0.7)
-			_glow_ground(A.x, A.z, 0.9, 0.9, Color("#7fd08a"), al * 0.4)
+		"grave", "rise":
+			var R := 0.6 + 0.9 * _ease(k)
+			var up := 4.2 * _ease(minf(1.0, k * 2.5))
+			_ring(A.x, A.z, R, R, _c("soul"), 1 - k); _glow_ground(A.x, A.z, 1.7, 1.7, _c("soul"), al * 0.7)
+			for i in 6:   # a pillar of light, higher than any unit in the crowd round it
+				var y := up * i / 5.0
+				_glow(Vector3(A.x, y, A.z), 1.5 - 0.14 * i, _c("soul"), al * 0.6); _glow(Vector3(A.x, y, A.z), 0.55 - 0.05 * i, Color("#eafff0"), al * 0.7)
 		"harvest":
 			var y: float = A.y + 2.2 * _ease(k); var sw := sin(k * 9) * 0.2
 			_glow(Vector3(A.x + sw, y, A.z), 0.8, Color("#c9b6ff"), al); _glow(Vector3(A.x + sw, y, A.z), 0.3, Color.WHITE, al)
