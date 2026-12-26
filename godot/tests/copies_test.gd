@@ -81,6 +81,11 @@ func run() -> bool:
 		with.relics.append(r.id)
 		var t = r.get("tag")
 		var k: String = ("f" if t in GD.FACTIONS else "e") + str(t)
+		if r.get("rule") == "allied":
+			for tag in Sim.topTags(inv.pool.map(func(e): return Run.defFor(e))):
+				k = ("f" if tag in GD.FACTIONS else "e") + tag
+				ok(rb[tag] == [shown[k], shown[k] + 1] and TagCounts.count(with)[k] == shown[k] + 1, "%s brings %s" % [r.id, rb])
+			continue
 		ok(rb == ({} if not t else {t: [shown.get(k, 0), TagCounts.count(with)[k]]}), "%s brings %s" % [r.id, rb])
 	for e in inv.pool:
 		for axis in ["faction", "element"]:

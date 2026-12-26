@@ -9,6 +9,13 @@ const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 
+# what your relics add; the Allied Standard's to the faction and element you have most of (Sim._allied does it in the battle, for the whole team)
+static func _bonus(run: Dictionary) -> Dictionary:
+	var more := Run.tagBonus(run)
+	if run.relics.has("r_allied"):
+		for tag in Sim.topTags(_defs(run)): more[tag] = more.get(tag, 0) + 1
+	return more
+
 static func _defs(run: Dictionary) -> Array:
 	return run.pool.map(func(p): return Run.defFor(p))
 
@@ -16,7 +23,7 @@ static func _defs(run: Dictionary) -> Array:
 static func _tags(run: Dictionary, extra = null) -> Dictionary:
 	var defs := _defs(run)
 	if extra != null: defs.append(extra)
-	return _sum(defs, Run.tagBonus(run))
+	return _sum(defs, _bonus(run))
 
 # what these buildings count for once they are yours: the Singing Spire takes the element most of them are of (Run.tune)
 static func _sum(defs: Array, bonus: Dictionary) -> Dictionary:
@@ -55,7 +62,7 @@ static func relic_brings(run: Dictionary, id: String) -> Dictionary:
 	if r == null: return {}
 	var up: Array = [r.tag] if r.get("tag") else Sim.topTags(_defs(run)) if r.rule == "allied" else []   # Allied Standard: your top faction and element
 	if up.is_empty(): return {}
-	var more := Run.tagBonus(run)
+	var more := _bonus(run)
 	for tag in up: more[tag] = more.get(tag, 0) + 1
 	return _moved(_tags(run), _sum(_defs(run), more), up)
 
@@ -67,11 +74,11 @@ static func retag_brings(run: Dictionary, key, axis: String, tag: String, to = n
 		if run.pool[i].key == key:
 			defs[i] = defs[i].duplicate()
 			if to != null: defs[i][axis] = to
-	return [int(_tags(run).get(tag, 0)), int(_sum(defs, Run.tagBonus(run)).get(tag, 0))]
+	return [int(_tags(run).get(tag, 0)), int(_sum(defs, _bonus(run)).get(tag, 0))]
 
 # what your element counts move to once the building with this key is Aether (the Hollow Star): what it will count for, and every other that moves
 static func star_brings(run: Dictionary, key) -> Dictionary:
-	var then := _sum(run.pool.map(func(p): return Run.defFor(p if p.key != key else Run.starTurned(p))), Run.tagBonus(run))
+	var then := _sum(run.pool.map(func(p): return Run.defFor(p if p.key != key else Run.starTurned(p))), _bonus(run))
 	return _moved(_tags(run), then, Sim.topElements(then))
 
 # ---------- what a bonus does, in one line (Evan, 2026-12-23: "When choosing relics, if they affect a bonus, say what the bonus does") ----------
