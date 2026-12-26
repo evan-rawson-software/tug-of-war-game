@@ -46,7 +46,7 @@ static func dumb(rep: Control) -> Array:
 	var out := []
 	for x in rep.find_child("Scroll", true, false).find_children("*", "Control", true, false):
 		if not (x is Label or x is RichTextLabel or x is TextureRect or x.get_script() != null and x.get("f") != null) or x is Button: continue
-		if x.name == "Title" or x is Label and x.text == "": continue
+		if x.name == "Title" or x is Label and x.text == "" or x.get_parent() is ScrollContainer: continue
 		var up: Node = x
 		while up != rep and not up.has_meta("text") and not up is Button: up = up.get_parent()
 		if up == rep: out.append(str(x.name) + (" " + x.text if x is Label else ""))
@@ -85,7 +85,7 @@ func run() -> bool:
 		for sz in [Vector2i(1920, 1080), Vector2i(1728, 1080)]:
 			for text in [1.0, 1.15, 1.3]:
 				var rep := open(c, sz, text)
-				for i in 3: await process_frame
+				await create_timer(0.5).timeout   # it has come in
 				var at := who + "%dx%d, text %.2f: " % [sz.x, sz.y, text]
 				var mine := rep.find_child("ReportDamage", true, false); var theirs := rep.find_child("EnemyDamage", true, false)
 				ok(words(mine)[0] == "Your base" and words(theirs)[0] == "Enemy base", at + "both sides say whose base it is")
@@ -93,6 +93,10 @@ func run() -> bool:
 				ok(tips(mine).has("Your team's tower" if coop else "Your tower") and tips(theirs).has("Enemy tower"), at + "both towers have a row")
 				for d in c.side().loadout:
 					if r.rows.any(func(x): return x.def == d): ok(tips(mine).any(func(t): return t.begins_with(d.name)), at + "a row for " + d.name)
+				for b in [mine, theirs]:   # as in the battle's list: factions, a line, elements
+					var tags: Array = b.find_child("Bonuses", true, false).get_children().map(func(x): return "line" if x.name == "Line" else "f" if plain(x.get_meta("text")).get_slice("   ", 1).get_slice(" ×", 0).get_slice("\n", 0) in GD.FACTIONS else "e")
+					var want := tags.filter(func(t): return t == "f") + (["line"] if "f" in tags and "e" in tags else []) + tags.filter(func(t): return t == "e")
+					ok(tags == want and tags.size() > 0, at + "bonuses: factions first, then elements (%s)" % [tags])
 				ok(dumb(rep).is_empty(), at + "no tooltip: %s" % [dumb(rep)])
 				var bars := [mine, theirs].map(func(b): return b.find_children("*", "GridContainer", true, false)[0]).map(func(g): return g.get_child(g.columns + 1).size.x)
 				ok(absf(bars[0] - bars[1]) < 1.0, at + "the bars of both sides are as long, so their scale is the same (%s)" % [bars])

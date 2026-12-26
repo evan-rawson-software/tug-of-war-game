@@ -129,6 +129,33 @@ func open(c, is_standalone: bool) -> void:
 			var about := _title("Report") + "\nYou won't meet this player's bases again."
 			for on in [rep.mouse_entered, rep.focus_entered]: on.connect(func(): _say(rep, about))
 			for off in [rep.mouse_exited, rep.focus_exited]: off.connect(func(): _hush(rep))
+	# a controller's way over the top of the scroll, whose parts are too far apart to find each other
+	var row := towers.get_children().map(_spot_of)
+	for i in row.size():
+		if i: _pair(row[i - 1], row[i], SIDE_RIGHT)
+	var heads := cols.get_children().map(func(x): return _spot_of(x.get_child(0)))
+	_pair(heads[0], heads[1], SIDE_RIGHT)
+	var beat: Node = v.get_node_or_null("Beat")
+	for i in 2:
+		_pair(row[[0, 4][i]], heads[i], SIDE_BOTTOM)
+		if beat: heads[i].focus_neighbor_top = heads[i].get_path_to(_spot_of(beat))
+	for x in row:
+		if beat: x.focus_neighbor_bottom = x.get_path_to(_spot_of(beat))
+		elif x not in [row[0], row[4]]: x.focus_neighbor_bottom = x.get_path_to(heads[0])
+	if beat: _pair(row[2], _spot_of(beat), SIDE_BOTTOM); _spot_of(beat).focus_neighbor_bottom = _spot_of(beat).get_path_to(heads[0])
+	var along := []   # both sides' bonuses and column pictures, left to right
+	for i in 2:
+		var side := cols.get_child(i)
+		var strip := (side.find_child("Bonuses", true, false).get_children() + side.find_children("Head_*", "Control", true, false)).filter(func(x): return x.has_node("Spot")).map(_spot_of)
+		var first: Control = side.find_children("Row0", "Control", true, false)[0].get_node("Spot") if side.find_child("Row0", true, false) else main_btn
+		for x in strip:
+			_pair(_spot_of(_boards[i]), x, SIDE_BOTTOM)
+			_pair(x, first, SIDE_BOTTOM)
+			if along.size(): _pair(along[-1], x, SIDE_RIGHT)
+			along.append(x)
+		if strip.size():
+			_spot_of(_boards[i]).focus_neighbor_bottom = _spot_of(_boards[i]).get_path_to(strip[0])
+			first.focus_neighbor_top = first.get_path_to(strip[0])
 	Kit.pad_badge(main_btn, "main")
 	main_btn.grab_focus.call_deferred()
 	# with many rows the bases' pictures get lower, and then the columns scroll, rather than shrinking the text
@@ -156,6 +183,7 @@ func open(c, is_standalone: bool) -> void:
 
 func _heading(t: String, player := false) -> Control:
 	var l := UI.label(t, 22, Color("#5a2e10"), "bold" if player else "display")
+	l.custom_minimum_size.y = maxf(UI.font("bold").get_height(UI.fs(22, "bold")), UI.font("display").get_height(UI.fs(22, "display")))   # the two bases stay level
 	if player:
 		l.name = "Player"
 		l.clip_text = true
@@ -185,11 +213,18 @@ func _bounty(gold: float, side: int, tip: String) -> Control:
 	_tell(all, _title(["Your bounties", "Enemy bounties"][side]) + "\n" + tip)
 	return all
 
-# the bonuses a base had switched on, its icon and count, as in the battle's own list and with the same tooltip
+# the bonuses a base had switched on, its icon and count, in the order of the battle's own list (factions, a thin line, elements) and with the
+# same tooltip
 func _bonuses(lines: Array) -> Control:
 	var bh := HFlowContainer.new(); bh.name = "Bonuses"; bh.add_theme_constant_override("h_separation", UI.px(14))
-	for l in lines:
-		if not l.level: continue
+	lines = lines.filter(func(l): return l.level > 0)
+	var tribes := lines.filter(func(l): return P.FCOL.has(l.tag))
+	var elements := lines.filter(func(l): return not P.FCOL.has(l.tag))
+	for l in tribes + elements:
+		if tribes.size() and elements.size() and is_same(l, elements[0]):
+			var line := Control.new(); line.name = "Line"; line.custom_minimum_size = Vector2(UI.px(2), UI.px(26)); line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			line.draw.connect(func(): line.draw_rect(Rect2(Vector2.ZERO, line.size), Color(INK, 0.4)))
+			bh.add_child(line)
 		var all := MarginContainer.new(); bh.add_child(all)
 		var one := HBoxContainer.new(); one.add_theme_constant_override("separation", UI.px(4)); all.add_child(one)
 		one.add_child(_icon(UI.icon_tex(("f_" if P.FCOL.has(l.tag) else "e_") + l.tag), 26))
@@ -254,7 +289,7 @@ func _table(rows: Array, top: float, cols: Array, wide: Array, bonuses: Control)
 		var cell := MarginContainer.new(); cell.custom_minimum_size.x = maxf(wide[i], UI.px(26)); cell.add_child(ic)
 		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		g.add_child(cell)
-	for r in rows: _row(g, r, cols, top)
+	for i in rows.size(): _row(g, rows[i], cols, top).name = "Row%d" % i
 	return g
 
 # ---------- what the tooltips say ----------
@@ -300,7 +335,8 @@ func _pics() -> Node:
 	if _own == null: _own = preload("res://godot/ui/core/pictures.gd").new(); add_child(_own)
 	return _own
 
-func _row(g: GridContainer, r: Dictionary, cols: Array, top: float) -> void:
+# its picture, which a controller's focus goes to
+func _row(g: GridContainer, r: Dictionary, cols: Array, top: float) -> Control:
 	var tip := _row_tip(r)
 	var pic := Control.new(); pic.custom_minimum_size = Vector2(UI.px(46), UI.px(32))
 	var tex = r.get("icon")
@@ -330,7 +366,7 @@ func _row(g: GridContainer, r: Dictionary, cols: Array, top: float) -> void:
 		if c == bar: _tell(c, _bar_tip(r), false)
 		elif c == kind and r.dt != "": _tell(c, _title(r.dt + " damage") + CT.dmg_tip(r.dt).trim_prefix(r.dt + " damage").replace(": ", "\n").replace("strong", "Strong").replace("weak", "Weak").replace(", ", "\n"), false)
 		else: _tell(c, tip, c == pic)
-	pic.set_meta("name", r.name)
+	return pic
 
 # ---------- the tooltip ----------
 # Gives a control its tooltip. focus: a controller or the arrow keys reach it too, on a frame of its own over it (Spot) that no click lands on,
@@ -351,6 +387,13 @@ func _tell(c: Control, text: String, focus := true) -> void:
 	s.focus_entered.connect(func(): s.queue_redraw(); _say(s, text))
 	s.focus_exited.connect(func(): s.queue_redraw(); _hush(s))
 	c.add_child(s)
+
+static func _spot_of(c: Node) -> Control: return c.get_node("Spot")
+
+# b is the next one on that side of a, and a on the other side of b
+static func _pair(a: Control, b: Control, side: int) -> void:
+	a.set_focus_neighbor(side, a.get_path_to(b))
+	b.set_focus_neighbor((side + 2) % 4, b.get_path_to(a))
 
 func _hush(by: Control) -> void:
 	if _tip_of != by: return
@@ -375,7 +418,9 @@ func _say(by: Control, text: String) -> void:
 	await get_tree().process_frame   # the list may have scrolled to it
 	if not is_instance_valid(by) or _tip_of != by: return
 	_tip.reset_size()
-	_tip.global_position = _beside(by.get_global_rect(), _tip.size, get_viewport_rect().size, UI.px(8))
+	var at := by.get_global_rect()
+	if by in _boards: at = Rect2(get_global_mouse_position() - Vector2(0, UI.px(8)), Vector2(UI.px(8), UI.px(28)))   # a building on it, where the pointer is
+	_tip.global_position = _beside(at, _tip.size, get_viewport_rect().size, UI.px(8))
 	_tip.modulate.a = 1.0
 
 # where a tooltip goes: under what it is about, over it where there is no room, and never off the screen
