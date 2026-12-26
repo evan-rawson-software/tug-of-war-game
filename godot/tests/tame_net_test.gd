@@ -21,7 +21,7 @@ func _round_over() -> void:
 
 func _cages(at: String) -> void:
 	for p in l.size():
-		var is_: Array = l.map(func(x): var s = side_of(x, p); return [s.gold, s.pet, s.cages.map(func(u): return [u.id, u.name, u.worth, u.maxHp, u.kin.def.id if u.kin != null else ""])])
+		var is_: Array = l.map(func(x): var s = side_of(x, p); return [s.gold, s.pet, s.cages.map(func(u): return [u.id, u.name, u.bounty, u.maxHp, u.kin.def.id if u.kin != null else ""])])
 		ok(is_.all(func(y): return y == is_[0]), "%s: player %d has the same gold and cages everywhere: %s" % [at, p, is_])
 
 func _rounds(n: int) -> void:

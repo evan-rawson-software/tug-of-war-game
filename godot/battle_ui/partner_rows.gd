@@ -12,6 +12,7 @@
 extends VBoxContainer
 
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
+const CT := preload("res://godot/ui/core/card_text.gd")
 const P := preload("res://godot/ui/theme/palette.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Coop := preload("res://godot/run/coop.gd")
@@ -179,7 +180,7 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	var low := HBoxContainer.new()
 	low.add_theme_constant_override("separation", UI.px(5))
 	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var g := UI.label(str(l.gold), 17, Color(P.GOLD_LIGHT), "bold", 3)
+	var g := UI.label(CT.whole(l.gold), 17, Color(P.GOLD_LIGHT), "bold", 3)
 	low.custom_minimum_size.y = maxf(UI.px(22), _text(g).y)
 	v.add_child(low)
 	if l.away: g.free(); return box
@@ -191,7 +192,7 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	low.add_child(coin)
 	g.name = "Gold"
-	g.custom_minimum_size.x = roundi(2.35 * UI.fs(17, "bold"))   # four digits: the houses don't move as the gold changes
+	g.custom_minimum_size.x = roundi(3.15 * UI.fs(17, "bold"))   # "12,340": the houses don't move as the gold changes
 	low.add_child(g)
 	var left := HBoxContainer.new()
 	left.name = "ToPlace"

@@ -191,7 +191,7 @@ func _guest_drops() -> void:
 	ok(main.battle_node.view.units.get_child_count() > 0, "its units are on the lane")
 	ok(await play(all, func(): return c.st.phase == "build" and all.all(func(s): return (s.battle.ctl.st.round if s.battle.ctl != null else 0) == c.st.round and s.battle.ctl.st.phase == "build"), false), "the round ends")
 	var had: int = c.side().mine
-	c.side().gold += 500.0; ctls[h].st.sides[2].gold += 500.0; ctls[all[2]].st.sides[2].gold += 500.0
+	c.side().gold += 5000.0; ctls[h].st.sides[2].gold += 5000.0; ctls[all[2]].st.sides[2].gold += 5000.0
 	c.upgrade_mine()
 	ok(await play(all, func(): return ctls[h].st.sides[2].mine == had + 1, false, 10.0), "its own actions count again")
 	ok(await play(all, func(): return c.st.phase == "over" or c.st.round >= 6), "it builds and plays on")

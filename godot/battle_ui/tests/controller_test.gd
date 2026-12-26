@@ -142,7 +142,7 @@ func beaten_line() -> int:
 	for x in [[5000.0, 0.0, "Gargoyle Perch sends flyers. None of your units could hit them."], [1000.0, 3000.0, "Slashing damage. Heavy armor resists it."]]:
 		var c = lost(["o_earth"], {"skyhook": false}, "h_light")
 		var S = load("res://godot/sim/sim.gd")
-		c.foe().gold = 1000.0
+		c.foe().gold = 10000.0
 		c.foe().loadout.append(load("res://godot/sim/game_data.gd").DEF.de_earth)
 		c.st.phase = "build"
 		var g = null
@@ -161,7 +161,7 @@ func beaten_line() -> int:
 		var c = lost(["h_fire"], {}, "a_frost")
 		for b in c.foe().placed: b.dmgDone = 0.0; b.over = 0.0
 		c.foe().placed[0].dmgDone = x[0][0]
-		c.foe().gold = 1000.0
+		c.foe().gold = 10000.0
 		c.foe().loadout.append(load("res://godot/sim/game_data.gd").DEF.d_frost)
 		c.st.phase = "build"
 		var other = null
@@ -182,7 +182,7 @@ func beaten_line() -> int:
 	var h = Ctl.new()
 	h.start(Ctl.sample_setup(3), {})
 	var GDs = load("res://godot/sim/game_data.gd")
-	h.side().gold = 1000.0
+	h.side().gold = 10000.0
 	var full: int = ceili(GDs.UNLOCK_ORDER.size() / float(GDs.CFG.unlockPerRound)) + 1
 	for x in [[1, " 3 more tiles open next round."], [full, ""]]:
 		h.st.round = x[0]

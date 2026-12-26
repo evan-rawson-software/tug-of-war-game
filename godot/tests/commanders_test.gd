@@ -76,12 +76,12 @@ func _bases() -> bool:
 func _magra() -> bool:
 	battle("magra", ["h_fire", "d_frost"])
 	var full: float = GD.DEF.h_fire.cost
-	ok(Sim.cost(you, GD.DEF.h_fire) == Sim.jround(full * 0.75), "the first building costs a quarter less")
+	ok(Sim.cost(you, GD.DEF.h_fire) == Sim.priced(full * 0.75), "the first building costs a quarter less")
 	var gold: float = you.gold
 	var b := put("h_fire")
-	ok(gold - you.gold == Sim.jround(full * 0.75) and Sim.cost(you, GD.DEF.d_frost) == float(GD.DEF.d_frost.cost), "and only the first")
+	ok(gold - you.gold == Sim.priced(full * 0.75) and Sim.cost(you, GD.DEF.d_frost) == float(GD.DEF.d_frost.cost), "and only the first")
 	Sim.sell(st, 0, b.uid)
-	ok(you.gold == gold and Sim.cost(you, GD.DEF.h_fire) == Sim.jround(full * 0.75), "taken back, the price is back")
+	ok(you.gold == gold and Sim.cost(you, GD.DEF.h_fire) == Sim.priced(full * 0.75), "taken back, the price is back")
 	b = put("d_frost")
 	battle(null, ["d_frost"])
 	var usual := put("d_frost")
@@ -206,7 +206,7 @@ func _tower_shots() -> int:
 func _hadrum() -> bool:
 	battle("hadrum", ["h_earth"])
 	ok(you.towerMaxHp == Sim.C("towerHp") + 1000 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "a tough, weak tower")
-	for n in [1, 4, 8]: ok(Sim.baseIncome(n, you) == Sim.baseIncome(n) - 15 + 5 * (n - 1), "income in round %d" % n)
+	for n in [1, 4, 8]: ok(Sim.baseIncome(n, you) == Sim.baseIncome(n) - 150 + 50 * (n - 1), "income in round %d" % n)
 	ok(Sim.incomePreview(st.sides[1], 3) == Sim.baseIncome(3) + st.sides[1].bonusIncome + Sim.C("mineIncome") * st.sides[1].mine, "the enemy's is the usual")
 	return true
 
@@ -246,13 +246,13 @@ func _lose(n: int, traits := {}) -> void:
 
 func _ysolt() -> bool:
 	battle("ysolt", ["h_earth", "c_grave"])
-	ok(Sim.baseIncome(3, you) == Sim.baseIncome(3) - 20 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "less income and a weak tower")
+	ok(Sim.baseIncome(3, you) == Sim.baseIncome(3) - 200 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "less income and a weak tower")
 	Sim.startRound(st)
 	var gold: float = you.gold
 	var seen: int = st.golds.size()
 	_lose(7)
-	ok(you.gold == gold + 21 and you.deathsRound == 7, "3 gold for each of hers that dies: %s" % (you.gold - gold))
-	ok(st.golds.slice(seen).all(func(g): return g.n == 3 and g.team == 0 and g.own == 0), "and each is shown where it fell")
+	ok(you.gold == gold + 210 and you.deathsRound == 7, "30 gold for each of hers that dies: %s" % (you.gold - gold))
+	ok(st.golds.slice(seen).all(func(g): return g.n == 30 and g.team == 0 and g.own == 0), "and each is shown where it fell")
 	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 15 + 2, "+1 tower damage for every 3 of them")
 	gold = you.gold
 	var foe := dummy(1, 80.0, 10.0)
@@ -264,7 +264,7 @@ func _ysolt() -> bool:
 		Sim.tick(st, 0.05)
 		for s in st.sides: s.towerHp = s.towerMaxHp
 	var line: Array = you.lastIncome.filter(func(l): return l[0] == "Fallen units")
-	ok(line.size() == 1 and line[0][1] == 3 * you.deathsLast and you.deathsLast >= 207, "the round's income says what they brought: %s" % [you.lastIncome])
+	ok(line.size() == 1 and line[0][1] == 30 * you.deathsLast and you.deathsLast >= 207, "the round's income says what they brought: %s" % [you.lastIncome])
 	return true
 
 func _grave() -> bool:
@@ -284,7 +284,7 @@ func _grave() -> bool:
 		ok(mine.size() == 3 and mine.all(func(u): return u.bounty == cards), "each has its bounty")
 		var gold: float = you.gold
 		Sim.indexUnits(st); Sim.kill(st, mine[0], null, {})
-		ok(you.gold - gold == (5 if path == "B" else 3), "path '%s': a Pauper brings %s" % [path, you.gold - gold])
+		ok(you.gold - gold == (50 if path == "B" else 30), "path '%s': a Pauper brings %s" % [path, you.gold - gold])
 	battle(null, ["h_fire"])
 	Sim.startRound(st)
 	var had: float = you.gold
@@ -462,9 +462,9 @@ func _chimera() -> bool:
 	return true
 
 # Fenja: an enemy unit worth this much, killed by one of hers, or by blow
-func _kill(name_: String, worth: float, att = null, si := 1, blow := {}) -> Sim.Unit:
+func _kill(name_: String, bounty: int, att = null, si := 1, blow := {}) -> Sim.Unit:
 	var u := dummy(si, 40.0, 100.0)
-	u.name = name_; u.worth = worth; u.bounty = maxi(1, roundi(worth)); u.sf = "Orcs"; u.se = "Fire"; u.dmg = 12.0; u.spd = 5.0
+	u.name = name_; u.bounty = bounty; u.sf = "Orcs"; u.se = "Fire"; u.dmg = 12.0; u.spd = 5.0
 	Sim.indexUnits(st); Sim.kill(st, u, att, blow)
 	return u
 
@@ -481,17 +481,17 @@ func _fenja() -> bool:
 	ok(you.cages.is_empty() and not Sim.tame(st, 0, 0), "nobody to tame in round 1")
 	Sim.startRound(st)
 	var hers := dummy(0, 30.0)
-	_kill("Weak", 0.4, hers); _kill("Mid", 3.0, hers); _kill("Mid", 3.5, hers); _kill("Big", 8.6, hers); _kill("Shot", 5.0)
+	_kill("Weak", 4, hers); _kill("Mid", 30, hers); _kill("Mid", 36, hers); _kill("Big", 86, hers); _kill("Shot", 50)
 	var none := dummy(1, 40.0, 10.0); Sim.indexUnits(st); Sim.kill(st, none, hers, {})   # nobody paid for it
 	_end_round()
-	ok(you.cages.map(func(u): return [u.name, u.worth]) == [["Big", 8.6], ["Shot", 5.0], ["Mid", 3.5]], "the three strongest kinds she killed: %s" % [you.cages.map(func(u): return [u.name, u.worth])])
-	var cost := func(w: float) -> float: return Sim.jround(w * float(v.tamePrice))
-	ok(Sim.tameCost(you, 0) == cost.call(8.6) and Sim.tameCost(you, 2) == cost.call(3.5), "each for its worth")
-	you.gold = 100.0
-	ok(Sim.tame(st, 0, 2) and you.gold == 100.0 - cost.call(3.5) and you.pet == 2, "she pays for one")
-	ok(Sim.tame(st, 0, 0) and you.gold == 100.0 - cost.call(8.6) and you.pet == 0, "another in its place gives the first one's gold back")
-	ok(Sim.tame(st, 0, 0) and you.gold == 100.0 and you.pet == -1, "and the same again gives it up")
-	you.gold = cost.call(5.0)
+	ok(you.cages.map(func(u): return [u.name, u.bounty]) == [["Big", 86], ["Shot", 50], ["Mid", 36]], "the three strongest kinds she killed: %s" % [you.cages.map(func(u): return [u.name, u.bounty])])
+	var cost := func(w: float) -> float: return Sim.priced(w * float(v.tamePrice))
+	ok(Sim.tameCost(you, 0) == cost.call(86) and Sim.tameCost(you, 2) == cost.call(36), "each for its worth")
+	you.gold = 1000.0
+	ok(Sim.tame(st, 0, 2) and you.gold == 1000.0 - cost.call(36) and you.pet == 2, "she pays for one")
+	ok(Sim.tame(st, 0, 0) and you.gold == 1000.0 - cost.call(86) and you.pet == 0, "another in its place gives the first one's gold back")
+	ok(Sim.tame(st, 0, 0) and you.gold == 1000.0 and you.pet == -1, "and the same again gives it up")
+	you.gold = cost.call(50)
 	ok(not Sim.tame(st, 0, 0) and Sim.tame(st, 0, 1) and not Sim.tame(st, 0, 0) and you.pet == 1, "only what she can pay for")
 	ok(not Sim.tame(st, 0, 3) and not Sim.tame(st, 0, -1), "and only what is there")
 	Sim.startRound(st)
@@ -510,12 +510,12 @@ func _fenja() -> bool:
 	for u in mine: Sim.kill(st, u, foe, {})
 	ok(st.sides[1].gold == gold and Sim.towerPower(st, you) == Sim.C("towerDmg") + int(v.towerDmg), "and pays the enemy nothing when it falls")
 	battle("magra", ["h_earth"])
-	Sim.startRound(st); _kill("Big", 8.0, dummy(0, 30.0)); _end_round()
+	Sim.startRound(st); _kill("Big", 80, dummy(0, 30.0)); _end_round()
 	ok(you.cages.is_empty(), "nobody else tames")
 	# co-op: her own kills and the shared tower's, not a partner's
 	st = Sim.newBattle(["h_fire"], Sim.rollEnemy(5), {"player": {"rules": {"commander": "fenja"}}, "coop": [{"ids": ["d_frost"], "enemy": Sim.rollEnemy(6), "player": {"rules": {"commander": "fenja"}}}]})
 	Sim.startRound(st)
-	_kill("Hers", 5.0, dummy(0, 30.0)); _kill("Theirs", 6.0, dummy(2, 30.0)); _kill("Shot", 7.0, null, 3, {"count": st.sides[0].towerCount})
+	_kill("Hers", 50, dummy(0, 30.0)); _kill("Theirs", 60, dummy(2, 30.0)); _kill("Shot", 70, null, 3, {"count": st.sides[0].towerCount})
 	_end_round()
 	ok(st.sides[0].cages.map(func(u): return u.name).slice(0, 2) == ["Shot", "Hers"] and st.sides[2].cages.map(func(u): return u.name).slice(0, 2) == ["Shot", "Theirs"], "in co-op each has their own kills and the tower's")
 	return true
@@ -527,7 +527,7 @@ func _pen() -> bool:
 		if path != "": to_level(b, int(Sim.C("pathLevel")), path)
 		Sim.startRound(st)
 		ok(Sim.tamedOf(st, you).is_empty(), "with nobody tamed the Pen spawns only Trappers")
-		_kill("Big", 9.0, dummy(0, 30.0)); _end_round()
+		_kill("Big", 90, dummy(0, 30.0)); _end_round()
 		you.gold = 1e6
 		Sim.tame(st, 0, you.cages.map(func(u): return u.name).find("Big"))
 		Sim.startRound(st)
@@ -565,7 +565,7 @@ func _team() -> bool:
 	var alone := Sim.towerPower(st, you)
 	st = Sim.newBattle(["h_fire"], Sim.rollEnemy(5), {"player": {"rules": {"commander": "hadrum"}}, "coop": [{"ids": ["d_frost"], "enemy": Sim.rollEnemy(6)}]})
 	ok(Sim.towerPower(st, st.sides[0]) == alone and st.sides[0].towerEl == "" and not Sim.canRetune(st, st.sides[0]), "the shared tower is the usual one")
-	ok(Sim.baseIncome(1, st.sides[0]) == Sim.baseIncome(1) - 15 and Sim.baseIncome(1, st.sides[2]) == Sim.baseIncome(1), "but the income is each player's own")
+	ok(Sim.baseIncome(1, st.sides[0]) == Sim.baseIncome(1) - 150 and Sim.baseIncome(1, st.sides[2]) == Sim.baseIncome(1), "but the income is each player's own")
 	return true
 
 func _runs() -> bool:

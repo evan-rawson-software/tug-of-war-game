@@ -166,7 +166,7 @@ func _sight() -> bool:
 	var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
 	ok(Sim.seenBase(st) == null, "nothing to see yet")
 	var at = spot(st.sides[0], GD.DEF.h_fire)
-	st.sides[0].gold = 999.0
+	st.sides[0].gold = 9990.0
 	ok(Sim.place(st, 0, "h_fire", at[0], at[1], at[2]) != null, "placed")
 	var a = Sim.seenBase(st)
 	ok(a.n > 0 and a.armor[GD.DEF.h_fire.unit.at] == a.n and a.dmg[GD.DEF.h_fire.unit.dt] == a.n and Sim.seenArmy(st, 1).n == a.n, "it sees what stands there")
@@ -175,7 +175,7 @@ func _sight() -> bool:
 	# your mine ahead of its own: it leaves its mine alone. Otherwise it digs
 	for ahead in [true, false]:
 		st.round = 6
-		st.sides[1].gold = 60.0; st.sides[1].mine = 0
+		st.sides[1].gold = 600.0; st.sides[1].mine = 0
 		st.sides[0].mine = 3 if ahead else 0
 		Sim.aiBuild(st)
 		ok(st.sides[1].mine == (0 if ahead else 1), "it %s" % ("rushes you" if ahead else "digs"))
