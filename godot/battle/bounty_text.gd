@@ -28,6 +28,7 @@ var on := false
 var calm := false
 var live: Array = []    # {n, at: the place in the world, off: moved aside by (pixels), age, bump, gate}
 var _seen := 0
+var _from := Transform3D()   # where the camera was last frame
 var usec := 0           # what the last frame took
 
 func _ready() -> void:
@@ -55,6 +56,8 @@ func step(st: Dictionary, rdt: float) -> void:
 		var g: Dictionary = golds[_seen]
 		_seen += 1
 		if g.team == 0: _earn(g)
+	if live.size() > 1 and view.camera.global_transform != _from: _spread()
+	_from = view.camera.global_transform
 	if had or live.size(): queue_redraw()
 	usec = Time.get_ticks_usec() - t0
 
@@ -63,7 +66,6 @@ func _earn(g: Dictionary) -> void:
 	var x := {"n": int(g.n), "gate": gate, "age": 0.0, "bump": POP, "off": Vector2.ZERO, "at": Vector3.ZERO}
 	if gate: x.at = view.field.towers[1].bar - Vector3(0, 0.6, 0)
 	else: x.at = Vector3(L.wx(g.pos), UP_AIR if g.get("air", false) else UP, L.wz(g.lat))
-	if gate: live.append(x); return
 	var p := place(x)
 	if p == Vector2.INF: live.append(x); return   # behind the camera
 	if live.size() < MOST:
@@ -72,8 +74,8 @@ func _earn(g: Dictionary) -> void:
 		var others := []
 		for o in live:
 			var q := place(o)
-			if q != Vector2.INF: others.append(Rect2(q - box(o) / 2, box(o)))
-		for d in [Vector2(0, 0), Vector2(0.55, -0.5), Vector2(-0.55, -0.5), Vector2(1, 0), Vector2(-1, 0), Vector2(0, -1), Vector2(1, -1), Vector2(-1, -1), Vector2(0, -2)]:
+			if q != Vector2.INF: others.append(Rect2(q - box(o) / 2, box(o)).grow(-1))
+		for d: Vector2 in _spots():
 			var r := Rect2(p + d * sz - sz / 2, sz)
 			if others.any(func(o): return o.intersects(r)): continue
 			x.off = d * sz
@@ -83,7 +85,7 @@ func _earn(g: Dictionary) -> void:
 	var best = null
 	var bd := INF
 	for o in live:
-		if o.gate or o.age > FRESH: continue
+		if o.gate != gate or o.age > FRESH: continue
 		var q := place(o)
 		var d := q.distance_to(p) if q != Vector2.INF else 1e6
 		if d < bd: bd = d; best = o
@@ -97,6 +99,31 @@ func _earn(g: Dictionary) -> void:
 			if not live[i].gate: live.remove_at(i); break
 	live.append(x)
 
+# where to look for room, in its own widths and heights: the nearest first
+static var _round := []
+static func _spots() -> Array:
+	if _round.is_empty():
+		for y in [0.0, -0.5, -1.0, -1.5, -2.0]:
+			for x in [0.0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1.0, -1.0, 1.25, -1.25]: _round.append(Vector2(x, y))
+		_round.sort_custom(func(a, b): return a.length_squared() * 100 + a.x - a.y * 0.1 < b.length_squared() * 100 + b.x - b.y * 0.1)
+	return _round
+
+# the camera moved: those it brought together go apart again
+func _spread() -> void:
+	var at := []
+	var half := []
+	for x in live: at.append(place(x)); half.append(box(x) / 2)
+	for i in live.size():
+		if at[i] == Vector2.INF: continue
+		for j in range(i + 1, live.size()):
+			if at[j] == Vector2.INF: continue
+			var d: Vector2 = at[j] - at[i]
+			var into: Vector2 = half[i] + half[j] - d.abs()
+			if into.x <= 0.5 or into.y <= 0.5: continue
+			var by := Vector2(into.x * (1.0 if d.x >= 0 else -1.0), 0) if into.x < into.y else Vector2(0, into.y * (1.0 if d.y > 0 else -1.0))
+			at[i] -= by / 2; at[j] += by / 2
+			live[i].off -= by / 2; live[j].off += by / 2
+
 static func font_size(x: Dictionary) -> int:
 	if x.gate: return UI.fs(GATE_SIZE, "bold")
 	for s in SIZE: if x.n >= s[0]: return UI.fs(s[1], "bold")
@@ -104,13 +131,18 @@ static func font_size(x: Dictionary) -> int:
 
 func box(x: Dictionary) -> Vector2:
 	var fs := font_size(x)
-	return Vector2(fs * (0.75 + 0.5 * str(x.n).length()), fs * 0.95)
+	return Vector2(fs * (0.95 + 0.5 * str(x.n).length()), fs * 0.95)
 
 # where its middle is on the screen now, or Vector2.INF when that is behind the camera
 func place(x: Dictionary) -> Vector2:
 	var cam: Camera3D = view.camera
 	if cam.is_position_behind(x.at): return Vector2.INF
-	return cam.unproject_position(x.at) + x.off - Vector2(0, UI.k * RISE * x.age)
+	var p := cam.unproject_position(x.at)
+	if x.gate:   # with the tower half off the screen it stays whole, as the tower's health bar does (battle_overlay.gd)
+		var w: float = get_viewport_rect().size.x
+		var half := box(x).x / 2
+		if p.x > -40 and p.x < w + 40: p.x = clampf(p.x, half, w - half)
+	return p + x.off - Vector2(0, UI.k * RISE * x.age)
 
 func _draw() -> void:
 	if view == null or live.is_empty(): return
