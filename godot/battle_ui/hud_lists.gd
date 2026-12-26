@@ -163,7 +163,7 @@ func _bonus_rows(ctl) -> Array:
 func _scout_rows(ctl) -> Array:
 	var e: Dictionary = ctl.enemy_info()
 	var out := [{"glyph": "mine", "name": "Enemy mine", "end": "Lv %d" % e.mine, "on": e.mine > 0,
-		"tip": "[b][color=#f0cf85]Enemy gold mine[/color][/b]\n" + ("+%d gold per round" % e.mine_income if e.mine > 0 else ("No gold mines this battle" if ctl.foe().twists.has("veins") else "Not upgraded yet"))}]
+		"tip": "[b][color=#f0cf85]Enemy gold mine[/color][/b]\n" + ("+%s gold per round" % CT.whole(e.mine_income) if e.mine > 0 else ("No gold mines this battle" if ctl.foe().twists.has("veins") else "Not upgraded yet"))}]
 	var seen: Array = ctl.seen_lines()
 	seen.sort_custom(func(a, b): return a.last > b.last)
 	for s in seen.slice(0, MAX_ROWS):

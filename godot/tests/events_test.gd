@@ -461,7 +461,7 @@ func _hourglass() -> bool:
 	var p: Sim.SideState = st.sides[0]
 	var life := p.towerHp
 	var n := int(Run.CFG().hourglassRounds)
-	p.gold = 9999
+	p.gold = 99990
 	ok(Sim.upgradeTower(st, 0) and Sim.upgradeTower(st, 0) and p.towerHp == life and p.towerMaxHp > life, "two tower levels")
 	for k in range(1, n + 1):
 		ok(st.phase == "build", "round %d begins" % k)

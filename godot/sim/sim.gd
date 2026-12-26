@@ -1229,10 +1229,15 @@ static func openAround(side: SideState, b: Building) -> int:
 			if side.unlocked.has(k) and not side.cells.has(k) and not cs.has(k): seen[k] = true
 	return seen.size()
 
+# what something costs, in steps of CFG.priceStep: gold is ten times finer than prices need (Evan, 2026-12-26: "multiply all gold values by 10
+# so that we can have more fine control over how much bounty a unit gives")
+static func priced(gold: float) -> float:
+	return jround(gold / C("priceStep")) * C("priceStep")
+
 static func cost(side: SideState, def: Dictionary) -> float:
 	var n = copiesPlaced(side, def) + side.stored.filter(func(b): return base_id(b.def) == base_id(def)).size()
 	var twin := C("twinCost") if n and truthy(side.rules.get("twin")) else 1.0   # the relic Twin Seal
-	return jround(float(def.cost) * beggar(side, def) * (1 + (0.0 if cmdV(side, "copies") else C("copyStep")) * n) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
+	return priced(float(def.cost) * beggar(side, def) * (1 + (0.0 if cmdV(side, "copies") else C("copyStep")) * n) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
 
 # Magra: whether the next building is the round's first, which costs less
 static func dealOpen(side: SideState) -> bool:
@@ -1411,7 +1416,7 @@ static func upgradeCost(side: SideState, b: Building) -> float:
 		c *= bonusC(side, "Dwarves", "masterCraft")
 	if truthy(side.rules.get("hammer")) and b.level >= int(C("hammerFrom")): c *= C("hammerCost")   # the relic Old Smith's Hammer
 	if side.twists.has("strike"): c *= float(side.twists.strike.cost)
-	return jround(c * cmdV(side, "upgrades", 1.0))
+	return priced(c * cmdV(side, "upgrades", 1.0))
 
 static func needsPath(b: Building, L: int) -> bool:
 	return L >= int(C("pathLevel")) and b.path == null and not b.both
@@ -4032,7 +4037,7 @@ static func passes(a: Unit, b: Unit) -> bool:
 # all that rises again, summoned units and the spawns a bonus or a relic adds are worth nothing, so nobody can farm them or loses by raising them.
 
 # what one of a building's units is worth: a share of what the building costs, split over its units, growing with its level and its roll as
-# their strength does. Whole gold, 1 at least
+# their strength does. An even number of gold, so that a tower's half is a whole one
 # (unit: what a Casting Floor spawns in place of its own)
 static func bountyOf(b: Building, unit = null) -> int:
 	var u: Dictionary = b.def.unit if unit == null else unit
@@ -4040,16 +4045,16 @@ static func bountyOf(b: Building, unit = null) -> int:
 	var roll = b.def.get("roll")
 	if roll != null: w *= (200.0 + int(roll[0]) + int(roll[1])) / 200
 	if truthy(u.traits.get("titan")): w *= TITAN_EVERY   # it comes every third round only
-	return maxi(1, int(jround(w)))
+	return maxi(2, 2 * int(jround(w / 2)))
 
 static func payKill(st: Dictionary, u: Unit, by_tower: bool) -> void:
 	var to: int = 1 - u.side
-	# A co-op team shares each bounty evenly, whoever struck the blow. What doesn't come out even stays in the team's purse for the next one,
-	# counted in halves of a player's share, so that no gold is lost or made up and what is shown is always what was earned
-	var parts: int = 2 * st.players
-	st.purse[to] += u.bounty * (1 if by_tower else 2)
-	var n: int = st.purse[to] / parts
-	st.purse[to] %= parts
+	# a tower's kill pays the share CFG.towerKill (Evan, 2026-12-26: "Tower kills should be worth 50% gold").
+	# A co-op team shares each bounty evenly, whoever struck the blow. The gold or two that doesn't come out even stays in the team's purse
+	# for the next one, so that none is lost or made up and what is shown is always what was earned
+	st.purse[to] += int(jround(u.bounty * C("towerKill"))) if by_tower else u.bounty
+	var n: int = st.purse[to] / st.players
+	st.purse[to] %= int(st.players)
 	if n: pay(st, to, n, {"pos": u.pos, "lat": u.lat, "air": u.flying})
 
 # n gold for every player of a team. st.golds is only for what draws the battle, in the order they came: how much, which team earned it, and
@@ -4440,7 +4445,7 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 		var pick = opts[0] if opts.size() else null
 		if pick != null and opts.size() > 1 and r.next() < float(st.ai.mistake):
 			pick = opts[mini(opts.size() - 1, 1 + int(floorf(r.next() * 2)))]
-		var upv = ssort(ups.map(func(x): return [x[1] * upGain.call(x[2]) * leyWorth(side, x[2]) / maxf(1, x[0]), x[2]]), func(a, b): return b[0] - a[0])
+		var upv = ssort(ups.map(func(x): return [x[1] * upGain.call(x[2]) * leyWorth(side, x[2]) / maxf(C("priceStep"), x[0]), x[2]]), func(a, b): return b[0] - a[0])
 		var bestUp = upv[0] if upv.size() else null
 		var newVal: float = pick[0] / cost(side, pick[1]) if pick != null else -1.0
 		if bestUp != null and bestUp[0] > newVal:

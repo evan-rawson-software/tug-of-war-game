@@ -114,7 +114,7 @@ func _last_stand(rule: String) -> void:
 # Ashfall: with the gate, each base loses the building that did the most damage and gets back all its gold
 func put(si: int, ids: Array) -> Array:
 	var s = st.sides[si]
-	s.gold = 5000.0
+	s.gold = 50000.0
 	for id in ids:
 		var done := false
 		for r in 4:
@@ -171,9 +171,9 @@ func _test_player_builds_on() -> void:
 	var lead: Sim.Building = you.placed.filter(func(b): return is_same(b.def, bot.carry_def(ids)))[0]
 	lead.dmgDone = 900.0
 	break_gate()
-	you.gold = 500.0
+	you.gold = 5000.0
 	bot.build(st, ids)
-	ok(is_same(you.burnt, lead) and you.gold < 300.0, "the test player builds on without the building that burned (%d of 500 gold left)" % you.gold)
+	ok(is_same(you.burnt, lead) and you.gold < 3000.0, "the test player builds on without the building that burned (%d of 5,000 gold left)" % you.gold)
 
 # in co-op every player's base has its own fire
 func _ashfall_co_op() -> void:

@@ -14,7 +14,7 @@ func fought(coop := false):
 	if coop: setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
 	c.start(setup, {})
 	for s in c.st.sides:
-		s.towerHp = 20000.0; s.towerMaxHp = 20000.0; s.gold = 3000.0
+		s.towerHp = 20000.0; s.towerMaxHp = 20000.0; s.gold = 30000.0
 		for at in GD.UNLOCK_ORDER: s.unlocked[at] = true
 		for d in s.loadout.duplicate():
 			for at in s.unlocked.keys():

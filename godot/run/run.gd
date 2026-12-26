@@ -1965,6 +1965,7 @@ static func _wholeEnemy(en: Dictionary) -> void:
 	if en.get("adv") != null:
 		en.adv.startLevel = int(en.adv.startLevel)
 		if en.adv.get("peak") != null: en.adv.peak.level = int(en.adv.peak.level)
+		if en.adv.get("income"): en.adv.income = float(CFG().firstHalfIncome)   # a save from before 2026-12-26 has it in the old, ten times smaller gold
 
 # JSON gives every number back as a float: the run's ids and counters go back to whole numbers
 static func fromSave(r: Dictionary) -> Dictionary:

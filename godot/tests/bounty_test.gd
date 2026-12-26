@@ -14,7 +14,7 @@ func run() -> bool:
 
 func _battle(ids: Array, opts := {}) -> Dictionary:
 	var st := Sim.newBattle(ids, Sim.rollEnemy(3), opts)
-	for s in st.sides: open_all(s); s.gold = 1000.0
+	for s in st.sides: open_all(s); s.gold = 10000.0
 	return st
 
 func _put(st: Dictionary, id: String, si := 0) -> Sim.Building:
@@ -34,14 +34,14 @@ func _worth() -> void:
 	ok(w.call("c_cradle") > w.call("b_frost"), "a Titan, who comes every third round, is worth the most")
 	var was: int = w.call("h_light")
 	for i in 3: Sim.upgrade(st, 0, of.h_light.uid, "A")
-	ok(w.call("h_light") == int(Sim.jround(GD.CFG.bounty * 75 * Sim.levelMult(of.h_light.def.unit, 4))) and w.call("h_light") > was * 2, "levels count as they do for its strength")
+	ok(w.call("h_light") == 2 * int(Sim.jround(GD.CFG.bounty * 750 * Sim.levelMult(of.h_light.def.unit, 4) / 2)) and w.call("h_light") > was * 2, "levels count as they do for its strength")
 	var lo := Sim.Building.new(); lo.def = GD.DEF.b_frost.merged({"roll": [-25, -25]}, true); lo.level = 4
 	var hi := Sim.Building.new(); hi.def = GD.DEF.b_frost.merged({"roll": [25, 25]}, true); hi.level = 4
 	ok(Sim.bountyOf(lo) < Sim.bountyOf(hi), "a better roll is worth more")
 	for d in GD.BUILDINGS:
 		if d.kind != "spawner": continue
 		var b := Sim.Building.new(); b.def = d
-		ok(Sim.bountyOf(b) >= 1, d.id + ": 1 gold at least")
+		ok(Sim.bountyOf(b) >= 2 and Sim.bountyOf(b) % 2 == 0, d.id + ": its bounty can be halved")
 
 # a unit of the enemy's falls: what each side has more
 func _fall(st: Dictionary, u, by_tower: bool, att = null) -> Array:
@@ -62,16 +62,12 @@ func _kills() -> void:
 	ok(_fall(st, his[0], false, _of(st, 0)[0]) == [float(n), 0.0], "killed by a unit: all of it, to the other side")
 	ok(st.golds == [{"n": n, "team": 0, "pos": his[0].pos, "lat": his[0].lat, "air": false}], "and that is what is shown, where it fell")
 	ok(_fall(st, his[0], false) == [0.0, 0.0], "it pays once")
-	# by the tower: half, the odd half waiting for the next
-	var sum := 0.0
-	var odd := 0
-	for i in 5:
+	# by the tower: half, at once (Evan, 2026-12-26: "Tower kills should be worth 50% gold")
+	for worth in [2, 10, 34, 34, 70]:
 		var u = Sim.makeUnit(st, 1, Sim.effectiveSpec(st.sides[1], st.sides[1].placed[0]), 50.0, 0, null, null, false)
-		u.bounty = 3
+		u.bounty = worth
 		var g: float = _fall(st, u, true)[0]
-		ok(g == (1.0 if i % 2 == 0 else 2.0), "3 gold by the tower: 1 and 2 in turn")
-		sum += g; odd += 3
-	ok(sum == floorf(odd / 2.0), "half in all")
+		ok(g == worth / 2.0 and st.golds.back().n == worth / 2, "%d gold: %s by the tower, and that is what is shown" % [worth, g])
 	ok(st.golds.reduce(func(m, g): return m + g.n, 0) == int(st.sides[0].bounty) and st.sides[0].bounty == st.sides[0].bountyRound, "what was shown is what was earned")
 	# a burn, a trap, whatever: with nobody to thank it still pays in full
 	ok(_fall(st, his[1], false)[0] == float(his[1].bounty), "a unit that burns to death pays")
@@ -164,7 +160,7 @@ func _team() -> void:
 		var worth := 0
 		for i in 23:
 			var u = Sim.makeUnit(st, 1 + 2 * (i % n), GD.SUMMONS.skeleton.merged({"n": 1}), 50.0, 0, null, null, false)
-			u.bounty = 1 + i % 4
+			u.bounty = 2 + 2 * (i % 4)
 			worth += u.bounty
 			_fall(st, u, false)
 		var got: Array = range(n).map(func(p): return st.sides[2 * p].bounty)

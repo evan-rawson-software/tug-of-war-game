@@ -335,6 +335,7 @@ func _upgrades() -> void:
 	ok(Run.upgradeNode(r, a.key) and a.element == GD.AETHER and a.roll.size() == 2 and float(Run.defFor(a).supRoll) > 0.75, "an Aether aura")
 	_star_upgrades()
 	_old_rolls()
+	_old_gold()
 	_old_tower()
 	# a run saved when an upgrade was a level keeps those levels, through a save, into battle and an upgrade
 	r = _fresh(18)
@@ -366,6 +367,15 @@ func _old_tower() -> void:
 	var s: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
 	var you = Sim.newBattle(s.playerIds, s.enemy, s.opts).sides[0]
 	ok(you.towerMaxHp == float(GD.CFG.towerHp) + 800 and you.towerHp == you.towerMaxHp and you.towerDmgBonus == 8, "its tower is as strong as it was")
+
+# a run saved when gold was ten times smaller (before 2026-12-26): its enemies earn what the rules say now
+func _old_gold() -> void:
+	var r := _fresh(63)
+	var low := 0
+	for row in r.map.floors: for n in row:
+		if n.get("enemy") != null and n.enemy.adv.income: n.enemy.adv.income = -5.0; low += 1
+	r = saved(r)
+	ok(low > 0 and r.map.floors.all(func(row): return row.all(func(n): return n.get("enemy") == null or n.enemy.adv.income in [0.0, float(Run.CFG().firstHalfIncome)])), "an old save's enemies earn today's gold")
 
 # a run saved when rolls went up to 40% goes on with today's: the same colours, smaller numbers, once and everywhere a roll is kept
 func _old_rolls() -> void:

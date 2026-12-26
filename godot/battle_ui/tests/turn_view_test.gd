@@ -126,7 +126,7 @@ func _ways() -> void:
 
 # ---------- from every angle ----------
 func _angles() -> void:
-	ctl.side().gold = 50000.0
+	ctl.side().gold = 500000.0
 	scr.Sim.setUnlocked(ctl.side(), 40)   # the whole base is open
 	var ids: Array = ctl.loadout_ids()
 	for n in range(1, 4):   # a few buildings to pick, side by side: the first moves below

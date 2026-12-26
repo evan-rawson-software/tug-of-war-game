@@ -110,7 +110,7 @@ func _go() -> void:
 		var scr = main.battle_node; var ctl = scr.ctl
 		scr.hud.hide_banner()
 		print("battle up")
-		ctl.side().gold = 500.0
+		ctl.side().gold = 5000.0
 		for id in ["q_stag", "b_fire"]:
 			ctl.pick_card(id)
 			var cells: Array = ctl.ok_cells().keys()

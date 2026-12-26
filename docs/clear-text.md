@@ -263,7 +263,7 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Ilvane Towersong | At each market you can change one building's element. | At each market, you can change one building's element for 40 crowns. |
 | Ilvane Towersong, tower | Has its element from the first round, but 1,500 less life. | You pick its element before round 1. −1,500 health. |
 | Ilvane Towersong, base | A star with narrow corners. | A star. Unlocks 3 tiles a round. |
-| Hadrum the Patient | Income starts 15 lower, but grows twice as fast. | −15 income at the start, but it grows by 10 each round instead of 5. |
+| Hadrum the Patient | Income starts 15 lower, but grows twice as fast. | −15 income at the start, but it grows by 100 each round instead of 50 (gold is ten times bigger since 2026-12-26). |
 | Hadrum the Patient, tower | 1,000 more life, but a third less damage. | +1,000 health. −15 damage. |
 | Hadrum the Patient, base | Two halls with rock between. | Two halves. Unlocks 3 tiles a round. |
 | Out of the Ashes | at half life, fire takes both armies and he comes out to fight. Kill him to win. | at 50% tower health, all units die and the boss comes out to fight. Kill him to win. |

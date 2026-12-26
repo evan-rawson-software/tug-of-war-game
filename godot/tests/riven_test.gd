@@ -22,7 +22,7 @@ func battle(s := 3, twists := ["riven"], more := {}) -> Dictionary:
 
 func put(st: Dictionary, si: int, id: String, lane := -1):
 	var side: Sim.SideState = st.sides[si]
-	side.gold = 9999.0; Sim.setUnlocked(side, 9)
+	side.gold = 99990.0; Sim.setUnlocked(side, 9)
 	var at = Value.spot(side, GD.DEF[id])
 	return Sim.place(st, si, id, at[0], at[1], at[2], lane) if at != null else null
 

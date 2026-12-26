@@ -52,7 +52,7 @@ func _team(n: int, way := [0.05, 0.05]) -> void:
 	rnd.seed = n * 101 + int(way[1] * 1000)
 	var names := ["A", "B", "C", "D"].slice(0, n)
 	var nobody := names.map(func(_i): return false)
-	var setup := {"playerIds": IDS, "enemy": Sim.rollEnemy(7), "opts": {"player": {"gold": 1500}, "coop": range(n - 1).map(func(i): return {"ids": IDS, "enemy": Sim.rollEnemy(31 + i), "player": {"gold": 1500}, "foe": {}})}}
+	var setup := {"playerIds": IDS, "enemy": Sim.rollEnemy(7), "opts": {"player": {"gold": 15000}, "coop": range(n - 1).map(func(i): return {"ids": IDS, "enemy": Sim.rollEnemy(31 + i), "player": {"gold": 15000}, "foe": {}})}}
 	for p in n:
 		var x = _copy(p, names, way)
 		x.battle = x._new_battle(1, nobody)

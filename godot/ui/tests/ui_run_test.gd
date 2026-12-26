@@ -1293,7 +1293,7 @@ func pad_battle() -> void:
 	# upgrading it with A: the paths take the button's place at level 3 and the focus goes to them, rich or poor
 	for poor in [false, true]:
 		var b = ctl.building(ctl.sel_uid)
-		b.level = 1; b.path = null; ctl.side().gold = 9999.0; ctl.changed.emit()
+		b.level = 1; b.path = null; ctl.side().gold = 99990.0; ctl.changed.emit()
 		scr.hud.command("Upgrade").grab_focus()
 		await pad(JOY_BUTTON_A)
 		ok(b.level == 2 and focus() == scr.hud.command("Upgrade"), "pad: A upgrades and stays on Upgrade (%s)" % focus())
@@ -1305,7 +1305,7 @@ func pad_battle() -> void:
 			ok(b.path == "A" and focus() == scr.hud.command("Upgrade"), "pad: and from the path back to Upgrade (%s)" % focus())
 	ctl.sell(); await frames(1)
 	# after one is placed the next ghost starts beside it where it fits, not in the red on top of it; one that fits stays put
-	ctl.side().gold = 9999.0
+	ctl.side().gold = 99990.0
 	scr.board.set_cursor(Vector2i(2, 2))
 	for i in 2:
 		await pad(JOY_BUTTON_RIGHT_SHOULDER)

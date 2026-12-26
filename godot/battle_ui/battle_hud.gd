@@ -235,7 +235,7 @@ func _build() -> void:
 	var coin := TextureRect.new(); coin.texture = UI.icon_tex("coin"); coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; coin.custom_minimum_size = Vector2(UI.px(30), UI.px(30)); coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gh.add_child(coin)
-	gold_label = UI.label("150", 26, Color(P.GOLD_LIGHT), "display", 4); gold_label.custom_minimum_size.x = UI.px(58); gh.add_child(gold_label)
+	gold_label = UI.label("1,500", 26, Color(P.GOLD_LIGHT), "display", 4); gold_label.custom_minimum_size.x = UI.px(84); gh.add_child(gold_label)
 	income_label = UI.rich(15, P.TEXT, 3); income_label.autowrap_mode = TextServer.AUTOWRAP_OFF; income_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gh.add_child(income_label)
 	root.add_child(gold_panel)
@@ -875,7 +875,7 @@ func _road_cmd() -> Dictionary:
 func _price(c: float) -> String: return "[color=#9fe0a0]Free[/color]" if c <= 0 else UI.coin(c, 16)
 
 func _sell_cmd(sp: Dictionary, def: Dictionary) -> Dictionary:
-	return {"btn": _named_cmd("Sell"), "at": "box", "key": Keys.label("Sell"), "glyph": "sell", "cap": "Sell\n%s +%d" % [UI.img("coin", 16), roundi(sp.sell)], "enabled": true,
+	return {"btn": _named_cmd("Sell"), "at": "box", "key": Keys.label("Sell"), "glyph": "sell", "cap": "Sell\n%s +%s" % [UI.img("coin", 16), CT.whole(sp.sell)], "enabled": true,
 		"tip": "[b][color=#f0cf85]Sell %s[/color][/b]  [color=#ffe08a](%s)[/color]%s" % [def.name, Keys.label("Sell"), "\nFull refund this round" if sp.full_refund else ""],
 		"act": func(): ctl.sell()}
 
@@ -1353,7 +1353,7 @@ func refresh(_force := false) -> void:
 	_phase = st.phase
 	var build: bool = st.phase == "build"
 	_gold_to(s.gold, build)
-	income_label.text = "Income [b][color=#f0cf85]+%d[/color][/b]" % roundi(ctl.income())
+	income_label.text = "Income [b][color=#f0cf85]+%s[/color][/b]" % CT.whole(ctl.income())
 	gold_panel.tooltip_text = ctl.income_line()
 	bonuses.refresh(ctl, pad_mode)
 	partners.width = gold_panel.size.x
@@ -1467,7 +1467,7 @@ func frame(dt: float) -> void:
 	if st.phase != "build": _gold_to(ctl.side().gold, false)
 	if _gold_shown < 0: _gold_shown = _gold_goal
 	_gold_shown = move_toward(_gold_shown, _gold_goal, maxf(1.0, absf(_gold_goal - _gold_shown)) * dt * 6.0)
-	gold_label.text = str(roundi(_gold_shown))
+	gold_label.text = CT.whole(_gold_shown)
 	# towers: the bars, a shake and a red flash when hit
 	for i in 2:
 		var sd = st.sides[i]

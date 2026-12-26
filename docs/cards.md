@@ -19,7 +19,7 @@ compare at a glance:
 | Footer | Price in crowns (red when you can't afford it) and a Deal or Sold note |
 
 **One price on a card.** Crowns are the only price a card shows. What a building costs in battle is a small line in the
-inspector, "Costs 50 gold in battle", for a building on offer (Evan, 2026-12-23: "In the shop, showing the gold cost of a building so
+inspector, "Costs 500 gold in battle", for a building on offer (Evan, 2026-12-23: "In the shop, showing the gold cost of a building so
 much prevalence is confusing to the player who may think that is the crown cost"). In battle the gold cost stays on the cards.
 
 **What it brings.** A building you are offered (rewards, the market, the starting shop) shows what it takes your faction and element

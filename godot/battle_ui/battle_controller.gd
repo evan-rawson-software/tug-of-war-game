@@ -1001,7 +1001,7 @@ func income() -> float:
 # where the last round's gold came from, for the gold plaque's tooltip
 func income_line() -> String:
 	var parts := []
-	for l in side().lastIncome: parts.append("%s %s%s" % [l[0], "+" if l[1] >= 0 else "−", _n(absf(l[1]))])
+	for l in side().lastIncome: parts.append("%s %s%s" % [l[0], "+" if l[1] >= 0 else "−", CT.whole(absf(l[1]))])
 	return "" if parts.is_empty() else "Last round: " + ", ".join(parts)
 
 func overtime_next() -> bool:
@@ -1471,7 +1471,7 @@ func unit_info() -> Dictionary:
 # what the other team earns for it, a coin and a number. Nothing for a unit nobody paid for (Sim.bountyOf)
 func _bounty(u) -> String:
 	if not u.bounty: return ""
-	return "[hint=%s]%s\u00a0[b]%d[/b][/hint]" % ["Bounty: the gold %s for killing it" % ("the enemy gets" if u.side == 0 else "your team shares" if players() > 1 else "you get"), Look.img("coin", 20), u.bounty]
+	return "[hint=%s]%s\u00a0[b]%s[/b][/hint]" % ["Bounty: the gold %s for killing it. Tower kills pay %d%%." % ["the enemy gets" if u.side == 0 else "your team shares" if players() > 1 else "you get", roundi(Sim.C("towerKill") * 100)], Look.img("coin", 20), CT.whole(u.bounty)]
 
 # the building that sent this unit out, as its owner has it, when buildings roll on its side; {} for a summoned one, a
 # boss, and an enemy whose buildings don't roll
@@ -1675,13 +1675,4 @@ static func _n(x) -> String:
 	var f := float(x)
 	return str(int(f)) if is_equal_approx(f, roundf(f)) else str(snappedf(f, 0.01))
 
-static func fmt(n: float) -> String:
-	if n >= 1e6: return CT.big(n)
-	var s := str(roundi(n))
-	var out := ""
-	var neg := s.begins_with("-")
-	if neg: s = s.substr(1)
-	while s.length() > 3:
-		out = "," + s.right(3) + out
-		s = s.left(s.length() - 3)
-	return ("-" if neg else "") + s + out
+static func fmt(n: float) -> String: return CT.whole(n)

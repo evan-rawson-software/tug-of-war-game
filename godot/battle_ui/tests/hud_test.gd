@@ -101,12 +101,12 @@ func _run() -> void:
 				ok("k_%s.svg[/img]\u00a0[b]%s[/b]" % [ty[1], ty[1]] in hud.details_stats.text, "%s: %s named in the console" % [id, ty[1]])
 		worst = maxi(worst, n)
 		ok(n <= 41, "%s: %d words in the console" % [id, n])   # 40, and the word for its roll (Evan, 2026-12-24)
-		ctl.side().gold = 9999.0
+		ctl.side().gold = 99990.0
 		var spot: Array = ctl.ok_cells().keys()
 		ctl.cell_tap(spot[0].x, spot[0].y); ctl.select_building(ctl.side().placed[0].uid); await frames(1)
 		ok(hud.details_stats.text != "" and hud.details_ability.text != "", id + ": stats and ability show")
 		var b = ctl.side().placed[0]
-		while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 9999.0; ctl.upgrade()
+		while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 99990.0; ctl.upgrade()
 		await frames(1)
 		ok(ctl.info().picking and hud.box.path_row.is_visible_in_tree() and hud.box.paths[0].name.text.contains(def.paths.A.name) and hud.box.paths[1].name.text.contains(def.paths.B.name) and hud.command("PathA") != null and hud.command("PathB") != null and hud.command("Upgrade") == null, id + ": both paths show when it's time to pick")
 		await frames(2)
@@ -124,11 +124,11 @@ func _run() -> void:
 			if GD.DEF[id].get("base") != null and GD.DEF[id].base != id: continue
 			var st: Dictionary = Ctl.sample_setup(7); st.playerIds = [id]; st.opts.player.head = {}; st.opts.player.rules = {}
 			ctl.start(st); hud.start_battle()
-			ctl.side().gold = 9999.0; ctl.pick_card(id)
+			ctl.side().gold = 99990.0; ctl.pick_card(id)
 			var spot: Vector2i = ctl.ok_cells().keys()[0]
 			ctl.cell_tap(spot.x, spot.y); ctl.select_building(ctl.side().placed[0].uid)
 			var b = ctl.side().placed[0]
-			while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 9999.0; ctl.upgrade()
+			while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 99990.0; ctl.upgrade()
 			await frames()
 			fits(hud, "%s: the path pick in a small window, text %s" % [id, tx])
 			for e in hud._cmds: ok(e == null or e.btn.get_node("Cap").get_content_width() <= e.btn.size.x and e.btn.get_global_rect().size.y > 10, "%s: a price or caption fits its button, text %s" % [id, tx])
@@ -151,7 +151,7 @@ func _run() -> void:
 	ok(shown.call() == many.playerIds.slice(7, 14), "More turns the page")
 	ctl.pick_card(many.playerIds[15]); await frames(1)
 	ok(shown.call() == many.playerIds.slice(14, 19), "the page follows the selected card")
-	ctl.pick_card(many.playerIds[0]); ctl.side().gold = 9999.0
+	ctl.pick_card(many.playerIds[0]); ctl.side().gold = 99990.0
 	var at0: Vector2i = ctl.ok_cells().keys()[0]
 	var p0: float = ctl.price(GD.DEF[many.playerIds[1]])
 	ctl.cell_tap(at0.x, at0.y); await frames(1)
@@ -164,7 +164,7 @@ func _run() -> void:
 	ok(Mark.title([25, 25]) == "Perfect roll" and Mark.title(null) == "Average roll", "roll names")
 
 	# a unit's info shows its building's roll, also after the building is sold; nothing where no building rolled
-	ctl.pick_card(many.playerIds[0]); ctl.side().gold = 9999.0; ctl.cell_tap(at0.x, at0.y); await frames(1)
+	ctl.pick_card(many.playerIds[0]); ctl.side().gold = 99990.0; ctl.cell_tap(at0.x, at0.y); await frames(1)
 	var home = ctl.side().placed[0]
 	var first = home.def.get("roll")
 	ctl.st.phase = "combat"
@@ -193,7 +193,7 @@ func _run() -> void:
 	hs.playerIds = ["h_fire", "e_earth"]; hs.opts.player.head = {"h_fire": 2, "e_earth": 2}; hs.opts.player.rules = {}
 	s.start(hs, {"record": {}}); await frames()
 	for x in [["h_fire", 1, 1], ["e_earth", 4, 3]]:
-		ctl.side().gold = 900.0; ctl.pick_card(x[0])
+		ctl.side().gold = 9000.0; ctl.pick_card(x[0])
 		# the chosen card's roll frame moves in, and its key and level badge keep their place under the pips
 		await frames(1)
 		var sel_b: Button = hud.cards[x[0]].button; var other_b: Button = hud.cards["e_earth" if x[0] == "h_fire" else "h_fire"].button
@@ -209,7 +209,7 @@ func _run() -> void:
 	var led := func(id: String, ids: Array) -> void:
 		var x: Dictionary = Ctl.sample_setup(7)
 		x.playerIds = ids; x.opts.player = {"tagBonus": {}, "rules": {"commander": id}, "towerHp": 0, "towerDmg": 0, "head": {}}
-		s.start(x, {"record": {}}); ctl.side().gold = 900.0; ctl.deselect()
+		s.start(x, {"record": {}}); ctl.side().gold = 9000.0; ctl.deselect()
 	var tip_of := func(n: String) -> String: return str(hud.command(n).get_meta("tip", ""))
 	var put := func(id: String) -> Object:
 		ctl.pick_card(id)
@@ -218,7 +218,7 @@ func _run() -> void:
 		return ctl.side().placed[-1]
 	led.call("magra", ["c_muster", "h_fire", "e_earth"]); await frames()
 	var full: float = GD.DEF.h_fire.cost
-	ok(ctl.price(GD.DEF.h_fire) == roundf(full * 0.75) and tip_of.call("Card_h_fire").contains("−25%"), "Magra: the first building's price is the lower one, and says so (%s)" % ctl.price(GD.DEF.h_fire))
+	ok(ctl.price(GD.DEF.h_fire) == Sim.priced(full * 0.75) and tip_of.call("Card_h_fire").contains("−25%"), "Magra: the first building's price is the lower one, and says so (%s)" % ctl.price(GD.DEF.h_fire))
 	ok(tip_of.call("TowerUpgrade").contains("[b]30[/b] damage a shot"), "her tower starts weak (%s)" % tip_of.call("TowerUpgrade"))
 	put.call("c_muster")
 	ok(ctl.price(GD.DEF.h_fire) == full and not tip_of.call("Card_h_fire").contains("first building this round"), "the second costs the full price")
@@ -271,7 +271,7 @@ func _run() -> void:
 	ok(ctl.price(GD.DEF[second]) == float(GD.DEF.h_fire.cost) and not tip_of.call("Card_" + second).contains("costs more"), "a copy costs no more")
 	var found := func(id: String, t: String) -> String: return load("res://godot/run/run.gd").defFor({"id": id, "faction": GD.DEF[id].faction, "element": GD.DEF[id].element, "trait": t}).id
 	var four: Array = [found.call("h_earth", "thorns"), found.call("de_fire", "vampiric"), found.call("h_earth", "freezing"), found.call("c_chimera", "shielded")]
-	led.call("ozrith", four); ctl.side().gold = 900.0; await frames()
+	led.call("ozrith", four); ctl.side().gold = 9000.0; await frames()
 	Sim.setUnlocked(ctl.side(), 99)
 	Sim.place(ctl.st, 0, four[0], 1, 2, 0); Sim.place(ctl.st, 0, four[1], 2, 6, 0); ctl.deselect(); s.board.sync()
 	var over := func(fresh: bool) -> Array: return s.board._shared.get_children().filter(func(m): return m.get_meta("new") == fresh).map(func(m): return m.get_meta("trait"))
@@ -290,9 +290,9 @@ func _run() -> void:
 	# f) where the lists float; i) the enemy's gold mine
 	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
 	for x in [["h_fire", 1, 1], ["e_earth", 2, 3], ["o_earth", 4, 3]]:
-		ctl.side().gold = 900.0; ctl.pick_card(x[0]); ctl.cell_tap(x[1], x[2])
+		ctl.side().gold = 9000.0; ctl.pick_card(x[0]); ctl.cell_tap(x[1], x[2])
 	ctl.deselect(); await frames()
-	ctl.foe().gold = 9999.0; Sim.upgradeMine(ctl.st, 1); Sim.upgradeMine(ctl.st, 1); hud.refresh(); await frames()
+	ctl.foe().gold = 99990.0; Sim.upgradeMine(ctl.st, 1); Sim.upgradeMine(ctl.st, 1); hud.refresh(); await frames()
 	var B: Rect2 = hud.bonuses.get_global_rect(); var S: Rect2 = hud.scouting.get_global_rect(); var G: Rect2 = hud.gold_panel.get_global_rect()
 	var vs: Vector2 = hud.root.get_viewport_rect().size
 	ok(hud.bonuses.visible and B.end.x < vs.x * 0.3 and B.position.y < vs.y * 0.2, "bonuses float top left")
@@ -327,7 +327,7 @@ func _traits(s: Node, Ctl, Sim) -> void:
 		var digits := RegEx.create_from_string("\\d+")
 		var bare: Callable = func(x: String) -> String: return digits.sub(x.trim_suffix(" Grows with level."), "#", true)
 		var once := func(where: String, text: String): ok(bare.call(text).count(bare.call(t.text)) == 1 and text.count(t.name + ":") == 1, "%s: %s says it once: %s" % [t.id, where, text])
-		ctl.side().gold = 900.0; ctl.pick_card(def.id); await frames()
+		ctl.side().gold = 9000.0; ctl.pick_card(def.id); await frames()
 		once.call("the details", hud.details_ability.text)
 		once.call("the tooltip", hud._commands()[0].tip)
 		var cells: Array = ctl.ok_cells().keys()

@@ -32,7 +32,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | starts battles at Lv 2 | Ser Odrane's buildings, only | arrives a level higher |
 | unlock | tiles that open during a battle | open |
 | gold | earned and spent in a battle | |
-| bounty | the gold a unit is worth to the other side when it dies, and a tower at 75%, 50% and 25% health. On screen the coin and the number do | reward, loot, kill gold |
+| bounty | the gold a unit is worth to the other side when it dies, and a tower at 75%, 50% and 25% health. A tower's kill pays half. On screen the coin and the number do | reward, loot, kill gold |
 | crowns | earned and spent on the map | |
 | round, build phase, combat, battle, run | round = one build phase and one combat | fight (only as a button) |
 | saved run, resume | a co-op run on the host's computer, and going on with it (Evan's word) | load |

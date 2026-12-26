@@ -215,7 +215,7 @@ func battle() -> void:
 	if scr == null: ok(false, "the battle opens"); return
 	var ctl = scr.ctl; var hud = scr.hud
 	await look("the battle, building")
-	ctl.side().gold = 9999.0
+	ctl.side().gold = 99990.0
 	for id in ctl.loadout_ids().slice(0, 3):
 		ctl.pick_card(id); await look("placing")
 		var cells: Array = ctl.ok_cells().keys()
@@ -234,16 +234,16 @@ func battle() -> void:
 		var b = ctl.side().placed[0]
 		ctl.select_building(b.uid); await look("a building")
 		for i in 9:
-			ctl.side().gold = 99999.0
+			ctl.side().gold = 999990.0
 			ctl.upgrade()
 			if b.path == null and ctl.info().get("picking", false):
 				await look("a path pick"); ctl.path_button("A")
 		await look("a building at level %d" % b.level)
 	ctl.deselect()
-	for i in 5: ctl.side().gold = 9999.0; ctl.upgrade_tower(); ctl.upgrade_mine()
+	for i in 5: ctl.side().gold = 99990.0; ctl.upgrade_tower(); ctl.upgrade_mine()
 	hud.refresh(); await look("the mine and tower at level 5")
 	ctl.open_tower(); await look("the tower's element"); ctl.choose_element("Fire")
-	for i in 2: ctl.side().gold = 9999.0; ctl.upgrade_tower()
+	for i in 2: ctl.side().gold = 99990.0; ctl.upgrade_tower()
 	hud.refresh(); await look("the tower's faction")
 	var mine: Array = ctl.side().loadout.duplicate()   # as many as a team can bring
 	for f in GD.FACTIONS: ctl.side().loadout.append(GD.DEF.values().filter(func(d): return d.faction == f)[0])

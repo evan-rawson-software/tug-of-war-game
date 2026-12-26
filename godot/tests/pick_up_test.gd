@@ -237,7 +237,7 @@ func _record() -> void:
 	var ids := ["h_fire", "o_earth"]
 	var st := Sim.newBattle(ids, Sim.rollEnemy(5), {"record": rec})
 	var side: Sim.SideState = st.sides[0]
-	side.gold = 1000.0
+	side.gold = 10000.0
 	var p = spot(side, GD.DEF.h_fire)
 	var b = Sim.place(st, 0, "h_fire", p[0], p[1])
 	Sim.startRound(st); _fight(st)
@@ -250,7 +250,7 @@ func _record() -> void:
 	Sim.startRound(st)
 	ok(rec.acts.map(func(a): return a[1]) == ["place", "lift", "place", "sell", "put"] and rec.rounds.map(func(r): return [r.b.size(), r.get("out", [])]) == [[1, []], [1, ["h_fire"]], [1, []]], "it is recorded: %s %s" % [rec.acts, rec.rounds])
 	var again := Sim.newBattle(ids, Sim.rollEnemy(5))
-	again.sides[0].gold = 1000.0
+	again.sides[0].gold = 10000.0
 	for a in rec.acts:
 		if a[0] > again.round: Sim.startRound(again); _fight(again)
 		ok(Echo._do_act(again, a), "played back: %s" % [a])
@@ -379,7 +379,7 @@ func _team(n: int) -> Array:
 		var c = Ctl.new()
 		c.me = 2 * p
 		c.start({"playerIds": ids[0], "enemy": Sim.rollEnemy(7), "opts": opts.duplicate(true)})
-		for s in c.st.sides: s.gold = 1000.0; if s.team == 0: open_all(s)
+		for s in c.st.sides: s.gold = 10000.0; if s.team == 0: open_all(s)
 		c.deselect()
 		x.attach(c)
 		l.append(x)

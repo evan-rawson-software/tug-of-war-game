@@ -64,7 +64,7 @@ static func tower_life(n: Dictionary) -> int:
 	return life if tw == null or tw.id != "crumble" else int(Sim.jround(life * float(tw.v.life)))
 
 static func thousands(v: int) -> String:
-	return str(v) if v < 1000 else CT.big(v) if v >= 1000000 else "%d,%03d" % [v / 1000, v % 1000]
+	return CT.whole(v)
 
 static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -> PanelContainer:
 	var P := Kit.panel("DarkFrame")

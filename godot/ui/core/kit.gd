@@ -443,7 +443,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		v.add_child(rich(bb, "InkRich"))
 	# never on the card itself, where it read as the price in crowns (Evan, 2026-12-23)
 	if o.get("gold", false):
-		var g := hbox(6, [icon(load("res://godot/battle_ui/icons/coin.svg"), 22), label("Costs %d gold in battle" % int(def.cost), "InkSmall")])
+		var g := hbox(6, [icon(load("res://godot/battle_ui/icons/coin.svg"), 22), label("Costs %s gold in battle" % CT.whole(def.cost), "InkSmall")])
 		g.name = "GoldCost"
 		v.add_child(g)
 	var paths := CT.path_lines(def)

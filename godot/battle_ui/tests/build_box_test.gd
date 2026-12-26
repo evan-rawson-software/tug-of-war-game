@@ -32,7 +32,7 @@ func open(opts := {}) -> void:
 	s.playerIds = ["h_fire", "o_earth", "e_earth", "u_shadow", "d_fire", "e_light", "de_fire", "h_storm"]; s.opts.player.head = {}; s.opts.player.rules = {}
 	s.opts.merge(opts, true)
 	scr.start(s, {"record": {}}); hud = scr.hud; box = hud.box
-	ctl.side().gold = 5000.0; hud.hide_banner(); ctl.deselect()
+	ctl.side().gold = 50000.0; hud.hide_banner(); ctl.deselect()
 	await frames()
 
 func put(id: String):
@@ -97,7 +97,7 @@ func _plays() -> void:
 	ok(cards().size() == 6 and shown().filter(func(e): return e.at == "hand").all(func(e): return e.key == ""), "over the cards, whose number keys are the elements' meanwhile")
 	hud.pick_box(0).pressed.emit(); await frames()
 	# the two paths
-	while not ctl.info().get("picking", false): ctl.select_building(b.uid); ctl.side().gold = 5000.0; ctl.upgrade()
+	while not ctl.info().get("picking", false): ctl.select_building(b.uid); ctl.side().gold = 50000.0; ctl.upgrade()
 	await frames()
 	ok(hud.command("Upgrade") == null and box.path_row.is_visible_in_tree() and box.paths[1].host.is_ancestor_of(hud.command("PathB")), "two paths: each with its own button and no other")
 	await click(hud.command("PathB").get_global_rect().get_center()); ok(b.path == "B" and not box.path_row.visible, "a click takes one")
@@ -186,7 +186,7 @@ func _fits() -> void:
 				for w in ["selected", "path", "tower", "card", "picked"]:
 					match w:
 						"selected": ctl.select_building(b.uid)
-						"path": while not ctl.info().get("picking", false): ctl.side().gold = 5000.0; ctl.upgrade()
+						"path": while not ctl.info().get("picking", false): ctl.side().gold = 50000.0; ctl.upgrade()
 						"tower": ctl.deselect(); if ctl.tower_side().towerEl == "": ctl.upgrade_tower()
 						"card": ctl.pick_card("o_earth")
 						"picked": ctl.deselect(); ctl.select_building(b.uid); ctl.pick_up()
