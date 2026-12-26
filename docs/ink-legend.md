@@ -81,6 +81,16 @@ the Cobblekin's, each with clips of its own (both hit on frame 10). Warband and 
 **Ozrith's own** (`c_chimera` Chimera Pit with the `chimera`) are only here in the same way. The Chimera moves on the Rimehorn's rig with clips of its own (both blows land on frame 13). The Pit takes its
 heads from `units/chimera.py`: after a change there, build both.
 
+## The stops of a run
+
+The scenes behind the menus and at a run's stops (Evan, 2026-12-26: "do a pass on the 3d models for the forge and any other similar events etc. Anything that was generated prior to us selecting our 3d art style") are in this look too: the Forge, the market and the Quartermaster, events, rewards, the camp and Run history, the war table, and the run's end.
+
+- `godot/ui/stage/place.gd`: the ground, a piece of the battlefield's mountain path. `PLACES` lists its sections (docs/battlefields.md) from left to right, `LIGHTS` the light on it: day, dusk, night, ash. Fires light what is near them in two flat steps (`lamp()` in `ink_inc.gdshaderinc`), in these scenes only.
+- `godot/ui/stage/stops.gd`: what stands there. The screens' panels cover the right third and the lower half, so what matters stands left of the middle, high up.
+- `godot/ui/stage/props.gd` puts a prop in a scene. The props are `assets/ink/stage/<set>.glb`, a group each, made by `tools/blender/ink/stage_ink.py` from `stage_common.py`, `stage_forge.py`, `stage_market.py` and `stage_stops.py`. Relics and boons stand on their pedestals as their own pictures.
+- `stage.gd` shows them. A place stays while scenes of the same stop follow each other. The older art sets keep their painted scenes. `godot/ui/tests/stops_test.gd` checks all of it.
+- Without a graphics card, 2000x1200: about 0.8 s a frame, against 1.06 for the menu's battle and 0.5 for the old scenes. The first takes 0.2 s to put up, the next about 0.1.
+
 ## Tools
 
 - `godot/ink/tools/ink_sheet.tscn`: pictures of one model straight from its file; its header lists the sheets (`review`, `elements`, `moves`, `battle`, `safe` ...).
