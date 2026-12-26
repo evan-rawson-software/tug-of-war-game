@@ -2119,25 +2119,27 @@ static func overclocked(st: Dictionary, side: SideState) -> Building:
 	if side.lv("Automata") < 6 or st.round % int(C("overclockEvery")) != 0: return null
 	var best: Building = null
 	for b in side.placed:
-		if b.def.kind != "spawner" or sleeps(st, b): continue
+		if b.def.kind != "spawner" or sleeps(st, b) or ebb(st, side, b): continue
 		if best == null or float(b.def.cost) * b.level > float(best.def.cost) * best.level: best = b
 	return best
 
 static func triggerSide(st: Dictionary, si: int) -> void:
 	var side: SideState = st.sides[si]
-	var tide := truthy(side.rules.get("conch"))
 	for b in side.placed.duplicate():
 		if b.def.kind == "spawner":
-			if tide and ebb(st, side, b): continue
-			var wave := tide and not titan(b)
-			spawnBuilding(st, si, b, 0.0, false, wave)
-			if truthy(side.rules.get("bell")) and b.placedRound == st.round and st.t == 0.0: spawnBuilding(st, si, b, 0.0, true, wave)   # the relic Homecoming Bell
+			if ebb(st, side, b): continue
+			spawnBuilding(st, si, b, 0.0, false, waves(side, b))
+			if truthy(side.rules.get("bell")) and b.placedRound == st.round and st.t == 0.0: spawnBuilding(st, si, b, 0.0, true, waves(side, b))   # the relic Homecoming Bell
 	for x in retrigList(side):
-		spawnBuilding(st, si, x[0], x[1], true)
+		if not ebb(st, side, x[0]): spawnBuilding(st, si, x[0], x[1], true, waves(side, x[0]))
 	var over := overclocked(st, side)
-	if over != null: spawnBuilding(st, si, over, 0.0, true)
+	if over != null: spawnBuilding(st, si, over, 0.0, true, waves(side, over))
 
-# Tidecaller's Conch: whether a building waits this round. A Titan keeps its own time. The waves begin again as the last boss comes out (gateBreaks): nobody faces him with an empty lane
+# Tidecaller's Conch: whether a building's units come in waves, twice as many each time it spawns, whatever makes it spawn
+static func waves(side: SideState, b: Building) -> bool:
+	return truthy(side.rules.get("conch")) and not titan(b)
+
+# Tidecaller's Conch: whether a building waits this round, for a Moonwell and Overclock too. A Titan keeps its own time. The waves begin again as the last boss comes out (gateBreaks): nobody faces him with an empty lane
 static func ebb(st: Dictionary, side: SideState, b: Building) -> bool:
 	return truthy(side.rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 and b.def.kind == "spawner" and not titan(b)
 

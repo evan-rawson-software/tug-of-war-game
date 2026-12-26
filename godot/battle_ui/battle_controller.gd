@@ -1080,8 +1080,7 @@ func info() -> Dictionary:
 	var L: int = b.level if b != null else 1 + head_start(def.id)
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
 	var twice := [] if b == null or b.held else _again(s, b)
-	var ebb: bool = b != null and Sim.ebb(st, s, b)   # what makes it spawn again still does while it waits
-	if wakes(def) and not (ebb and twice.size()): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
+	if wakes(def): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
 	if def.get("unit") != null:
 		var spec = _spec(s, b) if b != null else card_unit(def)
 		var n := int(spec.get("n", def.unit.n))
@@ -1109,7 +1108,7 @@ func info() -> Dictionary:
 					tip.append("%s +%s" % [nb.def.name if nb != null else "?", _pct(1 + x[1])])
 				var cap_t := "" if Sim.supportTotal(sup) < Sim.C("supportCap") - 1e-6 else "\n[color=%s]Max[/color]" % MUTE_T
 				chip.call("%s +%s aura" % [Look.img("s_dmg", 15), _pct(1 + Sim.supportTotal(sup))], "\n".join(tip) + cap_t)
-			var times := twice.size() + (0 if ebb else 1)
+			var times := twice.size() + 1
 			var why := []
 			for x in twice: if not x in why: why.append(x)
 			if times > 1: chip.call("Spawns ×%d" % times, "\n".join(why))
@@ -1129,9 +1128,10 @@ func info() -> Dictionary:
 # why a building sends its units more than once this round, one reason for each time more
 func _again(s, b) -> Array:
 	var out := []
+	if Sim.ebb(st, s, b): return out
 	for x in Sim.retriggered(s): if is_same(x, b): out.append("From the Moonwell.")
 	if is_same(Sim.overclocked(st, s), b): out.append("Overclock, this round.")
-	if Sim.truthy(s.rules.get("conch")) and b.def.kind == "spawner" and not Sim.titan(b) and not Sim.ebb(st, s, b): out.append("%s, this round." % relic("r_conch").name)
+	if b.def.kind == "spawner" and Sim.waves(s, b): for i in out.size() + 1: out.append("%s, this round." % relic("r_conch").name)   # twice as many each time
 	return out
 
 # a placed building's units as they come out: Broodmother's Egg counts as they do (Sim.spawnBuilding)
