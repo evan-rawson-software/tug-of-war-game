@@ -805,7 +805,7 @@
    "cost": 500,
    "shape": ["##.", ".#.", ".##"],
    "unit": {"name": "Shade Imp", "n": 3, "hp": 100, "dmg": 14, "ivl": 0.8, "rng": 2.5, "spd": 8.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"snare": 1.5}},
-   "card": {"name": "Trap", "text": "Each round, each Imp lays a trap that damages and stuns a ground enemy for 1.5s."},
+   "card": {"name": "Trap", "text": "Each round, each Imp lays a trap (max 6) that damages and stuns a ground enemy for 1.5s."},
    "paths": {
     "A": {"name": "Wide snares", "text": "Traps hit up to 3 enemies.", "v": null, "fit": {"base": 1, "melee": 0.8}, "grow": false},
     "B": {"name": "Soul feast", "text": "Heals 20% health when an enemy dies nearby.", "v": 0.2, "fit": {"base": 1}, "grow": true}
