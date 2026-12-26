@@ -233,13 +233,14 @@ func apart(x: float) -> float: return way.out(x + mid())
 
 func hole(x: float, side: int) -> float:
 	var a := apart(x); if a <= 0.0: return 0.0
+	_deal()
 	var k := 17 + maxi(side, 0)
-	var bite := 1.1 * smoothstep(0.35, 0.85, _noise1(k, x, 0.22)) + 0.5 * _noise1(k + 2, x, 0.9)      # the edge wanders, but never in over the ground units walk on
+	var bite := 1.1 * smoothstep(0.35, 0.85, _noise1(k, x + _d.sway, 0.22)) + 0.5 * _noise1(k + 2, x + _d.sway, 0.9)      # the edge wanders, but never in over the ground units walk on
 	return maxf(0.0, a + 0.3 * smoothstep(0.0, 0.8, a) - bite * smoothstep(0.2, 2.0, a))
 
 func lip(x: float, side: int) -> float:
 	var h := hole(x, side)
-	return h + (0.3 + 0.55 * _noise1(21 + maxi(side, 0), x, 0.5)) * smoothstep(0.0, 0.6, h)
+	return h + (0.3 + 0.55 * _noise1(21 + maxi(side, 0), x + _d.sway, 0.5)) * smoothstep(0.0, 0.6, h)
 
 # moves what a path section drew out to its lane
 func _part(B: Draw.Brush, ink: int, paving: Array, stones: int, side: int) -> void:

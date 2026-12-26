@@ -24,7 +24,7 @@ vec3 mist_hue(vec3 p, float t) {
 // between two lanes the mist stands higher, so the gap reads as open air and not as a step
 float mist_up(vec3 p) {
 	float a = drop.x * smoothstep(drop.z, drop.w, drop.y - abs(p.x));
-	return mist_lift + 3.0 * smoothstep(1.5, 3.5, a) * step(abs(p.z), a + 0.6);
+	return mist_lift + 4.4 * smoothstep(1.5, 3.5, a) * step(abs(p.z), a + 0.6);
 }
 
 float mist_at(vec3 p, float t) {

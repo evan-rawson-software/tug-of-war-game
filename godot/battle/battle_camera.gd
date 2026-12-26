@@ -148,7 +148,7 @@ func _battle_points() -> Array:
 	for x in [L.TOWER_X[0], foe_x]: pts.append(Vector3(x, 6.2, 0))
 	if way.gap:
 		for x in [L.TOWER_X[0] + way.full, foe_x - way.full]:
-			for z in [-lw / 2 - way.gap, lw / 2 + way.gap]: pts.append(Vector3(x, 0, z))
+			for z in [-lw / 2 - way.gap, lw / 2 + way.gap]: pts.append(Vector3(x, 3.0 if z < 0.0 else 0.0, z))      # the far one's units clear of the counts under the round
 	return pts
 
 func _build_points() -> Array:
