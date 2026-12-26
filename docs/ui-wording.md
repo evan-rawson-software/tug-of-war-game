@@ -1,6 +1,6 @@
 # UI and wording pass (2026-12-17)
 
-> The words in force since 2026-12-24 are in `docs/word-list.md`. A dated record of wording changes in the browser demo, with later notes added. Several lines were cut again since; `docs/screen-rules.md` has the rules in force.
+> The words in force since 2026-12-24 are in `docs/word-list.md`. A dated record of wording changes in the browser demo (removed 2026-12-22, with the `src/` files named here), with later notes added: words, numbers and file names are those of their day. Several lines were cut again since; `docs/screen-rules.md` has the rules in force.
 
 A UI/UX pass on the battle demo: layout only, no rule or number changes. Display code only (`src/ui.js`, `src/index.html`).
 
