@@ -34,7 +34,7 @@ func _riven_shots(pre: String) -> void:
 	scr.start(setup, {"record": {}})
 	await _wait(1.5)
 	scr.hud.hide_banner()
-	ctl.side().gold = 900.0
+	ctl.side().gold = 9000.0
 	var put := func(id: String, road: int) -> void:
 		ctl.pick_card(id)
 		if road >= 0: ctl.set_road(road)
@@ -48,7 +48,7 @@ func _riven_shots(pre: String) -> void:
 	await _shot(pre + "riven1_placing")
 	ctl.stop_placing(); scr.board.set_hover(Vector2i(-1, -1))
 	await _finish_round_from_build()
-	for id in ctl.loadout_ids(): ctl.side().gold = 900.0; put.call(id, -1)
+	for id in ctl.loadout_ids(): ctl.side().gold = 9000.0; put.call(id, -1)
 	for i in ctl.side().placed.size(): ctl.side().placed[i].strip = i % 2
 	ctl.side().scout = [ctl.foe().placed[0].uid]
 	ctl.deselect(); scr.board.sync(); scr.hud.refresh()
@@ -78,7 +78,7 @@ func _last_shots(pre: String, args: Array) -> void:
 	var s = ctl.st.sides
 	for i in 2: s[i].towerDmgBonus = -1000.0
 	for r in 4:
-		for x in s: if x.team == 0: x.gold = 700.0; Sim.aiBuildOne(ctl.st, x.idx)
+		for x in s: if x.team == 0: x.gold = 7000.0; Sim.aiBuildOne(ctl.st, x.idx)
 		for i in 2: s[i].towerHp = 1e9
 		await _finish_round_from_build()
 	for x in s: if x.team == 0: Sim.aiBuildOne(ctl.st, x.idx)
@@ -129,12 +129,12 @@ func _ashfall_shots(pre: String) -> void:
 	scr.start(setup, {"record": {}})
 	await _wait(1.0)
 	var me = ctl.st.sides[0]
-	me.gold = 2000.0
+	me.gold = 20000.0
 	for e in [["h_fire", 1, 2], ["o_earth", 3, 3], ["e_earth", 2, 1], ["d_frost", 4, 2]]:
 		for at in [Vector2i(e[1], e[2])] + me.unlocked.keys():
 			if ctl.loadout_ids().has(e[0]) and Sim.canPlace(me, GD.DEF[e[0]], at.x, at.y): ctl.pick_card(e[0]); ctl.place_at(at); break
 	for i in 2: Sim.upgrade(ctl.st, 0, me.placed[0].uid, "A")
-	me.gold = 120.0
+	me.gold = 1200.0
 	ctl.deselect(); scr.board.sync(); scr.hud.refresh()
 	await _wait(1.0)
 	ctl.start_round()
@@ -318,7 +318,7 @@ func _shape_shots(pre: String, levels: bool) -> void:
 		if levels: e[4] = [3, 5, 9, 6, 9, 2, 3, 6][i]; e.append("A" if i % 2 else "B")
 		if Sim.canPlace(s, GD.DEF[e[0]], e[1], e[2], e[3]): base.append(e); Sim.setBase(ctl.st, 0, {"b": base})
 		else: print("no room for ", e)
-	s.gold = 5000.0
+	s.gold = 50000.0
 	ctl.deselect()
 	scr.board.quiet = true
 	scr.board.sync()
@@ -375,7 +375,7 @@ func _damage_shots(pre: String, args: Array) -> void:
 			if not s.loadout.has(GD.DEF[id]): s.loadout.append(GD.DEF[id])
 			for at in GD.START_CELLS + GD.UNLOCK_ORDER:
 				if GD.DEF.has(id) and Sim.canPlace(s, GD.DEF[id], at.x, at.y): base.append([id, at.x, at.y, 0, 2 + base.size() % 2, 0]); Sim.setBase(ctl.st, side, {"b": base}); break
-	for s in ctl.st.sides: s.towerHp = s.towerMaxHp; s.gold = 60.0
+	for s in ctl.st.sides: s.towerHp = s.towerMaxHp; s.gold = 600.0
 	scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
 	await _wait(2.0)
 	ctl.start_round()
@@ -410,7 +410,7 @@ func _match_shots(pre: String, args: Array) -> void:
 	for i in 4:
 		_bot(); await _round(true)
 	ctl.deselect(); scr.hud.hide_banner()
-	ctl.side().gold = 900.0; scr.hud.refresh()
+	ctl.side().gold = 9000.0; scr.hud.refresh()
 	await _wait(0.5)
 	await _shot(pre + "match_0_nothing")
 	var spawner = null
@@ -445,7 +445,7 @@ func _type_shots(pre: String) -> void:
 	setup.playerIds = TYPED.filter(func(id): return GD.DEF.has(id))
 	scr.start(setup, {"record": {}})
 	var s = ctl.side()
-	s.gold = 900.0
+	s.gold = 9000.0
 	await _wait(2.0)
 	scr.hud.hide_banner()
 	await _shot(pre + "types_0_cards")
@@ -476,7 +476,7 @@ func _trait_shots(pre: String) -> void:
 	setup.opts = setup.opts.merged({"player": setup.opts.player.merged({"head": {defs[2].id: 2}}, true)}, true)   # one with a head start
 	scr.start(setup, {"record": {}})
 	var s = ctl.side()
-	s.gold = 900.0
+	s.gold = 9000.0
 	await _wait(3.0)
 	scr.hud.hide_banner()
 	ctl.pick_card(defs[0].id)
@@ -582,7 +582,7 @@ func _report_shots(pre: String, args: Array) -> void:
 		await _wait(1.0)
 		for s in ctl.st.sides:
 			s.towerHp *= 5.0; s.towerMaxHp *= 5.0
-			s.gold = 3000.0
+			s.gold = 30000.0
 			for at in GD.UNLOCK_ORDER: s.unlocked[at] = true
 			var ids: Array = s.loadout.map(func(d): return d.id)
 			for id in ids:
@@ -621,7 +621,7 @@ func _roll_shots(pre: String) -> void:
 	Sim.setBase(ctl.st, 0, {"b": MIDGAME})
 	for b in s.placed:
 		b.def = Run.offerDef(b.def.id, {"h_storm": [25, 25], "de_light": [22, 25], "d_frost": [-25, -22], "o_shadow": [25, 22]}[b.def.id])
-	s.gold = 400.0
+	s.gold = 4000.0
 	scr.board.clear_models(); scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
 	ctl.deselect()
 	await _wait(0.6)
@@ -656,7 +656,7 @@ func _trait_fight(pre: String, args: Array) -> void:
 	scr.start(setup, {"record": {}})
 	await _wait(1.0)
 	for side in [0, 1]:
-		var s = ctl.st.sides[side]; s.gold = 3000.0
+		var s = ctl.st.sides[side]; s.gold = 30000.0
 		for i in GD.UNLOCK_ORDER.size(): if i < 34: s.unlocked[GD.UNLOCK_ORDER[i]] = true
 		for d in s.loadout.duplicate():
 			var done := false
@@ -664,7 +664,7 @@ func _trait_fight(pre: String, args: Array) -> void:
 				for at in s.unlocked.keys(): if not done and Sim.canPlace(s, d, at.x, at.y, t): done = Sim.place(ctl.st, side, d.id, at.x, at.y, t) != null
 			if not done: print("no room for ", d.id)
 		for b in s.placed: b.level = int(_arg(args, "--level", "1"))
-		s.towerHp *= 5.0; s.towerMaxHp *= 5.0; s.gold = 120.0
+		s.towerHp *= 5.0; s.towerMaxHp *= 5.0; s.gold = 1200.0
 	ctl.deselect(); scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
 	ctl.start_round()
 	for i in int(_arg(args, "--crowd", "0")):
@@ -697,7 +697,7 @@ func _base_shots(pre: String, args: Array) -> void:
 	for e in MIDGAME:
 		if Sim.canPlace(s, GD.DEF[e[0]], e[1], e[2], e[3]): base.append(e); Sim.setBase(ctl.st, 0, {"b": base})
 		else: print("no room for ", e)
-	s.gold = 400.0; s.mine = 3
+	s.gold = 4000.0; s.mine = 3
 	ctl.deselect()
 	scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
 	await _wait(0.5)

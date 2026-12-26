@@ -18,9 +18,9 @@ const ViewScene := preload("res://godot/battle/battle_view.tscn")
 
 # a battle worth watching: both sides start with room and gold for an army and with tougher towers, and whoever is losing
 # gets gold for the next round, so the fight sways instead of ending in a rout
-const WAR_CHEST := 3000.0
+const WAR_CHEST := 30000.0
 const TOWER_LIFE := 4000.0
-const RELIEF := 1200.0
+const RELIEF := 12000.0
 const HEAD_S := 26.0       # seconds of the battle already fought when it comes into view
 const STAY_S := 5.0        # how long the fallen tower stays in view
 const FADE_S := 0.9

@@ -136,7 +136,7 @@ func _boons() -> bool:
 	ok(Run.boonSum(r).size() == 5 and near(Run.boonSum(r).hp, 0.3), "three of each add up")
 	var with: Dictionary = Run.battleSetup(r, keys(r))
 	var c := Sim.newBattle(with.playerIds, with.enemy, with.opts)
-	ok(near(c.sides[0].gold, a.sides[0].gold + 180) and near(Sim.incomePreview(c.sides[0], 1), Sim.incomePreview(a.sides[0], 1) + 24), "gold")
+	ok(near(c.sides[0].gold, a.sides[0].gold + 1800) and near(Sim.incomePreview(c.sides[0], 1), Sim.incomePreview(a.sides[0], 1) + 240), "gold")
 	var one_of := func(st):
 		var id: String = plain.playerIds[0]
 		var at = Value.spot(st.sides[0], GD.DEF[id])

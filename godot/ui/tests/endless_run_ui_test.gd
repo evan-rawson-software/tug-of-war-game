@@ -90,7 +90,7 @@ func texts() -> void:
 		var gives: float = b.gives.values()[0]
 		for n in [1, 3, 12]:
 			var is_: int = roundi(gives * n * (100 if gives < 1 else 1))
-			ok(BoonUI.sum(b.id, n).trim_suffix("%") == "+%d" % is_, "%d of %s: %s" % [n, b.name, BoonUI.sum(b.id, n)])
+			ok(BoonUI.sum(b.id, n).trim_suffix("%") == "+" + CT.whole(is_), "%d of %s: %s" % [n, b.name, BoonUI.sum(b.id, n)])
 			ok(Run.boonSum({"boons": {b.id: n}}).values()[0] == gives * n, "as the battle counts it")
 		ok(BoonUI.text(b.id) == b.text and BoonUI.COL.has(b.id), "%s: its own line and colour" % b.name)
 
@@ -161,7 +161,7 @@ func bar() -> void:
 	for by in [b.mouse_entered, b.focus_entered, b.pressed]:
 		hud._hide_tip()
 		by.emit()
-		ok(hud._tip != null and "Tribute" in words(hud._tip) and "+24 gold each round" in words(hud._tip), "its tip says what all of them give")
+		ok(hud._tip != null and "Tribute" in words(hud._tip) and "+240 gold each round" in words(hud._tip), "its tip says what all of them give")
 	hud._hide_tip()
 
 func press(e: InputEvent) -> void:

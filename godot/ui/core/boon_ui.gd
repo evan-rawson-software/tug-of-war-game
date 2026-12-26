@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Kit := preload("res://godot/ui/core/kit.gd")
+const CT := preload("res://godot/ui/core/card_text.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
@@ -24,7 +25,7 @@ static func text(id: String, n := 1) -> String:
 	var at := t.find("+") + 1
 	var end := at
 	while t[end].is_valid_int(): end += 1
-	return t.left(at) + str(int(t.substr(at, end - at)) * n) + t.substr(end)
+	return t.left(at) + CT.whole(int(t.substr(at, end - at)) * n) + t.substr(end)
 
 # that number alone: "+30%"
 static func sum(id: String, n: int) -> String:

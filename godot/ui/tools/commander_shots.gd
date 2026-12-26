@@ -93,7 +93,7 @@ func _run_of(id: String) -> void:
 	var scr = main.battle_node
 	var ctl = scr.ctl
 	scr.hud.hide_banner()
-	ctl.side().gold = 400.0
+	ctl.side().gold = 4000.0
 	await shot(id + "_battle")
 	if id == "ilvane": ctl.open_tower(); await shot(id + "_battle_element")
 	for card in ctl.loadout_ids().slice(0, 3 if id != "magra" else 1):

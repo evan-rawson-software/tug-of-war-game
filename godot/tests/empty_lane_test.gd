@@ -134,7 +134,7 @@ func _shots() -> void:
 func _horn() -> void:
 	var st := lane({"player": {"rules": {"horn": true}}})
 	var s: Sim.SideState = st.sides[0]
-	s.gold = 1000.0; s.loadout = [GD.DEF.h_frost]; st.phase = "build"
+	s.gold = 10000.0; s.loadout = [GD.DEF.h_frost]; st.phase = "build"
 	var at = spot(s, GD.DEF.h_frost)
 	ok(Sim.place(st, 0, "h_frost", at[0], at[1], at[2]) != null, "a building")
 	Sim.startRound(st)

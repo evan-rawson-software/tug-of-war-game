@@ -55,7 +55,7 @@ func _levels(solo: Callable) -> void:
 	for lv in [0, 1, 5]:
 		var st: Dictionary = solo.call()
 		at(st, LAST, 1.0, 1.0)
-		st.sides[0].gold = 9999.0
+		st.sides[0].gold = 99990.0
 		for i in lv: ok(Sim.upgradeTower(st, 0), "a level")
 		ok(is_equal_approx(Sim.towerShare(st.sides[0]), 1.0), "level %d, unhurt: %.3f" % [lv, Sim.towerShare(st.sides[0])])
 		play(st)

@@ -183,7 +183,7 @@ func _at_four() -> void:
 	ok([4, 6].all(func(at): s.levels = {"Orcs": at}; return Sim.effectiveSpec(s, b).n == plain.n), "Warband spawns no more units")
 	ok(near(unit4.call("Beastkin").dmg, plain.dmg * (1 + minf(C.openCap4, C.openStep4 * Sim.openAround(s, b)))), "Open Range at 4")
 	s.levels = {"Dwarves": 4}
-	ok(absf(Sim.upgradeCost(s, b) - price * C.masterCraft4) <= 1, "Master Craft at 4")
+	ok(absf(Sim.upgradeCost(s, b) - price * C.masterCraft4) <= C.priceStep / 2.0, "Master Craft at 4")
 	battle([["a_earth", 0, 0], ["a_earth", 0, 2]])
 	s.levels = {"Automata": 4}
 	ok(near(Sim.effectiveSpec(s, bs[0]).hp, bs[0].def.unit.hp * (1 + 2 * C.assembly4)), "Assembly Line at 4")

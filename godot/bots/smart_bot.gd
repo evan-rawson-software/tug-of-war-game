@@ -57,7 +57,7 @@ func power(def: Dictionary, level: int) -> float:
 
 # how good a building is as the carry
 func carry_val(def: Dictionary) -> float:
-	return rate(def) + (power(def, 1) / def.cost if def.kind == "spawner" else 0.0)
+	return rate(def) + (10.0 * power(def, 1) / def.cost if def.kind == "spawner" else 0.0)
 
 func path_for(st: Dictionary, si: int, b: Sim.Building) -> String:
 	var id := Sim.base_id(b.def)
@@ -290,7 +290,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			if c > side.gold: continue
 			var gain: float = (power(b.def, b.level + 1) - power(b.def, b.level)) * o.up * Sim.leyWorth(side, b)
 			if Sim.truthy(side.rules.get("both")) and is_same(b, carry) and b.level < int(GD.CFG.pathLevel): gain *= 1.25   # both paths are near
-			opts.append([gain * (o.carry_up if is_same(b, carry) else 1.0) * (1.0 + rate(b.def)) / maxf(1.0, c) * ring.call(b.def), up.call(b)])
+			opts.append([gain * (o.carry_up if is_same(b, carry) else 1.0) * (1.0 + rate(b.def)) / maxf(GD.CFG.priceStep, c) * ring.call(b.def), up.call(b)])
 		for b: Sim.Building in side.placed:
 			if b.def.kind != "aura" or even: continue
 			var touch := Sim.auraTouch(side, b)
@@ -298,7 +298,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			var c := Sim.upgradeCost(side, b)
 			if c > side.gold or Sim.supportTotal(Sim.effectiveSpec(side, carry).sup) >= GD.CFG.supportCap - 1e-9: continue
 			var more := 0.3 * (_spawners(touch) - 1) if Sim.truthy(side.rules.get("lattice")) else 0.0
-			opts.append([power(carry.def, carry.level) * GD.CFG.supportStep / maxf(1.0, c) * 0.8 * (1.0 + more), up.call(b)])
+			opts.append([power(carry.def, carry.level) * GD.CFG.supportStep / maxf(GD.CFG.priceStep, c) * 0.8 * (1.0 + more), up.call(b)])
 		var did := false
 		for op in Sim.ssort(opts, func(a, b): return b[0] - a[0]):
 			if op[1].call():

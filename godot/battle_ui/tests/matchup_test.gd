@@ -61,7 +61,7 @@ func skyhook() -> void:
 		var c = Ctl.new(); c.start(setup, {})
 		ok((Match.deals(Match.of_def(c, GD.DEF.o_earth), crow) > 0) == on, "Grunts in hand against flyers, Skyhook Charm %s" % on)
 		ok(not GD.DEF.o_earth.unit.traits.has("reach"), "the building itself is unchanged")
-		c.side().gold = 1000.0; c.pick_card("o_earth")
+		c.side().gold = 10000.0; c.pick_card("o_earth")
 		for cell in c.side().unlocked:
 			if c.place_at(cell): break
 		ok(c.side().placed.size() == 1 and (Match.deals(Match.of_def(c, GD.DEF.o_earth, c.side().placed[0]), crow) > 0) == on, "and once they are placed")
@@ -77,7 +77,7 @@ func seen() -> void:
 		var foe = c.foe()
 		if on: foe.rules["skyhook"] = true
 		if foe.placed.is_empty():
-			foe.gold = 1000.0
+			foe.gold = 10000.0
 			for cell in foe.unlocked:
 				if Sim.place(c.st, 1, "o_earth", cell.x, cell.y) != null: break
 		ok(foe.placed.size() > 0 and c.seen_lines().is_empty(), "a building not seen fighting says nothing")
@@ -93,7 +93,7 @@ func seen() -> void:
 		var setup: Dictionary = Ctl.sample_setup(7).duplicate(true)
 		setup.enemy.pool = ["d_light"]; setup.enemy.opening = []
 		var c = Ctl.new(); c.start(setup, {})
-		c.foe().gold = 1000.0
+		c.foe().gold = 10000.0
 		for cell in c.foe().unlocked:
 			if c.foe().placed.is_empty(): Sim.place(c.st, 1, "d_light", cell.x, cell.y)
 		c.foe().placed[0].level = 4; c.foe().placed[0].path = path
@@ -228,7 +228,7 @@ func _run() -> void:
 	await tags(hud, ctl); list = hud.scouting
 	# the other way round
 	var placed = null
-	ctl.side().gold = 9999.0
+	ctl.side().gold = 99990.0
 	ctl.pick_card(spawner); var cells: Array = ctl.ok_cells().keys(); ctl.cell_tap(cells[0].x, cells[0].y)
 	for b in ctl.side().placed: placed = b
 	ctl.deselect(); await frames()

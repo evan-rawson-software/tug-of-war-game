@@ -28,6 +28,7 @@ const TILE_TOP_SHADER := preload("res://godot/battle_ui/shaders/tile_glow_top.gd
 const LINK_SHADER := preload("res://godot/battle_ui/shaders/link_glow.gdshader")
 const LEY_SHADER := preload("res://godot/battle_ui/shaders/ley_line.gdshader")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
+const CT := preload("res://godot/ui/core/card_text.gd")
 const HOLO_SHADER := preload("res://godot/battle_ui/shaders/ghost_holo.gdshader")
 const DEPTH_SHADER := preload("res://godot/battle_ui/shaders/ghost_depth.gdshader")
 const FIT_COL := Color("#c9f27e")     # the ghost where it fits: green-gold
@@ -638,7 +639,7 @@ func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
 		(hm as ShaderMaterial).set_shader_parameter("calm", 1.0 if calm else 0.0)
 	# the price over it
 	var pr := roundi(ctl.price(def))
-	_cost.text = str(pr)
+	_cost.text = CT.whole(pr)
 	_cost.modulate = Color("#ff6a50") if not ghost_afford else Color("#ffe8a6")
 	var font: Font = _cost.font if _cost.font else ThemeDB.fallback_font
 	var tw: float = font.get_string_size(_cost.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _cost.font_size).x * _cost.pixel_size

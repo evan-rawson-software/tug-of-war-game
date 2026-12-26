@@ -118,7 +118,7 @@ func _team(n: int, at: String) -> void:
 	for p in range(1, n):
 		var side = ctl.st.sides[2 * p]
 		var r := row(p)
-		ok(shown(r, "Gold").text == str(roundi(side.gold)), at + ": their gold")
+		ok(shown(r, "Gold").text == preload("res://godot/ui/core/card_text.gd").whole(side.gold), at + ": their gold")
 		ok(shown(r, "Ready").modulate.a == 0.0, at + ": no tick yet")
 		var nm: Label = shown(r, "Name")
 		ok(nm.text == ctl.coop_names[p] and shown(r, "Of").text == "'s base", at + ": it says whose base it opens")
@@ -137,9 +137,9 @@ func _team(n: int, at: String) -> void:
 	for c in one.unlocked:
 		if Sim.canPlace(one, one.loadout[0], c.x, c.y): ok(ctl.apply_net(2, "place", [id, c.x, c.y, 0]), at + ": a partner places"); break
 	net.ready[1] = true; ctl.changed.emit(); await frames()
-	ok(P.to_place(one) == one.loadout.size() - 1 and shown(row(1), "Gold").text == str(roundi(one.gold)), at + ": it leaves their hand and costs them")
+	ok(P.to_place(one) == one.loadout.size() - 1 and shown(row(1), "Gold").text == preload("res://godot/ui/core/card_text.gd").whole(one.gold), at + ": it leaves their hand and costs them")
 	ok(shown(row(1), "Ready").modulate.a == 1.0, at + ": the tick is up")
-	one.gold = 9999.0; ctl.changed.emit(); await frames()
+	one.gold = 99990.0; ctl.changed.emit(); await frames()
 	ok(still(P.get_global_rect(), was), at + ": the rows keep their size and place (%s, %s)" % [was, P.get_global_rect()])
 	# pointing at one says who it is
 	row(1).mouse_entered.emit(); await frames()
@@ -170,7 +170,7 @@ func _tower(n: int, at: String) -> void:
 	hud.hide_banner()
 	for k in range(0, 2 * n, 2):
 		var side = ctl.st.sides[k]
-		side.gold = 900.0
+		side.gold = 9000.0
 		for d in side.loadout.slice(0, 3):
 			for c in side.unlocked:
 				if Sim.canPlace(side, d, c.x, c.y): ctl.apply_net(k, "place", [d.id, c.x, c.y, 0]); break
@@ -232,7 +232,7 @@ func _shots(args: PackedStringArray) -> void:
 				for c in side.unlocked:
 					if Sim.canPlace(side, d, c.x, c.y): ctl.apply_net(k, "place", [d.id, c.x, c.y, 0]); break
 		net.ready[1] = true
-		ctl.foe().gold = 9999.0; Sim.upgradeMine(ctl.st, 1)
+		ctl.foe().gold = 99990.0; Sim.upgradeMine(ctl.st, 1)
 		if n == 4: net.away[3] = true
 		for id in ["h_fire", "o_earth"]:
 			ctl.pick_card(id)

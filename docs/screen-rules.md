@@ -54,7 +54,7 @@ smaller, and on a command or a card its writing doesn't fit. `godot/ui/tools/sho
 - **Camp:** three boxes side by side: Rest, Upgrade, Market. The deck only shows after Upgrade.
 - **Deck (a grid called Inventory until 2026-12-24):** a card for each building and an empty place for each one it could still hold, with the chosen one's sheet beside them.
 - **Pause, Settings, Run history, end of a run, Online Co-op, battle report, the Guide:** a fraction of the text, pictures and icons in its place, no darkening behind them, no layout jumps between tabs.
-- **Battle report:** one list a side, no tables by type. Buildings are pictures, the columns are a sword (dealt), a shield (taken), a heart (healed) and a skull (kills); names, levels and paths are on hover, and shown for the row a controller is on.
+- **Battle report:** one list a side, no tables by type. Buildings are pictures, the columns are a sword (dealt), a shield (taken), a heart (healed) and a skull (kills); names, levels and paths are on hover, and shown for the row a controller is on. Since 2026-12-26 both bases stand side by side and every icon, number, bar and heading explains itself in a tooltip.
 - **3D scenes behind the run screens:** the camera stands still and nothing on show spins.
 - **Relics and boons (2026-12-26):** what one does stands once, in large letters in the panel beside the cards; the card has the picture, name and price ("Yes, move it").
 - An upgrade between battles names a roll, not a level ("Rerolls to Great or better"); the old and new numbers show after it.

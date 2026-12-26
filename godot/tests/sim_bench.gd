@@ -41,9 +41,9 @@ func build_battle(seed_value: int, rounds: int) -> Array:
 		for side in st.sides:
 			Sim.setUnlocked(side, 20)
 		# big armies: extra gold for both sides, then the scripted player and the enemy AI build with it
-		st.sides[0].gold += 1500.0
+		st.sides[0].gold += 15000.0
 		PT.bot(st, sc.r, sc.pool)
-		st.sides[1].gold += 1500.0
+		st.sides[1].gold += 15000.0
 		Sim.aiBuildOne(st, 1)
 		Sim.startRound(st)
 		while st.phase == "combat":

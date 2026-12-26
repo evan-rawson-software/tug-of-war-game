@@ -38,7 +38,7 @@ func _setup(ids: Array, twist := true) -> Dictionary:
 
 func _open(ids: Array, twist := true) -> void:
 	scr.start(_setup(ids, twist), {"record": {}})
-	ctl.side().gold = 5000.0
+	ctl.side().gold = 50000.0
 	open_all(ctl.side())
 	ctl.deselect()
 	await frames()
@@ -234,7 +234,7 @@ func _coop() -> void:
 		var c = Ctl.new()
 		c.me = 2 * p
 		c.start({"playerIds": ["h_fire", "o_earth"], "enemy": Sim.rollEnemy(7), "opts": {"twists": ["riven"], "coop": [{"ids": ["o_fire", "u_earth"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]}})
-		for s in c.st.sides: s.gold = 1000.0; if s.team == 0: open_all(s)
+		for s in c.st.sides: s.gold = 10000.0; if s.team == 0: open_all(s)
 		c.deselect(); x.attach(c); l.append(x)
 	var lanes := func() -> Array: return l.map(func(x): return x.battle.ctl.st.sides.map(func(s): return s.placed.map(func(b): return b.strip)))
 	for p in 2:

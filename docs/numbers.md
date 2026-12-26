@@ -33,8 +33,10 @@ To see what a change does to win rates, without changing the file: `godot --head
 |---|---|
 | `laneLen`, `laneHalf` | The lane's length, and half its width. A longer lane needs longer rounds (`roundTime`), or standoffs grow: `docs/run-layer.md`. |
 | `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. An empty lane ends the round sooner (`EMPTY_PAUSE` in `sim.gd`). |
+| `priceStep` | Prices come out in steps of this many gold. Gold is ten times finer than prices need, so that bounties can be tuned (Evan, 2026-12-26: "I suggest we multiply all gold values by 10 so that we can have more fine control over how much bounty a unit gives"). Gold in older documents and notes is ten times smaller. |
 | `startGold`, `baseIncome`, `incomeGrowth` | Gold at the start, the first round's income, and how much it grows each round. |
-| `bounty` | A unit's bounty: this share of its building's price, split over its units and grown by its level (`Sim.levelMult`) and its roll, in whole gold and 1 at least (Evan, 2026-12-25: "The better the unit, the more gold it is worth to the opponent when it dies"). The tower's kills pay half (Evan). The share is a placeholder. |
+| `bounty` | A unit's bounty: this share of its building's price, split over its units and grown by its level (`Sim.levelMult`) and its roll, to an even number of gold (Evan, 2026-12-25: "The better the unit, the more gold it is worth to the opponent when it dies"). The share is a placeholder. |
+| `towerKill` | The share of its bounty a unit pays when the tower kills it (Evan, 2026-12-26: "Tower kills should be worth 50% gold"). |
 | `gateMarks`, `gateGold` | The shares of a tower's health that pay the other team the first time it falls to them (Evan: "maybe 25% intervals"), and the gold for each (a placeholder). |
 | `lonelyMax` | The White Stag: the most its empty places can add. |
 | `graveDeep` | Paupers' Grave, Deep grave: for how many fallen units it spawns 1 more. |

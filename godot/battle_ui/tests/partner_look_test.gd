@@ -10,7 +10,7 @@ class Room extends Net:   # a room that writes down what this player asks for
 
 func stand(net: Net, si: int, many: int) -> void:   # some buildings for a player
 	var side = ctl.st.sides[si]
-	side.gold = 900.0
+	side.gold = 9000.0
 	for d in side.loadout:
 		if side.placed.size() < many: put(si, d)
 	ok(side.placed.size() == many, "player %d has %d buildings" % [si / 2 + 1, many])
@@ -278,7 +278,7 @@ func _reason() -> void:
 	var most := ["", 0.0]
 	for si in [1, 3]:
 		var side = ctl.st.sides[si]
-		side.gold = 900.0
+		side.gold = 9000.0
 		for d in side.loadout:
 			if d.kind != "spawner" or side.placed.size() == 2: continue
 			for c in side.unlocked:

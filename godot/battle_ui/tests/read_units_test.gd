@@ -31,7 +31,7 @@ func _run() -> void:
 func battle(sd := 6) -> void:
 	ctl.net = null; ctl.me = 0; ctl.coop_names = []
 	s.start(Ctl.sample_setup(sd), {"record": {}}); await frames()
-	ctl.side().gold = 2000.0
+	ctl.side().gold = 20000.0
 	for d in ctl.side().loadout: put(0, d)
 	# the round ends early, while a few of both are left, whoever would have won it
 	ctl.deselect(); ctl.start_round()
@@ -96,7 +96,7 @@ func _solo(size: String) -> void:
 	none(size + ", a building chosen"); ok(ctl.sel_uid == b.uid and hud.details.is_visible_in_tree(), size + ": the building is read")
 	ctl.select_unit(id); await frames()
 	ok(ctl.sel_uid == 0 and not hud.details.is_visible_in_tree() and hud.unit_card.is_visible_in_tree(), size + ": the unit is read instead")
-	ctl.side().gold = 5000.0
+	ctl.side().gold = 50000.0
 	hud.command("CloseUnit").pressed.emit(); await frames(); none(size + ", Close")
 	for how in ["escape", "right", "b", "ground"]:
 		await see(u); ctl.select_unit(id); await frames()
@@ -171,7 +171,7 @@ func _depth() -> void:
 	ctl.deselect()
 	var last = ctl.side().placed.back(); ctl.select_building(last.uid); ctl.sell(); await frames()
 	cam.reset_view(); cam.snap(); await frames()
-	ctl.side().gold = 5000.0; ctl.pick_card(last.def.id); await frames()
+	ctl.side().gold = 50000.0; ctl.pick_card(last.def.id); await frames()
 	var n: int = ctl.side().placed.size()
 	var cell: Vector2i = ctl.ok_cells().keys()[0]
 	var r2 = s.view.units.recs[u.id]
@@ -223,7 +223,7 @@ func _stepping() -> void:
 
 func _pads() -> void:
 	await battle()
-	ctl.select_building(ctl.side().placed.back().uid); ctl.sell(); ctl.side().gold = 5000.0
+	ctl.select_building(ctl.side().placed.back().uid); ctl.sell(); ctl.side().gold = 50000.0
 	hud.pad_mode = true; hud.refresh(); await frames()
 	ctl.deselect(); await frames()
 	var home := [cam.pan, cam.zoom, cam.moved]
@@ -275,7 +275,7 @@ func _rounds() -> void:
 	var chip := func(): return ctl.unit_info().chips[0].t
 	var said: String = chip.call()
 	ok(said.contains("Lv %d" % b.level), "its level is on its page (%s)" % said)
-	ctl.side().gold = 5000.0; Sim.upgrade(ctl.st, 0, b.uid, "A")
+	ctl.side().gold = 50000.0; Sim.upgrade(ctl.st, 0, b.uid, "A")
 	ok(chip.call() == said, "and stays what it came out at when its building goes up")
 	ctl.start_round(); await frames()
 	ok(ctl.st.phase == "combat" and ctl.sel_unit == u.id and hud.unit_card.is_visible_in_tree(), "it stays selected as the round starts")
@@ -293,7 +293,7 @@ func _rounds() -> void:
 	ok(ctl.sel_unit == last if ctl._unit(last) != null else ctl.sel_unit < 0, "and it still is as the round ends, if it lives")
 	# a path that changes its card's numbers is on its page too, for the units that came out with it
 	while b.level < 4 and Sim.byUid(ctl.side(), b.uid) != null:
-		ctl.side().gold = 5000.0
+		ctl.side().gold = 50000.0
 		if not Sim.upgrade(ctl.st, 0, b.uid, "B"): break
 	ok(b.level >= 4 and b.path == "B", "its building took a path (Lv %d, %s)" % [b.level, b.path])
 	var was: Array = alive(0).filter(func(x): return x.src == b.uid and not x.summon).map(func(x): return x.id)

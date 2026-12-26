@@ -56,6 +56,16 @@ static func num(v) -> String:
 		return str(int(roundf(f)))
 	return str(snappedf(f, 0.1))
 
+# a whole number with a comma at the thousands, as every gold and tower health is written: "950", "1,100", "−2,000" (a million and more as "1.23m")
+static func whole(v) -> String:
+	if float(v) >= 1e6: return big(v)
+	var s := str(absi(roundi(v)))
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.right(3) + out
+		s = s.left(s.length() - 3)
+	return ("-" if roundi(v) < 0 else "") + s + out
+
 # a unit's health or damage from 10,000 up, which only an Endless run reaches: "12.3k", "123k", "1.23m"; "" for a smaller one
 static func big(v) -> String:
 	var f := float(v)
