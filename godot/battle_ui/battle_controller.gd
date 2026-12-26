@@ -1637,7 +1637,16 @@ func _reason(erows: Array) -> Array:
 		if top.size() > 1 and deals.get(top[1]) != worst: text = top[0] + " did the most damage"
 	if st.twists.has("rust"): return [text + ", mostly %s damage." % worst, short]   # nobody has armor
 	var ah := _resists(worst)
+	if _wears(ah) >= 0.5: return [text + ", mostly %s damage." % worst, short]   # no advice to build what you had
 	return [text + ", mostly %s damage. " % worst + ("Unarmored units resist it." if ah == "Unarmored" else "%s armor resists it." % ah), short]
+
+# the share of the units your team sent in the last round that had this armor
+func _wears(at: String) -> float:
+	var n := 0; var all := 0
+	for s in st.sides:
+		if s.team == side().team:
+			for u in s.spawnLog.values(): all += u.n; n += u.n if u.at == at else 0
+	return float(n) / maxi(1, all)
 
 static func _resists(dt: String) -> String:
 	for a in ARM:
