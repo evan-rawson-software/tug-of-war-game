@@ -4,14 +4,14 @@ the footing, how they are hurt, how they fall, and the files. The usual tower is
   python tower_kinds.py magra 0 1 2 3 4 5 6            into assets/ink/towers (magra_<n>.glb, meta/, sun/); about half a minute a level
   INK_QUICK=1 INK_OUT=/tmp/x python tower_kinds.py magra 3 [3.2 ...]      a fast look, a file for each state (sheet.sh ... single yaw=120 pitch=45: as the battle sees yours)
 
-A script towers/<kind>.py has  PAL(lv) -> the palette, GEM(lv) -> where the crystal floats, and build(p), which draws the whole tower and tells p what can break:
+A script towers/<kind>.py (keep2, keep3 and keep4 share keep.py: p.n is the number) has  PAL(lv) -> the palette, GEM(lv) -> where the crystal floats, and build(p), which draws the whole tower and tells p what can break:
   tag('wall') ...           names what follows, as in tower_ink.py. Names that start with one of its SOLID can be bitten into, those in THIN come off with what they are on
   p.walls  [(tw, z0, z1, tags)]            a Tw that gets cracks from 80 % and breaches from 60 %
   p.roofs  [(tw, z, a, b, tags)]           holes in roofs from 80 %: at height z, a wide and b high at 60 %
   p.hats   [dict(tags, at, gone, fall)]    a top that tilts about `at` (soft: how much of the usual), and is gone from stage `gone` on; fall(): what of it lies at the foot then, drawn upright round the origin
   p.bites  [(stage, at, r, tags)]          a corner broken off from that stage on, growing worse
   p.loose  tags of which every stage loses some        p.cloth  tags of cloth that tears
-  p.lean = (tags, z)        what leans at 40 %, about the height z      p.gate = dict(at, w, h, tags) or None: what is smashed at 40 %
+  p.lean = (tags, z[, (x, y)[, [which crystals go along]]])        what leans at 40 %, about the height z      p.gate = dict(at, w, h, tags) or None: what is smashed at 40 %
   p.top = dict(strip, z, r, tip)      what is burnt away at 20 %, and the rafters left: from the height z, r wide, to tip
   p.relic(p)                what of it still tells whose it was lies in the ruins
   p.T  the two torches      p.gems  the crystals ([p.gem] unless it says otherwise)      p.shift  where the middle of a round tower stands"""
@@ -25,6 +25,7 @@ SELF = polar(SEEN)
 
 class P:
     def __init__(s, kind, mod, lv, d):
+        s.n = int(kind[-1]) if kind[-1].isdigit() else 1
         s.kind, s.mod, s.lv, s.d = kind, mod, lv, d; s.G = mod.GEM(lv); s.T = []; s.walls = []; s.roofs = []; s.hats = []; s.bites = []; s.loose = ('merlon',); s.cloth = ('valance', 'banner'); s.lean = None; s.gate = None; s.top = None; s.relic = None
         s.k = lv / 6; s.gem = V((0, 0, s.G)); s.gems = None; s.stump = .56 + .022 * lv; s.foot = FOOT; s.leaned = None; s.cry = CRY[lv]
     def pick(s, *q): return q[min(s.lv, len(q) - 1)]
@@ -93,7 +94,8 @@ def hurt(p):
         for n, (tw, z0, z1, tags) in enumerate(p.walls):
             for k, a in enumerate(HERO):
                 for j, s in enumerate((-.40, .40)):
-                    if j and d == 2: continue
+                    slim = tw.at((z0 + z1) / 2)[0] < .25
+                    if j and d == 2 or slim and (j or k == 0): continue        # a slim one would be cut in two
                     f, u = at_angle(tw, a + s); q = min(1., (z1 - z0) / .9) * (tw.at((z0 + z1) / 2)[0] / .34); breach(tw, f, clamp(u, .3, .7), mix(z0, z1, .62 if j == 0 else .40), (0, 0, .075, .095, .12)[d] * q, (0, 0, .13, .18, .23)[d] * q, 31 + lv + k * 3 + j + n * 9, .16, tags)
                 smokes.append(V((*p_mid(tw, z1), z1)) + polar(a) * .34)
     if d >= 3 and p.gate:
@@ -101,8 +103,9 @@ def hurt(p):
         for x, r_ in ((-.17, .5), (.15, -.7)): lay(lambda: T(loft([[V((x_ * w, y, z)) for x_, z in ((-1, -.012), (1, -.012), (1, .012), (-1, .012))] for y, w in ((-.15, .045), (.0, .055), (.13, .030))], (True, True), 0), 'leather', .8), (g['at'][0] + x, g['at'][1] - .14, .03), (.10, .12, r_))
     if d == 3:
         if p.lean:
-            tags, z = p.lean[:2]; piv = V((*(p.lean[2] if len(p.lean) > 2 else (0, 0)), z)); ang = .30; M = tilt(tags, piv, ang, EYE, (0, 0, -.03)); gems = [M @ g for g in gems]; p.leaned = [round(EYE.x, 4), round(EYE.z, 4), round(-EYE.y, 4), ang]
+            tags, z = p.lean[:2]; piv = V((*(p.lean[2] if len(p.lean) > 2 else (0, 0)), z)); ang = .30; M = tilt(tags, piv, ang, EYE, (0, 0, -.03)); gems = [M @ g if len(p.lean) < 4 or k in p.lean[3] else g for k, g in enumerate(gems)]; p.leaned = [round(EYE.x, 4), round(EYE.z, 4), round(-EYE.y, 4), ang] if len(p.lean) < 4 else None
             for o in parts('char', *p.cloth):
+                if len(p.lean) > 3 and (sum((v.co for v in o.data.vertices), V()) / len(o.data.vertices) - piv).xy.length > .34: continue
                 if min(v.co.z for v in o.data.vertices) > z + (.06 if o['tag'] == 'char' else -.12): o.data.transform(M); o.data.update()
         for n, (tw, z0, z1, tags) in enumerate(p.walls[:2]):
             for k, a in enumerate(HERO): f, u = at_angle(tw, a - .4); fires.append((tw.p(f, u, mix(z0, z1, .6), 0.), .6)); fires.append((V((*p_mid(tw, z1), z1 + .04)) + polar(a + .35) * tw.at(z1)[0], .8))
@@ -122,7 +125,7 @@ def hurt(p):
         for o in parts():
             if o['tag'] != 'foot': warp(o, lean)
         fires = [(lean(a), s) for a, s in fires]; smokes = [lean(a) for a in smokes]; gems = [lean(g) for g in gems]
-    r = p.foot / FOOT; rubble((0, 9, 16, 26, 38)[d], rg, .74 * r, (0, .88, .94, .99, 1.03)[d] * r, (0, .12, .145, .165, .18)[d])
+    r = min(1.17, p.foot / FOOT); rubble((0, 9, 16, 26, 38)[d], rg, .74 * r, (0, .88, .94, .99, 1.03)[d] * r, (0, .12, .145, .165, .18)[d])
     for k, q in enumerate(fallen[:3]):
         if q.get('fall'): a = q['a'] if 'a' in q else HERO[k % 2 - 1] + (.30 if d < 4 else -.42); tag('rubble'); lay(q['fall'], polar(a) * .86 * r + UP * .13, (1.70, .25, a + .9 + k * .3))
     return fires, smokes, gems
@@ -134,7 +137,7 @@ def tear(o, z, seed, h):
     o.data.update()
 def rafters(p, q, fires, smokes):
     """What the fire has left of a top: charred beams, rags of the cloth still on them."""
-    remove(*q['strip']); z, r, tip = q['z'], q['r'], q['tip']; m = q.get('mid', (0, 0)); bite([ring((*m, zz), r * 1.5, None, 8) for zz in (z + .06, z + 4)], 'ink', q.get('cut', ('wall', 'ct')), .8); u = V((*q.get('mid', (0, 0)), 0)); q.setdefault('mid', (0, 0)); top = u + UP * tip + SIDE * .05 * min(1, r / .4); k = r / .44; n = 9 if r > .3 else 6
+    remove(*q['strip']); z, r, tip = q['z'], q['r'], q['tip']; m = q.get('mid', (0, 0)); bite([ring((*m, zz), r * 2., None, 8) for zz in (z + .06, z + 4)], 'ink', q.get('cut', ('wall', 'ct')), .8); u = V((*q.get('mid', (0, 0)), 0)); q.setdefault('mid', (0, 0)); top = u + UP * tip + SIDE * .05 * min(1, r / .4); k = r / .44; n = 9 if r > .3 else 6
     char(u + UP * (z - .1), top + UP * .09, .050 * mix(.6, 1, min(1, k)), .026 * mix(.7, 1, min(1, k)))
     for i in range(n): a = 2 * pi * i / n + .15; f = (1., .52, .82, .42, 1., .60, .9, .48, .74)[i]; b = u + UP * z + polar(a) * r; char(b, b.lerp(top, f) + UP * .10 * k * S(f * pi), .030 * mix(.7, 1, min(1, k)), .018)
     at = lambda a, f: (u + UP * z + polar(a) * r).lerp(top, f) + UP * .10 * k * S(f * pi)
@@ -164,16 +167,16 @@ def tidy_():
 
 def ruin(p):
     """d5: a stump and a heap of its own stones, with what told whose tower it was thrown on it."""
-    lv = p.lv; rg = random.Random(90 + lv); cut = p.stump; keepers = ('wall', 'ct', 'butt', 'gate', 'foot'); r0 = p.foot / FOOT
+    lv = p.lv; rg = random.Random(90 + lv); cut = p.stump; keepers = ('wall', 'ct', 'butt', 'gate', 'foot'); r0 = min(1.17, p.foot / FOOT)          # (the base begins 3.3 m behind a tower's middle)
     for o in parts():
         lo = min(v.co.z for v in o.data.vertices)
-        if not o['tag'].startswith(keepers) or 'hat' in o['tag'] or 'bit' in o['tag'] or lo > cut + (.12 if o['tag'].startswith(('wall', 'ct')) else 0): drop(o)
+        if not o['tag'].startswith(keepers) or o['tag'].startswith('ctb') or 'hat' in o['tag'] or 'bit' in o['tag'] or lo > cut + (.12 if o['tag'].startswith(('wall', 'ct')) else 0): drop(o)
     kp = keepers[:4]; bite([ring((0, 0, zz), 1.8, None, 8) for zz in (cut + .42, cut + 4.4)], 'stone', kp)
     for i in range(6): a = az(i) + .35; bite(crag(polar(a) * .40 * r0 + UP * (cut + .50 + .13 * S(i * 2.4)), .33 * r0, .50, 100 + i + lv, .085), 'stone', kp)
     bite(crag((0, 0, cut + .42), .30, .62, 120 + lv, .085), 'ink', kp, .6)
     if p.gate: g = V(p.gate['at']); bite(crag(g + UP * .60 + V((.02, .08, 0)), .17, .24, 130 + lv, .08), 'stone', ('gate', 'gatehat'))
     tidy_(); tag('rubble')
-    for i in range(38 + 3 * lv): a = rg.uniform(-pi, pi); r = .98 * math.sqrt(rg.random()); s = rg.uniform(.11, .225); z = max(.03, (cut - .06) * (1 - r / .92)) + rg.uniform(-.03, .06); chunk(polar(a) * r * r0 + UP * z, s, 500 + i, ('own', 'own', 'stone', 'ownD')[i % 4], .9)
+    for i in range(int((38 + 3 * lv) * r0 ** 1.5)): a = rg.uniform(-pi, pi); r = .98 * math.sqrt(rg.random()); s = rg.uniform(.11, .225); z = max(.03, (cut - .06) * (1 - r / .92)) + rg.uniform(-.03, .06); chunk(polar(a) * r * r0 + UP * z, s, 500 + i, ('own', 'own', 'stone', 'ownD')[i % 4], .9)
     for i in range(8): a = rg.uniform(-pi, pi); b = polar(a) * rg.uniform(.15, .60) + UP * .32; e = polar(a + rg.uniform(-.9, .9)) * rg.uniform(.10, .34) + UP * rg.uniform(.16, .42); char(b, b + e, .030, .016)
     p.relic(p) if p.relic else None
     tag('rag')
@@ -183,8 +186,8 @@ def ruin(p):
 
 # ------------------------------------------------------------------ the files
 def make(kind, lv, only=None):
-    mod = importlib.import_module('towers.' + kind) if '.' not in kind else None; Forge(20 + lv); pal = mod.PAL(lv); gk = getattr(mod, 'GEM_K', lambda lv: 1.)(lv); P.mod_gem_k = lambda s: gk
-    meta = {'level': lv, 'gem': 0, 'tier': mod.TIER(lv) if hasattr(mod, 'TIER') else (0 if lv < 2 else 2), 'palette': {k: list(v) for k, v in pal.items()}, 'gem_k': round(gk, 3), 'growth': [round(x, 3) for x in getattr(mod, 'GROWTH', lambda lv: (0, 0, 0, 1))(lv)], 'studs': list(getattr(mod, 'STUDS', (2.10, .27))), 'states': []}; t0 = time.time()
+    mod = importlib.import_module('towers.' + kind.rstrip('0123456789')); n = int(kind[-1]) if kind[-1].isdigit() else 1; Forge(20 + lv); pal = mod.PAL(lv); gk = getattr(mod, 'GEM_K', lambda lv: 1.)(lv); P.mod_gem_k = lambda s: gk
+    meta = {'level': lv, 'gem': 0, 'tier': mod.TIER(lv) if hasattr(mod, 'TIER') else (0 if lv < 2 else 2), 'palette': {k: list(v) for k, v in pal.items()}, 'gem_k': round(gk, 3), 'growth': [round(x, 3) for x in getattr(mod, 'GROWTH', lambda lv: (0, 0, 0, 1))(lv)], 'studs': list(mod.STUDS(n) if hasattr(mod, 'STUDS') else (2.10, .27)), 'states': []}; t0 = time.time()
     for d in range(6):
         if only is not None and d != only: continue
         F.g = 'd%d' % d; F.new.clear(); TAG[:] = ['', 0]; p = P(kind, mod, lv, d); mod.build(p); tag(''); meta['gem'] = round(max(g.z for g in p.gems or [p.gem]) * K, 3); fires, smokes, gems = ruin(p) if d == 5 else hurt(p); tag(''); park()
