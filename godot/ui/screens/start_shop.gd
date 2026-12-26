@@ -1,4 +1,4 @@
-# The starting shop: the run opens with 160 crowns, 8 buildings to spend them on and one free reroll. Crowns left over
+# The starting shop: the run opens with 200 crowns, 8 buildings to spend them on and one free reroll. Crowns left over
 # come along into the run (Evan, 2026-12-23). It is the market's shelf (shop.gd) with your deck so far under it.
 extends "res://godot/ui/screens/shop.gd"
 
