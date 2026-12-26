@@ -158,7 +158,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `firstShopCheap`, `firstShopDeals`, `firstShopRelic`, `firstShopOneDeal` | The first market's deals (Evan, eighth and ninth playtests): the price of its cheap buildings, how many there are, the price of its cheap relic, and whether buying one deal puts the others back at their full price (off). |
 | `eliteRelicChoices` | Relics to pick from after an elite (Evan: "Pick of three"). |
 | `eventUpgradeChance` | The share of events that upgrade a building instead of changing a tag. |
-| `upgradeRanks` | An upgrade between battles rolls a building's health and damage again: how many colours better the new roll is at least (Evan, 2026-12-24: "reroll it's stats at a higher rarity"). |
+| `upgradeRanks` | An upgrade between battles rolls a building's health and damage again: how many colours better the new roll is at least (Evan, 2026-12-24: "reroll it's stats at a higher rarity"). Neither number ever comes back lower. |
 | `campLife` | Lives back at a camp. |
 | `eventWeights` | How often each dare comes up at an event, beside `old` (an upgrade or a new tag, split by `eventUpgradeChance`). 0 takes that one out of the game; with every dare at 0 events are as they were. A run meets each dare once. `sundered` only comes up in co-op. |
 | `RUN.STAR` | The Hollow Star, the event that turns a building to Aether: `health`, the points of its health roll the building gives up (in the steps of a roll; an aura loses half as much of its effect), and `weight`, how often it comes up beside `eventWeights`; 0 takes it out of the game. |

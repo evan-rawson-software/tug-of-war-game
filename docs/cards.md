@@ -198,7 +198,7 @@ can't take two. The curtain is only for moving to another screen.
 ## Upgrades and the battle's box
 
 Where a building is upgraded (the Forge, the Camp's Upgrade, the upgrade events) your deck is a shelf too: each card and its sheet show what the
-building would become, its new roll, and health and damage old → new, green up and red down (`godot/ui/core/upgrade_view.gd`; `change` in
+building would become, its new roll, and health and damage old → new, green when they go up (`godot/ui/core/upgrade_view.gd`; `change` in
 `tile.gd` and `Kit.sheet`). An aura has one such number, and in an Endless run a Perfect building shows its starting level. Only the Oath of
 Three's shelf shows the least roll (`→ Great +`, "Rerolls to Great or better"), since its upgrades come with the win. In battle the box over
 your cards has the building's stats, its ability, small chips that say more on hover, and what the next level gives.

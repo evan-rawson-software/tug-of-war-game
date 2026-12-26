@@ -329,11 +329,13 @@ func _upgrades() -> void:
 	var e: Dictionary = r.pool[0]
 	for x in [[[-25, -25], 2], [[-13, -9], 3], [[0, 0], 4], [[13, 6], 5], [[16, 16], 6], [[22, 25], 6], [[25, 25], 6]]:
 		var all := Run.betterRolls({"roll": x[0]})
+		ok(all.all(func(roll): return roll[0] >= x[0][0] and roll[1] >= x[0][1]), "%s: neither number comes back lower" % [x[0]])
 		ok(Run.upgradeRank({"roll": x[0]}) == x[1] and all.size() > 0 and all.all(func(roll): return Run.rollRank(roll) >= x[1]) and all.any(func(roll): return Run.rollRank(roll) == x[1]), "%s comes back %d or better" % x)
 	ok(Run.betterRolls({"roll": [22, 25]}) == [[25, 25]], "over orange there is only the perfect roll, and two over blue")
 	e.roll = [25, 25]
 	r.phase = "upgrade"
 	ok(not Run.upgradable(r).has(e.key) and not Run.upgradeNode(r, e.key) and not Run.upgradeNode(r, "k99") and r.phase == "upgrade" and e.roll == [25, 25] and r.get("rerolled") == null, "a perfect roll can't be upgraded")
+	_never_lower()
 	_shown()
 	# an Aether building stays one, and an aura's two rolls both change
 	var a = Run.addToPool(r, "d_storm", [-25, -25, 1])
@@ -354,6 +356,39 @@ func _upgrades() -> void:
 	_go_to(r, "boss")
 	var s: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
 	ok(s.opts.player.head == {s.playerIds[0]: 2}, "and come into battle")
+
+# an upgrade never lowers a number (Evan, 2026-12-26: "The original stats need to be the minimum"): from every roll there is, with and without
+# what the Hollow Star took, every result it can have is at least as good in both; and so is what each way to upgrade gives
+func _never_lower() -> void:
+	var n := int(Run.CFG().rollSteps)
+	var steps := range(-n, n + 1).map(Run.rollAt)
+	var bad := []
+	for a in steps:
+		for b in steps:
+			for lost in [0, Run.starCost()]:
+				var e := {"id": "h_fire", "roll": [a - lost, b], "lost": lost}
+				if not Run.canUpgrade(e): continue
+				var can := Run.betterRolls(e)
+				if can.is_empty() or can.any(func(x): return x[0] < e.roll[0] or x[1] < e.roll[1] or x == e.roll): bad.append(e)
+	ok(bad.is_empty(), "no roll can come back with a lower number: %s" % [bad.slice(0, 5)])
+	var ways := {
+		"the Forge": func(r, key): r.phase = "upgrade"; return Run.upgradeNode(r, key),
+		"the Camp": func(r, key): r.phase = "camp"; return Run.campChoose(r, "upgrade", key),
+		"an event": func(r, key): r.phase = "event"; r.event = Run.eventFor(r, {"kind": "upgrade", "title": ""}); return Run.eventChoose(r, {"key": key}),
+		"the Oath of Three": func(r, _key): return Run.upgrade(r, r.pool),
+	}
+	for way in ways:
+		for s in 60:
+			var r := _fresh(2000 + s)
+			r.pool = []
+			for x in [["h_fire", [25, -25]], ["d_storm", [-22, 19]], ["e_shadow", [-9, 13]]]: Run.addToPool(r, x[0], x[1])
+			var was: Array = r.pool.map(func(e): return Run.defFor(e))
+			var key: String = r.pool[s % 3].key
+			ok(ways[way].call(r, key), "%s upgrades" % way)
+			for i in 3:
+				var now: Dictionary = Run.defFor(r.pool[i])
+				if now.get("unit") == null: ok(now.supRoll >= was[i].supRoll, "%s: the aura's effect is no lower" % way)
+				else: ok(["hp", "dmg", "ivl", "rng", "spd", "n"].all(func(k): return now.unit[k] >= was[i].unit[k]), "%s: no stat is lower: %s, %s" % [way, was[i].roll, now.roll])
 
 # what each building would become at a stop: its own numbers, as likely as any better roll, other ones at the next stop
 func _shown() -> void:

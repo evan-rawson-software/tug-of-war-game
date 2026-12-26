@@ -291,7 +291,7 @@ static func strong(roll) -> float:
 static func gain(e: Dictionary) -> float:
 	if not Run.canUpgrade(e): return 0.5 / (1 + 0.5 * Run.headOf(e))   # one level higher from the start of a battle (an Endless run)
 	var roll: Array = e.roll if Run.hasRoll(e.get("roll")) else [0, 0]
-	var k := [Run.rollRank(Run.wholeRoll(e)), int(e.get("lost", 0))]
+	var k := [Run.wholeRoll(e), int(e.get("lost", 0))]
 	if not _gains.has(k):
 		var all := Run.betterRolls(e)
 		_gains[k] = all.reduce(func(s, x): return s + strong(x), 0.0) / all.size()
