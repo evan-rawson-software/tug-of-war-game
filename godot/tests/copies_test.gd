@@ -41,7 +41,7 @@ func run() -> bool:
 		return Sim.place(st, 0, id, p[0], p[1], p[2]) if p != null else null
 	var b0 = put.call(ids[0])
 	ok(b0 != null and put.call(ids[0]) == null and Sim.usedUp(side, GD.DEF[ids[0]]) and not Sim.usedUp(side, GD.DEF[ids[1]]), "one placement for each copy")
-	ok(Sim.cost(side, GD.DEF[ids[1]]) == roundf(GD.DEF[S].cost * (1 + GD.CFG.copyStep)), "the second copy costs more")
+	ok(Sim.cost(side, GD.DEF[ids[1]]) == Sim.priced(GD.DEF[S].cost * (1 + GD.CFG.copyStep)), "the second copy costs more")
 	var b1 = put.call(ids[1])
 	var b3 = put.call(ids[3])
 	ok(b3 != null and b3.level == 3, "a head start goes to its own copy")

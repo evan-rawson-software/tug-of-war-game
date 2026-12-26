@@ -3,9 +3,9 @@
 Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Most numbers are placeholders chosen so the game plays; `docs/numbers.md` says which ones Evan decided. The eight factions have 48 buildings (40 spawners and 8 auras); each commander's own building and the unique ones come after them. Every building has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19).
 
 ## Numbers for every battle
-- Round length 26 seconds. Starting gold 150. Base income 40 in round 1, growing by 5 every round.
-- Gold mine: +15 gold a round per level, up to level 8; upgrade costs 60 then +30 per level.
-- Tower: 4000 life, 45 damage every 0.7 seconds, range 28. Upgrade: +600 life and +15 damage for the first level, each later level giving 70% of the one before; costs 40 a level, up to level 6.
+- Round length 26 seconds. Starting gold 1500. Base income 400 in round 1, growing by 50 every round.
+- Gold mine: +150 gold a round per level, up to level 8; upgrade costs 600 then +300 per level.
+- Tower: 4000 life, 45 damage every 0.7 seconds, range 28. Upgrade: +600 life and +15 damage for the first level, each later level giving 70% of the one before; costs 400 a level, up to level 6.
 - The tower's element, picked at level 1: it counts as one building of that element, and its shots carry the effect. Fire: Shots also hit up to 2 enemies beside the target for 30% damage. Frost: Shots slow the target by 30%. Storm: Shots have a 25% chance to hit 2 more enemies for 50% damage. Earth: Shots shield the ally nearest the target. Shadow: Shots make the target miss 50% of its attacks. Light: Shots heal the most hurt ally near the tower.
 - The tower's faction, picked at level 3 out of those you brought: it counts as one building of that faction.
 - Structure armor: Siege deals 150% to towers, everything else 100%.
@@ -35,37 +35,37 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 ## Humans
 
-**Ember Range** (Fire, spawner, Bronze, 5 tiles, 50 gold)
+**Ember Range** (Fire, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 2 x Ember Archer, ranged, Piercing damage, Medium armor. Health 70, damage 7 every 1.2s, range 16, speed 6.
 - Ability: Mark: Enemies hit take +30% damage from melee units for 3s.
 - Path A, Opening volley: Each round starts with a shot at up to 3 enemies in range. Grows 25% of 1 per level after 4.
 - Path B, Fire arrows: Hits also burn for 3s. Grows 25% of 3 per level after 4.
 
-**Winterguard Keep** (Frost, spawner, Gold, 6 tiles, 110 gold)
+**Winterguard Keep** (Frost, spawner, Gold, 6 tiles, 1100 gold)
 - Unit: 2 x Winterguard Knight, melee, Slashing damage, Heavy armor. Health 440, damage 26 every 1.3s, range 2.5, speed 5.5.
 - Ability: Taunt: Every 6s, up to 3 nearby enemies must attack it for 3s.
 - Path A, Frozen last stand: On death, freezes up to 3 nearby enemies for 2s. Grows 25% of 2 per level after 4.
 - Path B, Shield wall: Takes 30% less damage from ranged and caster units. Grows 25% of 0.3 per level after 4.
 
-**Thunderhoof Stables** (Storm, spawner, Bronze, 5 tiles, 50 gold)
+**Thunderhoof Stables** (Storm, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 1 x Thunder Rider, melee, Piercing damage, Heavy armor. Health 205, damage 17 every 1.2s, range 2.5, speed 9.
 - Ability: Thunder charge: First hit stuns for 1s.
 - Path A, Thunderclap: The stun hits up to 3 enemies. Grows 25% of 1 per level after 4.
 - Path B, Ride through: After its first hit, runs past the front line to attack the back line. Does not grow.
 
-**Pikeyard** (Earth, spawner, Bronze, 3 tiles, 50 gold)
+**Pikeyard** (Earth, spawner, Bronze, 3 tiles, 500 gold)
 - Unit: 2 x Pikeman, melee, Piercing damage, Heavy armor. Health 140, damage 9 every 1.1s, range 3.5, speed 5.5.
 - Ability: Set spears: The first enemy to reach it takes ×2 damage and is knocked back. Can hit flyers.
 - Path A, Bristling line: Set spears is ready again every 5s. Grows 25% of 5 per level after 4.
 - Path B, Skyguard: ×2 damage to flyers. Grows 25% of 1 per level after 4.
 
-**Spymaster's Lodge** (Shadow, aura, Silver, 2 tiles, 50 gold)
+**Spymaster's Lodge** (Shadow, aura, Silver, 2 tiles, 500 gold)
 - Ability: Stealth: Units from adjacent buildings can't be targeted until they attack.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Scouting: Each build phase, reveals 1 enemy building. Grows 25% of 1 per level after 4.
 - Path B, Wider net: Also affects diagonal buildings. Does not grow.
 
-**Chapter of Dawn** (Light, spawner, Silver, 5 tiles, 75 gold)
+**Chapter of Dawn** (Light, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 1 x Paladin, melee, Slashing damage, Heavy armor. Health 420, damage 21 every 1.3s, range 2.5, speed 5.5.
 - Ability: Consecrate: Every 8s, nearby allies take 30% less damage for 3s.
 - Path A, Holy ground: Also heals them for 10% of their health. Grows 25% of 0.1 per level after 4.
@@ -73,37 +73,37 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 ## Dwarves
 
-**Flamecaster Foundry** (Fire, spawner, Silver, 5 tiles, 75 gold)
+**Flamecaster Foundry** (Fire, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 1 x Firebrand, caster, Magic damage, Heavy armor. Health 210, damage 15 every 1s, range 6, speed 4.5.
 - Ability: Flame spray: Attacks hit up to 3 enemies in front.
 - Path A, Molten ground: Attacks leave burning ground for 3s. Grows 25% of 3 per level after 4.
 - Path B, Blast shield: Takes 40% less damage from the front. Grows 25% of 0.4 per level after 4.
 
-**Frostbreaker Hall** (Frost, spawner, Bronze, 5 tiles, 50 gold)
+**Frostbreaker Hall** (Frost, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 1 x Frostbreaker, melee, Siege damage, Heavy armor. Health 260, damage 34 every 1.8s, range 2.5, speed 4.5.
 - Ability: Vulnerable: Enemies hit take +25% damage for 3s.
 - Path A, Shatterstrike: Hits up to 2 more enemies beside the target for 50% damage. Grows 25% of 0.5 per level after 4.
 - Path B, Unstoppable: Moves 30% faster. Can't be slowed or stunned. Grows 25% of 0.3 per level after 4.
 
-**Lightning Rod** (Storm, aura, Bronze, 1 tile, 55 gold)
+**Lightning Rod** (Storm, aura, Bronze, 1 tile, 550 gold)
 - Ability: Chain: Units from adjacent buildings also hit 1 more enemy for 25% damage.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Overcharge: Chains to 2 enemies instead of 1. Grows 25% of 0.25 per level after 4.
 - Path B, Grounding: Units from adjacent buildings take 25% less Magic damage. Grows 25% of 0.25 per level after 4.
 
-**Stonebreaker Gate** (Earth, spawner, Gold, 6 tiles, 110 gold)
+**Stonebreaker Gate** (Earth, spawner, Gold, 6 tiles, 1100 gold)
 - Unit: 1 x Earthshaker, melee, Siege damage, Heavy armor. Health 620, damage 37 every 1.7s, range 3, speed 4.5.
 - Ability: Quake: Hits slow the enemies around the target for 2s.
 - Path A, Aftershock: Every 3rd hit stuns up to 3 enemies for 1s. Grows 25% of 1 per level after 4.
 - Path B, Living stone: Has a 20% health shield that refills each round. Grows 25% of 0.2 per level after 4.
 
-**Runecaster's Vault** (Shadow, spawner, Bronze, 4 tiles, 50 gold)
+**Runecaster's Vault** (Shadow, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 1 x Runecaster, caster, Magic damage, Medium armor. Health 120, damage 24 every 2s, range 15, speed 4.5.
 - Ability: Weaken: Enemies hit deal 25% less damage for 3s.
 - Path A, Rune of Binding: Hits also slow by 30%. Grows 25% of 0.3 per level after 4.
 - Path B, Spreading rune: Also weakens 2 enemies near the target. Does not grow.
 
-**Dawnfire Battery** (Light, spawner, Silver, 5 tiles, 95 gold)
+**Dawnfire Battery** (Light, spawner, Silver, 5 tiles, 950 gold)
 - Unit: 1 x Dawn Cannon, siege, Siege damage, Heavy armor. Health 240, damage 48 every 4.5s, range 24, speed 3.5.
 - Ability: Breach shot: 60% splash damage to 2 more enemies. Every 3rd tower shot: ×3 damage. Can't hit flyers.
 - Path A, Siege shells: Every 2nd tower shot deals ×3 damage. Does not grow.
@@ -111,37 +111,37 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 ## Elves
 
-**Sunfire Circle** (Fire, spawner, Bronze, 4 tiles, 50 gold)
+**Sunfire Circle** (Fire, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 2 x Flame Adept, caster, Magic damage, Unarmored armor. Health 40, damage 11 every 1.2s, range 14, speed 7.
 - Ability: Burn: Enemies hit burn for 3s.
 - Path A, Wildfire: Also burns 1 enemy beside the target. Grows 25% of 1 per level after 4.
 - Path B, Phoenix: The first Adept to die each round revives at full health. Does not grow.
 
-**Frostwing Aerie** (Frost, spawner, Bronze, 5 tiles, 50 gold)
+**Frostwing Aerie** (Frost, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 3 x Frostwing, flying, Slashing damage, Light armor. Health 50, damage 8 every 0.8s, range 3, speed 10.
 - Ability: Dive: Once the front lines meet, flies over them to attack the back line.
 - Path A, Frostbite: First hit freezes for 1s. Grows 25% of 1 per level after 4.
 - Path B, Sky screen: Attacks flyers first, for ×2 damage. Grows 25% of 1 per level after 4.
 
-**Stormbow Lodge** (Storm, spawner, Silver, 5 tiles, 75 gold)
+**Stormbow Lodge** (Storm, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 3 x Stormbow, ranged, Piercing damage, Light armor. Health 36, damage 7 every 0.9s, range 18, speed 7.
 - Ability: Pierce: Arrows also hit the enemy behind the target for 60% damage.
 - Path A, Storm arrows: Arrows hit 2 enemies behind the target. Grows 25% of 0.6 per level after 4.
 - Path B, Longbow: +40% range. Grows 25% of 0.4 per level after 4, until level 5.
 
-**Heartwood Grove** (Earth, aura, Silver, 5 tiles, 70 gold)
+**Heartwood Grove** (Earth, aura, Silver, 5 tiles, 700 gold)
 - Ability: Regeneration: Units from adjacent buildings heal 2% of their health per second.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Deep roots: Heals 4% per second. Grows 25% of 0.04 per level after 4.
 - Path B, Barkskin: Units from adjacent buildings take 20% less Piercing and Slashing damage. Grows 25% of 0.2 per level after 4.
 
-**Nightblade Den** (Shadow, spawner, Bronze, 3 tiles, 50 gold)
+**Nightblade Den** (Shadow, spawner, Bronze, 3 tiles, 500 gold)
 - Unit: 3 x Nightblade, melee, Slashing damage, Medium armor. Health 90, damage 12 every 0.7s, range 2.5, speed 9.
 - Ability: Execute: ×2 damage to enemies below 30% health.
 - Path A, Vanish: After a kill, can't be targeted for 2s. Grows 25% of 2 per level after 4.
 - Path B, Bleed: Hits deal another 20% damage over 3s. Grows 25% of 0.2 per level after 4.
 
-**Moonwell** (Light, aura, Gold, 7 tiles, 160 gold)
+**Moonwell** (Light, aura, Gold, 7 tiles, 1600 gold)
 - Ability: Moonrise: The strongest adjacent building spawns twice each round.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Full moon: The extra units have +20% health. Grows 25% of 0.2 per level after 4.
@@ -149,37 +149,37 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 ## Orcs
 
-**Doomflinger Pit** (Fire, spawner, Gold, 6 tiles, 110 gold)
+**Doomflinger Pit** (Fire, spawner, Gold, 6 tiles, 1100 gold)
 - Unit: 1 x Doomflinger, siege, Siege damage, Unarmored armor. Health 130, damage 62 every 3s, range 22, speed 4.
 - Ability: Goblin toss: 60% splash damage to 2 more enemies. Every 2nd shot spawns a goblin. Can't hit flyers.
 - Path A, Big goblins: Goblins have ×2 health and damage. Grows 25% of 1 per level after 4.
 - Path B, Burning pitch: Shots leave burning ground for 3s. Grows 25% of 3 per level after 4.
 
-**Frostfang Kennels** (Frost, spawner, Bronze, 4 tiles, 50 gold)
+**Frostfang Kennels** (Frost, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 2 x Frost Wolf, melee, Slashing damage, Light armor. Health 140, damage 17 every 0.9s, range 2.5, speed 9.
 - Ability: Howl: Every 6s, nearby wolves deal +30% damage for 3s.
 - Path A, Pack hunt: Howl affects all nearby allies. Does not grow.
 - Path B, Hamstring: Hits slow by 30%. Grows 25% of 0.3 per level after 4.
 
-**Wyvern Roost** (Storm, spawner, Silver, 5 tiles, 75 gold)
+**Wyvern Roost** (Storm, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 2 x Wyvern Rider, flying, Piercing damage, Light armor. Health 60, damage 10 every 1s, range 10, speed 8.
 - Ability: Harpoon: Every 3rd attack on a flyer deals ×3 damage.
 - Path A, Dive bomb: Each rider's first attack deals ×3 damage. Grows 25% of 2 per level after 4.
 - Path B, Net throw: Hits pull flyers to the ground for 2s, where melee can hit them. Grows 25% of 2 per level after 4.
 
-**Grunt Warrens** (Earth, spawner, Bronze, 5 tiles, 50 gold)
+**Grunt Warrens** (Earth, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 4 x Grunt, melee, Slashing damage, Unarmored armor. Health 85, damage 12 every 1s, range 2.5, speed 6.5.
 - Ability: Bloodlust: +15% damage per kill (max +150%).
 - Path A, Blood frenzy: Max +300% instead of +150%. Grows 25% of 3 per level after 4.
 - Path B, War cry: When a Grunt gets a kill, nearby Grunts heal 10% health. Grows 25% of 0.1 per level after 4.
 
-**Headhunter Camp** (Shadow, spawner, Silver, 5 tiles, 75 gold)
+**Headhunter Camp** (Shadow, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 3 x Headhunter, ranged, Piercing damage, Light armor. Health 38, damage 9 every 1.1s, range 15, speed 6.5.
 - Ability: Snipe: Attacks the back line first.
 - Path A, Trophies: Each kill gives all Headhunters +5% damage this battle. Grows 25% of 0.05 per level after 4.
 - Path B, Poison darts: Hits poison for another 30% damage over 3s. Grows 25% of 0.3 per level after 4.
 
-**Ironhide Stockade** (Light, spawner, Bronze, 5 tiles, 50 gold)
+**Ironhide Stockade** (Light, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 3 x Ironhide, melee, Slashing damage, Heavy armor. Health 95, damage 8 every 1.2s, range 2.5, speed 5.5.
 - Ability: Thorns: For 2s of every 5s, melee attackers take 60% of their damage back.
 - Path A, Barbed hide: Attackers take 120% back. Grows 25% of 1.2 per level after 4.
@@ -187,37 +187,37 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 ## Undead
 
-**Cinder Crypt** (Fire, spawner, Bronze, 4 tiles, 50 gold)
+**Cinder Crypt** (Fire, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 2 x Cinder Ghoul, melee, Slashing damage, Medium armor. Health 200, damage 14 every 1.2s, range 2.5, speed 5.
 - Ability: Cinderburst: Explodes on death, hitting up to 3 enemies.
 - Path A, Bigger blast: The explosion is 50% bigger and deals +50% damage. Grows 25% of 0.5 per level after 4.
 - Path B, Ash cloud: The explosion makes up to 3 enemies miss 30% of their attacks for 3s. Grows 25% of 0.3 per level after 4.
 
-**Bone Chill Obelisk** (Frost, aura, Silver, 1 tile, 80 gold)
+**Bone Chill Obelisk** (Frost, aura, Silver, 1 tile, 800 gold)
 - Ability: Undying: Units from adjacent buildings revive once as a Skeleton with 70% health and damage.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Bone army: Those Skeletons have ×2 health. Grows 25% of 1 per level after 4.
 - Path B, Grave chill: Units from adjacent buildings slow up to 3 enemies for 2s when they die. Grows 25% of 2 per level after 4.
 
-**Barrow of Wights** (Storm, spawner, Bronze, 4 tiles, 50 gold)
+**Barrow of Wights** (Storm, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 2 x Wight, melee, Slashing damage, Light armor. Health 160, damage 19 every 1.1s, range 2.5, speed 5.5.
 - Ability: Lifesteal: Heals for 30% of the damage it deals.
 - Path A, Soul siphon: Heals for 60%. Grows 25% of 0.6 per level after 4.
 - Path B, Withering touch: Enemies hit can't heal for 3s. Grows 25% of 3 per level after 4.
 
-**Boneyard** (Earth, spawner, Silver, 5 tiles, 75 gold)
+**Boneyard** (Earth, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 1 x Bonehurler, siege, Siege damage, Medium armor. Health 180, damage 50 every 3.4s, range 22, speed 3.5.
 - Ability: Grave shot: 50% splash damage to 2 more enemies. Its kills become your Skeletons. Can't hit flyers.
 - Path A, Bone shrapnel: Its Skeletons explode on death, hitting up to 3 enemies. Grows 25% of 20 per level after 4.
 - Path B, Plague shot: Shots leave a poison cloud for 3s. Grows 25% of 3 per level after 4.
 
-**Wraithspire** (Shadow, spawner, Gold, 5 tiles, 110 gold)
+**Wraithspire** (Shadow, spawner, Gold, 5 tiles, 1100 gold)
 - Unit: 2 x Wraith, flying, Magic damage, Unarmored armor. Health 110, damage 13 every 1.2s, range 8, speed 7.
 - Ability: Soul harvest: Each kill gives Wraiths you spawn later +2% health and damage (max +100%).
 - Path A, Endless hunger: +4% per kill. Grows 25% of 0.04 per level after 4.
 - Path B, Phase: Dodges 30% of Piercing and Slashing attacks. Grows 25% of 0.3 per level after 4.
 
-**Pale Sanctum** (Light, spawner, Bronze, 5 tiles, 50 gold)
+**Pale Sanctum** (Light, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 1 x Pale Priest, caster, Magic damage, Unarmored armor. Health 120, damage 12 every 1.6s, range 14, speed 5.
 - Ability: Mend: Each attack also heals the most hurt ally nearby.
 - Path A, Mass mend: Also heals 2 more allies for 50%. Grows 25% of 0.5 per level after 4.
@@ -225,37 +225,37 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 ## Demons
 
-**Brimstone Altar** (Fire, aura, Silver, 4 tiles, 60 gold)
+**Brimstone Altar** (Fire, aura, Silver, 4 tiles, 600 gold)
 - Ability: Pact: Units from adjacent buildings have +35% damage and −20% health.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Hellfire: +55% damage. Grows 25% of 0.55 per level after 4.
 - Path B, Bound pact: +25% damage, and no lost health. Grows 25% of 0.25 per level after 4.
 
-**Rimefiend Gallery** (Frost, spawner, Silver, 5 tiles, 75 gold)
+**Rimefiend Gallery** (Frost, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 1 x Rimefiend, ranged, Piercing damage, Light armor. Health 110, damage 26 every 1.5s, range 17, speed 6.
 - Ability: Ice spikes: Hits slow by 30%.
 - Path A, Frozen solid: Every 4th hit freezes for 1.5s. Grows 25% of 1.5 per level after 4.
 - Path B, Ice lance: Hits also strike the enemy behind the target for 60% damage. Grows 25% of 0.6 per level after 4.
 
-**Tempest Throne** (Storm, spawner, Gold, 6 tiles, 110 gold)
+**Tempest Throne** (Storm, spawner, Gold, 6 tiles, 1100 gold)
 - Unit: 1 x Storm Tyrant, caster, Magic damage, Unarmored armor. Health 180, damage 36 every 2.2s, range 16, speed 5.
 - Ability: Tempest: 100% splash damage to 2 more enemies. +10% damage per attack, resets each round.
 - Path A, Eye of the storm: The bonus damage no longer resets each round. Does not grow.
 - Path B, Static shield: After making 5 attacks in a round, takes 30% less damage. Grows 25% of 0.3 per level after 4.
 
-**Gargoyle Perch** (Earth, spawner, Bronze, 1 tile, 50 gold)
+**Gargoyle Perch** (Earth, spawner, Bronze, 1 tile, 500 gold)
 - Unit: 1 x Gargoyle, flying, Siege damage, Heavy armor. Health 200, damage 29 every 1.8s, range 3, speed 7.
 - Ability: Tower dive: Once your front line reaches the enemy tower, flies straight at it.
 - Path A, Stone form: Takes 50% less damage until it dives. Grows 25% of 0.5 per level after 4.
 - Path B, Crushing dive: First hit on the tower deals ×3 damage. Grows 25% of 2 per level after 4.
 
-**Imp Warren** (Shadow, spawner, Bronze, 5 tiles, 50 gold)
+**Imp Warren** (Shadow, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 3 x Shade Imp, melee, Slashing damage, Unarmored armor. Health 100, damage 14 every 0.8s, range 2.5, speed 8.5.
 - Ability: Trap: Each round, each Imp lays a trap that damages and stuns a ground enemy for 1.5s.
 - Path A, Wide snares: Traps hit up to 3 enemies. Does not grow.
 - Path B, Soul feast: Heals 20% health when an enemy dies nearby. Grows 25% of 0.2 per level after 4.
 
-**Fallen Bastion** (Light, spawner, Bronze, 5 tiles, 60 gold)
+**Fallen Bastion** (Light, spawner, Bronze, 5 tiles, 600 gold)
 - Unit: 1 x Fallen Lancer, melee, Piercing damage, Heavy armor. Health 210, damage 24 every 1.4s, range 2.5, speed 6.5.
 - Ability: Chain hook: Once a round, pulls the strongest back-line enemy to it.
 - Path A, Second throw: Hooks every 8s. Grows 25% of 8 per level after 4.
@@ -263,37 +263,37 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 ## Beastkin
 
-**Cinderfox Burrow** (Fire, spawner, Bronze, 3 tiles, 50 gold)
+**Cinderfox Burrow** (Fire, spawner, Bronze, 3 tiles, 500 gold)
 - Unit: 3 x Cinderfox, melee, Slashing damage, Medium armor. Health 110, damage 10 every 0.9s, range 2.5, speed 8.
 - Ability: Ember trail: Leaves burning ground behind it when near enemies.
 - Path A, Lingering embers: The fire burns 2s longer. Grows 25% of 2 per level after 4.
 - Path B, Last spark: On death, leaves burning ground for 3s. Grows 25% of 3 per level after 4.
 
-**Rimehorn Pasture** (Frost, spawner, Gold, 7 tiles, 110 gold)
+**Rimehorn Pasture** (Frost, spawner, Gold, 7 tiles, 1100 gold)
 - Unit: 1 x Rimehorn, melee, Piercing damage, Heavy armor. Health 900, damage 42 every 1.7s, range 3, speed 5.
 - Ability: Trample: Walks over enemies that have under a third of its own health, slowing them for 2s.
 - Path A, Frozen hooves: The first trample on each enemy freezes it for 1s. Grows 25% of 1 per level after 4.
 - Path B, Crushing hooves: The first trample on each enemy also hits for 80% damage. Grows 25% of 0.8 per level after 4.
 
-**Stormcrow Rookery** (Storm, spawner, Silver, 5 tiles, 75 gold)
+**Stormcrow Rookery** (Storm, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 4 x Stormcrow, flying, Piercing damage, Unarmored armor. Health 50, damage 7 every 0.8s, range 3, speed 9.5.
 - Ability: Mob: +10% damage per other Stormcrow on the same target (max +80%).
 - Path A, Murder of crows: +18% per Stormcrow. Grows 25% of 0.18 per level after 4.
 - Path B, Eye peck: Enemies hit miss 20% of their attacks for 3s. Grows 25% of 0.2 per level after 4.
 
-**Burrowback Sett** (Earth, spawner, Bronze, 4 tiles, 50 gold)
+**Burrowback Sett** (Earth, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 1 x Burrowback, melee, Slashing damage, Heavy armor. Health 295, damage 20 every 1.3s, range 2.5, speed 5.5.
 - Ability: Tunnel: Once, digs under the enemy front line and comes up behind it.
 - Path A, Cave-in: Coming up stuns up to 3 enemies for 1.5s. Grows 25% of 1.5 per level after 4.
 - Path B, Packed earth: Comes up with a 40% health shield. Grows 25% of 0.4 per level after 4.
 
-**Duskpanther Thicket** (Shadow, spawner, Bronze, 4 tiles, 50 gold)
+**Duskpanther Thicket** (Shadow, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 1 x Duskpanther, melee, Slashing damage, Medium armor. Health 180, damage 21 every 1s, range 2.5, speed 8.5.
 - Ability: Pounce: First hit on each enemy deals ×2 damage.
 - Path A, Long leap: Leaps at new enemies from up to 7 range. Does not grow.
 - Path B, Savage pounce: Pounce deals ×3 damage. Grows 25% of 1 per level after 4.
 
-**Sunmane Rock** (Light, aura, Silver, 2 tiles, 60 gold)
+**Sunmane Rock** (Light, aura, Silver, 2 tiles, 600 gold)
 - Ability: Pride: Units from adjacent buildings: +4% health and damage per different adjacent building.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Great pride: +7% per building. Grows 25% of 0.07 per level after 4.
@@ -301,37 +301,37 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 ## Automata
 
-**Furnace Works** (Fire, spawner, Gold, 7 tiles, 110 gold)
+**Furnace Works** (Fire, spawner, Gold, 7 tiles, 1100 gold)
 - Unit: 1 x Furnace Golem, melee, Siege damage, Heavy armor. Health 720, damage 45 every 1.8s, range 3, speed 4.5.
 - Ability: Meltdown: Below 30% health, deals ×2 damage but burns itself.
 - Path A, Overheat: Meltdown starts below 50% health. Does not grow.
 - Path B, Core blast: Explodes on death for 150 damage, hitting up to 3 enemies. Grows 25% of 150 per level after 4.
 
-**Coldsteel Press** (Frost, spawner, Bronze, 4 tiles, 50 gold)
+**Coldsteel Press** (Frost, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 2 x Coldsteel Sentry, ranged, Piercing damage, Medium armor. Health 75, damage 8 every 1.1s, range 15, speed 5.
 - Ability: Lock on: +10% damage per shot in a row at the same enemy (max +100%).
 - Path A, Frost rounds: Every 5th shot in a row at the same enemy freezes it for 1s. Grows 25% of 1 per level after 4.
 - Path B, Quick relock: Keeps 50% of the bonus when it changes target. Does not grow.
 
-**Sparkwright Shop** (Storm, spawner, Silver, 5 tiles, 75 gold)
+**Sparkwright Shop** (Storm, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 2 x Spark Drone, flying, Magic damage, Light armor. Health 60, damage 11 every 1.2s, range 9, speed 7.
 - Ability: Relay: Hits chain to 1 enemy per nearby drone (max 2 enemies) for 50% damage.
 - Path A, Strong relay: Chained hits deal 80% damage. Grows 25% of 0.8 per level after 4.
 - Path B, Short circuit: Every 4th hit stuns for 0.8s. Grows 25% of 0.8 per level after 4.
 
-**Cobble Mill** (Earth, spawner, Bronze, 3 tiles, 50 gold)
+**Cobble Mill** (Earth, spawner, Bronze, 3 tiles, 500 gold)
 - Unit: 3 x Cobblekin, melee, Siege damage, Heavy armor. Health 95, damage 9 every 1.2s, range 2.5, speed 5.5.
 - Ability: Reassemble: Each time 2 Cobblekin die close together, 1 revives.
 - Path A, Solid bond: The revived one has +60% health and damage. Grows 25% of 0.6 per level after 4.
 - Path B, Loose stones: Reviving stuns up to 3 nearby enemies for 1s. Grows 25% of 1 per level after 4.
 
-**Mirrorworks** (Shadow, spawner, Silver, 5 tiles, 75 gold)
+**Mirrorworks** (Shadow, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 1 x Decoy, melee, Slashing damage, Heavy armor. Health 520, damage 18 every 1.3s, range 2.5, speed 6.
 - Ability: Decoy: Ranged attackers must target it first.
 - Path A, Mirror shards: Ranged attackers take 30% of their damage back. Grows 25% of 0.3 per level after 4.
 - Path B, Smoke and glass: On death, nearby allies can't be targeted for 2s. Grows 25% of 2 per level after 4.
 
-**Beacon Relay** (Light, aura, Bronze, 1 tile, 55 gold)
+**Beacon Relay** (Light, aura, Bronze, 1 tile, 550 gold)
 - Ability: Charged shells: Each round, the first unit from each adjacent building gets a 40% health shield.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Spare shells: The first 2 units get the shield. Does not grow.
@@ -341,43 +341,43 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 Each comes with its commander and is never on offer.
 
-**Champion's Dais** (Humans Light, Ser Odrane, aura, Silver, 4 tiles, 60 gold)
+**Champion's Dais** (Humans Light, Ser Odrane, aura, Silver, 4 tiles, 600 gold)
 - Ability: Champion: The strongest adjacent building merges its units into 1 giant, just as strong.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Second champion: The 2nd strongest adjacent building does too. Does not grow.
 - Path B, Unbroken: Giants spawn with a 30% health shield. Grows 25% of 0.3 per level after 4.
 
-**Mustering Field** (Orcs Storm, Magra Thousand-Tents, spawner, Bronze, 5 tiles, 50 gold)
+**Mustering Field** (Orcs Storm, Magra Thousand-Tents, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 1 x Clansman, melee, Slashing damage, Light armor. Health 95, damage 12 every 1s, range 2.5, speed 7.5.
 - Ability: Muster: Spawns 1 Clansman per 2 buildings in your base (max 5).
 - Path A, War songs: +3% damage per different building in your base. Grows 25% of 0.03 per level after 4.
 - Path B, Thick hides: Takes 25% less damage from ranged and caster units. Grows 25% of 0.25 per level after 4.
 
-**Singing Spire** (Elves Light, Ilvane Towersong, spawner, Bronze, 4 tiles, 70 gold)
+**Singing Spire** (Elves Light, Ilvane Towersong, spawner, Bronze, 4 tiles, 700 gold)
 - Unit: 2 x Spiresinger, caster, Magic damage, Unarmored armor. Health 40, damage 9 every 1.2s, range 14, speed 7.
 - Ability: Tower song: Every 8th hit, your tower also shoots the target, at any range. Has your tower's element.
 - Path A, Chorus: Every 5th hit. Does not grow.
 - Path B, Echoing note: The tower also shoots 1 more enemy near the target. Does not grow.
 
-**Titan's Cradle** (Dwarves Earth, Hadrum the Patient, spawner, Silver, 7 tiles, 90 gold)
+**Titan's Cradle** (Dwarves Earth, Hadrum the Patient, spawner, Silver, 7 tiles, 900 gold)
 - Unit: 1 x Stone Titan, melee, Siege damage, Heavy armor. Health 1000, damage 50 every 1.8s, range 3, speed 4.5.
 - Ability: Slumber: Every 3rd round, spawns a Titan (+30% health and damage each time).
 - Path A, Last tremor: On death, stuns up to 3 nearby enemies for 2s. Grows 25% of 2 per level after 4.
 - Path B, Deep sleep: +50% each time. Grows 25% of 0.5 per level after 4.
 
-**Paupers' Grave** (Undead Shadow, Ysolt Gravetithe, spawner, Bronze, 4 tiles, 50 gold)
+**Paupers' Grave** (Undead Shadow, Ysolt Gravetithe, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 3 x Pauper, melee, Slashing damage, Unarmored armor. Health 60, damage 7 every 1s, range 2.5, speed 7.5.
 - Ability: Mass grave: Spawns 1 more per 4 of your units that died last round (max +5).
 - Path A, Deep grave: 1 more per 3 units that died (max +8). Does not grow.
-- Path B, Burial coins: +2 gold when a Pauper dies. Does not grow.
+- Path B, Burial coins: +20 gold when a Pauper dies. Does not grow.
 
-**Casting Floor** (Automata Storm, Pell Patternmaker, spawner, Silver, 3 tiles, 75 gold)
+**Casting Floor** (Automata Storm, Pell Patternmaker, spawner, Silver, 3 tiles, 750 gold)
 - Unit: 2 x Blank, melee, Slashing damage, Medium armor. Health 95, damage 10 every 1.2s, range 2.5, speed 6.
 - Ability: Recast: Spawns the same units as the strongest adjacent building.
 - Path A, Finer mold: +15% health and damage. Grows 25% of 0.15 per level after 4.
 - Path B, Plating: Its units spawn with a 30% health shield. Grows 25% of 0.3 per level after 4.
 
-**Chimera Pit** (Demons Fire, Ozrith Manyskin, spawner, Silver, 4 tiles, 75 gold)
+**Chimera Pit** (Demons Fire, Ozrith Manyskin, spawner, Silver, 4 tiles, 750 gold)
 - Unit: 1 x Chimera, melee, Slashing damage, Medium armor. Health 320, damage 22 every 1.2s, range 2.5, speed 7.
 - Ability: Chimera: Has every trait in your base.
 - Path A, Many skins: +8% health and damage per trait it has. Grows 25% of 0.08 per level after 4.
@@ -387,25 +387,25 @@ Each comes with its commander and is never on offer.
 
 A run finds one at most (an Endless run one in each loop). They have no roll.
 
-**The White Stag** (Beastkin Frost, spawner, Unique, 4 tiles, 50 gold)
+**The White Stag** (Beastkin Frost, spawner, Unique, 4 tiles, 500 gold)
 - Unit: 1 x White Stag, melee, Slashing damage, Heavy armor. Health 295, damage 20 every 1.3s, range 2.5, speed 5.5.
 - Ability: Last of its kind: +20% health and damage per empty place in your deck (max +60%).
 - Path A, Great antlers: Hits up to 2 more enemies beside the target for 50% damage. Grows 25% of 0.5 per level after 4.
 - Path B, Winter's end: On death, freezes up to 3 nearby enemies for 2s. Grows 25% of 2 per level after 4.
 
-**Widow's Lantern** (Undead Light, aura, Unique, 2 tiles, 75 gold)
+**Widow's Lantern** (Undead Light, aura, Unique, 2 tiles, 750 gold)
 - Ability: Vigil: Units that revive come back as themselves at 50% health, not as Skeletons.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Bright flame: They come back at 75% health. Does not grow.
 - Path B, Last light: They take no damage for 1.5s after reviving. Grows 25% of 1.5 per level after 4.
 
-**The Parley Stone** (Humans Earth, aura, Unique, 2 tiles, 75 gold)
+**The Parley Stone** (Humans Earth, aura, Unique, 2 tiles, 750 gold)
 - Ability: Truce: Your faction bonuses at 2 affect all your units. Faction bonuses at 4 and 6 are off.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Alliance: All your units have +4% health and damage per active faction bonus. Grows 25% of 0.04 per level after 4.
 - Path B, Safe passage: Units from adjacent buildings have a 20% health shield that refills each round. Grows 25% of 0.2 per level after 4.
 
-**The Beggar King's Hall** (Orcs Storm, aura, Unique, 5 tiles, 75 gold)
+**The Beggar King's Hall** (Orcs Storm, aura, Unique, 5 tiles, 750 gold)
 - Ability: Rabble: Every 3rd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Rags to riches: Units from Bronze buildings have +10% health and damage. Grows 25% of 0.1 per level after 4.

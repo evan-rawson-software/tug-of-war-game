@@ -100,7 +100,7 @@ func place_for(at: String) -> Control:
 
 # a command button's parts, set for its place. inset: the chosen card's, whose gold frame shows round its roll's
 func dress(b: Button, style: String, inset := 0) -> void:
-	var size := {"card": _card, "act": _v(ACT), "tag": Vector2(UI.px(116), _bar_h()), "wide": Vector2(UI.px(164), _bar_h()), "back": Vector2(UI.px(250), _bar_h() * 1.3), "fight": _v(FIGHT), "close": _v(Vector2(32, 32))}[style] as Vector2
+	var size := {"card": _card, "act": _v(ACT), "tag": Vector2(UI.px(128), _bar_h()), "wide": Vector2(UI.px(188), _bar_h()), "back": Vector2(UI.px(250), _bar_h() * 1.3), "fight": _v(FIGHT), "close": _v(Vector2(32, 32))}[style] as Vector2
 	var g: Control = b.get_node("Glyph"); var pic: Control = b.get_node("Pic"); var cap: RichTextLabel = b.get_node("Cap")
 	var key: Label = b.get_node("Key"); var word: Label = b.get_node("Name")
 	word.visible = style == "card" and word.text != ""

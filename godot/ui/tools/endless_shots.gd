@@ -204,7 +204,7 @@ func battle(r: Dictionary) -> void:
 	for s in ctl.st.sides:
 		s.edge = 30.0
 		s.towerHp = 60000.0; s.towerMaxHp = 60000.0
-		s.gold = 5000.0
+		s.gold = 50000.0
 	for i in 40:
 		var ids: Array = ctl.loadout_ids()
 		if ids.is_empty(): break
