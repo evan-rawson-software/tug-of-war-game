@@ -16,7 +16,7 @@ const POP := 0.16       # seconds a new one takes to settle to its size (never w
 const FRESH := 0.9      # up to this age one can still take more gold in
 const MOST := 28
 const BACKLOG := 60     # more than this at once is a battle caught up with, not watched: only the last ones show
-const SIZE := [[10, 31.0], [5, 27.0], [0, 24.0]]   # gold from, design size: a better unit's bounty is a little bigger
+const SIZE := [[100, 31.0], [50, 27.0], [0, 24.0]]   # gold from, design size: a better unit's bounty is a little bigger
 const GATE_SIZE := 46.0
 const GOLD := Color("#ffd34d")
 const EDGE := Color(0.13, 0.07, 0.03, 0.95)
@@ -158,7 +158,7 @@ func _draw() -> void:
 		var p := place(x)
 		if p.x < -60 or p.x > sz.x + 60 or p.y < -40 or p.y > sz.y + 60 or p == Vector2.INF: continue
 		var fs := font_size(x)
-		var text := "+%d" % x.n
+		var text := "+" + UI.CT.whole(x.n)
 		var a := clampf((LIFE - x.age) / FADE, 0.0, 1.0)
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var k: float = 1.0 if calm or x.bump <= 0.0 else 1.0 + 0.45 * x.bump / POP

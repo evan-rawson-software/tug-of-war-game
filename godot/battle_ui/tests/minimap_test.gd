@@ -72,7 +72,7 @@ func _run() -> void:
 
 	# what the ground's picture shows
 	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
-	ctl.side().gold = 900.0; ctl.pick_card("h_fire"); ctl.cell_tap(1, 1); ctl.pick_card("e_earth"); s.board.set_pointer(Vector2(4.5, 3.5)); await frames()
+	ctl.side().gold = 9000.0; ctl.pick_card("h_fire"); ctl.cell_tap(1, 1); ctl.pick_card("e_earth"); s.board.set_pointer(Vector2(4.5, 3.5)); await frames()
 	var parts: Array = s.view.field.map_parts() + s.board.map_parts()
 	ok(s.board.models[ctl.side().placed[0].uid].node in parts and s.view.field.road in parts, "the road and your buildings are in the picture")
 	ok(not s.view.field.towers.any(func(t): return t in parts) and not s.board._ghost in parts, "the towers and the placing ghost aren't")

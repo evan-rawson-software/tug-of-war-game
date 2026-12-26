@@ -7,6 +7,7 @@
 # and on the Steam Deck (1280×800, where k stays at 0.9 or more so text stays readable at arm's length).
 extends RefCounted
 
+const CT := preload("res://godot/ui/core/card_text.gd")
 const P := preload("res://godot/ui/theme/palette.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
 const ICONS := "res://godot/battle_ui/icons/"
@@ -110,7 +111,7 @@ static func hp_grad(side: int) -> Array:
 	return [[Color("#b4efbf"), Color("#6FD08C"), Color("#2f7a46")], [Color("#ffe39a"), Color("#E8B84A"), Color("#a8601d")]][side]
 
 static func coin(n, size := 17.0) -> String:
-	return img("coin", size) + " " + str(int(n) if typeof(n) == TYPE_FLOAT and is_equal_approx(n, roundf(n)) else n)
+	return img("coin", size) + " " + CT.whole(n)
 
 static func icon_tex(name: String) -> Texture2D:
 	var p := ICONS + name + ".svg"

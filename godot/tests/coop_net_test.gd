@@ -455,7 +455,7 @@ func _on_battle(setup: Dictionary, info: Dictionary) -> void:
 			session.battle_closed.call_deferred()   # no battle on the guests' side: the host's result comes as a view
 		return
 	if battles_fought == 1:   # gold enough in the first battle to bring the tower to its element
-		for o in [setup.opts.player] + setup.opts.coop.map(func(c): return c.player): o.gold = 1500
+		for o in [setup.opts.player] + setup.opts.coop.map(func(c): return c.player): o.gold = 15000
 	var state := {}
 	if info.get("late", false):
 		late += 1
