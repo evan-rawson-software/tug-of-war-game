@@ -197,7 +197,6 @@ func tower(st: Dictionary) -> void:
 	var side: Sim.SideState = st.sides[me]
 	var t: Sim.SideState = st.sides[side.team]   # a co-op team's one tower
 	var upto := int(o.tower)
-	if Sim.truthy(side.rules.get("spires")): upto = maxi(upto, 1 if st.round < 5 else int(GD.CFG.towerFactionAt))   # Twin Spires: its element, then its faction
 	if Sim.truthy(side.rules.get("keystone")) and upto > 0: upto = mini(int(GD.CFG.towerMax), maxi(upto, 1 + st.round / 3))   # Keystone: a level every 3 rounds
 	for i in int(o.tower_per):
 		if int(o.tower_fit) and t.towerLvl >= 1 and t.towerLvl < int(GD.CFG.towerFactionAt) and tower_faction(st, side)[1] < int(o.tower_fit): break
@@ -221,7 +220,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 	var spawners := Sim.ssort(defs.filter(func(d): return d.kind == "spawner"), func(a, b): return carry_val(b) - carry_val(a))
 	var cd = carry_def(ids, want)
 	if cd == null: return
-	if st.round >= 2 and st.round <= o.mine_to and side.mine < mini(6 if Sim.truthy(side.rules.get("shaft")) else 4, st.round - 1): Sim.upgradeMine(st, me)
+	if st.round >= 2 and st.round <= o.mine_to and side.mine < mini(4, st.round - 1): Sim.upgradeMine(st, me)
 	var even: bool = Sim.truthy(side.rules.get("scales"))
 	if side.placed.size(): tower(st)
 	var worth := func(b: Sim.Building) -> float:
@@ -297,8 +296,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			if op[1].call():
 				did = true
 				break
-		if not did: break
-	if Sim.truthy(side.rules.get("trunk")): _pack(st, defs)
+		if not did: return
 
 # the highest step of 2, 4 or 6 that one more of this building would switch on for you, or 0
 static func _brings(side: Sim.SideState, d: Dictionary) -> int:
@@ -308,20 +306,6 @@ static func _brings(side: Sim.SideState, d: Dictionary) -> int:
 		var n: int = side.counts.get(tag, 0) + 1
 		if n in [2, 4, 6]: out = maxi(out, n)
 	return out
-
-# Traveler's Trunk: buys buildings only for the bonus they bring, and packs them away again: each is set down where something else stands, picked up, and what stood there put back
-func _pack(st: Dictionary, defs: Array) -> void:
-	var side: Sim.SideState = st.sides[me]
-	for d in Sim.ssort(defs, func(a, b): return Sim.cost(side, a) - Sim.cost(side, b)):
-		if Sim.usedUp(side, d) or Sim.cost(side, d) > side.gold or _brings(side, d) < 4: continue
-		if Value.spot(side, d) != null and Value.put(st, d.id, Value.spot(side, d), path_for, me) != null: continue   # there is room: it stays
-		var way = way_for(side, d, null, func(_b): return 1.0)
-		if way == null: continue
-		var was: Array = way[1].map(func(u): var b = Sim.byUid(side, u); return [u, b.x, b.y, b.rot])
-		for x in was: Sim.lift(st, me, x[0])
-		var b = Value.put(st, d.id, way.slice(2), path_for, me)
-		if b != null: Sim.lift(st, me, side.placed[-1].uid)
-		for x in was: Sim.put(st, me, x[0], x[1], x[2], x[3])
 
 static func _spawners(list: Array) -> int:
 	return list.filter(func(n): return n.def.kind == "spawner").size()

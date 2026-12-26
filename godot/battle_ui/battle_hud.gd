@@ -1360,7 +1360,7 @@ func refresh(_force := false) -> void:
 		tf.visible = st.sides[i].towerFa != ""
 		if tf.visible:
 			tf.texture = UI.icon_tex("f_" + st.sides[i].towerFa); tf.mouse_filter = Control.MOUSE_FILTER_PASS
-			tf.tooltip_text = "+%d %s" % [int(Sim.C("spires")) if st.sides[i].rules.get("spires") else 1, st.sides[i].towerFa]
+			tf.tooltip_text = "+1 " + st.sides[i].towerFa
 			tf.accessibility_name = st.sides[i].towerFa
 	(tower_foe.find_child("Name", true, false) as Label).text = st.enemy.name if st.get("lord") != null else "Enemy"
 	_round_refresh()

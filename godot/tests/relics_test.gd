@@ -268,23 +268,6 @@ func _second() -> void:
 	ok(st.round == 6 and not Sim.ebb(st, st.sides[0], b), "a wave as the last boss comes out")
 	st.round = 7; ok(Sim.ebb(st, st.sides[0], b), "and every 2nd round from there")
 
-	# Prospector's Pick
-	s = battle(["shaft"], ["h_fire"]); Sim.setUnlocked(s, 1)
-	var open: int = s.unlocked.size()
-	ok(Sim.upgradeMine(st, 0) and s.unlocked.size() == open + int(C.shaftTiles), "the mine opens tiles at once")
-	Sim.setUnlocked(s, 2)
-	ok(s.unlocked.size() == open + int(C.shaftTiles) + Sim.perRound(s), "and they stay")
-
-	# Twin Spires, Traveler's Trunk
-	s = battle(["spires"], ["h_fire", "h_storm"]); put("h_fire", 0, 0)
-	Sim.upgradeTower(st, 0); Sim.chooseElement(st, 0, "Fire")
-	ok(s.counts.Fire == 1 + int(C.spires), "its tower counts for %d" % int(C.spires))
-	s = battle(["trunk"], ["h_fire", "h_storm"]); b = put("h_fire", 0, 0); c = put("h_storm", 3, 0)
-	Sim.lift(st, 0, c.uid)
-	ok(s.counts.Humans == 2 and s.lv("Humans") == 2, "one in the inventory still counts")
-	s.rules.erase("trunk"); Sim.recount(s)
-	ok(s.counts.Humans == 1, "without the relic it doesn't")
-
 	# Weaver's Spindle
 	var thorny: Dictionary = Run.defFor({"id": "h_storm", "faction": "Humans", "element": "Storm", "roll": [0, 0], "trait": "thorns"})
 	s = battle(["thread"], ["h_fire", thorny.id]); b = put("h_fire", 0, 0)
@@ -300,5 +283,5 @@ func _team() -> void:
 	st = Sim.newBattle(["h_fire", "h_storm", "d_fire"], {"pool": ["h_fire"], "opening": [], "seed": 5}, {"player": {"rules": {"allied": 1}},
 		"coop": [{"ids": ["e_frost"], "enemy": {"pool": ["h_fire"], "opening": [], "seed": 6}, "player": {}}]})
 	ok(st.sides.size() == 4, "two players")
-	for i in [0, 2]: ok(st.sides[i].counts.get("Humans", 0) == 1 and st.sides[i].counts.get("Fire", 0) == 1, "both count one more Human and Fire: %s" % [st.sides[i].counts])
+	for i in [0, 2]: ok(st.sides[i].counts.get("Humans", 0) == 1 and st.sides[i].counts.size() == 1, "both count one more Human: %s" % [st.sides[i].counts])
 	ok(st.sides[1].counts.get("Humans", 0) <= 1 and st.sides[3].tagBonus == null, "the enemy doesn't")

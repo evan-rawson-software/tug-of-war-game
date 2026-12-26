@@ -1251,7 +1251,7 @@ func bonus_lines(s) -> Array:
 		var parley: bool = s.uniq.has("q_parley") and GD.FACTIONS.has(tag)
 		for x in [[2, Uniques.stretched(i[1])]] if parley else [[2, i[1]], [4, i[2]], [6, i[3]]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
-		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as %d." % (int(Sim.C("spires")) if s.rules.get("spires") else 1)
+		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as 1."
 		if GD.ELEMENTS.has(tag): tip += "\n" + ElementTip.bb(tag)
 		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 or parley else (4 if c < 4 else 6), "tip": tip})
 	return out

@@ -238,9 +238,9 @@ func best_building(ids: Array, rolls: Array) -> Array:
 			if rules.get("bell") and not pool.has(ids[i]): s += 0.05
 			if rules.get("vulture") and (d.element == "Frost" or Run.hampers(d)): s += 0.12
 			if rules.get("egg") and int(d.unit.n) == 1: s += 0.08
-			if rules.get("motley") or rules.get("trunk") or rules.get("spires"):   # one more bonus, or a higher one
+			if rules.get("motley"):   # one more bonus
 				var c := Sim.tagCounts(run.pool.map(func(e): return Run.defFor(e)), Run.tagBonus(run))
-				if not pool.has(ids[i]): s += 0.05 * [d.faction, d.element].filter(func(t): return int(c.get(t, 0)) in ([1] if rules.get("motley") else [1, 3])).size()
+				if not pool.has(ids[i]): s += 0.05 * [d.faction, d.element].filter(func(t): return int(c.get(t, 0)) == 1).size()
 			if rules.get("drill") and sp.size():
 				var n: int = sp.filter(func(x): return GD.DEF[x].unit.kind == d.unit.kind).size()
 				s += 0.2 if 2 * n >= sp.size() else -0.1

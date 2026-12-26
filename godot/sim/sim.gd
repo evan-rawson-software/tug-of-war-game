@@ -819,18 +819,19 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		aiBuild(st)
 	return st
 
-# the faction and the element most of these buildings are of, copies once; of equals, the first in the list
-static func topTags(defs: Array) -> Array:
-	var c := tagCounts(defs.filter(func(d): return not sings(d)))
-	return [GD.FACTIONS, GD.ELEMENTS].map(func(list): return list.reduce(func(m, k): return k if c.get(k, 0) > c.get(m, 0) else m)).filter(func(k): return c.get(k, 0) > 0)
+# the faction most of these buildings are of, copies once; of equals, the first in the list
+static func topFaction(defs: Array) -> String:
+	var c := tagCounts(defs)
+	return GD.FACTIONS.reduce(func(m, k): return k if c.get(k, 0) > c.get(m, 0) else m) if defs.size() else ""
 
-# the relic Allied Standard (teams only): the faction and the element its owner brought most of count 1 higher for the whole team
+# the relic Allied Standard (teams only): the faction its owner brought most of counts 1 higher for the whole team
 static func _allied(sides: Array) -> void:
 	var more := {}   # team -> {faction or element: how much}
 	for s: SideState in sides:
 		if not truthy(s.rules.get("allied")): continue
 		var t: Dictionary = more.get_or_add(s.team, {})
-		for tag in topTags(s.loadout): t[tag] = t.get(tag, 0) + int(C("allied"))
+		var top := topFaction(s.loadout)
+		if top != "": t[top] = t.get(top, 0) + int(C("allied"))
 	for s: SideState in sides:
 		if not more.has(s.team): continue
 		s.tagBonus = s.tagBonus.duplicate() if s.tagBonus != null else {}
@@ -952,8 +953,7 @@ static func perRound(side: SideState) -> int:
 
 # how many of the others are open in this round
 static func openedBy(side: SideState, round_n: int) -> int:
-	return mini(gridOf(side)[1].size(), (round_n - 1) * perRound(side) + (int(C("stakesTiles")) if truthy(side.rules.get("stakes")) else 0)
-		+ (int(C("shaftTiles")) * side.mine if truthy(side.rules.get("shaft")) else 0))   # the relic Prospector's Pick
+	return mini(gridOf(side)[1].size(), (round_n - 1) * perRound(side) + (int(C("stakesTiles")) if truthy(side.rules.get("stakes")) else 0))
 
 # Ley Line: whether a building (or a ghost of one) stands on the glowing row
 static func onLey(side: SideState, b) -> bool:
@@ -1074,9 +1074,8 @@ static func topElements(counts: Dictionary) -> Array:
 static func sideCounts(side: SideState, towerEl: String, towerFa := "") -> Dictionary:
 	var more: Dictionary = side.tagBonus.duplicate() if side.tagBonus != null else {}
 	for tag in [towerEl, towerFa]:
-		if tag != "": more[tag] = more.get(tag, 0) + (int(C("spires")) if truthy(side.rules.get("spires")) else 1)   # the relic Twin Spires
-	var stand: Array = side.placed + side.stored if truthy(side.rules.get("trunk")) else side.placed   # the relic Traveler's Trunk: those in the inventory count too
-	var counts := tagCounts(stand.map(func(b): return b.def if not sings(b.def) else b.def.merged({"element": elementIn(side, b.def)}, true)), more)
+		if tag != "": more[tag] = more.get(tag, 0) + 1
+	var counts := tagCounts(side.placed.map(func(b): return b.def if not sings(b.def) else b.def.merged({"element": elementIn(side, b.def)}, true)), more)
 	if side.twists.has("banners"):
 		for k in counts: counts[k] += int(side.twists.banners.n)
 	return counts
@@ -1434,7 +1433,6 @@ static func upgradeMine(st: Dictionary, si: int) -> bool:
 		return false
 	s.gold -= c
 	s.mine += 1
-	if truthy(s.rules.get("shaft")): setUnlocked(s, st.round)
 	logAct(st, si, ["mine"])
 	return true
 
