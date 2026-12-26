@@ -208,6 +208,7 @@ func _pad() -> void:
 		var at: String = "controller, " + phase
 		net.asked.clear()
 		ok(hud.prompt_lbl.text.contains("R3"), at + ": the prompt names the button")
+		ok(hud.prompt_lbl.text.contains("ready") == (phase == "building"), at + ": and Ready while building")
 		await act("tow_partner")
 		ok(ctl.look == 1, at + ": R3")
 		ok(hud.prompt_lbl.text.contains("back") and hud.prompt_lbl.get_global_rect().size.x < root.size.x, at + ": the way back is in the prompts")

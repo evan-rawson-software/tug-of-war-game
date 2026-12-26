@@ -1412,12 +1412,13 @@ func _prompts_refresh() -> void:
 		return
 	var st: Dictionary = ctl.st
 	var mates: String = "" if ctl.players() < 2 else "   [b]R3[/b] teammate's base"
+	var go := "fight" if ctl.net == null else "ready"   # as its button says
 	if ctl.looking() and st.phase != "over":
 		prompt_lbl.text = ("[b]LB/RB[/b] next teammate   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   %s[b]B[/b] back" % ("[b]Y[/b] next unit   " if st.phase == "build" and not st.units.is_empty() else "") + ("   [b]☰[/b] ready" if st.phase == "build" else "")
 	elif ctl.picking_element() or ctl.picking_faction():
-		prompt_lbl.text = "[b]A[/b] pick   [b]B[/b] %s   [b]☰[/b] start round" % ("keep" if ctl.can_retune() and ctl.picking_element() else "later")
+		prompt_lbl.text = "[b]A[/b] pick   [b]B[/b] %s   [b]☰[/b] %s" % ["keep" if ctl.can_retune() and ctl.picking_element() else "later", go]
 	elif st.phase == "build":
-		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] start round" % ("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit") + ("   [b]RT[/b] road" if ctl.can_road() else "") + mates
+		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] pick up   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] %s" % [("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit"), go] + ("   [b]RT[/b] switch lane" if ctl.can_road() else "") + mates
 	elif st.phase == "combat":
 		prompt_lbl.text = ("[b]LB/RB[/b] target   [b]Y[/b] %s   [b]B[/b] close" % ("auto" if ctl.aim_id() else "close") if ctl.sel_tower else "[b]Y[/b] tower target   [b]X[/b] next unit   [b]B[/b] close") + "   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
 	else:

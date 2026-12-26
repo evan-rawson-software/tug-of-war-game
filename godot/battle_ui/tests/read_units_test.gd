@@ -229,6 +229,7 @@ func _pads() -> void:
 	var home := [cam.pan, cam.zoom, cam.moved]
 	ok(hud.prompt_lbl.text.contains("next unit"), "controller: the prompt names the button")
 	ok(hud.prompt_lbl.get_global_rect().size.x < root.size.x, "and it fits")
+	ok(hud.prompt_lbl.text.ends_with("fight") and hud.prompt_lbl.text.contains("pick up"), "and says what the buttons say: %s" % hud.prompt_lbl.text)
 	s._to_board(); s.board.set_cursor(Sim.tilesOf(ctl.side().placed[0])[0]); await frames()
 	var tries := 0
 	while tries < 60 and [cam.pan, cam.zoom, cam.moved] == home: await act("tow_alt"); tries += 1
