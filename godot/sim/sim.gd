@@ -3016,6 +3016,7 @@ static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 	if u.weakT > 0: out.d *= 0.75
 	if u.melt: out.d *= C("meltDmg")
 	if truthy(T.get("liveShell")) and u.shield > 0: out.d *= 1 + float(T.liveShell)
+	if truthy(T.get("trophies")): out.d *= 1 + float(T.trophies) * st.sides[u.owner].trophies
 	out.d *= 1 + overtimePush(st.round)
 	out.d *= lastStand(st, st.sides[u.owner])
 	return out

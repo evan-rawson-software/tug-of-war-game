@@ -15,6 +15,7 @@ func run() -> bool:
 	_overclock()
 	_beastkin()
 	_automata()
+	_at_the_tower()
 	return true
 
 # a battle with an empty enemy base and all tiles open; put: [[id, x, y, level, path], ...], a repeated id being one more copy of it
@@ -42,6 +43,17 @@ func unit(side: int, o: Dictionary) -> Sim.Unit:
 		"spd": 0.0, "dt": "Slashing", "at": o.get("at", "Medium"), "rad": 0.8, "traits": {}}, o.pos, null, null, null, false, 0.0)
 	u.cd = 0
 	return u
+
+# what makes a unit hit harder counts against the enemy tower as it does against units (critic pass 25: Trophies did nothing there)
+func _at_the_tower() -> void:
+	battle([["o_shadow", 2, 2, 4, "A"]])
+	var u: Sim.Unit = field(1, 50.0)[0]
+	var foe := unit(1, {"pos": 52.0})
+	var both := func() -> Array: return [Sim.towerBlow(st, u).d, Sim.blow(st, u, foe).m]
+	var was: Array = both.call()
+	s.trophies = 10
+	var now: Array = both.call()
+	ok(near(now[0] / was[0], 1 + 10 * GD.DEF.o_shadow.paths.A.v) and near(now[0] / was[0], now[1] / was[1]), "Trophies: ten kills, +50%% on the tower too: %s, %s" % [was, now])
 
 # starts the round and keeps only the first k units of the first building, placed at pos
 func field(k: int, pos: float) -> Array:
