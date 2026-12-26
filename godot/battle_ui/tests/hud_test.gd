@@ -287,6 +287,37 @@ func _run() -> void:
 	ok(over.call(false).size() == 4 and hud.details_ability.text.contains("Thorns") and hud.details_ability.text.contains("Freezing"), "the picked one's panel has its neighbour's trait too: %s" % hud.details_ability.text)
 	ok(not hud.details_chips.get_children().any(func(c): return all_text(c).contains("Freezing")), "and no chip says it again")
 
+	led.call("fenja", ["c_pen", "h_fire"]); ctl.side().gold = 900.0; await frames()
+	ok(hud.command("Tame") == null, "Fenja: nobody to tame before the first fight")
+	Sim.place(ctl.st, 0, "c_pen", 3, 4, 0)
+	Sim.startRound(ctl.st); ctl._check_phase()
+	for x in [["h_fire", 3.0], ["o_earth", 5.0]]:   # two she kills
+		var from = Sim.Building.new(); from.def = GD.DEF[x[0]]; from.level = 2; from.uid = 900 + int(x[1]); ctl.foe().placed.append(from)
+		var u = Sim.makeUnit(ctl.st, 1, from.def.unit.merged({"at": "Light"}), 40.0, from.uid, from.def.faction, from.def.element, false)
+		u.bounty = int(x[1]); u.worth = x[1]
+		Sim.indexUnits(ctl.st); Sim.kill(ctl.st, u, null, {})
+	ctl.foe().placed.clear()
+	while ctl.st.phase == "combat": Sim.tick(ctl.st, 0.05)
+	ctl._check_phase(); await frames()
+	var strong: String = GD.DEF.o_earth.unit.name
+	ok(ctl.picking_tame() and hud.tower_pick.visible and hud.pick_box(0).accessibility_name == strong, "after a round the enemies she killed come up, the strongest first")
+	ok(all_text(hud.pick_box(0)).contains("×2") and hud.command("Tame") != null, "with how many come, her Pen's among them")
+	ctl.side().gold = 100.0; var due: float = Sim.tameCost(ctl.side(), 0)
+	hud.pick_box(0).pressed.emit(); await frames()
+	ok(ctl.side().pet == 0 and ctl.side().gold == 100.0 - due and not hud.tower_pick.visible, "a press tames it and closes the row")
+	ok(all_text(hud.command("Tame")).contains("Tamed") and hud.command("Tame").get_meta("tip").contains(strong), "and the button says who")
+	hud.command("Tame").pressed.emit(); await frames()
+	ok(ctl.picking_tame() and all_text(hud.pick_box(0)).contains("Tamed"), "it opens again")
+	hud.pick_box(0).pressed.emit(); await frames()
+	ok(ctl.side().pet == -1 and ctl.side().gold == 100.0 and ctl.picking_tame(), "pressed again it is given back, and the row stays for another")
+	ok(not ctl.apply_net(0, "tame", [7]) and not ctl.apply_net(0, "tame", ["0"]) and ctl.apply_net(0, "tame", [1]) and ctl.side().pet == 1, "in co-op the same by the host's order")
+	Sim.startRound(ctl.st); ctl._check_phase()
+	var pets: Array = Sim.tamedOf(ctl.st, ctl.side())
+	ctl.select_unit(pets[0].id); hud.refresh(); await frames()
+	ok(pets.size() == 2 and ctl.unit_info().chips.any(func(c): return c.t == "Tamed"), "in the fight its card says it is tamed")
+	ctl.side().tameCount.dmgDone += 5000.0; ctl.deselect(); hud.refresh(); await frames()
+	ok(hud.damage.rows[0].any(func(r): return r.name == "Tamed" and r.dmg >= 5000.0), "and the damage list has a line for them")
+
 	# f) where the lists float; i) the enemy's gold mine
 	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
 	for x in [["h_fire", 1, 1], ["e_earth", 2, 3], ["o_earth", 4, 3]]:

@@ -5,6 +5,7 @@ extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 const Small := preload("res://godot/ui/tools/small_text.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
 const Endless := preload("res://godot/ui/tools/endless_shots.gd")
@@ -207,6 +208,26 @@ func endless() -> void:
 	main.top_overlay().close()
 	main.run = was; main._rerolls_known(); main.go(); await frames()
 
+# Fenja's row, as wide as it gets: three long names, a price too high and the count beside them
+func tame(ctl, hud) -> void:
+	var s = ctl.side(); var was = s.cmd
+	s.cmd = GD.commander("fenja")
+	for n in ["Winterguard Knight", "Coldsteel Sentry", "Frostbreaker"]:
+		var def: Dictionary = ctl.def_of_unit(n)
+		var u = Sim.makeUnit(ctl.st, 1, def.unit, 40.0, 0, def.faction, def.element, false)
+		ctl.st.units.erase(u); u.maxHp = 1240.0; u.dmg = 128.0; u.worth = 27.0
+		s.cages.append(u)
+	Sim.indexUnits(ctl.st)
+	s.gold = 60.0; ctl.open_tower("tame"); await look("the enemies to tame")
+	for i in 2:
+		for b in hud.tower_pick.get_children():
+			var t: RichTextLabel = b.get_node("Text"); var face: Control = b.get_node("Face"); var at: Rect2 = t.get_global_rect()
+			ok(t.get_content_height() <= t.size.y and t.get_content_width() <= t.size.x, "%s: %s's box holds its writing, %s text" % ["tamed" if i else "to tame", b.accessibility_name, size])
+			ok(b.get_global_rect().encloses(face.get_global_rect()) and face.get_global_rect().end.x < at.position.x, "%s's face is in its box, left of the words" % b.accessibility_name)
+		s.gold = 5000.0; ctl.tame(1); ctl.open_tower("tame"); await look("one of them tamed")
+	ctl.deselect(); await look("her button beside the tower")
+	s.cages = []; s.pet = -1; s.cmd = was; hud.refresh()
+
 func battle() -> void:
 	main.run.at = main.run.at if main.run.at != null else Run.reachable(main.run)[0]
 	main.run.phase = "loadout"
@@ -249,6 +270,7 @@ func battle() -> void:
 	for f in GD.FACTIONS: ctl.side().loadout.append(GD.DEF.values().filter(func(d): return d.faction == f)[0])
 	hud.refresh(); await look("the tower's faction, of all eight")
 	ctl.side().loadout = mine; ctl.choose_faction(ctl.faction_choices()[0].fa); hud.refresh(); await look("the tower with both")
+	await tame(ctl, hud)
 	hud.pad_mode = true; hud.refresh(true); await look("the battle with a controller"); hud.pad_mode = false
 	ctl.start_round(); await frames()
 	ctl.advance(3.0); await look("combat")

@@ -145,6 +145,7 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 		print("  the run didn't finish (host at %s)" % host.get("phase")); f += 1
 	if int(host.get("desyncs", 0)) != 0:
 		print("  %d battle fingerprints differed from the host's" % int(host.desyncs)); f += 1
+	if sc.mode == "real" and sc.n > 2 and int(host.tames) < 5: print("  only %d enemies tamed" % int(host.tames)); f += 1
 	if sc.get("again", false):   # a finished run before this one, and nothing of it in this one
 		if int(host.runs) != 2 or host.firsts.any(func(x): return x != true): print("  the second run didn't start clean: ", host.runs, " ", host.firsts); f += 1
 	if sc.has("back"):
@@ -230,18 +231,21 @@ var ran := [0, 0.0]                 # ticks and seconds in the fights at x4
 # the battle's controller, noting every target as it is given here: [battle, round, tick, side, enemy]
 class Watched extends "res://godot/battle_ui/battle_controller.gd":
 	var to: Array
+	var tames := [0]
 	var b := 0
 	func apply_net(si: int, a: String, args: Array) -> bool:
 		var done := super(si, a, args)
+		if a == "tame" and done: tames[0] += 1
 		if a == "aim" and done: to.append([b, int(st.round), int(st.tickN), si, int(args[0])])
 		return done
 func _watched(b: int) -> Watched:
 	var c := Watched.new()
-	c.to = aims; c.b = b
+	c.to = aims; c.tames = tames; c.b = b
 	return c
 
 # ---- targets for the tower: at any moment, a few in a row, at the last moment of a round, and at enemies that have just fallen
 var aims := []
+var tames := [0]     # times Fenja, the third player, tamed or gave back
 var asked := 0
 var _enemies := []
 func _aim() -> void:
@@ -285,8 +289,8 @@ func _player() -> void:
 	if "--saves" in args: session.saves = Saves.new(arg("--saves", ""))
 	var port := int(arg("--port", "24700"))
 	var leads: Array = Run.COMMANDERS().map(func(c): return c.id)
-	var mine: String = leads[p + 2] if p < 2 else leads[0]
-	if p < 2: session.lead(mine)   # the others pick nobody
+	var mine: String = leads[p + 2] if p < 2 else ("fenja" if p == 2 else leads[0])
+	if p < 3: session.lead(mine)   # the fourth picks nobody
 	session.view_changed.connect(func(v): if v.coop.leaders[v.coop.me] != mine or v.commander != mine or v.pool.size() and v.phase == "start-shop" and v.pool[0].id != Run.commander(v).building: errors.append("I lead with %s instead of %s" % [v.coop.leaders, mine]))
 	if p == 0:
 		session.seed_override = seed_v * 1000003
@@ -569,6 +573,8 @@ func _process_battle() -> void:
 		ctl.choose_element(GD.ELEMENTS[rng.randi_range(0, 5)]); return
 	if ctl.needs_faction():
 		ctl.choose_faction(ctl.faction_choices()[0].fa); return
+	if ctl.can_tame() and s.pet < 0 and rng.randf() < 0.5:
+		ctl.tame(rng.randi() % s.cages.size()); return
 	if moves < 5 and st.round > 1 and bot_moves % 2 == 0 and s.placed.size():   # five buildings moved before the run ends, however soon that is
 		ctl.deselect(); ctl.select_building(s.placed[rng.randi_range(0, s.placed.size() - 1)].uid); ctl.pick_up(); return
 	if battles_fought == 1 and ctl.tower_side().towerLvl < 5 and x < 0.6:
@@ -630,7 +636,7 @@ func _finish(why: String) -> void:
 		"p": p, "me": session.me, "why": why, "steps": steps, "errors": errors + catch.errors,
 		"phase": v.get("coop", {}).get("phase", ""), "result": v.get("coop", {}).get("result"),
 		"battles": "%d-%d" % [int(v.get("coop", {}).get("battles", {}).get("won", 0)), int(v.get("coop", {}).get("battles", {}).get("lost", 0))],
-		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought, "elements": elements, "moves": moves, "aims": aims, "asked": asked,
+		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought, "elements": elements, "moves": moves, "tames": tames[0], "aims": aims, "asked": asked,
 		"speed": session.team_speed, "vote": session.my_speed(), "votes": session.speed_votes, "speeds": speeds.size(), "ahead": ahead, "waited": waited, "rate": ran[0] / maxf(ran[1], 0.001),
 		"runs": runs, "returns": returns, "late": late, "firsts": firsts, "desyncs": session.desyncs, "bytes_out": session.room.bytes_out if session.room != null else 0,
 	}

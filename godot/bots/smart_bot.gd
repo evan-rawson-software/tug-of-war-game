@@ -15,6 +15,8 @@ const DEFAULTS := {
 	"up": 1.0,          # an upgrade's strength counts this much against a new building's
 	"copy": 0.9,        # a second copy of a building counts this much
 	"own": 1.5,         # the commander's own building counts this much, so that it is played
+	"tame": true,       # Fenja: tames an enemy when it does more for its gold than a building would, and thinks more of her Pen for it
+	"pen_k": 1.8,       # how much more the Pen is worth than its Trappers alone
 	"elements": true,   # weighs a spawner by how its element does against the units the enemy had last round
 	"pick_up": true,    # back into the inventory with a building to make room for a stronger one, and into the base again when there is room
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
@@ -213,7 +215,10 @@ func tower(st: Dictionary) -> void:
 
 # one build phase
 func build(st: Dictionary, ids: Array, want := "") -> void:
+	Value.pen_k = float(o.pen_k) if o.tame else 1.0
+	_least = 0.0
 	_buy(st, ids, want)
+	tame_best(st, _least * 0.3)   # what is left over would only wait for the next round
 	if Sim.riven(st): Sim.pickRoads(st, me, o.road)
 
 func _buy(st: Dictionary, ids: Array, want: String) -> void:
@@ -299,6 +304,9 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			if c > side.gold or Sim.supportTotal(Sim.effectiveSpec(side, carry).sup) >= GD.CFG.supportCap - 1e-9: continue
 			var more := 0.3 * (_spawners(touch) - 1) if Sim.truthy(side.rules.get("lattice")) else 0.0
 			opts.append([power(carry.def, carry.level) * GD.CFG.supportStep / maxf(1.0, c) * 0.8 * (1.0 + more), up.call(b)])
+		if side.cages.size() and side.pet < 0:
+			_least = opts.reduce(func(m, x): return maxf(m, x[0]), 1e-6)
+			if tame_best(st, _least): continue
 		var did := false
 		for op in Sim.ssort(opts, func(a, b): return b[0] - a[0]):
 			if op[1].call():
@@ -314,6 +322,22 @@ static func _brings(side: Sim.SideState, d: Dictionary) -> int:
 		var n: int = side.counts.get(tag, 0) + 1
 		if n in [2, 4, 6]: out = maxi(out, n)
 	return out
+
+# Fenja: tames the enemy that does the most for her, less what its price would do as a building over the rounds that are left. than: the
+# strength that a gold buys elsewhere
+var _least := 0.0
+func tame_best(st: Dictionary, than: float) -> bool:
+	var side: Sim.SideState = st.sides[me]
+	if not o.tame or side.pet >= 0: return false
+	var n: int = 1 + Sim.tamers(side).reduce(func(m, b): return m + (int(Sim.pathVal(b)) if b.path == "A" else 1), 0)
+	var best := -1
+	var most := 0.0
+	for i in side.cages.size():
+		var c := Sim.tameCost(side, i)
+		var u: Sim.Unit = side.cages[i]
+		var w: float = sqrt(u.maxHp * u.dmg / u.ivl) * n - c * than * maxf(3.0, 11.0 - st.round)
+		if c <= side.gold and w > most: most = w; best = i
+	return best >= 0 and Sim.tame(st, me, best)
 
 static func _spawners(list: Array) -> int:
 	return list.filter(func(n): return n.def.kind == "spawner").size()

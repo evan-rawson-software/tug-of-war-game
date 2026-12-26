@@ -139,6 +139,7 @@ func _rows_of(i: int, living: Dictionary) -> Array:
 			_add(by[key], b)
 			if last or living.has(id) or not met: by[key].gone = false
 			if last and b.uid == ctl.sel_uid: by[key].mine = true
+		_extra(by, "tamed%d" % s.idx, "Tamed", s.tameCount, Icons.faction("Beastkin", 96))
 	var first = ctl.st.sides[i]    # the tower and the last boss belong to each team's first side
 	if last: _extra(by, "tower", "Your tower" if ctl.players() == 1 else "Your team's tower", first.towerCount)
 	elif i == 1:

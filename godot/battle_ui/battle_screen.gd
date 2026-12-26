@@ -344,7 +344,7 @@ func _on_changed() -> void:
 	board.sync()
 	hud.refresh()
 	# the tower's elements or factions came up: a controller's focus goes to them
-	var picking := "element" if ctl.picking_element() else ("faction" if ctl.picking_faction() else "")
+	var picking := "element" if ctl.picking_element() else ("faction" if ctl.picking_faction() else ("tame" if ctl.picking_tame() else ""))
 	if picking != "" and picking != _was_picking and hud.pad_mode: _focus_details()
 	_was_picking = picking
 
@@ -507,9 +507,9 @@ func _exit_tree() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 func _on_acted(what: String, uid: int) -> void:
-	if what in ["upgrade", "path", "element", "faction"] and hud.pad_mode and not ctl.looking(): _refocus_card.call_deferred()
+	if what in ["upgrade", "path", "element", "faction", "tame"] and hud.pad_mode and not ctl.looking(): _refocus_card.call_deferred()
 	var cam: Camera3D = view.camera
-	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "faction": "chime", "refused": "deny"}.get(what, "click"))
+	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "faction": "chime", "tame": "chime", "refused": "deny"}.get(what, "click"))
 	if ctl.looking(): return   # it happened at your own base
 	match what:
 		"lift":
@@ -776,7 +776,7 @@ func _key(k: int, build: bool) -> bool:
 		if k == KEY_B: _look_cancel()
 		return k == KEY_B
 	var n := k - KEY_1
-	if (ctl.picking_element() or ctl.picking_faction()) and n >= 0 and n < 8:
+	if ctl.picking() and n >= 0 and n < 8:
 		var box: Button = hud.pick_box(n)
 		if box: box.pressed.emit()
 		return true

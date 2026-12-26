@@ -65,8 +65,8 @@ func open(c, is_standalone: bool) -> void:
 		b.text = "[b]What beat you:[/b] " + r.beat
 		v.add_child(b)
 	# your list, and the enemy's base with its own
-	var mine := _rows(r.rows, r.towers[0], r.rest[0], 0)
-	var theirs := _rows(r.erows, r.towers[1], r.rest[1], 1)
+	var mine := _rows(r.rows, r.towers[0], r.rest[0], r.tamed[0], 0)
+	var theirs := _rows(r.erows, r.towers[1], r.rest[1], r.tamed[1], 1)
 	var top := 1.0
 	for x in mine + theirs: top = maxf(top, x.dmg + x.sup)
 	var scroll := ScrollContainer.new(); scroll.name = "Body"; scroll.follow_focus = true; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -170,12 +170,14 @@ func _icon(tex: Texture2D, size: float) -> TextureRect:
 	return ic
 
 # a list's rows, the most damage first: its buildings, its tower and what no building did
-func _rows(buildings: Array, tower: Dictionary, rest: Dictionary, side: int) -> Array:
+func _rows(buildings: Array, tower: Dictionary, rest: Dictionary, tamed: Dictionary, side: int) -> Array:
 	var out := _grouped(buildings)
 	if side == 0 or ctl.st.get("lord") == null or tower.dmg >= 0.5:   # the last boss's empty tower is himself by then
 		out.append({"name": "Tower", "icon": Icons.glyph("tower", UI.side_col(side).darkened(0.25), 96, 2.4), "col": UI.side_col(side)}.merged(tower))
 	if rest.dmg >= 0.5 or rest.taken >= 0.5:
 		out.append({"name": "Bonuses and sold buildings" if side == 0 else "Bonuses", "icon": UI.icon_tex("k_aura"), "col": Color(TYPE_COL.Other)}.merged(rest))
+	if tamed.dmg >= 0.5 or tamed.taken >= 0.5:   # Fenja's
+		out.append({"name": "Tamed units", "icon": Icons.faction("Beastkin", 96), "col": UI.side_col(side)}.merged(tamed))
 	for r in out: r.merge({"def": {}, "n": 1, "sup": 0.0, "aura": false, "dt": "", "tip": [], "burnt": false})
 	out.sort_custom(func(a, b): return a.dmg + a.sup > b.dmg + b.sup)
 	return out

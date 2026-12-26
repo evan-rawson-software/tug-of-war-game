@@ -77,4 +77,14 @@ const PLAYS := {
 	# Raw power: the brute stays frozen for all of it
 	"c_chimeraB": {"secs": 4.4, "shows": [[1, "frozenT"], [0, "kills"]], "cast": [
 		{"who": "me", "x": -3.0, "z": -0.2, "spec": {"thorns": 1.0, "freezing": 6, "vampiric": 0.9}}, {"who": "brute", "foe": true, "still": true, "x": 1.6, "z": 0.2, "dmg": 0.1, "life": 1.9}]},
+	# Litter: a tamed Bonebreaker leads its Trappers
+	"c_pen": {"secs": 3.8, "shows": [[2, "atk"]], "cast": [
+		{"who": "me", "x": -4.6, "z": -1.0}, {"who": "me", "x": -4.8, "z": 1.3}, {"who": "brute", "x": -3.0, "z": 0.1, "life": 9.0, "dmg": 0.2}, {"who": "dummy", "x": 1.8, "z": 0.2, "life": 5.0}]},
+	# Twins: two of them
+	"c_penA": {"secs": 3.8, "shows": [[2, "atk"], [3, "atk"]], "cast": [
+		{"who": "me", "x": -4.8, "z": -0.9}, {"who": "me", "x": -5.0, "z": 1.1}, {"who": "brute", "x": -3.0, "z": -1.3, "life": 9.0, "dmg": 0.2}, {"who": "brute", "x": -3.2, "z": 1.5, "life": 9.0, "dmg": 0.2},
+		{"who": "dummy", "x": 1.6, "z": -1.1, "life": 4.0}, {"who": "dummy", "x": 1.6, "z": 1.7, "life": 4.0}]},
+	# Good care: stronger, it brings the same dummy down sooner
+	"c_penB": {"secs": 3.8, "shows": [[2, "atk"]], "cast": [
+		{"who": "me", "x": -4.6, "z": -1.0}, {"who": "me", "x": -4.8, "z": 1.3}, {"who": "brute", "x": -3.0, "z": 0.1, "life": 11.0, "dmg": 0.25}, {"who": "dummy", "x": 1.8, "z": 0.2, "life": 3.5}]},
 }

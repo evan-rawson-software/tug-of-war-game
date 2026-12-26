@@ -674,7 +674,7 @@ func _build_commands() -> Array:
 	var sp: Dictionary = ctl.strip()
 	var b = ctl.building(ctl.sel_uid)
 	var ids: Array = ctl.page_ids()
-	var picking: bool = ctl.picking_element() or ctl.picking_faction()   # the number keys are the boxes' meanwhile
+	var picking: bool = ctl.picking()   # the number keys are the boxes' meanwhile
 	var picked: Array = ctl.held().map(func(b): return b.def.id)
 	var n := 0
 	for id in ids:
@@ -712,8 +712,8 @@ func _build_commands() -> Array:
 	# the box's actions
 	if picking:
 		var keep: bool = ctl.picking_element() and ctl.can_retune()
-		out.append({"btn": _named_cmd("Deselect"), "at": "box", "key": "Esc", "glyph": "cancel", "cap": "Keep" if keep else "Later", "enabled": true,
-			"tip": "[b][color=#f0cf85]" + ("Keep it" if keep else "Pick later") + "[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()})
+		out.append({"btn": _named_cmd("Deselect"), "at": "box", "key": "Esc", "glyph": "cancel", "cap": "Keep" if keep else ("Close" if ctl.picking_tame() else "Later"), "enabled": true,
+			"tip": "[b][color=#f0cf85]" + ("Keep it" if keep else ("Close" if ctl.picking_tame() else "Pick later")) + "[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()})
 	elif sp.mode == "building" and b != null:
 		var def: Dictionary = b.def
 		if sp.pending or sp.at_pick:
@@ -767,6 +767,12 @@ func _build_commands() -> Array:
 		out.append({"btn": _named_cmd("TowerElement"), "at": "tower", "key": Keys.label("TowerElement"), "pic": "e_" + el, "cap": "Element", "enabled": true, "sel": ctl.picking_element(),
 			"tip": "[b][color=#f0cf85]Tower's element[/color][/b]  [color=#ffe08a](%s)[/color]\nChange it before round 1 starts." % Keys.label("TowerElement"),
 			"act": func(): ctl.deselect() if ctl.picking_element() else ctl.open_tower("element")})
+	if ctl.can_tame():   # Fenja's, beside her tower too
+		var pet: int = s.pet
+		var some: bool = pet < 0 and range(s.cages.size()).any(func(i): return Sim.tameCost(s, i) <= s.gold)
+		out.append({"btn": _named_cmd("Tame"), "at": "tower", "key": Keys.label("Tame"), "pic": "f_Beastkin", "cap": "Tame" if pet < 0 else "[color=#9fe0a0]Tamed[/color]", "enabled": true, "kind": "gold" if some else "cmd", "sel": ctl.picking_tame(),
+			"tip": "[b][color=#f0cf85]Tame[/color][/b]  [color=#ffe08a](%s)[/color]\n%s" % [Keys.label("Tame"), "Pick an enemy you killed. It fights for you until it dies." if pet < 0 else "%s joins you next round." % s.cages[pet].name],
+			"act": func(): ctl.deselect() if ctl.picking_tame() else ctl.open_tower("tame")})
 	if not st.units.is_empty(): out.append(_next_unit_cmd().merged({"at": "unit"}))
 	out.append(_ready_cmd() if ctl.net != null else {"btn": start_btn, "at": "fight", "key": "F", "glyph": "start", "cap": "Fight", "enabled": true, "kind": "gold",
 		"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]" % st.round})
@@ -1114,7 +1120,7 @@ func _mid_refresh() -> void:
 	var st: Dictionary = ctl.st
 	var def = ctl.info_def() if st.phase == "build" or ctl.looking() else null
 	var u: Dictionary = ctl.unit_info() if st.phase != "over" else {}
-	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() or ctl.picking_faction() else ("damage" if st.phase == "combat" else "none")))
+	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking() else ("damage" if st.phase == "combat" else "none")))
 	_shown = mode
 	mid_text.visible = mode != "damage"
 	_damage_refresh()
@@ -1137,6 +1143,7 @@ func _damage_refresh() -> void:
 
 # the tower's pick, of an element or a faction, as its boxes show it: each choice with its name, icon and act
 func tower_picks() -> Array:
+	if ctl.picking_tame(): return ctl.tame_choices().map(func(x): return x.merged({"name": x.unit.name, "act": func(): ctl.tame(x.i)}))
 	if ctl.picking_faction(): return ctl.faction_choices().map(func(x): return x.merged({"name": x.fa, "pic": "f_" + x.fa, "act": func(): ctl.choose_faction(x.fa)}))
 	return ctl.element_choices().map(func(x): return x.merged({"name": x.el, "pic": "e_" + x.el, "act": func(): ctl.choose_element(x.el)}))
 
@@ -1144,7 +1151,7 @@ func tower_picks() -> Array:
 var _boxes := []
 func _tower_refresh() -> void:
 	var picks: Array = tower_picks()
-	var names := picks.map(func(x): return x.name)
+	var names := picks.map(func(x): return [x.name, x.get("def", {}).get("id")])   # (two rounds' cages may hold the same name with another face)
 	if _boxes != names:
 		_boxes = names
 		for c in tower_pick.get_children(): tower_pick.remove_child(c); c.queue_free()
@@ -1167,16 +1174,22 @@ func _tower_refresh() -> void:
 			t.offset_left = UI.px(10); t.offset_right = -UI.px(10); t.offset_top = UI.px(8); t.offset_bottom = -UI.px(6)
 			t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.add_child(t); tower_pick.add_child(b)
+			if x.has("unit"):   # Fenja's: the enemy's face beside its words
+				var face := Face.make(x.def, 1, shots, UI.px(84)); face.name = "Face"; b.add_child(face)
+				face.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT); face.offset_left = UI.px(_face_x()); face.offset_right = face.offset_left + UI.px(84); face.offset_top = -UI.px(42); face.offset_bottom = UI.px(42)
 			if x.get("mates", []).size():   # co-op: what it brings each partner to, under your own
 				var m := Partners.mates_row(); b.add_child(m)
 				t.offset_bottom = -UI.px(30)
 	for i in picks.size():
 		var b: Button = tower_pick.get_child(i)
 		(b.get_node("Key") as Label).text = "" if pad_mode or UI.small() else str(i + 1)   # (small boxes have no free corner)
-		b.add_theme_stylebox_override("normal", UI.box("chip", "sel" if picks[i].on and picks[i].has("brought") else "", Vector4(8, 8, 8, 8)))   # Ilvane's: the one it has now
+		b.add_theme_stylebox_override("normal", UI.box("chip", "sel" if picks[i].on and (picks[i].has("brought") or picks[i].has("unit")) else "", Vector4(8, 8, 8, 8)))   # Ilvane's: the one it has now
 	_box_short = false
 	_box_texts(picks)
 	(func(): _fit_boxes.call_deferred(picks)).call_deferred()   # once the boxes have their size, still before they are drawn
+
+# where a cage's face begins: right of its number key where that shows
+func _face_x() -> float: return 12.0 if UI.small() else 32.0
 
 # many choices, or large writing in a small window: every box only names the bonus, and the rest is on hover
 var _box_short := false
@@ -1190,6 +1203,11 @@ func _box_texts(picks: Array) -> void:
 		var x: Dictionary = picks[i]
 		var t: RichTextLabel = tower_pick.get_child(i).get_node("Text")
 		t.offset_left = UI.px(3 if _box_short else 10); t.offset_right = -t.offset_left
+		if x.has("unit"):
+			t.offset_left = UI.px(_face_x() + 96); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			t.text = "[font_size=%d][b]%s[/b]%s\n%s\u00a0%s   %s\u00a0%s\n%s[/font_size]" % [UI.fs(18), x.name, "\u00a0\u00a0[color=#9fe0a0]×%d[/color]" % x.times if x.times > 1 else "", UI.img("s_hp", 18), CT.hp(roundi(x.unit.maxHp)), UI.img("s_dmg", 17), ctl._n(roundi(x.unit.dmg)),
+				"[b][color=#9fe0a0]Tamed[/color][/b]" if x.on else ("[color=#ff8a70]%s[/color]" if x.poor else "%s") % UI.coin(x.cost, 18)]
+			continue
 		t.text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img(x.pic, 20), x.name,
 			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if x.has("short") and (_box_short or not x.on) else x.text]   # a choice that unlocks nothing yet only names what it is on the way to
 		var mr := tower_pick.get_child(i).get_node_or_null("Mates")
@@ -1422,8 +1440,8 @@ func _prompts_refresh() -> void:
 	var go := "fight" if ctl.net == null else "ready"   # as its button says
 	if ctl.looking() and st.phase != "over":
 		prompt_lbl.text = ("[b]LB/RB[/b] next teammate   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   %s[b]B[/b] back" % ("[b]Y[/b] next unit   " if st.phase == "build" and not st.units.is_empty() else "") + ("   [b]☰[/b] ready" if st.phase == "build" else "")
-	elif ctl.picking_element() or ctl.picking_faction():
-		prompt_lbl.text = "[b]A[/b] pick   [b]B[/b] %s   [b]☰[/b] %s" % ["keep" if ctl.can_retune() and ctl.picking_element() else "later", go]
+	elif ctl.picking():
+		prompt_lbl.text = "[b]A[/b] pick   [b]B[/b] %s   [b]☰[/b] %s" % ["close" if ctl.picking_tame() else ("keep" if ctl.can_retune() and ctl.picking_element() else "later"), go]
 	elif st.phase == "build":
 		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] pick up   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] %s" % [("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit"), go] + ("   [b]RT[/b] switch lane" if ctl.can_road() else "") + mates
 	elif st.phase == "combat":

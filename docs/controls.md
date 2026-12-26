@@ -68,6 +68,7 @@ and the buttons show the letter printed there.
 | L (Split Lane battles) | The other lane for the card in hand or the building selected, like the Lane button | |
 | 1 to 8 (tower at level 3 with no faction yet) | Pick the tower's faction, the same way | |
 | V (Ilvane, round 1) | Open or close the pick of her tower's element; 1 to 6 change it | |
+| N (Fenja, after a round) | Open or close the row of enemies to tame; 1 to 3 pick one, again gives it back | |
 | X | The next unit on the lane, in a fight and in the build phase | |
 | Click your tower, or F (fight) | Select it, then click the enemy it should attack; again: Auto, back to the nearest | Selecting, then a target, as in StarCraft II and Warcraft III |
 | Q, E (fight) | Your tower's previous, next target, by how near they are | |
