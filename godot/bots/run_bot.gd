@@ -486,7 +486,11 @@ func market(rec: Dictionary) -> void:
 		if i >= 0: act(run, "shopBuy", [i])
 	while true:   # an Endless run's boons, with what is left
 		var on := it.filter(func(x): return x.kind == "boon" and not x.sold and x.price <= run.crowns)
-		if on.is_empty() or not act(run, "shopBuy", [it.find(on[best_boon(on.map(func(x): return x.id))])]): break
+		if on.is_empty(): break
+		var pick: Dictionary = on[best_boon(on.map(func(x): return x.id))]
+		var had: float = run.crowns
+		if not act(run, "shopBuy", [it.find(pick)]): break
+		rec.spent.boon = rec.spent.get("boon", 0.0) + had - run.crowns
 	for x in it:
 		if x.sold: rec.spent[x.kind] = rec.spent.get(x.kind, 0.0) + float(x.price)
 	act(run, "leave")

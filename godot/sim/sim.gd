@@ -511,7 +511,7 @@ class SideState:
 	var tagBonus = null
 	var bonusIncome: float = 0.0
 	var edge: float = 1.0   # co-op: its units' health and damage, against the usual
-	var grow: float = 1.0     # an Endless run's enemy: how many times as strong as the normal run's (edge has it already; the last boss himself needs it)
+	var grow: float = 1.0     # an Endless run: how many times as strong as the normal run's enemies these are. Both towers and the last boss himself grow by it too (edge has it for the enemy's units)
 	var hpUp: float = 1.0     # boons: health, damage and attack speed of all units
 	var dmgUp: float = 1.0
 	var haste: float = 1.0
@@ -791,6 +791,9 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 			s.strip = s.idx >> 1
 			if s.idx % 2: s.edge += float(GD.COOP_CFG.sunderFoe)
 		if s.idx % 2 and s.twists.has("riven"): s.bonusIncome += float(s.twists.riven.income)   # he has two roads to fill
+		if s.idx < 2 and s.grow != 1.0:   # towers as big as the armies that reach them, or one lost round would end a late battle
+			for k in ["towerHp", "towerMaxHp", "towerBase"]: s.set(k, jround(s.get(k) * s.grow))
+			s.towerDmgBonus = jround((C("towerDmg") + s.towerDmgBonus) * s.grow * 10) / 10 - C("towerDmg")
 		if s.twists.has("veins"): s.gold += float(s.twists.veins.gold)
 		if s.twists.has("crumble") and s.idx < 2: s.towerHp = jround(s.towerHp * float(s.twists.crumble.life))
 		setUnlocked(s, 1)
@@ -1457,14 +1460,14 @@ static func towerGain(side: SideState) -> Dictionary:
 	var k = 1.0
 	for i in side.towerLvl:
 		k *= C("towerUpDecay")
-	return {"hp": jround(C("towerUpHp") * k), "dmg": jround(C("towerUpDmg") * k * 10) / 10}
+	return {"hp": jround(C("towerUpHp") * side.grow * k), "dmg": jround(C("towerUpDmg") * side.grow * k * 10) / 10}
 
 # the life its levels added in this battle
 static func towerGained(side: SideState) -> float:
 	var t := 0.0
 	var k = 1.0
 	for i in side.towerLvl:
-		t += jround(C("towerUpHp") * k)
+		t += jround(C("towerUpHp") * side.grow * k)
 		k *= C("towerUpDecay")
 	return t
 

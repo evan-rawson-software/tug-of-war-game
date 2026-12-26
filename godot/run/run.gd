@@ -941,9 +941,6 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 	if loop > 1:
 		adv.grow = growth(run, int(node.floor))
 		adv.units = (1 + adv.units) * adv.grow - 1
-		if node.type == "boss":   # what is left of his tower's health is his own
-			var whole := float(GD.CFG.towerHp)
-			adv.towerHp = (whole + adv.towerHp) * adv.grow - whole
 	var rules: Array = GD.RUN.BOSS_RULES
 	return {
 		"name": name, "factions": fs, "elements": elements,
@@ -1254,6 +1251,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 	}
 	if commander(run) != null: s.opts.player.rules.commander = run.commander
 	if not run.get("boons", {}).is_empty(): s.opts.player.up = boonSum(run)
+	if enemyOpts.has("grow"): s.opts.player.grow = enemyOpts.grow   # both towers grow
 	if entries.any(func(e): return e.id == "q_stag"): s.opts.player.rules.empty = maxi(0, deckSize(run) - run.pool.size())
 	if dare != null:
 		s.opts.player.dare = dare.id
@@ -1261,6 +1259,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 			"duel":   # your deck as you bring it: copies, rolls, head starts and relics, against the same tower and wits
 				s.enemy.merge(mirror(run, defs), true)
 				for k in ["startLevel", "peak", "units", "grow"]: enemyOpts.erase(k)
+				s.opts.player.erase("grow")
 				if s.opts.player.has("up"): enemyOpts.up = s.opts.player.up
 				enemyOpts.head = headStarts(entries, defs)
 				var tags := tagBonus(run)
@@ -1606,9 +1605,14 @@ static func shopBuy(run: Dictionary, i: int, out = null) -> bool:
 	elif it.kind == "boon":
 		addBoon(run, it.id)
 		run.boonsBought = int(run.get("boonsBought", 0)) + 1
-		for x in run.shop.items:   # the next one costs more, here too
-			if x.kind == "boon" and not is_same(x, it): x.price = boonPrice(run)
-		log_(run, "Bought the boon " + BOON(it.id).name + ".")
+		run.crowns -= it.price
+		var left: Array = BOONS().map(func(b): return b.id).filter(func(id): return not run.shop.items.any(func(x): return x.kind == "boon" and x.id == id))
+		var was: String = it.id
+		it.id = left[ri(run, left.size())] if left.size() else it.id   # another takes its place, and the next one costs more
+		for x in run.shop.items:
+			if x.kind == "boon": x.price = boonPrice(run)
+		log_(run, "Bought the boon " + BOON(was).name + ".")
+		return true
 	elif it.kind == "slot": # one more place in the deck; the next market asks more for its own
 		run.slots = int(run.slots) + 1
 		log_(run, "Your deck holds %d buildings now." % deckSize(run))

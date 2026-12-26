@@ -120,17 +120,17 @@ static func _batch(mesh: Mesh, mat: Material, n: int, on: Node3D, cols := false)
 
 # ---------- the rules of the look ----------
 # the life its upgrades in this battle have added (Sim.towerGain, summed)
-static func gained(lvl: int) -> float:
+static func gained(lvl: int, grow := 1.0) -> float:
 	var out := 0.0; var k := 1.0
-	for n in lvl: out += floorf(float(GD.CFG.towerUpHp) * k + 0.5); k *= float(GD.CFG.towerUpDecay)
+	for n in lvl: out += floorf(float(GD.CFG.towerUpHp) * grow * k + 0.5); k *= float(GD.CFG.towerUpDecay)
 	return out
 
 # the life it began the battle with, before any upgrade
 static func began(sd) -> float:
-	return float(sd.towerMaxHp) - gained(int(sd.towerLvl))
+	return float(sd.towerMaxHp) - gained(int(sd.towerLvl), float(sd.grow) if "grow" in sd else 1.0)
 
 static func level_of(sd) -> int:
-	return mini(int(sd.towerLvl) + maxi(0, floori((began(sd) - float(sd.towerBase)) / STEP_LIFE + 1e-6)), LEVELS - 1)   # Ilvane's begins with less, which takes no step away
+	return mini(int(sd.towerLvl) + maxi(0, floori((began(sd) - float(sd.towerBase)) / (STEP_LIFE * (float(sd.grow) if "grow" in sd else 1.0)) + 1e-6)), LEVELS - 1)   # Ilvane's begins with less, which takes no step away
 
 # the stage a share of its life means by itself
 static func stage_at(f: float) -> int:

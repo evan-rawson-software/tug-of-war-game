@@ -138,13 +138,13 @@ func market() -> void:
 	for t in s._shelf.tiles: wide += t.custom_minimum_size.x
 	ok(wide + s._shelf.get_theme_constant("h_separation") * (s._shelf.tiles.size() - 1) <= 1196, "on one row")
 	var at: int = s._order.find(wares[0])
-	var it: Dictionary = r.shop.items[wares[0]]
+	var it: Dictionary = r.shop.items[wares[0]].duplicate()
 	ok(Run.BOON(it.id).name in words(s._shelf.tile(at)) and "%d crowns" % it.price in words(s._shelf.tile(at)) and BoonUI.text(it.id).trim_suffix(".") in words(s._shelf.tile(at)), "its name, effect and price: %s" % words(s._shelf.tile(at)))
 	var had: int = BoonUI.have(r, it.id)
 	var cost := int(it.price)
 	s._shelf.select(at, true); await frames()
 	button(s, "Buy: %d crowns" % cost).pressed.emit(); await frames(4)
-	ok(BoonUI.have(r, it.id) == had + 1 and it.sold and int(r.crowns) == 500 - cost, "bought")
+	ok(BoonUI.have(r, it.id) == had + 1 and not r.shop.items[wares[0]].sold and r.shop.items[wares[0]].id != it.id and int(r.crowns) == 500 - cost, "bought, and another takes its place")
 	ok("%d crowns" % (cost + 20) in words(main.screen._shelf.tile(main.screen._order.find(wares[1]))), "the next one costs more")
 	ok(main.hud._boons.get_node(str(it.id)).find_child("Count", true, false).text == "×%d" % (had + 1), "and the top bar counts it")
 

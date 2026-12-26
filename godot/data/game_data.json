@@ -1262,7 +1262,7 @@
     "teamRules": ["sight", "twin", "weight"],
     "eliteStep": 0.1,
     "eliteMost": 0.55,
-    "midboss": {"poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "units": 0.35},
+    "midboss": {"poolSize": 6, "ai": {"delay": 2, "mistake": 0.15}, "units": 0.2, "peak": -1},
     "bossCrowns": 60,
     "boonPrice": 60,
     "boonStep": 20,
