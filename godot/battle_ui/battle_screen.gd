@@ -71,6 +71,7 @@ var _picked_from := Transform3D() # and from where the camera saw it
 var _touch := false               # the last pointer input was a touch
 var _touch_ghost := false         # a touch has put the placing ghost down (a second tap or Place builds it)
 var _seed := 7
+var _fit_x := 0.0        # where the free part of the screen began when the build view was fitted to it
 var _frame_wait := -1.0   # the build view frames your base in the free part of the screen once its glide ends
 var shell = null          # the run screens' router, when the battle is part of a run
 var _music := "battle"
@@ -90,6 +91,7 @@ func _ready() -> void:
 	board = Board.new(); board.name = "Base"; board.ctl = ctl
 	view.add_child(board)
 	board.position = Board.world_pos()
+	_clear_mates()
 	view.set_base_box(Board.world_box())
 	view.units.attacked.connect(_on_attack)
 	view.fx.landed.connect(_on_landed)
@@ -109,6 +111,7 @@ func _ready() -> void:
 	hud.start_round_pressed.connect(func(): ctl.start_round())
 	hud.place_pressed.connect(func(): _place_ghost(false))
 	hud.usual_view_pressed.connect(_usual_view)
+	hud.base_pressed.connect(func(p): visit(p if p != ctl.at else -1))
 	# Settings > Debug switched the art set: the board and the towers remake themselves; the cards' pictures here
 	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": hud.refresh_pictures())
 	hud.quit_router = _ask_quit
@@ -146,7 +149,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	hud.hide_banner(); hud.close_quit(); hud.set_top_visible(true)
 	_over_t = -1.0
 	_gate_shown = false
-	_looked = -1; _look_from = {}; board.view_side = null
+	_clear_mates()      # the last team's
 	ctl.start(setup, opts)
 	if not state.is_empty():
 		ctl.adopt(state)
@@ -159,11 +162,10 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 		for b in Sim.owned(sd): defs.append(b.def)
 	BM.prefetch(defs)
 	view.bounty.me = ctl.me
+	_lay_bases()
 	view.show_battle(ctl.st)
-	board.on_land(view.field)
 	view.units.selected = -1
-	board.clear_models()
-	board.sync()
+	for b in boards: b.on_land(view.field); b.start_over()
 	hud.start_battle()
 	_fit_build_view()
 	view.camera.set_build_view(building, true)
@@ -293,7 +295,9 @@ func _process(dt: float) -> void:
 	view.units.selected = ctl.sel_unit
 	_show_aims()
 	if view.camera.moved: _frame_wait = -1.0
-	if _frame_wait >= 0.0 and (ctl.is_build() or ctl.looking()) and is_equal_approx(view.camera.build_k, 1.0) and absf(view.camera._zoom / view.camera.zoom - 1.0) < 0.02:   # and its zoom, after Home
+	if ctl.is_build() and hud.free_rect().position.x != _fit_x: _make_room()
+	if ctl.at >= 0 and [view.camera.pan, view.camera.zoom] != _went: ctl.at = -1; hud.refresh()
+	if _frame_wait >= 0.0 and ctl.is_build() and is_equal_approx(view.camera.build_k, 1.0) and absf(view.camera._zoom / view.camera.zoom - 1.0) < 0.02:   # and its zoom, after Home
 		_frame_base()
 	hud.frame(dt)
 	_camera_keys()
@@ -307,19 +311,43 @@ func _process(dt: float) -> void:
 # then slides so the base sits in the middle of the free part (the player can still pan and zoom after)
 func _fit_build_view() -> void:
 	var vs := get_viewport().get_visible_rect().size
-	var fr: Rect2 = hud.free_rect()
+	var fr: Rect2 = hud.free_rect(); _fit_x = fr.position.x
 	# the camera already keeps the base above the console (its inset): only a narrow free width widens the box
 	var f := clampf(vs.x / fr.size.x, 1.0, 2.6)
-	var b := Board.world_box()
+	var b := _bases_box()
 	var c := b.get_center()
-	view.camera.set_base_box(Rect2(c - b.size * f / 2.0, b.size * f))
+	var by := Vector2.ONE * f
+	if ctl.players() > 2: by = Vector2(1.0, 0.48 * vs.x / _row_room().y)
+	view.camera.set_base_box(Rect2(c - b.size * by / 2.0, b.size * by))
+
+# where a row of three or four bases goes across the screen: the middle and half the width of its near edge, in pixels, so that none of
+# their tiles lie under the bonuses, the teammates' buttons, the scouting under those or the last round's list
+const BONUS_W := 276.0         # how far in the bonuses reach
+const ROW_NARROWS := 0.91      # how wide its far edge looks beside the near one
+func _row_room() -> Vector2:
+	var fr: Rect2 = hud.free_rect(); var over := UI.px(24)     # the walls may
+	var near := Vector2(fr.position.x, fr.end.x)
+	var far := Vector2(maxf(near.x, UI.px(BONUS_W)) - over, near.y - maxf(UI.px(200), hud.partners.width) + over)
+	var q := ROW_NARROWS
+	var h := minf(minf((near.y - near.x) / 2.0, (far.y - far.x) / 2.0 / q), minf(far.y - near.x, near.y - far.x) / (1.0 + q))
+	return Vector2(maxf(near.x + h, far.x + q * h), h)
+
+# the last round's list came up beside the bases, or went: they move over, and are smaller meanwhile
+func _make_room() -> void:
+	var cam = view.camera; var d: float = cam.build_dist()
+	_fit_build_view()
+	cam._zoom *= d / cam.build_dist()   # it glides there
+	if ctl.at < 0: _frame_wait = 0.0
 
 func _frame_base() -> void:
 	_frame_wait = -1.0
 	var cam = view.camera
-	var c3 := Board.world_box().get_center()
+	var c3 := _bases_box().get_center()
 	var centre := Vector3(c3.x, 0.0, c3.y)
 	var want: Vector2 = hud.free_rect().get_center()
+	if ctl.players() > 1 and absf(cam.turn) < 0.2:   # a row stands as low as the box over the hand lets it, clear of the lists in the upper corners
+		centre.x = _bases_box().position.x; want.y = hud.free_rect().end.y
+		if ctl.players() > 2: want = Vector2(_row_room().x, want.y - UI.px(52))   # smaller ones leave room under them for your mine's price
 	var g: Vector3 = cam.ground_ahead(want)
 	if g == Vector3.INF: return
 	var err := centre - g
@@ -340,8 +368,10 @@ func _on_changed() -> void:
 	if ctl.sel_card == "": _touch_ghost = false
 	if ctl.sel_unit < 0: _unit_back(ctl.sel_uid != 0)
 	set_cursor(ctl.is_build() and ctl.sel_card != "")
-	_show_look()
-	board.sync()
+	if ctl.sel_card != "":   # it goes on your base
+		if ctl.at >= 0 and 2 * ctl.at != ctl.me: visit(-1)
+		if on_board != board: _cursor_on(board, on_board.cursor)
+	for b in boards: b.sync()
 	hud.refresh()
 	# the tower's elements or factions came up: a controller's focus goes to them
 	var picking := "element" if ctl.picking_element() else ("faction" if ctl.picking_faction() else "")
@@ -350,31 +380,74 @@ func _on_changed() -> void:
 
 var _was_picking := ""
 
-# co-op: the base on show follows ctl.look. A partner's stands in the place of yours, so the camera goes there, and comes back to
-# where it was with your own
-var _looked := -1
-var _look_from := {}
-func _show_look() -> void:
-	if ctl.look == _looked: return
+# ---------- co-op: everyone's base, side by side behind the team's tower (Evan, 2026-12-26; base_board.gd stand) ----------
+var boards := []                  # by player number; yours is `board`
+var on_board                      # the one the tile cursor is on
+var _back := {}                   # where the view was before it went close to a base
+var _went := []                   # and where that left it: once you move on from there, it is yours again
+
+func _bases_box() -> Rect2: return Board.row_box(ctl.players()) if ctl.players() > 1 else Board.world_box()
+
+func _clear_mates() -> void:
+	for b in boards: if b != board: view.remove_child(b); b.queue_free()
+	boards = [board]; on_board = board; _back = {}
+
+func _lay_bases() -> void:
+	boards = []
+	var n: int = ctl.players(); var row := []
+	for p in n:
+		var b = board
+		if 2 * p != ctl.me:
+			b = Board.new(); b.name = "Base%d" % p; b.ctl = ctl; b.mate = p; b.calm = board.calm
+			view.add_child(b)
+		b.stand(p, n)
+		boards.append(b)
+		if n > 1: row.append({"box": Board.wall_box(p, n), "col": L.player_col(p), "yours": b == board})
+	if row == view.field.bases and (row.size() or view.field.base_box.has_area()): return
+	view.state = null   # the scenery round it comes with the new battle
+	view.set_base_box(_bases_box(), row)
+
+# close to player p's base; -1: back to where the view was. A controller's tile cursor goes along
+func visit(p: int) -> void:
 	var cam = view.camera
-	var from := _looked
-	_looked = ctl.look
-	if from < 0:
-		_look_from = cam.place()
-		cam.set_build_view(true)
-		if cam.moved or not ctl.is_build(): cam.settle_view(); _frame_wait = 0.0
-	board.show_side(ctl.shown_side() if ctl.looking() else null)
-	_picked_at = Vector2.INF
-	if hud.pad_mode:   # its tile cursor goes over the base on show
-		get_viewport().gui_release_focus()
-		if ctl.looking(): board.set_cursor(Vector2i(board.gw / 2, board.gh / 2))
-		elif ctl.is_build(): _to_board()
-	if not ctl.looking():
-		cam.set_build_view(ctl.is_build())
-		cam.settle_view()
-		_frame_wait = -1.0
-		if not _look_from.is_empty(): cam.come_back(_look_from)
-		_look_from = {}
+	if ctl.players() < 2 or ctl.st.phase == "over" or p < 0 and ctl.at < 0: return
+	_unit_from = {}
+	if p < 0:
+		ctl.at = -1
+		cam.come_back(_back)
+		if on_board != board or not ctl.is_build(): _cursor_off()
+		if hud.pad_mode and ctl.is_build(): _to_board()
+	else:
+		if ctl.at < 0: _back = cam.place()
+		ctl.at = p
+		cam.look_at_one(Board.world_box(p, ctl.players()))
+		_went = [cam.pan, cam.zoom]
+		if hud.pad_mode:
+			get_viewport().gui_release_focus()
+			_cursor_on(boards[p], Vector2i(board.gw / 2, board.gh / 2))
+	_frame_wait = -1.0
+	hud.refresh()
+
+# P, or a press of the right stick: the next teammate's, and after the last one back
+func _next_base() -> void:
+	var all := range(ctl.players()).filter(func(p): return 2 * p != ctl.me)
+	var i := all.find(ctl.at) + 1
+	visit(all[i] if i < all.size() else -1)
+
+func _cursor_on(b, c: Vector2i) -> void:
+	if on_board != b: on_board.set_cursor(Vector2i(-1, -1))
+	on_board = b
+	b.set_cursor(c)
+
+func _cursor_off() -> void: _cursor_on(board, Vector2i(-1, -1))
+
+# one tile on; over the edge of a base the next one begins, unless you are placing. False: no way on
+func _cursor_step(d: Vector2i) -> bool:
+	if on_board.move_cursor(d): return true
+	var q: int = on_board.place_of.x + d.x
+	if d.x == 0 or ctl.sel_card != "" or q < 0 or q >= boards.size(): return false
+	_cursor_on(boards[q], Vector2i(0 if d.x > 0 else board.gw - 1, on_board.cursor.y))
+	return true
 
 # Next unit in the build phase, where the view is on your base: the camera goes to a unit it doesn't show, and comes back once
 # you close it or go on building. With a mouse only if you haven't moved the view since: a controller has no other quick way home
@@ -397,20 +470,14 @@ func _unit_back(stay := false) -> void:
 		cam.come_back(_unit_from)
 	_unit_from = {}
 
-# Esc, B or a right click while looking: first what is selected, then the way back
-func _look_cancel() -> void:
-	if ctl.sel_uid or ctl.sel_unit >= 0: ctl.deselect()
-	else: ctl.look_at(-1)
-
 # the round's banner lies over the middle of your base: clicks go through it
 func _banner_lets_clicks() -> void:
 	hud.banner.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
 
 func _on_phase(from: String, to: String) -> void:
 	_banner_lets_clicks()
-	_look_from = {}; _unit_from = {}   # the camera goes where the new phase has it
-	_show_look()
-	board.sync()
+	_back = {}; _unit_from = {}; ctl.at = -1   # the camera goes where the new phase has it
+	for b in boards: b.sync()
 	if to in ["build", "combat"]: _status()
 	if to == "combat":
 		_audio("play", "horn")
@@ -419,11 +486,11 @@ func _on_phase(from: String, to: String) -> void:
 		view.camera.settle_view()
 		_frame_wait = -1.0
 		hud.set_phase_visuals(false)
-		board.set_cursor(Vector2i(-1, -1)); board.set_hover(Vector2i(-1, -1))
+		_cursor_off(); board.set_hover(Vector2i(-1, -1))
 		get_viewport().gui_release_focus()
 		var ot: float = ctl.overtime()
 		hud.show_banner("Last round" if Sim.roundsLeft(ctl.st) == 1 else "Round %d" % ctl.st.round, ("Overtime: all units deal +%d%% damage" % roundi(ot * 100)) if ot > 0 else "Fight!", Color(P_GOLD()) if ot == 0 else Color("#ffb27a"), 0 if ot == 0 else 2)
-		board.hop_spawners()
+		for b in boards: b.hop_spawners()
 	elif to == "build":
 		_audio("ui", "page")
 		_guide("build")
@@ -478,7 +545,9 @@ func _show_gate() -> void:
 
 # Ashfall (Sim.ashfall): your best building goes up in flames, and the gold spent on it comes back out of them
 func _ashfall() -> void:
-	if not ctl.is_build() or not board.burn(): return
+	if not ctl.is_build(): return
+	for b in boards: if b != board: b.burn()
+	if not board.burn(): return
 	var b = ctl.side().burnt
 	hud.hide_banner()
 	_audio("play", "fire"); _audio("play", "crash")
@@ -517,8 +586,8 @@ func _on_acted(what: String, uid: int) -> void:
 			var c: Vector2i = Sim.tilesAt(ctl.shown().def, ctl.shown().x, ctl.shown().y, ctl.rot)[0]
 			if _touch:
 				board.set_pointer(Vector2(c) + Vector2(0.5, 0.5)); _touch_ghost = true
-			elif hud.pad_mode or board.cursor.x >= 0:
-				get_viewport().gui_release_focus(); board.set_cursor(c)
+			elif hud.pad_mode or on_board.cursor.x >= 0:
+				get_viewport().gui_release_focus(); _cursor_on(board, c)
 		"place":
 			if hud.pad_mode and ctl.carried() != null: _to_board.call_deferred()   # the one it took the place of
 		"upgrade", "path":
@@ -564,11 +633,11 @@ func _field_key(e: InputEventKey) -> bool:
 	if not _arrows_free(): return false
 	var k := Keys.of(e)
 	if Keys.ARROWS.has(k):
-		if e.pressed and e.shift_pressed and (ctl.is_build() or ctl.looking()):
+		if e.pressed and e.shift_pressed and (ctl.is_build() or on_board.cursor.x >= 0):
 			get_viewport().gui_release_focus()
 			_unit_back()
-			if board.cursor.x < 0: _to_board()
-			else: board.move_cursor(_seen_step(Keys.ARROWS[k]))
+			if on_board.cursor.x < 0: _to_board()
+			else: _cursor_step(_seen_step(Keys.ARROWS[k]))
 		return true
 	if k == KEY_TAB and e.pressed and get_viewport().gui_get_focus_owner() == null:
 		_to_shelf(); return true
@@ -598,7 +667,7 @@ func _camera_keys() -> void:
 	var fo := get_viewport().gui_get_focus_owner()
 	cam.keys = report == null and hud.dialog == null and not _menu_open() and not (fo and _types(fo))
 	cam.arrows = cam.keys and _arrows_free()
-	if ctl.is_build() and not _touch and _mouse != Vector2.INF and board.cursor.x < 0 and board.pointer == _pointed and get_viewport().gui_get_hovered_control() == null:
+	if ctl.is_build() and not _touch and _mouse != Vector2.INF and on_board.cursor.x < 0 and board.pointer == _pointed and get_viewport().gui_get_hovered_control() == null:
 		_point(_mouse)
 
 func _point(p: Vector2) -> void:
@@ -621,6 +690,7 @@ func _look_at_fight() -> void:
 func _to_board() -> void:
 	_unit_back()
 	get_viewport().gui_release_focus()
+	if on_board != board: _cursor_off()
 	if board.cursor.x < 0:
 		var ok: Dictionary = ctl.ok_cells()
 		board.set_cursor(ok.keys()[0] if ok.size() else Vector2i(board.gw / 2, board.gh / 2))
@@ -642,7 +712,7 @@ func _where_it_fits(at: Vector2i) -> Vector2i:
 	return best
 
 func _to_shelf() -> void:
-	board.set_cursor(Vector2i(-1, -1))
+	_cursor_off()
 	var c = hud.cards.get(ctl.sel_card)
 	if c == null and hud.cards.size(): c = hud.cards.values()[0]
 	if c and c.button.is_inside_tree(): c.button.grab_focus()
@@ -668,7 +738,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.device != InputEvent.DEVICE_ID_EMULATION: _mouse = e.position
 		# the ghost follows a mouse; a touch only moves it with a tap (dragging pans)
 		if build and e.device != InputEvent.DEVICE_ID_EMULATION:
-			if board.cursor.x >= 0: board.set_cursor(Vector2i(-1, -1))
+			if on_board.cursor.x >= 0: _cursor_off()
 			_point(e.position)
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		# a click is a press that didn't become a drag (the camera says), wherever a shaky hand let go
@@ -682,9 +752,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif _rpress != Vector2.INF:
 			_rpress = Vector2.INF
 			if cam.dragging: return
-			if ctl.looking(): _look_cancel()
-			elif build: ctl.deselect()
-			else: ctl.deselect()
+			if ctl.has_selection() or ctl.at < 0: ctl.deselect()
+			else: visit(-1)
 	elif e is InputEventScreenTouch and e.index == 0:
 		if e.pressed: _press = e.position; _double = false
 		elif _press != Vector2.INF and e.position.distance_to(_press) < UI.px(18):
@@ -703,22 +772,19 @@ func _unhandled_input(e: InputEvent) -> void:
 		ctl.flip_road(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_inspect") and (ctl.st.phase == "combat" or build and e is InputEventKey):
 		ctl.next_unit(); get_viewport().set_input_as_handled()
-	elif e.is_action_pressed("tow_inspect") and build and not ctl.looking() and not e is InputEventKey:
+	elif e.is_action_pressed("tow_inspect") and build and not e is InputEventKey:
 		if ctl.sel_card == "" and not ctl.sel_uid and board.cursor.x >= 0: ctl.sel_uid = ctl.side().cells.get(board.cursor, 0)
 		ctl.pick_up(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_alt") and build:
 		if ctl.sel_card == "" and not e is InputEventKey: ctl.next_unit()
 		else: ctl.turn()
 		get_viewport().set_input_as_handled()
-	elif e.is_action_pressed("tow_alt") and ctl.st.phase == "combat" and not ctl.looking() and not e is InputEventKey:
+	elif e.is_action_pressed("tow_alt") and ctl.st.phase == "combat" and not e is InputEventKey:
 		ctl.select_tower(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_partner") and ctl.players() > 1 and ctl.st.phase != "over":
-		ctl.look_next(); get_viewport().set_input_as_handled()
+		_next_base(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_view_reset"):
-		if ctl.looking(): ctl.look_at(-1)
 		_usual_view(); get_viewport().set_input_as_handled()
-	elif ctl.looking() and (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")):
-		ctl.look_next(1 if e.is_action_pressed("tow_tab_next") else -1, false); get_viewport().set_input_as_handled()
 	elif (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")) and build:
 		ctl.step_card(1 if e.is_action_pressed("tow_tab_next") else -1)
 		# the controller goes on with its tile cursor; with the keyboard the ghost stays at the mouse if it's on the field
@@ -727,13 +793,12 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")) and ctl.st.phase == "combat":
 		_step_aim(1 if e.is_action_pressed("tow_tab_next") else -1); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("ui_cancel"):
-		if ctl.looking(): _look_cancel()
-		elif not build and (ctl.sel_unit >= 0 or ctl.sel_tower): ctl.deselect()
-		elif build and ctl.has_selection(): ctl.deselect()
-		elif build and board.cursor.x >= 0: _to_shelf()
+		if ctl.has_selection(): ctl.deselect()
+		elif ctl.at >= 0: visit(-1)
+		elif build and on_board.cursor.x >= 0: _to_shelf()
 		elif ctl.st.phase != "over": _ask_quit()
 		get_viewport().set_input_as_handled()
-	elif (build or ctl.looking()) and get_viewport().gui_get_focus_owner() == null:
+	elif (build or on_board.cursor.x >= 0) and get_viewport().gui_get_focus_owner() == null:
 		# the board's cursor (the controller; the keyboard's is in _field_key)
 		var d := Vector2i.ZERO
 		if e.is_action_pressed("ui_up", true): d = Vector2i(0, -1)
@@ -742,13 +807,16 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.is_action_pressed("ui_right", true): d = Vector2i(1, 0)
 		if d != Vector2i.ZERO:
 			_unit_back()
-			if board.cursor.x < 0: _to_board()
-			elif not board.move_cursor(_seen_step(d)) and d.y > 0: _to_shelf()
+			if on_board.cursor.x < 0: _to_board()
+			elif not _cursor_step(_seen_step(d)) and d.y > 0 and build: _to_shelf()
 			get_viewport().set_input_as_handled()
-		elif e.is_action_pressed("ui_accept") and board.cursor.x >= 0:
-			var c: Vector2i = board.cursor
-			var uid = ctl.shown_side().cells.get(c)
-			if ctl.sel_card != "":
+		elif e.is_action_pressed("ui_accept") and on_board.cursor.x >= 0:
+			var c: Vector2i = on_board.cursor
+			var uid = on_board.side().cells.get(c)
+			if on_board != board or not build:
+				if uid != null: ctl.read(on_board.place_of.x, uid)
+				elif ctl.has_selection(): ctl.deselect()
+			elif ctl.sel_card != "":
 				_place_ghost(Input.is_key_pressed(KEY_SHIFT))
 			elif uid != null:
 				ctl.select_building(uid)
@@ -760,21 +828,20 @@ func _unhandled_input(e: InputEvent) -> void:
 
 # the plain keys (keys.gd). True when the key did something.
 func _key(k: int, build: bool) -> bool:
-	if ctl.looking() and k in [KEY_H, KEY_HOME, KEY_SPACE] and not (k == KEY_SPACE and board.cursor.x >= 0): ctl.look_at(-1)
 	match k:
-		KEY_H: view.camera.look_at_base(); return true
+		KEY_H:
+			if ctl.players() > 1: visit(ctl.me / 2)
+			else: view.camera.look_at_base()
+			return true
 		KEY_HOME: _usual_view(); return true
 		KEY_F10: _ask_quit(); return true
 		KEY_SPACE:
-			if (build or ctl.looking()) and board.cursor.x >= 0: return false     # places at the tile cursor, as Enter does
+			if on_board.cursor.x >= 0: return false     # places at the tile cursor, as Enter does
 			_look_at_fight(); return true
 	if not build:
-		if k == Keys.KEY.Target and ctl.st.phase == "combat" and not ctl.looking(): return _press_cmd("Target")
+		if k == Keys.KEY.Target and ctl.st.phase == "combat": return _press_cmd("Target")
 		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
-	if ctl.looking():   # nothing of yours to pick or press
-		if k == KEY_B: _look_cancel()
-		return k == KEY_B or k == Keys.KEY.LastRound and _hotkey(k)
 	var n := k - KEY_1
 	if (ctl.picking_element() or ctl.picking_faction()) and n >= 0 and n < 8:
 		var box: Button = hud.pick_box(n)
@@ -790,11 +857,11 @@ func _key(k: int, build: bool) -> bool:
 func _usual_view() -> void:
 	_unit_from = {}
 	view.camera.reset_view()
-	_frame_wait = 0.0 if ctl.is_build() or ctl.looking() else -1.0
+	_frame_wait = 0.0 if ctl.is_build() else -1.0
 
 # the tile step that goes this way on the screen, however the view is turned
 func _seen_step(d: Vector2i) -> Vector2i:
-	for i in posmod(roundi(view.camera.turn / (PI / 2.0)), 4): d = Vector2i(d.y, -d.x)
+	for i in posmod(roundi((view.camera.turn + (view.camera.quarter() if ctl.players() > 1 else 0.0) - board.rotation.y) / (PI / 2.0)), 4): d = Vector2i(d.y, -d.x)
 	return d
 
 # the build phase's command-card keys: each presses its button
@@ -853,7 +920,7 @@ func _place_button() -> void:
 # what a click at p takes, (kind, id), or NOTHING: the building or the unit seen there. Clicking the same spot again steps
 # through what stands behind it (not on a double click, which means the same one).
 const NOTHING := Vector2i.ZERO
-enum {BUILDING = 1, UNIT = 2}
+enum {BUILDING = 1, UNIT = 2, READ = 10}   # READ + a player's number: a building of theirs, only to be read
 func _pick_for(p: Vector2, click := false) -> Vector2i:
 	var l := _things_at(p)
 	if l.is_empty(): return NOTHING
@@ -862,7 +929,7 @@ func _pick_for(p: Vector2, click := false) -> Vector2i:
 	return l[0]
 
 func _picked() -> Vector2i:
-	return Vector2i(BUILDING, ctl.sel_uid) if ctl.sel_uid else (Vector2i(UNIT, ctl.sel_unit) if ctl.sel_unit >= 0 else NOTHING)
+	return Vector2i(READ + ctl.look if ctl.looking() else BUILDING, ctl.sel_uid) if ctl.sel_uid else (Vector2i(UNIT, ctl.sel_unit) if ctl.sel_unit >= 0 else NOTHING)
 
 # the buildings and units under a point of the screen, the nearest to the camera first; a building the point only just misses
 # comes after them. near: off the base, where there is nothing else to press, a unit close by will do
@@ -870,14 +937,30 @@ func _things_at(p: Vector2, near := true) -> Array:
 	var cam: Camera3D = view.camera
 	var px := UI.px(1000) / 1000.0
 	var there: Array = view.units_at(p, px)
-	var uids: Array = board.stack_at(cam, p)
+	var stood := _buildings_at(p)
 	if there.is_empty():
-		if uids.is_empty() and near and board.cell_at(cam, p).x < 0: return _units_near(p).map(func(id): return Vector2i(UNIT, id))
-		return uids.map(func(uid): return Vector2i(BUILDING, uid))
+		if stood.is_empty() and near and boards.all(func(b): return b.cell_at(cam, p).x < 0): return _units_near(p).map(func(id): return Vector2i(UNIT, id))
+		return stood.map(func(x): return x[1])
 	var all := there.map(func(u): return [u[0], 0, Vector2i(UNIT, u[1])])
-	for i in uids.size(): all.append([board.depth_at(cam, p, uids[i]), i + 1, Vector2i(BUILDING, uids[i])])
+	for i in stood.size(): all.append([stood[i][0], i + 1, stood[i][1]])
 	all.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
 	return all.map(func(x): return x[2])
+
+# the buildings under it on every base: [how far from the camera, (kind, uid)], the first the one you see there. A base far from there is
+# passed over: no building reaches further than this many tiles over the edge on the screen
+const REACH := 5.0
+func _buildings_at(p: Vector2) -> Array:
+	var cam: Camera3D = view.camera
+	var out := []
+	for b in boards:
+		if boards.size() > 1 and not Rect2(0, 0, b.gw, b.gh).grow(REACH).has_point(b.point_at(cam, p)): continue
+		var kind: int = BUILDING if b == board and ctl.is_build() else READ + b.place_of.x
+		for uid in b.stack_at(cam, p): out.append([b.depth_at(cam, p, uid), Vector2i(kind, uid)])
+	if boards.size() > 1 and out.size() > 1:   # each base's are in order already; those of two bases by how near they are
+		var n := {}
+		for x in out: n[x] = n.size()
+		out.sort_custom(func(a, c): return a[0] < c[0] if a[0] != c[0] else n[a] < n[c])
+	return out
 
 # the units near a point of the screen, nearest first
 func _units_near(p: Vector2) -> Array:
@@ -918,7 +1001,6 @@ func _on_tower(p: Vector2) -> bool:
 
 # the next enemy with a controller's bumpers or Q and E, the first press from the one it shoots at now; the view goes to one it doesn't show
 func _step_aim(d: int) -> void:
-	if ctl.looking(): return
 	if not ctl.sel_tower: ctl.select_tower()
 	var r = view.units.recs.get(ctl.step_aim(d))
 	if r != null and not hud.free_rect().grow(-UI.px(20)).has_point(view.camera.goal_point(Vector3(r.x, 1.0, r.z))): view.camera.centre_on(Vector3(r.x, 0, r.z))
@@ -942,6 +1024,7 @@ func _show_aims() -> void:
 
 func _select(what: Vector2i) -> void:
 	if what.x == UNIT: ctl.select_unit(what.y)
+	elif what.x >= READ: ctl.read(what.x - READ, what.y)
 	else: ctl.select_building(what.y)
 
 func _same_spot(p: Vector2) -> bool:
@@ -951,22 +1034,23 @@ func _same_spot(p: Vector2) -> bool:
 # clicked: the next click there takes the one behind, and lighting that one at once would read as a wrong pick.
 func _hover_building() -> void:
 	var what := NOTHING
-	if (ctl.is_build() or ctl.looking()) and ctl.sel_card == "" and _mouse != Vector2.INF and not _touch and not hud.pad_mode and not view.camera.held() \
+	if ctl.is_build() and ctl.sel_card == "" and _mouse != Vector2.INF and not _touch and not hud.pad_mode and not view.camera.held() \
 			and report == null and hud.dialog == null and not _held() and get_viewport().gui_get_hovered_control() == null:
 		what = _pick_for(_mouse)
 	view.overlay.aim_hover = -1
 	var press := what != NOTHING
-	if ctl.st.phase == "combat" and not ctl.looking() and _mouse != Vector2.INF and not _touch and not hud.pad_mode and not view.camera.held() \
+	if ctl.st.phase == "combat" and _mouse != Vector2.INF and not _touch and not hud.pad_mode and not view.camera.held() \
 			and report == null and hud.dialog == null and get_viewport().gui_get_hovered_control() == null:
 		var foe := _foe_near(_mouse) if ctl.sel_tower else -1
 		if foe >= 0 and foe != ctl.aim_id(): view.overlay.aim_hover = foe
 		press = foe >= 0 or _on_tower(_mouse)
+		if not press and not ctl.sel_tower: what = _base_at(_mouse); press = what != NOTHING
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if press else Input.CURSOR_ARROW)
 	if what != NOTHING and _same_spot(_mouse): what = NOTHING
 	var uid := what.y if what.x == BUILDING else 0
-	board.set_lit(uid)
+	for b in boards: b.set_lit(what.y if what.x == (BUILDING if b == board and ctl.is_build() else READ + b.place_of.x) else 0)
 	view.units.pointed = what.y if what.x == UNIT else -1
-	if hud.pad_mode and ctl.sel_card == "": uid = ctl.shown_side().cells.get(board.cursor, 0)
+	if hud.pad_mode and ctl.sel_card == "": uid = ctl.side().cells.get(board.cursor, 0)
 	board.show_answers(hud.match_up(uid))
 
 # a tap on the battlefield: the base in the build phase, a unit in combat. Placing: a click places where the ghost
@@ -977,7 +1061,7 @@ func _tap(p: Vector2, keep := false) -> void:
 		var pt: Vector2 = board.point_at(cam, p)
 		if not Rect2(-0.6, -0.6, board.gw + 1.2, board.gh + 1.2).has_point(pt):
 			# off the board, where there's no ghost: a building or a unit there can still be picked; anywhere else does nothing
-			var l0 := _things_at(p, false)
+			var l0 := _things_at(p, false).filter(func(x): return x.x < READ)   # not a teammate's building: beside your base it is a slip of the hand
 			if l0.size(): _select(l0[0])
 			return
 		if _touch:
@@ -991,7 +1075,7 @@ func _tap(p: Vector2, keep := false) -> void:
 		if _double and ctl.carried() != null: return   # a double click doesn't swap two buildings and swap them back
 		_place_ghost(keep)
 		return
-	if ctl.is_build() or ctl.looking():
+	if ctl.is_build():
 		var what := _pick_for(p, true)
 		if what != NOTHING:
 			_picked_at = p; _picked_from = cam.global_transform
@@ -1011,7 +1095,16 @@ func _tap(p: Vector2, keep := false) -> void:
 	if _on_tower(p) and view.units_at(p, UI.px(1000) / 1000.0).is_empty(): ctl.select_tower(); return
 	# the units near the tap, nearest first; tapping the same spot again steps through a stack
 	var near := _units_near(p)
-	ctl.select_unit(-1 if near.is_empty() else near[(near.find(ctl.sel_unit) + 1) % near.size()])
+	if near.size(): ctl.select_unit(near[(near.find(ctl.sel_unit) + 1) % near.size()]); return
+	var on := _base_at(p)
+	if on != NOTHING: _select(on)
+	else: ctl.deselect()
+
+# co-op, in a fight: the building there, anyone's
+func _base_at(p: Vector2) -> Vector2i:
+	if ctl.players() < 2: return NOTHING
+	var l := _buildings_at(p)
+	return l[0][1] if l.size() else NOTHING
 
 # ---------- Accessibility (docs/accessibility.md) ----------
 # o: {calm: bool, battle_speed: 1 / 0.75 / 0.5, text: 1 / 1.15 / 1.3, bars: 1 / 1.7, colorblind: bool}. Takes effect at
@@ -1019,16 +1112,18 @@ func _tap(p: Vector2, keep := false) -> void:
 func set_access(o: Dictionary) -> void:
 	var calm: bool = o.get("calm", false)
 	if ctl == null: return
-	board.calm = calm; hud.calm = calm; view.camera.calm = calm
+	for b in boards: b.calm = calm
+	hud.calm = calm; view.camera.calm = calm
 	ctl.access_speed = float(o.get("battle_speed", 1.0))
 	view.overlay.bar_scale = float(o.get("bars", 1.0))
 	UI.text_k = float(o.get("text", 1.0))
 	UI.colorblind = o.get("colorblind", false)
 	view.set_access(calm, UI.colorblind)
-	board.clear_models()
-	board.quiet = true
-	if not ctl.st.is_empty(): board.sync()
-	board.quiet = false
+	for b in boards:
+		b.clear_models()
+		b.quiet = true
+		if not ctl.st.is_empty(): b.sync()
+		b.quiet = false
 	hud.rebuild()
 
 # ---------- the Guide's anchors ----------

@@ -210,7 +210,8 @@ func _upgrades() -> bool:
 	ok(Run.upgradable(n).is_empty() and not Run.upgradeNode(n, n.pool[0].key), "a normal run has no upgrade past Perfect")
 	for k in 3:
 		r.phase = "upgrade"
-		ok(Run.upgradeNode(r, r.pool[0].key) and int(r.pool[0].head) == k + 1 and Run.rollRank(r.pool[0].roll) == top and int(r.rerolled.list[0].level) == k + 2, "Endless: a level at the start of battles")
+		var next := Run.upgraded(r, r.pool[0])
+		ok(Run.upgradeNode(r, r.pool[0].key) and int(r.pool[0].head) == k + 1 and Run.rollRank(r.pool[0].roll) == top and int(next.head) == k + 1, "Endless: a level at the start of battles")
 	# the Oath of Three too
 	var o := at_loop(4, 2)
 	for e in o.pool.slice(0, 2): e.roll = [int(Run.CFG().rollMax), int(Run.CFG().rollMax)]

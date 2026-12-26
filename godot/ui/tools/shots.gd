@@ -1,6 +1,6 @@
 # Screenshots of every screen, for looking them over (not a test). Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
-#     -s godot/ui/tools/shots.gd -- --instant --out /some/dir [--only name] [--deck] [--sizes]
+#     -s godot/ui/tools/shots.gd -- --instant --out /some/dir [--only name,name] [--deck] [--sizes]
 # Saves go to user://shots/ so the player's own saves are untouched.
 extends SceneTree
 
@@ -27,7 +27,7 @@ func settle() -> void:
 	await wait(0.9)
 
 func shot(name: String) -> void:
-	if only != "" and not name.contains(only): return
+	if only != "" and not Array(only.split(",")).any(func(q): return name.contains(q)): return
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	var path := out.path_join(name + (".deck" if deck else "") + ".png")

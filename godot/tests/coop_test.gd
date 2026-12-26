@@ -233,7 +233,9 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 				var ups := Run.upgradable(r)
 				if ups.is_empty(): return act.call("leave")
 				counts["upgrades"] += 1
-				return act.call("upgradeNode", [ups[0]])
+				var shown: Dictionary = Run.upgraded(Coop.view(coop, p), Run.entry(r, ups[0]))
+				ok(act.call("upgradeNode", [ups[0]]) and Run.entry(coop.runs[p], ups[0]) == shown, "each player's own upgrades, as their own screen showed them")
+				return true
 			"camp":   # each player's own choice; a life back is the team's
 				var op := Run.campOptions(r)
 				if op.life and g.next() < 0.5:
