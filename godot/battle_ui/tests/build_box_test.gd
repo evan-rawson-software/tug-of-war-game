@@ -178,9 +178,16 @@ func _fits() -> void:
 	for px in [Vector2i(1920, 1080), Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(2560, 1080)]:
 		for tx in [1.0, 1.15, 1.3]:
 			root.size = px; scr.set_access({"text": tx}); await frames(); hud = scr.hud; box = hud.box
-			for twist in [[], ["riven"]]:
-				var at := "%s, text %s%s" % [px, tx, ", split lane" if twist.size() else ""]
-				await open({"twists": twist}); await frames(4)
+			for twist in [[], ["riven"], ["last"]]:   # the last: round 2, with the last round's damage open
+				var at := "%s, text %s%s" % [px, tx, ", split lane" if "riven" in twist else (", last round open" if twist.size() else "")]
+				await open({"twists": twist.filter(func(t): return t != "last")}); await frames(4)
+				Ctl.last_open = "last" in twist
+				if Ctl.last_open:
+					ctl.st.round = 2; ctl.fought = [[], []]
+					for i in 2:
+						for id in ["o_earth", "e_light", "u_shadow", "d_fire"]:
+							var f = Sim.Building.new(); f.uid = 900 + ctl.fought[i].size(); f.def = GD.DEF[id]; f.dmgDone = 300.0; ctl.fought[i].append(f)
+					hud.refresh(true); await frames(4); ok(box.last_pop.visible, at)
 				_apart(at + ", nothing selected", true)
 				var b = await put("h_fire")
 				for w in ["selected", "path", "tower", "card", "picked"]:
@@ -193,6 +200,7 @@ func _fits() -> void:
 					await frames(4)
 					_apart("%s, %s" % [at, w], true)
 				ctl.deselect(); await frames()
+	Ctl.last_open = false
 	root.size = Vector2i(1920, 1080); scr.set_access({}); await frames()
 	await open(); ctl.select_building((await put("h_fire")).uid)
 	for turn in range(0, 8):
@@ -203,14 +211,14 @@ func _fits() -> void:
 
 func _apart(at: String, usual: bool) -> void:
 	var vs := Rect2(Vector2.ZERO, hud.root.size)
-	var parts := {"the box": hud.mid_panel, "the map": hud.map_panel, "the mine's tag": box.tags.mine.panel, "the tower's tag": box.tags.tower.panel, "the hand": box.hand, "Fight": box.corner,
+	var parts := {"the box": hud.mid_panel, "the map": hud.map_panel, "the mine's tag": box.tags.mine.panel, "the tower's tag": box.tags.tower.panel, "the hand": box.hand, "Fight": box.corner, "Last round": hud.command("LastRound") if hud.command("LastRound") != null else box.over_map, "last round's list": box.last_pop,
 		"gold": hud.gold_panel, "the scouting": hud.scouting, "the bonuses": hud.bonuses, "Menu": hud.quit_btn, "your tower": hud.tower_you, "their tower": hud.tower_foe}
 	var on: Array = parts.keys().filter(func(k): return parts[k].is_visible_in_tree() and parts[k].size.x > 3)
 	for i in on.size():
 		var r: Rect2 = parts[on[i]].get_global_rect()
 		if not on[i] in ["their tower", "gold"]: ok(vs.grow(1).encloses(r), "%s: %s is on the screen (%s)" % [at, on[i], r])
 		for j in i:
-			if "box" in on[i] + on[j] or "tag" in on[i] + on[j] or "hand" in on[i] + on[j]:
+			if ["box", "tag", "hand", "round"].any(func(w): return w in on[i] + on[j]):
 				ok(not r.grow(-2).intersects(parts[on[j]].get_global_rect()), "%s: %s is clear of %s (%s, %s)" % [at, on[i], on[j], r, parts[on[j]].get_global_rect()])
 	for e in shown():
 		var b: Button = e.btn; var r := b.get_global_rect()

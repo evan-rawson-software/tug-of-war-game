@@ -318,10 +318,10 @@ func _taming() -> void:
 	ok(ctl.picking_tame() and focus.call() == hud.pick_box(0), "A brings them back, the focus on the first")
 	pad(JOY_BUTTON_DPAD_RIGHT); await frames(1); pad(JOY_BUTTON_A); await frames(4)
 	ok(s.pet == 1 and not ctl.picking_tame() and (focus.call() != null or scr.board.cursor.x >= 0), "right and A tame the second")
-	tap(KEY_N); await frames(4); tap(KEY_2); await frames(2)
-	ok(s.pet == -1 and s.gold == 500.0 and ctl.picking_tame(), "N opens them too, and 2 gives it back")
-	tap(KEY_N); await frames(2)
-	ok(not ctl.picking_tame(), "N closes them")
+	tap(KEY_K); await frames(4); tap(KEY_2); await frames(2)
+	ok(s.pet == -1 and s.gold == 500.0 and ctl.picking_tame(), "K opens them too, and 2 gives it back")
+	tap(KEY_K); await frames(2)
+	ok(not ctl.picking_tame(), "K closes them")
 	s.cages = []; s.cmd = was; ctl.changed.emit(); await frames(2)
 
 # picking up with the mouse and the keyboard

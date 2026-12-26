@@ -525,6 +525,8 @@ func _on_acted(what: String, uid: int) -> void:
 			var b = ctl.building(uid)
 			var p: Vector2 = board.building_screen(cam, uid)
 			if b != null and p != Vector2.INF: hud.float_text(p - Vector2(0, UI.px(40)), ("Lv %d" % b.level) if what == "upgrade" else "Path %s" % b.path, Color("#ffe08a"))
+		"tame":   # its collar is measured on its model now, not in the middle of the fight
+			if uid >= 0: view.units.neck(view.units.kind(view.units.slug_of(ctl.side().cages[uid])))
 		"sell":
 			hud.float_text(hud.gold_pos() + Vector2(UI.px(60), 0), "Sold", Color("#ffe08a"))
 		"mine":
@@ -774,7 +776,7 @@ func _key(k: int, build: bool) -> bool:
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
 	if ctl.looking():   # nothing of yours to pick or press
 		if k == KEY_B: _look_cancel()
-		return k == KEY_B
+		return k == KEY_B or k == Keys.KEY.LastRound and _hotkey(k)
 	var n := k - KEY_1
 	if ctl.picking() and n >= 0 and n < 8:
 		var box: Button = hud.pick_box(n)
