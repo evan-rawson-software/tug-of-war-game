@@ -6,6 +6,8 @@ extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const Big := preload("res://godot/battle/tower_arrow.gd")
+const Small := preload("res://godot/battle/small_shots.gd")
+const Units := preload("res://godot/battle/battle_units.gd")
 const TowerShot := preload("res://godot/battle/tower_shot.gd")
 const Abilities := preload("res://godot/battle/battle_abilities.gd")
 const Scars := preload("res://godot/battle/battle_scars.gd")
@@ -106,10 +108,11 @@ const FAR_SHOT := 16.0   # a tower's shot that flies farther than this (Tower so
 const PUFF_CAP := 420
 
 func _ready() -> void:
+	var drawn: bool = Units.wanted_art() == "ink"      # Ink Legend's own smoke, small shots, chain, scars and snares
 	var q := QuadMesh.new(); q.size = Vector2.ONE
 	var flat := QuadMesh.new(); flat.size = Vector2.ONE; flat.orientation = PlaneMesh.FACE_Y
 	glow = Batch.new(self, q, _sprite(SPRITE_ADD, "glow", true), 256, false)
-	puff = Batch.new(self, q, _sprite(SPRITE, "puff", true), 128, false)
+	puff = Batch.new(self, q, _sprite(SPRITE, "puff_ink" if drawn else "puff", true), 128, false)
 	shadows = Batch.new(self, flat, _sprite(SPRITE, "blob", false), 256, true)
 	patches = Batch.new(self, flat, _sprite(SPRITE_ADD, "patch", false), 16, true)
 	rings = Batch.new(self, flat, _sprite(SPRITE, "ring", false), 64, true)
@@ -118,26 +121,26 @@ func _ready() -> void:
 	var bx := BoxMesh.new(); bx.size = Vector3.ONE
 	beam = Batch.new(self, bx, bm, 64, false)
 	var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true
-	arrows = Batch.new(self, _arrow_mesh(), am, 32, false)
 	var ink := Big.material()
+	arrows = Batch.new(self, Big.mesh(Small.arrow()) if drawn else _arrow_mesh(), ink if drawn else am, 32, false)
 	big = Batch.new(self, Big.mesh(), ink, 8, false)
 	shells = Batch.new(self, Big.mesh(TowerShot.shell()), ink, 8, false); bangs = Batch.new(self, Big.mesh(TowerShot.bang()), ink, 8, false)
 	stars = Batch.new(self, Big.mesh(TowerShot.star()), ink, 8, false); casts = Batch.new(self, Big.mesh(TowerShot.ring()), ink, 8, false)
 	var sm := StandardMaterial3D.new(); sm.vertex_color_use_as_albedo = true; sm.vertex_color_is_srgb = true; sm.roughness = 0.9
 	var ball := SphereMesh.new(); ball.radius = 1; ball.height = 2; ball.radial_segments = 10; ball.rings = 6
-	stones = Batch.new(self, ball, sm, 16, false)
+	stones = Batch.new(self, Big.mesh(Small.stone()) if drawn else ball, ink if drawn else sm, 16, false)
 	var im := StandardMaterial3D.new(); im.vertex_color_use_as_albedo = true; im.vertex_color_is_srgb = true; im.roughness = 0.45; im.metallic = 0.2
 	im.emission_enabled = true; im.emission = Color("#3c444c")   # pale steel with a dark edge: neither team's colour, and it reads on any ground
 	var edge := StandardMaterial3D.new(); edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; edge.albedo_color = Color("#15181d"); edge.cull_mode = BaseMaterial3D.CULL_FRONT; edge.grow = true; edge.grow_amount = 0.05
 	im.next_pass = edge
-	links = Batch.new(self, _link_mesh(), im, 32, false)
-	hooks = Batch.new(self, _hook_mesh(), im, 4, false)
+	links = Batch.new(self, Big.mesh(Small.link()) if drawn else _link_mesh(), ink if drawn else im, 32, false)
+	hooks = Batch.new(self, Big.mesh(Small.hook()) if drawn else _hook_mesh(), ink if drawn else im, 4, false)
 	shadows.mmi.material_override.render_priority = -5
 	patches.mmi.material_override.render_priority = -4
 	rings.mmi.material_override.render_priority = -3
 	abilities = Abilities.new(self)
-	scars = Scars.new(); scars.name = "Scars"; add_child(scars)
-	snares = Snares.new(); snares.name = "Snares"; add_child(snares); snares.setup(Batch)
+	scars = Scars.new(); scars.name = "Scars"; scars.drawn = drawn; add_child(scars)
+	snares = Snares.new(); snares.name = "Snares"; add_child(snares); snares.setup(Batch, drawn)
 
 func _sprite(sh: int, tex: String, bb: bool) -> Material:
 	var m := StandardMaterial3D.new()
