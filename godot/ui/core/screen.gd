@@ -9,6 +9,7 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Hud := preload("res://godot/ui/core/hud.gd")
+const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 
 var main: Node
 var again := false         # the same screen refreshed in place: nothing slides in (main.gd show_screen)
@@ -204,41 +205,45 @@ func section(title: String, buttons := []) -> Control:
 	for b in buttons: h.add_child(b)
 	return Kit.panel("Stone", h)
 
-# "Upgrade one building": a heading, the deck buildings that can get a better roll, the chosen one's sheet in the inspector
-# and one Upgrade button (the anvil, the camp, the smith's event). It scrolls when the deck outgrows the screen.
+# "Upgrade one building": a heading, the deck buildings that can get a better roll with what each would become, the chosen one's sheet in the
+# inspector and one Upgrade button (the anvil, the camp, the smith's event). It scrolls when the deck outgrows the screen.
 func upgrade_shelf(col: VBoxContainer, keys: Array, take: Callable) -> GridContainer:
 	var S := preload("res://godot/ui/core/shelf.gd")
 	if keys.is_empty():
 		col.add_child(centered(Kit.label("All buildings have perfect stats.", "Sub")))
 		return null
 	var items := []
+	var pick := func(k):
+		Kit.sfx("chime")
+		take.call(k)
 	for k in keys:
 		var p = Run.entry(main.run, k)
-		items.append({"def": Run.defFor(p),
-			"detail": func(): return main.upgrade_sheet(p),
+		items.append({"def": Run.defFor(p), "height": UPGRADE_H, "change": UpgradeView.of(main.run, p),
+			"detail": func(): return main.upgrade_sheet(p, true),
 			"actions": func():
-				var b := Kit.btn("Upgrade", "gold", func(): take.call(k), "main")
+				var b := Kit.btn("Upgrade", "gold", func(): pick.call(k), "main")
 				b.custom_minimum_size = Vector2(360, 72)
-				return [b]}.merged(upgrade_to(p)))
+				return [b]})
 	col.add_child(section("Upgrade one building"))
 	var shelf: GridContainer = S.new()
 	shelf.setup(items, {"inspector": make_inspector(), "sel": 0, "columns": mini(7, items.size()), "width": 150, "gap": 18})
-	shelf.activated.connect(func(i): take.call(keys[i]))
-	col.add_child(deck_scroll(shelf, items.size(), 7, 150, 18))
+	shelf.activated.connect(func(i): pick.call(keys[i]))
+	col.add_child(deck_scroll(shelf, items.size(), 7, 150, 18, UPGRADE_H))
 	return shelf
+const UPGRADE_H := 276   # a card of the upgrade shelf: its new roll and two numbers under the rest
 
-# what an upgrade makes of this one, for its card (tile.gd): a better roll, or in an Endless run a higher starting level once its roll is Perfect
+# what winning the Oath of Three makes of this one, for its card (tile.gd): a better roll, or in an Endless run a higher starting level once its roll is Perfect
 func upgrade_to(p: Dictionary) -> Dictionary:
 	if Run.canUpgrade(p): return {"to_rank": Run.upgradeRank(p)}
 	return {"to_level": main.starts_at(p) + 1} if Run.levelsUp(main.run, p) else {}
 
 # a shelf of deck cards: two rows show whole, and a bigger deck scrolls instead of running off the screen
-func deck_scroll(shelf: Control, n: int, cols: int, w: int, gap: int) -> Control:
+func deck_scroll(shelf: Control, n: int, cols: int, w: int, gap: int, h := w * 1.52) -> Control:
 	if n <= cols * 2: return centered(shelf)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.follow_focus = true
-	sc.custom_minimum_size = Vector2(0, 2 * w * 1.52 + gap + 36)
+	sc.custom_minimum_size = Vector2(0, 2 * h + gap + 36)
 	var c := centered(Kit.margin(shelf, 12, 18, 12, 18))
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(c)

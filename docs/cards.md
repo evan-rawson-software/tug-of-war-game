@@ -72,7 +72,7 @@ colour of its own roll, at most orange. The tile's top edge stays the rarity col
 **The roll's word.** The rank's name stands under the building's name, in the frame's own colour on a dark tag, so white and grey read on
 parchment (Evan, 2026-12-24: "Yes, show the word"). `RollMark.tag(rank)` is the tag, `word_bb` the bare word for the battle's dark panels.
 It is on every sheet (first in the row under the name), on cards from 138 wide (150 in a small window, `Tile.has_word`), in the upgrade
-window ("Good → Superb"), and in battle in the details panel and the build cards' tooltips. The small cards of your deck in a market and
+shelf ("Good → Superb"), and in battle in the details panel and the build cards' tooltips. The small cards of your deck in a market and
 the battle's build buttons have no room for it: their sheet or tooltip says it. `godot/ui/tests/roll_word_test.gd` checks every name.
 
 **The trait mark** (`godot/ui/core/trait_mark.gd`). A building found with a trait (`RUN.TRAITS`) wears a six-sided badge in the top left
@@ -91,7 +91,7 @@ shape says "trait", and the glyph tells them apart without colour. The colours k
   no room for both words keeps the badge alone.
 - **Sheets:** the word beside the roll's, and one line, "Thorns: Melee attackers take 50% of their damage back.". A card that switches on two
   bonuses leaves the word to that line, so the sheet still fits without scrolling.
-- **Upgrades** keep the trait, so the upgrade list, its window and the run's end show it too.
+- **Upgrades** keep the trait, so the upgrade shelf and the run's end show it too.
 - **Battle:** the badge on the right of the picture on your card, under the faction and element; the line in the tooltip, the details and the unit's
   panel. A unit's trait is never a chip as well.
 - **Tooltip and screen readers:** the badge says the whole line and is named by its word.
@@ -198,7 +198,9 @@ can't take two. The curtain is only for moving to another screen.
 ## One card per building
 
 Screens that keep one card per building (the Forge, the rest site and the upgrade event) show the
-full sheet. The battle's details panel leads with the unit and its ability, then the stat icons, the next level
+full sheet. Where an upgrade is picked (the Forge, the Camp, the smith), the cards and the sheet also show what each building would become:
+its new roll, and health and damage old → new, green up and red down (`godot/ui/core/upgrade_view.gd`, `change` in `tile.gd` and `Kit.sheet`).
+An aura has one such number, and in an Endless run a Perfect building shows its starting level. The battle's details panel leads with the unit and its ability, then the stat icons, the next level
 and the two path boxes.
 
 ## Icons

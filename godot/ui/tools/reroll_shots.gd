@@ -1,6 +1,6 @@
 # Screenshots of the upgrades between battles (the anvil, the rest site, the Oath of Three) and how they come out, for looking them over (not a test). Run like godot/ui/tools/shots.gd:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
-#     -s godot/ui/tools/reroll_shots.gd -- --instant --out /some/dir [--only name] [--deck]
+#     -s godot/ui/tools/reroll_shots.gd -- --instant --out /some/dir [--only name] [--deck] [--text xlarge]
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
@@ -41,6 +41,7 @@ func _go() -> void:
 	if "--out" in args: out = args[args.find("--out") + 1]
 	if "--only" in args: only = args[args.find("--only") + 1]
 	deck = "--deck" in args
+	if "--text" in args: root.get_node("GameSettings").access.text = args[args.find("--text") + 1]
 	DirAccess.make_dir_recursive_absolute(out)
 	GD.ensure()
 	if deck:
@@ -66,30 +67,31 @@ func _go() -> void:
 	main.screen._shelf.select(2, true); await settle()
 	await shot("2_anvil_chosen")
 	main.run_act("upgradeNode", [run.pool[3].key]); await settle(); await create_timer(1.5).timeout
-	await shot("3_rerolled")
-	main.top_overlay().close(); await settle()
-	await shot("4_map_after")
+	await shot("3_map_after")
 	main.run = clean.duplicate(true); main._rerolls_known()
 	main.run.phase = "camp"; main.run.lives = 2
 	main.go(); await settle()
 	await shot("5_camp")
 	main.show_screen("camp", {"upgrade": true}, true); await settle()
 	await shot("6_camp_upgrade")
-	main.run_act("campChoose", ["upgrade", main.run.pool[4].key]); await settle(); await create_timer(1.5).timeout
-	await shot("7_rerolled_aura")
-	main.top_overlay().close()
+	main.screen._shelf.select(3, true); await settle()
+	await shot("7_camp_aura")
+	main.run.endless = true; main.run.pool[1].roll = [25, 25]; main.run.phase = "upgrade"
+	own(["d_fire", "e_storm", "h_shadow", "u_frost", "h_fire", "u_storm", "b_fire", "b_frost", "o_fire", "o_storm"].filter(func(id): return Run.BASE(id) != null))
+	main.go(); await settle()
+	await shot("8_endless_full")
 	main.run = clean.duplicate(true); main._rerolls_known()
 	main.run.phase = "event"
 	main.run.event = {"kind": "bargain", "id": "oath", "title": Run.EVENT("oath").name}
 	main.go(); await settle()
 	for k in 3: main.screen._shelf.select(k, true)
 	await settle()
-	await shot("8_oath")
+	await shot("9_oath")
 	Run.upgrade(main.run, main.run.pool.slice(1, 4))
 	main.run.event = null
 	main.run.offer = Run.makeOffer(main.run, "win")
 	main.run.offer.gained = {"crowns": 25, "relic": null}
 	main.run.phase = "reward"
 	main.go(); await settle(); await create_timer(1.5).timeout
-	await shot("9_oath_won")
+	await shot("10_oath_won")
 	quit()

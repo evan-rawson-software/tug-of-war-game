@@ -54,7 +54,8 @@ static func num(v) -> String:
 	if f >= 10000: return big(f)
 	if is_equal_approx(f, roundf(f)):
 		return str(int(roundf(f)))
-	return str(snappedf(f, 0.1))
+	f = snappedf(f, 0.1)
+	return str(int(roundf(f))) if is_equal_approx(f, roundf(f)) else str(f)
 
 # a unit's health or damage from 10,000 up, which only an Endless run reaches: "12.3k", "123k", "1.23m"; "" for a smaller one
 static func big(v) -> String:

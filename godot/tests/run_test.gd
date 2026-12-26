@@ -314,9 +314,13 @@ func _upgrade(r: Dictionary, key: String, how: Callable, what: String) -> void:
 	var els := [e.element, e.faction, e.head]
 	var n: int = r.rerolled.n if r.get("rerolled") != null else 0
 	var whole := Run.rollRank(Run.wholeRoll(e))
-	var least := Run.upgradeRank(e)   # what the card says
+	var least := Run.upgradeRank(e)
+	var shown: Dictionary = Run.upgraded(r, e)   # what the card says
+	var rng = r.rng
+	ok(Run.upgraded(r, e) == shown and r.rng == rng and Run.upgraded(saved(r), Run.entry(saved(r), key)).roll == shown.roll, "looking again, or after a save, shows the same")
 	ok(how.call(key) and Run.rollRank(e.roll) >= least and Run.rollRank(Run.wholeRoll(e)) >= mini(6, whole + int(Run.CFG().upgradeRanks)) and _good_roll(Run.wholeRoll(e)) and r.phase == "map", "an upgrade gives a better colour: %s, %s to %s" % [what, was, e.roll])
-	ok([e.element, e.faction, e.head] == els and r.rerolled == {"n": n + 1, "list": [{"key": key, "from": was, "to": e.roll}]}, "and nothing else, and the screens hear of it")
+	ok(e.roll == shown.roll and e == shown and r.rng != rng, "exactly the one that was shown: %s, %s" % [shown.roll, e.roll])
+	ok([e.element, e.faction, e.head] == els and (r.rerolled.n if r.get("rerolled") != null else 0) == n, "and nothing else, and no window tells what you saw already (from %s)" % [was])
 	did(what)
 
 # what an upgrade can give each colour, and what it can't be given
@@ -330,6 +334,7 @@ func _upgrades() -> void:
 	e.roll = [25, 25]
 	r.phase = "upgrade"
 	ok(not Run.upgradable(r).has(e.key) and not Run.upgradeNode(r, e.key) and not Run.upgradeNode(r, "k99") and r.phase == "upgrade" and e.roll == [25, 25] and r.get("rerolled") == null, "a perfect roll can't be upgraded")
+	_shown()
 	# an Aether building stays one, and an aura's two rolls both change
 	var a = Run.addToPool(r, "d_storm", [-25, -25, 1])
 	ok(Run.upgradeNode(r, a.key) and a.element == GD.AETHER and a.roll.size() == 2 and float(Run.defFor(a).supRoll) > 0.75, "an Aether aura")
@@ -348,6 +353,29 @@ func _upgrades() -> void:
 	_go_to(r, "boss")
 	var s: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
 	ok(s.opts.player.head == {s.playerIds[0]: 2}, "and come into battle")
+
+# what each building would become at a stop: its own numbers, as likely as any better roll, other ones at the next stop
+func _shown() -> void:
+	var ranks := {}
+	var same := 0
+	var moved := 0
+	for s in 300:
+		var r := _fresh(1000 + s)
+		r.pool = []
+		var es := ["h_fire", "h_storm", "d_frost", "e_shadow"].map(func(id): return Run.addToPool(r, id, [0, 0]))
+		r.at = s % 30
+		var first := es.map(func(e): return Run.upgraded(r, e).roll)
+		for i in 4:
+			var k := Run.rollRank(first[i])
+			ranks[k] = ranks.get(k, 0) + 1
+			for j in i: same += int(first[i] == first[j])
+		r.at += 1
+		moved += int(es.map(func(e): return Run.upgraded(r, e).roll) != first)
+	var all := Run.betterRolls({"roll": [0, 0]})
+	for k in [4, 5]:
+		var want: float = 1200.0 * all.filter(func(x): return Run.rollRank(x) == k).size() / all.size()
+		ok(absf(ranks.get(k, 0) - want) < 60, "colour %d shows as often as its rolls are many: %d, about %d" % [k, ranks.get(k, 0), want])
+	ok(same < 80 and moved > 290, "each building has its own (%d of 1800 pairs alike), and the next stop has others (%d of 300)" % [same, moved])
 
 # markets sold tower upgrades until 2026-12-25: a run that bought some keeps them, in battle too, and none are for sale
 func _old_tower() -> void:
@@ -418,7 +446,7 @@ func _star_upgrades() -> void:
 				ok(Run.upgradeNode(r, e.key) and Run.upgradeNode(twin, t.key), "both upgraded")
 				var got: Array = e.roll if Run.hasRoll(e.get("roll")) else [0, 0]
 				ok(got == [int(t.roll[0]) - cost, int(t.roll[1])] and Run.rollRank(got) >= least, "the same roll without the health it gave up: %s, %s" % [got, t.roll])
-				ok(r.rerolled.list[0].to == got and Run.defForId(Run.defFor(e).id) != null, "the screens and battle know it")
+				ok(Run.defForId(Run.defFor(e).id) != null, "the screens and battle know it")
 
 func _market(r: Dictionary, g: Value.Rand) -> void:
 	var C := Run.CFG()

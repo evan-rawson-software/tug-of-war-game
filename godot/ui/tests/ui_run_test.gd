@@ -16,6 +16,8 @@ extends SceneTree
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
+const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
+const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
 
 var main: Node
@@ -425,22 +427,27 @@ func reroll_window() -> Control:
 		if c.name.begins_with("RerollWindow") and not c.is_queued_for_deletion(): return c
 	return null
 
-# upgrades between battles: what the anvil's shelf promises, the window after it, with a controller too, and the Oath's three
+# upgrades between battles: the anvil's shelf shows what each building would become and gives exactly that, with a controller too, however
+# often it is opened; and the window after the Oath of Three, which nobody could see beforehand
 func reroll_checks() -> void:
 	var s := await pad_screen("anvil")
 	var e: Dictionary = Run.entry(main.run, s._keys[0])
-	ok(s._shelf.tile(0).find_child("To", true, false) != null, "a card says the colour it can count on")
-	ok(find_text(s, "Rerolls to ") and not find_text(s, "level higher") and not find_text(s, "Starts at"), "and its sheet, with no word of starting levels")
-	var was: Array = e.roll.duplicate() if e.get("roll") != null else [0, 0]
-	await pad(JOY_BUTTON_A); await frames(3)
-	var w := reroll_window()
-	ok(main.screen_name == "map" and w != null and w.is_ancestor_of(focus()), "pad: A upgrades, and the window that shows it has the focus (%s)" % focus())
-	var hp := [roundi(Run.defFor(e.merged({"roll": was}, true)).unit.hp), roundi(Run.defFor(e).unit.hp)] if Run.isSpawner(e.id) else []
-	for n in hp: ok(find_text(w, str(n)), "it shows the health before and after (%s)" % [hp])
-	await pad(JOY_BUTTON_A); await frames(2)
-	ok(reroll_window() == null and focused(), "pad: A closes it and the map has the focus")
+	ok(find_text(s, "Upgrade") and not find_text(s, "Rerolls to ") and not find_text(s, "level higher") and not find_text(s, "Starts at"), "no least colour any more, and no word of starting levels")
+	var shown: Array = s._keys.map(func(k): return Run.upgraded(main.run, Run.entry(main.run, k)))
+	for i in shown.size():
+		var c: Dictionary = UpgradeView.of(main.run, Run.entry(main.run, s._keys[i]))
+		s._shelf.select(i, false); await frames(2)
+		for x in [s._shelf.tile(i), s.find_child("Inspector", true, false)]:
+			ok(x.find_children("Change*", "HBoxContainer", true, false).size() == (c.rows.size() if c.unit or x != s.find_child("Inspector", true, false) else 0) and find_text(x, RollMark.word(c.to)), "%s: its new roll and numbers on %s" % [s._keys[i], x.name])
+			for r in c.rows: ok(find_text(x, r.was.trim_suffix("%")) and find_text(x, r.now.trim_prefix("+")), "%s: %s → %s" % [s._keys[i], r.was, r.now])
+		if c.unit: ok(c.rows[0].now == str(roundi(Run.defFor(shown[i]).unit.hp)), "the health it will have")
+	s._shelf.select(0, false)
 	main.go(); await frames(3)
-	ok(reroll_window() == null, "it doesn't come again")
+	ok(main.screen._keys.map(func(k): return Run.upgraded(main.run, Run.entry(main.run, k))) == shown, "opened again, it shows the same")
+	main.screen._shelf.tile(0).grab_focus(); await frames(2)
+	await pad(JOY_BUTTON_A); await frames(3)
+	ok(main.screen_name == "map" and focused() and e == shown[0], "pad: A upgrades to exactly what it showed: %s, %s" % [e, shown[0]])
+	ok(reroll_window() == null, "and no window says it again")
 	main.to_title(); await frames(3)
 	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
 	ok(main.screen_name == "map" and reroll_window() == null and Run.entry(main.run, e.key).roll.map(func(x): return int(x)) == e.roll, "nor after Continue, and the new roll is kept")
@@ -448,7 +455,7 @@ func reroll_checks() -> void:
 	Run.upgrade(main.run, main.run.pool.slice(1, 4))
 	main.run.offer = Run.makeOffer(main.run, "win"); main.run.phase = "reward"
 	main.go(); await frames(3)
-	w = reroll_window()
+	var w := reroll_window()
 	ok(w != null and w.find_children("RollMark", "", true, false).size() == 3, "the Oath's three side by side")
 	for sz in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
 		root.size = sz; await frames(3)
