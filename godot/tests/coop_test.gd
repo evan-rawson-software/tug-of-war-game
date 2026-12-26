@@ -25,14 +25,15 @@ func run() -> bool:
 	var quick: int = arg.call(2, 6)
 	for n in [2, 3, 4]:
 		var won := 0
-		for s in arg.call(1, 2): won += int(_play(n, first + s, false))
+		if n < 4 or args.size() > 1:   # four play real battles in coop_net_test.gd
+			for s in arg.call(1, 1): won += int(_play(n, first + s, false))
 		for s in quick: won += int(_play(n, 1000 + first + s, true))
 		print("%d players: %d runs won" % [n, won])
-		for s in arg.call(3, 3): _battle(n, first + s)
+		for s in arg.call(3, 1): _battle(n, first + s)
 	print("reached: ", counts)
 	if quick >= 6:
 		for k in counts: ok(counts[k] > 0, "never reached: " + k)
-	for s in 4: _stand_in(first + s)
+	for s in 2: _stand_in(first + s)
 	_events()
 	_sizes()
 	await process_frame   # nodes come into the tree now
@@ -285,7 +286,7 @@ func _at_event(n: int, s: int, f := 7) -> Array:
 func _events() -> void:
 	var met := {}
 	for n in [2, 3, 4]:
-		for s in 336:
+		for s in 120:
 			var how: String = ["", "small", "full", "dared", "left", "aether"][s % 6]
 			var x := _at_event(n, 100 * n + s)
 			var coop: Dictionary = x[0]

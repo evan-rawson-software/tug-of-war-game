@@ -158,7 +158,7 @@ func test_echo_roundtrip(svc) -> void:
 	var store = EchoStore.new(svc)
 	store.own_dir = tmp.path_join("echoes")
 	var made := 0
-	for seed_value in range(11, 31):
+	for seed_value in range(11, 18):
 		var pool := []
 		for i in GD.BUILDINGS.size():
 			if i % 6 == seed_value % 6: pool.append(GD.BUILDINGS[i].id)

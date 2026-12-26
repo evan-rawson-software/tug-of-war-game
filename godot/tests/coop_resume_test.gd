@@ -17,7 +17,7 @@ var svc := {}            # name -> their SteamService
 var here := {}           # name -> their session
 var said := {}           # name -> why they couldn't join, or why the room closed
 var win_all := false     # the bots' battles: else one in ten is lost
-var port := 27000 + OS.get_process_id() % 900
+var port := 32000 + OS.get_process_id() % 700
 
 func run() -> bool:
 	await process_frame

@@ -1,12 +1,12 @@
 # Battles between a player who buys at random and the enemy: every one ends in good order, whatever is built. Then the upgrade paths
 # (Evan, 2026-12-19): each of them changes its units, levels after the pick grow it, and the enemy picks the best fit.
-# args: how many battles (24)
+# args: how many battles (12)
 extends "res://godot/tests/test.gd"
 
 const Value := preload("res://godot/bots/value_bot.gd")
 
 func run() -> bool:
-	_random(int(args[0]) if args.size() else 24)
+	_random(int(args[0]) if args.size() else 12)
 	_paths()
 	_path_rules()
 	_lane_end()

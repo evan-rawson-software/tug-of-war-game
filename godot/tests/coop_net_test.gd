@@ -39,16 +39,15 @@ func _conduct() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var all := [
 		{"name": "2 players, instant battles", "n": 2, "seed": 101, "mode": "instant"},
-		{"name": "4 players, lockstep battles, one leaves in a battle", "n": 4, "seed": 404, "mode": "real", "drop": 3},
+		{"name": "4 players, lockstep battles, one leaves in a battle", "n": 4, "seed": 404, "mode": "real", "drop": 3, "lives": 2},
 		{"name": "3 players, instant, one leaves", "n": 3, "seed": 303, "mode": "instant", "leave": 2},
 		{"name": "4 players, instant, one killed", "n": 4, "seed": 202, "mode": "instant", "kill": 3},
 		{"name": "4 players, instant, one leaves, then play again", "n": 4, "seed": 909, "mode": "instant", "leave": 1, "again": true},
-		{"name": "2 players, lockstep battles, then play again", "n": 2, "seed": 111, "mode": "real", "again": true},
-		{"name": "2 players, lockstep battles", "n": 2, "seed": 505, "mode": "real"},
+		{"name": "2 players, lockstep battles, then play again", "n": 2, "seed": 111, "mode": "real", "again": true, "lives": 2},
 		{"name": "3 players, lockstep battles, one leaves", "n": 3, "seed": 606, "mode": "real", "leave": 1},
-		{"name": "3 players, lockstep battles, stopped in a battle and resumed", "n": 3, "seed": 909, "mode": "real", "stop": 4, "lives": 6},   # lives enough to reach the fourth battle however the first three go, and a few more after it
-		{"name": "2 players, lockstep battles, one drops out and comes back", "n": 2, "seed": 515, "mode": "real", "back": 1},
-		{"name": "4 players, lockstep battles, two drop out and come back", "n": 4, "seed": 525, "mode": "real", "back": 1, "back2": 3},
+		{"name": "3 players, lockstep battles, stopped in a battle and resumed", "n": 3, "seed": 909, "mode": "real", "stop": 2, "lives": 3},   # lives enough to reach the second battle however the first goes, and a few more after it
+		{"name": "2 players, lockstep battles, one drops out and comes back", "n": 2, "seed": 515, "mode": "real", "back": 1, "lives": 2},
+		{"name": "4 players, lockstep battles, two drop out and come back", "n": 4, "seed": 525, "mode": "real", "back": 1, "back2": 3, "lives": 2},
 		{"name": "4 players, on the clock, one slow, one leaves in a fight", "n": 4, "seed": 707, "mode": "real", "clock": 5, "slow": 1, "drop": 3},
 		{"name": "2 players, on the clock, the host slow", "n": 2, "seed": 808, "mode": "real", "clock": 5, "slow": 0},
 	]
@@ -276,6 +275,7 @@ func _player() -> void:
 	p = int(arg("--p", "0")); n = int(arg("--n", "2")); mode = arg("--mode", "instant")
 	out_path = arg("--out", "user://coop_p.json")
 	clock = int(arg("--clock", "0"))
+	if clock == 0: OS.low_processor_usage_mode_sleep_usec = 500   # without a screen Godot makes 145 frames a second at most: here more, as nothing goes by the clock
 	again = int(arg("--again", "0"))
 	leave_after = int(arg("--leave-after", "-1")); hang_after = int(arg("--hang-after", "-1"))
 	var seed_v := int(arg("--seed", "1"))

@@ -54,38 +54,42 @@ func says(at: String, want: Array) -> void:
 	ok(acts.size() > 0 and acts.all(func(b): return not b.get_global_rect().grow(-1).intersects(shown().get_global_rect())), at + ": the button is clear of the sheet")
 
 # every building in this screen's own inspector, with both its bonuses switched on at each step
-# (and, with a trait, one bonus or none: the unit's picture is bigger then)
+# (and, with a trait, one bonus or none: the unit's picture is bigger then). A window's first screen tries them all, the others its tallest
+const TALLEST := 40
+var tall := []
 func all_fit(at: String, extra: String, titles: Array, under_strip := false) -> void:
 	var sc := shown()
 	for c in sc.get_children():
 		if c is VBoxContainer: sc.remove_child(c); c.queue_free()
 	var worst := [-INF, ""]
-	for step in [2, 4, 6]:
+	var first := tall.is_empty()
+	var todo := []   # [building, what the card brings, its title, two bonuses]
+	if first:
 		for title in titles:
 			for d in GD.BUILDINGS:
 				var can: Array = Run.traitsFor(d.id)   # with a trait where it can have one: its words and its line are more to fit
 				can.sort_custom(func(a, b): return a.text.length() > b.text.length())
-				var def: Dictionary = Run.offerDef(d.id, [0, 6, 0, can[0].id] if can.size() else [6, 6])
-				var n := [step - 1, step]
-				var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": {d.faction: n, d.element: n}, "gold": true, "extra": extra, "title": title, "tight": under_strip})
-				sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				sc.add_child(sh)
-				await frames(2)
-				ok(lines(sh).size() == 2, "%s: %s at %d says both bonuses" % [at, d.name, step])
-				var over := sh.get_combined_minimum_size().y - sc.size.y
-				if over > worst[0]: worst = [over, "%s at %d%s" % [d.name, step, " with \"%s\"" % title if title != "" else ""]]
-				sc.remove_child(sh); sh.queue_free()
-	for title in titles:
-		for d in GD.BUILDINGS.filter(func(b): return Run.traitsFor(b.id).size() > 0):
-			var def: Dictionary = Run.offerDef(d.id, [0, 5, 0, Run.traitsFor(d.id)[0].id])
-			for brings in [{}, {d.faction: [1, 2]}, {d.element: [1, 2], d.faction: [2, 3]}]:
-				var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": brings, "gold": true, "extra": extra, "title": title, "tight": under_strip})
-				sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				sc.add_child(sh)
-				await frames(2)
-				var over := sh.get_combined_minimum_size().y - sc.size.y
-				if over > worst[0]: worst = [over, "%s with %s and %d counts%s" % [d.name, def.trait, brings.size(), " with \"%s\"" % title if title != "" else ""]]
-				sc.remove_child(sh); sh.queue_free()
+				for step in [2, 4, 6]:
+					var n := [step - 1, step]
+					todo.append([Run.offerDef(d.id, [0, 6, 0, can[0].id] if can.size() else [6, 6]), {d.faction: n, d.element: n}, title, true])
+				if can.is_empty(): continue
+				for brings in [{}, {d.faction: [1, 2]}, {d.element: [1, 2], d.faction: [2, 3]}]:
+					todo.append([Run.offerDef(d.id, [0, 5, 0, Run.traitsFor(d.id)[0].id]), brings, title, false])
+	else:
+		for title in titles: todo += tall.map(func(x): return [x[0], x[1], title, x[3]])
+	for x in todo:
+		var sh: Control = Kit.sheet(x[0], {"picture": main.pictures.picture(x[0]), "brings": x[1], "gold": true, "extra": extra, "title": x[2], "tight": under_strip})
+		sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(sh)
+		await frames(2)
+		var what := "%s, bringing %s%s" % [x[0].name, x[1], " with \"%s\"" % x[2] if x[2] != "" else ""]
+		if x[3]: ok(lines(sh).size() == 2, "%s: %s says both bonuses" % [at, what])
+		x.append(sh.get_combined_minimum_size().y - sc.size.y)
+		if x[4] > worst[0]: worst = [x[4], what]
+		sc.remove_child(sh); sh.queue_free()
+	if first:
+		todo.sort_custom(func(a, b): return a[4] > b[4])
+		tall = todo.filter(func(x): return x[2] == "").slice(0, TALLEST)
 	ok(worst[0] <= (48 if under_strip else 0), "%s: %s stands %d too high" % [at, worst[1], worst[0]])
 
 func text_of(tag: String, step: int) -> String:
@@ -106,6 +110,7 @@ func _go() -> void:
 	var b: Dictionary = GD.BUILDINGS.filter(func(x): return x.id == "u_shadow")[0]
 	for size in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
 		root.size = size
+		tall = []
 		var win := "%dx%d, " % [size.x, size.y]
 		main.run = Run.newRun(424242)
 		var run: Dictionary = main.run

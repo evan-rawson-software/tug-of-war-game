@@ -14,7 +14,7 @@ var ctls := {}      # session -> its controller; this copy's is the battle scree
 func _go() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--shots" in args: shots = args[args.find("--shots") + 1]; DirAccess.make_dir_recursive_absolute(shots)
-	port = 29000 + OS.get_process_id() % 100 * 20
+	port = 26000 + OS.get_process_id() % 100 * 20
 	steam = root.get_node("SteamService")
 	steam.save_dir = "user://coop_missing_ui_test/save"; steam.local_dir = "user://coop_missing_ui_test/steam"
 	steam.save_file("run", SAVED)

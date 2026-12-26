@@ -188,7 +188,7 @@ func _given_up() -> void:
 	main.to_title(); await frames()
 
 # ---------- co-op ----------
-var port := 28000 + OS.get_process_id() % 900
+var port := 30000 + OS.get_process_id() % 900
 
 func until(cond: Callable, sec := 10.0) -> bool:
 	var end := Time.get_ticks_msec() + int(sec * 1000)
