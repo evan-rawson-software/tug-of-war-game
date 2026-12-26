@@ -11,7 +11,9 @@ const CT := preload("res://godot/ui/core/card_text.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const CUI := preload("res://godot/ui/core/commander_ui.gd")
 
+const NAME_WIDE := 420      # the most room a player's name gets
 const ACT := {"shop": "Shop", "event": "Explore", "upgrade": "Upgrade", "camp": "Rest"}
 const GIVES := {
 	"shop": "Buy buildings and relics, or sell buildings.",
@@ -54,6 +56,8 @@ static func act_word(n: Dictionary) -> String:
 
 static func tower_life(n: Dictionary) -> int:
 	var extra = n.echo.tower.get("hp", 0) if n.get("echo") != null else (n.enemy.get("adv", {}) if n.enemy.get("adv") != null else {}).get("towerHp", 0)
+	var led = _leader(n.echo) if n.get("echo") != null else null
+	if led != null: extra = float(extra) + float(led.v.get("towerHp", 0))   # Ilvane's has less, Hadrum's more
 	var life := int(GD.CFG.towerHp * (1 + float(GD.COOP_CFG.foeTowerGrow) * (n.get("extra") as Array).size() if n.get("extra") != null else 1.0)) + int(extra)   # extra: the other players' enemies in co-op
 	if n.get("enemy") != null and n.get("echo") == null: life = int(Sim.jround(life * float(n.enemy.get("adv", {}).get("grow", 1.0))))   # a later loop of an Endless run
 	var tw = Run.twist(n)
@@ -75,7 +79,8 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 	row.add_child(v)
 	var dare = Run.dareAt(main.run, n)
 	var mirror = Run.mirror(main.run, Run.battleDefs(Run.oathCan(main.run))) if dare != null and dare.id == "duel" else null
-	v.add_child(Kit.label(mirror.name if mirror != null else title(n), "Subhead"))
+	if n.get("echo") != null and mirror == null: _whose(main, row, v, n.echo)
+	else: v.add_child(Kit.label(mirror.name if mirror != null else title(n), "Subhead"))
 	if n.get("enemy") != null:
 		var f := Kit.hbox(20)
 		var fs: Array = (mirror if mirror != null else n.echo if n.get("echo") != null else n.enemy).factions.duplicate()
@@ -149,6 +154,33 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		_button(side, act_word(n), "gold", on_go).set_meta("tut", "travel")
 		if side != row: report_button(side, func(): main.report_echo(n.echo.owner))
 	return P
+
+# an Echo is another player's: their name on Steam as they write it, and the commander they play, by face and name (Evan, 2026-12-26: "i want
+# the player to see their steam name and which commander they are before the fight")
+static func _whose(main: Node, row: Control, v: Control, echo: Dictionary) -> void:
+	var who := Kit.label(echo.name, "Subhead")
+	who.name = "Player"
+	var f := Kit.Theme_.font("body_bold")
+	who.add_theme_font_override("font", f)   # the heading's own letters are all capitals
+	# a long one ends in dots, whatever alphabet it is in
+	var wide: float = f.get_string_size(who.text, HORIZONTAL_ALIGNMENT_LEFT, -1, main.root.theme.get_font_size("font_size", "Subhead")).x
+	who.custom_minimum_size.x = minf(ceilf(wide) + 6, NAME_WIDE)
+	who.clip_text = true
+	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(who)
+	var c = _leader(echo)
+	if c == null: return
+	var led := Kit.label(c.name, "Sub")
+	led.name = "Commander"
+	v.add_child(led)
+	var pic := CUI.portrait(c, Vector2(116, 116), true)
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(pic)
+	row.move_child(pic, 0)
+
+# the commander an Echo was made with (as the proof found it: echo_proof.gd), or null
+static func _leader(echo: Dictionary) -> Variant:
+	return GD.commander(echo.rules.get("commander")) if echo.get("rules") != null else null
 
 static func report_button(v: Control, fn: Callable) -> void:
 	var b := Kit.btn("Report", "")

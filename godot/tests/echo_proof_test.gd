@@ -54,6 +54,7 @@ func _honest(i: int) -> void:
 		if p.echo == null: continue
 		for k in ["id", "strength", "floor", "playerIds", "factions", "elements", "tagBonus", "rules", "tower", "rounds", "result"]:
 			ok(Echo.same(p.echo[k], rec[k]), "run %d, floor %d: its %s came out different" % [i, rec.floor, k])
+		ok(Echo.for_node(p.echo).rules.get("commander") == who, "run %d: the map knows who led it" % i)
 
 func refused(file, what: String, claim := {}) -> void:
 	var t := Time.get_ticks_msec()
@@ -180,7 +181,9 @@ class Boards extends Node:
 	var files := {}
 	var fetched := []
 	var who := 1
+	var names := {}    # Steam ID -> name, once Steam knows it
 	func is_online() -> bool: return true
+	func name_of(id: int) -> String: return names.get(id, "")
 	func get_player_id() -> int: return who
 	func find_leaderboard(name: String, create := true) -> int:
 		await get_tree().process_frame
@@ -208,6 +211,14 @@ class Boards extends Node:
 		await get_tree().process_frame
 		fetched.append(ugc)
 		return files.get(ugc, PackedByteArray())
+
+# names as people have them on Steam, and what is shown
+func _names() -> void:
+	for x in [["Sam", "Sam"], ["  Sam  ", "Sam"], ["a\tb\r\n\nc", "a b c"], ["", null], ["   ", null], ["\u3164\u200b", null], ["\u202eevil", "evil"], ["x".repeat(500), "x".repeat(32)],
+			["Мария", "Мария"], ["山田太郎", "山田太郎"], ["🐉 Dragon 🐉", "🐉 Dragon 🐉"], ["Zoe\u0308", "Zoe\u0308"], ["%s %d {0}", "%s %d {0}"], ["[img]res://icon.png[/img]", "[img]res://icon.png[/img]"],
+			["Z" + "\u0337\u0322\u031b\u0353".repeat(20) + "algo", "Z\u0337\u0322algo"], ["\u0337\u0337", null]]:
+		var want: String = x[1] if x[1] != null else Echo.NOBODY
+		ok(Echo.clean_name(x[0]) == want, "%s is shown as %s" % [x[0].c_escape().left(60), Echo.clean_name(x[0])])
 
 func _steam() -> void:
 	await process_frame
@@ -259,8 +270,13 @@ func _steam() -> void:
 	ok(store._ready_ones.size() == 1 and store._ready_ones[0].owner == "76561198000000002", "only the honest Echo is ready")
 	ok(store._refused.size() <= 2 and not steam.fetched.has(4), "the one dated next year isn't even downloaded")
 	var ec = store.find_echo(info.merged({"floor": f}))
-	ok(ec != null and ec.owner == "76561198000000002" and ec.name in Echo.NAMES and Echo.same(ec.rounds, rec.rounds), "the honest Echo stands on the map")
+	ok(ec != null and ec.owner == "76561198000000002" and ec.name == Echo.NOBODY and Echo.same(ec.rounds, rec.rounds), "the honest Echo stands on the map")
 	ok(Echo.for_node(ec).owner == ec.owner, "the map knows whose it is")
+	# its name is the player's on Steam, whatever the file says; one that comes after the proof is there when the Echo is met
+	store._ready_ones = [ec]
+	steam.names[76561198000000002] = "Bob\nthe [b]Bold[/b]"
+	ok(store.find_echo(info.merged({"floor": f})).name == "Bob the [b]Bold[/b]", "the player's name on Steam")
+	_names()
 	# reported: never again, also after a restart, and not even downloaded
 	store.hide_player(ec.owner)
 	var again = Echo.new(steam)
