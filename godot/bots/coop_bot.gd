@@ -24,6 +24,7 @@ func play(seed_value: int, n: int, options := {}) -> Dictionary:
 		b.r = Value.Rand.new(seed_value + 1000003 * p)
 		b.bot.path_rand = Value.Rand.new(seed_value + 77777 + 1000003 * p)
 		b.run = coop.runs[p]
+		b.run.relics.append_array(b.o.relics)
 		team.append(b)
 		recs.append(RunBot.new_record(seed_value))
 	for p in range(n - int(options.get("missing", 0)), n): coop.away[p] = true

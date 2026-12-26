@@ -819,16 +819,18 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		aiBuild(st)
 	return st
 
+# the faction and the element most of these buildings are of, copies once; of equals, the first in the list
+static func topTags(defs: Array) -> Array:
+	var c := tagCounts(defs.filter(func(d): return not sings(d)))
+	return [GD.FACTIONS, GD.ELEMENTS].map(func(list): return list.reduce(func(m, k): return k if c.get(k, 0) > c.get(m, 0) else m)).filter(func(k): return c.get(k, 0) > 0)
+
 # the relic Allied Standard (teams only): the faction and the element its owner brought most of count 1 higher for the whole team
 static func _allied(sides: Array) -> void:
 	var more := {}   # team -> {faction or element: how much}
 	for s: SideState in sides:
 		if not truthy(s.rules.get("allied")): continue
-		var c := tagCounts(s.loadout.filter(func(d): return not sings(d)), null)
 		var t: Dictionary = more.get_or_add(s.team, {})
-		for list in [GD.FACTIONS, GD.ELEMENTS]:
-			var best: String = list.reduce(func(m, k): return k if c.get(k, 0) > c.get(m, 0) else m)
-			if c.get(best, 0): t[best] = t.get(best, 0) + int(C("allied"))
+		for tag in topTags(s.loadout): t[tag] = t.get(tag, 0) + int(C("allied"))
 	for s: SideState in sides:
 		if not more.has(s.team): continue
 		s.tagBonus = s.tagBonus.duplicate() if s.tagBonus != null else {}

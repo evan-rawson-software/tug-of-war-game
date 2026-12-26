@@ -52,10 +52,12 @@ static func aether_as(run: Dictionary) -> Array:
 # what a relic brings its faction or element to, the same way; nothing for one with a rule of its own
 static func relic_brings(run: Dictionary, id: String) -> Dictionary:
 	var r = Run.RELIC(id)
-	if r == null or not r.get("tag"): return {}
+	if r == null: return {}
+	var up: Array = [r.tag] if r.get("tag") else Sim.topTags(_defs(run)) if r.rule == "allied" else []   # Allied Standard: your top faction and element
+	if up.is_empty(): return {}
 	var more := Run.tagBonus(run)
-	more[r.tag] = more.get(r.tag, 0) + 1
-	return _moved(_tags(run), _sum(_defs(run), more), [r.tag])
+	for tag in up: more[tag] = more.get(tag, 0) + 1
+	return _moved(_tags(run), _sum(_defs(run), more), up)
 
 # what giving the building with this key a new faction or element (axis) brings that tag to: [now, then]. For the tag it has now: what it
 # falls to once it becomes `to` instead
