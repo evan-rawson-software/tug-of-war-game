@@ -13,7 +13,7 @@ saves are the same with every set.
 
 | File | What it is |
 |---|---|
-| `assets/ink/units/<slug>.glb` | the 48 units, the White Stag, the Pauper and the Blank, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
+| `assets/ink/units/<slug>.glb` | the 48 units, the White Stag, the Pauper, the Blank and the Chimera, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
 | `assets/ink/buildings/<id>.glb` | the 52 buildings, the unique ones (`q_…`) and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
 | `assets/ink/towers/` | `tower_0` to `tower_6`, six states each (`d0` to `d5`), `bits.glb` (crystal, ring, studs, flame, stones, what each element grows), `meta/`, `sun/`. The same for each commander's tower (`magra_0`…) and the co-op keep (`keep2_0`…): `docs/tower.md` |
 | `assets/ink/base/` | the border round the build area and what lies on closed tiles |
@@ -77,6 +77,9 @@ steps are used.
 
 **Ysolt's and Pell's own** (`c_grave` Paupers' Grave with the `pauper`, `c_casting` Casting Floor with the `blank`) have models only here, too. The Pauper moves on the Skeleton's rig and the Blank on
 the Cobblekin's, each with clips of its own (both hit on frame 10). Warband and Classic have nothing for them, so their data needs a `look` and `lent.gd` has to read it for them.
+
+**Ozrith's own** (`c_chimera` Chimera Pit with the `chimera`) are only here in the same way. The Chimera moves on the Rimehorn's rig with clips of its own (both blows land on frame 13). The Pit takes its
+heads from `units/chimera.py`: after a change there, build both.
 
 ## Tools
 

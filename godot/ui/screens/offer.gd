@@ -67,7 +67,8 @@ func enter(_d := {}) -> void:
 		var d: Dictionary = Run.offerDef(bl[i], rolls[i] if i < rolls.size() else null)
 		defs.append(d)
 		var brings := TagCounts.brings(run, d)
-		_items.append({"def": d, "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "tight": under_strip() > 0, "brings": brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true}),
+		var own: int = run.pool.filter(func(e): return e.id == bl[i]).size() if TagCounts.copies_count(run) else 0   # Pell: ×2 on what would be the second
+		_items.append({"def": d, "brings": brings, "count": own + 1 if own else 0, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "tight": under_strip() > 0, "brings": brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true}),
 			"actions": func(): return [_take_btn(_take_word(), func(): _take_building(i))]})
 	col.add_child(_heading("Take 1 building"))
 	shelf = Shelf.new()

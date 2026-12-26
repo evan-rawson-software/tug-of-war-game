@@ -15,6 +15,7 @@ extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
 
 var main: Node
@@ -74,7 +75,7 @@ func _go() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://ui_test/echoes/own.json"))
 	await frames(4)
 	ok(main.screen_name == "title", "starts on the title screen (got %s)" % main.screen_name)
-	var runs := 1 if real else 4   # one for each commander
+	var runs: int = 1 if real else Run.COMMANDERS().size()   # one for each commander
 	var args := OS.get_cmdline_user_args()
 	if "--runs" in args: runs = int(args[args.find("--runs") + 1])
 	if "--only" in args:
@@ -191,7 +192,7 @@ func play_run(r: int) -> void:
 	await frames(3)
 	ok(main.screen_name == "commander", "New run asks who leads (%s)" % main.screen_name)
 	var a := OS.get_cmdline_user_args()   # --commander odrane: that one leads every run
-	var who: String = a[a.find("--commander") + 1] if "--commander" in a else str(Run.COMMANDERS()[r % 4].id)
+	var who: String = a[a.find("--commander") + 1] if "--commander" in a else str(Run.COMMANDERS()[r % Run.COMMANDERS().size()].id)
 	main.screen.find_child(who.capitalize(), true, false).pressed.emit(); await frames(1)
 	var road := {}
 	if EchoStore.on:   # a run that can make and meet Echoes, whatever the clock says: random maps often had one such fight
@@ -566,7 +567,26 @@ func forget() -> void:
 	main.progress.leader = "magra"
 	main.progress.save()
 
-# the four commanders: the choice fits every window and text size, they show in the top bar, their buildings and levels show
+# every card whole on the screen, in two rows, clear of the others and of the difficulty, its name on it and its portrait in its own shape
+func _cards_fit(where: String) -> void:
+	var view := Rect2(Vector2.ZERO, main.screen.size)
+	var boxes: Array = [main.screen.find_child("Tiers", true, false).get_global_rect(), main.screen.find_child("Inspector", true, false).get_global_rect()]
+	var tops := {}
+	for c in Run.COMMANDERS():
+		var card: Control = main.screen._cards[c.id][0]
+		var box := card.get_global_rect()
+		tops[box.position.y] = true
+		ok(view.encloses(box) and boxes.all(func(b): return not b.intersects(box)), "%s's card has a place of its own on the screen %s (%s)" % [c.id, where, box])
+		boxes.append(box)
+		var names: Array = card.find_children("*", "Label", true, false)
+		ok(names.size() == 1 and names[0].text == CUI.short(c), "%s's card has the name" % c.id)
+		var wide: float = names[0].get_theme_font("font").get_string_size(names[0].text, HORIZONTAL_ALIGNMENT_LEFT, -1, names[0].get_theme_font_size("font_size")).x
+		ok(box.encloses(names[0].get_global_rect()) and wide <= names[0].size.x, "%s's name fits the card %s (%d of %d)" % [c.id, where, wide, names[0].size.x])
+		var bust: Control = card.find_child("Bust", true, false)
+		ok(CUI.has_art(c.id) and absf(bust.size.x / bust.size.y - 0.8) < 0.01, "%s's portrait isn't stretched %s (%s)" % [c.id, where, bust.size])
+	ok(tops.size() == 2, "the cards stand in two rows")
+
+# the commanders: the choice fits every window and text size, they show in the top bar, their buildings and levels show
 # wherever buildings do, and Ilvane's market
 func commander_checks() -> void:
 	var gs: Node = root.get_node("GameSettings")
@@ -584,9 +604,10 @@ func commander_checks() -> void:
 					var box: Rect2 = main.screen.find_child(n, true, false).get_global_rect()
 					ok(view.encloses(box), "%s stays on the screen at %s, %s text (%s in %s)" % [n, sz, size_, box, view])
 				var sc: ScrollContainer = main.screen.find_child("Inspector", true, false).find_children("*", "ScrollContainer", true, false)[-1]
+				if c.id == Run.COMMANDERS()[-1].id: _cards_fit("at %s, %s text" % [sz, size_])
 				ok(sc.get_child(0).size.y <= sc.size.y + 1, "%s's sheet needs no scrolling at %s, %s text (%d in %d)" % [c.id, sz, size_, sc.get_child(0).size.y, sc.size.y])
 	root.size = was; gs.access.text = "normal"; main.apply_theme()
-	ok(main.guide._present("commanders"), "the Guide finds the four")
+	ok(main.guide._present("commanders"), "the Guide finds the cards")
 	main.screen.find_child("Brings", true, false).pressed.emit(); await frames(3)
 	ok(main.overlays.get_child_count() == 1, "their building's whole sheet opens")
 	main.overlays_close_all()
@@ -920,7 +941,7 @@ func pad_smoke() -> void:
 	if main.saved_summary().is_empty(): nb.pressed.emit()
 	else: nb.pressed.emit(); nb.pressed.emit()
 	await frames(4)
-	# who leads: the stick moves over the four and each shows as it is reached, down to the difficulty, Menu begins
+	# who leads: the stick moves over both rows and each shows as it is reached, down to the difficulty, Menu begins
 	var d = main.screen
 	ok(main.screen_name == "commander" and root.gui_get_focus_owner() == d._cards[d.id][0], "pad: the chosen commander has the focus")
 	d._cards.magra[0].grab_focus(); await frames(1)
@@ -928,14 +949,34 @@ func pad_smoke() -> void:
 	ok(d.id == "odrane" and root.gui_get_focus_owner() == d._cards.odrane[0], "pad: the stick moves to the next one (%s, %s)" % [d.id, root.gui_get_focus_owner()])
 	await press("tow_tab_next")
 	ok(d.id == "ilvane", "pad: RB too")
-	await press("ui_down")
-	ok(d._marks.any(func(m): return m[0] == root.gui_get_focus_owner()), "pad: down goes to the difficulty")
-	await press("ui_accept")
-	await press("ui_up")
-	ok(d._cards.values().any(func(x): return x[0] == root.gui_get_focus_owner()), "pad: and up again")
+	var rows: Array = d._rows()
+	ok(rows.size() == 2 and rows[0].size() + rows[1].size() == Run.COMMANDERS().size(), "pad: the cards are in two rows")
+	var on_mark := func(): return d._marks.any(func(m): return m[0] == root.gui_get_focus_owner())
+	for i in rows[1].size():   # every column: down to the second row, to the difficulty, back to the same card, and up to the first row
+		rows[0][i].grab_focus(); await frames(1)
+		await press("ui_down")
+		ok(root.gui_get_focus_owner() == rows[1][i] and d._cards[d.id][0] == rows[1][i], "pad: down from %s to the one below, who is chosen (%s)" % [rows[0][i].name, d.id])
+		await press("ui_down")
+		ok(on_mark.call(), "pad: down from the last row goes to the difficulty")
+		await press("ui_up")
+		ok(root.gui_get_focus_owner() == rows[1][i], "pad: and up again to the chosen one")
+		await press("ui_up")
+		ok(root.gui_get_focus_owner() == rows[0][i], "pad: up from %s to the one above" % rows[1][i].name)
+		await press("ui_up")
+		ok(root.gui_get_focus_owner() == rows[0][i], "pad: the first row is the end")
+	for row in rows:   # along each row to its end, on to the building, and back
+		row[0].grab_focus(); await frames(1)
+		for i in range(1, row.size()):
+			await press("ui_right")
+			ok(root.gui_get_focus_owner() == row[i], "pad: right to %s" % row[i].name)
+		await press("ui_right")
+		ok(root.gui_get_focus_owner().name == "Brings", "pad: right of the last is their building")
+		await press("ui_left")
+		ok(root.gui_get_focus_owner() == row[-1], "pad: and left of it the chosen one")
+	d._cards.magra[0].grab_focus(); await frames(1)
+	await press("tow_tab_prev")
+	ok(d.id == Run.COMMANDERS()[-1].id, "pad: LB steps from the first to the last")
 	d._cards.hadrum[0].grab_focus(); await frames(1)
-	await press("ui_right")
-	ok(root.gui_get_focus_owner().name == "Brings", "pad: right of the last is their building")
 	await press("tow_main"); await frames(2)
 	ok(main.run.commander == "hadrum", "pad: Menu begins the run")
 	# the starting shop with a controller alone: A buys the focused card, the stick moves, Y rerolls, Menu begins

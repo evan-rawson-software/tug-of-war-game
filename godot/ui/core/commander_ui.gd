@@ -9,6 +9,7 @@ const Kit := preload("res://godot/ui/core/kit.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const ART := "res://godot/ui/commanders/%s.webp"
 const HEAD := Rect2(76, 20, 360, 360)      # the face in a portrait, for small ones
+const CARD := Vector2(512, 446)            # what of a portrait a card on the commander screen shows: from the top, as wide as it is, to under the chin
 
 static func building(c: Dictionary) -> Dictionary:
 	return GD.DEF[c.building]
@@ -54,7 +55,7 @@ static func crest(c: Dictionary, px := 320) -> Texture2D:
 	svg += "<g transform=\"translate(17 15) scale(1.250)\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\" stroke=\"#1a0e04\" stroke-opacity=\".5\" stroke-width=\"3.400\"/><path d=\"%s\" stroke=\"#fff0c8\" stroke-width=\"2\"/></g></svg>" % [Icons.GLY[building(c).faction], Icons.GLY[building(c).faction]]
 	return Icons.from_svg("crest/" + c.id, svg, px)
 
-# the portrait in its gold frame. face: close up, for small ones
+# the portrait in its gold frame: the head and shoulders for a card, or face: close up, for small ones
 static func portrait(c: Dictionary, px: Vector2, face := false) -> Control:
 	var p := Control.new()
 	p.custom_minimum_size = px
@@ -77,14 +78,12 @@ static func portrait(c: Dictionary, px: Vector2, face := false) -> Control:
 	b.name = "Bust"
 	if not art and face: b.offset_left = 2; b.offset_top = 2; b.offset_right = -2; b.offset_bottom = -2
 	inner.add_child(b)
-	if not face:   # on a card of any height the face keeps its size, and the bust ends under the card's dark foot (screens/commander.gd)
+	if not face:   # as large as shows CARD's height, or as fills the width: never stretched, and never cut at the top
 		var lay := func():
-			var w: float = inner.size.x
-			var under: float = inner.size.y - 100.0
-			var h: float = minf(under - 6.0, w * 1.9) if art else w
+			var k := maxf(inner.size.x / CARD.x, inner.size.y / CARD.y)
 			b.set_anchors_preset(Control.PRESET_TOP_LEFT)
-			b.position = Vector2(0, under - h if art else (under - 80.0 - h) / 2.0)
-			b.size = Vector2(w, h)
+			b.size = Vector2(512, 640) * k if art else inner.size * Vector2(1, 0.76)
+			b.position = Vector2((inner.size.x - b.size.x) / 2.0, 0.0 if art else inner.size.y * 0.03)
 		inner.resized.connect(lay)
 	var f := NinePatchRect.new()
 	f.texture = Theme_.tex("portrait.png")

@@ -17,6 +17,7 @@ static func of_def(ctl, def: Dictionary, b = null) -> Dictionary:
 	if def.get("unit") == null: return {}
 	var u = Sim.effectiveSpec(ctl.shown_side(), b) if b != null else ctl.card_unit(def)
 	if u == null: u = ctl.card_unit(def)
+	if b != null: def = Sim.madeAs(ctl.shown_side(), b)
 	return _unit(u.get("dt"), u.at, ctl.as_here(def).element, str(u.kind), u.get("traits", {}))
 
 static func of_unit(u) -> Dictionary:

@@ -238,7 +238,7 @@ func refresh_art() -> void:
 	if want == art_set: return
 	clear()
 	_drop_pools()
-	kinds.clear()
+	kinds.clear(); _slug_of.clear()
 	art_set = want
 
 # the pooled models are off the scene tree, so they are freed by hand when the battle scene goes (a run's battles would

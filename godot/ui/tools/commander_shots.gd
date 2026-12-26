@@ -50,7 +50,7 @@ func _go() -> void:
 	var P = main.progress
 	if want("first"):
 		main.start_new(); await shot("choice_first")
-	for id in P.by: P.by[id] = {"open": {"magra": 3, "odrane": 1, "ilvane": 0, "hadrum": 5}[id], "last": {"magra": 2, "odrane": 1, "ilvane": 0, "hadrum": 4}[id]}
+	for id in P.by: P.by[id] = {"open": {"magra": 3, "odrane": 1, "hadrum": 5}.get(id, 0), "last": {"magra": 2, "odrane": 1, "hadrum": 4}.get(id, 0)}
 	for c in Run.COMMANDERS():
 		if want("choice") or want(c.id):
 			P.leader = c.id

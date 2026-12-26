@@ -92,7 +92,9 @@ static func spot(side: Sim.SideState, def: Dictionary, carry, paid := false) -> 
 				for n in Sim.auraTouch(side, g):
 					if aura and n.def.kind == "spawner": v += 2.0 + (6.0 if carry != null and is_same(n, carry) else 0.0)
 					elif not aura and n.def.kind == "aura" and not Sim.has_same(real, n): v += 2.0
-				if carry != null and not aura and Sim.has_same(real, carry): v -= 1.5
+				if def.get("unit") != null and def.unit.traits.has("recast"):   # the Casting Floor: beside the carry
+					if carry != null and Sim.has_same(real, carry): v += 6.0
+				elif carry != null and not aura and Sim.has_same(real, carry): v -= 1.5
 				v += 1.2 * Sim.leyPull(side, g)
 				if Sim.truthy(side.rules.get("hermit")) and not aura and (carry == null or not is_same(carry.def, def)):
 					# Hermit's Lantern: away from the others, and never beside one that stands alone
@@ -266,6 +268,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			var c := Sim.cost(side, d)
 			if c > side.gold or Sim.usedUp(side, d): continue
 			var k: float = (0.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else (1.15 if lone else 1.0)
+			if Sim.cmdV(side, "copies"): k = 1.0 + 0.3 * mini(4, Sim.copiesPlaced(side, d))   # Pell
 			if d.has("commander"): k *= o.own
 			if even: k *= 1.5 if side.placed.size() < 4 else 1.0 if carry.level == 1 else 0.3
 			if Sim.truthy(side.rules.get("motley")) and _brings(side, d) == 2: k *= 1.3   # Patchwork Cloak: one more bonus

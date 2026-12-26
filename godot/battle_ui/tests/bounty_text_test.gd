@@ -35,6 +35,8 @@ func run() -> bool:
 	st.golds.append_array([gold(3), gold(4, 60.0, 0.0, 1)])
 	b.step(st, 0.05)
 	ok(b.live.size() == 1 and shown(b) == 3, "yours shows, the enemy's doesn't")
+	st.golds.append(gold(3, 40.0).merged({"own": 2})); b.step(st, 0.0)
+	ok(shown(b) == 3, "what a teammate's fallen units bring is not yours to see")
 	var y0: float = b.place(b.live[0]).y
 	for i in 20: b.step(st, 0.05)
 	ok(b.place(b.live[0]).y < y0 - 5, "it rises")

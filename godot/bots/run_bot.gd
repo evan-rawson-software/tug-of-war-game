@@ -44,6 +44,7 @@ const DEFAULTS := {
 	"echoes": Echo.ON,  # battle stops hold training Echoes, when the game has them
 	"commander": "",    # who leads the run: an id of RUN.COMMANDERS, or nobody
 	"lean": 0.08,       # Ilvane: what a building of her main element is worth more
+	"plan": 0.06,       # Ysolt: what each unit more that a building spawns is worth to it. Pell: what each copy it has already is. Below 0: it plays against them
 	"tier": 0,          # the difficulty tier it plays on
 	"endless": false,   # an Endless run, to its end
 	"loops": 30,        # and no more than this many loops of it
@@ -247,6 +248,8 @@ func best_building(ids: Array, rolls: Array) -> Array:
 		if sp.size() < 2: s += -0.3 if aura else 0.3
 		if aura and auras >= (3 if rules.get("lattice") else 2): s -= 0.15
 		if hits_air(ids[i]) and not sp.any(hits_air): s += 0.1
+		if o.commander == "ysolt" and not aura: s += o.plan * (clampf(d.unit.n, 1, 4) - 2)
+		if o.commander == "pell" and not aura: s += o.plan * pool.count(ids[i])
 		if o.commander == "ilvane" and d.element == Sim.mostElement(run.pool.map(func(e): return Run.defFor(e))): s += o.lean
 		if s > best[0]: best = [s, i]
 	return best
@@ -682,4 +685,4 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 	return {"floor": int(node.floor), "loop": Run.loopOf(run), "grow": snappedf(float(node.enemy.adv.get("grow", 1.0)), 0.01), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
 		"towers": [roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)], "tower_max": [st.sides[0].towerMaxHp, st.sides[1].towerMaxHp], "gold_left": p.gold, "bounty": [p.bounty, e.bounty], "mine": [p.mine, e.mine], "tower_lvl": st.sides[0].towerLvl, "tower_el": p.towerEl, "tower_fa": p.towerFa,
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
-		"brought": brought, "ranks": run.pool.map(func(x): return Run.rollRank(x.get("roll"))), "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el}
+		"brought": brought, "ranks": run.pool.map(func(x): return Run.rollRank(x.get("roll"))), "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el, "deaths": p.deathsAll}

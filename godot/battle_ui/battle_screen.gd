@@ -158,6 +158,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 		defs.append_array(sd.loadout)
 		for b in Sim.owned(sd): defs.append(b.def)
 	BM.prefetch(defs)
+	view.bounty.me = ctl.me
 	view.show_battle(ctl.st)
 	board.on_land(view.field)
 	view.units.selected = -1

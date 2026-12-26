@@ -108,7 +108,8 @@ func _go() -> void:
 
 func run_screens() -> void:
 	main.show_screen("title", {}, true); await look("the title")
-	main.new_run(); await look("the commanders")
+	main.start_new(); await look("the commanders")
+	for c in Run.COMMANDERS(): main.screen.lead(c.id); await look("the commanders, " + c.id)
 	main.run = Run.newRun(424242); main.chronicle.start_run(main.run)
 	main.go(); await look("the starting shop")
 	for i in main.run.shop.items.size():
@@ -155,6 +156,25 @@ func run_screens() -> void:
 	main.screen._take_building(0); await look("a swap")
 	main.run.offer = null; main.run.slots = 4
 	main.overlays_close_modals(); await frames()
+
+# a co-op room: every commander's face to choose from in two rows, all of it on the screen, and the stick moves between them
+func room() -> void:
+	main.coop_open().host_enet("Evan", 28950 + OS.get_process_id() % 1000)
+	main.show_screen("coop", {}, true); await frames(20)
+	for c in Run.COMMANDERS():
+		main.coop.lead(c.id); await look("a room, " + c.id)
+		for n in ["Players", "Leaders", "StartRun"]:
+			var b: Control = main.screen.find_child(n, true, false)
+			ok(b != null and root.get_visible_rect().encloses(b.get_global_rect()), "a room led by %s, %s text: %s is all on the screen" % [c.id, size, n])
+	var box: Rect2 = main.screen.find_child("Leaders", true, false).get_global_rect()
+	ok(not box.intersects(main.screen.find_child("StartRun", true, false).get_global_rect()), "the faces are clear of the buttons, %s text" % size)
+	var faces: Array = Run.COMMANDERS().map(func(c): return main.screen.find_child("Lead" + c.id.capitalize(), true, false))
+	var n := ceili(faces.size() / 2.0)
+	for i in faces.size():
+		ok(box.encloses(faces[i].get_global_rect()), "%s is on the panel" % faces[i].name)
+		if i + n < faces.size(): ok(faces[i].find_valid_focus_neighbor(SIDE_BOTTOM) == faces[i + n] and faces[i + n].find_valid_focus_neighbor(SIDE_TOP) == faces[i], "the stick moves between %s and %s" % [faces[i].name, faces[i + n].name])
+		if i % n: ok(faces[i].find_valid_focus_neighbor(SIDE_LEFT) == faces[i - 1] and faces[i - 1].find_valid_focus_neighbor(SIDE_RIGHT) == faces[i], "and between %s and %s" % [faces[i - 1].name, faces[i].name])
+	main.coop_leave(); await frames()
 
 # an Endless run's own things (endless_shots.gd makes the run)
 func endless() -> void:
@@ -262,6 +282,7 @@ func menus() -> void:
 	main.show_screen("history", {}, true); await look("run history")
 	main.screen.on_tab(1); await look("run history's totals")
 	main.show_screen("coop", {}, true); await look("co-op")
+	await room()
 	# with saved runs: four long names, all of it on the screen
 	var saves := preload("res://godot/net/coop_saves.gd").new(root.get_node("SteamService").save_dir.path_join("coop"))
 	var team := ["Evan", "Maximilian Longo", "WWWWWWWWWWWWWWWW", "Bartholomew Finn"]
