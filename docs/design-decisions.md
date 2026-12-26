@@ -15,7 +15,6 @@ Being built now, from his notes of 2026-12-26:
 - Fenja Wildwhistle, the eighth and last commander, who tames enemies you killed ("Build Fenja"). Her models are in the game, her rules aren't.
 - Every unit's bounty looked at again, now that gold is ten times bigger ("reasses how much bounty each unit should give").
 - Flyers a little faster, to "catch up with fleeing units".
-- The Forge shows a building's new numbers before you pick it.
 - "Move the gold mine level menu closer to the gold mine".
 - Co-op bases: "The bases should be all visible in the space behind the tower". This will replace switching to a partner's base.
 - The models older than Ink Legend made again: "do a pass on the 3d models for the forge and any other similar events etc. Anything that was generated prior to us selecting our 3d art style".
