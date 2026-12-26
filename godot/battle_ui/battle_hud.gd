@@ -165,6 +165,8 @@ var quit_router := Callable()   # the battle screen's: in a run, Quit opens the 
 var prompt_lbl: RichTextLabel
 var _phase := ""
 var _gold_shown := -1.0
+var _bumped := -10000      # when the gold plaque last bumped (ms)
+const GOLD_BUMP := 900
 var _gold_goal := 0.0
 var _shake := [0.0, 0.0]
 var _hp_last := [-1.0, -1.0]
@@ -1233,7 +1235,7 @@ func _unit_refresh() -> void:
 	if u.has("ref") and view and not building(): portrait.show_unit(u.ref, view.units)
 	var tag_col := "#8fb3ff" if u.side == 0 else "#ff9a7a"
 	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]" % [UI.fs(20 / UI.boost), u.name]
-	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19, u.top) + "  " if u.element != null else "", tag_col, u.whose, u.kills]
+	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19, u.top) + "  " if u.element != null else "", tag_col, u.whose, u.kills] + ("   [color=#f0cf85]%s[/color]" % u.bounty if u.bounty != "" else "")
 	unit_whose.set_meta("foes", u.side == 1)
 	unit_roll.visible = u.rolled
 	if u.rolled: unit_roll.show_roll(u.roll)
@@ -1324,14 +1326,7 @@ func refresh(_force := false) -> void:
 	var s = ctl.side()
 	_phase = st.phase
 	var build: bool = st.phase == "build"
-	# gold (a little bump when it changes)
-	if not is_equal_approx(_gold_goal, s.gold) and _gold_shown >= 0 and not calm:
-		gold_label.pivot_offset = gold_label.size / 2
-		var tw := create_tween()
-		tw.tween_property(gold_label, "scale", Vector2(1.18, 1.18), 0.08)
-		tw.tween_property(gold_label, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK)
-	_gold_goal = s.gold
-	if _gold_shown < 0: _gold_shown = s.gold
+	_gold_to(s.gold, build)
 	income_label.text = "Income [b][color=#f0cf85]+%d[/color][/b]" % roundi(ctl.income())
 	gold_panel.tooltip_text = ctl.income_line()
 	bonuses.refresh(ctl, pad_mode)
@@ -1423,11 +1418,23 @@ func _prompts_refresh() -> void:
 	else:
 		prompt_lbl.text = ""
 
+# the gold plaque counts to its new value, with a little bump. In a fight bounties come many at a time: no more than a bump every GOLD_BUMP
+func _gold_to(gold: float, build: bool) -> void:
+	if not is_equal_approx(_gold_goal, gold) and _gold_shown >= 0 and not calm and (build or Time.get_ticks_msec() - _bumped > GOLD_BUMP):
+		_bumped = Time.get_ticks_msec()
+		gold_label.pivot_offset = gold_label.size / 2
+		var tw := create_tween()
+		tw.tween_property(gold_label, "scale", Vector2(1.18, 1.18), 0.08)
+		tw.tween_property(gold_label, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK)
+	_gold_goal = gold
+	if _gold_shown < 0: _gold_shown = gold
+
 # ---------- every frame ----------
 func frame(dt: float) -> void:
 	if ctl == null or ctl.st.is_empty(): return
 	var st: Dictionary = ctl.st
-	# gold counts up and down to its new value
+	# gold counts up and down to its new value; in a fight it comes in without a refresh
+	if st.phase != "build": _gold_to(ctl.side().gold, false)
 	if _gold_shown < 0: _gold_shown = _gold_goal
 	_gold_shown = move_toward(_gold_shown, _gold_goal, maxf(1.0, absf(_gold_goal - _gold_shown)) * dt * 6.0)
 	gold_label.text = str(roundi(_gold_shown))

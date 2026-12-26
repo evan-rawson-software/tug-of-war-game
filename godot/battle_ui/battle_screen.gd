@@ -86,6 +86,7 @@ func _ready() -> void:
 	add_child(view)
 	view.show_paused = false
 	view.show_banner = false
+	view.bounty.on = true
 	board = Board.new(); board.name = "Base"; board.ctl = ctl
 	view.add_child(board)
 	board.position = Board.world_pos()
@@ -427,7 +428,8 @@ func _on_phase(from: String, to: String) -> void:
 		_frame_wait = 0.0
 		hud.set_phase_visuals(true)
 		var got := 0.0
-		for l in ctl.side().lastIncome: got += l[1]
+		for l in ctl.side().lastIncome:
+			if l[0] != "Bounties": got += l[1]   # those came during the fight
 		if ctl.st.get("lord") != null and not _gate_shown: _show_gate()
 		elif ctl.warns(): _warn()
 		else: hud.show_banner("Round %d" % ctl.st.round, "Build phase")
