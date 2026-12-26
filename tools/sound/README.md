@@ -9,7 +9,7 @@ Makes the game's sound effects from noise, sine waves and simple physics (struck
 The game picks a sound in `godot/ui/core/sound_map.gd` (by unit, ability or effect) and plays it in `godot/ui/core/game_audio.gd`. Each has several takes so it never repeats itself exactly. `LEVEL` in `make.py` says how loud each one is next to a sword hit; `BASE` moves them all.
 
 - `syn.py`: the building blocks.
-- `make.py`: one maker per sound (46), and how many takes each gets. The same take always comes out the same.
+- `make.py`: one maker per sound (49), and how many takes each gets. The same take always comes out the same.
 - `alt.py`: other versions of the sounds Evan had made again. `PICK` in `make.py` is what he picked.
 - `tuned.json`: settings for the makers that were tuned.
 

@@ -151,6 +151,7 @@ func show_battle(st: Dictionary) -> void:
 	_clock = -1.0; _vclock = -1.0
 	_lay(st)
 	units.player_cols = int(st.get("players", 1)) > 1
+	fx.tower_kinds = fx.TowerShot.kinds(st)
 	units.refresh_art()
 	field.refresh_art()
 	units.prefetch(st)

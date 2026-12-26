@@ -139,6 +139,10 @@ def cannon(r):
     d=noise(r,1.,lambda t,f: np.clip(t/.02,0,1)*np.exp(-t/.26)*(hump(f,140,1.2)+.7*hump(f,480,1.5)))*slow(r,1.,14,.35); add(y,d/np.abs(d).max(),.01,1.)
     add(y,modes(r,.6,[1320,1980,2645],[1,.7,.5],[.45,.4,.3],hard=.05)/2,.03,.05)
     return air(sat(y,2.),.2,.8,2800)
+def gun(r):
+    # a tower's gun (Evan, 2026-12-26: use "one of the old sounds from before"): the dawn cannon made smaller, half as fast again and cut short, so that four towers can fire at once
+    x=lp(np.r_[cannon(r),np.zeros(100)],12000,4); x=np.interp(np.arange(0,len(x)-1,1.5),np.arange(len(x)),x)[:n_(.55)]; t=np.arange(len(x))/SR
+    return x*np.exp(-np.maximum(0,t-.09)/.13)*np.clip((.55-t)/.08,0,1)
 def crossbow(r):
     # a machine's bolt: a steel catch, the arms cracking forward, the bolt away
     s=.4; y=np.zeros(n_(s)); add(y,metal(r,.12,r.u(1700,2200),8,.06,.9,9000),0,.32); add(y,click(r,.8,2000,12000),0,.45); a=.014
@@ -343,12 +347,12 @@ def ui_unique(r):
     for k,m in enumerate([4,6,8]): q=modes(r,1.5,f*m*np.array([1,1.003,2.76]),[1,.6,.15],[1.3,1.1,.3],hard=.2); add(y,q/np.abs(q).max(),.72+.13*k,.17-.03*k)
     sh=noise(r,1.4,lambda t,q: np.clip(t/.1,0,1)*np.exp(-t/.4)*hump(q,6500,.8))*slow(r,1.4,24,.5); add(y,sh/np.abs(sh).max(),.55,.07); return air(y,.34,1.3,5000)
 ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow':(bow,5),'arrowhit':(arrowhit,5),'heavy':(heavy,5),'fire':(fire,5),'fall':(fall,5),'bolt':(bolt,5),'ui_click':(ui_click,3),'ui_coin':(ui_coin,3),'ui_place':(ui_place,3),'horn':(horn,2),
- 'launch':(launch,3),'crash':(crash,4),'cannon':(cannon,3),'crossbow':(crossbow,5),'rock':(rock,5),'frost':(frost,4),'storm':(storm,5),'shadow':(shadow,4),'light':(light,4),
+ 'launch':(launch,3),'crash':(crash,4),'cannon':(cannon,3),'gun':(gun,3),'crossbow':(crossbow,5),'rock':(rock,5),'frost':(frost,4),'storm':(storm,5),'shadow':(shadow,4),'light':(light,4),
  'howl':(howl,3),'quake':(quake,3),'shield':(shield,3),'bless':(bless,2),'charge':(charge,3),'chain':(chain,3),'snap':(snap,4),'blast':(blast,3),'bones':(bones,3),'dive':(dive,3),'thunder':(thunder,3),'tower_hit':(tower_hit,4),'tower_fall':(tower_fall,1),
  'win':(win,1),'loss':(loss,1),'ui_hover':(ui_hover,3),'ui_confirm':(ui_confirm,2),'ui_back':(ui_back,2),'ui_page':(ui_page,3),'ui_whoosh':(ui_whoosh,2),'ui_deny':(ui_deny,2),'ui_chime':(ui_chime,1),'ui_upgrade':(ui_upgrade,3),'ui_unique':(ui_unique,1)}
 # how loud each sits beside the others, in decibels (a sword hit is 0), by the loudest tenth of a second as the ear weighs it
 BASE=.11
-LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-4,'launch':1,'cannon':4,'crash':4,
+LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-4,'zap':-4,'gun':-3,'launch':1,'cannon':4,'crash':4,
  'fall':-4,'howl':-3,'quake':1,'shield':0,'bless':-5,'charge':3,'chain':1,'snap':1,'blast':4,'bones':-2,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
  'ui_hover':-12,'ui_click':0,'ui_confirm':2,'ui_back':-1,'ui_coin':1,'ui_page':-3,'ui_whoosh':-3,'ui_deny':1,'ui_chime':2,'ui_upgrade':3,'ui_place':5,'ui_unique':4}
 TUNED={}
@@ -360,7 +364,8 @@ except OSError: pass
 import alt
 PICK={'bite':'c','bow':'c','arrowhit':'a','fire':'b','bolt':'g','fall':'b','ui_place':'b','ui_coin':'a','ui_click':'a',
  'launch':'b','tower_fall':'c','storm':'a','light':'b','thunder':'c','charge':'a','bless':'c','win':'b','ui_confirm':'b','ui_back':'c','ui_deny':'e','howl':'i','loss':'i'}
-SEED={'bolt':'bolt_g'}   # the very takes he heard on the page: made from this name's numbers, not the sound's own
+SEED={'bolt':'bolt_g','zap':'bolt','gun':'cannon'}   # the very takes he heard before: made from this name's numbers, not the sound's own
+ALL['zap']=(alt.bolt_a,4)   # the towers' first shot, that the giant bow took the place of: a tower's spell now
 for _n,_l in PICK.items(): ALL[_n]=(getattr(alt,_n+'_'+_l),ALL[_n][1]); TUNED.pop(_n,None)
 def take(name,v): return fin(ALL[name][0](Rng([v+1,sum(map(ord,SEED.get(name,name)))]),**({'p':TUNED[name]} if name in TUNED else {})))
 def loud(x):

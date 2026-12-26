@@ -6,6 +6,7 @@ extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const Big := preload("res://godot/battle/tower_arrow.gd")
+const TowerShot := preload("res://godot/battle/tower_shot.gd")
 const Abilities := preload("res://godot/battle/battle_abilities.gd")
 const Scars := preload("res://godot/battle/battle_scars.gd")
 const Snares := preload("res://godot/battle/battle_snares.gd")
@@ -77,6 +78,12 @@ var rings: Batch      # rings on the ground
 var patches: Batch    # ground fire and poison
 var arrows: Batch
 var big: Batch         # the towers' big arrows (tower_arrow.gd)
+var shells: Batch      # and what the others shoot (tower_shot.gd): a gun's shells and bangs, a spell's stars and rings
+var bangs: Batch
+var stars: Batch
+var casts: Batch
+var _leaving: Array = []      # the bangs and rings where shots leave: [{kind, p, d, s, t, col}]
+var tower_kinds: Array = []   # how each player's shots look (TowerShot.kinds)
 var stones: Batch
 var links: Batch      # a Chain hook's chain, and the hook at its end
 var hooks: Batch
@@ -88,7 +95,7 @@ var team := 1         # how many players there are
 var power             # unit_power.gd: the bigger blows of high-level units
 var calm := false     # Calm effects: softer flashes
 var jolt := 0.0       # how far the ground shakes now, in world units (battle_view.gd moves the camera by it); never with Calm effects
-signal heard(kind: String, at: Vector3)   # an effect with a sound started: an ability's name, tshot, zap, bolt or tower_hit
+signal heard(kind: String, at: Vector3)   # an effect with a sound started: an ability's name, tshot, tgun, tspell, zap, bolt or tower_hit
 var scars             # battle_scars.gd: the marks big attacks leave on the ground
 var snares            # battle_snares.gd: the Shade Imps' snares on the road
 signal ability_used(id: int)   # a unit's ability event started (the HUD's portrait replays its move)
@@ -112,7 +119,10 @@ func _ready() -> void:
 	beam = Batch.new(self, bx, bm, 64, false)
 	var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true
 	arrows = Batch.new(self, _arrow_mesh(), am, 32, false)
-	big = Batch.new(self, Big.mesh(), Big.material(), 8, false)
+	var ink := Big.material()
+	big = Batch.new(self, Big.mesh(), ink, 8, false)
+	shells = Batch.new(self, Big.mesh(TowerShot.shell()), ink, 8, false); bangs = Batch.new(self, Big.mesh(TowerShot.bang()), ink, 8, false)
+	stars = Batch.new(self, Big.mesh(TowerShot.star()), ink, 8, false); casts = Batch.new(self, Big.mesh(TowerShot.ring()), ink, 8, false)
 	var sm := StandardMaterial3D.new(); sm.vertex_color_use_as_albedo = true; sm.vertex_color_is_srgb = true; sm.roughness = 0.9
 	var ball := SphereMesh.new(); ball.radius = 1; ball.height = 2; ball.radial_segments = 10; ball.rings = 6
 	stones = Batch.new(self, ball, sm, 16, false)
@@ -184,7 +194,7 @@ func _arrow_mesh() -> Mesh:
 	return st.commit()
 
 func clear() -> void:
-	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear(); jolt = 0.0
+	_glows.clear(); _puffs.clear(); _shots.clear(); _leaving.clear(); _seen.clear(); jolt = 0.0
 	if abilities: abilities.clear()
 	if scars: scars.clear()
 	if snares: snares.clear()
@@ -242,7 +252,7 @@ func _draw_parts(list: Array, b: Batch) -> void:
 
 # ---------- shots ----------
 # One entry per shot in the air (sim.gd's Shot, in `shot`), drawn where the rules have it: it follows its target, comes down where
-# that fell, and lands as the rules strike. kind: arrow, stone, orb or big (a tower's arrow); r: who shot it (null for a tower), look: its rarity and level
+# that fell, and lands as the rules strike. kind: arrow, stone, orb, or a tower's: big (its arrow), gun or spell; r: who shot it (null for a tower), look: its rarity and level
 # (unit_looks.gd): from level 4 its shots leave a trail of its element
 signal landed(type: String, at: Vector3)   # a unit's shot has struck; type: as in battle_units.gd's `attacked`
 
@@ -254,7 +264,8 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 		s.off = Vector3(0.0, -s.to.y + 0.1, 1.3 if s.to.z < 0.0 else -1.3)
 		s.to += s.off
 	if f.k == "tshot":
-		s.tower = true; s.kind = "big"; s.s = Big.LONG; s.hh = 0.6
+		var how: String = TowerShot.kind(tower_kinds, f.s, f.shot.gun >> 1 if f.shot.gun >= 0 else -1)
+		s.tower = true; s.kind = "big" if how == "arrow" else how; s.s = TowerShot.LONG[how]; s.hh = TowerShot.RISE[how]
 		if f.s < towers.size() and towers[f.s] != null and towers[f.s].visible:
 			var gun: int = f.shot.gun >> 1 if f.shot.gun >= 0 else -1   # co-op: whose shot it is
 			s.from = towers[f.s].muzzle(maxi(0, gun), team if gun >= 0 else 1)
@@ -262,14 +273,15 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 		else:   # the unit stage has no tower of its own: the shot comes from over its shoulder, in the colour of the singer who called it
 			s.from = s.to + Vector3(-15.0 if f.s == 0 else 15.0, 8.0, -3.0)
 			s.col = Color(L.ECOL.get(abilities.last_song, L.TEAMS[f.s].glow))
-		if f.shot.gun >= 0:   # a smaller arrow, as there is one for each player, and a flash in that player's colour
+		if f.shot.gun >= 0:   # a smaller shot, as there is one for each player, and a flash in that player's colour
 			s.s *= 0.8
 			if towers[f.s].element_col == null: s.col = Color(L.player_col(f.shot.gun >> 1))
 		var gone: float = s.from.distance_to(s.to)
 		if gone > FAR_SHOT:
-			s.far = true; s.s = Big.LONG * 1.2; s.hh = minf(5.0, gone * 0.1)
+			s.far = true; s.s = TowerShot.LONG[how] * 1.2; s.hh = 0.0 if how == "gun" else minf(5.0, gone * 0.1)
 		flash(s.from, s.col if f.shot.gun < 0 else Color(L.player_col(f.shot.gun >> 1)), 1.6, 0.18)
-		heard.emit("tshot", s.from)
+		if how != "arrow": _leave(s)
+		heard.emit(TowerShot.HEARD[how], s.from)
 		_shots.append(s)
 		return
 	s.from = Vector3(L.wx(f.a.pos), 2.6 if f.fly else 1.6, L.wz(f.a.lat))
@@ -296,6 +308,11 @@ func _land(s: Dictionary) -> void:
 			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 2, 0.25, 0.4, 0.2, 0.4, 0.5); sparks(b, Color("#fff1c8"), 3, 2, 0.18, 0.05)
 		"big":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 4, 0.35, 0.6, 0.4, 0.5, 0.6); sparks(b, s.col, 10, 4.0, 0.35, 0.1); flash(b, s.col, 1.3, 0.16)
+		"gun":      # it goes off where it strikes
+			puffs(Vector3(b.x, 0.3, b.z), Color("#b9a684"), 5, 0.45, 0.8, 0.6, 0.6, 0.6); sparks(b, Color("#ffcf7a"), 8, 5.5, 0.28, 0.09, -12); sparks(b, s.col, 6, 3.5, 0.35, 0.1); flash(b, s.col, 1.5, 0.12)
+		"spell":    # its light goes up, slowly
+			sparks(b, s.col, 8, 3.0, 0.45, 0.11, 2.0); flash(b, s.col, 1.9, 0.2)
+			for i in 4: _emit(_glows, GLOW_CAP, Vector3(b.x + (randf() - 0.5) * 0.9, b.y, b.z + (randf() - 0.5) * 0.9), Vector3(0, 1.6 + randf(), 0), 0.55, 0.16, 0.03, s.col, 0.9, 0, 0.8)
 		"stone":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#b49d7c"), 7, 0.6, 0.8, 0.9, 0.7, 0.6); sparks(Vector3(b.x, 0.4, b.z), Color("#d8c7a6"), 8, 4, 0.5, 0.08, -12, 1.2)
 			# by the rules' own place, so that every screen of a co-op battle has the hole in the same spot
@@ -345,6 +362,13 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 				if d.length_squared() > 1e-10: p += d.normalized() * s.s * (1.0 - k)      # it leaves with its feathers at the crystal, and strikes with its point
 				big.add_xf(Big.pose(p, d, s.s), s.col)
 				_comet(s, k)
+			"gun", "spell":
+				var p := _way(s, k); var d := _way(s, minf(1.0, k + 0.02)) - _way(s, maxf(0.0, k - 0.02))
+				if s.kind == "gun":
+					if d.length_squared() > 1e-10: p += d.normalized() * s.s * (1.0 - k)
+					shells.add_xf(Big.pose(p, d, s.s), s.col); _comet(s, k)
+				else:      # the star turns as it flies, its face to the camera, two threads of light winding behind it
+					stars.add_xf(Transform3D((_eye() * Basis(Vector3.BACK, s.t * 16.0)).scaled_local(Vector3.ONE * s.s), p), s.col); glow.add(p, s.s * 1.5, Color(s.col, 0.35 if calm else 0.6)); _threads(s, k)
 			"orb":
 				var p := A.lerp(B, k); p.y += sin(k * PI) * 0.4
 				glow.add(p, s.s * 2, Color(s.col, 1.0)); glow.add(p, s.s * 0.8, Color("#fff6e0", 0.6))
@@ -372,6 +396,41 @@ func _comet(s: Dictionary, k: float) -> void:
 			_beam(last, p, thick * w, Color(s.col, (0.28 if calm else 0.5) * w)); _beam(last, p, thick * 0.3 * w, Color(1, 1, 1, (0.75 if far else 0.5) * w))
 		last = p
 	if far: glow.add(last, 1.8, Color(s.col, 0.35 if calm else 0.6))
+
+# the two threads of light that wind round a spell's way, wider and fainter the longer ago it passed
+func _threads(s: Dictionary, k: float) -> void:
+	var ln: float = maxf(0.1, s.from.distance_to(s.to)); var back := minf(k, (0.6 if s.has("far") else 6.5 / ln)); var n := 22
+	var y: Vector3 = (s.to - s.from) / ln; var x := y.cross(Vector3.UP); x = x.normalized() if x.length_squared() > 1e-6 else Vector3.RIGHT; var z := x.cross(y)
+	for side in 2:
+		var last := Vector3.ZERO
+		for i in n + 1:
+			var w := float(i) / n; var at := lerpf(k - back, k, w); var a: float = at * ln * 1.5 + side * PI
+			var p: Vector3 = _way(s, at) + (x * cos(a) + z * sin(a)) * s.s * (0.10 + 0.22 * (1.0 - w))
+			if i > 0: _beam(last, p, 0.17 * w + 0.03, Color(s.col, (0.4 if calm else 0.75) * w)); _beam(last, p, 0.06 * w, Color(1, 1, 1, 0.55 * w))
+			last = p
+
+# a gun's bang and smoke, or the ring a spell leaves through
+func _leave(s: Dictionary) -> void:
+	var d: Vector3 = (_way(s, 0.05) - s.from).normalized()
+	_leaving.append({"kind": s.kind, "p": s.from, "d": d, "s": s.s, "t": 0.0, "col": s.col})
+	if s.kind != "gun": return
+	for i in 2 if calm else 5:
+		var v := d * (1.2 + randf() * 2.6) + Vector3(randf() - 0.5, 0.5 + randf() * 0.7, randf() - 0.5)
+		_emit(_puffs, PUFF_CAP, s.from + d * (0.3 + randf() * 0.9), v, 0.55 + randf() * 0.4, 0.3, 0.8, Color("#f1ebe0"), 0.85, 0, 2.2)
+
+# which way the camera looks: what turns its face to it
+func _eye() -> Basis:
+	var c := get_viewport().get_camera_3d()
+	return c.global_basis if c != null else Basis(Vector3.RIGHT, -PI / 4)
+
+func _draw_leaving(sdt: float) -> void:
+	for q in _leaving:
+		var k: float = q.t / TowerShot.FLASH[q.kind]
+		var size: float = q.s * ((0.75 + 0.45 * k) * (0.6 if calm else 1.0) if q.kind == "gun" else 0.45 + 0.95 * k)
+		if q.kind == "gun": bangs.add_xf(Big.pose(q.p + q.d * 0.15, q.d, size), q.col)
+		else: casts.add_xf(Transform3D((_eye() * Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, k * 1.4)).scaled_local(Vector3.ONE * size), q.p), q.col)
+		q.t += sdt
+	_leaving = _leaving.filter(func(q): return q.t < TowerShot.FLASH[q.kind])
 
 # the streak of its element a powerful unit's shot leaves
 func _tail(s: Dictionary, p: Vector3, sdt: float) -> void:
@@ -445,7 +504,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			if fire: puffs(Vector3(x, 0.5, z), Color("#5b4e4a"), 4, 0.6, 0.9, 0.5, 1.2, 0.45)
 
 func begin_frame() -> void:
-	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); stones.begin(); links.begin(); hooks.begin()
+	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); shells.begin(); bangs.begin(); stars.begin(); casts.begin(); stones.begin(); links.begin(); hooks.begin()
 
 # st: the battle; sdt battle seconds this frame; rdt real seconds; t: real clock (for crackle)
 func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Array) -> void:
@@ -464,6 +523,7 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	_seen = fxl.duplicate()
 	jolt = maxf(0.0, jolt - rdt * 0.6)
 	_step_shots(st, sdt, rdt, units)
+	_draw_leaving(sdt if st.phase == "combat" else rdt)
 	scars.calm = calm
 	scars.update(units, sdt, sdt if st.phase == "combat" else rdt)
 	snares.update(st, units, rings, sdt, rdt)
@@ -496,4 +556,4 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	fx_usec = Time.get_ticks_usec() - t0
 
 func end_frame() -> void:
-	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); stones.end(); links.end(); hooks.end()
+	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); shells.end(); bangs.end(); stars.end(); casts.end(); stones.end(); links.end(); hooks.end()
