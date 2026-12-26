@@ -201,6 +201,7 @@ func _draw() -> void:
 			p3 = Vector3(r.x, units.top_of(r) + 0.6, r.z)
 		if cam.is_position_behind(p3): continue
 		var p := cam.unproject_position(p3)
+		for q in tw.tall: p.y = minf(p.y, cam.unproject_position(q + Vector3(0, 1.35, 0)).y)
 		var bw := 54.0 * k
 		if p.x < -40 or p.x > sz.x + 40 or p.y > sz.y + 40: continue
 		var sd = st.sides[i]

@@ -8,11 +8,15 @@ Evan, 2026-12-25: "Make the tower look unique per commander. Each commander has 
 several smaller towers, connected to each other, perhaps resembling a keep."
 
 - Magra: tent upon tent between mammoth tusks. Ser Odrane: a knight with a plumed helm, a cloak and a planted sword. Ilvane: a lily on a singing stem between two harps.
-  Hadrum: a stone king with a beard to the ground, whose crown holds the crystal. (Claude's designs, 2026-12-25; the keep is being made.)
+  Hadrum: a stone king with a beard to the ground, whose crown holds the crystal. (Claude's designs, 2026-12-25.)
+- The keep: a small round tower for each player, joined by walls round a yard, each with its own crystal, hat and shot point. It upgrades, breaks and takes an element as one tower.
 - Solo: your commander's tower. Co-op: the keep, a small tower for each player. The enemy's is always the usual one, and so is yours without a commander.
 - `Tower.kind_of(st, side)` picks it: `""`, a commander's id (`RUN.COMMANDERS`), or `keep2` to `keep4`. The files are found by name in `assets/ink/towers/`:
   `<kind>_0.glb` to `<kind>_6.glb`, `meta/<kind>_N.json`, `sun/<kind>_N_d0.png` to `_d5.png`. If any of the seven models is missing, the usual `tower_N` stands in,
   so **a new commander's tower needs only its files** and nothing listed anywhere.
+- To make one: copy a script in `tools/blender/ink/towers/` to `<id>.py` (the commander's id) and change its parts; `tower_kinds.py` gives it the footing, torches, damage, ruin and
+  what each element grows. `python tower_kinds.py <id> 0 1 2 3 4 5 6` writes all its files; `INK_QUICK=1 INK_OUT=/tmp/x python tower_kinds.py <id> 3.2` a quick picture of level 3 at 60%.
+  Then add it to `KINDS` in `godot/tests/tower_looks_test.gd`.
 - Only Ink Legend has them. Warband and Classic show the usual tower.
 
 ### Where shots start
@@ -21,9 +25,22 @@ Every tower has a node for each place its shots leave from, moved with its look 
 
 - **`ShotPoint1`**: the crystal of a commander's tower, the usual one and the enemy's.
 - **`ShotPoint1` to `ShotPoint4`**: the small towers of a keep, in player order: `ShotPoint1` is the first player's, the one whose side is `st.sides[0]`, then `st.sides[2]`, `[4]` and `[6]`.
+  They count from the left as the battle camera sees them: left, right; left, back, right; left, back, front, right.
 
 `view.field.towers[0].shot_from(player)` gives the place on the field for a player (0 for the first); `shot_points` holds the nodes. It is safe to ask for any
 player: a tower with fewer points gives one it has. `top` is still the first one.
+
+### What they cost to draw
+
+The same battles with everything at the top look, measured 2026-12-26 without a graphics card (`tower_shots.tscn -- --mode cost`, `--usual` for the usual tower):
+
+| Tower | Draw calls | Triangles in the picture | Time |
+| --- | --- | --- | --- |
+| A commander's | the same as the usual one, within 4 | 1 to 11% fewer | the same within the noise |
+| The keep | 11 more (about 5%) | from 4% fewer to 2% more | 2 to 8% longer |
+
+A keep's crystals, halos, rings and growths are drawn in one batch for each part. Keep it so: each ink part on its own takes one of only 256 places the simple (OpenGL)
+renderer has for such parts, and past that things vanish.
 
 ## Upgrades
 
