@@ -48,6 +48,7 @@ func _missing(rig: Rig, def: Dictionary, path) -> Array:
 		rig.step(L_DT)
 		for f in rig.state.fx:
 			left.erase(str(f.a) if f.k == "ab" else str(f.k))
+		if rig.state.golds.size(): left.erase("gold")
 		for w in left.duplicate():
 			if not w is Array: continue
 			var u = rig.cast[int(w[0])]

@@ -229,7 +229,8 @@ func _totals(st: Dictionary) -> void:
 		["Kills", _num(t.kills)], ["Damage", _num(t.damage)], ["Flawless wins", int(t.flawless_wins)], ["Time played", _dur(secs)]], 4))
 	var far: Dictionary = t.get("endless", {})
 	if not far.is_empty():
-		var h := Kit.hbox(18)
+		var h := HFlowContainer.new()   # as many rows as the commanders need
+		h.add_theme_constant_override("h_separation", 18)
 		h.name = "Endless"
 		for id in far:
 			var c = GD.commander(id)
@@ -246,7 +247,8 @@ func _totals(st: Dictionary) -> void:
 			h.add_child(c)
 		wins.add_child(h)
 	if not t.get("commanders", {}).is_empty():
-		var h := Kit.hbox(18)
+		var h := HFlowContainer.new()
+		h.add_theme_constant_override("h_separation", 18)
 		for id in t.commanders:
 			var c = GD.commander(id)
 			if c != null: h.add_child(Kit.hbox(8, [CUI.face(c, 52), Kit.label(str(int(t.commanders[id].won)), "InkBold")]))

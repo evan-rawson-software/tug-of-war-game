@@ -135,7 +135,7 @@ func _rows_of(i: int, living: Dictionary) -> Array:
 			if i == 1 and not met: continue   # none of its units met this round
 			var key: String = b.def.name
 			if not by.has(key):
-				by[key] = {"key": key, "name": key if aura else str(b.def.unit.name), "n": 0, "def": b.def, "icon": null, "dmg": 0.0, "all": [0.0, 0.0, 0.0, 0], "gone": true, "plus": aura, "mine": false, "at": by.size()}
+				by[key] = {"key": key, "name": key if aura else str(Sim.madeAs(s, b).unit.name), "n": 0, "def": b.def, "look": b.def if aura else Sim.madeAs(s, b), "icon": null, "dmg": 0.0, "all": [0.0, 0.0, 0.0, 0], "gone": true, "plus": aura, "mine": false, "at": by.size()}
 			_add(by[key], b)
 			if last or living.has(id) or not met: by[key].gone = false
 			if last and b.uid == ctl.sel_uid: by[key].mine = true
@@ -260,7 +260,7 @@ func _draw_row(r: Dictionary, at: Rect2, side: int) -> void:
 	var px := minf(at.size.y - UI.px(3), UI.px(40))
 	var box := Rect2(at.position + Vector2(UI.px(3), (at.size.y - px) / 2.0), Vector2(px, px))
 	if r.key == "tower" and r.def == null: _tower(box, UI.side_col(side))
-	else: Face.paint(self, box, r.icon if r.def == null else Face.picture(shots, r.def, side), UI.side_col(side), r.gone, r.def == null or r.plus)
+	else: Face.paint(self, box, r.icon if r.def == null else Face.picture(shots, r.get("look", r.def), side), UI.side_col(side), r.gone, r.def == null or r.plus)
 	var fs := _name_px()
 	var f := UI.font("bold")
 	var t: String = ("+" if r.plus and r.dmg > 0.0 else "") + ctl.fmt(r.dmg)

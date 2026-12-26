@@ -1078,9 +1078,10 @@ func info() -> Dictionary:
 	if def.get("unit") != null:
 		var spec = _spec(s, b) if b != null else card_unit(def)
 		var n := int(spec.get("n", def.unit.n))
-		var who: String = "%d× %s" % [n, def.unit.name]
+		var made: String = def.unit.name if b == null else Sim.madeAs(s, b).unit.name   # a Casting Floor's are its neighbour's
+		var who: String = "%d× %s" % [n, made]
 		if b != null and Sim.champions(s).has(b):   # one for the whole group
-			who = "Champion " + def.unit.name
+			who = "Champion " + made
 			spec = spec.merged({"hp": spec.hp * n, "dmg": spec.dmg * n}, true)
 		out.stats = "[b]%s[/b]   " % who + stat_line(spec, _roll_num(CT.hp(spec.hp), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:

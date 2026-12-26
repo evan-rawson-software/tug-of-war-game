@@ -1,4 +1,4 @@
-# The four commanders (RUN.COMMANDERS): each one's passive, tower, base and building with both its paths, how they meet the battle
+# The six commanders (RUN.COMMANDERS): each one's passive, tower, base and building with both its paths, how they meet the battle
 # twists, the dares, markets, co-op and the enemy, and that a run saved without one still plays.
 extends "res://godot/tests/test.gd"
 
@@ -11,7 +11,7 @@ var st: Dictionary
 var you: Sim.SideState
 
 func run() -> bool:
-	return _data() and _bases() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _team() and _runs() and _markets() and _counts()
+	return _data() and _bases() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _team() and _runs() and _markets() and _counts()
 
 func battle(who, ids: Array, opts := {}) -> void:
 	st = Sim.newBattle(ids, Sim.rollEnemy(5), opts.merged({"player": {"rules": {"commander": who} if who != null else {}}}))
@@ -40,7 +40,7 @@ func dummy(side: int, pos: float, hp := 1e6) -> Sim.Unit:
 	return Sim.makeUnit(st, side, {"name": "Dummy", "kind": "melee", "hp": hp, "dmg": 0.0, "ivl": 1.0, "rng": 2.5, "spd": 0.0, "dt": "Slashing", "at": "Light", "traits": {}}, pos, 0, null, null, false, 0.0)
 
 func _data() -> bool:
-	ok(GD.RUN.COMMANDERS.map(func(c): return c.id) == ["magra", "odrane", "ilvane", "hadrum"], "four commanders")
+	ok(GD.RUN.COMMANDERS.map(func(c): return c.id) == ["magra", "odrane", "ilvane", "hadrum", "ysolt", "pell"], "six commanders")
 	for c in GD.RUN.COMMANDERS:
 		var d: Dictionary = GD.DEF[c.building]
 		ok(d.commander == c.id and not GD.BUILDINGS.any(func(b): return b.id == d.id), d.name + " is hers or his, and in no other list")
@@ -234,6 +234,168 @@ func _cradle() -> bool:
 				for s in st.sides: s.towerHp = s.towerMaxHp
 			st.units = st.units.filter(func(u): return u.src != b.uid)   # one that lived would march on
 		ok(hp.size() == 2 and absf(hp[6] / hp[3] - (1.5 if path == "B" else 1.3)) < 0.01, "path '%s': the second is stronger: %s" % [path, hp])
+	return true
+
+# n of your own fall, by nobody's hand
+func _lose(n: int, traits := {}) -> void:
+	for i in n:
+		var u := dummy(0, 40.0, 10.0)
+		if traits.size(): Sim.setTraits(u, u.traits.merged(traits))
+		Sim.indexUnits(st)
+		Sim.kill(st, u, null, {})
+
+func _ysolt() -> bool:
+	battle("ysolt", ["h_earth", "c_grave"])
+	ok(Sim.baseIncome(3, you) == Sim.baseIncome(3) - 15 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "less income and a weak tower")
+	Sim.startRound(st)
+	var gold: float = you.gold
+	var seen: int = st.golds.size()
+	_lose(7)
+	ok(you.gold == gold + 21 and you.deathsRound == 7, "3 gold for each of hers that dies: %s" % (you.gold - gold))
+	ok(st.golds.slice(seen).all(func(g): return g.n == 3 and g.team == 0 and g.own == 0), "and each is shown where it fell")
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 15 + 2, "+1 tower damage for every 3 of them")
+	gold = you.gold
+	var foe := dummy(1, 80.0, 10.0)
+	Sim.indexUnits(st); Sim.kill(st, foe, null, {})
+	ok(you.gold == gold and st.sides[1].gold == st.sides[1].gold, "an enemy's death brings what its bounty is, here nothing")
+	_lose(200)
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 15 + 45, "45 at most")
+	while st.phase == "combat":
+		Sim.tick(st, 0.05)
+		for s in st.sides: s.towerHp = s.towerMaxHp
+	var line: Array = you.lastIncome.filter(func(l): return l[0] == "Fallen units")
+	ok(line.size() == 1 and line[0][1] == 3 * you.deathsLast and you.deathsLast >= 207, "the round's income says what they brought: %s" % [you.lastIncome])
+	return true
+
+func _grave() -> bool:
+	for path in ["", "A", "B"]:
+		battle("ysolt", ["c_grave"])
+		var b := put("c_grave")
+		if path != "": to_level(b, int(Sim.C("pathLevel")), path)
+		ok(Sim.effectiveSpec(you, b).n == 3, "three Paupers at first")
+		for x in [[3, 3, 4], [4, 4, 4], [15, 6, 8], [23, 8, 10], [400, 8, 11]]:
+			you.deathsLast = x[0]
+			var want: int = x[2] if path == "A" else x[1]
+			ok(Sim.effectiveSpec(you, b).n == want, "path '%s', %d fell: %s Paupers" % [path, x[0], Sim.effectiveSpec(you, b).n])
+		you.deathsLast = 0
+		var cards: int = Sim.bountyOf(b)
+		Sim.startRound(st)
+		var mine: Array = st.units.filter(func(u): return u.side == 0 and u.src == b.uid)
+		ok(mine.size() == 3 and mine.all(func(u): return u.bounty == cards), "each has its bounty")
+		var gold: float = you.gold
+		Sim.indexUnits(st); Sim.kill(st, mine[0], null, {})
+		ok(you.gold - gold == (5 if path == "B" else 3), "path '%s': a Pauper brings %s" % [path, you.gold - gold])
+	battle(null, ["h_fire"])
+	Sim.startRound(st)
+	var had: float = you.gold
+	_lose(5)
+	ok(you.gold == had, "nobody else is paid for the fallen")
+	return true
+
+func _pell() -> bool:
+	var r := Run.newRun(11, 0, "pell")
+	for i in 3: Run.addToPool(r, "o_fire")
+	Run.addToPool(r, "o_earth")
+	ok(TagCounts.count(r).fOrcs == 4 and TagCounts.count(r).eFire == 3, "copies count in the deck: %s" % TagCounts.count(r))
+	var plain := Run.newRun(11, 0, "magra")
+	for i in 3: Run.addToPool(plain, "o_fire")
+	ok(TagCounts.count(plain).eFire == 1, "but nobody else's do")
+	ok(TagCounts.brings(r, GD.DEF.o_fire) == {"Orcs": [4, 5], "Fire": [3, 4]}, "and a card says so")
+	var ids := Run.battleDefs(r.pool).map(func(d): return d.id)
+	battle("pell", ids)
+	Sim.setUnlocked(you, 99)
+	var n := 0
+	for d in you.loadout:
+		if Sim.base_id(d) != "o_fire": continue
+		ok(Sim.cost(you, d) == float(GD.DEF.o_fire.cost), "copy %d costs what the first did" % (n + 1))
+		var at = spot(you, d)
+		ok(at != null and Sim.place(st, 0, d.id, at[0], at[1], at[2]) != null, "and stands")
+		n += 1
+	ok(n == 3 and you.counts.get("Orcs") == 3 and you.counts.get("Fire") == 3 and you.lv("Fire") == 2, "copies count in the base: %s" % you.counts)
+	var bonus: Dictionary = {Sim.COPIES: 6}
+	ok(Sim.tagCounts(range(8).map(func(_i): return GD.DEF.o_fire), bonus) == {"Orcs": 6, "Fire": 6}, "six of a kind at most")
+	you.towerHp -= 500
+	Sim.startRound(st)
+	st.units.clear()
+	while st.phase == "combat":
+		Sim.tick(st, 0.05)
+		st.units.clear()
+	ok(you.towerHp == you.towerMaxHp - 300, "the tower repairs 200 a round: %s" % you.towerHp)
+	you.towerHp = you.towerMaxHp - 50
+	Sim.startRound(st)
+	while st.phase == "combat":
+		st.units.clear(); Sim.tick(st, 0.05)
+	ok(you.towerHp == you.towerMaxHp, "and never past its full health")
+	return true
+
+# a Casting Floor and these round it, wherever they fit beside it
+func _cast(ids: Array) -> Array:
+	battle("pell", ["c_casting"] + ids)
+	Sim.setUnlocked(you, 99)
+	var c: Sim.Building = Sim.place(st, 0, "c_casting", 3, 3, 0)
+	var out := [c]
+	for id in ids:
+		var got = null
+		for t in Sim.turns(GD.DEF[id]):
+			for y in int(Sim.C("gridH")):
+				for x in int(Sim.C("gridW")):
+					if got != null or not Sim.canPlace(you, GD.DEF[id], x, y, t): continue
+					var g: Sim.Building = Sim.place(st, 0, id, x, y, t)
+					if Sim.has_same(Sim.neighbors(you, c), g): got = g
+					else: Sim.sell(st, 0, g.uid)
+		ok(got != null, id + " stands beside it")
+		out.append(got)
+	return out
+
+func _casting() -> bool:
+	var bs := _cast([])
+	ok(Sim.recast(you, bs[0]) == null and Sim.effectiveSpec(you, bs[0]).name == "Blank" and Sim.effectiveSpec(you, bs[0]).n == 2, "alone it spawns Blanks")
+	bs = _cast(["o_earth", "d_light"])
+	ok(is_same(Sim.recast(you, bs[0]), bs[2]), "it copies the dearer one")
+	to_level(bs[1], 3)
+	ok(is_same(Sim.recast(you, bs[0]), bs[1]), "or the higher one, once that is worth more")
+	var a: Dictionary = Sim.effectiveSpec(you, bs[0]); var o: Dictionary = Sim.effectiveSpec(you, bs[1], 1)
+	ok(a.name == "Grunt" and a.n == 4 and near(a.hp, o.hp) and near(a.dmg, o.dmg) and a.traits.get("growOnKill"), "the same units, at its own level: %s, %s" % [a.hp, o.hp])
+	ok(Sim.copies(you, bs[1]).size() == 2 and Sim.copies(you, bs[0]).size() == 2 and Sim.copies(you, bs[2]).size() == 1, "and it is a copy of it (Assembly Line)")
+	Sim.startRound(st)
+	var made: Array = st.units.filter(func(u): return u.side == 0 and u.src == bs[0].uid)
+	ok(made.size() == 4 and made.all(func(u): return u.name == "Grunt" and u.sf == "Orcs" and u.se == "Earth"), "they are of its faction and element")
+	ok(made.all(func(u): return u.bounty == Sim.bountyOf(bs[0], GD.DEF.o_earth.unit) and u.bounty >= 1), "their bounty is what the Casting Floor costs, shared out")
+	for path in ["A", "B"]:
+		bs = _cast(["o_earth"])
+		var was: Dictionary = Sim.effectiveSpec(you, bs[0], int(Sim.C("pathLevel")))
+		to_level(bs[0], int(Sim.C("pathLevel")), path)
+		var now: Dictionary = Sim.effectiveSpec(you, bs[0])
+		ok(near(now.hp / was.hp, 1.15 if path == "A" else 1.0) and near(now.dmg / was.dmg, 1.15 if path == "A" else 1.0), "path %s" % path)
+		Sim.startRound(st)
+		var u: Sim.Unit = st.units.filter(func(x): return x.side == 0 and x.src == bs[0].uid)[0]
+		ok(near(u.shield, u.maxHp * 0.3 if path == "B" else 0.0), "path %s: a shield of %s" % [path, u.shield])
+	# rolls: the neighbour's units as they rolled there, with its own roll on top
+	bs = _cast(["o_earth"])
+	var plain: float = Sim.effectiveSpec(you, bs[0]).hp
+	var fine: Dictionary = GD.DEF.c_casting.duplicate(true)
+	fine.roll = [10, -5]
+	bs[0].def = fine
+	ok(near(Sim.effectiveSpec(you, bs[0]).hp, plain * 1.1), "its own roll counts")
+	Sim.lift(st, 0, bs[0].uid)
+	ok(Sim.recast(you, bs[0]) == null, "picked up it copies nobody")
+	return true
+
+func _offers() -> bool:
+	for who in ["pell", "magra"]:
+		var with := 0; var boss := 0
+		for s in 60:
+			var r := Run.newRun(s, 0, who)
+			for id in ["h_fire", "d_light"]: Run.addToPool(r, id)
+			var o := Run.makeOffer(r, "battle")
+			ok(o.buildings.size() == o.rolls.size() and not o.buildings.has("c_casting"), "never the commander's own")
+			var twice := {}
+			for id in o.buildings: twice[id] = true
+			ok(twice.size() == o.buildings.size(), "five different ones")
+			with += int(o.buildings.any(func(id): return id in ["h_fire", "d_light"]))
+			boss += int(Run.makeOffer(r, "midboss").buildings.all(func(id): return GD.DEF[id].rarity == "Gold"))
+		ok(with == 60 if who == "pell" else with < 45, "%s: %d of 60 rewards offer a copy" % [who, with])
+		ok(boss == 60, "the mid-run boss gives Gold ones only")
 	return true
 
 # two players, each led by their own: the passives and bases are each player's, the shared tower stays the usual one

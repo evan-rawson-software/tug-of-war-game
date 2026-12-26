@@ -495,7 +495,10 @@ class SideState:
 	var taken: Dictionary
 	var towerDmgRound: float = 0.0
 	var towerDmgTotal: float = 0.0
-	var deathsRound: int = 0
+	var deathsRound: int = 0      # its units that died since this round of combat began,
+	var deathsLast: int = 0       # in the last round (Paupers' Grave),
+	var deathsAll: int = 0        # and in the whole battle (Ysolt's tower)
+	var tollRound: float = 0.0    # Ysolt: the gold they brought since this round of combat began
 	var spawnTally = null
 	var lastIncome: Array = []
 	var bounty: float = 0.0       # gold from bounties in the whole battle (pay)
@@ -1057,22 +1060,25 @@ static func placeCost(side: SideState, def: Dictionary) -> float:
 # how many of each faction and element these buildings count for (the deck's numbers come from here too). Copies of
 # a building count once for each tag, whatever they rolled (a retagged copy still counts for its own new tag); bonus: what
 # relics add. An Aether building isn't counted under its own name: each different one adds 1 to the element you have most of
-# without them, or to every element tied for most. With no other element there is nothing for it to add to
+# without them, or to every element tied for most. With no other element there is nothing for it to add to.
+# bonus[COPIES] (Pell): copies count too, up to this many of one building
+const COPIES := "#copies"
 static func tagCounts(defs: Array, bonus = null) -> Dictionary:
 	var seen = {}
 	var counts = {}
 	var aether = 0
+	var most: int = 1 if bonus == null else maxi(1, int(bonus.get(COPIES, 1)))
 	for d in defs:
 		for tag in [d.faction, d.element]:
 			var k = base_id(d) + "#" + tag
-			if seen.has(k):
+			if seen.get(k, 0) >= most:
 				continue
-			seen[k] = true
+			seen[k] = seen.get(k, 0) + 1
 			if tag == GD.AETHER: aether += 1
 			else: counts[tag] = counts.get(tag, 0) + 1
 	if bonus != null:
 		for k in bonus:
-			counts[k] = counts.get(k, 0) + int(bonus[k])
+			if k != COPIES: counts[k] = counts.get(k, 0) + int(bonus[k])
 	if aether:
 		for el in topElements(counts): counts[el] += aether
 	return counts
@@ -1088,6 +1094,7 @@ static func sideCounts(side: SideState, towerEl: String, towerFa := "") -> Dicti
 	var more: Dictionary = side.tagBonus.duplicate() if side.tagBonus != null else {}
 	for tag in [towerEl, towerFa]:
 		if tag != "": more[tag] = more.get(tag, 0) + 1
+	if cmdV(side, "copies"): more[COPIES] = cmdV(side, "copies")
 	var counts := tagCounts(side.placed.map(func(b): return b.def if not sings(b.def) else b.def.merged({"element": elementIn(side, b.def)}, true)), more)
 	if side.twists.has("banners"):
 		for k in counts: counts[k] += int(side.twists.banners.n)
@@ -1191,10 +1198,25 @@ static func setLane(st: Dictionary, si: int, uid: int, lane: int) -> bool:
 	logAct(st, si, ["lane", uid, lane])
 	return true
 
-# every copy of b in the base, itself included
+# every copy of b in the base, itself included. A Casting Floor is one more of the building whose units it spawns
 static func copies(side: SideState, b: Building) -> Array:
-	var id = base_id(b.def)
-	return side.placed.filter(func(o): return base_id(o.def) == id)
+	var id = base_id(madeAs(side, b))
+	return side.placed.filter(func(o): return base_id(madeAs(side, o)) == id)
+
+# Casting Floor: the strongest adjacent building that spawns units, whose units it spawns too, or null. Never another Casting Floor, and
+# no building with a time of its own
+static func recast(side: SideState, b: Building) -> Building:
+	if b.held or b.def.get("unit") == null or not truthy(b.def.unit.traits.get("recast")): return null
+	var best: Building = null
+	for n in neighbors(side, b):
+		if n.def.kind != "spawner" or truthy(n.def.unit.traits.get("recast")) or titan(n): continue
+		if best == null or float(n.def.cost) * n.level > float(best.def.cost) * best.level: best = n
+	return best
+
+# the building whose units this one spawns: itself, but for a Casting Floor
+static func madeAs(side: SideState, b: Building) -> Dictionary:
+	var of := recast(side, b)
+	return b.def if of == null else of.def
 
 # the open tiles with nothing on them that touch b (Open Range)
 static func openAround(side: SideState, b: Building) -> int:
@@ -1210,7 +1232,7 @@ static func openAround(side: SideState, b: Building) -> int:
 static func cost(side: SideState, def: Dictionary) -> float:
 	var n = copiesPlaced(side, def) + side.stored.filter(func(b): return base_id(b.def) == base_id(def)).size()
 	var twin := C("twinCost") if n and truthy(side.rules.get("twin")) else 1.0   # the relic Twin Seal
-	return jround(float(def.cost) * beggar(side, def) * (1 + C("copyStep") * n) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
+	return jround(float(def.cost) * beggar(side, def) * (1 + (0.0 if cmdV(side, "copies") else C("copyStep")) * n) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
 
 # Magra: whether the next building is the round's first, which costs less
 static func dealOpen(side: SideState) -> bool:
@@ -1560,6 +1582,11 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	if u == null:
 		return null
 	var L = levelOverride if levelOverride else b.level
+	var made := madeAs(side, b)   # a Casting Floor's are its neighbour's, as they rolled there, at its own level and with its own roll on top
+	if not is_same(made, b.def):
+		u = made.unit
+		var roll = b.def.get("roll")
+		if roll != null: u = u.merged({"hp": float(u.hp) * (1 + float(roll[0]) / 100), "dmg": float(u.dmg) * (1 + float(roll[1]) / 100)}, true)
 	var lvl = levelMult(u, L)
 	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
 		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "rad": u.get("rad", 0), "traits": u.traits.duplicate(), "sup": []}
@@ -1611,14 +1638,14 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		s.dmg *= pact
 	s.dmg *= 1 + supportTotal(s.sup)
 	var lv = side.lv("Orcs")
-	if wide(side, "Orcs") or (lv >= 2 and b.def.faction == "Orcs"):
+	if wide(side, "Orcs") or (lv >= 2 and made.faction == "Orcs"):
 		s.hp *= 1 + bonusC(side, "Orcs", "warband")
 		s.dmg *= 1 + bonusC(side, "Orcs", "warband")
 	var beast = side.lv("Beastkin")
-	if wide(side, "Beastkin") or (beast >= 2 and b.def.faction == "Beastkin"):
+	if wide(side, "Beastkin") or (beast >= 2 and made.faction == "Beastkin"):
 		s.dmg *= 1 + minf(bonusC(side, "Beastkin", "openCap"), bonusC(side, "Beastkin", "openStep") * openAround(side, b))
 	var auto = side.lv("Automata")
-	if wide(side, "Automata") or (auto >= 2 and b.def.faction == "Automata"):
+	if wide(side, "Automata") or (auto >= 2 and made.faction == "Automata"):
 		var ck = 1 + bonusC(side, "Automata", "assembly") * copies(side, b).size()
 		s.hp *= ck
 		s.dmg *= ck
@@ -1631,6 +1658,8 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	s.ivl /= side.haste
 	# Muster: one unit for every 2 buildings in the base. War songs: stronger for each different one
 	if truthy(s.traits.get("muster")): s.n += clampi(ceili(side.placed.size() / 2.0), 1, int(s.traits.muster)) - 1
+	# Mass grave: one more for every few of its side's units that died in the last round
+	if truthy(s.traits.get("graves")): s.n += mini(int(s.traits.gravesMax), side.deathsLast / int(s.traits.graves))
 	if truthy(s.traits.get("warSong")):
 		var other = {}
 		for x in side.placed: other[base_id(x.def)] = true
@@ -1832,6 +1861,12 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"c_spireA": t.song = v
 		"c_spireB": t.echoNote = v
 		"c_cradleA": t.deathStun = v
+		"c_graveA":
+			t.graves = int(C("graveDeep")); t.gravesMax = int(v)
+		"c_graveB": t.coins = v
+		"c_castingA":
+			s.hp *= 1 + v; s.dmg *= 1 + v
+		"c_castingB": t.plated = v
 		"c_cradleB": t.titan = v
 		"q_stagA": t.shatter = v
 		"q_stagB": t.deathFreeze = v
@@ -1988,7 +2023,8 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		paid *= 2
 	var champ = champions(side)
 	var giant: bool = champ.has(b)
-	var worth := bountyOf(b)
+	var made := madeAs(side, b)
+	var worth := bountyOf(b, made.unit)
 	if giant:
 		worth *= int(paid)   # one that is worth the whole group
 		paid = minf(paid, 1.0)
@@ -1999,7 +2035,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	var i = 0
 	while i < spec.n:
 		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (st.laneLen - 2 - st.rng.next() * 4)
-		var u = makeUnit(st, si, spec, pos, b.uid, b.def.faction, elementIn(side, b.def), false, null, b.strip)
+		var u = makeUnit(st, si, spec, pos, b.uid, made.faction, elementIn(side, made), false, null, b.strip)
 		if i < paid: u.bounty = worth
 		if truthy(spec.traits.get("titan")):
 			u.nth = st.round / TITAN_EVERY
@@ -2007,6 +2043,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		if giant:
 			u.champion = true
 			u.shield += u.maxHp * champ[b]
+		if truthy(spec.traits.get("plated")): u.shield += u.maxHp * float(spec.traits.plated)
 		if i < shells:
 			u.shield += u.maxHp * float(spec.traits.charged)
 			ab(st, "charged", u, u, 0.5)
@@ -2119,6 +2156,7 @@ static func startRound(st: Dictionary) -> bool:
 		var tm: int = side.team
 		side.towerDmgRound = 0.0
 		side.bountyRound = 0.0
+		side.tollRound = 0.0
 		side.deathsRound = 0
 		side.spawnTally = newTally()
 		side.soldThisPhase = false
@@ -2535,6 +2573,12 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	tgt.dead = true
 	if tgt.bounty: payKill(st, tgt, att == null and fl != null and fl.has("count") and is_same(fl.count, st.sides[1 - tgt.side].towerCount))
 	ts.deathsRound += 1
+	ts.deathsAll += 1
+	var toll := cmdV(ts, "toll") + num(tgt.traits.get("coins"))   # Ysolt: every one of hers that dies, whatever it was, and Burial coins
+	if toll:
+		ts.gold += toll
+		ts.tollRound += toll
+		st.golds.append({"n": int(toll), "team": ts.team, "own": ts.idx, "pos": tgt.pos, "lat": tgt.lat, "air": tgt.flying})
 	for s in st.sides:
 		if s.lv("Undead") >= 6:
 			s.colossus += 1
@@ -3856,7 +3900,7 @@ static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 # what a tower's shot deals now
 static func towerPower(st: Dictionary, side: SideState) -> float:
 	var dmg: float = C("towerDmg") + side.towerDmgBonus
-	return dmg if st.players > 1 else (dmg + cmdV(side, "towerEach") * side.grow * side.placed.size()) * cmdV(side, "towerPart", 1.0)
+	return dmg if st.players > 1 else (dmg + side.grow * (cmdV(side, "towerEach") * side.placed.size() + minf(cmdV(side, "towerDeadMax"), floorf(side.deathsAll / cmdV(side, "towerDead", 1.0))))) * cmdV(side, "towerPart", 1.0)
 
 # the last boss's tower is empty once he has come out (st.lord)
 static func towerGone(st: Dictionary, team: int) -> bool:
@@ -3963,8 +4007,9 @@ static func passes(a: Unit, b: Unit) -> bool:
 
 # what one of a building's units is worth: a share of what the building costs, split over its units, growing with its level and its roll as
 # their strength does. Whole gold, 1 at least
-static func bountyOf(b: Building) -> int:
-	var u: Dictionary = b.def.unit
+# (unit: what a Casting Floor spawns in place of its own)
+static func bountyOf(b: Building, unit = null) -> int:
+	var u: Dictionary = b.def.unit if unit == null else unit
 	var w := C("bounty") * float(b.def.cost) / float(u.get("like", u.n)) * levelMult(u, b.level)
 	var roll = b.def.get("roll")
 	if roll != null: w *= (200.0 + int(roll[0]) + int(roll[1])) / 200
@@ -4061,6 +4106,9 @@ static func endRound(st: Dictionary) -> void:
 		for l in lines: sum += l[1]
 		side.gold += sum
 		if side.bountyRound: lines.append(["Bounties", side.bountyRound])   # it has those already (pay)
+		if side.tollRound: lines.append(["Fallen units", side.tollRound])   # and these (kill)
+		side.deathsLast = side.deathsRound
+		if cmdV(side, "mend") and st.players == 1: side.towerHp = minf(side.towerMaxHp, side.towerHp + cmdV(side, "mend") * side.grow)   # Pell
 		if side.rules.has("satchel"):   # Surgeon's Satchel
 			for u in st.units:
 				if u.owner == si and not u.dead and not u.lord:

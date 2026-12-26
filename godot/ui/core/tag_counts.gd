@@ -17,6 +17,9 @@ static func _bonus(run: Dictionary) -> Dictionary:
 		more[top] = more.get(top, 0) + 1
 	return more
 
+# whether copies count too (Pell)
+static func copies_count(run: Dictionary) -> bool: return Run.tagBonus(run).has(Sim.COPIES)
+
 static func _defs(run: Dictionary) -> Array:
 	return run.pool.map(func(p): return Run.defFor(p))
 

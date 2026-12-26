@@ -7,6 +7,7 @@
   "milestoneEvery": 3,
   "levelUnitWorth": 0.3333333333333333,
   "lonelyMax": 0.6,
+  "graveDeep": 3,
   "lanternHp": 0.5,
   "beggarEvery": 3,
   "beggarN": 1,
@@ -1057,6 +1058,26 @@
     "A": {"name": "Last tremor", "text": "On death, stuns up to 3 nearby enemies for 2s.", "v": 2, "fit": {"base": 1}, "grow": true},
     "B": {"name": "Deep sleep", "text": "+50% each time.", "v": 0.5, "fit": {"base": 1.2}, "grow": true}
    }
+  },
+  {
+   "id": "c_grave", "name": "Paupers' Grave", "faction": "Undead", "element": "Shadow", "kind": "spawner", "rarity": "Bronze", "cost": 50, "commander": "ysolt",
+   "shape": ["##", "##"],
+   "unit": {"name": "Pauper", "n": 3, "hp": 60, "dmg": 7, "ivl": 1, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"graves": 4, "gravesMax": 5}},
+   "card": {"name": "Mass grave", "text": "Spawns 1 more per 4 of your units that died last round (max +5)."},
+   "paths": {
+    "A": {"name": "Deep grave", "text": "1 more per 3 units that died (max +8).", "v": 8, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Burial coins", "text": "+2 gold when a Pauper dies.", "v": 2, "fit": {"base": 1}, "grow": false}
+   }
+  },
+  {
+   "id": "c_casting", "name": "Casting Floor", "faction": "Automata", "element": "Storm", "kind": "spawner", "rarity": "Silver", "cost": 75, "commander": "pell",
+   "shape": ["##", "#."],
+   "unit": {"name": "Blank", "n": 2, "hp": 95, "dmg": 10, "ivl": 1.2, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"recast": true}},
+   "card": {"name": "Recast", "text": "Spawns the same units as the strongest adjacent building."},
+   "paths": {
+    "A": {"name": "Finer mold", "text": "+15% health and damage.", "v": 0.15, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Plating", "text": "Its units spawn with a 30% health shield.", "v": 0.3, "fit": {"base": 1}, "grow": true}
+   }
   }
  ],
  "UNIQUE_BUILDINGS": [
@@ -1349,7 +1370,19 @@
     "towerText": "+1,000 health. −15 damage.",
     "baseText": "Two halves. Unlocks 3 tiles a round.",
     "v": {"income": -15, "growth": 5, "towerHp": 1000, "towerDmg": -15}, "per": 3,
-    "base": ["00000899", "00000677", "00000455", "33222234", "33222234", "65400000", "87600000", "a9800000"]}
+    "base": ["00000899", "00000677", "00000455", "33222234", "33222234", "65400000", "87600000", "a9800000"]},
+   {"id": "ysolt", "name": "Ysolt Gravetithe", "motto": "Every death pays", "building": "c_grave", "crowns": 180,
+    "text": "+3 gold when one of your units dies. −15 income.",
+    "towerText": "−15 damage, but +1 for every 3 of your units that died (max +45).",
+    "baseText": "A coffin. Unlocks 3 tiles a round.",
+    "v": {"toll": 3, "income": -15, "towerDmg": -15, "towerDead": 3, "towerDeadMax": 45}, "per": 3,
+    "base": ["43000034", "20000002", "00000000", "00000000", "20000003", "40000004", "65000056", "67000077"]},
+   {"id": "pell", "name": "Pell Patternmaker", "motto": "One design, many copies", "building": "c_casting", "crowns": 200,
+    "text": "Copies cost no extra and count toward bonuses. Rewards always offer a copy of a building you own.",
+    "towerText": "Repairs 200 health each round.",
+    "baseText": "A long hall. Unlocks a row each round.",
+    "v": {"copies": 6, "offerCopy": 1, "mend": 200}, "per": 6,
+    "base": [".444444.", ".222222.", ".000000.", ".000000.", ".000000.", ".000000.", ".000000.", ".333333."]}
   ],
   "NAMES": {
    "currency": "Crowns",

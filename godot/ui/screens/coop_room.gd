@@ -24,6 +24,8 @@ const Saves := preload("res://godot/net/coop_saves.gd")
 const NO_RESUME := {Saves.DAMAGED: "This save is damaged.", Saves.NEWER: "Saved by a newer version of the game. Update to resume it.",
 	Saves.OLDER: "Saved by an older version of the game. It can't be resumed."}
 
+const FACE := 88     # a commander's face to choose from
+
 var _first: Control
 var _name: LineEdit
 var _code: LineEdit
@@ -467,15 +469,17 @@ func _mode(s, opening: bool) -> Control:
 		v.add_child(b)
 	return v
 
-# your own commander: four faces, and what the chosen one changes (the shared tower stays the usual one)
+# your own commander: the faces in two rows, and what the chosen one changes (the shared tower stays the usual one)
 func _leaders(s) -> Control:
 	if s.my_leader == "": s.lead.call_deferred(main.progress.leader)
 	var mine: String = s.leader_id(s.my_leader if s.my_leader != "" else main.progress.leader)
-	var row := Kit.hbox(12)
+	var row := GridContainer.new()
+	row.columns = ceili(Run.COMMANDERS().size() / 2.0)
+	for k in ["h_separation", "v_separation"]: row.add_theme_constant_override(k, 12)
 	for c in Run.COMMANDERS():
 		var b := Kit.btn("", "clear", s.lead.bind(c.id), "", "page")
 		b.name = "Lead" + c.id.capitalize()
-		b.custom_minimum_size = Vector2(104, 104)
+		b.custom_minimum_size = Vector2(FACE, FACE)
 		b.tooltip_text = c.name
 		if c.id == mine:
 			var glow := NinePatchRect.new()
@@ -484,7 +488,7 @@ func _leaders(s) -> Control:
 			glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			b.add_child(Kit.full(glow))
 			glow.offset_left = -14; glow.offset_top = -14; glow.offset_right = 14; glow.offset_bottom = 14
-		var pic := CUI.portrait(c, Vector2(104, 104), true)
+		var pic := CUI.portrait(c, Vector2(FACE, FACE), true)
 		if c.id != mine: pic.modulate = Color(0.66, 0.64, 0.68)
 		b.add_child(Kit.full(pic))
 		row.add_child(b)
