@@ -2028,14 +2028,15 @@ const TITAN_EVERY := 3
 static func sleeps(st: Dictionary, b: Building) -> bool:
 	return b.def.get("unit") != null and truthy(b.def.unit.traits.get("titan")) and st.round % TITAN_EVERY != 0
 
-# free: one more time than its building was paid for (a relic, an aura, Overclock): its units carry no bounty. wave: the relic Tidecaller's Conch
-static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0, free := false, wave := false) -> void:
+# free: one more time than its building was paid for (a relic, an aura, Overclock): its units carry no bounty. wave: the relic Tidecaller's Conch. woken: a sleeping Titan comes too (Last Horn)
+static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0, free := false, wave := false, woken := false) -> void:
 	var side: SideState = st.sides[si]
 	var spec = effectiveSpec(side, b)
-	if spec == null or sleeps(st, b):
+	if spec == null or (sleeps(st, b) and not woken):
 		return
+	var nth := maxi(1, st.round / TITAN_EVERY)   # which Titan this is
 	if truthy(spec.traits.get("titan")):
-		var grown = 1 + float(spec.traits.titan) * (st.round / TITAN_EVERY - 1)
+		var grown = 1 + float(spec.traits.titan) * (nth - 1)
 		spec.hp *= grown
 		spec.dmg *= grown
 	if hpMult:
@@ -2079,7 +2080,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		var u = makeUnit(st, si, spec, pos, b.uid, made.faction, elementIn(side, made), false, null, b.strip)
 		if i < paid: u.bounty = worth
 		if truthy(spec.traits.get("titan")):
-			u.nth = st.round / TITAN_EVERY
+			u.nth = nth
 			ab(st, "wake", u, u, 0.9, {"n": u.nth})
 		if giant:
 			u.champion = true
@@ -3839,7 +3840,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		if side.hornAt == 0 and side.rules.has("horn") and T.towerHp > 0 and T.towerHp <= T.towerMaxHp * C("hornAt"):
 			side.hornAt = st.round
 			for b in side.placed.duplicate():
-				if b.def.kind == "spawner": spawnBuilding(st, side.idx, b, C("hornHp"), true)
+				if b.def.kind == "spawner": spawnBuilding(st, side.idx, b, C("hornHp"), true, false, true)
 			st.fx.append({"k": "horn", "s": side.team, "pos": 0.0 if side.team == 0 else L, "lat": 0.0, "t": 0.8})
 	var fx: Array = st.fx
 	var fi: int = fx.size() - 1

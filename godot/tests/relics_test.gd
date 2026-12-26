@@ -304,6 +304,16 @@ func _second() -> void:
 	ok(st.round == 6 and not Sim.ebb(st, st.sides[0], b), "a wave as the last boss comes out")
 	st.round = 7; ok(Sim.ebb(st, st.sides[0], b), "and every 2nd round from there")
 
+	# Last Horn: a Titan that sleeps this round comes too, as strong as the last one that woke
+	for x in [[1, 1.0], [2, 1.0], [4, 1.0], [7, 1.3]]:
+		s = battle(["horn"], ["h_fire", "c_cradle"]); put("h_fire", 0, 0); b = put("c_cradle", 3, 3)
+		var one: Dictionary = Sim.effectiveSpec(s, b)
+		st.round = x[0]; start(); s.towerHp = s.towerMaxHp * C.hornAt - 1
+		Sim.tick(st, float(C.dt))
+		var l: Array = st.units.filter(func(u): return u.src == b.uid)
+		ok(l.size() == 1 and near(l[0].maxHp, one.hp * C.hornHp * x[1]) and l[0].nth >= 1, "round %d: the Titan wakes: %s" % [x[0], l.map(func(u): return [u.maxHp, u.nth])])
+		ok(st.units.filter(func(u): return u.owner == 0).size() > 1, "with the others")
+
 	# Weaver's Spindle
 	var thorny: Dictionary = Run.defFor({"id": "h_storm", "faction": "Humans", "element": "Storm", "roll": [0, 0], "trait": "thorns"})
 	s = battle(["thread"], ["h_fire", thorny.id]); b = put("h_fire", 0, 0)
