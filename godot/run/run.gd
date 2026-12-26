@@ -156,7 +156,10 @@ static func _hideUnique(run: Dictionary, o: Dictionary, sure: bool) -> void:
 		o.items[o.unique].merge({"id": id, "price": priceOf(id), "roll": null}, true)
 	else:
 		if o.buildings.is_empty(): return
-		o.unique = int(r.next() * o.buildings.size())
+		var free := range(o.buildings.size())
+		var own := _ownCopies(run, o.kind)   # Pell: never in place of the only copy (_offerCopy)
+		if o.buildings.filter(func(x): return own.has(x)).size() == 1: free = free.filter(func(i): return not own.has(o.buildings[i]))
+		o.unique = free[int(r.next() * free.size())]
 		o.buildings[o.unique] = id
 		o.rolls[o.unique] = null
 	run.unique = id
@@ -1071,14 +1074,19 @@ static func makeOffer(run: Dictionary, kind: String) -> Dictionary:
 
 # Pell: one of the buildings offered is a copy of one in the deck, any but a commander's own or a unique one
 static func _offerCopy(run: Dictionary, buildings: Array, kind: String) -> void:
+	var own := _ownCopies(run, kind)
+	if buildings.is_empty() or own.is_empty() or buildings.any(func(id): return own.has(id)): return
+	buildings[-1] = own.keys()[ri(run, own.size())]
+
+# the buildings that would do for it, {} for any other commander
+static func _ownCopies(run: Dictionary, kind: String) -> Dictionary:
 	var c = commander(run)
-	if c == null or not c.v.get("offerCopy") or buildings.is_empty(): return
 	var own := {}
+	if c == null or not c.v.get("offerCopy"): return own
 	for e in run.pool:
 		if isUnique(e.id) or BASE(e.id).get("commander") != null: continue
 		if kind != "midboss" or BASE(e.id).rarity == "Gold": own[e.id] = true   # his reward is Gold buildings only
-	if own.is_empty() or buildings.any(func(id): return own.has(id)): return
-	buildings[-1] = own.keys()[ri(run, own.size())]
+	return own
 
 # ---- the deck: a plain set of buildings with a limit (Evan, 2026-12-24: "We should bring back the deck size limitation"; full means
 # "Sell or skip"). Everything in it comes to every battle. run.slots counts the places bought at markets ----

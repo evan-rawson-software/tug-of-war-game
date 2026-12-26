@@ -486,6 +486,17 @@ func _offers() -> bool:
 			boss += int(Run.makeOffer(r, "midboss").buildings.all(func(id): return GD.DEF[id].rarity == "Gold"))
 		ok(with == 60 if who == "pell" else with < 45, "%s: %d of 60 rewards offer a copy" % [who, with])
 		ok(boss == 60, "the mid-run boss gives Gold ones only")
+	# a unique building hides in place of another one, never of the copy
+	var met := 0
+	for s in 120:
+		var r := Run.newRun(s, 0, "pell")
+		Run.addToPool(r, "h_fire")
+		var n: Dictionary = r.map.floors[2][0]
+		n.type = "elite"
+		r.at = n.id; r.phase = "loadout"
+		ok(Run.finishBattle(r, true) and r.offer.buildings.has("h_fire"), "seed %d: the reward still has the copy: %s" % [s, r.offer.buildings])
+		met += int(r.offer.buildings.any(Run.isUnique))
+	ok(met > 40, "with a unique one in %d of them" % met)
 	return true
 
 # two players, each led by their own: the passives and bases are each player's, the shared tower stays the usual one
