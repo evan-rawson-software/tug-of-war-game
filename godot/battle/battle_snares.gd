@@ -5,6 +5,8 @@
 extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
+const Big := preload("res://godot/battle/tower_arrow.gd")
+const Small := preload("res://godot/battle/small_shots.gd")
 const SIZE := 0.82         # a snare's radius, in world units
 const WIDE := 1.3          # Wide snares: this much bigger
 const LAY := 0.25          # seconds it takes to unfold, to shut, and to drop away once it is over
@@ -19,7 +21,11 @@ var _lying: Array = []     # [the snare, how long it has been there]
 var _going: Array = []     # snares that went without catching anything: [their place, side, size, seconds, owner]
 var _shut: Array = []      # sprung ones, each a Dictionary: see snap()
 
-func setup(batch) -> void:
+func setup(batch, ink := false) -> void:
+	if ink:
+		var im := Big.material()
+		_jaws = batch.new(self, Big.mesh(Small.jaw()), im, 32, false); _plates = batch.new(self, Big.mesh(Small.plate()), im, 16, false); _crosses = batch.new(self, Big.mesh(Small.cross()), im, 16, false)
+		return
 	var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.roughness = 0.55; m.metallic = 0.15
 	var p := StandardMaterial3D.new(); p.vertex_color_use_as_albedo = true; p.vertex_color_is_srgb = true; p.roughness = 1.0
 	_jaws = batch.new(self, _jaw(), m, 32, false)
