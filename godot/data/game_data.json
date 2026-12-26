@@ -1092,10 +1092,10 @@
   {
    "id": "c_pen", "name": "Whistler's Pen", "faction": "Beastkin", "element": "Frost", "kind": "spawner", "rarity": "Bronze", "cost": 50, "commander": "fenja", "look": "b_earth",
    "shape": ["#.#", "###"],
-   "unit": {"name": "Trapper", "look": "h_fire", "n": 2, "hp": 70, "dmg": 8.5, "ivl": 1.1, "rng": 13, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"tamer": true}},
-   "card": {"name": "Litter", "text": "Also spawns the enemy you tamed this round."},
+   "unit": {"name": "Trapper", "look": "h_fire", "n": 2, "hp": 60, "dmg": 6.5, "ivl": 1.1, "rng": 13, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"tamer": true}},
+   "card": {"name": "Litter", "text": "Also spawns one more of the enemy you tamed."},
    "paths": {
-    "A": {"name": "Twins", "text": "Spawns 2 of it, not 1.", "v": 2, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Twins", "text": "Spawns two more, not one.", "v": 2, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Good care", "text": "Tamed units have +25% health and damage.", "v": 0.25, "fit": {"base": 1.0}, "grow": true}
    }
   }
@@ -1410,10 +1410,10 @@
     "v": {"traited": 1, "share": 1, "income": -20, "towerDmg": -25, "towerTrait": 5}, "per": 4,
     "base": ["..5555..", "..2222..", ".000000.", "30000003", "30000003", ".000000.", "..4444..", "..6666.."]},
    {"id": "fenja", "name": "Fenja Wildwhistle", "motto": "Your monsters, my pets", "building": "c_pen", "crowns": 160,
-    "text": "Each round, tame one enemy you killed last round, for gold. It fights until it dies. −10 income.",
+    "text": "Each round, pay gold to tame two of an enemy you killed last round. They fight until they die.",
     "towerText": "−15 damage, but +5 for each tamed unit alive.",
     "baseText": "A paw. Unlocks a toe each round.",
-    "v": {"tame": 3, "tameN": 2, "tamePrice": 5, "income": -10, "towerDmg": -15, "towerTame": 5}, "per": 4,
+    "v": {"tame": 3, "tameN": 2, "tamePrice": 6, "towerDmg": -15, "towerTame": 5}, "per": 4,
     "base": ["..2233..", "..2233..", "11555544", "11000044", ".000000.", ".000000.", ".000000.", "..0000.."]}
   ],
   "NAMES": {
