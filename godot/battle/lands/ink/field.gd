@@ -206,7 +206,7 @@ func _core(x: float) -> float:
 	var want := 6.6
 	var turn := 5.0 + 0.85 * _wider()          # a wide lane narrows over a longer stretch
 	var stop := 45.0 + _more()
-	if x < 0 and base_box.has_area(): want = base_box.size.y / 2.0 + 2.6; stop = -base_box.position.x + 5.0
+	if x < 0 and base_box.has_area(): want = base_box.size.y / 2.0 + 2.6; stop = -base_box.position.x + 5.0; if want > e: turn = 3.8   # a row of bases is wider than the lane, and starts there
 	elif x > 0: stop = hl + 10.0 + turn
 	e = lerpf(e, want, smoothstep(hl, hl + turn, ax))
 	return lerpf(e, 4.0, smoothstep(stop, stop + 9.0, ax))

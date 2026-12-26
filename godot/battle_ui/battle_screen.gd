@@ -90,7 +90,7 @@ func _ready() -> void:
 	board = Board.new(); board.name = "Base"; board.ctl = ctl
 	view.add_child(board)
 	board.position = Board.world_pos()
-	boards = [board]; on_board = board
+	_clear_mates()
 	view.set_base_box(Board.world_box())
 	view.units.attacked.connect(_on_attack)
 	view.fx.landed.connect(_on_landed)
@@ -148,6 +148,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	hud.hide_banner(); hud.close_quit(); hud.set_top_visible(true)
 	_over_t = -1.0
 	_gate_shown = false
+	_clear_mates()      # the last team's
 	ctl.start(setup, opts)
 	if not state.is_empty():
 		ctl.adopt(state)
@@ -321,7 +322,7 @@ func _frame_base() -> void:
 	var c3 := _bases_box().get_center()
 	var centre := Vector3(c3.x, 0.0, c3.y)
 	var want: Vector2 = hud.free_rect().get_center()
-	if ctl.players() > 1:   # a row stands as low as the box over the hand lets it, clear of the lists in the upper corners
+	if ctl.players() > 1 and absf(cam.turn) < 0.2:   # a row stands as low as the box over the hand lets it, clear of the lists in the upper corners
 		centre.x = _bases_box().position.x; want.y = hud.free_rect().end.y
 	var g: Vector3 = cam.ground_ahead(want)
 	if g == Vector3.INF: return
@@ -363,8 +364,11 @@ var _went := []                   # and where that left it: once you move on fro
 
 func _bases_box() -> Rect2: return Board.row_box(ctl.players()) if ctl.players() > 1 else Board.world_box()
 
-func _lay_bases() -> void:
+func _clear_mates() -> void:
 	for b in boards: if b != board: view.remove_child(b); b.queue_free()
+	boards = [board]; on_board = board; _back = {}
+
+func _lay_bases() -> void:
 	boards = []
 	var n: int = ctl.players(); var row := []
 	for p in n:
@@ -375,8 +379,6 @@ func _lay_bases() -> void:
 		b.stand(p, n)
 		boards.append(b)
 		if n > 1: row.append({"box": Board.wall_box(p, n), "col": L.player_col(p), "yours": b == board})
-	on_board = board
-	_back = {}
 	if row == view.field.bases and (row.size() or view.field.base_box.has_area()): return
 	view.state = null   # the scenery round it comes with the new battle
 	view.set_base_box(_bases_box(), row)

@@ -159,7 +159,9 @@ func _build_points() -> Array:
 	var bp := []
 	for x in [base_box.position.x, base_box.end.x]:
 		for z in [base_box.position.y, base_box.end.y]: bp.append(Vector3(x, 0.6, z))
-	if row: return bp
+	if row:   # and room over them for the tower's price
+		for z in [base_box.position.y, base_box.end.y]: bp.append(Vector3(base_box.end.x + ROW_OVER, 0.6, z))
+		return bp
 	bp.append(Vector3(base_box.position.x + 0.6, 2.0, base_box.end.y - 0.6))
 	bp.append(Vector3(L.TOWER_X[0] + 1, 0, 0))
 	return bp
@@ -168,6 +170,7 @@ func _build_points() -> Array:
 var bases := Rect2()
 const ROW_AZ := 0.0   # which way the build view looks at a row: a quarter turn from where it looks at one base, as the bases are turned
 const ROW_CUT := 4.2               # metres of a row the battle view may cut off: the mines
+const ROW_OVER := 3.0              # metres past a row that the build view leaves room for
 func set_row(on: bool, r: Rect2) -> void: row = on; bases = r
 
 func _fit(aspect: float) -> void:
@@ -298,7 +301,7 @@ func look_at_one(r: Rect2) -> void:
 	for x in [r.position.x, r.end.x]:
 		for z in [r.position.y, r.end.y]: pts.append(Vector3(x, 0.6, z))
 	var f := _frame()
-	zoom = clampf(_fit_az(f.az + turn, Vector2(0.9, 0.86), pts, _aspect, true).d / f.d, _zoom_min(), _zoom_max())
+	zoom = clampf(minf(1.0, _fit_az(f.az + turn, Vector2(0.9, 0.86), pts, _aspect, true).d / f.d), _zoom_min(), _zoom_max())
 	centre_on(Vector3(c.x, 0, c.y))
 
 # how many times as far off the whole lane fits from this angle as from the usual one

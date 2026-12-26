@@ -4,7 +4,7 @@
 # before; Next unit brings a unit into view and the view comes back; the selection lives through the start and the end of a
 # round; over a co-op partner's base nothing is sent. None of it changes the battle.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/read_units_test.gd
-extends "res://godot/battle_ui/tests/partner_look_test.gd"
+extends "res://godot/battle_ui/tests/coop_bases_test.gd"
 
 var cam
 
@@ -308,7 +308,7 @@ func _rounds() -> void:
 		ctl.advance(0.25)
 	ctl.deselect(); await frames()
 
-# a partner's base on show: units can be read, nothing is sent
+# units can be read from anywhere, also with the view at a partner's base; nothing is sent
 func _coop() -> void:
 	var net: Room = await room(2)
 	for i in 6:
@@ -325,20 +325,20 @@ func _coop() -> void:
 	var was := Session.battle_hash(ctl.st)
 	for look in [-1, 1]:
 		var at := "co-op, " + ("your base" if look < 0 else "a partner's")
-		ctl.look_at(look); await frames()
+		if look >= 0: s.visit(look); await frames()
 		s._frame_wait = -1.0
 		for side in 2:
 			var u = alive(side)[0]
 			await see(u); ctl.deselect(); s._picked_at = Vector2.INF
 			await click(at_unit(u.id))
-			ok(ctl.sel_unit >= 0 and hud.unit_card.is_visible_in_tree() and ctl.look == look, at + ": a unit is read")
+			ok(ctl.sel_unit >= 0 and hud.unit_card.is_visible_in_tree(), at + ": a unit is read")
 			ok(ctl.unit_info().whose in (["Yours", "Ally"] if ctl.unit_info().side == 0 else ["Enemy"]), at + ": and whose it is")
-		await key(KEY_ESCAPE); ok(ctl.sel_unit < 0 and ctl.look == look, at + ": Esc closes it first")
+		await key(KEY_ESCAPE); ok(ctl.sel_unit < 0 and hud.dialog == null, at + ": Esc closes it first")
 		await key(KEY_X); ok(ctl.sel_unit >= 0, at + ": X, the next unit")
 		ctl.deselect(); await act("tow_alt"); ok(ctl.sel_unit >= 0, at + ": Y, the next unit")
 		if look >= 0:
-			ctl.select_building(ctl.shown_side().placed[0].uid); await frames()
+			ctl.read(look, ctl.st.sides[2 * look].placed[0].uid); await frames()
 			ok(ctl.sel_unit < 0 and ctl.sel_uid != 0, at + ": their building takes its place")
-	ctl.select_unit(alive(0)[0].id); ctl.look_at(-1); await frames(); none("back at your base")
+	ctl.select_unit(alive(0)[0].id); ctl.deselect(); await frames(); none("closed")
 	ok(net.asked.is_empty(), "co-op: nothing was sent (%s)" % [net.asked])
 	ok(Session.battle_hash(ctl.st) == was, "co-op: the battle is as it was")

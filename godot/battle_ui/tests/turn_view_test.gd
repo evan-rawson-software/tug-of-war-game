@@ -246,12 +246,25 @@ func _gate() -> void:
 	ctl.st.lord = null
 	cam.reset_view(); cam.snap()
 
-# ---------- co-op: a look at a partner's base ----------
+# ---------- co-op: a row of bases ----------
 func _partner() -> void:
-	cam.turn = 1.0; cam.settle_view(); cam.zoom = 0.7; cam.centre_on(Vector3(-20, 0, 1)); cam.snap()
-	var at: Transform3D = cam.global_transform
-	ctl.look = 0; scr._show_look()
-	ok(cam.turn == 1.0 and cam.zoom == 1.0, "a partner's base from the angle you had")
-	cam.turn = -0.5; cam.settle_view(); cam.turn = 1.0
-	ctl.look = -1; scr._show_look(); cam.snap()
-	ok(cam.global_transform.origin.distance_to(at.origin) < 0.05, "and back to where the view was (%s, %s)" % [cam.global_transform.origin, at.origin])
+	var Ctl = load("res://godot/battle_ui/battle_controller.gd")
+	var set_: Dictionary = Ctl.sample_setup(5).duplicate(true); var Sim = load("res://godot/sim/sim.gd")
+	set_.opts["coop"] = range(2).map(func(i): return {"ids": ["o_fire", "u_earth", "de_shadow"], "enemy": Sim.rollEnemy(31 + i), "player": {}, "foe": {}})
+	ctl.deselect(); ctl.st = {}; ctl.me = 2; ctl.coop_names = ["Ash", "Evan", "Kit"]
+	scr.start(set_); hud.hide_banner(); await frames(2)
+	for a in [0.0, 0.6, PI / 2, 2.4, PI, -2.0, -PI / 2, -0.5]:
+		cam.reset_view(); cam.turn = a; cam.settle_view(); cam.snap(); scr._frame_wait = 0.0; await frames(3); cam.snap()
+		var vs := root.get_visible_rect().size
+		for b in scr.boards:
+			ok(Rect2(Vector2.ZERO, vs).grow(vs.y * 0.12).has_point(b.cell_screen(cam, Vector2i(4, 4))), "base %d shows from %.1f (%s)" % [b.place_of.x + 1, a, b.cell_screen(cam, Vector2i(4, 4))])
+		# the D-pad steps the way it points on the screen, along the row too
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var by: Vector2 = scr.board.cell_screen(cam, Vector2i(3, 3) + scr._seen_step(d)) - scr.board.cell_screen(cam, Vector2i(3, 3))
+			ok(by.normalized().dot(Vector2(d)) > 0.6, "from %.1f, %s goes that way (%s)" % [a, d, by])
+		var at: Transform3D = cam.global_transform
+		scr.visit(0); cam.snap()
+		ok(cam.turn == a and cam.unproject_position(scr.boards[0].global_position).distance_to(hud.free_rect().get_center()) < vs.y * 0.25, "close to a base from the angle you had, %.1f (%s)" % [a, cam.unproject_position(scr.boards[0].global_position)])
+		scr.visit(-1); cam.snap()
+		ok(cam.global_transform.origin.distance_to(at.origin) < 0.05, "and back to where the view was (%s, %s)" % [cam.global_transform.origin, at.origin])
+	cam.reset_view(); cam.snap(); ctl.me = 0
