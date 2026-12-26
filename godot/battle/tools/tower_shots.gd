@@ -163,7 +163,7 @@ func _whole(pos: Vector3, side: int, lv: int, d: int, T: Dictionary) -> void:
 	var tw = Tower.new(side, T, view.field._flame_mesh, view.field._flame_mats); add_child(tw); tw.position = pos
 	if a.has("--element"): tw.element_col = Looks.ECOL[["Fire", "Frost", "Storm", "Earth", "Shadow", "Light", "Aether"][_n % 7] if a["--element"] == "all" else a["--element"]]
 	_n += 1
-	tw._wear(lv, d); tw._gem_at = tw._gem; tw._smoke_t = 1e9
+	tw.kind = a.get("--kind", ""); tw._wear(lv, d); tw.snap_gems(); tw._smoke_t = 1e9
 	var up := maxi(0, lv) if a.has("--studs") else 0
 	tw._studs.visible = d < 5 and up > 0; tw._studs.multimesh.visible_instance_count = up
 	tw._gem_moves(0.0, 1.3, view.fx); tw._burn(0.0, 1.3, view.fx)
