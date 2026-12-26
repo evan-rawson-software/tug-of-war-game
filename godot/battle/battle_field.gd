@@ -41,7 +41,8 @@ var _lights: Node3D
 var _prop_shadows: MultiMeshInstance3D
 var _seed := -1
 var teams := [L.TEAMS[0].main, L.TEAMS[1].main]
-var base_box := Rect2()       # the player's base (x, z), kept clear of scenery; empty: none
+var base_box := Rect2()       # the player's base (x, z), or a co-op team's all together, kept clear of scenery; empty: none
+var bases := []               # co-op: [{box: Rect2 in the world, col: their player's colour, yours}], one for each
 
 var bare := false             # only the ground: no towers, camps or scenery (the unit stage)
 
