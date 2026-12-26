@@ -79,7 +79,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 	row.add_child(v)
 	var dare = Run.dareAt(main.run, n)
 	var mirror = Run.mirror(main.run, Run.battleDefs(Run.oathCan(main.run))) if dare != null and dare.id == "duel" else null
-	if n.get("echo") != null: _whose(main, row, v, n.echo)
+	if n.get("echo") != null and mirror == null: _whose(main, row, v, n.echo)
 	else: v.add_child(Kit.label(mirror.name if mirror != null else title(n), "Subhead"))
 	if n.get("enemy") != null:
 		var f := Kit.hbox(20)
