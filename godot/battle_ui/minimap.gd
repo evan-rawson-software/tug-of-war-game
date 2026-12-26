@@ -116,7 +116,8 @@ func _process(dt: float) -> void:
 # ---------- where things are ----------
 # the ground the map has to show: your base, the road from tower to tower
 func _ground_points() -> Array:
-	var b: Rect2 = Board.world_box()
+	var n: int = ctl.players()
+	var b: Rect2 = Board.row_box(n) if n > 1 else Board.world_box()      # every player's base
 	var lh: float = (view.field.lane_half if view else L.LANE_HALF) * L.SZ + 0.8
 	return [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y),
 		Vector2(L.TOWER_X[0], -lh), Vector2(L.TOWER_X[0], lh), Vector2(_tower_x(1) + 1.6, -lh), Vector2(_tower_x(1) + 1.6, lh)] + _bulge(lh)
@@ -185,7 +186,7 @@ func _move_camera(p: Vector2) -> void:
 
 # ---------- the ground's picture ----------
 func _watch_ground(dt: float) -> void:
-	if view == null or ctl.looking(): return   # the picture is of your own base, and a partner's stands there
+	if view == null: return
 	_due_check -= dt
 	if _due_check <= 0.0: _due_check = 0.1; _look_at_base()
 	if _due < 0.0: return
@@ -193,9 +194,11 @@ func _watch_ground(dt: float) -> void:
 	if _due < 0.0: pictures.take_ground(_k * 2.0)
 
 func _look_at_base() -> void:
-	var s = ctl.side()
-	var now := "%d|%d|%d|%s|%s|%s" % [view.field.get_instance_id(), view.field._seed, s.unlocked.size(), s.mine, s.burnt != null, view.field.teams]
-	for b in s.placed: now += "|%d.%d.%s.%d.%d.%d" % [b.uid, b.level, b.path, b.x, b.y, b.rot]
+	var now := "%d|%d|%s" % [view.field.get_instance_id(), view.field._seed, view.field.teams]
+	for p in ctl.players():
+		var s = ctl.st.sides[2 * p] if ctl.players() > 1 else ctl.side()
+		now += "|%d|%s|%s" % [s.unlocked.size(), s.mine, s.burnt != null]
+		for b in s.placed: now += "|%d.%d.%s.%d.%d.%d" % [b.uid, b.level, b.path, b.x, b.y, b.rot]
 	if now != _seen:
 		_due = STILL if _seen != "" else 0.1
 		_seen = now
@@ -296,24 +299,30 @@ func _draw_marks() -> void:
 			var a := clampf(float(f.t) * 3.0, 0, 0.9)
 			_put(MARK.glow, _at(f), dot * 2.6, Color(1, 0.9, 0.55, a * 0.7))
 
-# your buildings: each a block in your colour, in its own shape, with an ink line round it
+# your buildings: each a block in your colour, in its own shape, with an ink line round it. In co-op every player's, in theirs
 func _draw_base() -> void:
 	if ctl == null or ctl.st.is_empty(): return
-	var c0 := Board.world_pos()
+	var n: int = ctl.players()
+	if n < 2: _draw_one(ctl.side(), Transform2D(0.0, _flat(Board.world_pos())), UI.side_col(0).lightened(0.18)); return
+	for p in n: _draw_one(ctl.st.sides[2 * p], Transform2D(PI / 2, _flat(Board.world_pos(p, n))), Color(L.player_col(p)))
+
+func _flat(v: Vector3) -> Vector2: return Vector2(v.x, v.z)
+
+# from: a place on that board, in metres from its middle, to the ground
+func _draw_one(side, from: Transform2D, col: Color) -> void:
 	var mid := Vector2(Sim.C("gridW") - 1, Sim.C("gridH") - 1) / 2.0
-	var col := UI.side_col(0).lightened(0.18)
 	var e := size.y / 172.0
 	var quad := func(tile: Vector2, x0: float, y0: float, x1: float, y1: float) -> PackedVector2Array:
 		var out := PackedVector2Array()
 		for q in [Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)]:
-			var w: Vector2 = (tile - mid + q) * Board.BASE_S
-			out.append(to_map(c0.x + w.x, c0.z + w.y))
+			var w: Vector2 = from * ((tile - mid + q) * Board.BASE_S)
+			out.append(to_map(w.x, w.y))
 		return out
 	var block := func(q: PackedVector2Array, c: Color):
 		_base.draw_colored_polygon(q, c)
 		q.append(q[0]); _base.draw_polyline(q, c, 0.8, true)      # smooths its edges
 	for step in 2:
-		for b in ctl.side().placed:
+		for b in side.placed:
 			var tiles: Array = Sim.tilesOf(b)
 			for t in tiles:
 				if step == 0:
