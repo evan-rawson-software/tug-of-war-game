@@ -40,7 +40,7 @@ func _rules() -> void:
 	ok(a != null, "placed")
 	for i in 3: Sim.upgrade(st, 0, a.uid, "B")
 	var at = null   # the aura beside it
-	for y in 7: for x in 7: for r in Sim.turns(GD.DEF.h_shadow):
+	for y in 8: for x in 8: for r in Sim.turns(GD.DEF.h_shadow):
 		if at == null and Sim.canPlace(side, GD.DEF.h_shadow, x, y, r) and Sim.tilesAt(GD.DEF.h_shadow, x, y, r).any(func(c): return Sim.SIDES.any(func(o): return Sim.tilesOf(a).has(c + o))): at = [x, y, r]
 	var s = Sim.place(st, 0, "h_shadow", at[0], at[1], at[2])
 	ok(Sim.auraTouch(side, s).has(a) and Sim.effectiveSpec(side, a).sup.size() == 1 and side.lv("Humans") == 2, "the aura reaches it, two Humans")
@@ -58,7 +58,7 @@ func _rules() -> void:
 	ok(Sim.put(st, 0, a.uid, a.x, a.y, a.rot) and side.cells == cells and side.placed == [a, s] and side.lv("Humans") == 2 and _worth(st, side) == worth, "back where it stood: nothing has changed")
 	Sim.lift(st, 0, a.uid)
 	var far = null
-	for y in 7: for x in 7:
+	for y in 8: for x in 8:
 		if Sim.canPlace(side, a.def, x, y, 1) and not Sim.tilesAt(a.def, x, y, 1).any(func(c): return Sim.SIDES.any(func(o): return Sim.tilesOf(s).has(c + o))): far = Vector2i(x, y)
 	ok(Sim.put(st, 0, a.uid, far.x, far.y, 1) and Vector2i(a.x, a.y) == far and a.rot == 1 and Vector2i(a.w, a.h) == Sim.foot(a.def, 1), "somewhere else, turned")
 	ok(Sim.tilesOf(a).all(func(c): return side.cells[c] == a.uid) and side.cells.size() == cells.size() and Sim.effectiveSpec(side, a).sup.is_empty() and _worth(st, side) == worth, "out of the aura's reach, the rest as it was")
@@ -217,7 +217,7 @@ func _random() -> void:
 			if not b.held: Sim.lift(st, 0, b.uid)
 			else:
 				var fits := []
-				for t in Sim.turns(b.def): for y in 7: for x in 7: if Sim.canPlace(side, b.def, x, y, t): fits.append([x, y, t])
+				for t in Sim.turns(b.def): for y in 8: for x in 8: if Sim.canPlace(side, b.def, x, y, t): fits.append([x, y, t])
 				if fits.size(): var f: Array = fits[r.randi() % fits.size()]; ok(Sim.put(st, 0, b.uid, f[0], f[1], f[2]), "it goes where it fits")
 			var want := {}
 			for q in side.placed: for c in Sim.tilesOf(q): want[c] = q.uid
@@ -311,8 +311,8 @@ func _swap() -> void:
 	var a = _put(c, "h_fire", Vector2i(0, 0))
 	var b = _put(c, "o_earth", Vector2i(3, 3))
 	c.select_building(a.uid); c.pick_up()
-	ok(c.in_the_way(Vector2i(b.x, b.y)) == [b.uid] and c.in_the_way(Vector2i(-1, 0)).is_empty() and c.in_the_way(Vector2i(6, 6)).is_empty(), "who is in the way; never off the board")
-	ok(not c.place_at(Vector2i(6, 6)) and a.held, "not off the board")
+	ok(c.in_the_way(Vector2i(b.x, b.y)) == [b.uid] and c.in_the_way(Vector2i(-1, 0)).is_empty() and c.in_the_way(Vector2i(7, 7)).is_empty(), "who is in the way; never off the board")
+	ok(not c.place_at(Vector2i(7, 7)) and a.held, "not off the board")
 	ok(c.place_at(Vector2i(b.x, b.y)) and not a.held and b.held and is_same(c.carried(), b), "put down on another it takes its place, and the other comes to hand")
 	ok(c.place_at(Vector2i(0, 0)) and c.held().is_empty() and c.start_round(), "the two have changed places")
 	# a new building never pushes one out

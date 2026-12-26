@@ -90,9 +90,10 @@ static func top_of(def: Dictionary) -> float:
 		if not W.is_empty(): return Y0 + _wb_top(id, W) * (1.0 if _made_for(id, def) else float(Shape.fit(id, def).sy))
 	return Y0 + (float(p.s.top) - Y0) * float(Shape.fit(id, def).sy)
 
-# whether a Warband model was made for the building's own shape
+# whether a Warband model stands on the building's tiles as it is: it was made for just them, or (lent.gd) for some of them in the same box
 static func _made_for(id: String, def: Dictionary) -> bool:
-	return _meta(id).get("shape") == Shape.shape_of(def).key
+	var mine: String = str(_meta(id).get("shape", "")); var key: String = Shape.shape_of(def).key
+	return mine.length() == key.length() and range(key.length()).all(func(i): return mine[i] == key[i] or (mine[i] == "." and key[i] == "#"))
 
 static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	_load()

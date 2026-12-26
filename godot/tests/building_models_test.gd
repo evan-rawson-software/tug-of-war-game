@@ -63,7 +63,7 @@ func _lent() -> void:
 		ok(GD.DEF.has(by), "%s borrows %s, which isn't there" % [def.id, by])
 		if not GD.DEF.has(by): continue
 		var q := Shape.shape_of(GD.DEF[by]); var m := Shape.shape_of(def)
-		ok(q.key == m.key or (q.w <= m.w and q.h <= m.h and m.has.size() == m.w * m.h), "%s borrows %s, which doesn't fit on its tiles" % [def.id, by])
+		ok((q.w == m.w and q.h == m.h and q.cells.all(func(c): return m.has.has(c))) or (q.w <= m.w and q.h <= m.h and m.has.size() == m.w * m.h), "%s borrows %s, which doesn't fit on its tiles" % [def.id, by])
 		if def.get("unit") != null and Lent.unit(def.unit.name.to_lower().replace(" ", "_")) != "": ok(ResourceLoader.exists("res://assets/units/v2/lod/%s.glb" % BM._slug(def.unit.name)), def.id + ": no model for its unit")
 	if gs: gs.debug.art_set = art
 

@@ -64,8 +64,8 @@ func _battle(run: Dictionary, to: Dictionary) -> void:
 	var ctl = main.battle_node.ctl
 	for r in 3:
 		for id in ctl.loadout_ids():
-			for y in 7:
-				for x in 7: Sim.place(ctl.st, 0, id, x, y)
+			for y in 8:
+				for x in 8: Sim.place(ctl.st, 0, id, x, y)
 		if ctl.st.phase == "build": Sim.startRound(ctl.st)
 		while ctl.st.phase == "combat": Sim.tick(ctl.st, 0.05)
 	ctl.st.sides[1].towerHp = 0.0

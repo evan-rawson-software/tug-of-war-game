@@ -225,17 +225,18 @@ func shapes() -> int:
 	c.start(setup, {"record": {}})
 	var s = c.side()
 	s.gold = 1e6
-	for y in 7:
-		for x in 7: s.unlocked[Vector2i(x, y)] = true
-	c.pick_card("e_light"); c.turn()
-	ok.call(c.rot == 0 and not c.strip().turnable, "the Moonwell has no Turn")
-	ok.call(c.place_at(Vector2i(1, 1)) and s.cells.size() == 8, "the Moonwell covers 8 tiles")
+	for y in 8:
+		for x in 8: s.unlocked[Vector2i(x, y)] = true
+	c.pick_card("de_earth"); c.turn()
+	ok.call(c.rot == 0 and not c.strip().turnable, "a single tile has no Turn")
+	c.pick_card("e_light")
+	ok.call(c.place_at(Vector2i(1, 1)) and s.cells.size() == 7, "the Moonwell covers 7 tiles")
 	c.pick_card("de_earth")
-	ok.call(c.anchor_for(1, 1) == Vector2i(-99, -99), "a tap on the Moonwell itself places nothing")
-	c.cell_tap(2, 2)
-	ok.call(s.placed.size() == 2 and Sim.neighbors(s, s.placed[1]).size() == 1, "a Gargoyle Perch stands in the Moonwell's hole and touches it")
+	ok.call(c.anchor_for(2, 2) == Vector2i(-99, -99), "a tap on the Moonwell itself places nothing")
+	c.cell_tap(1, 1)
+	ok.call(s.placed.size() == 2 and Sim.neighbors(s, s.placed[1]).size() == 1, "a Gargoyle Perch stands in the Moonwell's open corner and touches it")
 	c.deselect(); c.select_building(s.placed[0].uid)
-	ok.call(c.sel_uid == s.placed[0].uid, "selecting the Moonwell doesn't pick what stands in its hole")
+	ok.call(c.sel_uid == s.placed[0].uid, "selecting the Moonwell doesn't pick what stands in its corner")
 	c.pick_card("h_storm")
 	for t in 5:
 		ok.call(c.rot == t % 4, "Turn goes through all four ways and round again")

@@ -127,9 +127,11 @@ func _ways() -> void:
 # ---------- from every angle ----------
 func _angles() -> void:
 	ctl.side().gold = 50000.0
+	scr.Sim.setUnlocked(ctl.side(), 40)   # the whole base is open
 	var ids: Array = ctl.loadout_ids()
-	for n in range(1, 5):   # a few buildings to pick
-		ctl.pick_card(ids[n]); var free: Array = ctl.ok_cells().keys(); ctl.place_at(ctl.anchor_for(free[free.size() / 2].x, free[free.size() / 2].y)); ctl.deselect()
+	for n in range(1, 4):   # a few buildings to pick, side by side: the first moves below
+		ctl.pick_card(ids[n]); var def: Dictionary = load("res://godot/sim/game_data.gd").DEF[ids[n]]
+		ctl.place_at(ctl.side().unlocked.keys().filter(func(c): return scr.Sim.canPlace(ctl.side(), def, c.x, c.y))[0]); ctl.deselect()
 	for d in range(0, 360, 30):
 		var a := "at %d: " % d
 		cam.reset_view(); cam.turn = deg_to_rad(d); cam._turn_done(); cam.settle_view(); cam.snap(); scr._frame_base(); cam.snap(); await frames(1)

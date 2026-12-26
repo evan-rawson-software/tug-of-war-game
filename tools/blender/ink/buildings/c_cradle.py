@@ -1,8 +1,8 @@
 """Titan's Cradle, Ink Legend: a giant asleep under a blue blanket. The dwarves dug round what was already lying in the mountain, tucked it in, and hung a bell over its ear.
-Its knees lift the blanket like two hills, one arm ends in a hammer of a fist, the other holds the element in an open palm; its feet stick out over the two front tiles."""
+Its knees lift the blanket like two hills, one arm ends in a hammer of a fist, the other holds the element in an open palm; one foot sticks out over the front tile, the other is propped up on the footboard, sole to the front."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_commanders import *
-U = InkBuilding('c_cradle', ground='ownD'); U.use('base'); U.door = V((-1.02, -1.27, 0)); U.guard = .82
+U = InkBuilding('c_cradle', ground='ownD'); U.use('base'); U.door = V((-1.04, -1.31, 0)); U.guard = .82
 U.palette(stone=('#c3bfd0', '#7f7a94', '#322d44'), own=('#93806f', '#5c4c4a', '#2a212b'), leaf=('#84ab4a', '#4d7a3e', '#22402e'), iron=('#7b8096', '#474a60', '#1b1928'), ownD=('#6e697f', '#444058', '#1e1a2b'))
 def crag(b, d, L, w, t, seed, slot='own', nrm=(0, -1, .2), top=.35, ink=1.3): return slab(b, d, L, w, t, nrm, seed, slot, ink, top=top, jag=.16)
 def gcrack(pts, w, n, M=None, pal='glow'): return leaf(pts, [w * .4] + [w] * (len(pts) - 2) + [0], .4, n, 0, pal, 0, 0, M)
@@ -19,7 +19,7 @@ def rim(a, b, h, w, seed, runes=(), out=(0, -1, 0)):
         c = a.lerp(b, t) + o * (w * 1.045) + UP * (h * .50); s = h * .30; P = (((-.6, -1), (-.6, 1), (.6, .2), (-.6, -.2)), ((0, -1), (0, 1), (.8, .3)), ((-.7, -1), (0, 1), (.7, -1)), ((.6, 1), (-.6, .2), (.6, -.2), (-.6, -1)))[(i + seed) % 4]; X = u if u.cross(UP).dot(o) > 0 else -u; gcrack([c + X * x * s * .7 + UP * z * s for x, z in P], .018, o)
 for s in (-1, 1): rim((s * 1.36, -.42, 0), (s * 1.36, .92, 0), .27, .095, 3 + s, (.12, .32, .52, .74), (s, 0, 0))
 rim((-.86, -.385, 0), (.86, -.385, 0), .30, .085, 7, (.24, .40, .60, .76))
-for s in (-1, 1): blk((s * 1.36, -.40, 0), .125, .125, ((0, 1.05, 1.05), (.36, .95, .95), (.40, 1.1, 1.1), (.44, 1.1, 1.1), (.52, .5, .5)), 'stone', 1.1, .3, .02, 12 + s); T(loft([ring((s * 1.36, -.40, z), r, None, 8, phase=pi / 8) for z, r in ((.38, .125), (.39, .155), (.43, .155), (.44, .12))], (True, True), 0), 'metal', .7)
+for s in (-1, 1): blk((s * 1.36, -.365, 0), .125, .125, ((0, 1.05, 1.05), (.36, .95, .95), (.40, 1.1, 1.1), (.44, 1.1, 1.1), (.52, .5, .5)), 'stone', 1.1, .3, .02, 12 + s); T(loft([ring((s * 1.36, -.365, z), r, None, 8, phase=pi / 8) for z, r in ((.38, .125), (.39, .155), (.43, .155), (.44, .12))], (True, True), 0), 'metal', .7)
 # ------------------------------------------------------------------ the trunk, propped against the rock
 BM = TR((0, .86, .02), .30, 0, 0)
 keep(blk(BM, .66, .30, ((0, .92, 1.1), (.40, .92, 1.), (.75, 1.05, 1.05), (1.06, 1.12, 1.0), (1.22, .82, .8)), 'ownD', 1.6, .30, .04, 40), 1.6)
@@ -74,15 +74,17 @@ for s in (-1, 1):
         gcrack([PM @ V((.258, -.10, .06)), PM @ V((.262, .0, -.02)), PM @ V((.26, .06, .04)), PM @ V((.255, .15, -.06))], .017, (1, 0, 0))
 BC = V((1.15, -.10, .54)); bowl(BC, .170, .11, 'metal', 8, .9)
 # ------------------------------------------------------------------ the legs under the blanket, the feet out
-FT = {-1: V((-.90, -.72, 0)), 1: V((.90, -.72, 0))}; KN = {s: V((s * .50, -.10, .88)) for s in (-1, 1)}
+FT = {-1: V((-.90, -.72, 0)), 1: V((.64, -.49, .625))}; AK = {-1: FT[-1] + UP * .20, 1: V((.62, -.27, .54))}; KN = {-1: V((-.50, -.10, .88)), 1: V((.50, .02, .92))}      # the soles' middles, the ankles, the knees
 for s in (-1, 1):
     raw_ = 'own' if s > 0 else 'stone'; f, k = FT[s], KN[s]; hip = V((s * .30, .62, .42)); M = frame(hip, k - hip, (0, 0, 1)); L = (k - hip).length; blk(M, .22, .20, ((0, .9, .9), (L * .5, 1.05, 1.), (L, .85, .8)), 'ownD', 1.2, .3, .04, 120 + s)
-    M = frame(k, f + UP * .20 - k, (0, -1, .5)); L = (f + UP * .20 - k).length; blk(M, .20, .20, ((-.02, .8, .8), (.10, 1., 1.), (L * .55, 1.02, 1.02), (L, 1.1, 1.1)), raw_, 1.4, .3, .05, 124 + s); band4(M, .235, .235, L * .90, .08, 'metal', .9, 12, 4); gcrack([(-.03, -.212, L * .42), (.05, -.214, L * .52), (-.03, -.216, L * .60), (.03, -.218, L * .74)], .020, (0, -1, 0), M)
-    blk(TR(f, 0, 0, -s * .10), .255, .28, ((0, 1.02, 1.02), (.08, 1.04, 1.02), (.17, .90, .90), (.23, .70, .72)), 'ownD', 1.4, .3, .04, 13 + s)
-    for i in range(3): blk(TR(f + V(((i - 1) * .165, -.27, 0)), 0, 0, (i - 1) * -.10), .077, .12, ((0, 1.02, 1.05), (.07, 1., 1.), (.145, .72, .62, 0, .03)), raw_, 1., .3, .05, 20 + i + 3 * s)
+    M = frame(k, AK[s] - k, (0, -1, .5)); L = (AK[s] - k).length; blk(M, .20, .20, ((-.02, .8, .8), (.10, 1., 1.), (L * .55, 1.02, 1.02), (L, 1.1, 1.1)), raw_, 1.4, .3, .05, 124 + s); band4(M, .235, .235, L * .90, .08, 'metal', .9, 12, 4); gcrack([(-.03, -.212, L * .42), (.05, -.214, L * .52), (-.03, -.216, L * .60), (.03, -.218, L * .74)], .020, (0, -1, 0), M)
+    A = TR(f, 0, 0, .10) if s < 0 else TR(f, 0, 0, .10) @ Matrix.Rotation(-pi / 2, 4, 'X')       # the propped one stands on its heel
+    blk(A, .255, .28, ((0, 1.02, 1.02), (.08, 1.04, 1.02), (.17, .90, .90), (.23, .70, .72)), 'ownD', 1.4, .3, .04, 13 + s)
+    for i in range(3): blk(A @ TR(((i - 1) * .165, -.27, 0), 0, 0, (i - 1) * -.10), .077, .12, ((0, 1.02, 1.05), (.07, 1., 1.), (.145, .72, .62, 0, .03)), raw_, 1., .3, .05, 20 + i + 3 * s)
+    if s > 0: gcrack([A @ V((x, y, -.004)) for x, y in ((-.10, .14), (.02, .05), (-.05, -.02), (.08, -.12))], .020, (0, -1, 0))
 blk((0, .40, 0), .74, .40, ((0, 1, 1), (.42, 1, 1), (.60, .8, .8)), 'ink', .6, .2, 0, 1)
 # ------------------------------------------------------------------ the blanket
-CAP_ = [(V((s * .30, .62, .42)), KN[s], .265) for s in (-1, 1)] + [(KN[s], FT[s] + UP * .20, .305) for s in (-1, 1)]
+CAP_ = [(V((s * .30, .62, .42)), KN[s], .265) for s in (-1, 1)] + [(KN[-1], AK[-1], .305), (KN[1], KN[1].lerp(AK[1], .55), .29)]
 def over(x, y):         # how high the legs lie under (x, y)
     best = 0.
     for a, b, r_ in CAP_:
@@ -90,16 +92,17 @@ def over(x, y):         # how high the legs lie under (x, y)
         if e < 1: best = max(best, q.z + r_ * 1.12 * math.sqrt(1 - e * e) if e < .8 else mix(q.z + r_ * .67, 0, (e - .8) / .2))
     return best
 def quilt(u, v, off=0.):
+    """up: over the propped leg the hem slips back to the shin."""
     a = u * 2 - 1; ab = abs(a); f = abs(S((u * 6 + .15 * v) * pi)); e = max(0., (ab - .84) / .16); t = v * (1 - .055 * (1 - f)); s = t / .72
-    w = .80 + .22 * sm(.3, 1.35, s); x = a / .84 * w if ab < .84 else math.copysign(w + .06 * e, a); y = mix(.44, -.44, min(1., s)); r = max(0., (s - 1) / (1 / .72 - 1)); g = sm(.38, .56, abs(x))
-    z = mix(.98, .64, sm(0, .45, s)) - .10 * sm(.5, 1., s) - .06 * max(0, 1 - (abs(x) / .25) ** 2) * S(clamp(s) * pi); y = mix(y - (.055 * sm(0, .3, r) + .012 * f if r else 0), y - .20 * r, g); z = mix(z - .44 * r ** .9, z - .30 * r, g)
+    w = .80 + .22 * sm(.3, 1.35, s); x = a / .84 * w if ab < .84 else math.copysign(w + .06 * e, a); up = sm(.20, .40, x); y = mix(.44, -.44 + .18 * up, min(1., s)); r = max(0., (s - 1) / (1 / .72 - 1)); g = sm(.38, .56, abs(x))
+    z = mix(.98, .64, sm(0, .45, s)) - .10 * sm(.5, 1., s) - .06 * max(0, 1 - (abs(x) / .25) ** 2) * S(clamp(s) * pi); y = mix(y - (.055 * sm(0, .3, r) + .012 * f if r else 0), y - mix(.20, .02, up) * r, g); z = mix(z - .44 * r ** .9, z - mix(.30, .16, up) * r, g)
     z = max(z, over(x, y)) + .030 * (1 - f); z -= .46 * e ** 1.3 * (1 - .5 * sm(.8, 1.35, s)); return V((x, y, max(z, .06) + off))
 QL = keep(sheet(quilt, 28, 15, .016, 'team', 'lining', 1.7, 48, ref=(0, .1, -.4)), 2.2); SQ = Surf([QL])
 rs = [[quilt(i / 28, .002) + V((0, y, z)) for y, z in ((.05, .0), (.02, .045), (-.045, .035), (-.05, -.005))] for i in range(29)]; T(loft(rs, (True, True), 30), 'fur', .9)      # a turned-back edge of fur
 QP = lambda x, y: SQ((x, y, .8), (0, 0, -1))
 for k_, (y0, amp) in enumerate(((.02, .045),)):       # two bands of dwarven keywork across it
     P = []; n = 21
-    for i in range(n): P.append((-.78 + 1.56 * i / (n - 1), y0 + (amp if i % 2 else -amp)))
+    for i in range(n): P.append((-.78 + 1.56 * i / (n - 1), y0 + .14 * sm(.05, .30, P[-1][0] if P else -1) + (amp if i % 2 else -amp)))
     rib([(QP(x, y)[0] + QP(x, y)[1] * .010, QP(x, y)[1]) for x, y in P], .014, 'mark', .3, V((0, 0, 1)), ends=(1, 1))
 # ------------------------------------------------------------------ the waking bell on its crane, a ladder, tools
 CP = V((1.30, 1.10, 0)); beam(CP, CP + V((-.02, -.03, 2.08)), .050, 'wood', 1., 6, .042); beam(CP + V((.08, -.02, 1.98)), V((.60, .62, 2.20)), .040, 'wood', .9, 6); beam(CP + V((-.01, -.02, 1.55)), V((.98, .86, 2.06)), .026, 'wood', .7, 5)
@@ -108,12 +111,11 @@ BL = V((.68, .67, 2.02)); T(tube([BL + UP * .17, BL + UP * .02], [.014, .014], 5
 LA, LB = V((-1.42, .06, .30)), V((-1.20, .56, 1.10)); lx = V((.0, .0, 0)); u_ = (LB - LA).normalized(); sd = u_.cross(V((-1, -.3, .6))).normalized()
 for q in (-1, 1): beam(LA + sd * q * .075, LB + sd * q * .06, .017, 'wood', .7, 4)
 for i in range(6): c = LA.lerp(LB, (i + .6) / 6.4); detail(beam(c - sd * .085, c + sd * .085, .012, 'wood', .4, 4))
-for x, y, r, q in ((.62, -.60, .0, 0),): pass
-for x, y, w, a in ((.78, -1.24, .085, .3), (.88, -1.38, .06, 1.0), (-.68, -1.36, .06, .5), (1.40, -.98, .06, .2)): T(rock(w, (x, y, w * .5), (1.1, 1, .8), int(x * 40 + 90), 7), 'stone', .8)      # chips of the masons' work
-mp = V((1.16, -1.22, 0)); beam(mp, mp + V((.05, .14, .36)), .018, 'wood', .6, 5); blk(TR(mp + V((.05, .14, .36)), -.35, 0, .2), .085, .045, ((-.045, .9, .9), (-.03, 1, 1), (.03, 1, 1), (.045, .9, .9)), 'iron', .8, .3, 0, 2)
+for x, y, w, a in ((-1.38, -.88, .06, .3), (-.60, -.98, .07, 1.0), (-1.40, -.70, .05, .2)): T(rock(w, (x, y, w * .5), (1.1, 1, .8), int(x * 40 + 90), 7), 'stone', .8)      # chips of the masons' work
+mp = V((-.66, -1.22, 0)); beam(mp, mp + V((.05, .14, .36)), .018, 'wood', .6, 5); blk(TR(mp + V((.05, .14, .36)), -.35, 0, .2), .085, .045, ((-.045, .9, .9), (-.03, 1, 1), (.03, 1, 1), (.045, .9, .9)), 'iron', .8, .3, 0, 2)
 # moss, snow or soot: whatever the element makes of it
 for x, y, z, rx, ry, h_, q in ((-.46, 1.16, 1.86, .20, .13, .10, 1), (.68, 1.14, 1.62, .19, .13, .10, 2), (-1.05, 1.06, 1.22, .19, .15, .10, 3), (1.16, 1.00, 1.04, .16, .14, .10, 4)): T(ball(1., (x, y, z), (rx, ry, h_), 7, 4, 0), 'snow', .9)
-for x, y, rx, ry, hh, a in ((-1.18, -.28 - .75, .12, .08, .05, .2), (1.38, -.62, .08, .12, .05, 0), (-1.38, -.66, .08, .13, .05, 0), (-.34, 1.44, .12, .05, .05, 0), (.86, 1.42, .12, .05, .05, 0), (-.62, -.62, .09, .07, .04, 0)): drift(x, y, rx, ry, hh, a, seed=int(abs(x * 77 + y * 31)))
+for x, y, rx, ry, hh, a in ((-1.18, -.28 - .75, .12, .08, .05, .2), (1.42, .20, .05, .12, .05, 0), (-1.38, -.56, .08, .09, .05, 0), (-.34, 1.44, .12, .05, .05, 0), (.86, 1.42, .12, .05, .05, 0), (-.62, -.62, .09, .07, .04, 0)): drift(x, y, rx, ry, hh, a, seed=int(abs(x * 77 + y * 31)))
 for x, z, q in ((-.80, .80, 0), (.30, 1.10, 1), (.96, .62, 2)): ST = Surf([o for o in F.groups['base'][:60]]); ST.line([(x, 1, z + .30), (x + .07, 1, z + .12), (x - .03, 1, z), (x + .05, 1, z - .20)], [.004, .022, .018, 0], 'glow', (0, -1, 0))
 # ------------------------------------------------------------------ wear
 U.use('worn'); SB = Surf([o for g in ('base',) for o in F.groups[g] if o is not QL])
@@ -126,5 +128,5 @@ U.use('base'); tuck(U); small(.10)
 SG = {'M': TR((0, -.30, .60), -.95, 0, 0, k=(.56, .5, .56)), 'on': [QL]}
 U.kit(beacons={'at': BC + UP * .12, 'k': 1.0}, embers=[{'at': PAD[-1] @ V((0, 0, .56)), 'k': 1.3}], spires={'at': HM @ V((0, .12, .38)), 'k': .80, 'r': .33}, crowns=[{'at': PAD[1] @ V((0, 0, .30)), 'k': .85, 'r': .26}],
       ridges=[{'pts': [(-1.05, 1.12, 1.28), (-.46, 1.2, 1.90), (.68, 1.2, 1.66), (1.12, 1.06, 1.10)], 'k': .62}], horns=[{'at': HM @ V((s * .34, .0, .05)), 's': s, 'k': .95} for s in (-1, 1)], sign=SG,
-      arcs=[(HM @ V((0, 0, .8)), BL), (BL - UP * .2, BC + UP * .7), (HM @ V((0, 0, .7)), PAD[-1] @ V((0, 0, .9)))], no_feet=[(-1.02, -1.27)])
+      arcs=[(HM @ V((0, 0, .8)), BL), (BL - UP * .2, BC + UP * .7), (HM @ V((0, 0, .7)), PAD[-1] @ V((0, 0, .9)))], no_feet=[(-1.04, -1.31)])
 U.finish()

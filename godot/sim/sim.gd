@@ -928,7 +928,7 @@ static func _cmdGrid(side: SideState) -> Array:
 		var up := -1 if row * 2 < int(C("gridH")) - 1 else 1
 		if not (g[0] + g[1]).any(func(c): return c.y == row):
 			g = [g[0].map(func(c): return c + Vector2i(0, up)), g[1].map(func(c): return c + Vector2i(0, up))]
-		var near_row := func(c): return (c.y - int(C("gridH")) / 2) * up > 0
+		var near_row := func(c): return (c.y * 2 - int(C("gridH")) + 1) * up > 0
 		return [g[0], g[1].filter(near_row) + g[1].filter(func(c): return not near_row.call(c))]
 	return g
 

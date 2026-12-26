@@ -1,12 +1,12 @@
 """Rimehorn Pasture, Ink Legend: the great bull of the herd lies down along the back of its meadow and is the byre. Its spine is a roof of dyed hide under snow, a curtain of wool hangs down to
-the ground, the herd goes in and out by the gate in its flank; the lowered head fills the right, with gold-hooped horns that rise over everything."""
+the ground, the herd goes in and out by the gate in its flank; the lowered head reaches forward on the right, past the end of the byre, with gold-hooped horns that rise over everything."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_beastkin import *
 from race_beastkin_ink import hoof
 U = InkBuilding('b_frost', ground='leaf'); U.use('base'); U.guard = .70; U.door = V((-1.70, -.70, 0))
 U.palette(own=('#ebe7f0', '#a79fba', '#4a4260'), ownD=('#4f455c', '#2b2436', '#120e18'), hide=('#9d95b0', '#645b7a', '#2a2438'), bone=('#f3e6c4', '#b89f86', '#564452'), leaf=('#a4b591', '#64806c', '#2a3c42'))
 # ------------------------------------------------------------------ the back. Side +1 looks to the front
-B = Lodge([(-1.82, .36, .72, .38, .40), (-1.40, .36, 1.10, .42, .54), (-.80, .35, 1.16, .44, .57), (-.15, .35, 1.18, .44, .57), (.42, .32, 1.50, .52, .58), (.88, .18, 1.36, .62, .50)], nt=18, p=1.3, hem=.07)
+B = Lodge([(-1.82, .36, .72, .38, .40), (-1.40, .36, 1.10, .42, .54), (-.80, .35, 1.16, .44, .57), (-.15, .35, 1.18, .44, .57), (.36, .32, 1.50, .52, .58), (.78, .22, 1.36, .62, .48)], nt=18, p=1.3, hem=.07)
 B.walls('ownD', k=.80, flare=.02); R = B.roof(trim='metal', keel=.03); endzig(B, .035, .025, 8, .018, 'metal'); endzig(B, .955, .025, 8, .018, 'metal')
 for sd in (-1, 1): B.seams(sd, (.16, .42, .62, .80), stitch=4)
 keep(leaf([tuple(B.P(1, i / 14, 0) + UP * .035) for i in range(15)], [.008] + [.034] * 13 + [.008], .9, UP, 0, 'metal', .8), 2)
@@ -25,18 +25,19 @@ finial(GP + V((0, .0, .60)), .20, .022, 0)
 for t, h, L, w in ((.22, .92, .74, .135), (.02, .78, .56, .10)):
     p = B.P(1, t, 0); q = p + V((.02, 0, h)); pole(p - UP * .1, q, .026, .018, 'wood', .8, .05); pennant(q - UP * w * 1.2, L, w, WIND, .08, .05, 11); keep(leaf([q - UP * .04, q + UP * .07, q + UP * .22], [.012, .034, 0], .5, (0, -1, 0), 0, 'metal', .6), 1.5)
 # ------------------------------------------------------------------ the neck: a landslide of wool
-NK = V((1.04, -.04, .84))
-keep(T(loft([kr((mix(.86, 1.10, k), mix(.14, -.30, k), z), rx, f, b, .03, 10, .15, 2.1) for k, z, rx, f, b in ((.3, .0, .56, .34, .46), (.4, .36, .58, .36, .46), (.5, .74, .52, .34, .42), (.35, 1.10, .40, .28, .34), (.1, 1.32, .24, .16, .24))], smooth=0), 'hide', 1.4), 1.5)
-for row, (z, r, L, n, pal) in enumerate(((1.36, .30, .46, 10, 'own'), (1.10, .47, .54, 12, 'own'), (.76, .60, .58, 13, 'own'))):
+NC = lambda k: V((mix(.78, 1.12, k), mix(.10, -.34, k), 0))       # from the hump (0) down to the nape (1)
+def reach(c, d, r): return min(r, max((1.07 - c.x) / max(d.x, .01), (.07 - c.y) / max(d.y, .01))) if d.x > 0 and d.y > 0 else r      # how far the wool may go toward the corner behind the head, where no tile lies
+keep(T(loft([[NC(k) + UP * z + d * reach(NC(k), d, L - .07) for q in kr((0, 0, z), rx, f, b, .03, 10, .15, 2.1) for L, d in ((q.xy.length, V((q.x, q.y, 0)).normalized()),)] for k, z, rx, f, b in ((.3, .0, .56, .34, .46), (.4, .36, .58, .36, .46), (.5, .74, .52, .34, .42), (.35, 1.10, .40, .28, .34), (.1, 1.32, .24, .16, .24))], smooth=0), 'hide', 1.4), 1.5)
+for row, (z, r0, L, n, pal) in enumerate(((1.36, .30, .46, 10, 'own'), (1.10, .47, .54, 12, 'own'), (.76, .60, .58, 13, 'own'))):
     for i in range(n):
-        a = 2 * pi * (i + .5 * (row % 2)) / n; d = V((S(a), -C(a), 0)); c = V((mix(.90, 1.05, row / 2), mix(.10, -.06, row / 2), z)); L_ = L * (1 + .16 * S(i * 2.3)); keep(leaf([c + d * r * .82 + UP * .04, c + d * (r * 1.16) - UP * L_ * .42, c + d * r * 1.12 - UP * L_ + WIND * .04], [.070, .108, 0], .34, d + UP * .25, 0, 'own' if (i + row) % 3 else 'hide', 1.1, 0), 1.3)
-for x, y, z, L, a in ((.92, .10, 1.34, .34, 0), (1.06, .0, 1.24, .34, .2), (.98, -.10, 1.22, .32, -.5), (1.14, .16, 1.22, .32, .7), (.80, -.04, 1.26, .30, -.9), (1.20, -.06, 1.08, .32, .5)): d = V((S(a) * .8, -.35, 0)); keep(tuft((x, y, z), V((.35, 0, .75)) + d, (.6, -.2, -.9), L, .085, d + UP * .8, 'own', 1., 5), 1.3)      # the crown of the hump
+        a = 2 * pi * (i + .5 * (row % 2)) / n; d = V((S(a), -C(a), 0)); c = V((mix(.84, 1.02, row / 2), mix(.08, -.10, row / 2), z)); r = reach(c, d, r0); L_ = L * (1 + .16 * S(i * 2.3)); keep(leaf([c + d * r * .82 + UP * .04, c + d * (r * 1.16) - UP * L_ * .42, c + d * r * 1.12 - UP * L_ + WIND * .04], [.070, .108, 0], .34, d + UP * .25, 0, 'own' if (i + row) % 3 else 'hide', 1.1, 0), 1.3)
+for x, y, z, L, a in ((.84, .08, 1.34, .34, 0), (.98, -.02, 1.24, .34, .2), (.90, -.12, 1.22, .32, -.5), (.96, .04, 1.22, .32, .7), (.72, -.06, 1.26, .30, -.9), (1.14, -.10, 1.08, .32, .5)): d = V((S(a) * .8, -.35, 0)); keep(tuft((x, y, z), V((.35, 0, .75)) + d, (.6, -.2, -.9), L, .085, d + UP * .8, 'own', 1., 5), 1.3)      # the crown of the hump
 # ------------------------------------------------------------------ forelegs folded, hooves out of the wool
 for x, y, a in ((.70, -.70, -.12), (1.62, -.62, .20)):
     T(loft([kr((x, y + dy, z), rx, f, b, .02, 8, a) for dy, z, rx, f, b in ((.22, .46, .13, .13, .15), (.10, .30, .13, .13, .15), (.02, .14, .105, .10, .12), (.0, .05, .12, .11, .12))], smooth=0), 'ownD', 1.1); bracer(((x, y + .03, .20), (0, -.35, 1)), .125, w=.032, n=8); hoof((x, y - .01, 0), .125, .13, .24, 'ink', 1., a)
     for i in range(5): q = a + (i - 2) * .55; d = V((S(q), -C(q), 0)); keep(leaf([V((x, y + .08, .32)) + d * .09, V((x, y + .06, .20)) + d * .17, V((x, y + .04, .08)) + d * .15], [.045, .058, 0], .4, d, 0, 'own', .8), 1.2)
 # ------------------------------------------------------------------ the head
-HM = look((1.14, -.36, .76), .10, 1.0, .0)
+HM = look((1.17, -.38, .76), .10, 1.0, .0)
 with carve(HM):
     hd = keep(sweep([(0, .20, .14, .22, .18, .24), (0, .04, .13, .315, .22, .30, .01), (0, -.12, .04, .300, .19, .27, .02), (0, -.26, -.10, .230, .150, .20, .03), (0, -.40, -.25, .195, .125, .165, .02), (0, -.50, -.355, .185, .105, .13, .01), (0, -.555, -.42, .13, .06, .08)], 'ownD', 1.5, 12, 2.0, 0), 2.2)
     paint(hd, lambda c, n: 'hide' if -.24 * c.y - .255 * c.z > .168 else None)
@@ -62,9 +63,9 @@ for i, (x, y) in enumerate(FP): keep(leaf([(x, y, -.01), (x + .015, y - .02, .18
 for (x0, y0), (x1, y1) in zip(FP, FP[1:]):
     for z in (.12, .23): beam((x0 - .05, y0, z), (x1 + .05, y1, z + .015), .017, 'wood', .6)
 CS = V((.36, -.56, 0)); rock(CS, .13, .52, 41, lean=(-.06, .04), ry=.09, top=.62); SM = frame(CS + V((-.016, -.094, .29)), (0, .10, 1), (0, -1, .08)); spiral(SM, .075, off=.012, w=.012); detail(drape(lambda u, w: (CS + V((mix(-.09, .05, u), mix(-.06, .10, w), .545)), UP), [(0, 0, .8), (.5, 0, 1), (1, 0, .8)], 'snow', .01, 2))
-for x, y, r, h, sd in ((-1.88, .88, .09, .16, 11), (1.86, .72, .12, .20, 12), (1.70, .90, .08, .12, 13), (-1.34, -.90, .07, .09, 14)): rock((x, y, 0), r, h, sd)
-for x, y in ((-1.90, -.30), (-1.36, -.34), (-.66, -.90), (.58, -.92), (1.90, .34), (1.30, .92), (1.92, -.30), (-.60, -.32), (-1.10, -.93)): grass(x, y, 5, .17)
-for i, a in enumerate(((-1.45, -.36, .20, .08, .06, 0), (-.72, -.74, .10, .06, .04, 0), (.44, -.84, .12, .07, .05, .2), (1.80, .10, .10, .22, .09, 0), (1.35, .80, .26, .10, .10, 0), (-1.90, .10, .06, .16, .06, 0), (.04, -.72, .10, .05, .03, 0))): drift(*a, seed=i + 3)
+for x, y, r, h, sd in ((-1.88, .88, .09, .16, 11), (1.86, -.14, .12, .20, 12), (.90, .90, .08, .12, 13), (-1.34, -.90, .07, .09, 14)): rock((x, y, 0), r, h, sd)
+for x, y in ((-1.90, -.30), (-1.36, -.34), (-.66, -.90), (.58, -.92), (1.62, -.08), (.92, .72), (1.92, -.36), (-.60, -.32), (-1.10, -.93)): grass(x, y, 5, .17)
+for i, a in enumerate(((-1.45, -.36, .20, .08, .06, 0), (-.72, -.74, .10, .06, .04, 0), (.44, -.84, .12, .07, .05, .2), (1.86, -.40, .09, .14, .07, 0), (.62, .90, .22, .07, .08, 0), (-1.90, .10, .06, .16, .06, 0), (.04, -.72, .10, .05, .03, 0))): drift(*a, seed=i + 3)
 # ------------------------------------------------------------------ worn, whole
 U.use('worn'); holes(B, ((1, .30, .62, .05, .17), (-1, .48, .55, .05, .17), (1, .73, .62, .04, .15))); p, n = B.on(1, .12, .5); arrow(p, n, (-.1, -.3, .5)); p, n = B.on(1, .66, .72); arrow(p, n, (.2, -.3, .4))
 with carve(HM): lay(hd, [(.10, -.02, .30), (.17, -.12, .20), (.12, -.20, .10), (.17, -.30, -.04)], [.004, .018, .016, .001], 'ink', off=.018)

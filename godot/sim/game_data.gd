@@ -94,7 +94,7 @@ static func grid_for(s: int) -> Array:
 		for x in range(a, a + s): first.append(Vector2i(x, y))
 	var c := a + s - 1
 	var d := b + s - 1
-	while a > 0 or b > 0:
+	while a > 0 or b > 0 or c < W - 1 or d < H - 1:   # a square that can't stand in the middle has a side with one ring more
 		a -= 1; b -= 1; c += 1; d += 1
 		var ring := []
 		for x in range(a + 1, c): ring.append(Vector2i(x, b))

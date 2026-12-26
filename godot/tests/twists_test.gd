@@ -94,7 +94,7 @@ func _battles() -> void:
 	Sim.setUnlocked(st.sides[0], 3)
 	ok(st.sides[0].unlocked.size() == 9 + 2 * int(GD.CFG.unlockPerRound), "Tight Quarters: the base still grows")
 	Sim.setUnlocked(st.sides[0], 40)
-	ok(st.sides[0].unlocked.size() == int(GD.CFG.gridW * GD.CFG.gridH) and GD.START_CELLS.size() == 25, "Tight Quarters: to the whole base")
+	ok(st.sides[0].unlocked.size() == int(GD.CFG.gridW * GD.CFG.gridH) and GD.START_CELLS.size() == 36, "Tight Quarters: to the whole base")
 	_ley_line()
 	# Thick Fog and Rust Moon, on both sides' units
 	st = battle(["fog", "rust"], ["h_fire", "e_storm"])

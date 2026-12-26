@@ -2,7 +2,7 @@
 # a path choice, combat with a unit's card, overtime, the report, and the Steam Deck size. Started by battle_screen.gd
 # when run with --shots <dir> (see its header); --size WxH sets the window first; --ghost takes the placing ghost's
 # pictures instead (fits, blocked, turned, touch with its Place button, too dear); --shapes a full base of differently
-# shaped, partly turned buildings with one in the Moonwell's hole (alone, one selected, a ghost that fits, one that
+# shaped, partly turned buildings (alone, one selected, a ghost that fits, one that
 # doesn't, the same turned, and the enemy's base in the report); --base the build area in round 5 (a ghost that fits, one that
 # doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards;
 # --ashfall the last boss's gate bursting, your best building burning and the report after it (film it with Godot's
@@ -306,9 +306,8 @@ func _ghost_shots(pre: String) -> void:
 	await _wait(0.5)
 	await _shot(pre + "ghost_05_poor")
 
-# [building, x, y, turns, level, harvest, path]: a Gargoyle Perch in the Moonwell's hole, turned L, T, S and U shapes
-const SHAPED := [["e_light", 0, 0, 0, 1, 0], ["de_earth", 1, 1, 0, 1, 0], ["h_light", 3, 1, 2, 1, 0], ["h_storm", 1, 4, 3, 1, 0], ["de_storm", 3, 4, 3, 1, 0],
-	["de_light", 3, 0, 1, 1, 0], ["e_fire", 5, 1, 1, 1, 0], ["o_shadow", 0, 3, 1, 1, 0]]
+# [building, x, y, turns, level, harvest, path]: turned T, L, U and block shapes, packed
+const SHAPED := [["e_light", 0, 0, 0, 1, 0], ["de_storm", 3, 0, 1, 1, 0], ["h_light", 5, 0, 2, 1, 0], ["h_storm", 6, 1, 3, 1, 0], ["o_shadow", 4, 2, 1, 1, 0], ["de_light", 0, 3, 1, 1, 0], ["e_fire", 1, 4, 1, 1, 0], ["de_earth", 0, 0, 0, 1, 0]]
 func _shape_shots(pre: String, levels: bool) -> void:
 	var s = ctl.side()
 	for y in int(Sim.C("gridH")):
@@ -328,7 +327,7 @@ func _shape_shots(pre: String, levels: bool) -> void:
 	await _wait(0.8)
 	await _shot(pre + "shapes_01_base")
 	var hit := 0
-	for b in s.placed: # a click on some tile of each building finds it (what stands in the hole too)
+	for b in s.placed: # a click on some tile of each building finds it
 		var seen := false
 		for c in Sim.tilesOf(b): seen = seen or scr.board.building_at(cam, scr.board.cell_screen(cam, c)) == b.uid
 		if seen: hit += 1

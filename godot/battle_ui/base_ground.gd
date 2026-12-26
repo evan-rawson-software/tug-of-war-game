@@ -23,8 +23,8 @@ const INK_KINDS := ["c0", "c1", "c2", "c3"]      # base_ink.py's groups
 
 static var _noise: Texture2D
 
-var gw := 7
-var gh := 7
+var gw := 8
+var gh := 8
 var top := 0.32
 var _floor: MeshInstance3D
 var _mat: ShaderMaterial         # the painted floor
