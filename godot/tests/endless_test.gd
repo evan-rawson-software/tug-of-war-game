@@ -267,6 +267,13 @@ func _team() -> bool:
 			for p in n: Coop.act(c, p, "ready", [c.runs[p].pool.map(func(e): return e.key)])
 			var set_: Dictionary = Coop.battleSetup(c)
 			if loop == 3: ok(near(set_.opts.enemy.grow, set_.opts.coop[0].foe.grow) and near(set_.opts.player.grow, set_.opts.coop[0].player.grow), "everybody's enemy grows alike")
+			var q: Dictionary = c.runs[0]
+			q.dare = {"id": "duel", "stops": [int(boss.id)]}
+			var glass: Dictionary = Coop.battleSetup(c)
+			q.dare = null
+			var a := Sim.newBattle(set_.playerIds, set_.enemy, set_.opts)
+			var g := Sim.newBattle(glass.playerIds, glass.enemy, glass.opts)
+			ok(glass.enemy.get("mirror", false) and range(2).all(func(i): return a.sides[i].towerMaxHp == g.sides[i].towerMaxHp), "a Glass Duel of the first player's leaves the towers as they are")
 			ok(Coop.finishBattle(c, loop == 2) and c.phase == "prep" and int(c.lives) == (3 if loop == 2 else 2), "the run goes on")
 			if loop == 2: ok(c.runs.all(func(r): return r.offer.boons.size() == 3), "a boon for each player")
 			for p in range(1, n):

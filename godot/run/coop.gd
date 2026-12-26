@@ -244,6 +244,8 @@ static func battleSetup(coop: Dictionary):
 		for id in Run.rulesAt(coop.runs[0], node):   # the boss rule is the run's one rule, for every base
 			foe.rules = (foe.get("rules", {}) as Dictionary).merged({id: true})
 		extra.append({"ids": s.playerIds, "enemy": them, "player": s.opts.player, "foe": foe})
+	if node.enemy.adv.has("grow"):   # the shared tower and the one they face grow with the loops, also when the first player fights the Glass Duel
+		for k in ["player", "enemy"]: s0.opts[k].grow = node.enemy.adv.grow
 	s0.opts.coop = extra
 	s0.battle = coop.battle
 	return s0
