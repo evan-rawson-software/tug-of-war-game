@@ -110,7 +110,7 @@ func _choose() -> void:
 	# the keyboard: down to the tiers, right along them to Endless, and on to New run
 	main.kbd_mode = true; main.focus_default(); await frames()
 	await key(KEY_DOWN)
-	ok(root.gui_get_focus_owner() == find("Hadrum") and main.screen.id == "magra", "down to the lower row, where she stays the chosen one")
+	ok(root.gui_get_focus_owner() == find("Ysolt") and main.screen.id == "magra", "down to the lower row, where she stays the chosen one")
 	await key(KEY_DOWN)
 	ok(root.gui_get_focus_owner() == find("Tier0"), "down to the tiers (%s)" % root.gui_get_focus_owner().name)
 	for i in Run.TIERS().size() + 1: await key(KEY_RIGHT)

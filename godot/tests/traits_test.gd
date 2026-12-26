@@ -98,7 +98,7 @@ func _ids() -> void:
 	ok(JSON.stringify(ids.map(func(id): return Run.defForId(id))) == kept, "ids read back the same after a restart")
 	ok(JSON.stringify(u) == before and not u.traits.has("thorns"), "the plain building is untouched")
 	ok(near(Run.defForId(ids[0]).unit.hp, u.hp) and Run.defForId(ids[0]).unit.traits.thorns == 0.5, "a trait changes no other number")
-	for bad in ["h_fire#-#Humans#Fire###nothing", "h_fire#-#Humans#Fire###", "h_shadow#-#Humans#Shadow###thorns", "o_light#-#Orcs#Light###thorns"]:
+	for bad in ["h_fire#-#Humans#Fire###nothing", "h_fire#-#Humans#Fire###", "q_stag#-#Beastkin#Frost###thorns", "o_light#-#Orcs#Light###thorns"]:
 		var d = Run.defForId(bad)
 		ok(d == null or not d.has("trait"), "refused: " + bad)
 
