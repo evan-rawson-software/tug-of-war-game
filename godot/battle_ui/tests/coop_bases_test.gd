@@ -188,7 +188,8 @@ func _build(n: int, at: String) -> void:
 		ok(seen(p), at + ": all of it in view")
 		var c: Vector2 = s.boards[p].cell_screen(cam, Vector2i(4, 4)); var vs := root.get_visible_rect().size
 		ok(absf(c.x / vs.x - 0.5) < 0.12, at + ": in the middle")
-	await key(KEY_P); ok(ctl.at == -1 and [cam.pan, cam.zoom] == from, at + ": after the last one back to where it was")
+		ok(not hud.box.tags.mine.panel.visible and hud.box.tags.tower.panel.visible, at + ": your mine's price isn't beside their base")
+	await key(KEY_P); ok(hud.box.tags.mine.panel.visible, at + ": back with yours"); ok(ctl.at == -1 and [cam.pan, cam.zoom] == from, at + ": after the last one back to where it was")
 	for way in ["Esc", "right", "button", "Home"]:
 		await click(mid(row(0))); await still_view()
 		ok(ctl.at == 0 and not ctl.has_selection(), at + ": their button goes there")

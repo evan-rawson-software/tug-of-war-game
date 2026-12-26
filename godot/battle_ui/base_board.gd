@@ -886,6 +886,11 @@ func building_screen(cam: Camera3D, uid: int) -> Vector2:
 func tiles_on(cam: Camera3D) -> Array:
 	return ctl.side().unlocked.keys().map(func(c): return cell_screen(cam, c))
 
+# from where to where across the screen the base stands
+func span(cam: Camera3D) -> Vector2:
+	var xs := [Vector2i(0, 0), Vector2i(gw - 1, 0), Vector2i(0, gh - 1), Vector2i(gw - 1, gh - 1)].map(func(c): return cell_screen(cam, c).x)
+	return Vector2(xs.min(), xs.max())
+
 func mine_box(cam: Camera3D) -> Rect2:
 	return _box_on(cam, _mine_node().global_position, 1.45, 1.3)
 

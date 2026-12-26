@@ -480,7 +480,7 @@ var eyes := RandomNumberGenerator.new()
 var looks := 0      # over the whole run
 func _peek() -> void:
 	if eyes.randf() > 0.15: return
-	var p := (ctl.me / 2 + 1 + eyes.randi() % (ctl.players() - 1)) % ctl.players()
+	var p: int = (ctl.me / 2 + 1 + eyes.randi() % (ctl.players() - 1)) % ctl.players()
 	var there: Array = ctl.st.sides[2 * p].placed; if there.is_empty(): return
 	looks += 1
 	var at := battle_hash_now()
