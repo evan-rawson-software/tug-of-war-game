@@ -189,7 +189,13 @@ const STAG_DECK := 5
 func small_deck() -> bool:
 	return run.pool.any(func(e): return e.id == "q_stag") and run.pool.size() >= STAG_DECK
 func worth(roll) -> float:
-	return o.roll * (sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0)) - 1) + (float(o.aether) if Run.isAether(roll) else 0.0) + (float(o.trait) if Run.traitOf(roll) != "" else 0.0) if roll != null else 0.0
+	return o.roll * (sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0)) - 1) + (float(o.aether) if Run.isAether(roll) else 0.0) + (float(o.trait) if Run.traitOf(roll) != "" else 0.0) + _suits(roll) if roll != null else 0.0
+# what the relics about rolls and traits add to that
+func _suits(roll) -> float:
+	var v := 0.0
+	if run.relics.has("r_gem") and Run.rollRank(roll) <= int(GD.CFG.gemRank): v += o.roll * float(GD.CFG.gem)
+	if run.relics.has("r_thread") and Run.traitOf(roll) != "": v += 0.08
+	return v
 
 # ----- the deck -----
 func pool_ids(but = null) -> Array:
@@ -231,6 +237,10 @@ func best_building(ids: Array, rolls: Array) -> Array:
 			if rules.get("twin") and pool.has(ids[i]): s += 0.15
 			if rules.get("bell") and not pool.has(ids[i]): s += 0.05
 			if rules.get("vulture") and (d.element == "Frost" or Run.hampers(d)): s += 0.12
+			if rules.get("egg") and int(d.unit.n) == 1: s += 0.08
+			if rules.get("motley") or rules.get("trunk") or rules.get("spires"):   # one more bonus, or a higher one
+				var c := Sim.tagCounts(run.pool.map(func(e): return Run.defFor(e)), Run.tagBonus(run))
+				if not pool.has(ids[i]): s += 0.05 * [d.faction, d.element].filter(func(t): return int(c.get(t, 0)) in ([1] if rules.get("motley") else [1, 3])).size()
 			if rules.get("drill") and sp.size():
 				var n: int = sp.filter(func(x): return GD.DEF[x].unit.kind == d.unit.kind).size()
 				s += 0.2 if 2 * n >= sp.size() else -0.1

@@ -1006,6 +1006,12 @@ static func relicWeight(run: Dictionary, r: Dictionary) -> int:
 			for d in defs:
 				if d.kind == "spawner": types[d.unit.kind] = types.get(d.unit.kind, 0) + 1
 			return int(types.size() and types.values().max() >= 3)
+		"gem": return int(run.pool.filter(func(e): return isSpawner(e.id) and not isUnique(e.id) and rollRank(e.get("roll")) <= int(GD.CFG.gemRank)).size() >= 3)
+		"thread": return int(run.pool.any(func(e): return e.get("trait")))
+		"motley":
+			var on := Sim.tagCounts(defs, tagBonus(run))
+			return int(on.values().filter(func(n): return n >= 2).size() >= 3)
+		"egg": return int(defs.filter(func(d): return d.kind == "spawner" and int(d.unit.n) == 1).size() >= 2)
 	return 1
 
 # whether a building's units slow, stun, freeze or burn enemies by themselves (Vulture's Eye)
@@ -1014,7 +1020,7 @@ static func hampers(d: Dictionary) -> bool:
 
 # the relics a run can still be offered
 static func freeRelics(run: Dictionary) -> Array:
-	return RELICS().filter(func(r): return not run.relics.has(r.id))
+	return RELICS().filter(func(r): return not run.relics.has(r.id) and (not r.get("team", false) or int(run.get("team", 0)) > 1))
 
 # n relics you don't have, `lean` of them drawn by relicWeight, in no telling order; never the one called `but`
 static func drawRelics(run: Dictionary, n: int, lean: int, but = null) -> Array:
@@ -1182,6 +1188,7 @@ static func relicRules(run: Dictionary) -> Dictionary:
 		var r = RELIC(id)
 		if r != null and r.get("rule"):
 			t[r.rule] = 1
+	if t.has("nest"): t.nest = run.relics.size()   # Magpie's Nest counts itself too
 	return t
 
 # a saved run may hold, or be offered, a relic that has since left the game: drop it quietly
