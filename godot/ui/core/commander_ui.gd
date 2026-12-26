@@ -158,6 +158,7 @@ static func slip(c: Dictionary, team := false, w := 460) -> PanelContainer:
 	p.modulate.a = 0.0
 	p.ready.connect(func():
 		await p.get_tree().process_frame
+		if not is_instance_valid(p): return   # the pointer has moved on
 		p.reset_size()
 		p.modulate.a = 1.0)
 	return p

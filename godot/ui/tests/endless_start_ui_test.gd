@@ -129,6 +129,8 @@ func _whole() -> void:
 	await play(func(): return Run.loopOf(main.run) == 2 and main.run.visited.size() == 3 and main.run.phase == "map")
 	ok(Run.floorsReached(main.run) == 16 and main.progress.best_floor("magra") == 16, "past the last boss to floor 16, which is kept at once")
 	ok(main.progress.open_for("magra") == 0, "and opens no tier")
+	var slip: Control = load("res://godot/ui/core/commander_ui.gd").slip(Run.commander(main.run))   # the commander's slip, when the pointer leaves at once
+	root.add_child(slip); slip.free(); await frames()   # (an error here fails the test)
 	main.to_title(); await frames()
 	ok("Endless run: floor 16, 3 of 3 lives" in texts(), "the title says where it is: " + texts())
 	main.continue_run(); await frames()
