@@ -456,7 +456,7 @@
    "rarity": "Bronze",
    "cost": 500,
    "shape": ["#..", "##.", ".##"],
-   "unit": {"name": "Frostwing", "n": 3, "hp": 50, "dmg": 8, "ivl": 0.8, "rng": 3, "spd": 10, "kind": "flying", "dt": "Slashing", "at": "Light", "traits": {"backline": true}},
+   "unit": {"name": "Frostwing", "n": 3, "hp": 50, "dmg": 8, "ivl": 0.8, "rng": 3, "spd": 11, "kind": "flying", "dt": "Slashing", "at": "Light", "traits": {"backline": true}},
    "card": {"name": "Dive", "text": "Once the front lines meet, flies over them to attack the back line."},
    "paths": {
     "A": {"name": "Frostbite", "text": "First hit freezes for 1s.", "v": 1, "fit": {"base": 1, "ranged": 0.6}, "grow": true},
@@ -568,7 +568,7 @@
    "rarity": "Silver",
    "cost": 750,
    "shape": ["#...", "####"],
-   "unit": {"name": "Wyvern Rider", "n": 2, "hp": 60, "dmg": 10, "ivl": 1, "rng": 10, "spd": 8, "kind": "flying", "dt": "Piercing", "at": "Light", "traits": {"harpoon": 3}},
+   "unit": {"name": "Wyvern Rider", "n": 2, "hp": 60, "dmg": 10, "ivl": 1, "rng": 10, "spd": 9, "kind": "flying", "dt": "Piercing", "at": "Light", "traits": {"harpoon": 3}},
    "card": {"name": "Harpoon", "text": "Every 3rd attack on a flyer deals ×3 damage."},
    "paths": {
     "A": {"name": "Dive bomb", "text": "Each rider's first attack deals ×3 damage.", "v": 2, "fit": {"base": 1}, "grow": true},
@@ -708,7 +708,7 @@
    "rarity": "Gold",
    "cost": 1100,
    "shape": ["#..", "#..", "###"],
-   "unit": {"name": "Wraith", "n": 2, "hp": 110, "dmg": 13, "ivl": 1.2, "rng": 8, "spd": 7, "kind": "flying", "dt": "Magic", "at": "Unarmored", "traits": {"harvest": true}},
+   "unit": {"name": "Wraith", "n": 2, "hp": 110, "dmg": 13, "ivl": 1.2, "rng": 8, "spd": 8.5, "kind": "flying", "dt": "Magic", "at": "Unarmored", "traits": {"harvest": true}},
    "card": {"name": "Soul harvest", "text": "Each kill gives Wraiths you spawn later +2% health and damage (max +100%)."},
    "paths": {
     "A": {"name": "Endless hunger", "text": "+4% per kill.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
@@ -788,7 +788,7 @@
    "rarity": "Bronze",
    "cost": 500,
    "shape": ["#"],
-   "unit": {"name": "Gargoyle", "n": 1, "hp": 200, "dmg": 29, "ivl": 1.8, "rng": 3, "spd": 7, "kind": "flying", "dt": "Siege", "at": "Heavy", "traits": {"towerDive": true}},
+   "unit": {"name": "Gargoyle", "n": 1, "hp": 200, "dmg": 29, "ivl": 1.8, "rng": 3, "spd": 8, "kind": "flying", "dt": "Siege", "at": "Heavy", "traits": {"towerDive": true}},
    "card": {"name": "Tower dive", "text": "Once your front line reaches the enemy tower, flies straight at it."},
    "paths": {
     "A": {"name": "Stone form", "text": "Takes 50% less damage until it dives.", "v": 0.5, "fit": {"base": 1, "fly": 0.5}, "grow": true},
@@ -868,7 +868,7 @@
    "rarity": "Silver",
    "cost": 750,
    "shape": ["###", ".#.", ".#."],
-   "unit": {"name": "Stormcrow", "n": 4, "hp": 50, "dmg": 7, "ivl": 0.8, "rng": 3, "spd": 9.5, "kind": "flying", "dt": "Piercing", "at": "Unarmored", "traits": {"mob": 0.1}},
+   "unit": {"name": "Stormcrow", "n": 4, "hp": 50, "dmg": 7, "ivl": 0.8, "rng": 3, "spd": 10.5, "kind": "flying", "dt": "Piercing", "at": "Unarmored", "traits": {"mob": 0.1}},
    "card": {"name": "Mob", "text": "+10% damage per other Stormcrow on the same target (max +80%)."},
    "paths": {
     "A": {"name": "Murder of crows", "text": "+18% per Stormcrow.", "v": 0.18, "fit": {"base": 1.1}, "grow": true},
@@ -964,7 +964,7 @@
    "rarity": "Silver",
    "cost": 750,
    "shape": ["###", ".#.", ".#."],
-   "unit": {"name": "Spark Drone", "n": 2, "hp": 60, "dmg": 11, "ivl": 1.2, "rng": 9, "spd": 7, "kind": "flying", "dt": "Magic", "at": "Light", "traits": {"relay": 0.5}},
+   "unit": {"name": "Spark Drone", "n": 2, "hp": 60, "dmg": 11, "ivl": 1.2, "rng": 9, "spd": 8.5, "kind": "flying", "dt": "Magic", "at": "Light", "traits": {"relay": 0.5}},
    "card": {"name": "Relay", "text": "Hits chain to 1 enemy per nearby drone (max 2 enemies) for 50% damage."},
    "paths": {
     "A": {"name": "Strong relay", "text": "Chained hits deal 80% damage.", "v": 0.8, "fit": {"base": 1.1}, "grow": true},
