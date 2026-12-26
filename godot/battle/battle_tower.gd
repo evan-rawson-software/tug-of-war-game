@@ -42,7 +42,6 @@ var T: Dictionary             # its colours: {main, trim, glow}
 var level := -1
 var stage := -1
 var top := Vector3.ZERO       # where its shots leave from: the crystal
-var starts := {}              # where the model says its shots leave from, by name, from the tower's foot (muzzle)
 var bar := Vector3.ZERO       # what its life bar floats over: the crystal's place on the whole tower, whatever has fallen since
 var chip := 1.0               # the pale strip on the life bar
 var element_col = null        # an element's colour (a hex string) for the crystal, or null for the side's own
@@ -209,11 +208,6 @@ static func _meshes(path: String) -> Dictionary:
 	if not ps is PackedScene: return out
 	var root: Node = ps.instantiate()
 	for mi in root.find_children("*", "MeshInstance3D", true, false): out[String(mi.name)] = mi.mesh
-	for n in root.find_children("shot_*", "Node3D", true, false):   # (the root's own place counts for nothing: the game sets the tower down itself)
-		var at := Transform3D(); var q: Node = n
-		while q != root and q is Node3D: at = q.transform * at; q = q.get_parent()
-		if not out.has("shots"): out.shots = {}
-		out.shots[String(n.name)] = at.origin
 	root.free()
 	return out
 static func _source(path: String, palette: Dictionary) -> Ink.Source:
@@ -228,7 +222,7 @@ static func ink_model(lv: int) -> Dictionary:
 	var out := {}; var j := INK_DIR + "meta/tower_%d.json" % lv; var M := _meshes(_ink_path(lv))
 	var meta = JSON.parse_string(FileAccess.get_file_as_string(j)) if FileAccess.file_exists(j) else null
 	if ink_bits().has("crystal") and meta is Dictionary and meta.states.size() == STAGES and range(STAGES).all(func(d): return M.has("d%d" % d)):
-		out = {"mesh": [], "src": [], "sun": [], "states": meta.states, "gem": float(meta.gem), "tier": int(meta.tier), "stone": meta.palette.own, "shots": M.get("shots", {})}
+		out = {"mesh": [], "src": [], "sun": [], "states": meta.states, "gem": float(meta.gem), "tier": int(meta.tier), "stone": meta.palette.own}
 		for d in STAGES:
 			var b: Array = meta.states[d].sun; var pic := INK_DIR + "sun/tower_%d_d%d.png" % [lv, d]
 			out.mesh.append(M["d%d" % d]); out.src.append(_source("tower_%d_d%d" % [lv, d], meta.palette))
@@ -272,7 +266,7 @@ static func look(lv: int, st: int, colours: Dictionary, side := 0, turn := 0, el
 		var m := Ink.material(N.src[st], _team_of(Color(colours.main)), el if el != "" else "Light", N.tier, 0 if el == "" else (1 if lv < 6 else 2), 1.0, N.sun[st], turn)
 		if el == "": for k in WARM: m.set_shader_parameter(k, WARM[k])      # lamplight in its windows until it takes an element
 		return {"mesh": N.mesh[st], "art": "ink", "bar": N.gem, "mats": [_pen(m, 2.7)], "gem": v.call(q.gem), "torches": q.torches.map(v), "smokes": q.smokes.map(v), "fires": q.fires.map(func(p): return [v.call(p), float(p[3])]),
-			"shots": N.shots, "lean": Basis(Vector3(q.lean[0], q.lean[1], q.lean[2]), q.lean[3]) if q.has("lean") else Basis()}
+			"lean": Basis(Vector3(q.lean[0], q.lean[1], q.lean[2]), q.lean[3]) if q.has("lean") else Basis()}
 	var M := model(lv) if BM.art() == "warband" else {}
 	var s: Dictionary = Classic.look(lv, st, colours, 17 + side * 31) if M.is_empty() else M.states[st]
 	var out := {"mesh": s.mesh if M.is_empty() else M.mesh[st], "art": "classic" if M.is_empty() else "warband", "bar": s.bar if M.is_empty() else M.gem, "mats": [],
@@ -288,17 +282,6 @@ static func dress(mi: MeshInstance3D, W: Dictionary) -> void:
 # where a point of the model is, from the tower's foot
 func _at(p: Vector3) -> Vector3: return keep.basis.orthonormalized() * p * S
 
-# Where player p's shots start, of a team of n (Evan, 2026-12-26: "In coop, the tower should fire once per player"). A model says it with an empty node
-# for each player: shot_1 for the first player up to shot_4 for the fourth (alone: shot_1). Without them, solo's leave from the
-# crystal and a team's from points round it.
-const ROUND := 1.15           # how far from the middle, and how far below the crystal
-func muzzle(p := 0, n := 1) -> Vector3:
-	var k := "shot_%d" % (p + 1)
-	if starts.has(k): return position + starts[k]
-	if n < 2: return top
-	var a := TAU * p / n + (PI / 2 if n == 2 else PI / 4)   # two stand side by side across the lane
-	return top + Vector3(cos(a), -1.0, sin(a)) * ROUND
-
 func _wear(lv: int, st: int) -> void:
 	var t0 := Time.get_ticks_usec()
 	var W := look(lv, st, T, i, TURN[i], _el())
@@ -309,8 +292,6 @@ func _wear(lv: int, st: int) -> void:
 	_fires = W.torches.map(func(p): return [_at(p), 1.0, TORCH]) + W.fires.map(func(f): return [_at(f[0]), f[1], FIRE])
 	_smokes = W.smokes.map(_at)
 	_gem = _at(W.gem)
-	starts = {}
-	for k in W.get("shots", {}): starts[k] = _at(W.shots[k])
 	bar = position + Vector3(0, float(W.bar) * S, 0)
 	_paint_gem()
 	swap_usec = Time.get_ticks_usec() - t0
