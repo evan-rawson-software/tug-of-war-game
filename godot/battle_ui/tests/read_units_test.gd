@@ -187,10 +187,10 @@ func _depth() -> void:
 	await see(u); s._picked_at = Vector2.INF
 	await click(at_unit(u.id))
 	ok(ctl.sel_unit >= 0 and b.held and ctl.sel_card == "", "a unit can be read meanwhile, and the building waits")
-	ctl.start_round(); await frames()
-	ok(ctl.is_build() and ctl.carried() == b and ctl.sel_unit < 0, "the round still waits for it, and it comes back to hand")
-	ctl.deselect(); await frames()
-	ok(not b.held, "and goes back where it was")
+	ctl.pick_card(b.def.id); await frames()
+	ok(ctl.carried() == b and ctl.sel_unit < 0, "its card takes it up again")
+	ctl.place_at(Vector2i(b.x, b.y)); await frames()
+	ok(not b.held, "and it goes back where it was")
 
 # X: through every unit, each brought into view; the view comes back
 func _stepping() -> void:
@@ -244,8 +244,8 @@ func _pads() -> void:
 	var turned: int = ctl.rot; await act("tow_alt")
 	ok(ctl.sel_unit < 0 and (ctl.rot != turned or Sim.turns(ctl.info_def()) == 1), "and it does")
 	await act("ui_cancel")
-	s.board.set_cursor(Sim.tilesOf(ctl.side().placed[0])[0]); await act("tow_alt"); await act("tow_inspect")
-	ok(ctl.side().placed[0].held, "X still moves the building under the cursor")
+	s.board.set_cursor(Sim.tilesOf(ctl.side().placed[0])[0]); var under = ctl.side().placed[0]; await act("tow_alt"); await act("tow_inspect")
+	ok(under.held, "X picks up the building under the cursor")
 	await act("ui_cancel")
 	hud.pad_mode = false; hud.refresh(); await frames()
 

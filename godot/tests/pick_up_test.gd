@@ -433,6 +433,11 @@ func _coop() -> void:
 		c.pick_card(b.def.id); c.place_at(Vector2i(0, 0)); _deliver(l)
 		_in_step(l, "placed again")
 		ok(not b.held and b.x == 0 and c.held().is_empty(), "it stands again")
+		# sold, then put down over the other before the host has answered: the sale counts, and the other just comes to hand
+		c.select_building(b.uid); c.pick_up(); _deliver(l)
+		c.sell(); c.pick_card(b.def.id); c.place_at(Vector2i(a.x, a.y)); _deliver(l)
+		_in_step(l, "sold and placed at once")
+		ok(Sim.byUid(c.side(), b.uid) == null and c._sent == 0 and (not a.held or is_same(c.carried(), a)), "sold, and nothing is stuck: %s" % [[c._sent, a.held, c.sel_card]])
 		_free(l)
 	# a player who leaves with a building in the hand: their place is free, or something else stands there, or nothing fits any more
 	for how in ["home free", "home taken", "no room"]:

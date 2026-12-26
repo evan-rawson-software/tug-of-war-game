@@ -655,6 +655,7 @@ func _after_sell(b) -> void:
 	if sel_uid == b.uid and not looking(): sel_uid = 0
 	if b.held and sel_card == b.def.id: sel_card = ""; rot = 0
 	hint = ""
+	if _sent == b.uid: _sent = 0   # co-op: sold while it was on its way to its new place
 	acted.emit("sell", b.uid)
 
 func upgrade_mine() -> bool:
