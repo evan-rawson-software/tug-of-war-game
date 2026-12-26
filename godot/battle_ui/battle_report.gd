@@ -79,7 +79,13 @@ func open(c, is_standalone: bool) -> void:
 	c1.add_child(_heading("Your buildings"))
 	c1.add_child(_table(mine, top))
 	var c3 := VBoxContainer.new(); c3.name = "EnemyDamage"; c3.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c3.add_theme_constant_override("separation", UI.px(8)); cols.add_child(c3)
-	c3.add_child(_heading(str(ctl.st.echo.name) if ctl.st.get("echo") != null else ("The enemy base you faced" if ctl.players() > 1 else "Enemy base")))
+	var base := _heading("The enemy base you faced" if ctl.players() > 1 else "Enemy base")
+	if ctl.st.get("echo") != null:   # a player's name on Steam, as they write it
+		base = UI.label(str(ctl.st.echo.name), 22, Color("#5a2e10"), "bold")
+		base.name = "Player"
+		base.clip_text = true
+		base.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	c3.add_child(base)
 	c3.add_child(_enemy_board())
 	c3.add_child(_table(theirs, top))
 	# the bonuses it had switched on: its icon and count, the name on hover

@@ -45,7 +45,11 @@ const GLOBAL_RANGE := 100         # entries fetched by rank when the player has 
 const TRIES := 4                  # Echo files downloaded and proved for one floor before giving up on it
 const SLICE := 4000               # microseconds of proving a frame
 const READY := 12                 # proved Echoes kept waiting for a stop
-# what other players' Echoes and the training ones are called (Claude's names). Never a name from a file or from Steam
+# another player's Echo goes by that player's name on Steam (Evan, 2026-12-26), never by one from a file; this is what stands there until Steam
+# has told us, or when it is blank
+const NOBODY := "Another player"
+const NAME_LETTERS := 32     # as long as a Steam name can be
+# what the training Echoes are called (Claude's names)
 const NAMES := ["Ashen Pilgrim", "Bramble Knight", "Copper Warden", "Dusk Tinker", "Ember Widow", "Fallow King", "Gloam Rider", "Hollow Bard",
 	"Iron Abbess", "Juniper Hex", "Kestrel Duke", "Lantern Monk", "Moss Baron", "Nettle Queen", "Oakheart", "Pale Ferryman", "Quill Marshal",
 	"Rook of Embers", "Saltmarsh Witch", "Thistle Captain", "Umber Sage", "Vesper Lark", "Wicker Prince", "Yew Sentinel", "Zephyr Smith"]
@@ -495,6 +499,7 @@ func find_echo(info: Dictionary):
 	var theirs = match_echo(info, _ready_ones)
 	if theirs != null:
 		_ready_ones.erase(theirs)
+		theirs.name = name_for(theirs.owner)   # it may have come since
 		last_why = "Steam"
 		return theirs
 	var local = match_echo(info, pool())
@@ -550,6 +555,7 @@ func _worth_a_look(e: Dictionary, info: Dictionary, floor_n: int) -> bool:
 
 # downloads one entry's file and plays its run again. The Echo, or null
 func _proved(e: Dictionary):
+	name_for(str(int(e.steam_id)))   # Steam may have to ask for it: it is there by the time the proof is done
 	var file = unpack(await service.fetch_ugc(int(e.ugc_handle)))
 	if file == null and not _online(): return null
 	var det: Array = e.details
@@ -563,9 +569,45 @@ func _proved(e: Dictionary):
 	var owner := str(int(e.steam_id))
 	if is_hidden(owner): return null   # reported meanwhile
 	proof.echo.owner = owner
-	proof.echo.name = NAMES[owner.hash() % NAMES.size()]
+	proof.echo.name = name_for(owner)
 	proof.echo.at = int(det[DETAIL_DAY]) * 86400000
 	return proof.echo
+
+# ---------- names ----------
+# the name of the player with this Steam ID (a text, as Echoes keep it), fit to show; NOBODY while Steam doesn't know it
+func name_for(owner: String) -> String:
+	return clean_name(service.name_of(int(owner))) if _online() else NOBODY
+
+# a Steam name as one plain line: nothing that breaks a line, turns the writing round, or piles marks up over the rows above and below
+static func clean_name(s: String) -> String:
+	var out := ""
+	var letters := 0
+	var marks := 0
+	var seen := false     # something in it can be seen
+	for i in s.length():
+		var c := s.unicode_at(i)
+		if c < 32 or c >= 0x7f and c < 0xa0 or c == 0x2028 or c == 0x2029: c = 32
+		if c in [0xad, 0x200b, 0x200e, 0x200f, 0x061c, 0xfeff] or c >= 0x202a and c <= 0x202e or c >= 0x2060 and c <= 0x206f \
+				or c >= 0xd800 and c <= 0xdfff or c >= 0xfff0 and c <= 0xfffc or c >= 0xe0000 and c <= 0xe0fff: continue
+		if _is_mark(c):
+			marks += 1
+			if marks > 2: continue
+		else: marks = 0
+		if c == 32 and out.ends_with(" "): continue
+		letters += 1
+		if letters > NAME_LETTERS: break
+		if not seen: seen = not _is_mark(c) and not _is_blank(c)
+		out += char(c)
+	return out.strip_edges() if seen else NOBODY
+
+static func _is_mark(c: int) -> bool:
+	return c >= 0x300 and c <= 0x36f or c >= 0x483 and c <= 0x489 or c >= 0x591 and c <= 0x5bd or c >= 0x610 and c <= 0x61a or c >= 0x64b and c <= 0x65f \
+		or c >= 0xe34 and c <= 0xe3a or c >= 0xe47 and c <= 0xe4e or c >= 0x1ab0 and c <= 0x1aff or c >= 0x1dc0 and c <= 0x1dff \
+		or c >= 0x20d0 and c <= 0x20ff or c >= 0xfe00 and c <= 0xfe0f or c >= 0xfe20 and c <= 0xfe2f
+
+# letters that show nothing, which people use for a name that looks empty
+static func _is_blank(c: int) -> bool:
+	return c in [32, 0xa0, 0x115f, 0x1160, 0x1680, 0x17b4, 0x17b5, 0x180e, 0x200c, 0x200d, 0x202f, 0x205f, 0x2800, 0x3000, 0x3164, 0xffa0] or c >= 0x2000 and c <= 0x200a
 
 # ---------- Report ----------
 # Hides every Echo of this player on this device, for good. Nothing is sent: Steam has no way to report a leaderboard entry from a game, and
