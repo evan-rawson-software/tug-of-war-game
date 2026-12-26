@@ -136,6 +136,11 @@ func _boons() -> bool:
 	var u = Sim.summon(c, 0, "skeleton" if GD.SUMMONS.has("skeleton") else GD.SUMMONS.keys()[0], 5.0)
 	ok(near(u.maxHp, float(GD.SUMMONS["skeleton" if GD.SUMMONS.has("skeleton") else GD.SUMMONS.keys()[0]].hp) * 1.3), "summoned units too")
 	for i in 2: ok(near(a.sides[i].towerMaxHp, Sim.jround((float(GD.CFG.towerHp) + (0.0 if i == 0 else float(plain.opts.enemy.towerHp))) * plain.opts.enemy.grow)), "both towers grow")
+	for type in ["battle", "midboss", "boss"]:
+		var n := one(r, type)
+		at_stop(r, n)
+		var fight: Dictionary = Run.battleSetup(r, keys(r))
+		ok(near(preload("res://godot/ui/core/stop_card.gd").tower_life(n), Sim.newBattle(fight.playerIds, fight.enemy, fight.opts).sides[1].towerMaxHp), "the map says how much health his tower has")
 	# with every relic owned, elites give a boon
 	r.relics = Run.RELICS().map(func(q): return q.id)
 	r.inBattle = null
