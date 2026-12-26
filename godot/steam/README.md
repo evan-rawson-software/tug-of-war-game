@@ -1,6 +1,7 @@
 # Steam layer
 
-Three scripts, and nothing else in the game talks to Steam:
+Three scripts. Everything in the game reaches Steam through the first one; co-op and its invites (`godot/net/`, `godot/ui/main.gd`) get
+GodotSteam itself from its `api()` (below, "Co-op through Steam"):
 
 - `steam_service.gd`, the autoload `SteamService`: start-up, player name and ID, overlay, achievements and stats,
   rich presence, cloud save, leaderboards and shared files.
@@ -30,12 +31,15 @@ Anything else is **offline** (`offline_reason` says why), and every call still s
 Leaderboard and file calls are coroutines (`await SteamService.find_leaderboard(...)`). Steam's answers carry no
 request id, so the service sends one such request at a time, each with a 20 second timeout.
 
+Saved co-op runs aren't cloud files: they lie only on the host's computer, in `user://save/coop/` (`godot/net/coop_saves.gd`).
+
 ## Echoes through Steam
 
 No server of our own. Per rules version and floor there is one leaderboard, made by the game the first time it is
 needed: `echo-v<rules>-floor<NN>`, for example `echo-v2-uvnpj0-floor03`. The rules version is
 `SIM_VERSION` in `echo_store.gd` (raise it when a rule in `godot/sim/` or `godot/run/` changes) and a fingerprint of the numbers in
-`godot/data/game_data.json`, the run's included, so the game never mixes Echoes of different rules. Changed names and texts don't count.
+`godot/data/game_data.json`, the run's included, so the game never mixes Echoes of different rules (`GD.fingerprint`). Changed names and
+texts don't count, nor do the numbers of co-op and of Endless runs, which make and meet no Echoes.
 
 - Upload (`EchoStore.upload(rec)`): the run's journal up to that battle (`rec.file`, `godot/run/journal.gd`; about 1 KB) is gzipped JSON, written to Remote
   Storage as `echo_floor<NN>.json.gz`, shared, and attached to the player's entry. The entry's score is the Echo's
@@ -52,6 +56,8 @@ needed: `echo-v<rules>-floor<NN>`, for example `echo-v2-uvnpj0-floor03`. The rul
   never waits for Steam or for a proof.
 - `EchoStore.foe_setup(echo, seed)` gives the enemy and opts for `Sim.newBattle` that make the Echo the foe.
 
+Echoes are for solo runs, and not Endless ones. Echoes of co-op parties are planned and not built: `docs/coop-echoes.md`.
+
 ## Keeping hacked Echoes out
 
 We can't stop a player changing their own copy of the game, and Steam lets every copy write to a board (a "trusted" board only takes
@@ -65,14 +71,21 @@ difficulty and commander, and what the player chose, step by step, with every ac
 3. **Makes the Echo from that run**: deck, rolls, relics, tower, commander, each round's base and its strength. The board's strength,
    floor, seed and stop must be the same.
 
-The name on the map is one of ours (`NAMES`), always the same one for the same player.
+**Whose it is** (Evan, 2026-12-26: "i want the player to see their steam name and which commander they are before the fight"). The name never
+comes from the file: `SteamService.name_of()` asks Steam for the name of the player whose board entry it is, by their Steam ID
+(`getFriendPersonaName`, and `requestUserInformation` for someone Steam doesn't know here yet). It is asked for as the proof starts, so it is
+there long before the Echo is met; one that comes later takes its place on the open screen (`player_named`). Until then, offline or for a
+blank name it says "Another player" (`NOBODY`). A saved run keeps the last name it had. The name goes through Steam's own text filter, as
+each player has set it, and then `EchoStore.clean_name()`: one line, 32 letters, no invisible or direction-turning characters, no piles of
+accents. Every screen shows it as plain text, cut with dots where it is too long. The commander comes out of the proven run
+(`rules.commander`). Training Echoes keep our made-up names (`NAMES`) and have no commander.
 
 **Echoes met on the way.** The run can have met another Echo, which isn't in the file. Only whether that battle was won is believed, and
 only on a stop where an Echo can stand. A cheater gains no more than by fighting the usual enemy there again and again until it is won,
 which nobody could see either. The shared battle itself must be against the enemy AI or a training Echo: one fought against another
 player's Echo is kept on the device but not shared. That is the cost: fewer Echoes to go round.
 
-**When nothing is shared:** runs begun while Echoes were off or under other rules, battles left early or fought under a twist or a dare.
+**When nothing is shared:** Endless runs, runs begun while Echoes were off or under other rules, battles left early or fought under a twist or a dare.
 
 **Measured** (2026-12-24, one core of a cloud computer): every Echo of 60 whole
 bot runs (175; each commander and none, on every difficulty, twice) was proved and came out the same. On the floors where Echoes are met it takes
@@ -94,7 +107,7 @@ call for a game to report a leaderboard entry. We can take an entry away ourselv
 bans only do something in multiplayer sessions ([Valve](https://partner.steamgames.com/doc/features/anticheat/vac_integration)).
 
 Tests: `godot/tests/echo_proof_test.gd` (honest runs, one hacked file per way of cheating, random changes, boards),
-`godot/ui/tests/echo_report_test.gd` (the button), and
+`godot/ui/tests/echo_report_test.gd` (the button), `godot/ui/tests/echo_player_test.gd` (name and commander, with a stand-in for Steam), and
 `ui_run_test.gd -- --instant --real --runs 1 --echoes`, whose Echoes come from the real screens.
 
 Training Echoes: `godot --headless --path . -s godot/bots/make_echoes.gd` plays runs with bots and writes
@@ -107,8 +120,8 @@ Until the Steamworks sign-up the game uses Valve's public test app 480 (Spacewar
 belong to Spacewar, so expect them to be refused or shared with every other developer testing on 480.
 
 1. In `steam_service.gd` set `APP_ID` to the real app ID, and `RESTART_THROUGH_STEAM` to `true`.
-2. Put the same number in `steam_appid.txt` at the project root. It is only for running from the editor; leave it
-   out of shipped builds (the export filters only include it if told to).
+2. Put the same number in `steam_appid.txt` at the project root. It is only for running from the editor. Both export
+   presets include it now (`include_filter` in `export_presets.cfg`); take it out of them for the builds that ship.
 
 ## What to set up on the Steamworks site
 
@@ -137,9 +150,10 @@ GDExtension build from GodotSteam's releases (now on Codeberg).
 
 `godot --headless --path . -s godot/tests/steam_offline_test.gd` checks the offline mode: saves, achievements,
 stats, presence, the local leaderboards and shared files, an Echo recorded from a scripted battle that is saved,
-loaded, packed, checked and replayed as the foe, changed Echoes refused, every training Echo replayed, matching and
-the upload limit. Add `-- --quick` to replay only every fourth training Echo. Online behaviour can only be checked
-with the Steam client running.
+loaded, packed, checked and replayed as the foe, matching and the upload limit. `godot/tests/echoes_test.gd` has the
+changed Echoes that are refused and, with `-- replay 0 4` (part 0 of 4), the training Echoes played again.
+`godot/tests/steam_probe.gd` prints whether GodotSteam loaded and whether the game is online. Online behaviour can only
+be checked with the Steam client running.
 
 ## Co-op through Steam
 
@@ -147,8 +161,9 @@ with the Steam client running.
 reaches Steam only through `SteamService.api()`, and `SteamService.launch_lobby()` reads `+connect_lobby <id>`.
 
 - Host: `createLobby` (friends-only, or public), then lobby data `tow` = 1, `tow_code` = the 4-letter room code,
-  `tow_v` = the protocol version, `tow_open` = 1, and rich presence `connect` = `+connect_lobby <id>` so friends see
-  Join game. When the run starts the lobby stops being joinable and `tow_open` becomes 0.
+  `tow_v` = the version of the messages, rules and numbers (`net_room.gd version()`), `tow_open` = 1, and rich presence `connect` = `+connect_lobby <id>` so friends see
+  Join game. When the run starts the lobby stops being joinable and `tow_open` becomes 0. It can be joined again while a
+  player is missing (the host lets in only them, `door`) and once someone presses Play again (`unlock`).
 - **No overlay.** A copy started outside Steam (from a zip) has none: Shift+Tab does nothing, and neither did the overlay's
   invite dialog (Evan's playtest, 2026-12-24). So co-op never calls it.
 - Invite friends lists the friends who have the game open (`getFriendGamePlayed`, `godot/net/steam_friends.gd`) and calls

@@ -64,8 +64,9 @@ func style_world(env: Environment, sun: DirectionalLight3D) -> void:
 static var _smooth := {}       # viewport id -> [fields in it, the smoothing it had]
 var _vp: Viewport
 
+func _smooths() -> bool: return view != null
 func _enter_tree() -> void:
-	if view == null: return
+	if not _smooths(): return
 	_vp = get_viewport()
 	var had: Array = _smooth.get_or_add(_vp.get_instance_id(), [0, _vp.msaa_3d])
 	had[0] += 1

@@ -13,8 +13,8 @@ saves are the same with every set.
 
 | File | What it is |
 |---|---|
-| `assets/ink/units/<slug>.glb` | the 48 units, the White Stag, the Pauper, the Blank and the Chimera, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
-| `assets/ink/buildings/<id>.glb` | the 52 buildings, the unique ones (`q_…`) and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
+| `assets/ink/units/<slug>.glb` | the 48 units, the White Stag, the Pauper, the Blank, the Chimera and the Trapper, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
+| `assets/ink/buildings/<id>.glb` | the 48 buildings, the commanders' own (`c_…`), the unique ones (`q_…`) and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
 | `assets/ink/towers/` | `tower_0` to `tower_6`, six states each (`d0` to `d5`), `bits.glb` (crystal, ring, studs, flame, stones, what each element grows), `meta/`, `sun/`. The same for each commander's tower (`magra_0`…) and the co-op keep (`keep2_0`…): `docs/tower.md` |
 | `assets/ink/base/` | the border round the build area and what lies on closed tiles |
 | `godot/ink/ink.gd` | reads the models, puts a look's mesh together, makes its materials, keeps its colours right |
@@ -33,7 +33,7 @@ A model's file holds a mesh for each group of parts. `Ink.mesh()` joins those a 
 | `base` | always |
 | `R_0` to `R_2` | at one rarity (Bronze, Silver, Gold) |
 | `W_0` / `W_1` / `W_2` | on a worn, a good, a top or flawless one |
-| `blade_good`, `blade_worn` | the plain weapon; gone at level 10 where the element has its own |
+| `blade_good`, `blade_worn` | the plain weapon; gone from level 9 where the element has its own |
 | `E_<element>_0`, `_1`, `_2`, `_blade` | what an element grows: from level 1, from level 4, from level 9 |
 
 - **Element:** the crest, shoulders, weapon and sign on a unit; beacons, embers and signs on a building. Every model has all seven, since an event can
@@ -76,10 +76,22 @@ bones and clips, and the test compares its full copy with its light one instead.
 steps are used.
 
 **Ysolt's and Pell's own** (`c_grave` Paupers' Grave with the `pauper`, `c_casting` Casting Floor with the `blank`) have models only here, too. The Pauper moves on the Skeleton's rig and the Blank on
-the Cobblekin's, each with clips of its own (both hit on frame 10). Warband and Classic have nothing for them, so their data needs a `look` and `lent.gd` has to read it for them.
+the Cobblekin's, each with clips of its own (both hit on frame 10). Warband and Classic borrow for them too, by the `look` in their data.
 
 **Ozrith's own** (`c_chimera` Chimera Pit with the `chimera`) are only here in the same way. The Chimera moves on the Rimehorn's rig with clips of its own (both blows land on frame 13). The Pit takes its
 heads from `units/chimera.py`: after a change there, build both.
+**Fenja's own** (`c_pen` Whistler's Pen with the `trapper`) are only here too; her rules, and with them a `look` for the older sets, aren't in the data yet. The Trapper moves on the Cobblekin's rig with clips of its own (it hits on frame 10, its ability lands on frame 14).
+The Pen takes its collar, bell, whistle and trap from `units/trapper.py`: after a change there, build both. What a tamed unit wears is not a model file: see "Tamed units" in [unit-looks.md](unit-looks.md).
+
+## The stops of a run
+
+The scenes behind the menus and at a run's stops (Evan, 2026-12-26: "do a pass on the 3d models for the forge and any other similar events etc. Anything that was generated prior to us selecting our 3d art style") are in this look too: the Forge, the market and the Quartermaster, events, rewards, the camp and Run history, the war table, and the run's end.
+
+- `godot/ui/stage/place.gd`: the ground, a piece of the battlefield's mountain path. `PLACES` lists its sections (docs/battlefields.md) from left to right, `LIGHTS` the light on it: day, dusk, night, ash. Fires light what is near them in two flat steps (`lamp()` in `ink_inc.gdshaderinc`), in these scenes only.
+- `godot/ui/stage/stops.gd`: what stands there. The screens' panels cover the right third and the lower half, so what matters stands left of the middle, high up.
+- `godot/ui/stage/props.gd` puts a prop in a scene. The props are `assets/ink/stage/<set>.glb`, a group each, made by `tools/blender/ink/stage_ink.py` from `stage_common.py`, `stage_forge.py`, `stage_market.py` and `stage_stops.py`. Relics and boons stand on their pedestals as their own pictures.
+- `stage.gd` shows them. A place stays while scenes of the same stop follow each other. The older art sets keep their painted scenes. `godot/ui/tests/stops_test.gd` checks all of it.
+- Without a graphics card, 2000x1200: about 0.8 s a frame, against 1.06 for the menu's battle and 0.5 for the old scenes. The first takes 0.2 s to put up, the next about 0.1.
 
 ## Tools
 
@@ -108,7 +120,7 @@ graphics card or a Steam Deck.**
 
 - Light copies: a unit up to 5,600 triangles at level 1 and 7,200 at level 10 in its own element (the Ashen Warlord 12,000), a building 6,000 and 8,000. Each is drawn twice.
 - Near the ground a building's body stays on its tiles (5 cm at most); what an element grows may stand out 16 cm, and so may eaves.
-- The scenery of the menu scenes, the picture of the map and the training dummy still have their older look.
+- The picture of the map and the training dummy still have their older look.
 
 ## Pictures kept as files
 The title picture (`godot/ui/theme/textures/splash_art.jpg`) and the two bosses' keeps on the run map (`godot/ui/map/boss.png`, `midboss.png`) are taken of

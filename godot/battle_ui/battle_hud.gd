@@ -17,7 +17,7 @@
 #                 their names (Upgrade, Move, Sell; Turn and Cancel for a card; the two paths, or the tower's elements and factions,
 #                 as boxes to pick from). With nothing selected it's gone
 #   on the field  the gold mine and the tower carry their level and their price
-#   the corners   the map at the left, Fight (co-op: Ready) at the right
+#   the corners   the map at the left, Fight (co-op: Ready) at the right; Last round over the map opens that round's damage
 # Every action has one place on the screen.
 # Along the top: Menu at the left, both towers' life either side of the round and its timer (overtime under it), and
 # gold with income at the right like an RTS's resources. Under Menu float the bonuses, under the gold the scouting
@@ -51,6 +51,7 @@ const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
+const CUI := preload("res://godot/ui/core/commander_ui.gd")
 
 signal quit_confirmed
 signal start_round_pressed
@@ -234,7 +235,7 @@ func _build() -> void:
 	var coin := TextureRect.new(); coin.texture = UI.icon_tex("coin"); coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; coin.custom_minimum_size = Vector2(UI.px(30), UI.px(30)); coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gh.add_child(coin)
-	gold_label = UI.label("150", 26, Color(P.GOLD_LIGHT), "display", 4); gold_label.custom_minimum_size.x = UI.px(58); gh.add_child(gold_label)
+	gold_label = UI.label("1,500", 26, Color(P.GOLD_LIGHT), "display", 4); gold_label.custom_minimum_size.x = UI.px(84); gh.add_child(gold_label)
 	income_label = UI.rich(15, P.TEXT, 3); income_label.autowrap_mode = TextServer.AUTOWRAP_OFF; income_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gh.add_child(income_label)
 	root.add_child(gold_panel)
@@ -465,6 +466,20 @@ func _tower_plaque(side: int) -> Control:
 		h.add_child(v); h.add_child(crest); bar_foe = bar; hp_foe = num
 	return p
 
+# the foe is another player's Echo: their name on Steam as they write it, no wider than the bar, and their commander's face for the crest
+func _foe_is_player(l: Label, cmd) -> void:
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UI.style_label(l, 17, P.TEXT, "bold", 4)
+	(l.get_parent().get_parent() as VBoxContainer).add_theme_constant_override("separation", UI.px(5))   # an underscore stays clear of the bar
+	if cmd == null: return
+	var crest: Control = tower_foe.find_child("Crest", true, false)
+	var pic: Control = CUI.face(cmd, roundi(UI.px(44)))
+	pic.name = "Commander"
+	crest.add_sibling(pic)
+	crest.visible = false
+
 # the console's top edge (screen y): the wings and the middle
 func console_top() -> float:
 	return get_viewport().get_visible_rect().size.y - UI.px(SIDE_H)
@@ -670,6 +685,7 @@ func _build_commands() -> Array:
 	var s = ctl.side()
 	var out: Array = []
 	out.resize(8)
+	if DamageList.has_last(ctl): out.append(_last_cmd())
 	if ctl.looking(): return _look_commands(out)
 	var sp: Dictionary = ctl.strip()
 	var b = ctl.building(ctl.sel_uid)
@@ -825,6 +841,11 @@ func _show_votes(b: Button, by: Array) -> void:
 		if _voted.get(p, b.name) != b.name and 2 * p != ctl.me: UI.sfx("click")
 		_voted[p] = b.name
 
+# while building: the damage list of the round before (Evan, 2026-12-26)
+func _last_cmd() -> Dictionary:
+	return {"btn": _named_cmd("LastRound"), "at": "last", "key": Keys.label("LastRound"), "pic": "s_dmg", "cap": "Last round", "enabled": true, "sel": ctl.last_open,
+		"act": func(): box.toggle_last()}
+
 func _next_unit_cmd() -> Dictionary:
 	return {"btn": _named_cmd("NextUnit"), "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not ctl.st.units.is_empty(),
 		"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]", "act": func(): ctl.next_unit()}
@@ -860,7 +881,7 @@ func _road_cmd() -> Dictionary:
 func _price(c: float) -> String: return "[color=#9fe0a0]Free[/color]" if c <= 0 else UI.coin(c, 16)
 
 func _sell_cmd(sp: Dictionary, def: Dictionary) -> Dictionary:
-	return {"btn": _named_cmd("Sell"), "at": "box", "key": Keys.label("Sell"), "glyph": "sell", "cap": "Sell\n%s +%d" % [UI.img("coin", 16), roundi(sp.sell)], "enabled": true,
+	return {"btn": _named_cmd("Sell"), "at": "box", "key": Keys.label("Sell"), "glyph": "sell", "cap": "Sell\n%s +%s" % [UI.img("coin", 16), CT.whole(sp.sell)], "enabled": true,
 		"tip": "[b][color=#f0cf85]Sell %s[/color][/b]  [color=#ffe08a](%s)[/color]%s" % [def.name, Keys.label("Sell"), "\nFull refund this round" if sp.full_refund else ""],
 		"act": func(): ctl.sell()}
 
@@ -1099,8 +1120,7 @@ func _fill_chips(row: HFlowContainer, list: Array) -> void:
 		chip.mouse_filter = Control.MOUSE_FILTER_PASS
 		chip.focus_mode = Control.FOCUS_ALL if pad_mode else Control.FOCUS_NONE
 		var tell_it := func(on: bool):
-			if tip_t == "last": box.show_last(chip, on)   # the last round's list, all your buildings side by side
-			elif on: _show_tip_for(chip, tip_t)
+			if on: _show_tip_for(chip, tip_t)
 			else: _hide_tip_for(chip)
 		chip.mouse_entered.connect(tell_it.bind(true))
 		chip.mouse_exited.connect(tell_it.bind(false))
@@ -1124,6 +1144,7 @@ func _mid_refresh() -> void:
 	unit_card.visible = mode == "unit"
 	mid_panel.visible = mode != "none"
 	box.show_page(mode)
+	if building(): box.show_last()
 	if mode == "details": _details_refresh()
 	elif mode == "unit": _unit_refresh()
 	else:
@@ -1209,7 +1230,8 @@ func _details_refresh() -> void:
 	details_stats.text = x.stats
 	details_ability.text = x.ability + _trait_line(def, b)
 	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.shown_side().top))
-	if box.has_last(): x.chips.append({"t": "%s %s last round" % [UI.img("s_dmg", 15), ctl.fmt(ctl.building(ctl.sel_uid).round_counts()[0])], "tip": "last"})
+	var did: String = box.last_list.about(ctl, b) if building() else ""
+	if did != "": x.chips.append({"t": "%s %s last round" % [UI.img("s_dmg", 15), ctl.fmt(b.round_counts()[0])], "tip": did})
 	_fill_chips(details_chips, x.chips)
 	details_chips.visible = not x.chips.is_empty()
 
@@ -1338,7 +1360,7 @@ func refresh(_force := false) -> void:
 	_phase = st.phase
 	var build: bool = st.phase == "build"
 	_gold_to(s.gold, build)
-	income_label.text = "Income [b][color=#f0cf85]+%d[/color][/b]" % roundi(ctl.income())
+	income_label.text = "Income [b][color=#f0cf85]+%s[/color][/b]" % CT.whole(ctl.income())
 	gold_panel.tooltip_text = ctl.income_line()
 	bonuses.refresh(ctl, pad_mode)
 	partners.width = gold_panel.size.x
@@ -1368,7 +1390,9 @@ func refresh(_force := false) -> void:
 			tf.texture = UI.icon_tex("f_" + st.sides[i].towerFa); tf.mouse_filter = Control.MOUSE_FILTER_PASS
 			tf.tooltip_text = "+1 " + st.sides[i].towerFa
 			tf.accessibility_name = st.sides[i].towerFa
-	(tower_foe.find_child("Name", true, false) as Label).text = st.enemy.name if st.get("lord") != null else "Enemy"
+	var foe_name := tower_foe.find_child("Name", true, false) as Label
+	foe_name.text = st.enemy.name if st.get("lord") != null else str(st.echo.name) if st.get("echo") != null else "Enemy"
+	if st.get("echo") != null and not foe_name.clip_text: _foe_is_player(foe_name, st.sides[1].cmd)
 	_round_refresh()
 	_roads_refresh()
 	_speed_refresh()
@@ -1450,7 +1474,7 @@ func frame(dt: float) -> void:
 	if st.phase != "build": _gold_to(ctl.side().gold, false)
 	if _gold_shown < 0: _gold_shown = _gold_goal
 	_gold_shown = move_toward(_gold_shown, _gold_goal, maxf(1.0, absf(_gold_goal - _gold_shown)) * dt * 6.0)
-	gold_label.text = str(roundi(_gold_shown))
+	gold_label.text = CT.whole(_gold_shown)
 	# towers: the bars, a shake and a red flash when hit
 	for i in 2:
 		var sd = st.sides[i]

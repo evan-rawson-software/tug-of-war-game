@@ -59,3 +59,9 @@ vec3 map_mist(vec3 hue, float on_map) { return mix(hue, vec3(0.070, 0.128, 0.128
 vec3 in_mist(vec3 c, float m, vec3 hue) {
 	return mix(c, hue, m) * mix(vec3(1.0), vec3(0.76, 0.93, 0.98), 3.4 * m * (1.0 - m));
 }
+
+// a fire's light, laid on in two flat steps with a dry edge. n_l: how much a face looks at it
+float lamp(float reach, float n_l, float dry) {
+	float l = reach * smoothstep(-0.25, 0.75, n_l) + (dry - 0.5) * 0.05;
+	return 0.34 * smoothstep(0.050, 0.062, l) + 0.40 * smoothstep(0.16, 0.18, l) + 0.26 * smoothstep(0.42, 0.45, l);
+}

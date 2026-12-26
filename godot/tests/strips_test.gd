@@ -66,7 +66,7 @@ func _alone(n: int) -> void:
 	for s in 4:
 		var st := battle(n, 40 + s)
 		var g := Value.Rand.new(s)
-		for si in st.sides.size(): st.sides[si].gold = 3000.0 if si < 2 else 0.0
+		for si in st.sides.size(): st.sides[si].gold = 30000.0 if si < 2 else 0.0
 		for b in st.sides.slice(2): b.placed = []; b.loadout = []
 		st.sides[0].towerHp = 1e9; st.sides[1].towerHp = 1e9; st.sides[0].towerMaxHp = 1e9; st.sides[1].towerMaxHp = 1e9
 		st.sides[0].towerDmgBonus = -1e4; st.sides[1].towerDmgBonus = -1e4
@@ -91,7 +91,7 @@ func _alone(n: int) -> void:
 # opts.strips: one player's lane split in two, each building sending its units where Building.strip says
 func _free() -> void:
 	var st := Sim.newBattle(["h_fire", "o_earth"], Sim.rollEnemy(3), {"strips": 2})
-	st.sides[0].gold = 1000.0
+	st.sides[0].gold = 10000.0
 	var a = Sim.place(st, 0, "h_fire", 2, 2, 0)
 	var at = Value.spot(st.sides[0], GD.DEF.o_earth)
 	var b = Sim.place(st, 0, "o_earth", at[0], at[1], at[2])

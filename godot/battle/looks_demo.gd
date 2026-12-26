@@ -7,7 +7,9 @@
 # rolls: each unit at one --level, a column for each roll from the worst to a flawless one (ROLLS). crowd, fight: --rolls
 # gives the blue side's units rolls too, as likely as in a run (or --rolls top: one in three is a top roll).
 # traits: each unit plain and with each trait (RUN.TRAITS), at one --level (--roll 0 to 6; --turn the way it faces, in degrees). --mode brawl: a fight in the normal framing
-# with a trait on some squads.
+# with a trait on some squads (--tamed: and half of them tamed).
+# tamed: each unit with a tamed one's collar (unit_collar.gd) in the battle's own view, half turned, facing right and left (--side 1: the red side's;
+# --with <trait>: and that trait too; --anim attack --t 0.5: so far into that clip; --units all; --plain: without it). --row: all in one row (--real: as big as in a battle).
 # champion: each unit beside itself as a champion, at one --level.
 # pair: each unit at --level (and --roll 0 to 6, worst to flawless), as it is and as Aether beside it, close up. --aether: every n-th unit is an Aether one (1: all).
 # buildings: each of --buildings, as it is and as Aether beside it, at --level. cardpics: their card pictures.
@@ -56,6 +58,8 @@ func _ready() -> void:
 func _def(slug: String) -> Dictionary:
 	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 		if b.get("unit") != null and String(b.unit.name).to_lower().replace(" ", "_") == slug: return b
+	for q in GD.UNIQUE_BUILDINGS: if q.get("unit") != null and String(q.unit.name).to_lower().replace(" ", "_") == slug: return q
+	for q in GD.SUMMONS.values(): if String(q.name).to_lower().replace(" ", "_") == slug: return {"id": "", "rarity": "Bronze", "faction": "Undead", "element": "Shadow", "unit": q}
 	return {}
 
 func _aether(b: Dictionary) -> Dictionary:
@@ -83,7 +87,7 @@ func _put(slug: String, side: int, pos: float, lat: float, level: int, path, rol
 		roll = [(randi() % 17 - 8) * 5, (randi() % 17 - 8) * 5]
 		if a["--rolls"] == "top" and lv.size() % 6 == 2: roll = ROLLS[6 if lv.size() % 12 == 2 else 5]
 	lv[u.id] = [level, path, roll]
-	if a.has("--with") and _n % int(a["--with"]) == 0: _trait(u, GD.RUN.TRAITS[(_n / int(a["--with"])) % GD.RUN.TRAITS.size()].id)
+	if int(a.get("--with", "0")) and _n % int(a["--with"]) == 0: _trait(u, GD.RUN.TRAITS[(_n / int(a["--with"])) % GD.RUN.TRAITS.size()].id)
 	return u
 
 func _shot(name: String) -> void:
@@ -165,6 +169,51 @@ func _traits() -> void:
 		view.draw(0.0)
 		await _shot("traits_%s" % s)
 
+func _slugs() -> Array:
+	if a["--units"] != "all": return Array(a["--units"].split(","))
+	var out := []
+	for u in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS).filter(func(b): return b.get("unit") != null).map(func(b): return b.unit) + GD.SUMMONS.values():
+		var s := String(u.name).to_lower().replace(" ", "_")
+		if not s in out: out.append(s)
+	return out
+
+func _tamed() -> void:
+	view.overlay.visible = false
+	var look: Dictionary = load("res://godot/battle/battle_camera.gd").lane_look(16.0 / 9.0)
+	var cam := Camera3D.new(); cam.fov = 12; add_child(cam); cam.current = true
+	var level := int(a["--level"]) if a["--level"] != "10" else 1; var side := int(a.get("--side", "0"))
+	var out := Vector3(-cos(look.el) * cos(look.az), sin(look.el), cos(look.el) * sin(look.az)); var right := Vector3.UP.cross(out).normalized()
+	var rows: Array = [_slugs()] if a.has("--row") else _slugs().map(func(s): return [s])
+	for row in rows:
+		for turn in ([90, -90] if a.has("--row") else [0]):
+			st.units.clear(); view.units.clear(); view.fx.clear(); view.power.clear()
+			var x := 0.0; var tall := 0.0; var low := 9.0; var at := {}; var yaw := {}
+			for s in row:
+				var k = view.units.kind(view.units.slug_of(_def(s).unit)); var box: AABB = k.ink.box if k.ink else AABB(Vector3(-1, 0, -1), Vector3(2, k.crown, 2))
+				var w: float = minf(maxf(box.size.x, box.size.z) * 0.5 + 0.4, k.crown * (0.62 if box.position.y < 0.9 else 0.5)) * k.scale
+				tall = maxf(tall, k.crown * k.scale + 0.7); low = minf(low, maxf(0.0, box.position.y - 0.4) * k.scale)
+				for y in ([turn] if a.has("--row") else [28, 90, -90]):
+					var u = _put(s, side, 50.0, 0.0, level, null if level < 4 else "A")
+					u.cd = 5.0; x += w; at[u.id] = x; x += w; yaw[u.id] = y
+					var t := {"tamed": 1} if not a.has("--plain") else {}
+					Sim.setTraits(u, u.traits.merged(t, true))
+					if a.has("--with"): _trait(u, a["--with"])
+			for i in 30: view.units.update(st, 0.05, 1.0, false); view.draw(0.05)
+			for r in view.units.recs.values():
+				var p: Vector3 = right * (at[r.id] - x * 0.5)
+				r.yaw = deg_to_rad(yaw[r.id]) + (atan2(right.x, right.z) - PI / 2 if absf(yaw[r.id]) == 90 else 0.0); r.px = p.x; r.cx = p.x; r.pz = p.z; r.cz = p.z; r.ox = 0.0; r.oz = 0.0; r.t = 0.0
+				if a.has("--anim"): view.units.play_ability(r.id, a["--anim"]); r.abil_t = 0.0
+			view.fx.clear(); view.power.clear()
+			view.units.update(st, 0.0, 1.0, false)
+			if a.has("--anim"): for i in 20: view.units.update(st, float(a.get("--t", "0.4")) / 20.0, 1.0, false)
+			for r in view.units.recs.values(): r.yaw = deg_to_rad(yaw[r.id]) + (atan2(right.x, right.z) - PI / 2 if absf(yaw[r.id]) == 90 else 0.0)
+			var mid := Vector3(0, (tall + low) * 0.5, 0); var asp := float(get_window().size.x) / get_window().size.y
+			cam.position = mid + out * maxf(x / asp, tall - low) * 0.5 / tan(deg_to_rad(6.0))
+			if a.has("--row") and a.has("--real"): cam.position = mid + out * 34.0 * tan(deg_to_rad(look.fov * 0.5)) / tan(deg_to_rad(6.0))
+			cam.look_at(mid)
+			view.draw(0.0)
+			await _shot("tamed_%s" % (row[0] if not a.has("--row") else ("right" if turn > 0 else "left")))
+
 func _brawl() -> void:
 	seed(int(a.get("--seed", "7")))
 	a["--level"] = a["--level"] if a["--level"] != "10" else "1"
@@ -175,6 +224,7 @@ func _brawl() -> void:
 		for j in mine[i][2]:
 			var u = _put(mine[i][0], 0, (39.0 if mine[i][0] == "ember_archer" else 45.5) - j * 1.1, (i - 2.5) * 2.7 + (j % 2) * 1.2, lvl, "A" if lvl >= 4 else null, [0, 0])
 			u.src = 1000 + i; u.maxHp *= 1.5; u.hp = u.maxHp; _trait(u, mine[i][1])
+			if a.has("--tamed") and i % 2 == 1: Sim.setTraits(u, u.traits.merged({"tamed": 1}, true))
 	for i in theirs.size():
 		for j in theirs[i][1]: _put(theirs[i][0], 1, 55.0 + j * 1.2 + (6 if theirs[i][0] == "rimefiend" else 0), (i - 2.5) * 2.7 + (j % 2) * 1.2, 1, null)
 	await _film()
