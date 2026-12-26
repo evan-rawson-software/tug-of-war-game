@@ -154,7 +154,7 @@ func _masterwork() -> void:
 	next_round()
 	ok(Sim.upgradeCost(s, o) > 0, "nor does it once it was sold again")
 
-# Overclock (6 Automata): every 3rd round the building with the most put into it spawns twice, whatever its faction
+# Overclock (6 Automata): every overclockEvery rounds the building with the most put into it spawns twice, whatever its faction
 func _overclock() -> void:
 	var sent := func(at, round_n, put):
 		battle(put, {"tagBonus": {"Automata": at}})
@@ -165,10 +165,11 @@ func _overclock() -> void:
 		ok(over == null or n[bs.find(over)] == 2 * int(Sim.effectiveSpec(s, over).n), "what it says spawns twice does")
 		return n
 	var put := [["a_earth", 0, 0], ["u_shadow", 0, 4, 3, "A"]]
-	var once: Array = sent.call(0, 3, put)
-	ok([1, 2, 4, 5].all(func(r): return sent.call(5, r, put) == once), "no Overclock in other rounds")
-	ok([3, 6].all(func(r): return sent.call(5, r, put) == [once[0], 2 * once[1]]), "Overclock: the best building spawns twice in rounds 3 and 6, got %s for %s" % [sent.call(5, 3, put), once])
-	ok(sent.call(4, 3, put) == once, "no Overclock with five Automata")
+	var every := int(Sim.C("overclockEvery"))
+	var once: Array = sent.call(0, every, put)
+	ok([1, every + 1, 2 * every + 1].all(func(r): return sent.call(5, r, put) == once), "no Overclock in other rounds")
+	ok([every, 2 * every].all(func(r): return sent.call(5, r, put) == [once[0], 2 * once[1]]), "Overclock: the best building spawns twice every %d rounds, got %s for %s" % [every, sent.call(5, every, put), once])
+	ok(sent.call(4, every, put) == once, "no Overclock with five Automata")
 
 # the bonus at 4 against the bonus at 2, each worth what the numbers say
 func _at_four() -> void:
