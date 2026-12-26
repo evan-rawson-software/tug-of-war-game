@@ -253,8 +253,9 @@ class Unit:
 		else: pos = move_toward(pos, goal, step)
 
 	func act(dt: float, elves: int, swift: float, L: float) -> int:
-		var f := (1 - slowP if slowT > 0 else 1.0) * (swift if elves >= 4 or (elves >= 2 and (sf == "Elves" or se == "Elves")) else 1.0)
-		cd -= dt * f
+		var f := 1 - slowP if slowT > 0 else 1.0
+		cd -= dt * f * (swift if elves >= 3 or (elves >= 2 and (sf == "Elves" or se == "Elves")) else 1.0)
+		if elves >= 4: f *= swift   # at 2 they only attack faster: quicker on their feet, they'd reach the enemy before their army and die alone
 		if tg != null:
 			var dx: float = tg.pos - pos
 			var dy: float = tg.lat - lat
@@ -366,7 +367,7 @@ class PosIndex:
 	var sideStep := 1.0      # what a metre across the lane counts for against one along it, when a unit looks whom to go for
 	var abReach := 0.0       # how near an enemy has to be, past a unit's range, for its abilities
 	var splashCap := 0
-	var elves: Array[int] = []    # each side's level of Elves, and of Storm (they can't change mid-round)
+	var elves: Array[int] = []    # each side's level of Elves (3: at 2, for every unit), and of Storm (they can't change mid-round)
 	var storm: Array[int] = []
 
 	func load(st: Dictionary) -> void:
@@ -377,7 +378,7 @@ class PosIndex:
 		elves.clear(); storm.clear(); swift.clear()
 		for s: SideState in st.sides:
 			swift.append(G.swiftness4 if s.lv("Elves") >= 4 else G.swiftness)
-			elves.append(4 if s.lv("Elves") == 2 and s.uniq.has("q_parley") else s.lv("Elves")); storm.append(s.lv("Storm"))   # as wide()
+			elves.append(3 if s.lv("Elves") == 2 and s.uniq.has("q_parley") else s.lv("Elves")); storm.append(s.lv("Storm"))   # as wide()
 	var nb := 0
 	var flat: Array = [[], []]
 	var start: Array = [PackedInt32Array(), PackedInt32Array()]
@@ -506,7 +507,7 @@ class SideState:
 	var dare = null       # the dare this player took on this battle (GD.RUN.EVENTS)
 	var scout: Array = []
 	var trophies: int = 0
-	var overclocked: bool = false
+	var masterwork: bool = false   # 6 Dwarves: this round's free upgrade is there to take
 	var hornAt: int = 0      # the relic Last Horn: the round it blew (0: not yet)
 	var walls: int = 0       # its team's tower level, for the relic Keystone
 	var tagBonus = null
@@ -1105,9 +1106,6 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	b.deal = deal
 	side.dealUsed = true
 	recount(side)
-	if side.lv("Dwarves") >= 6:
-		b.level = 2
-	overclock(side, b)
 	if side.startLevel > b.level:
 		b.level = side.startLevel
 	if side.peak != null and base_id(def) == side.peak.id and int(side.peak.level) > b.level:
@@ -1118,7 +1116,6 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	logAct(st, si, ["place", defId, x, y, rt] + ([b.strip] if riven(st) else []))
 	return b
 
-# Overclock (6 Automata): the first copy placed each battle arrives at the level of the best one already in the base
 # ---------- Split Lane ----------
 # The mid-run boss's battle (Evan, 2026-12-24: "the lane is split in two, you pick which lane you want your units from each building
 # to spawn"). A twist of the battle like the others, but only his: RUN_CFG.midboss.modifier
@@ -1140,16 +1137,6 @@ static func setLane(st: Dictionary, si: int, uid: int, lane: int) -> bool:
 	b.strip = lane
 	logAct(st, si, ["lane", uid, lane])
 	return true
-
-static func overclock(side: SideState, b: Building) -> void:
-	if side.lv("Automata") < 6 or side.overclocked:
-		return
-	var L = 0
-	for o in copies(side, b):
-		if o != b and o.level > L: L = o.level
-	if L:
-		side.overclocked = true
-		b.level = maxi(b.level, L)
 
 # every copy of b in the base, itself included
 static func copies(side: SideState, b: Building) -> Array:
@@ -1327,7 +1314,13 @@ static func auraTouch(side: SideState, b) -> Array:
 			ns.append(n)
 	return ns
 
+# Masterwork (6 Dwarves): the first upgrade each round is free, up to a level: a high level's price is more than two rounds' gold. Only for six
+# that fought the round before, so that a sixth Dwarf placed for the upgrade and sold or picked up again brings none
+static func freeUpgrade(side: SideState, b: Building) -> bool:
+	return side.masterwork and side.lv("Dwarves") >= 6 and b.level < int(C("masterworkTo"))
+
 static func upgradeCost(side: SideState, b: Building) -> float:
+	if freeUpgrade(side, b): return 0.0
 	var c = float(b.def.cost) * (C("upBase") + C("upStep") * (b.level - 1))
 	var lv = side.lv("Dwarves")
 	c *= beggar(side, b.def)
@@ -1354,6 +1347,7 @@ static func upgrade(st: Dictionary, si: int, uid: int, path = null) -> bool:
 		return false
 	side.gold -= c
 	b.spent += c
+	if freeUpgrade(side, b): side.masterwork = false
 	b.level += 1
 	if need:
 		b.path = path
@@ -1935,6 +1929,15 @@ static func retrigList(side: SideState) -> Array:
 static func retriggered(side: SideState) -> Array:
 	return retrigList(side).map(func(x): return x[0])
 
+# Overclock (6 Automata): the building that spawns twice this round, the one with the most put into it, or null
+static func overclocked(st: Dictionary, side: SideState) -> Building:
+	if side.lv("Automata") < 6 or st.round % int(C("overclockEvery")) != 0: return null
+	var best: Building = null
+	for b in side.placed:
+		if b.def.kind != "spawner" or sleeps(st, b): continue
+		if best == null or float(b.def.cost) * b.level > float(best.def.cost) * best.level: best = b
+	return best
+
 static func triggerSide(st: Dictionary, si: int) -> void:
 	var side: SideState = st.sides[si]
 	for b in side.placed.duplicate():
@@ -1943,6 +1946,8 @@ static func triggerSide(st: Dictionary, si: int) -> void:
 			if truthy(side.rules.get("bell")) and b.placedRound == st.round and st.t == 0.0: spawnBuilding(st, si, b)   # the relic Homecoming Bell
 	for x in retrigList(side):
 		spawnBuilding(st, si, x[0], x[1])
+	var over := overclocked(st, side)
+	if over != null: spawnBuilding(st, si, over)
 
 static func supportMult(L: int) -> float:
 	return 1 + C("supportDmg") + C("supportStep") * (L - 1)
@@ -1992,6 +1997,7 @@ static func startRound(st: Dictionary) -> bool:
 		side.deathsRound = 0
 		side.spawnTally = newTally()
 		side.soldThisPhase = false
+		side.masterwork = side.lv("Dwarves") >= 6   # for the next build phase
 		side.spawnLog = {}
 		for b in owned(side) + [side.towerCount, side.restCount, side.champCount]: b.was = b.counts()
 		for u in st.units:
@@ -3414,9 +3420,10 @@ static func step(st: Dictionary, dt: float) -> void:
 			px.moved(u)
 			if under: continue
 		var elv: int = elvesLv[u.owner] if not u.lord else 0   # has(side, "Elves", u), written out
-		var f = (1 - u.slowP if u.slowT > 0 else 1.0) * (px.swift[u.owner] if elv >= 4 or (elv >= 2 and (u.sf == "Elves" or u.se == "Elves")) else 1.0)
+		var f = 1 - u.slowP if u.slowT > 0 else 1.0
 		if stampede[u.owner] and not u.lord: f *= C("stampedeMult")
-		u.cd -= dt * f
+		u.cd -= dt * f * (px.swift[u.owner] if elv >= 3 or (elv >= 2 and (u.sf == "Elves" or u.se == "Elves")) else 1.0)
+		if elv >= 4: f *= px.swift[u.owner]   # as act()
 		var dir = 1 if u.side == 0 else -1
 		var tp: float = L if u.side == 0 else 0.0   # enemyTowerPos(u.side)
 		u.tt = u.tt - dt
@@ -4122,7 +4129,7 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 		var pick = opts[0] if opts.size() else null
 		if pick != null and opts.size() > 1 and r.next() < float(st.ai.mistake):
 			pick = opts[mini(opts.size() - 1, 1 + int(floorf(r.next() * 2)))]
-		var upv = ssort(ups.map(func(x): return [x[1] * upGain.call(x[2]) * leyWorth(side, x[2]) / x[0], x[2]]), func(a, b): return b[0] - a[0])
+		var upv = ssort(ups.map(func(x): return [x[1] * upGain.call(x[2]) * leyWorth(side, x[2]) / maxf(1, x[0]), x[2]]), func(a, b): return b[0] - a[0])
 		var bestUp = upv[0] if upv.size() else null
 		var newVal: float = pick[0] / cost(side, pick[1]) if pick != null else -1.0
 		if bestUp != null and bestUp[0] > newVal:

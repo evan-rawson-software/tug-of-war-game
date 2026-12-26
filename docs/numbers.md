@@ -56,13 +56,13 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `sellLater` | The share of gold back for a building placed in an earlier round. |
 | `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; about a third stronger again since 2026-12-24: "Yes, do both"; the sizes are placeholders). |
 | `discipline`, `discipline4`, `veteran` | Humans: damage taken; what survivors gain each round. |
-| `swiftness`, `swiftness4`, `doubleEvery` | Elves: speed; with six, every how many attacks one hits twice. |
-| `masterCraft`, `masterCraft4` | Dwarves: what upgrades cost. |
+| `swiftness`, `swiftness4`, `doubleEvery` | Elves: how fast Elf units attack with two; how fast all units move and attack with four; with six, every how many attacks one hits twice. |
+| `masterCraft`, `masterCraft4`, `masterworkTo` | Dwarves: what upgrades cost; with six, the level up to which each round's first one is free. |
 | `warband`, `warband4`, `warDrumsEvery`, `warDrumsN` | Orcs: how much more health and damage units have with two and with four different Orc buildings; with six, every how many rounds each building spawns more units, and how many. |
 | `reanimChance`, `reanimChance4`, `skeletonPct`, `colossusDeaths` | Undead: the chance to rise as a skeleton; the share of the fallen unit's health and damage that skeleton has (never less than a plain Skeleton's); deaths for a Bone Colossus. |
 | `terror`, `terror4`, `terrorRange`, `hellgateEvery` | Demons: damage enemies near them deal, and how near; every how many rounds a Greater Demon comes. |
 | `openStep`, `openCap`, `openStep4`, `openCap4`, `stampedeEvery`, `stampedeTime`, `stampedeMult` | Beastkin: damage for each empty tile next to the spawner, and the most it gives; Stampede's rounds, seconds and speed. |
-| `assembly`, `assembly4`, `enemyTwins` | Automata: health and damage for each copy in the base; an Automata enemy brings a second copy of this many of its cheapest Automata spawners. |
+| `assembly`, `assembly4`, `overclockEvery`, `enemyTwins` | Automata: health and damage for each copy in the base; with six, every how many rounds the best building spawns twice; an Automata enemy brings a second copy of this many of its cheapest Automata spawners. |
 | `wildfirePct`, `wildfirePct4`, `wildfireR`, `conflagPct` | Fire: the splash's share of the damage, and its reach; with six, the explosion's damage as a share of the fallen enemy's health. |
 | `frostSlow`, `frostSlow4`, `frostTime`, `shatterStacks`, `shatterTime` | Frost: speed left, for how long; chills to freeze, and the freeze's seconds. |
 | `chillSlow`, `chillTime` | The same for every other slow: Rimefiends, Frost towers and paths. |

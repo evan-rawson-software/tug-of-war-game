@@ -711,12 +711,12 @@ func _build_commands() -> Array:
 		if sp.pending or sp.at_pick:
 			for p in ["A", "B"]:
 				var x: Dictionary = def.paths[p]
-				out.append({"btn": _named_cmd("Path" + p), "at": "path" + p, "key": Keys.label("Path" + p), "glyph": "upgrade", "cap": "Pick" if sp.pending else "Upgrade " + UI.coin(sp.cost, 16),
+				out.append({"btn": _named_cmd("Path" + p), "at": "path" + p, "key": Keys.label("Path" + p), "glyph": "upgrade", "cap": "Pick" if sp.pending else "Upgrade " + _price(sp.cost),
 					"enabled": sp.pending or sp.can_upgrade, "kind": "gold" if sp.pending or sp.can_upgrade else "cmd",
 					"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s" % [x.name, Keys.label("Path" + p), x.text, "" if sp.pending else "\n" + ctl.next_level()],
 					"act": func(): ctl.path_button(p)})
 		else:
-			out.append({"btn": _named_cmd("Upgrade"), "at": "box", "key": "U", "glyph": "upgrade", "cap": "Upgrade\n" + UI.coin(sp.cost, 16), "enabled": sp.can_upgrade, "kind": "gold" if sp.can_upgrade else "cmd",
+			out.append({"btn": _named_cmd("Upgrade"), "at": "box", "key": "U", "glyph": "upgrade", "cap": "Upgrade\n" + _price(sp.cost), "enabled": sp.can_upgrade, "kind": "gold" if sp.can_upgrade else "cmd",
 				"tip": "[b][color=#f0cf85]Upgrade to Lv %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s" % [b.level + 1, ctl.next_level()], "act": func(): ctl.upgrade()})
 		if ctl.can_road(): out.append(_road_cmd())
 		out.append({"btn": _named_cmd("PickUp"), "at": "box", "key": Keys.label("PickUp"), "glyph": "move", "cap": "Pick up", "enabled": true,
@@ -848,6 +848,8 @@ func _road_cmd() -> Dictionary:
 	var r: int = ctl.road()
 	return {"btn": _named_cmd("Road"), "at": "box", "key": Keys.label("Road"), "pic": "road_%d" % r, "cap": "Lane", "enabled": true,
 		"tip": "[b][color=#f0cf85]Switch lane[/color][/b]  [color=#ffe08a](%s)[/color]" % Keys.label("Road"), "act": func(): ctl.flip_road()}
+
+func _price(c: float) -> String: return "[color=#9fe0a0]Free[/color]" if c <= 0 else UI.coin(c, 16)
 
 func _sell_cmd(sp: Dictionary, def: Dictionary) -> Dictionary:
 	return {"btn": _named_cmd("Sell"), "at": "box", "key": Keys.label("Sell"), "glyph": "sell", "cap": "Sell\n%s +%d" % [UI.img("coin", 16), roundi(sp.sell)], "enabled": true,

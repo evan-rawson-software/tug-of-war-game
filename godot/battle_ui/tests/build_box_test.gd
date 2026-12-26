@@ -69,6 +69,18 @@ func _plays() -> void:
 	ok(box.gain.visible and box.gain_txt.text == ctl.next_level().replace("   ", "\n"), "with what the next level gives beside Upgrade")
 	for e in shown(): ok(shown().filter(func(x): return x.btn.name == e.btn.name).size() == 1, "%s is on the screen once" % e.btn.name)
 	await click(hud.command("Upgrade").get_global_rect().get_center()); ok(b.level == 2, "a click upgrades")
+	# six Dwarves: this round's free upgrade, and six Automata's double spawn
+	var cap := func(): await frames(); return str(shown().filter(func(e): return e.btn.name == "Upgrade")[0].cap)
+	var s = ctl.side()
+	ok(not ("Free" in await cap.call()), "an upgrade has a price")
+	s.levels["Dwarves"] = 6; s.masterwork = true; ctl.select_building(c.uid)
+	ok("Free" in await cap.call(), "a free upgrade says so")
+	s.levels.erase("Dwarves"); s.masterwork = false
+	var chips := func(x): ctl.select_building(x.uid); return ctl.info().chips.map(func(q): return str(q))
+	ctl.st.round = 3; s.levels["Automata"] = 6
+	var best = Sim.overclocked(ctl.st, s)
+	ok(str(chips.call(best)).contains("Spawns ×2") and not str(chips.call(c if best == b else b)).contains("Spawns ×"), "Overclock's round: the building that spawns twice says so")
+	ctl.st.round = 1; s.levels.erase("Automata"); ctl.select_building(b.uid); await frames()
 	# the next building without closing anything
 	await click(hud.command("Card_e_earth").get_global_rect().get_center())
 	ok(ctl.sel_card == "e_earth" and ctl.sel_uid == 0 and hud.command("CancelPlacing") != null and hud.command("Upgrade") == null, "one click on a card and it is in hand")

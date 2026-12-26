@@ -11,6 +11,8 @@ func run() -> bool:
 	C = GD.CFG
 	_bonuses()
 	_at_four()
+	_masterwork()
+	_overclock()
 	_beastkin()
 	_automata()
 	return true
@@ -100,10 +102,73 @@ func _bonuses() -> void:
 	var u: Dictionary = bs[0].def.unit
 	ok(near(q.hp, u.hp * (1 + 3 * C.assembly)) and near(q.dmg, u.dmg * (1 + 3 * C.assembly)), "Assembly Line: three copies")
 	ok(near(Sim.effectiveSpec(s, bs[3]).hp, bs[3].def.unit.hp * (1 + C.assembly)), "Assembly Line: one copy")
-	battle([["a_earth", 0, 0, 5, "A"], ["a_earth", 0, 2], ["a_earth", 0, 4]], {"tagBonus": {"Automata": 5}})
-	ok(bs[1].level == 5 and bs[2].level == 1, "Overclock: only the first copy arrives at level 5, got " + str(bs.map(func(x): return x.level)))
-	battle([["a_earth", 0, 0, 5, "A"], ["a_earth", 0, 2]], {"tagBonus": {"Automata": 4}})
-	ok(bs[1].level == 1, "no Overclock with five Automata")
+	# at 2 Elf units attack faster and walk as they did, at 4 all units do both
+	var pace := func(id, lv, parley := false):
+		battle([[id, 2, 2]])
+		s.levels = {"Elves": lv}
+		if parley: s.uniq["q_parley"] = bs[0]
+		var e: Sim.Unit = field(1, 10)[0]
+		e.cd = 100.0
+		play(2)
+		return [e.pos - 10, 100.0 - e.cd]
+	for at in [["e_fire", 2, false, 1.0, C.swiftness], ["u_shadow", 2, false, 1.0, 1.0], ["u_shadow", 2, true, 1.0, C.swiftness], ["e_fire", 4, false, C.swiftness4, C.swiftness4], ["u_shadow", 4, false, C.swiftness4, C.swiftness4]]:
+		var slow: Array = pace.call(at[0], 0)
+		var fast: Array = pace.call(at[0], at[1], at[2])
+		ok(near(fast[0] / slow[0], at[3]) and near(fast[1] / slow[1], at[4]), "Swiftness, %s: walks and attacks %s times as fast" % [str(at), [fast[0] / slow[0], fast[1] / slow[1]]])
+
+# one build phase over: the round is fought to its end and the next one begins
+func next_round() -> void:
+	Sim.startRound(st)
+	st.units.clear(); Sim.indexUnits(st)
+	ok(play(float(C.roundTime) + 5, func(): return st.phase == "build"), "the round ends")
+
+# Masterwork (6 Dwarves): the first upgrade each round is free, once, and only for six that fought the round before
+func _masterwork() -> void:
+	var six := {"tagBonus": {"Dwarves": 5}}   # with the one Dwarf building below, 6
+	battle([["d_fire", 0, 0], ["u_shadow", 0, 4]], six)
+	var d: Sim.Building = bs[0]
+	var o: Sim.Building = bs[1]
+	ok(s.lv("Dwarves") == 6 and Sim.upgradeCost(s, o) > 0, "nothing is free before six have fought")
+	next_round()
+	ok(Sim.upgradeCost(s, o) == 0 and Sim.upgradeCost(s, d) == 0, "the first upgrade is free, for any building")
+	s.gold = 0.0
+	var worth := Sim.sellValue(st, o, s)
+	ok(Sim.upgrade(st, 0, o.uid) and o.level == 2 and s.gold == 0, "a free upgrade needs no gold")
+	ok(Sim.sellValue(st, o, s) == worth, "and brings none back when the building is sold")
+	ok(Sim.upgradeCost(s, o) > 0 and not Sim.upgrade(st, 0, o.uid), "the second one costs what it did")
+	next_round()
+	ok(Sim.upgradeCost(s, o) == 0, "free again the next round")
+	ok(Sim.upgrade(st, 0, o.uid) and o.level == int(C.masterworkTo), "up to level %d" % int(C.masterworkTo))
+	next_round()
+	ok(Sim.upgradeCost(s, o) > 0 and Sim.upgradeCost(s, d) == 0, "past it, only the buildings under it")
+	o.level = 2
+	# a sixth Dwarf that comes and goes
+	s.gold = 1e6
+	Sim.sell(st, 0, d.uid)
+	ok(Sim.upgradeCost(s, o) > 0, "with five Dwarves nothing is free")
+	next_round()
+	open_all(s)
+	var again = Sim.place(st, 0, d.def.id, 0, 0)
+	ok(again != null and s.lv("Dwarves") == 6 and Sim.upgradeCost(s, o) > 0, "a sixth placed just now brings no free upgrade")
+	Sim.sell(st, 0, again.uid)
+	next_round()
+	ok(Sim.upgradeCost(s, o) > 0, "nor does it once it was sold again")
+
+# Overclock (6 Automata): every 3rd round the building with the most put into it spawns twice, whatever its faction
+func _overclock() -> void:
+	var sent := func(at, round_n, put):
+		battle(put, {"tagBonus": {"Automata": at}})
+		st.round = round_n
+		var over = Sim.overclocked(st, s)
+		Sim.startRound(st)
+		var n: Array = bs.map(func(x): return st.units.filter(func(u): return u.src == x.uid).size())
+		ok(over == null or n[bs.find(over)] == 2 * int(Sim.effectiveSpec(s, over).n), "what it says spawns twice does")
+		return n
+	var put := [["a_earth", 0, 0], ["u_shadow", 0, 4, 3, "A"]]
+	var once: Array = sent.call(0, 3, put)
+	ok([1, 2, 4, 5].all(func(r): return sent.call(5, r, put) == once), "no Overclock in other rounds")
+	ok([3, 6].all(func(r): return sent.call(5, r, put) == [once[0], 2 * once[1]]), "Overclock: the best building spawns twice in rounds 3 and 6, got %s for %s" % [sent.call(5, 3, put), once])
+	ok(sent.call(4, 3, put) == once, "no Overclock with five Automata")
 
 # the bonus at 4 against the bonus at 2, each worth what the numbers say
 func _at_four() -> void:

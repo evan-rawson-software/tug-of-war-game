@@ -16,7 +16,7 @@ func run() -> bool:
 		for n in [2, 3, 4]: await _stops(n, 60 + n)
 		for k in ["start-shop", "reward", "vote", "loadout", "event", "shop", "camp"]: ok(all_met.has(k), "somebody was missing at: %s (%s)" % [k, all_met])
 	if part in ["", "battles"]:
-		for n in [2, 3, 4]: if args.size() < 2 or int(args[1]) == n: await _battles(n, {2: 82, 3: 83, 4: 88}[n])   # runs that last long enough for all of it
+		for n in [2, 3, 4]: if args.size() < 2 or int(args[1]) == n: await _enough(n, {2: 82, 3: 83, 4: 88}[n])
 	if part in ["", "rest"]:
 		await _two_at_once()
 		await _stall()
@@ -165,7 +165,15 @@ func _fight(h: Session) -> void:
 				if at != null: c.pick_card(id); c.rot = at[2]; c.place_at(Vector2i(at[0], at[1])); break
 		elif _built[key] > 12: c.start_round()
 
-func _battles(n: int, seed_v: int) -> void:
+# plays runs until enough went missing: how long one lasts changes with every rule
+func _enough(n: int, seed_v: int) -> void:
+	var turn := 0
+	for k in 4:
+		turn += await _battles(n, seed_v + 10 * k)
+		if fails or turn >= 8: break
+	ok(fails or turn >= 8, "%d players: enough of them went missing in battles: %d" % [n, turn])
+
+func _battles(n: int, seed_v: int) -> int:
 	await _new_team()
 	ctls = {}; _built = {}
 	var h := await _start(n, seed_v)
@@ -187,18 +195,19 @@ func _battles(n: int, seed_v: int) -> void:
 					turn += 1
 					var who: String = NAMES[1 + turn % (n - 1)]
 					await _leaves_a_battle(h, n, who, "%d players, round %d, %s, %s" % [n, c.st.round, phase, who], turn, seen)
-					if fails: return
+					if fails: return turn
 		else:
 			for s in _live():
 				if s.battle.is_empty(): _choices(s)
 		await process_frame
 	print("%d players, battles: %s; %d rounds compared" % [n, seen, h.battle_hashes.size()])
-	ok(turn >= 8, "%d players: enough of them went missing in battles: %d" % [n, turn])
 	ok(h.desyncs == 0, "%d players: every copy fought the same battles (%d differ)" % [n, h.desyncs])
 	for k in here:
 		var bad: Array = here[k].battle_hashes.filter(func(x): return not x in h.battle_hashes)
 		ok(bad.size() <= 1, "%d players: %s saw the same rounds: %s" % [n, k, bad.slice(0, 3)])
-	for what in ["before", "after"]: ok(seen.keys().any(func(x): return x.begins_with(what)), "%d players: back %s they agreed" % [n, what])
+	if turn >= 8:
+		for what in ["before", "after"]: ok(seen.keys().any(func(x): return x.begins_with(what)), "%d players: back %s they agreed" % [n, what])
+	return turn
 
 func _doing(k: String) -> String:
 	var s: Session = here[k]

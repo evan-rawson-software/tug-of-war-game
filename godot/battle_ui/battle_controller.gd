@@ -1088,7 +1088,11 @@ func info() -> Dictionary:
 			var again := 0
 			for x in Sim.retriggered(s):
 				if is_same(x, b): again += 1
-			if again: chip.call("Spawns ×%d" % (again + 1), "From the Moonwell.")
+			var why := PackedStringArray(["From the Moonwell."]) if again else PackedStringArray()
+			if is_same(Sim.overclocked(st, s), b):
+				again += 1
+				why.append("Overclock, this round.")
+			if again: chip.call("Spawns ×%d" % (again + 1), "\n".join(why))
 			var own_words := trait_words(def.unit.get("traits", {}))
 			for w in trait_words(spec.get("traits", {})):
 				if not (w in own_words): chip.call(w)
