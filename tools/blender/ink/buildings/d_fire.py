@@ -1,20 +1,20 @@
 """Flamecaster Foundry, Ink Legend: the Firebrand himself as a factory. In the middle of a long low hall his goggled face, the furnace roaring between moustache and iron beard;
-behind him, on the two back tiles, his fuel tanks as big as towers, burning at the valve and piped into his helm."""
+his two fuel tanks as big as towers, the great one behind the left wing, the small one at the end of the short right wing, burning at the valve and piped into his helm."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_dwarves import *
 U = InkBuilding('d_fire'); whole(U); U.use('base'); U.door = V((-1.72, -.85, 0)); U.door_r = .14
-# ------------------------------------------------------------------ the hall: two low wings under lames of enamel
+# ------------------------------------------------------------------ the hall: two low wings under lames of enamel, the right one short: a tank closes it
 for sx in (-1, 1):
-    x0, x1 = sorted((sx * .40, sx * 1.84)); m = Mass((x0, x1, -.52, -.16), [(0, .09), (.14, .045), (.42, .0)], .08); m.skin()
+    x0, x1 = (-1.84, -.40) if sx < 0 else (.40, 1.24); m = Mass((x0, x1, -.52, -.16), [(0, .09), (.14, .045), (.42, .0)], .08); m.skin()
     e = 'W' if sx < 0 else 'E'
-    m.joints('S', [(.20, sx * .95 - .15, sx * .95 + .25), (.31, sx * 1.62 - .18, sx * 1.62 + .12)], 3 + sx); m.joints(e, [(.24, -.42, -.18)], 5); m.joints('N', [(.22, sx * .9 - .3, sx * .9 + .2), (.33, sx * .7 - .2, sx * .7 + .2)], 8)
-    for x in ((-1.42, -1.02) if sx < 0 else (1.05, 1.45)): dwin(m.M('S', x, .13), .070, .17, 'iron')
-    dwin(m.M(e, -.34, .13), .065, .17, 'iron')
+    m.joints('S', [(.20, sx * .95 - .15, sx * .95 + .25)] + ([(.31, -1.80, -1.50)] if sx < 0 else []), 3 + sx); m.joints(e, [(.24, -.42, -.18)], 5) if sx < 0 else None; m.joints('N', [(.22, sx * .9 - .3, sx * .9 + .2), (.33, sx * .7 - .2, sx * .7 + .2)], 8)
+    for x in ((-1.42, -1.02) if sx < 0 else (.98,)): dwin(m.M('S', x, .13), .070, .17, 'iron')
+    if sx < 0: dwin(m.M(e, -.34, .13), .065, .17, 'iron')
     for x in (sx * .62, sx * .95): dwin(m.M('N', x, .13), .06, .16, 'iron')
-    for x in (sx * .82, sx * 1.24, sx * 1.66): quoin((x, -.57, 0), (0, -1, 0), .46, .055, pal='iron')
-    h = Helm(-.345, x0, x1, .40, .94, .315, 'x', (.12, .0) if sx < 0 else (0, .12), (.10, 0) if sx < 0 else (0, .16), .0, wide=(1.04, .96) if sx < 0 else (.96, 1.04))
+    for x in ((-.82, -1.24, -1.66) if sx < 0 else (.80, 1.15)): quoin((x, -.57, 0), (0, -1, 0), .46, .055, pal='iron')
+    h = Helm(-.345, x0, x1, .40, .94, .315, 'x', (.12, .0) if sx < 0 else (0, .02), (.10, 0) if sx < 0 else (0, .10), .0, wide=(1.04, .82) if sx < 0 else (.92, .80))
     if sx < 0: h.lames([0, .27, .52, .78, 1.], [-1, -1, -1, -1]); h.fins([.02, .28, .52], .20)
-    else: h.lames([0, .22, .48, .73, 1.], [1, 1, 1, 1]); h.fins([.98, .72, .48], .20)
+    else: h.lames([0, .36, .68, 1.], [1, 1, 1]); h.fins([.72, .40], .20)
     for sd in (-1, 1): h.lines(sd, [(.14, .50), (.40, .58), (.64, .46), (.88, .56)])
     (h.snow(-1, 5, 2, .16, .36, .54, .76) if sx < 0 else h.snow(1, 9, 2, .16, .36, .5, .72))
 # ------------------------------------------------------------------ the tanks
@@ -28,11 +28,10 @@ def tank(x, y, H, r, b, seed):
         a = pi / 4 + i * pi / 2; d = V((C(a), S(a), 0)); c = V((x, y, 0)); leaf([c + d * (r + .10), c + d * (r + .035) + UP * .22, c + d * (r + .06) + UP * H * .6, c + d * (r + .07) + UP * H, c + d * (r + .02) + UP * (H + .19)], [.055, .045, .035, .05, 0], .6, d, 9, 'iron', .9, 30)
     f, top = flue([(H + .16, .175, x, y + .035), (H + .28, .115, x + b * .2, y + .035), (H + .44, .105, x + b * .7, y + .04), (H + .54, .135, x + b, y + .045)], .05, .11, 'iron', 'metal', 1.); tw_band(f, H + .34, .04, .02, 'metal')
     return t, top
-TL, topL = tank(-1.49, .48, 1.30, .345, -.05, 1); TR, topR = tank(1.49, .48, .86, .345, .05, 2)
+TL, topL = tank(-1.49, .48, 1.30, .345, -.05, 1); TR, topR = tank(1.50, -.46, .90, .315, .05, 2)
 for i, k in ((0, 0), (2, 3), (4, 1), (6, 2)): rune(TL.M(i, .5, .39), k, .24, .017)
-hang(TL, 7, .5, 1.24, .11, .62, .07); hang(TL, 3, .5, 1.24, .11, .62, .05); hang(TR, 2, .5, .82, .10, .46, .05); hang(TR, 4, .5, .82, .10, .46, .05)
-for s, z0 in ((-1, 1.18), (1, .80)):       # the pipes into his helm
-    pipe([(s * 1.28, .30, z0), (s * 1.02, .12, z0 + .10), (s * .80, -.02, 1.27 if s < 0 else 1.16), (s * .40, -.16, 1.24)], .062, 'brass', 7, 6, .9, (1, 4))
+hang(TL, 7, .5, 1.24, .11, .62, .07); hang(TL, 3, .5, 1.24, .11, .62, .05); hang(TR, 0, .5, .86, .10, .46, .05); hang(TR, 4, .5, .86, .10, .46, .05); rune(TR.M(2, .5, .36), 1, .20, .016)
+for P in ([(-1.28, .30, 1.18), (-1.02, .12, 1.28), (-.80, -.02, 1.27), (-.40, -.16, 1.24)], [(1.34, -.36, .98), (1.10, -.22, 1.16), (.82, -.14, 1.24), (.40, -.18, 1.24)]): pipe(P, .062, 'brass', 7, 6, .9, (1, 4))       # the pipes into his helm
 # ------------------------------------------------------------------ the face
 CY = -.42
 def fr(z, rx, yf, yb, k=.03, y=0.): return kr((0, CY + y, z), rx, yf, yb, k, 12, 0, 2.7)
@@ -65,13 +64,13 @@ ddoor(frame((0, -.075, .0), UP, (0, 1, 0)), .15, .36)
 wbanner(frame((0, .0, .92), UP, (0, 1, 0)), .20, .44, .04)
 # slag that ran out over the yard, coal, ingots
 dec(frame((.42, -.74, .006), (0, 1, 0), UP), [(-.20, -.20), (.10, -.14), (.42, -.18), (.60, -.08), (.38, .02), (.16, -.04), (-.05, .02), (-.24, -.08)], 'dark', .004); dec(frame((.42, -.74, .006), (0, 1, 0), UP), [(-.16, -.16), (.10, -.11), (.36, -.14), (.50, -.08), (.34, -.03), (.14, -.075), (-.05, -.03), (-.20, -.09)], 'glow', .010, [.9, .2, .8, 0, .2, .7, .2, .8])
-rubble([(1.28, -.78, .10), (1.44, -.70, .12), (1.40, -.84, .07)], 4, 'ink'); rubble([(-1.02, -.72, .08), (-.90, -.80, .055)], 7, 'ink')
+rubble([(1.10, -.74, .08), (1.20, -.86, .055)], 4, 'ink'); rubble([(-1.02, -.72, .08), (-.90, -.80, .055)], 7, 'ink')
 # ------------------------------------------------------------------ finish
 U.use('worn')
 for tw, i, p in ((TL, 7, [(.1, 1.0), (.4, .86), (.3, .7), (.7, .52)]), (TR, 7, [(.8, .8), (.5, .62), (.6, .45)]), (TR, 1, [(.2, .7), (.5, .5), (.4, .3)])): crack(tw, i, p, .02)
-arrow((-.28, -.80, 1.42), (-.3, -1, .5), (.1, -.1, .5)); arrow((1.1, -.55, .62), (0, -1, .6), (.2, 0, .4))
+arrow((-.28, -.80, 1.42), (-.3, -1, .5), (.1, -.1, .5)); arrow((.95, -.55, .62), (0, -1, .6), (.2, 0, .4))
 U.use('base')
 U.kit(beacons=[{'at': topL, 'k': .80}, {'at': topR, 'k': .62}], embers=[{'at': (.0, -.99, .10), 'k': 1.0}], spires={'at': (0, CY + .04, 1.32), 'r': .42, 'k': .80}, crowns=[{'at': topL - UP * .46, 'r': .30, 'k': .8}, {'at': topR - UP * .46, 'r': .30, 'k': .8}],
-      ridges=[{'line': ((-1.80, -.345, 1.00), (-.74, -.345, .92), 3), 'k': .55}, {'line': ((.74, -.345, .92), (1.80, -.345, 1.04), 3), 'k': .55}], horns=[{'at': (s * .60, CY - .05, 1.10), 's': s, 'k': 1.2} for s in (-1, 1)],
+      ridges=[{'line': ((-1.80, -.345, 1.00), (-.74, -.345, .92), 3), 'k': .55}, {'line': ((.74, -.345, .92), (1.16, -.345, .98), 2), 'k': .55}], horns=[{'at': (s * .60, CY - .05, 1.10), 's': s, 'k': 1.2} for s in (-1, 1)],
       arcs=[(topL + UP * .3, V((-.2, -.3, 1.8))), (topR + UP * .25, V((.2, -.3, 1.8)))], sign={'at': (0, CY - .46, 1.27), 'k': .95, 'rot': (-.50, 0, 0)}, no_feet=[(0, -1)])
 U.finish()

@@ -1,5 +1,5 @@
 """Furnace Works, Ink Legend: the Furnace Golem itself, sunk in the ground to its belt and working: a grinning furnace for a hall, two great enamel shoulders for the
-roofs of its workshops, its fists on the front corners, two crooked stacks behind it, and molten iron running from its mouth into the mould of a cog. Gold."""
+roofs of its workshops, its fists on the front corners, a great crooked stack behind it and a short one through its right shoulder, and molten iron running from its mouth into the mould of a cog. Gold."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from build_automata import *
 U = InkBuilding('a_fire'); U.palette(iron=IRON); U.use('base'); U.door = V((-1.29, -1.31, 0)); U.door_r = .10
@@ -49,9 +49,10 @@ for s in (-1, 1):
     x0, x1 = sorted((s * .52, s * 1.27)); W = wall4(x0, x1, -.50, .42, .56); so = 1 if s > 0 else 3
     for u in (.22, .5, .78): port(W(so, u, .30), .078)
     plates(W(so, .5, 0), [(-.42, -.16, .16), (.10, .44, .44), (-.30, .02, .46)], 5 + s)
+    if s > 0: port(W(2, .28, .30), .085); port(W(2, .74, .30), .085); plates(W(2, .5, 0), [(-.34, -.08, .14), (.06, .32, .46)], 8)       # its back stands free
     W0 = W(0, .5, 0); dec(W0, lancet(.13, .40, .02, s * .06), 'ink', .012); dec(W0, lancet(.10, .33, .04, s * .06), 'glow', .016, [1., .8, .2, 0., .3])
     # two roofs, one over the other, and a strip of lit glass between them
-    lower = lap(pad(s, [(.86, .98), (1.10, .92), (1.32, .73), (1.44, .38)], [.62, .70, .70, .54], -.09, .13), 7, 4, .045, w=.032, ink=1.6, ref=(s * .6, 0, .2), ts=(.10, .4, .7, .99), strokes=((.30, .40, .2), (.70, .55, .18), (.16, .62, .16), (.84, .36, .18)))
+    lower = lap(pad(s, [(.86, .98), (1.10, .92), (1.32, .73), (1.44, .38)], [.62, .70, .70, .54], -.09 if s < 0 else -.14, .13), 7, 4, .045, w=.032, ink=1.6, ref=(s * .6, 0, .2), ts=(.10, .4, .7, .99), strokes=((.30, .40, .2), (.70, .55, .18), (.16, .62, .16), (.84, .36, .18)))
     WC = wall4(*sorted((s * .60, s * 1.04)), -.44, .38, 1.16, 'plate', .02, .0, False, .8, .80)
     for j in range(5): M = WC(so, .10 + .20 * j, .935); dec(M, [(-.066, 0), (.066, 0), (.066, .16), (-.066, .16)], 'ink', .010); dec(M, [(-.048, .016), (.048, .016), (.048, .14), (-.048, .14)], 'glow', .014, [1., .7, .1, .4])
     PADS[s] = lap(pad(s, [(.24, 1.28), (.56, 1.43), (.92, 1.36), (1.20, 1.15)], [.34, .48, .56, .44], -.05, .13), 8, 4, .05, w=.034, ink=1.6, ref=(s * .6, 0, .6), strokes=((.30, .30, .2), (.72, .40, .2), (.62, .12, .16), (.20, .60, .18)))
@@ -65,17 +66,20 @@ for s in (-1, 1):
     M = frame((K.x, K.y - .02, .34), (0, -.10, -1), (0, -1, 0)); block(M, [(.0, .20, .19, .18), (.05, .245, .23, .20), (.24, .26, .25, .21), (.31, .22, .21, .19), (.335, .16, .16, .14)], 'iron', 1.5, 4.5, 12, 30)
     for i in range(4): x = -.18 + .12 * i; leaf([M @ V((x, -.20, .02)), M @ V((x, -.275, .10)), M @ V((x * 1.03, -.29, .20)), M @ V((x * 1.03, -.22, .325))], [.036, .053, .052, 0], .85, (0, -1, .1), 0, 'plate', 1.)
 
-# ------------------------------------------------------------------ the stacks on the back tiles
+# ------------------------------------------------------------------ the great stack on the back tile, the short one through the roofs of the right workshop
 ST = {}
-for s in (-1, 1):
+for s in (-1,):
     x = s * 1.02; W = wall4(x - .36, x + .36, .62, 1.38, .52); so = 1 if s > 0 else 3
     for sd in (0, 1, 2, 3): port(W(sd, .5, .30), .078) if sd else None
     for sd in (1, 2, 3): plates(W(sd, .5, 0), [(-.33, -.14, .42), (.14, .33, .18)], sd + s)
     t = roof([(.50, .53, x, 1.0), (.66, .40, x, 1.0), (.92, .26, x + s * .01, .99), (1.08, .22, x + s * .01, .99)], ink=1.4, n=8, ph=-pi / 2 + pi / 8); edges(t, .51, 1.08, .024, faces=range(8), k=3)
-    ST[s] = stack((x, 1.0, .86), 1.62 if s < 0 else 1.42, .235, (s * .10, .10), bow=(-s * .03, 0), crown=6, thorn=1.25)
-    H = ST[s][1]; keep(H.plate(-pi * .92, pi * .92, 1.86 if s < 0 else 1.72, lambda q: 1.42 - .08 * S(q * 9), .012, 'field', 'ink', 1.1, 10, 1, .02, .01), 3)
+    ST[s] = stack((x, 1.0, .86), 1.62, .235, (s * .10, .10), bow=(-s * .03, 0), crown=6, thorn=1.25)
+    H = ST[s][1]; keep(H.plate(-pi * .92, pi * .92, 1.86, lambda q: 1.42 - .08 * S(q * 9), .012, 'field', 'ink', 1.1, 10, 1, .02, .01), 3)
     pipe([(s * .50, .28, 1.02), (s * .74, .56, 1.24), (s * .92, .86, 1.20)], .062, 'metal', (.1, .5, .92))
-pipe([(-.92, 1.02, .82), (-.60, .82, .70), (-.40, .34, .42)], .05, 'metal', (.45,)); pipe([(.92, 1.02, .82), (.60, .82, .70), (.40, .34, .42)], .05, 'metal', (.45,))
+Tw_ = roof([(1.10, .31, 1.04, .17), (1.24, .24, 1.05, .18), (1.40, .19, 1.06, .19)], ink=1.3, n=8, ph=-pi / 2 + pi / 8); edges(Tw_, 1.11, 1.40, .022, faces=range(8), k=2)
+ST[1] = stack((1.05, .18, 1.30), .86, .205, (.07, .05), bow=(-.02, 0), crown=6, thorn=1.25, bands=(.24, .66)); keep(ST[1][1].plate(-pi * .92, pi * .92, 1.86, lambda q: 1.55 - .06 * S(q * 9), .012, 'field', 'ink', 1.1, 10, 1, .02, .01), 3)
+pipe([(.40, .34, .62), (.62, .50, .74), (.90, .47, .90), (1.02, .34, 1.20)], .055, 'metal', (.08, .5, .92))
+pipe([(-.92, 1.02, .82), (-.60, .82, .70), (-.40, .34, .42)], .05, 'metal', (.45,))
 
 # ------------------------------------------------------------------ the casting bed: a mould of a cog, the iron still running
 c = V((0, -1.06, .10)); keep(T(loft([[V((x * k, -1.06 + y * k * .82, z)) for x, y in ((-.44, -.34), (-.2, -.46), (.2, -.46), (.44, -.34), (.46, .24), (.30, .52), (-.30, .52), (-.46, .24))] for z, k in ((0, 1.06), (.10, 1.), (.115, .93), (.075, .88))], (True, True), 0), 'iron', 1.1, back=('ink', lambda p: p.normal.z > .9 and p.center.z < .09)), 4)
@@ -87,19 +91,19 @@ for s in (-1, 1): leaf([(s * .10, -.55, .06), (s * .115, -.70, .16), (s * .15, -
 for x, y, h in ((-.46, -.86, .17), (.46, -.86, .17), (-.44, -1.36, .14), (.44, -1.36, .14)): leaf([(x * .95, y, 0), (x * 1.03, y, h * .5), (x, y, h * 1.5)], [.045, .04, 0], .9, (x, y + 1.06, 0), 0, 'metal', .7)
 
 # ------------------------------------------------------------------ what lies about, what is worn
-for a in ((-1.38, .30, .07, .22, .06, 0), (1.38, -.2, .07, .2, .07, 0), (-.62, 1.36, .1, .07, .06, 0), (1.36, 1.38, .08, .07, .06, 0), (.62, -.72, .1, .07, .05, .2)): heap(*a, seed=int(abs(a[0] * 77 + a[1] * 31)))
+for a in ((-1.38, .30, .07, .22, .06, 0), (1.38, -.2, .07, .2, .07, 0), (-.62, 1.36, .1, .07, .06, 0), (.62, -.72, .1, .07, .05, .2)): heap(*a, seed=int(abs(a[0] * 77 + a[1] * 31)))
 for s in (-1, 1): cap_on(PADS[s], [(.12, .05, .30), (.25, .05, .52), (.38, .05, .34), (.50, .05, .46), (.62, .05, .30), (.76, .05, .50), (.88, .05, .28)], .014, 3)
 U.use('worn')
 for pts in ([(-1.0, 1.20), (-.86, 1.10), (-.98, 1.04), (-.80, .92)], [(.55, 1.18), (.72, 1.06), (.60, .98), (.78, .88)]): leaf([B.at(a, z, .064) for a, z in pts], [.022, .016, .013, 0], .4, (pts[0][0] * .5, -1, .2), 0, 'ink', 0)
 hole(surf(PADS[-1]), .62, .58, .10, .16); hole(surf(PADS[1]), .34, .50, .09, .15)
 for s, u, v in ((-1, .35, .45), (1, .66, .62), (1, .7, .3)): arrow(PADS[s](u, v), surf(PADS[s])(u, v)[1], (.1, -.1, .5))
-for s in (-1, 1): H = ST[s][1]; leaf([H.at(-.3, z, .016) for z in (2.05, 1.95, 1.90, 1.70)], [.02, .014, .016, 0], .4, (-.3, -1, 0), 0, 'ink', 0)
+for s in (-1, 1): H = ST[s][1]; leaf([H.at(-.3, z, .016) for z in ((2.05, 1.95, 1.90, 1.70) if s < 0 else (1.82, 1.74, 1.70, 1.58))], [.02, .014, .016, 0], .4, (-.3, -1, 0), 0, 'ink', 0)
 U.use('base')
 
 # ------------------------------------------------------------------ the elements
 def padM(s, k): f = LOW[s]; o = f(.5, .62); z = (f(.5, .48) - f(.5, .78)).normalized(); n = (f(.8, .7) - f(.2, .7)).cross(z) * s; return frame(o, z, n if n.x * s > 0 else -n) @ Matrix.Diagonal((k, k, k, 1))
 top = lambda s: ST[s][0].translation
 U.kit(beacons=[{'at': top(s) - UP * .02, 'k': (.74, .74, .66)} for s in (-1, 1)], embers=[{'at': (s * .46, -1.36, .20), 'k': .6} for s in (-1, 1)], spires={'at': (0, .16, 1.34), 'k': (.80, .8, .78), 'r': .42}, crowns=[{'at': PADS[s](.5, .30) - UP * .05, 'k': .85, 'r': .24} for s in (-1, 1)],
-      ridges=[{'pts': [(s * 1.02, y, .98) for y in (.68,)], 'k': .5} for s in (-1, 1)], horns=[{'at': (s * .50, -.58, .74), 's': s, 'k': .9} for s in (-1, 1)], sign=[{'M': padM(s, .56), 'on': [LOW[s].part]} for s in (-1, 1)],
+      ridges=[{'pts': [(-1.02, .68, .98)], 'k': .5}, {'pts': [(1.10, .44, .78)], 'k': .4}], horns=[{'at': (s * .50, -.58, .74), 's': s, 'k': .9} for s in (-1, 1)], sign=[{'M': padM(s, .56), 'on': [LOW[s].part]} for s in (-1, 1)],
       arcs=[(top(-1) + UP * .3, V((0, 0, 1.95))), (V((0, 0, 1.95)), top(1) + UP * .3)], no_feet=[(0, -1.45)])
 done(U)

@@ -113,16 +113,20 @@ func _spread() -> void:
 	var at := []
 	var half := []
 	for x in live: at.append(place(x)); half.append(box(x) / 2)
-	for i in live.size():
-		if at[i] == Vector2.INF: continue
-		for j in range(i + 1, live.size()):
-			if at[j] == Vector2.INF: continue
-			var d: Vector2 = at[j] - at[i]
-			var into: Vector2 = half[i] + half[j] - d.abs()
-			if into.x <= 0.5 or into.y <= 0.5: continue
-			var by := Vector2(into.x * (1.0 if d.x >= 0 else -1.0), 0) if into.x < into.y else Vector2(0, into.y * (1.0 if d.y > 0 else -1.0))
-			at[i] -= by / 2; at[j] += by / 2
-			live[i].off -= by / 2; live[j].off += by / 2
+	for again in 4:   # parting two can push one into a third
+		var parted := true
+		for i in live.size():
+			if at[i] == Vector2.INF: continue
+			for j in range(i + 1, live.size()):
+				if at[j] == Vector2.INF: continue
+				var d: Vector2 = at[j] - at[i]
+				var into: Vector2 = half[i] + half[j] - d.abs()
+				if into.x <= 0.5 or into.y <= 0.5: continue
+				parted = false
+				var by := Vector2(into.x * (1.0 if d.x >= 0 else -1.0), 0) if into.x < into.y else Vector2(0, into.y * (1.0 if d.y > 0 else -1.0))
+				at[i] -= by / 2; at[j] += by / 2
+				live[i].off -= by / 2; live[j].off += by / 2
+		if parted: return
 
 static func font_size(x: Dictionary) -> int:
 	if x.gate: return UI.fs(GATE_SIZE, "bold")

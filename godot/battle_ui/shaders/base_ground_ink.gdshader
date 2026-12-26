@@ -6,7 +6,7 @@ shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 #include "res://godot/ink/shaders/ink_tone.gdshaderinc"
 uniform sampler2D state : filter_nearest, repeat_disable;     // a pixel a tile and a rim of one: R 1 open, about half: opens next round, 0 closed
-uniform vec2 tiles = vec2(7.0);
+uniform vec2 tiles = vec2(8.0);
 uniform vec3 slab = vec3(0.392, 0.384, 0.480);
 uniform vec3 slab2 = vec3(0.350, 0.340, 0.436);       // some stones, a step darker
 uniform vec3 edge_lit = vec3(0.520, 0.510, 0.610);

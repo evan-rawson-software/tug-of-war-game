@@ -7,7 +7,8 @@
 # grid:   levels 0, 2, 4 and 6 (--levels 0,2,4,6) against the six states.
 # kinds:  whose towers they are, side by side: --kinds magra,odrane,ilvane,hadrum --names "Magra,Ser Odrane,..." at --level and --state. Every sheet takes --kind magra, too.
 # battle: the real battle from the battle camera, for each of --stages 5,1 0.8,0.6,...: --you and --foe are level,life
-#         (--foe 3,0.35), --leader magra or --players 3 for a tower that is somebody's, --t battle seconds first, --zoom, --at you|foe (centre on that tower), --land <a battlefield of godot/battle/lands>; --name the file's.
+#         (--foe 3,0.35), --leader magra or --players 3 for a tower that is somebody's (--usual: the usual one all the same), --t battle seconds first, --zoom, --at you|foe (centre on that tower), --land <a battlefield of godot/battle/lands>; --name the file's.
+# cost:   what the picture of --mode battle takes to draw: the middle of 40 frames, draw calls, triangles, texture and mesh memory (one line, COST).
 # clip:   frames of a real battle (--fps 30) while the --at tower's life steps down: --life 0.9,0.75,0.55,0.35,0.15,0 with
 #         --hold seconds on each; --level its level. Then:  ffmpeg -framerate 30 -i <dir>/f_%04d.png -pix_fmt yuv420p clip.mp4
 # arrow:  the real battle as the --at tower's shot is on its way (--k 0.5 of it, the --nth such shot), with --zoom and --element; --strip 4: that many frames of one flight.
@@ -108,7 +109,8 @@ func _sheet(rows: Array, names: Array, file: String) -> void:
 	var ys := []; var h := 1.5 if names.size() else 0.2
 	for r in rows:
 		var hi := 0.0
-		for c in r: hi = maxf(hi, (Classic.GEM[c[0]] * 0.8 + 1.3) * cos(el))
+		var keep: bool = r.any(func(c): return (c[3] if c.size() > 3 else a.get("--kind", "")).begins_with("keep"))
+		for c in r: hi = maxf(hi, (Classic.GEM[c[0]] * 0.8 + (4.2 if keep else 1.3)) * cos(el))      # a keep's back tower stands higher on the screen
 		h += hi; ys.append(h); h += 2.35 * sin(el) + (0.3 if names.size() else 1.5)
 	var tags := []
 	for y in rows.size():
@@ -195,6 +197,7 @@ func _start(t: float) -> void:
 	Trace.bot(st, sc.r, sc.pool); Sim.startRound(st)
 	view.set_base_box(view.camera.base_box)
 	view.show_battle(st)
+	if a.has("--usual"): view.field.towers[0].kind = ""; view.field.towers[0].refresh()
 	view.camera.set_build_view(false, true); view.camera.reset_view(); view.camera.snap()
 	while st.phase != "over" and st.time < t - 2.0: _step()
 
@@ -214,7 +217,7 @@ func _look() -> void:
 	if float(a["--zoom"]) < 1.0: view.camera.centre_on(Vector3(L.TOWER_X[0 if a["--at"] == "you" else 1], 0, 0) + Vector3(1.6, 0, -1.2) * float(a.get("--lift", "2.6")))
 	view.camera.snap()
 
-func _battle() -> void:
+func _battle(save := true) -> void:
 	await get_tree().process_frame
 	_start(float(a["--t"]))
 	var you: PackedStringArray = a.get("--you", "0,1").split(","); var foe: PackedStringArray = a.get("--foe", "0,1").split(",")
@@ -225,7 +228,19 @@ func _battle() -> void:
 		if i % 20 == 0: await get_tree().process_frame
 	_look()
 	view.draw(0.0)
-	await _save(_name("battle"), 3)
+	if save: await _save(_name("battle"), 3)
+
+func _cost() -> void:
+	await _battle(false)
+	for i in 8: view.draw(0.0); await RenderingServer.frame_post_draw
+	var t := []
+	for i in 40:
+		var us := Time.get_ticks_usec(); view.draw(0.0); await RenderingServer.frame_post_draw
+		t.append((Time.get_ticks_usec() - us) / 1000.0)
+	t.sort()
+	var P := Performance
+	print("COST %s: %.1f ms, %d draw calls, %d triangles, %.1f MB textures, %.1f MB meshes" % [view.field.towers[0].kind if view.field.towers[0].kind != "" else "usual", t[20],
+		P.get_monitor(P.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), P.get_monitor(P.RENDER_TOTAL_PRIMITIVES_IN_FRAME), P.get_monitor(P.RENDER_TEXTURE_MEM_USED) / 1048576.0, P.get_monitor(P.RENDER_BUFFER_MEM_USED) / 1048576.0])
 
 func _clip() -> void:
 	await get_tree().process_frame

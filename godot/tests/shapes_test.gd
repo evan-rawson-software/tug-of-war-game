@@ -26,14 +26,20 @@ func run() -> bool:
 			ok(q.size() == c.size() and xs.min() == 0 and ys.min() == 0 and xs.max() == f.x - 1 and ys.max() == f.y - 1, "%s: turn %d fills its box" % [d.id, t])
 			# a quarter turn clockwise takes (x, y) to (height - 1 - y, x)
 			ok(_sorted(q.map(func(p): return Vector2i(f.y - 1 - p.y, p.x))) == _sorted(Sim.tiles(d, t + 1)), "%s: turn %d leads to the next one" % [d.id, t])
-	# the hole in the Moonwell is free, and what stands in it touches the Moonwell
+	# a base of 8 by 8, and no building of more than 7 tiles (Evan, 2026-12-26: "make the big buildings (6 or more squares) use one fewer square each",
+	# "make their shapes a little bit simpler too", "maybe 1 extra row and 1 extra column")
+	ok(W == 8 and H == 8, "the base is 8 by 8")
+	ok((GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS).all(func(d): return d.cells.size() <= 7 and _no_hole(d)), "no shape has a hole or more than 7 tiles")
+	for c in GD.RUN.COMMANDERS:
+		ok(c.base.size() == H and c.base.all(func(r): return r.length() == W), c.id + ": the base is as big as the board")
+	# what stands in the gap of a horseshoe touches it, and a Moonwell triggers what it touches again
 	var set1 := ["e_light", "de_earth", "h_storm", "d_storm"]
 	var st := battle(set1, true)
 	var s: Sim.SideState = st.sides[0]
-	ok(Sim.place(st, 0, "e_light", 1, 1) != null and s.cells.size() == 8, "the Moonwell covers 8 tiles")
-	ok(Sim.place(st, 0, "de_earth", 1, 1) == null, "not on top of a building")
-	var g = Sim.place(st, 0, "de_earth", 2, 2)
-	ok(g != null and Sim.neighbors(s, g).size() == 1 and g in Sim.retriggered(s), "a Gargoyle Perch stands in its middle and is triggered again")
+	ok(Sim.place(st, 0, "e_light", 1, 1) != null and s.cells.size() == 7, "the Moonwell covers 7 tiles")
+	ok(Sim.place(st, 0, "de_earth", 2, 2) == null, "not on top of a building")
+	var g = Sim.place(st, 0, "de_earth", 1, 1)
+	ok(g != null and Sim.neighbors(s, g).size() == 1 and g in Sim.retriggered(s), "a Gargoyle Perch stands in its corner and is triggered again")
 	var u = Sim.place(st, 0, "h_storm", 4, 4, 2)
 	ok(u != null and u.rot == 2 and s.cells.get(Vector2i(4, 4)) == u.uid and not s.cells.has(Vector2i(5, 5)), "the horseshoe turned half way round opens to the front")
 	var rod = Sim.place(st, 0, "d_storm", 5, 5)
@@ -48,15 +54,28 @@ func run() -> bool:
 	ok(b3.sides[0].placed[2].rot == 1 and b3.sides[0].placed[2].w == 2, "an old save with true for turned still loads, as one turn")
 	Sim.sell(st, 0, u.uid)
 	ok(not s.cells.has(Vector2i(4, 4)) and Sim.canPlace(s, GD.DEF.h_storm, 4, 4, 2), "selling frees the tiles")
-	# the opening board: 5 by 5 in the middle, and shapes may not hang over its edge
+	# the opening board: 6 by 6 in the middle, and shapes may not hang over its edge
 	s = battle(["de_frost"]).sides[0]
 	var lg: Dictionary = GD.DEF.de_frost
-	ok(Sim.canPlace(s, lg, 1, 1) and not Sim.canPlace(s, lg, 0, 1) and Sim.canPlace(s, lg, 1, 1, 1), "the long gallery just fits the opening board, both ways")
+	ok(Sim.canPlace(s, lg, 1, 1) and Sim.canPlace(s, lg, 2, 1) and not Sim.canPlace(s, lg, 3, 1) and not Sim.canPlace(s, lg, 0, 1) and Sim.canPlace(s, lg, 1, 1, 1), "the long gallery fits the opening board, both ways, and may not hang over it")
 	# Surveyor's Stakes: 6 more tiles from the first round, and never past the whole board
 	var open := func(rules): return Sim.newBattle(["h_fire"], Sim.rollEnemy(3), {"player": {"rules": rules}}).sides[0].unlocked.size()
-	ok(open.call({"stakes": 1}) == open.call({}) + int(GD.CFG.stakesTiles) and open.call({}) == 25, "Surveyor's Stakes opens more tiles")
+	ok(open.call({"stakes": 1}) == open.call({}) + int(GD.CFG.stakesTiles) and open.call({}) == 36, "Surveyor's Stakes opens more tiles")
 	ok(GD.START_CELLS.size() + GD.UNLOCK_ORDER.size() == W * H and _sorted(GD.START_CELLS + GD.UNLOCK_ORDER) == _sorted(range(W * H).map(func(i): return Vector2i(i % W, i / W))), "every tile opens once")
 	return _puzzle(W, H)
+
+# whether every empty tile of the box can be reached from outside it
+static func _no_hole(d: Dictionary) -> bool:
+	var got := {Vector2i(-1, -1): true}
+	var todo := [Vector2i(-1, -1)]
+	while todo.size():
+		var p: Vector2i = todo.pop_back()
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q: Vector2i = p + o
+			if q.x < -1 or q.y < -1 or q.x > d.w or q.y > d.h or got.has(q) or q in Sim.tiles(d, 0): continue
+			got[q] = true
+			todo.append(q)
+	return got.size() + d.cells.size() == (d.w + 2) * (d.h + 2)
 
 static func _sorted(a: Array) -> Array:
 	var b := a.duplicate()
