@@ -115,7 +115,7 @@ func _hacks() -> void:
 	hack.call("acts after the battle", func(f): f.steps[-1][1].append([30, "mine"]))
 	hack.call("acts in an earlier round", func(f): f.steps[-1][1].append([1, "mine"]))
 	hack.call("acts in round 1,000", func(f): f.steps[-1][1].append([1000, "mine"]))
-	hack.call("a round that starts with a building in hand", func(f): f.steps[-1][1] = [[1, "lift", 1]])
+	hack.call("an upgrade in the inventory", func(f): f.steps[-1][1] = [[1, "lift", 1], [1, "upgrade", 1]])
 	hack.call("fought against an Echo there isn't", func(f): f.steps[-1].append("tnobody.1"))
 	var far: Dictionary = Echo.training().filter(func(e): return absi(int(e.floor) - int(rec.floor)) > 1)[0]
 	hack.call("fought against a training Echo from far away", func(f): f.steps[-1].append(far.id))

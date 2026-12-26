@@ -812,13 +812,6 @@ func _host_check_ready() -> void:
 	if battle.is_empty() or battle.ctl == null or not missing.is_empty(): return
 	var r := _round()
 	if not _in_build(r): return
-	# whoever still has a building to place again isn't ready, also when their Ready was on its way before they had it in hand
-	# (what a player who left was moving is put back as the round starts)
-	var l := _ready_list(r)
-	var early := range(l.size()).filter(func(p): return l[p] and not battle.away[p] and Sim.heldOf(battle.ctl.st.sides[2 * p]).size())
-	if early.size():
-		for p in early: l[p] = false
-		_host_team()
 	var c: Array = battle_ready_count()
 	if c[1] == 0 or c[0] < c[1]: return
 	_order({"t": "bround", "b": battle.b, "r": r, "away": battle.away.duplicate()})
@@ -942,6 +935,7 @@ static func battle_hash(st: Dictionary) -> String:
 		parts.append("%s,%s,%s,%d,%d" % [_hx(s.towerHp), _hx(s.towerMaxHp), _hx(s.gold), s.placed.size(), s.towerLvl] + s.towerEl + s.towerFa)
 		for b in s.placed:
 			parts.append("%s:%d:%s:%d,%d" % [b.def.id, b.level, b.path if b.path != null else "-", b.x, b.y] + ("/%d" % b.strip if b.strip >= 0 else ""))
+		for b in s.stored: parts.append("%s:%d in hand" % [b.def.id, b.level])
 	for u in st.units:
 		parts.append("%d:%s:%s:%s" % [u.id, _hx(u.pos), _hx(u.lat), _hx(u.hp)])
 	parts.append(str(st.rng.a))

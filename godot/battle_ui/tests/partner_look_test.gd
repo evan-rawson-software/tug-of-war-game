@@ -61,7 +61,7 @@ func mid(c: Control) -> Vector2: return c.get_global_rect().get_center()
 # the board shows this player's buildings and no others
 func shows(p: int, at: String) -> void:
 	var side = ctl.st.sides[2 * p]
-	var there: Array = side.placed.filter(func(b): return not b.held)   # what is picked up to be moved doesn't stand
+	var there: Array = side.placed
 	ok(s.board.models.size() == there.size(), "%s: every building of player %d stands there (%d, %d)" % [at, p + 1, s.board.models.size(), there.size()])
 	for b in there: ok(s.board.models.has(b.uid) and is_same(s.board.models[b.uid].b, b), "%s: %s is player %d's" % [at, b.def.name, p + 1])
 
@@ -78,7 +78,7 @@ func _run() -> void:
 			await _fight(n, "%s, %d players, fighting" % [size, n])
 	await _pad()
 	await _late()
-	await _moving()
+	await _picked()
 	# alone there is nobody to look at
 	ctl.net = null; ctl.me = 0
 	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
@@ -154,7 +154,7 @@ func _meddle(at: String) -> void:
 	for k in [KEY_1, KEY_2, KEY_8, KEY_U, KEY_Z, KEY_C, KEY_DELETE, KEY_BACKSPACE, KEY_G, KEY_T, KEY_V, KEY_R, KEY_M]: await key(k)
 	await act("tow_inspect")
 	var uid: int = ctl.sel_uid
-	ok(not ctl.upgrade("A") and not ctl.choose_path("A") and not ctl.path_button("B") and not ctl.sell() and not ctl.move() and not ctl.upgrade_mine()
+	ok(not ctl.upgrade("A") and not ctl.choose_path("A") and not ctl.path_button("B") and not ctl.sell() and not ctl.pick_up() and not ctl.upgrade_mine()
 		and not ctl.upgrade_tower() and not ctl.choose_element("Fire") and not ctl.place_at(Vector2i(2, 2)), at + ": nothing to build with")
 	ctl.pick_card(ctl.side().loadout[0].id); ctl.select_card(ctl.side().loadout[0].id); ctl.step_card(1); ctl.next_page()
 	ok(ctl.looking() and ctl.sel_card == "" and ctl.sel_uid == uid and s.board.ghost_at.x == -99, at + ": and no card comes up")
@@ -246,25 +246,25 @@ func _late() -> void:
 	await frames(); shows(1, "after the sale")
 	ctl.look_at(-1); await frames(); shows(0, "and yours is right after")
 
-# buildings picked up to be moved, yours and theirs (Evan, 2026-12-23: "Allow buildings to be moved during the build phase")
-func _moving() -> void:
+# buildings picked up, yours and theirs (Evan, 2026-12-26: "the ability to pick up any tower and put it back in the inventory")
+func _picked() -> void:
 	var net: Room = await room(2)
 	var theirs = ctl.st.sides[2]; var mine = ctl.side()
 	ctl.look_at(1); ctl.select_building(theirs.placed[0].uid); await frames()
 	var b = theirs.placed[0]
 	ok(ctl.apply_net(2, "lift", [b.uid]) and ctl.sel_uid == 0, "a building they pick up isn't selected any more"); await frames()
-	shows(1, "they are moving one")
+	shows(1, "they have picked one up")
 	ok(ctl.apply_net(2, "put", [b.uid, b.x, b.y, b.rot]), "they put it down"); await frames()
 	shows(1, "they moved it")
 	# yours comes up while you look: it waits in your hand
-	ok(ctl.apply_net(0, "lift", [mine.placed[0].uid]) and ctl.look == 1 and ctl.sel_card == "", "one of yours picked up late leaves the view alone"); await frames()
+	var up = mine.placed[0]
+	ok(ctl.apply_net(0, "lift", [up.uid]) and ctl.look == 1 and ctl.sel_card == "", "one of yours picked up late leaves the view alone"); await frames()
 	shows(1, "yours is up")
-	net.asked.clear()
-	hud.command("StartRound").pressed.emit(); await frames()
-	ok(not net.asked.has(["ready", []]) and not ctl.looking() and ctl.carried() == mine.placed[0], "Ready takes you to the building you have to place again")
-	# and one in your hand is there again after a look
+	ctl.look_at(-1); ctl.pick_card(up.def.id); await frames()
+	ok(ctl.carried() == up, "it is in your hand")
+	# and one chosen in your hand is there again after a look
 	ctl.look_at(1); await frames()
-	ok(ctl.carried() == null and mine.placed[0].held and s.board.ghost_at.x == -99, "nothing in hand while you look")
+	ok(ctl.carried() == null and up.held and s.board.ghost_at.x == -99, "nothing in hand while you look")
 	ctl.look_at(-1); await frames()
-	ok(ctl.carried() == mine.placed[0], "and in hand again after")
+	ok(ctl.carried() == up, "and in hand again after")
 	shows(0, "with yours still up")

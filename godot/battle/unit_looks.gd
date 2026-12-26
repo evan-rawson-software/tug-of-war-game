@@ -100,7 +100,7 @@ static func of(st: Dictionary, u) -> Look:
 		return k
 	var sides: Array = st.get("sides", [])
 	if u.owner < sides.size():
-		for b in sides[u.owner].placed:
+		for b in sides[u.owner].placed + sides[u.owner].stored:
 			if b.uid == u.src: return make(str(b.def.rarity), int(b.level), b.path, u.se, str(u.sf), b.def.get("roll"))
 	return make("Bronze", 1, null, u.se, str(u.sf))
 

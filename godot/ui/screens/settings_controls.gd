@@ -24,7 +24,7 @@ const GROUPS := [
 		["Cancel", "Right-click, {Cancel}", "B"],
 		["Upgrade", "{Upgrade}", ""],
 		["Path A, path B", "{PathA}, {PathB}", ""],
-		["Move", "{Move}", "X"],
+		["Pick up", "{PickUp}", "X"],
 		["Sell", "{Sell}", ""],
 		["Switch lane", "{Road}", "RT"],
 		["Next unit", "{NextUnit}", "Y"],

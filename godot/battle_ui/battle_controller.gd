@@ -249,14 +249,6 @@ func is_build() -> bool:
 
 func start_round() -> bool:
 	if not is_build(): return false
-	var h := held()
-	if h.size() and looking(): look_at(-1)   # you see what it is about
-	if h.size():   # a building picked up must be placed again first: it comes back to hand, and the status line says so
-		if carried() == null: _take(h[0].def.id)
-		hint = held_line(h)
-		acted.emit("refused", 0)
-		changed.emit()
-		return false
 	if net != null: # co-op: ready for the round; the host starts it when everyone is ready
 		net.battle_request("ready", [])
 		changed.emit()
@@ -298,7 +290,7 @@ func step_card(d: int) -> void:
 	pick_card(ids[i])
 
 # the copies still in hand: each one you own goes down once (Evan, 2026-12-21), and comes back when it's sold. The buildings
-# picked up to be moved come first
+# picked up come first
 func loadout_ids() -> Array:
 	var out := held().map(func(b): return b.def.id)
 	for d in side().loadout:
@@ -338,35 +330,30 @@ func has_selection() -> bool:
 
 func deselect() -> void:
 	sel_unit = -1
-	var b = carried()
-	if b != null and Sim.homeFree(side(), b): _put(b, Vector2i(b.x, b.y), b.rot); return   # a move called off
 	sel_card = ""; sel_uid = 0; _tower_open = ""; rot = 0; hint = ""
 	changed.emit()
 
-# ---------- moving a placed building (Evan, 2026-12-23: "Allow buildings to be moved during the build phase. They must be placed again before the round can start") ----------
-# Move picks the selected building up (Sim.lift) and it is placed like a card, for free. Put down over others it takes their
-# place, and the first of them comes to hand next. Escape puts it back where it stood; if that is taken, or another card or
-# building is chosen meanwhile, it waits at the front of the hand, and the round waits for it
+# ---------- picking up a placed building (Evan, 2026-12-26: "the ability to pick up any tower and put it back in the inventory") ----------
+# Pick up takes the selected building off the base into the hand (Sim.lift), chosen, so that the next tap places it: for free, at its level.
+# Escape, or choosing something else, leaves it in the hand for as many rounds as you like. Put down over others it sends them to the hand,
+# and the first of them is chosen next
 var _sent := 0                       # co-op: the building sent to its new place, until the host answers
 
 func held() -> Array:
-	return Sim.heldOf(side())
+	return side().stored
 
-# the building being moved, or null
+# the building chosen in the hand that has been in the base before, or null
 func carried():
 	if sel_card == "": return null
 	for b in held(): if b.def.id == sel_card: return b
 	return null
 
-# the building the console is about: the one selected, or the one being moved
+# the building the console is about: the one selected, or the one chosen in the hand
 func shown():
 	var b = building(sel_uid)
 	return b if b != null else carried()
 
-func held_line(l: Array) -> String:
-	return "" if l.is_empty() else "Place %s to start the round." % (" and ".join(l.map(func(b): return b.def.name)) if l.size() < 3 else "the %d buildings you're moving" % l.size())
-
-func move() -> bool:
+func pick_up() -> bool:
 	var b = building(sel_uid)
 	if b == null or looking() or not is_build(): return false
 	if net != null:
@@ -381,7 +368,7 @@ func _after_lift(b) -> void:
 	acted.emit("lift", b.uid)
 	changed.emit()
 
-# the buildings that would have to make way for the one being moved, with its box's corner at `at` (none: it can't go there)
+# the buildings that would have to make way for the one in hand, with its box's corner at `at` (none: it can't go there)
 func in_the_way(at: Vector2i, r := rot) -> Array:
 	var out := []
 	var b = carried()
@@ -405,21 +392,16 @@ func _put(b, at: Vector2i, r: int) -> bool:
 		return true
 	for u in over: Sim.lift(st, me, u)
 	Sim.put(st, me, b.uid, at.x, at.y, r)
+	if over.size(): _take(Sim.byUid(side(), over[0]).def.id)
 	_after_put(b)
 	return true
 
 func _after_put(b) -> void:
 	just_placed = b.uid; _sent = 0; hint = ""
 	if sel_card == b.def.id: sel_card = ""; rot = 0
-	_next_held()
 	if sel_card == "" and not looking() and lonely_aura(b): hint = "%s only affects units from adjacent buildings." % b.def.name
 	acted.emit("place", b.uid)
 	changed.emit()
-
-# with nothing else chosen, the next building still to be placed again comes to hand
-func _next_held() -> void:
-	var h := held()
-	if sel_card == "" and sel_uid == 0 and sel_unit < 0 and h.size(): _take(h[0].def.id)
 
 func turn() -> void:
 	if sel_card == "": return
@@ -430,7 +412,7 @@ func turn() -> void:
 
 # ---------- Split Lane (Evan, 2026-12-24: "you pick which lane you want your units from each building to spawn") ----------
 # Only in that battle (Sim.riven). Each spawner sends its units down one of the two roads: a card in hand starts on the emptier one,
-# and the choice changes freely in the build phase, for a card, a placed building and one being moved
+# and the choice changes freely in the build phase, for a card, a placed building and one picked up
 # road 0 runs along the top of the usual view (lat < 0), 1 along the bottom
 var lane := 0                               # where the card in hand will send its units
 
@@ -483,13 +465,13 @@ func price(def: Dictionary) -> float:
 	return 0.0 if held().any(func(b): return is_same(b.def, def)) else Sim.cost(side(), def)
 
 func owned(def: Dictionary) -> int:
-	return owned_in(side(), def)
+	return Sim.owned(side()).filter(func(b): return Sim.base_id(b.def) == Sim.base_id(def)).size()
 
 # the levels a card's building arrives higher by: its upgrades in the run, and what your commander adds
 func head_start(id: String) -> int:
 	return (int(side().head.get(id, 0)) if side().head is Dictionary else 0) + int(Sim.cmdV(side(), "levels"))
 
-# the level and path a card's building has on the board: as it arrives, or as it is when it's being moved
+# the level and path a card's building has on the board: as it arrives, or as it was when it was picked up
 func card_level(id: String) -> int:
 	for b in held(): if b.def.id == id: return b.level
 	return 1 + head_start(id)
@@ -611,7 +593,7 @@ func _after_place(nb, def: Dictionary) -> void:
 
 func select_building(uid: int) -> void:
 	var b = building(uid)
-	if b == null: return
+	if b == null or b.held: return
 	var c: Vector2i = Sim.tilesOf(b)[0]
 	cell_tap(c.x, c.y)
 
@@ -667,7 +649,6 @@ func _after_sell(b) -> void:
 	if sel_uid == b.uid and not looking(): sel_uid = 0
 	if b.held and sel_card == b.def.id: sel_card = ""; rot = 0
 	hint = ""
-	if b.held: _next_held()
 	acted.emit("sell", b.uid)
 
 func upgrade_mine() -> bool:
@@ -844,8 +825,9 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 		"lift":
 			ok = Sim.lift(st, si, args[0])
 			if mine and ok:
-				if _sent: _take(side().placed.filter(func(b): return b.uid == args[0])[0].def.id)   # it makes way for the one being placed
-				else: _after_lift(Sim.byUid(side(), args[0]))
+				var up = Sim.byUid(side(), args[0])
+				if not _sent: _after_lift(up)
+				elif sel_card in ["", Sim.byUid(side(), _sent).def.id]: _take(up.def.id)   # the first that makes way for the one being placed
 				if net != null and net.battle_is_ready(): net.battle_request("ready", [])   # no longer ready
 		"put":
 			ok = Sim.put(st, si, args[0], args[1], args[2], args[3])
@@ -896,7 +878,7 @@ func apply_round(away := []) -> bool:
 # same point, right before the round, so the battles stay in step
 func _stand_in(si: int) -> void:
 	var s = st.sides[si]
-	Sim.putBack(st, si)   # what they were moving
+	Sim.putBack(st, si)   # what they had picked up
 	if s.foe == null:
 		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}
 	Sim.aiBuildOne(st, si)
@@ -941,8 +923,8 @@ func strip() -> Dictionary:
 		if mv != null:
 			if fits_anywhere(d, rot): pass
 			elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
-			else: t = "[b]No room for %s.[/b] Move or sell something." % d.name
-			return {"mode": "moving", "text": t, "turnable": turnable, "foot": foot(d), "home": Sim.homeFree(s, mv), "uid": mv.uid,
+			else: t = "[b]No room for %s.[/b]" % d.name
+			return {"mode": "picked", "text": t, "turnable": turnable, "foot": foot(d), "uid": mv.uid,
 				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round}
 		if fits_anywhere(d, rot): t = big_room_line(d)
 		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
@@ -958,12 +940,9 @@ func strip() -> Dictionary:
 func hint_line(keys := true) -> String:
 	if hint != "": return hint
 	var s = side()
-	var now = carried()
-	var left := held_line(held().filter(func(b): return b.uid != _sent and not is_same(b, now)))
-	if left != "": return left
 	var waiting := []
 	for b in s.placed:
-		if b.uid != sel_uid and not b.held and Sim.needsPath(b, b.level): waiting.append(b.def.name)
+		if b.uid != sel_uid and Sim.needsPath(b, b.level): waiting.append(b.def.name)
 	if waiting.size(): return "Pick a path for " + ", ".join(waiting) + "."
 	if (needs_element() or needs_faction()) and not picking_element() and not picking_faction():
 		return "Pick %s for the tower%s." % ["an element" if needs_element() else "a faction", " (%s)" % Keys.label("TowerUpgrade") if keys else ""]
@@ -1434,11 +1413,11 @@ func report() -> Dictionary:
 	var w := won()
 	var title := "Victory" if w else ("You quit: counts as a loss" if st.get("quit", false) else "Defeat")
 	var rows := []
-	var mine_b: Array = p.placed + ([p.burnt] if p.burnt != null else [])   # what Ashfall took fought too
+	var mine_b: Array = Sim.owned(p) + ([p.burnt] if p.burnt != null else [])   # what Ashfall took fought too
 	for b in mine_b: rows.append(_credit_row(b))
 	rows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	var erows := []
-	for b in e.placed + ([e.burnt] if e.burnt != null else []): erows.append(_credit_row(b))
+	for b in Sim.owned(e) + ([e.burnt] if e.burnt != null else []): erows.append(_credit_row(b))
 	for who in ["lord", "headsman"]:   # the last boss himself, and the Headsman's Purse's champion: no building sent them
 		var u = st.get(who)
 		if u != null:

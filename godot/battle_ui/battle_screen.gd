@@ -153,7 +153,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	var defs := []
 	for sd in ctl.st.sides:
 		defs.append_array(sd.loadout)
-		for b in sd.placed: defs.append(b.def)
+		for b in Sim.owned(sd): defs.append(b.def)
 	BM.prefetch(defs)
 	view.show_battle(ctl.st)
 	board.on_land(view.field)
@@ -253,7 +253,7 @@ func summary() -> Dictionary:
 	for k in p.dealt: dealt += float(p.dealt[k])
 	b.damage = roundi(dealt)
 	var top := ""; var top_d := -1
-	for pl in p.placed:
+	for pl in Sim.owned(p):
 		var id := Chronicle.base_of(pl.def.get("base", pl.def.id))
 		if not b.per_building.has(id): b.per_building[id] = {"kills": 0, "damage": 0, "best_level": 0}
 		var r: Dictionary = b.per_building[id]
@@ -514,7 +514,7 @@ func _on_acted(what: String, uid: int) -> void:
 			elif hud.pad_mode or board.cursor.x >= 0:
 				get_viewport().gui_release_focus(); board.set_cursor(c)
 		"place":
-			if hud.pad_mode and ctl.carried() != null: _to_board.call_deferred()   # the next one to place again
+			if hud.pad_mode and ctl.carried() != null: _to_board.call_deferred()   # the one it took the place of
 		"upgrade", "path":
 			var b = ctl.building(uid)
 			var p: Vector2 = board.building_screen(cam, uid)
@@ -699,7 +699,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		ctl.next_unit(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_inspect") and build and not ctl.looking() and not e is InputEventKey:
 		if ctl.sel_card == "" and not ctl.sel_uid and board.cursor.x >= 0: ctl.sel_uid = ctl.side().cells.get(board.cursor, 0)
-		ctl.move(); get_viewport().set_input_as_handled()
+		ctl.pick_up(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_alt") and build:
 		if ctl.sel_card == "" and not e is InputEventKey: ctl.next_unit()
 		else: ctl.turn()
@@ -802,7 +802,7 @@ func _focus_details() -> void:
 	await get_tree().process_frame
 	var box: Button = hud.pick_box(0)
 	if box: box.grab_focus(); return
-	for n in ["PathA", "Upgrade", "Move"]:
+	for n in ["PathA", "Upgrade", "PickUp"]:
 		var b: Button = hud.command(n)
 		if b and not b.disabled: b.grab_focus(); return
 

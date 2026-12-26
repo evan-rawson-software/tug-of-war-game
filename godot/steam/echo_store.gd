@@ -24,7 +24,7 @@ static var on := ON
 const TRAINING_PATH := "res://godot/data/training_echoes.json"   # made by godot/bots/make_echoes.gd
 # bump when sim.gd or run.gd change how a battle plays in a way the numbers in game_data.json don't show;
 # godot/tests/echoes_test.gd fails when the training Echoes no longer replay, as a reminder
-const SIM_VERSION := 29
+const SIM_VERSION := 30
 const CFG := {
 	# matching steps (placeholders): floors apart, and the strength gap as a share of your strength
 	"steps": [{"floors": 0, "gap": 0.15}, {"floors": 0, "gap": 0.30}, {"floors": 1, "gap": 0.15}],
@@ -295,6 +295,7 @@ static func fingerprint(st: Dictionary) -> String:
 		add.call(hx.call(s.towerHp)); add.call(hx.call(s.towerMaxHp)); add.call(hx.call(s.gold)); add.call(s.placed.size())
 		for b in s.placed:
 			add.call(b.def.id); add.call(b.level); add.call(b.path if b.path != null else "-")
+		for b in s.stored: add.call("out"); add.call(b.def.id); add.call(b.level)
 	return "%x" % h[0]
 
 # ---------- an Echo as the foe of a battle (the parts a battle stop keeps) ----------

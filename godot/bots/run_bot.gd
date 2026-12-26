@@ -621,7 +621,7 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 	var by := {}   # building id -> {n, dmg, sup, spent, level, A, B}
 	var total := 0.0
 	var top := 0.0
-	for b: Sim.Building in p.placed:
+	for b: Sim.Building in Sim.owned(p):
 		var id := Sim.base_id(b.def)
 		var x: Dictionary = by.get_or_add(id, {"n": 0, "dmg": 0.0, "sup": 0.0, "spent": 0.0, "level": 0})
 		x.n += 1

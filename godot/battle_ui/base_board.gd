@@ -259,7 +259,6 @@ func sync() -> void:
 	var prizes := 0
 	for b in s.placed: if b.level >= 9: prizes += 1
 	for b in s.placed:
-		if b.held: continue   # picked up to be moved: only its ghost shows
 		seen[b.uid] = true
 		var def: Dictionary = b.def if not Sim.sings(b.def) else b.def.merged({"element": Sim.elementIn(s, b.def)}, true)
 		var key := "%s|%d|%s|%d|%s|%s" % [def.id, b.level, b.path, b.rot, art, def.element]
@@ -298,7 +297,7 @@ func sync() -> void:
 			if view_side == null and s.burnt != null and uid == s.burnt.uid and ctl.is_build() and not quiet:
 				_ash = {"node": n, "b": s.burnt, "t": -1.0}   # it stands until burn(), when the camera is back at your base
 			else:
-				if not s.placed.any(func(b): return b.uid == uid): burst(n.position + Vector3(0, 0.3, 0), "sell")
+				if not Sim.byUid(s, uid): burst(n.position + Vector3(0, 0.3, 0), "sell")
 				n.queue_free()
 			models.erase(uid)
 			if _waits.has(uid): _waits[uid].queue_free(); _waits.erase(uid)
@@ -341,7 +340,7 @@ func _sync_roads(s) -> void:
 	var seen := {0: true}
 	if ctl.riven():
 		for b in s.placed:
-			if b.held or b.def.kind != "spawner": continue
+			if b.def.kind != "spawner": continue
 			seen[b.uid] = true
 			_road_mark(b.uid, b.strip, _road_spot(Sim.tilesOf(b)))
 	for uid in _roads.keys():
@@ -420,7 +419,6 @@ func _sync_marks(s) -> void:
 	for c in _marks.get_children(): c.queue_free()
 	var rm: Dictionary = ctl.relic_marks(s)
 	for b in s.placed:
-		if b.held: continue
 		var mk: Array = rm.by.get(b.uid, [])
 		var top: float = TOP + maxf(clampf(BM.top_of(b.def), 1.0, 2.4), 2.05 if b.level >= 2 else 0.0) + 0.25   # over the banners
 		var corner: Vector2i = Sim.tilesOf(b)[0]   # the back row's rightmost tile
@@ -575,7 +573,7 @@ func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
 	_cost.visible = _ghost != null
 	_coin.visible = _ghost != null and _coin.texture != null
 	if _ghost == null: return
-	if ctl.carried() != null: _cost.visible = false; _coin.visible = false   # moving is free
+	if ctl.carried() != null: _cost.visible = false; _coin.visible = false   # placing it again is free
 	_ghost_goal = _ghost_target(at, f)
 	var col := FIT_COL if ghost_fits else (SWAP_COL if ghost_swap else BAD_COL)
 	for hm in _holo_list:

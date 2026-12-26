@@ -498,8 +498,8 @@ func _process_battle() -> void:
 		bot_round = int(st.round); bot_moves = 0; bot_wait = 0
 	var s0 = ctl.side()
 	if "--drop" in args and battles_fought == 2 and st.round == 3:   # gone with a base half built
-		if s0.placed.size() and Sim.heldOf(s0).is_empty():   # and with one of them picked up to be moved
-			ctl.deselect(); ctl.select_building(s0.placed[0].uid); ctl.move(); return
+		if s0.placed.size() and s0.stored.is_empty():   # and with one of them picked up
+			ctl.deselect(); ctl.select_building(s0.placed[0].uid); ctl.pick_up(); return
 		_finish("left"); session.leave(); return
 	_peek()
 	if session.battle_is_ready(): return
@@ -507,12 +507,12 @@ func _process_battle() -> void:
 	if bot_wait % 3 != 0: return   # one move every few frames, so the host's answers come back in between
 	bot_moves += 1
 	var s = ctl.side()
-	if ctl.held().size():   # a building picked up: placed again, over others now and then (they come to hand next), or put back, or sold
+	if ctl.held().size() and (bot_moves <= 6 or rng.randf() < 0.5):   # a building picked up: placed again, over others now and then (they come to hand next), or left for later, or sold
 		var h = ctl.held()[0]
 		if ctl.carried() == null: ctl.pick_card(h.def.id)
 		var y := rng.randf()
-		if y < 0.1: ctl.start_round(); return   # held back
-		if y < 0.3 and Sim.homeFree(s, h): ctl.deselect(); return
+		if y < 0.1: ctl.start_round(); return   # the round starts without it
+		if y < 0.3: ctl.deselect(); return
 		if y < 0.35 or bot_moves > 30: ctl.sell(); return
 		var open: Dictionary = s.unlocked if bot_moves < 12 and rng.randf() < 0.4 else ctl.ok_cells()
 		if open.size():
@@ -524,7 +524,7 @@ func _process_battle() -> void:
 		ctl.start_round(); return
 	var x := rng.randf()
 	if x > 0.85 and s.placed.size():
-		ctl.deselect(); ctl.select_building(s.placed[rng.randi_range(0, s.placed.size() - 1)].uid); ctl.move(); return
+		ctl.deselect(); ctl.select_building(s.placed[rng.randi_range(0, s.placed.size() - 1)].uid); ctl.pick_up(); return
 	if ctl.needs_element():   # several players may ask at once: the first pick stands, the others are refused
 		ctl.choose_element(GD.ELEMENTS[rng.randi_range(0, 5)]); return
 	if ctl.needs_faction():

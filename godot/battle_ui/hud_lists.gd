@@ -141,7 +141,7 @@ func _write(t: String, at: Vector2, fs: int, col: Color) -> void:
 static func def_of(ctl, unit: String):
 	for s in ctl.st.sides:
 		if s.team == 1:
-			for b in s.placed: if b.def.get("unit") != null and b.def.unit.name == unit: return b.def
+			for b in (s.placed + s.stored): if b.def.get("unit") != null and b.def.unit.name == unit: return b.def
 	for d in GD.DEF.values(): if d.get("unit") != null and d.unit.name == unit: return d
 	return null
 

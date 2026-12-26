@@ -187,7 +187,7 @@ func _watch_ground(dt: float) -> void:
 func _look_at_base() -> void:
 	var s = ctl.side()
 	var now := "%d|%d|%d|%s|%s|%s" % [view.field.get_instance_id(), view.field._seed, s.unlocked.size(), s.mine, s.burnt != null, view.field.teams]
-	for b in s.placed: now += "|%d.%d.%s.%d.%d.%d.%s" % [b.uid, b.level, b.path, b.x, b.y, b.rot, b.held]
+	for b in s.placed: now += "|%d.%d.%s.%d.%d.%d" % [b.uid, b.level, b.path, b.x, b.y, b.rot]
 	if now != _seen:
 		_due = STILL if _seen != "" else 0.1
 		_seen = now
@@ -302,7 +302,6 @@ func _draw_base() -> void:
 		q.append(q[0]); _base.draw_polyline(q, c, 0.8, true)      # smooths its edges
 	for step in 2:
 		for b in ctl.side().placed:
-			if b.held: continue
 			var tiles: Array = Sim.tilesOf(b)
 			for t in tiles:
 				if step == 0:

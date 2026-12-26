@@ -299,7 +299,7 @@ class Building:
 	var h: int
 	var rot: int = 0   # quarter turns clockwise, 0 to turns(def) - 1
 	var strip: int = -1      # a split lane: the strip its units go to (-1: its side's, see stripAt)
-	var held: bool = false   # picked up to be moved (lift): still one of the base's buildings, but on none of its tiles; x, y and rot say where it stood
+	var held: bool = false   # picked up (lift): in its side's `stored`, not in the base; x, y and rot say where it stood
 	var level: int = 1
 	var deal: bool = false   # Magra: bought as its round's first, for less
 	var placedRound: int = 1
@@ -477,6 +477,7 @@ class SideState:
 	var burnt = null         # the Building Ashfall took (see ashfall()), and with it its damage and kills for the report
 	var counts = {}
 	var levels = {}
+	var stored: Array = []   # its buildings back in the inventory (lift): paid for, but not in the base
 	var uniq = {}        # its unique buildings in the base: id -> the Building
 	var cmd = null       # the commander who leads this side (GD.RUN.COMMANDERS), or null
 	var dealUsed: bool = false   # Magra: this round's first building is placed
@@ -604,10 +605,14 @@ static func base_id(def: Dictionary) -> String:
 
 # one placement for each copy you own : every entry a side brings is one copy; selling it hands it back
 static func usedUp(side: SideState, def: Dictionary) -> bool:
-	for b in side.placed:
+	for b in owned(side):
 		if is_same(b.def, def):
 			return true
 	return false
+
+# every building a side has paid for: those in its base and those back in its inventory
+static func owned(side: SideState) -> Array:
+	return side.placed if side.stored.is_empty() else side.placed + side.stored
 
 # how many copies of a building (retagged and rolled ones included) stand in the base
 static func copiesPlaced(side: SideState, def: Dictionary) -> int:
@@ -807,13 +812,14 @@ static func snapshot(side: SideState) -> Dictionary:
 			e.append(b.path)
 		bl.append(e)
 	var out := {"b": bl, "mine": side.mine, "towerLvl": side.towerLvl}
+	if side.stored.size(): out.out = side.stored.map(func(b): return b.def.id)
 	if side.towerEl != "": out.towerEl = side.towerEl
 	if side.towerFa != "": out.towerFa = side.towerFa
 	return out
 
 static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 	var side: SideState = st.sides[si]
-	var old = side.placed
+	var old = owned(side)
 	var next = []
 	side.cells = {}
 	for e in snap.b:
@@ -832,7 +838,7 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 		var b: Building = null
 		for o in old:
 			if is_same(o.def, def) and not has_same(next, o):   # the same one, moved or not: a copy stands once
-				b = o; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = rt
+				b = o; b.held = false; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = rt
 				break
 		if b == null:
 			b = Building.new()
@@ -847,6 +853,8 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 		for c in tiles(def, rt):
 			side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed = next
+	side.stored = old.filter(func(o): return snap.get("out", []).has(o.def.id) and not has_same(next, o))
+	for b in side.stored: b.held = true
 	side.towerEl = str(snap.get("towerEl", ""))
 	side.towerFa = str(snap.get("towerFa", ""))
 	recount(side)
@@ -1160,7 +1168,7 @@ static func openAround(side: SideState, b: Building) -> int:
 	return seen.size()
 
 static func cost(side: SideState, def: Dictionary) -> float:
-	var n = copiesPlaced(side, def)
+	var n = copiesPlaced(side, def) + side.stored.filter(func(b): return base_id(b.def) == base_id(def)).size()
 	var twin := C("twinCost") if n and truthy(side.rules.get("twin")) else 1.0   # the relic Twin Seal
 	return jround(float(def.cost) * beggar(side, def) * (1 + C("copyStep") * n) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
 
@@ -1170,6 +1178,9 @@ static func dealOpen(side: SideState) -> bool:
 
 static func byUid(side: SideState, uid) -> Building:
 	for b in side.placed:
+		if b.uid == uid:
+			return b
+	for b in side.stored:
 		if b.uid == uid:
 			return b
 	return null
@@ -1184,8 +1195,8 @@ static func sellValue(st: Dictionary, b: Building, _side = null) -> float:
 static func cheapTwin(st: Dictionary, b: Building):
 	var out = null
 	for s: SideState in st.sides:
-		if not truthy(s.rules.get("twin")) or not s.placed.any(func(o): return is_same(o, b)): continue
-		for o: Building in s.placed:
+		if not truthy(s.rules.get("twin")) or not has_same(owned(s), b): continue
+		for o: Building in owned(s):
 			if not is_same(o, b) and base_id(o.def) == base_id(b.def) and o.price < b.price and (out == null or o.price < out.price): out = o
 	return out
 
@@ -1203,13 +1214,16 @@ static func sell(st: Dictionary, si: int, uid: int) -> bool:
 		if side.cells[k] == uid:
 			side.cells.erase(k)
 	side.placed = side.placed.filter(func(p): return not is_same(p, b))
+	side.stored = side.stored.filter(func(p): return not is_same(p, b))
 	recount(side)
 	logAct(st, si, ["sell", uid])
 	return true
 
-# ---------- moving (Evan, 2026-12-23: "Allow buildings to be moved during the build phase. They must be placed again before the round can start") ----------
-# lift takes a building off its tiles, put sets it down. In between it stays in side.placed, so the copy price, the bonuses, its
-# level and what it sells for don't change; it only touches nothing. startRound waits until none is held.
+# ---------- picking up (Evan, 2026-12-26: "I want the ability to pick up any tower and put it back in the inventory. Placing it returns it to the level it was when it was picked up. This can replace the move building command") ----------
+# lift takes a building out of the base into side.stored, put sets it down again, both for free. It keeps its level, path, damage, soul
+# harvest, the round it was bought in and what was paid for it. In the inventory it does nothing: no units, no part in the bonuses or in
+# anything else that counts buildings. But it is still that one copy, so the next copy costs as much as if it stood. It may stay there for
+# any number of rounds
 static func lift(st: Dictionary, si: int, uid: int) -> bool:
 	var side: SideState = st.sides[si]
 	var b = byUid(side, uid)
@@ -1217,6 +1231,9 @@ static func lift(st: Dictionary, si: int, uid: int) -> bool:
 		return false
 	for c in tilesOf(b): side.cells.erase(c)
 	b.held = true
+	side.placed = side.placed.filter(func(p): return not is_same(p, b))
+	side.stored.append(b)
+	recount(side)
 	logAct(st, si, ["lift", uid])
 	return true
 
@@ -1229,23 +1246,21 @@ static func put(st: Dictionary, si: int, uid: int, x: int, y: int, rot = 0) -> b
 	b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = turnOf(b.def, rot)
 	for c in tilesOf(b): side.cells[c] = uid
 	b.held = false
+	side.stored = side.stored.filter(func(p): return not is_same(p, b))
+	var at := 0   # in the order they were bought, as ever: a building moved for nothing changes nothing
+	while at < side.placed.size() and side.placed[at].uid < uid: at += 1
+	side.placed.insert(at, b)
+	recount(side)
 	logAct(st, si, ["put", uid, x, y, b.rot])
 	return true
 
-static func heldOf(side: SideState) -> Array:
-	return side.placed.filter(func(b): return b.held)
-
-# whether a held building can go back where it stood
-static func homeFree(side: SideState, b: Building) -> bool:
-	return canPlace(side, b.def, b.x, b.y, b.rot)
-
-# sets down what a player who left was holding: where it stood, else wherever it fits, else it is sold
+# sets down what a player who left had in the inventory: where it stood, else wherever it fits. The rest stays there
 static func putBack(st: Dictionary, si: int) -> void:
 	var side: SideState = st.sides[si]
-	for b in heldOf(side):
+	for b in side.stored.duplicate():
 		if put(st, si, b.uid, b.x, b.y, b.rot): continue
 		var at = aiSpot(st, b.def, si)
-		if at == null or not put(st, si, b.uid, at.x, at.y, at.z): sell(st, si, b.uid)
+		if at != null: put(st, si, b.uid, at.x, at.y, at.z)
 
 static func isHeld(b) -> bool:
 	return b is Building and b.held
@@ -1297,7 +1312,7 @@ static func auraTouch(side: SideState, b) -> Array:
 		# Lattice Compass (Evan, 2026-12-19: "Reach 2 tiles"): a tile of each within latticeReach tiles, when one of the two is an aura
 		var reach = int(C("latticeReach"))
 		for n in side.placed:
-			if is_same(n, b) or n.held or set.has(n.uid) or (n.def.kind != "aura" and b.def.kind != "aura"):
+			if is_same(n, b) or set.has(n.uid) or (n.def.kind != "aura" and b.def.kind != "aura"):
 				continue
 			if tilesNear(tilesOf(n), mine, reach):
 				set[n.uid] = true
@@ -1330,6 +1345,7 @@ static func upgrade(st: Dictionary, si: int, uid: int, path = null) -> bool:
 	var b = byUid(side, uid)
 	if st.phase != "build" or b == null:
 		return false
+	if b.held: return false   # not from the inventory
 	var need = needsPath(b, b.level + 1)
 	if need and path != "A" and path != "B":
 		return false
@@ -1347,7 +1363,7 @@ static func upgrade(st: Dictionary, si: int, uid: int, path = null) -> bool:
 static func choosePath(st: Dictionary, si: int, uid: int, path) -> bool:
 	var side: SideState = st.sides[si]
 	var b = byUid(side, uid)
-	if st.phase != "build" or b == null or not needsPath(b, b.level) or (path != "A" and path != "B"):
+	if st.phase != "build" or b == null or b.held or not needsPath(b, b.level) or (path != "A" and path != "B"):
 		return false
 	b.path = path
 	logAct(st, si, ["path", uid, path])
@@ -1959,7 +1975,7 @@ static func overtimePush(round_n: int) -> float:
 	return 0.0 if round_n < int(C("overtimeFrom")) else C("overtimePush") * (round_n - int(C("overtimeFrom")) + 1)
 
 static func startRound(st: Dictionary) -> bool:
-	if st.phase != "build" or st.sides.any(func(s): return s.placed.any(isHeld)):   # a building picked up must be placed again first
+	if st.phase != "build":
 		return false
 	if st.rec != null:
 		st.rec.rounds.append(snapshot(st.sides[0]))
@@ -1977,7 +1993,7 @@ static func startRound(st: Dictionary) -> bool:
 		side.spawnTally = newTally()
 		side.soldThisPhase = false
 		side.spawnLog = {}
-		for b in side.placed + [side.towerCount, side.restCount, side.champCount]: b.was = b.counts()
+		for b in owned(side) + [side.towerCount, side.restCount, side.champCount]: b.was = b.counts()
 		for u in st.units:
 			if u.owner == si:
 				unhook(u)
@@ -3733,13 +3749,14 @@ static func ashfall(st: Dictionary) -> void:
 	for side in st.sides:
 		if side.loadout.filter(func(d): return d.kind == "spawner").size() < 2: continue
 		var top: Building = null
-		for b in side.placed:
+		for b in owned(side):   # one in the inventory too: picking it up doesn't save it
 			if b.def.kind == "spawner" and b.counts()[0] > (top.counts()[0] if top != null else 0.0): top = b
 		if top == null: continue
 		side.gold += top.spent
 		for k in side.cells.keys():
 			if side.cells[k] == top.uid: side.cells.erase(k)
 		side.placed = side.placed.filter(func(b): return not is_same(b, top))
+		side.stored = side.stored.filter(func(b): return not is_same(b, top))
 		side.loadout = side.loadout.filter(func(d): return not is_same(d, top.def))
 		side.burnt = top
 		recount(side)
@@ -3888,7 +3905,7 @@ static func aiScore(st: Dictionary, def: Dictionary, info, ei: int = 1) -> float
 # the enemy tries every spot and every way round. It wants auras touching spawners; after that it packs snugly (each side against
 # another building, or a tile that isn't open) and toward the middle, so big shapes still find room. The spot: (x, y, turn) or null
 static func aiSpot(st: Dictionary, def: Dictionary, ei: int = 1):
-	var side: SideState = st.sides[ei if ei else 1]
+	var side: SideState = st.sides[ei]
 	var best = null
 	var bs = -1e9
 	var cx = (C("gridW") - 1) / 2

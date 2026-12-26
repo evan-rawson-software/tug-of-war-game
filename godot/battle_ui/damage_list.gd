@@ -73,7 +73,7 @@ func prepare(c, sh) -> void:
 	if sh == null: return
 	shots = sh
 	for s in c.st.sides:   # everyone's: a partner's for a look at their base
-		for d in s.loadout + s.placed.map(func(b): return b.def): Face.picture(sh, d, s.team)
+		for d in s.loadout + Sim.owned(s).map(func(b): return b.def): Face.picture(sh, d, s.team)
 
 func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 	ctl = c; shots = sh; pad = pad_mode; last = last_round
@@ -117,7 +117,7 @@ func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 
 # is there a last round to show for the building selected?
 func has_last(c) -> bool:
-	return c.sel_uid != 0 and c.building(c.sel_uid) != null and c.st.round > 1 and c.shown_side().placed.any(func(b): return b.round_counts()[0] > 0.0)
+	return c.sel_uid != 0 and c.building(c.sel_uid) != null and c.st.round > 1 and Sim.owned(c.shown_side()).any(func(b): return b.round_counts()[0] > 0.0)
 
 # The Sundered Field: each player has a strip and an enemy of their own
 func _alone() -> bool:
@@ -126,7 +126,7 @@ func _alone() -> bool:
 func _rows_of(i: int, living: Dictionary) -> Array:
 	var by := {}
 	for s in [ctl.shown_side()] if i == 0 else ([ctl.foe()] if _alone() else ctl.st.sides.filter(func(x): return x.team == 1)):
-		for b in s.placed:
+		for b in Sim.owned(s):
 			var aura: bool = b.def.kind == "aura"
 			if aura and not last: continue
 			var id: int = s.idx * 100000 + b.uid

@@ -32,9 +32,9 @@ func _init() -> void:
 	alignment = BoxContainer.ALIGNMENT_BEGIN
 	visible = false
 
-# how many buildings a player still has to place: every one they brought stands once (Sim.usedUp), and any they are moving
+# how many buildings a player still has to place: every one they brought stands once (Sim.usedUp), and those they picked up again
 static func to_place(side) -> int:
-	return side.loadout.filter(func(d): return not Sim.usedUp(side, d)).size() + Sim.heldOf(side).size()
+	return side.loadout.filter(func(d): return not Sim.usedUp(side, d)).size() + side.stored.size()
 
 # [{p, name, cmd, gold, left, ready, away}], one for each other player
 static func lines(ctl) -> Array:

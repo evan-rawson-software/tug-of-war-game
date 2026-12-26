@@ -168,7 +168,7 @@ func _run() -> void:
 	for k in [KEY_W, KEY_A, KEY_S, KEY_D]: tap(k)
 	ok(ctl.side().placed.has(b) and ctl.side().gold == gold and ctl.sel_uid == b.uid, "WASD presses no command")
 	tap(KEY_B); ok(ctl.sel_uid == 0, "B deselects a building")
-	await _moving(b)
+	await _picking_up(b)
 
 	# --- a menu over the battle: no panning ---
 	tap(KEY_F10); await frames(1)
@@ -268,15 +268,17 @@ func _run() -> void:
 	scr._to_board(); scr.board.set_cursor(home); await frames(1)
 	pad(JOY_BUTTON_X); await frames(2)
 	ok(b.held and ctl.carried() == b and scr.board.cursor == home and scr.board.ghost_fits and scr.board.ghost_at == Vector2i(b.x, b.y), "X picks the building under the cursor up, its ghost where it stood")
-	pad(JOY_BUTTON_START); await frames(2)
-	ok(ctl.st.phase == "build" and hud.hint_txt.text.contains(b.def.name), "Menu doesn't start the round, and says why")
 	pad(JOY_BUTTON_B); await frames(2)
-	ok(not b.held and scr.Sim.tilesOf(b)[0] == home and ctl.sel_card == "", "B puts it back")
+	ok(b.held and ctl.sel_card == "" and hud.cards[b.def.id].button.visible, "B leaves it in the hand")
+	ctl.pick_card(b.def.id); await frames(2); scr._to_board(); scr.board.set_cursor(home); await frames(1)
 	pad(JOY_BUTTON_A); await frames(4)
-	ok(ctl.sel_uid == b.uid and hud.command("Move") != null, "A selects it, and Move is on its card")
-	hud.command("Move").grab_focus(); await frames(1)
+	ok(not b.held and scr.Sim.tilesOf(b).has(home), "chosen there, A places it again")
+	scr.board.set_cursor(home); ctl.deselect(); await frames(1)
+	pad(JOY_BUTTON_A); await frames(4)
+	ok(ctl.sel_uid == b.uid and hud.command("PickUp") != null, "A selects it, and Pick up is on its card")
+	hud.command("PickUp").grab_focus(); await frames(1)
 	pad(JOY_BUTTON_A); await frames(2)
-	ok(b.held and root.gui_get_focus_owner() == null and scr.board.cursor == home, "A on Move: back to the board with it")
+	ok(b.held and root.gui_get_focus_owner() == null and scr.board.cursor == home, "A on Pick up: back to the board with it")
 	var free: Vector2i = ctl.ok_cells().keys().filter(func(c): return ctl.anchor_for(c.x, c.y) != Vector2i(b.x, b.y))[0]
 	scr.board.set_cursor(free)
 	pad(JOY_BUTTON_A); await frames(2)
@@ -288,8 +290,8 @@ func _run() -> void:
 	print("controls test: ", "OK" if fails == 0 else "%d failures" % fails)
 	quit(1 if fails else 0)
 
-# moving with the mouse and the keyboard
-func _moving(b) -> void:
+# picking up with the mouse and the keyboard
+func _picking_up(b) -> void:
 	ctl.side().gold = 5000.0
 	cam.reset_view(); cam.snap(); hud.hide_banner(); await frames(3)
 	var Sim = scr.Sim
@@ -297,20 +299,17 @@ func _moving(b) -> void:
 	click(at); await frames(1)
 	ok(ctl.sel_uid == b.uid, "a click selects it")
 	var gold: float = ctl.side().gold
-	click(hud.command("Move").get_global_rect().get_center()); await frames(1)
-	ok(b.held and scr.board.models.get(b.uid) == null and hud.command("Move") == null and hud.command("CancelPlacing") != null, "a click on Move picks it up")
+	click(hud.command("PickUp").get_global_rect().get_center()); await frames(1)
+	ok(b.held and scr.board.models.get(b.uid) == null and hud.command("PickUp") == null and hud.command("CancelPlacing") != null, "a click on Pick up picks it up")
 	var was := Vector2i(b.x, b.y)
 	var free: Vector2i = ctl.ok_cells().keys().filter(func(c): return not Sim.tilesOf(b).has(c) and ctl.anchor_for(c.x, c.y) != was).back()
 	mouse(scr.board.cell_screen(cam, free)); await frames(2)
 	ok(scr.board.ghost_fits and scr.board._ghost != null and not scr.board._cost.visible, "its ghost follows the mouse, with no price")
-	tap(KEY_F); await frames(2)
-	ok(ctl.st.phase == "build" and b.held and hud.strip_panel.visible and hud.hint_txt.text == "Place %s to start the round." % b.def.name, "F: the round is held (%s)" % hud.hint_txt.text)
 	click(scr.board.cell_screen(cam, free)); await frames(2)
 	ok(not b.held and Vector2i(b.x, b.y) != was and Sim.tilesOf(b).has(free) and scr.board.models.has(b.uid) and ctl.side().gold == gold and ctl.sel_card == "", "a click puts it down, for free")
-	ok(not hud.strip_panel.visible or not hud.hint_txt.text.contains("start the round"), "and the line goes")
 	# M, R and Escape; the right button
 	for how in ["escape", "right"]:
-		was = Vector2i(b.x, b.y); var turned: int = b.rot
+		was = Vector2i(b.x, b.y); var turned: int = b.rot; var level: int = b.level
 		ctl.select_building(b.uid); tap(KEY_M); await frames(1)
 		ok(b.held, "M picks it up")
 		tap(KEY_R); ok(ctl.rot != turned or Sim.turns(b.def) == 1, "R turns it")
@@ -320,7 +319,11 @@ func _moving(b) -> void:
 				var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_RIGHT; e.position = scr.board.cell_screen(cam, free); e.pressed = down
 				send(e)
 		await frames(1)
-		ok(not b.held and Vector2i(b.x, b.y) == was and b.rot == turned and hud.dialog == null, "%s puts it back as it was" % how)
+		ok(b.held and ctl.sel_card == "" and hud.dialog == null and scr.board._ghost == null, "%s leaves it in the hand" % how)
+		click(hud.cards[b.def.id].button.get_global_rect().get_center()); await frames(1)
+		ok(ctl.carried() == b, "a click on its card takes it up again")
+		ctl.rot = turned; ok(ctl.place_at(was) and not b.held and b.level == level, "and it goes down at its level")
+		await frames(1)
 	# onto another building: the two change places
 	var o = ctl.side().placed.filter(func(x): return x != b)
 	if o.is_empty():
@@ -337,10 +340,10 @@ func _moving(b) -> void:
 		tap(KEY_DELETE); await frames(1)
 		ok(not ctl.side().placed.has(o[0]) and ctl.held().is_empty(), "Delete sells the one in hand")
 	ctl.deselect()
-	# touch: Move leaves the ghost where the building stood with its Place button, a tap moves it, a second tap builds
+	# touch: Pick up leaves the ghost where the building stood with its Place button, a tap moves it, a second tap builds
 	ctl.select_building(b.uid)
-	var t := InputEventScreenTouch.new(); t.index = 0; t.position = hud.command("Move").get_global_rect().get_center(); t.pressed = true
-	await frames(1); t.position = hud.command("Move").get_global_rect().get_center()
+	var t := InputEventScreenTouch.new(); t.index = 0; t.position = hud.command("PickUp").get_global_rect().get_center(); t.pressed = true
+	await frames(1); t.position = hud.command("PickUp").get_global_rect().get_center()
 	send(t); t = t.duplicate(); t.pressed = false; send(t); await frames(2)
 	ok(b.held and hud.place_btn.visible and not hud.place_btn.disabled, "touch: the Place button is under the ghost")
 	hud.place_btn.pressed.emit(); await frames(2)

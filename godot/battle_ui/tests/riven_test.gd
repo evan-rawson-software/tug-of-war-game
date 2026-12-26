@@ -107,9 +107,9 @@ func _panel() -> void:
 	ctl.select_building(a.uid); await key(KEY_L); ok(a.strip == 1 and b.strip == 0, "and back")
 	var acts: Array = ctl.record.acts.filter(func(x): return x[1] == "lane")
 	ok(acts.size() == 4 and acts[0] == [1, "lane", a.uid, 0], "an Echo's record keeps it: " + str(acts))
-	# being moved
-	ctl.move(); await frames()
-	ok(ctl.road() == 1 and road_btn() != null, "one being moved keeps its road, and can change it")
+	# picked up
+	ctl.pick_up(); await frames()
+	ok(ctl.road() == 1 and road_btn() != null, "one picked up keeps its road, and can change it")
 	ok(ctl.flip_road() and a.strip == 0, "it changes at once")
 	ctl.place_at(Vector2i(0, 0)); ok(a.strip == 0 and not a.held, "and stays so")
 	# an aura sends nobody

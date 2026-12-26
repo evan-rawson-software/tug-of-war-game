@@ -65,7 +65,7 @@ func _plays() -> void:
 	ok(ctl.sel_uid != 0 and hud.mid_panel.visible and cards().size() == 6, "a building clicked: the box, and your cards stay")
 	ctl.select_building(b.uid); await frames()
 	var names: Array = shown().filter(func(e): return e.at == "box").map(func(e): return str(e.btn.name))
-	ok(names == ["Upgrade", "Move", "Sell"], "its actions, always in this order (%s)" % [names])
+	ok(names == ["Upgrade", "PickUp", "Sell"], "its actions, always in this order (%s)" % [names])
 	ok(box.gain.visible and box.gain_txt.text == ctl.next_level().replace("   ", "\n"), "with what the next level gives beside Upgrade")
 	for e in shown(): ok(shown().filter(func(x): return x.btn.name == e.btn.name).size() == 1, "%s is on the screen once" % e.btn.name)
 	await click(hud.command("Upgrade").get_global_rect().get_center()); ok(b.level == 2, "a click upgrades")
@@ -146,7 +146,7 @@ func _pad() -> void:
 				if y != null and not seen.has(y): seen[y] = true; todo.append(y)
 		for to in all: ok(seen.has(to), "controller: from %s to %s" % [from.name, to.name])
 	hud.command("Upgrade").grab_focus()
-	await pad(JOY_BUTTON_DPAD_RIGHT); ok(root.gui_get_focus_owner() == hud.command("Move"), "right of Upgrade: Move")
+	await pad(JOY_BUTTON_DPAD_RIGHT); ok(root.gui_get_focus_owner() == hud.command("PickUp"), "right of Upgrade: Pick up")
 	await pad(JOY_BUTTON_DPAD_DOWN); ok(root.gui_get_focus_owner() != null and str(root.gui_get_focus_owner().name).begins_with("Card_"), "down: a card (%s)" % root.gui_get_focus_owner())
 	await pad(JOY_BUTTON_DPAD_UP); ok(root.gui_get_focus_owner() == hud.command("Upgrade"), "up from a card: the box")
 	await pad(JOY_BUTTON_DPAD_UP)
@@ -171,13 +171,13 @@ func _fits() -> void:
 				await open({"twists": twist}); await frames(4)
 				_apart(at + ", nothing selected", true)
 				var b = await put("h_fire")
-				for w in ["selected", "path", "tower", "card", "moving"]:
+				for w in ["selected", "path", "tower", "card", "picked"]:
 					match w:
 						"selected": ctl.select_building(b.uid)
 						"path": while not ctl.info().get("picking", false): ctl.side().gold = 5000.0; ctl.upgrade()
 						"tower": ctl.deselect(); if ctl.tower_side().towerEl == "": ctl.upgrade_tower()
 						"card": ctl.pick_card("o_earth")
-						"moving": ctl.deselect(); ctl.select_building(b.uid); ctl.move()
+						"picked": ctl.deselect(); ctl.select_building(b.uid); ctl.pick_up()
 					await frames(4)
 					_apart("%s, %s" % [at, w], true)
 				ctl.deselect(); await frames()

@@ -667,7 +667,7 @@ func _build_commands() -> Array:
 	var b = ctl.building(ctl.sel_uid)
 	var ids: Array = ctl.page_ids()
 	var picking: bool = ctl.picking_element() or ctl.picking_faction()   # the number keys are the boxes' meanwhile
-	var moving: Array = ctl.held().map(func(b): return b.def.id)
+	var picked: Array = ctl.held().map(func(b): return b.def.id)
 	var n := 0
 	for id in ids:
 		if n >= 8 or not cards.has(id): break
@@ -688,12 +688,11 @@ func _build_commands() -> Array:
 		var less: bool = Sim.dealOpen(s)   # Magra's first of the round
 		if less: tipt += "\n[color=#9fe0a0]−%d%%: first building this round[/color]" % roundi(100 - 100 * Sim.cmdV(s, "first"))
 		if ctl.wakes(def): tipt += "\n[color=#cfe0ff]Spawns in round %d[/color]" % ctl.wakes(def)
-		if id in moving:   # picked up: it only has to be placed again
-			out[n] = {"btn": c.button, "key": "" if picking else key, "cap": "Place", "at": "hand", "enabled": true, "kind": "gold", "badge": "Lv%d" % ctl.card_level(id),
-				"tip": "[b][color=#f0cf85]Place %s again[/color][/b]  [color=#ffe08a](%s)[/color]" % [def.name, key]}
+		if id in picked:   # picked up: placed again for free, at its level
+			out[n] = {"btn": c.button, "key": "" if picking else key, "cap": "Lv %d" % ctl.card_level(id), "at": "hand", "sel": ctl.sel_card == id, "enabled": true, "tip": tipt + "\n[color=#9fe0a0]Free, at Lv %d[/color]" % ctl.card_level(id)}
 			n += 1
 			continue
-		if own: tipt += "\n[color=#d8cbb0]%d placed%s[/color]" % [own, "" if s.rules.get("twin") else " · each copy costs more"]
+		if own: tipt += "\n[color=#d8cbb0]%d built%s[/color]" % [own, "" if s.rules.get("twin") else " · each copy costs more"]
 		if hs > 0: tipt += "\n[color=#9fe0a0]Starts at Lv %d[/color]" % (1 + hs)
 		out[n] = {"btn": c.button, "key": "" if picking else key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else ("[color=#9fe0a0]%s[/color]" if less else "%s")) % UI.coin(pr, 16), "enabled": true,
 			"at": "hand", "sel": ctl.sel_card == id, "poor": s.gold < pr, "badge": ("Lv%d" % (1 + hs)) if hs > 0 else "", "tip": tipt}
@@ -720,18 +719,16 @@ func _build_commands() -> Array:
 			out.append({"btn": _named_cmd("Upgrade"), "at": "box", "key": "U", "glyph": "upgrade", "cap": "Upgrade\n" + UI.coin(sp.cost, 16), "enabled": sp.can_upgrade, "kind": "gold" if sp.can_upgrade else "cmd",
 				"tip": "[b][color=#f0cf85]Upgrade to Lv %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s" % [b.level + 1, ctl.next_level()], "act": func(): ctl.upgrade()})
 		if ctl.can_road(): out.append(_road_cmd())
-		out.append({"btn": _named_cmd("Move"), "at": "box", "key": Keys.label("Move"), "glyph": "move", "cap": "Move", "enabled": true,
-			"tip": "[b][color=#f0cf85]Move %s[/color][/b]  [color=#ffe08a](%s)[/color]" % [def.name, Keys.label("Move")], "act": func(): ctl.move()})
+		out.append({"btn": _named_cmd("PickUp"), "at": "box", "key": Keys.label("PickUp"), "glyph": "move", "cap": "Pick up", "enabled": true,
+			"tip": "[b][color=#f0cf85]Pick up %s[/color][/b]  [color=#ffe08a](%s)[/color]\nPlace it again for free, at the same level." % [def.name, Keys.label("PickUp")], "act": func(): ctl.pick_up()})
 		out.append(_sell_cmd(sp, def))
 		out.append({"btn": _named_cmd("Deselect"), "at": "close", "glyph": "cancel", "enabled": true, "tip": "[b][color=#f0cf85]Close[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()})
-	elif sp.mode in ["placing", "moving"]:
+	elif sp.mode in ["placing", "picked"]:
 		if sp.turnable: out.append(_turn_cmd())
 		if ctl.can_road(): out.append(_road_cmd())
-		if sp.mode == "moving": out.append(_sell_cmd(sp, GD.DEF[ctl.sel_card]))
-		var word: String = "Cancel" if sp.mode == "placing" else ("Put back" if sp.home else "Later")
-		var says: String = "Stop placing" if sp.mode == "placing" else ("Put it back where it was" if sp.home else "Place it later")
-		out.append({"btn": _named_cmd("CancelPlacing"), "at": "box", "key": "Esc", "glyph": "cancel", "cap": word, "enabled": true,
-			"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]" % says, "act": func(): ctl.deselect()})
+		if sp.mode == "picked": out.append(_sell_cmd(sp, GD.DEF[ctl.sel_card]))
+		out.append({"btn": _named_cmd("CancelPlacing"), "at": "box", "key": "Esc", "glyph": "cancel", "cap": "Cancel", "enabled": true,
+			"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]" % ("Stop placing" if sp.mode == "placing" else "Keep it for later"), "act": func(): ctl.deselect()})
 	elif ctl.sel_unit >= 0:
 		out.append({"btn": _named_cmd("CloseUnit"), "at": "close", "glyph": "cancel", "enabled": true, "tip": "[b][color=#f0cf85]Close[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()})
 	# on the gold mine and the tower
@@ -765,7 +762,6 @@ func _build_commands() -> Array:
 	if not st.units.is_empty(): out.append(_next_unit_cmd().merged({"at": "unit"}))
 	out.append(_ready_cmd() if ctl.net != null else {"btn": start_btn, "at": "fight", "key": "F", "glyph": "start", "cap": "Fight", "enabled": true, "kind": "gold",
 		"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]" % st.round})
-	_wait_for_held(out[-1])
 	return out
 
 # co-op: everyone taps Ready, the host starts the round
@@ -836,16 +832,12 @@ func _look_commands(out: Array) -> Array:
 		out.append(back)
 		if picked: out.append(close)
 		if not ctl.st.units.is_empty(): out.append(_next_unit_cmd().merged({"at": "unit"}))
-		if ctl.net != null: out.append(_ready_cmd()); _wait_for_held(out[-1])
+		if ctl.net != null: out.append(_ready_cmd())
 	else:
 		out[7] = close if picked else back.merged({"glyph": "cancel"}, true)
 		if ctl.net != null: _vote_cmds(out)
 		out[4] = _next_unit_cmd()
 	return out
-
-# the round waits for the buildings picked up to be moved
-func _wait_for_held(e: Dictionary) -> void:
-	if ctl.held().size(): e.merge({"poor": true, "tip": e.tip.get_slice("\n", 0) + "\n" + ctl.held_line(ctl.held())}, true)
 
 func _turn_cmd() -> Dictionary:
 	return {"btn": _named_cmd("Turn"), "at": "box", "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
