@@ -105,7 +105,7 @@ func _damage() -> void:
 	var id: String = Run.defFor({"id": "u_storm", "faction": "Undead", "element": "Light"}).id
 	st = Sim.newBattle([id], Sim.rollEnemy(3))
 	st.sides[0].gold = 1e6
-	for y in 7: for x in 7: if st.sides[0].placed.is_empty(): Sim.place(st, 0, id, x, y)
+	for y in 8: for x in 8: if st.sides[0].placed.is_empty(): Sim.place(st, 0, id, x, y)
 	Sim.startRound(st)
 	var mine: Array = st.units.filter(func(u): return u.side == 0)
 	ok(mine.size() > 0 and mine.all(func(u): return u.se == "Light"), "a changed building's units have its new element")
@@ -139,7 +139,7 @@ func _ai() -> void:
 	# with sight of your base (Watchful Foes) it reads the elements there
 	st = Sim.newBattle(["h_storm"], Sim.rollEnemy(3))
 	st.sides[0].gold = 1e6
-	for y in 7: for x in 7: if st.sides[0].placed.is_empty(): Sim.place(st, 0, "h_storm", x, y)
+	for y in 8: for x in 8: if st.sides[0].placed.is_empty(): Sim.place(st, 0, "h_storm", x, y)
 	near_eq(Sim.seenBase(st).el.Storm, Sim.seenBase(st).n, "it reads elements from your base when it can see it")
 	# co-op: the armies of all players count
 	var t := Sim.newTally(); Sim._addTally(t, army("Fire")); Sim._addTally(t, army("Frost"))

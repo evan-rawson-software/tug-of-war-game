@@ -28,7 +28,7 @@ func _run() -> void:
 	quit(1 if fails else 0)
 
 # a battle some seconds into its second round's build phase, with units of both sides on the lane
-func battle(sd := 5) -> void:
+func battle(sd := 6) -> void:
 	ctl.net = null; ctl.me = 0; ctl.coop_names = []
 	s.start(Ctl.sample_setup(sd), {"record": {}}); await frames()
 	ctl.side().gold = 2000.0
