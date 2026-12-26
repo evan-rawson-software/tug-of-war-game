@@ -14,7 +14,7 @@ saves are the same with every set.
 | File | What it is |
 |---|---|
 | `assets/ink/units/<slug>.glb` | the 48 units, the White Stag, the Pauper, the Blank, the Chimera and the Trapper, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
-| `assets/ink/buildings/<id>.glb` | the 52 buildings, the unique ones (`q_…`) and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
+| `assets/ink/buildings/<id>.glb` | the 48 buildings, the commanders' own (`c_…`), the unique ones (`q_…`) and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
 | `assets/ink/towers/` | `tower_0` to `tower_6`, six states each (`d0` to `d5`), `bits.glb` (crystal, ring, studs, flame, stones, what each element grows), `meta/`, `sun/`. The same for each commander's tower (`magra_0`…) and the co-op keep (`keep2_0`…): `docs/tower.md` |
 | `assets/ink/base/` | the border round the build area and what lies on closed tiles |
 | `godot/ink/ink.gd` | reads the models, puts a look's mesh together, makes its materials, keeps its colours right |
@@ -33,7 +33,7 @@ A model's file holds a mesh for each group of parts. `Ink.mesh()` joins those a 
 | `base` | always |
 | `R_0` to `R_2` | at one rarity (Bronze, Silver, Gold) |
 | `W_0` / `W_1` / `W_2` | on a worn, a good, a top or flawless one |
-| `blade_good`, `blade_worn` | the plain weapon; gone at level 10 where the element has its own |
+| `blade_good`, `blade_worn` | the plain weapon; gone from level 9 where the element has its own |
 | `E_<element>_0`, `_1`, `_2`, `_blade` | what an element grows: from level 1, from level 4, from level 9 |
 
 - **Element:** the crest, shoulders, weapon and sign on a unit; beacons, embers and signs on a building. Every model has all seven, since an event can
@@ -76,12 +76,12 @@ bones and clips, and the test compares its full copy with its light one instead.
 steps are used.
 
 **Ysolt's and Pell's own** (`c_grave` Paupers' Grave with the `pauper`, `c_casting` Casting Floor with the `blank`) have models only here, too. The Pauper moves on the Skeleton's rig and the Blank on
-the Cobblekin's, each with clips of its own (both hit on frame 10). Warband and Classic have nothing for them, so their data needs a `look` and `lent.gd` has to read it for them.
+the Cobblekin's, each with clips of its own (both hit on frame 10). Warband and Classic borrow for them too, by the `look` in their data.
 
 **Ozrith's own** (`c_chimera` Chimera Pit with the `chimera`) are only here in the same way. The Chimera moves on the Rimehorn's rig with clips of its own (both blows land on frame 13). The Pit takes its
 heads from `units/chimera.py`: after a change there, build both.
 
-**Fenja's own** (`c_pen` Whistler's Pen with the `trapper`) are only here in the same way. The Trapper moves on the Cobblekin's rig with clips of its own (it hits on frame 10, its ability lands on frame 14).
+**Fenja's own** (`c_pen` Whistler's Pen with the `trapper`) are only here too; her rules, and with them a `look` for the older sets, aren't in the data yet. The Trapper moves on the Cobblekin's rig with clips of its own (it hits on frame 10, its ability lands on frame 14).
 The Pen takes its collar, bell, whistle and trap from `units/trapper.py`: after a change there, build both. What a tamed unit wears is not a model file: see "Tamed units" in [unit-looks.md](unit-looks.md).
 
 ## Tools

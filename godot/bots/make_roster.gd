@@ -16,8 +16,8 @@ func _initialize() -> void:
 	var C := GD.CFG
 	var spawners := GD.BUILDINGS.filter(func(b): return b.kind == "spawner").size()
 	var o := ["# Building roster (generated from godot/data/game_data.json)", "",
-		"Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Every number is a placeholder chosen so the game plays; none is a design decision. All %d buildings are unreviewed first drafts (%d spawners and %d auras; the economy buildings were replaced by spawners on 2026-12-19, and the gold mine is the only income booster). Every building has two upgrade paths, picked at level %s in battle (Evan approved the draft on 2026-12-19); their numbers are placeholders." % [GD.BUILDINGS.size(), spawners, GD.BUILDINGS.size() - spawners, n(C.pathLevel)], "",
-		"## Placeholders for every battle",
+		"Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Most numbers are placeholders chosen so the game plays; `docs/numbers.md` says which ones Evan decided. The eight factions have %d buildings (%d spawners and %d auras); each commander's own building and the unique ones come after them. Every building has two upgrade paths, picked at level %s in battle (Evan approved the draft on 2026-12-19)." % [GD.BUILDINGS.size(), spawners, GD.BUILDINGS.size() - spawners, n(C.pathLevel)], "",
+		"## Numbers for every battle",
 		"- Round length %s seconds. Starting gold %s. Base income %s in round 1, growing by %s every round." % [n(C.roundTime), n(C.startGold), n(C.baseIncome), n(C.incomeGrowth)],
 		"- Gold mine: +%s gold a round per level, up to level %s; upgrade costs %s then +%s per level." % [n(C.mineIncome), n(C.mineMax), n(C.mineBaseCost), n(C.mineStepCost)],
 		"- Tower: %s life, %s damage every %s seconds, range %s. Upgrade: +%s life and +%s damage for the first level, each later level giving %s of the one before; costs %s%s, up to level %s." % [n(C.towerHp), n(C.towerDmg), n(C.towerIvl), n(C.towerRng), n(C.towerUpHp), n(C.towerUpDmg), pct(C.towerUpDecay), n(C.towerUpCost), " then +%s per level" % n(C.towerUpStep) if C.towerUpStep else " a level", n(C.towerMax)],
@@ -28,27 +28,39 @@ func _initialize() -> void:
 		"- Grid: %s by %s. The centre %s by %s is open at the start; %s more tiles open each round in a fixed order." % [n(C.gridW), n(C.gridH), n(C.gridStart), n(C.gridStart), n(C.unlockPerRound)],
 		"- Building levels: no cap. Each level adds %s of base unit health and damage, plus a third of one unit's worth spread over the spawner's units; upgrades add no units. Level cost is %s of base price, rising by %s per level. Auras give affected units +10%% health and damage per level." % [pct(C.upgradeStat), pct(C.upBase), pct(C.upStep)],
 		"- Upgrade paths: level %s (or arriving at it) picks path A or B for the battle. After the pick each level also adds %s of the path's number (placeholder); paths marked \"does not grow\" have no number to scale. Splash, chain and area effects stay within the %s-enemy splash cap." % [n(C.pathLevel), pct(C.pathGrow), n(C.splashCap)],
-		"- Every building arrives at level 1. An upgrade between battles rolls its health and damage again, at least %s better (run layer)." % ("a colour" if int(Run.CFG().upgradeRanks) == 1 else "%s colours" % n(Run.CFG().upgradeRanks)),
+		"- Every building arrives at level 1, but for Ser Odrane's and, in Endless, a Perfect one that was upgraded. An upgrade between battles rolls its health and damage again, at least %s better (run layer)." % ("a colour" if int(Run.CFG().upgradeRanks) == 1 else "%s colours" % n(Run.CFG().upgradeRanks)),
 		"- Copy cost: +%s of base price for each copy already in the base. Selling refunds in full in the phase placed, %s later." % [pct(C.copyStep), pct(C.sellLater)],
-		"- You bring every building you own, each to be placed once.", "",
+		"- You bring your whole deck, each building to be placed once.", "",
 		"## Count bonuses and level-6 perks"]
 	for k in GD.BONUS_INFO: o.append("- %s, %s. At 2: %s. At 4: %s. At 6, %s." % ([k] + GD.BONUS_INFO[k]))
 	o.append("")
 	for f in GD.FACTIONS:
 		o.append_array(["## " + f, ""])
-		for b in GD.BUILDINGS.filter(func(x): return x.faction == f):
-			o.append("**%s** (%s, %s, %s, %d tile%s, %s gold)" % [b.name, b.element, b.kind, b.rarity, b.cells.size(), "s" if b.cells.size() > 1 else "", n(b.cost)])
-			if b.has("unit"): o.append("- Unit: %s x %s" % [n(b.unit.n), unit(b.unit, ", range %s, speed %s" % [n(b.unit.rng), n(b.unit.spd)], ", ")])
-			o.append("- Ability: %s: %s" % CT.short(b))
-			if b.kind == "aura": o.append("- Support: every spawner it touches deals %s more damage, and %s more for each level. Supports on one spawner add up, to at most %s more (placeholders)." % [pct(C.supportDmg), pct(C.supportStep), pct(C.supportCap)])
-			for p in ["A", "B"]:
-				var x: Dictionary = b.paths[p]
-				o.append("- Path %s, %s: %s%s" % [p, x.name, x.text, " Grows %s of %s per level after %s%s." % [pct(C.pathGrow), n(x.v), n(C.pathLevel), ", until level " + n(x.growTo) if x.has("growTo") else ""] if x.get("grow") else " Does not grow."])
-			o.append("")
+		for b in GD.BUILDINGS.filter(func(x): return x.faction == f): o.append_array(entry(b, C))
+	o.append_array(["## Commander buildings", "", "Each comes with its commander and is never on offer.", ""])
+	for b in GD.COMMANDER_BUILDINGS: o.append_array(entry(b, C))
+	o.append_array(["## Unique buildings", "", "A run finds one at most (an Endless run one in each loop). They have no roll.", ""])
+	for b in GD.UNIQUE_BUILDINGS: o.append_array(entry(b, C))
 	o.append("## Summoned units")
 	for u in GD.SUMMONS.values(): o.append("- " + unit(u, "", ": "))
 	FileAccess.open("res://docs/building-roster.md", FileAccess.WRITE).store_string("\n".join(o) + "\n")
 	quit()
+
+# a faction's own buildings stand under its name; the others say theirs
+static func tag(b: Dictionary) -> String:
+	return b.element if GD.BUILDINGS.has(b) else b.faction + " " + b.element + ("" if not b.has("commander") else ", " + str(GD.RUN.COMMANDERS.filter(func(c): return c.id == b.commander)[0].name))
+
+static func entry(b: Dictionary, C: Dictionary) -> Array:
+	var o := []
+	o.append("**%s** (%s, %s, %s, %d tile%s, %s gold)" % [b.name, tag(b), b.kind, b.rarity, b.cells.size(), "s" if b.cells.size() > 1 else "", n(b.cost)])
+	if b.has("unit"): o.append("- Unit: %s x %s" % [n(b.unit.n), unit(b.unit, ", range %s, speed %s" % [n(b.unit.rng), n(b.unit.spd)], ", ")])
+	o.append("- Ability: %s: %s" % CT.short(b))
+	if b.kind == "aura": o.append("- Support: every spawner it touches deals %s more damage, and %s more for each level. Supports on one spawner add up, to at most %s more (placeholders)." % [pct(C.supportDmg), pct(C.supportStep), pct(C.supportCap)])
+	for p in ["A", "B"]:
+		var x: Dictionary = b.paths[p]
+		o.append("- Path %s, %s: %s%s" % [p, x.name, x.text, " Grows %s of %s per level after %s%s." % [pct(C.pathGrow), n(x.v), n(C.pathLevel), ", until level " + n(x.growTo) if x.has("growTo") else ""] if x.get("grow") else " Does not grow."])
+	o.append("")
+	return o
 
 static func unit(u: Dictionary, more: String, after_name: String) -> String:
 	return "%s%s%s, %s damage, %s armor. Health %s, damage %s every %ss%s." % [u.name, after_name, u.kind, u.dt, u.at, n(u.hp), n(u.dmg), n(u.ivl), more]
