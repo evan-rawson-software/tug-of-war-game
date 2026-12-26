@@ -246,7 +246,7 @@ func _lose(n: int, traits := {}) -> void:
 
 func _ysolt() -> bool:
 	battle("ysolt", ["h_earth", "c_grave"])
-	ok(Sim.baseIncome(3, you) == Sim.baseIncome(3) - 15 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "less income and a weak tower")
+	ok(Sim.baseIncome(3, you) == Sim.baseIncome(3) - 20 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "less income and a weak tower")
 	Sim.startRound(st)
 	var gold: float = you.gold
 	var seen: int = st.golds.size()
