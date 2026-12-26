@@ -204,7 +204,7 @@ func endless() -> void:
 	main.screen._close_sheet()
 	r.pool.map(func(e): e.roll = [25, 25]; e.head = 12)
 	r.phase = "upgrade"; main.go(); await look("the anvil past Perfect")
-	Run.upgradeNode(r, r.pool[1].key); main.go(); await look("the window after it")
+	r.phase = "map"; Run.upgrade(r, r.pool.slice(1, 4)); main.go(); await look("the window after the Oath of Three")
 	main.top_overlay().close()
 	main.run = was; main._rerolls_known(); main.go(); await frames()
 

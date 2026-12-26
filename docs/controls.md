@@ -31,7 +31,7 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | View (⧉) | Share / Create | `tow_settings` | Open or close Settings. |
 | Right stick | same | `tow_look_x`, `tow_look_y` | Scroll the screen; in a battle, pan the camera. |
 | LT held + right stick | L2 | `tow_view` | Battle: turn the camera, left or right. |
-| R3 (press the right stick) | same | `tow_partner` | Co-op battle: the next partner's base, then your own again. LB / RB go between partners while you look, B goes back. |
+| R3 (press the right stick) | same | `tow_partner` | Co-op battle: close to the next teammate's base, then back. B goes back too. |
 | L3 (press the left stick) | same | `tow_view_reset` | Battle: back to the usual view. |
 | Back grips | | | Unused, free for later. |
 
@@ -74,7 +74,7 @@ and the buttons show the letter printed there.
 | Click your tower, or F (fight) | Select it, then click the enemy it should attack; again: Auto, back to the nearest | Selecting, then a target, as in StarCraft II and Warcraft III |
 | Q, E (fight) | Your tower's previous, next target, by how near they are | |
 | 1, 2, 4, T (fight) | Speed, next speed; in co-op, your vote for it | |
-| P (co-op) | The next partner's base, then your own again. A click on a teammate's button under your gold, which shows the key, opens theirs. Esc, B, right-click, H, Space, Home or the Back button go back | |
+| P (co-op) | Close to the next teammate's base, then back; so does a click on a teammate's button under your gold, which shows the key. Esc, right-click or Home go back, H goes close to your own | |
 | Shift+arrows, Enter | By keyboard alone: move the board's tile cursor, place or select there | |
 | Tab, Shift+Tab | By keyboard alone: go through the HUD's buttons; Enter or Space presses | |
 
@@ -86,7 +86,7 @@ and the buttons show the letter printed there.
   Claude's choice: it turns freely, round the middle of the view, without tilting; the angle stays from round to round and every new battle
   starts at the usual one; each round's framing fits the lane or your base to the angle you have; the last boss's gate is shown from the usual
   angle, then yours comes back; the minimap doesn't turn. With Calm effects, Home jumps back instead of swinging. The D-pad and Shift+arrows step the way they
-  point on the screen at any angle. Nothing of it reaches a co-op partner. `godot/battle_ui/tests/turn_view_test.gd` checks all of this at twelve angles.
+  point on the screen at any angle. Nothing of it reaches a co-op teammate. `godot/battle_ui/tests/turn_view_test.gd` checks all of this at twelve angles.
 - Touch: two fingers twisting turn the view, and the compass on the minimap brings the usual one back.
 - Left out: camera bookmarks (Ctrl+F5 to F8 in StarCraft II). H, Space, Home and the minimap reach the whole lane.
 - Sources: [StarCraft II, Blizzard's guide](https://news.blizzard.com/en-us/article/6640645/game-guide-simplified-controls) and

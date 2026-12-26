@@ -31,6 +31,8 @@ var lane_half := L.LANE_HALF
 var foe_x: float = L.TOWER_X[1]    # where the enemy's tower stands
 var way := L.Way.new()             # where the lanes lie: two of them take more room halfway
 var base_box := Rect2(-39.35, -4.35, 8.7, 8.7)   # (x, z) of the player's base; the build view frames it
+var row := false                   # co-op: base_box holds a row of bases across the lane's end. The build view looks over them along the lane, and
+                                   # the battle view has them in it
 var build_k := 0.0                 # 0 battle view, 1 build view
 var build_goal := 0.0
 var zoom := 1.0                    # what the player asked for (smoothed into _zoom)
@@ -146,6 +148,8 @@ func _battle_points() -> Array:
 	for x in [L.TOWER_X[0] - 1.4, foe_x + 1.4]:
 		for z in [-lw / 2, lw / 2]: pts.append(Vector3(x, 0, z))
 	for x in [L.TOWER_X[0], foe_x]: pts.append(Vector3(x, 6.2, 0))
+	if row:
+		for z in [bases.position.y, bases.end.y]: pts.append(Vector3(bases.position.x + ROW_CUT, 0, z))
 	if way.gap:
 		for x in [L.TOWER_X[0] + way.full, foe_x - way.full]:
 			for z in [-lw / 2 - way.wide, lw / 2 + way.wide]: pts.append(Vector3(x, 3.0 if z < 0.0 else 0.0, z))      # the far one's units clear of the counts under the round
@@ -155,9 +159,19 @@ func _build_points() -> Array:
 	var bp := []
 	for x in [base_box.position.x, base_box.end.x]:
 		for z in [base_box.position.y, base_box.end.y]: bp.append(Vector3(x, 0.6, z))
+	if row:   # and room over them for the tower's price
+		for z in [base_box.position.y, base_box.end.y]: bp.append(Vector3(base_box.end.x + ROW_OVER, 0.6, z))
+		return bp
 	bp.append(Vector3(base_box.position.x + 0.6, 2.0, base_box.end.y - 0.6))
 	bp.append(Vector3(L.TOWER_X[0] + 1, 0, 0))
 	return bp
+
+# the bases themselves (base_box is what the build view makes room for: more, where the HUD is in the way)
+var bases := Rect2()
+const ROW_AZ := 0.0   # which way the build view looks at a row: a quarter turn from where it looks at one base, as the bases are turned
+const ROW_CUT := 4.2               # metres of a row the battle view may cut off: the mines
+const ROW_OVER := 3.0              # metres past a row that the build view leaves room for
+func set_row(on: bool, r: Rect2) -> void: row = on; bases = r
 
 func _fit(aspect: float) -> void:
 	_aspect = aspect
@@ -171,6 +185,7 @@ func _fit(aspect: float) -> void:
 		a += 6
 	var bp := _build_points()
 	_fit_build = {}
+	if row: _fit_build = _fit_az(ROW_AZ, Vector2(0.96, 0.9), bp, _aspect, true); return
 	a = 12
 	while a <= 84:
 		var f := _fit_az(deg_to_rad(a), Vector2(0.96, 0.9), bp, _aspect, true)
@@ -203,7 +218,7 @@ func set_lane(h: float, x1: float, w := L.Way.new()) -> void:
 var far_out := 1.0
 func _far_off() -> float:
 	if _fit_battle.is_empty(): refit()
-	if is_equal_approx(lane_half, L.LANE_HALF) and is_equal_approx(foe_x, L.TOWER_X[1]) and way.gap == 0.0: return 1.0
+	if not row and is_equal_approx(lane_half, L.LANE_HALF) and is_equal_approx(foe_x, L.TOWER_X[1]) and way.gap == 0.0: return 1.0
 	var c := new()
 	c.fov = fov; c.inset = inset; c.base_box = base_box
 	c._fit(_aspect)
@@ -216,6 +231,7 @@ func further() -> float:
 	if _turn == 0.0 or _fit_battle.is_empty(): return 1.0
 	return lerpf(1.0, clampf(1.1 * _frame().d * _zoom / _fit_battle.d, 1.0, 3.0), smoothstep(0.0, 0.5, absf(wrapf(_turn, -PI, PI))))
 
+func build_dist() -> float: return _fit_build.d
 func set_base_box(r: Rect2) -> void:
 	base_box = r
 	refit()
@@ -276,6 +292,18 @@ func look_at_point(p: Vector3, span: float) -> void:
 func look_at_base() -> void:
 	var c := base_box.get_center()
 	look_at_point(Vector3(c.x, 0, c.y), _fit_build.d / _fit_battle.d)
+
+# how far round from where it looks at one base it looks now, the player's turn aside
+func quarter() -> float: return _frame().az - deg_to_rad(84.0)
+
+# goes close to one base of a row
+func look_at_one(r: Rect2) -> void:
+	var c := r.get_center(); var pts := []
+	for x in [r.position.x, r.end.x]:
+		for z in [r.position.y, r.end.y]: pts.append(Vector3(x, 0.6, z))
+	var f := _frame()
+	zoom = clampf(minf(1.0, _fit_az(f.az + turn, Vector2(0.9, 0.86), pts, _aspect, true).d / f.d), _zoom_min(), _zoom_max())
+	centre_on(Vector3(c.x, 0, c.y))
 
 # how many times as far off the whole lane fits from this angle as from the usual one
 func whole_lane() -> float:

@@ -484,12 +484,14 @@ var eyes := RandomNumberGenerator.new()
 var looks := 0      # over the whole run
 func _peek() -> void:
 	if eyes.randf() > 0.15: return
-	ctl.look_next(); looks += 1
+	var p: int = (ctl.me / 2 + 1 + eyes.randi() % (ctl.players() - 1)) % ctl.players()
+	var there: Array = ctl.st.sides[2 * p].placed; if there.is_empty(): return
+	looks += 1
 	var at := battle_hash_now()
-	if ctl.shown_side().placed.size(): ctl.select_building(ctl.shown_side().placed[eyes.randi() % ctl.shown_side().placed.size()].uid)
-	if ctl.upgrade("A") or ctl.sell() or ctl.choose_path("B") or ctl.upgrade_mine() or ctl.upgrade_tower() or ctl.choose_element("Fire") or battle_hash_now() != at:
-		errors.append("a look at player %d's base changed the battle" % ctl.look)
-	ctl.look_at(-1)
+	ctl.read(p, there[eyes.randi() % there.size()].uid)
+	if not ctl.looking() or ctl.upgrade("A") or ctl.sell() or ctl.choose_path("B") or ctl.pick_up() or battle_hash_now() != at:
+		errors.append("a look at player %d's base changed the battle" % p)
+	ctl.deselect()
 func battle_hash_now() -> String: return Session.battle_hash(ctl.st)
 
 var _was := 0

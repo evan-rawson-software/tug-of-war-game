@@ -107,8 +107,7 @@ func take_ground(k: float) -> void:
 	var px := (area.size * clampf(k, 6.0, 16.0)).ceil()
 	if ground.size != Vector2i(px): ground.size = Vector2i(px)
 	var parts: Array = view.field.map_parts()
-	var board = view.get_node_or_null("Base")
-	if board: parts.append_array(board.map_parts())
+	for b in view.get_children(): if b != view.field and b.has_method("map_parts"): parts.append_array(b.map_parts())      # every player's base
 	for p in parts: _mark(p)
 	_cam.environment = _light()
 	if view.field.has_method("map_light"): view.field.map_light(_cam.environment)
