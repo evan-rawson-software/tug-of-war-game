@@ -4037,11 +4037,11 @@ static func passes(a: Unit, b: Unit) -> bool:
 # all that rises again, summoned units and the spawns a bonus or a relic adds are worth nothing, so nobody can farm them or loses by raising them.
 
 # what the other team earns for one of a building's units: the building's own "bounty" (game_data.json, for level 1 and an average roll),
-# growing with its level and its roll as the unit's strength does. An even number of gold, so that a tower's half is a whole one
+# CFG.bountyStep of it more for each level, and more or less for its roll. An even number of gold, so that a tower's half is a whole one
 # (made: the building whose units these are, which for a Casting Floor is its neighbour)
 static func bountyOf(b: Building, made = null) -> int:
 	var of: Dictionary = b.def if made == null else made
-	var w := float(of.bounty) * levelMult(of.unit, b.level)
+	var w := float(of.bounty) * (1 + C("bountyStep") * (b.level - 1))
 	var roll = b.def.get("roll")
 	if roll != null: w *= (200.0 + int(roll[0]) + int(roll[1])) / 200
 	return maxi(2, 2 * int(jround(w / 2)))

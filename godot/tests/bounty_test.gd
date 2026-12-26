@@ -34,7 +34,7 @@ func _worth() -> void:
 	ok(w.call("c_cradle") > w.call("b_frost"), "a Titan, who comes every third round, is worth the most")
 	var was: int = w.call("h_light")
 	for i in 3: Sim.upgrade(st, 0, of.h_light.uid, "A")
-	ok(w.call("h_light") == 2 * int(Sim.jround(GD.DEF.h_light.bounty * Sim.levelMult(of.h_light.def.unit, 4) / 2)) and w.call("h_light") > was * 2, "levels count as they do for its strength")
+	ok(w.call("h_light") == 2 * int(Sim.jround(was * (1 + 3 * GD.CFG.bountyStep) / 2)) and w.call("h_light") > was, "and more with each level")
 	var lo := Sim.Building.new(); lo.def = GD.DEF.b_frost.merged({"roll": [-25, -25]}, true); lo.level = 4
 	var hi := Sim.Building.new(); hi.def = GD.DEF.b_frost.merged({"roll": [25, 25]}, true); hi.level = 4
 	ok(Sim.bountyOf(lo) < Sim.bountyOf(hi), "a better roll is worth more")
