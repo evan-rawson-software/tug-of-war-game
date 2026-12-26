@@ -1,1 +1,1 @@
-{"top": 1.846, "crest": [-0.979, 1.846, -1.04], "shape": "#../###/..#", "slug": "b_storm", "hit": 10, "abilityHit": null, "actions": {"idle": 60}, "tris": 13188}
+{"top": 1.846, "crest": [0.021, 1.846, -1.04], "shape": "###/.#./.#.", "slug": "b_storm", "hit": 10, "abilityHit": null, "actions": {"idle": 60}, "tris": 13188}

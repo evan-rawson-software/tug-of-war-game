@@ -7,7 +7,7 @@ render_mode diffuse_lambert, specular_disabled;
 
 uniform sampler2D open_paint : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D wild_paint : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D state : filter_linear, repeat_disable;      // 9 x 9: the 7 x 7 tiles and a rim
+uniform sampler2D state : filter_linear, repeat_disable;      // 10 x 10: the 8 x 8 tiles and a rim
 uniform sampler2D noise : filter_linear, repeat_enable;
 uniform float lit = 0.66;
 uniform float emis = 0.10;
@@ -24,14 +24,14 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 uv = at / 8.0 + 0.5;
+	vec2 uv = at / 9.0 + 0.5;
 	float n = texture(noise, at * 0.09).r;
 	float small = texture(noise, at * 0.41 + vec2(0.3)).r;
 	// the tile's state, held flat across the tile and turned over quickly at its border
-	vec2 p = at + 4.0 + (vec2(n, small) - 0.5) * 0.10;
+	vec2 p = at + 4.5 + (vec2(n, small) - 0.5) * 0.10;
 	vec2 i = floor(p); vec2 f = smoothstep(0.36, 0.64, fract(p));
-	float k = texture(state, (i + f + 0.5) / 9.0).r;
-	float near = texture(state, (at + 4.5) / 9.0).g;
+	float k = texture(state, (i + f + 0.5) / 10.0).r;
+	float near = texture(state, (at + 5.0) / 10.0).g;
 	vec4 o = texture(open_paint, uv);
 	vec4 w = texture(wild_paint, uv);
 	float open = smoothstep(0.36, 0.44, k + bias * (1.0 - smoothstep(0.55, 0.90, k)) + (o.a - w.a) * 0.22 + (small - 0.5) * 0.30);

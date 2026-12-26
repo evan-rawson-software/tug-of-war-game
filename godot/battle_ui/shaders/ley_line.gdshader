@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 
-uniform int tiles = 7;
+uniform int tiles = 8;
 uniform int open = 0;   // a bit for each open tile, from the left
 
 void fragment() {
