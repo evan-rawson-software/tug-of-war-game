@@ -179,6 +179,10 @@ func beaten_line() -> int:
 		var c = lost(["o_earth"], {}, "e_frost")
 		c.side().sentAir = x[0]
 		if not c.report().beat.ends_with(x[1]): print("FAIL: what beat you, ", x[0], " of ", c.side().sent, " fight flyers: ", c.report().beat); bad += 1
+	# the towers' health in the report is rounded as it is over the battle
+	var over = lost(["h_fire"], {}, "o_light")
+	over.foe().towerHp = 1875.3
+	if over.report().enemy[0] != 1876: print("FAIL: the enemy tower's health in the report: ", over.report().enemy); bad += 1
 	# no advice to get the armor most of your units had anyway (critic pass 25)
 	for x in [[9, 1, ", mostly Slashing damage."], [1, 9, ", mostly Slashing damage. Heavy armor resists it."]]:
 		var c = lost(["h_fire"], {}, "o_light")
