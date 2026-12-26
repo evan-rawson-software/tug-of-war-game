@@ -266,6 +266,7 @@ func _run() -> void:
 	ok(ctl.info().stats.contains("2× Blank"), "Pell: alone the Casting Floor spawns Blanks")
 	Sim.place(ctl.st, 0, "h_fire", 4, 3, 0); ctl.deselect(); ctl.select_building(ctl.side().placed[0].uid); await frames(1)
 	ok(Sim.recast(ctl.side(), ctl.side().placed[0]) != null and ctl.info().stats.contains(GD.DEF.h_fire.unit.name), "beside another it spawns that one's units (%s)" % ctl.info().stats)
+	hud.match_up(0); ok(hud.scouting.my_def == GD.DEF.h_fire, "the enemy list compares that one's units too: %s" % hud.scouting.my_def.unit.name)
 	ok(s.board._links.mesh != null, "and a line joins the two")
 	ctl.deselect(); hud.refresh()
 	ok(ctl.price(GD.DEF[second]) == float(GD.DEF.h_fire.cost) and not tip_of.call("Card_" + second).contains("costs more"), "a copy costs no more")

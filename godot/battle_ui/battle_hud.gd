@@ -980,7 +980,7 @@ func match_up(uid: int) -> Dictionary:
 	var b = (ctl.building(uid) if uid else ctl.shown()) if c == null else null
 	var def = null
 	if ctl.is_build(): def = c.def if c != null else (b.def if b != null else GD.DEF.get(ctl.sel_card))
-	scouting.compare(Match.of_def(ctl, def, b) if def != null else {}, def)
+	scouting.compare(Match.of_def(ctl, def, b) if def != null else {}, Sim.madeAs(ctl.shown_side(), b) if b != null else def)   # a Casting Floor's units are its neighbour's
 	var foe: Dictionary = scouting.pointed if scouting.is_visible_in_tree() else {}
 	if foe.is_empty() and ctl.sel_unit >= 0:
 		var u = ctl._unit(ctl.sel_unit)
