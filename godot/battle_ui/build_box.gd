@@ -176,9 +176,8 @@ func arrange(cmds: Array) -> void:
 	acts.visible = n > 0
 	for e in cmds: if e != null and e.at == "unit": corner.move_child(e.btn, 0)
 	for e in cmds: if e != null and e.at == "unit": e.btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var own: bool = not hud.ctl.looking()
 	var s = hud.ctl.side()
-	tags.mine.panel.visible = own; tags.tower.panel.visible = own
+	tags.mine.panel.visible = true; tags.tower.panel.visible = true
 	tags.mine.lv.text = "" if s.twists.has("veins") else "Lv %d" % s.mine
 	tags.mine.lv.visible = tags.mine.lv.text != ""
 	tags.tower.name.text = "Team tower" if hud.ctl.players() > 1 else "Tower"
@@ -325,6 +324,7 @@ func follow() -> void:
 	for c in [hud.map_panel, hud.mid_panel, corner, hud.gold_panel, hud.partners, hud.scouting, hud.bonuses, hud.tower_you, hud.tower_foe, hud.quit_btn, hud.root.get_node("RoundPlaque"), hud.twist_chips, hud.strip_panel, hud.prompt_lbl]:
 		if c.is_visible_in_tree() and c.size.x > 1: solid.append(c.get_global_rect())
 	solid.append(Rect2(hand.position.x, _hand_top, hand.size.x, vs.y))
+	solid.append_array(hud.names.places())
 	var now := [cam.global_transform, cam.fov, solid, tags.mine.panel.size, tags.tower.panel.size]
 	if now == _seen: return
 	_seen = now

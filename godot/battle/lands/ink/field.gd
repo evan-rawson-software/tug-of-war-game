@@ -327,7 +327,7 @@ func _keep(n: Node, name_: String) -> Node:
 # ---------- laying out a battle's scenery ----------
 var _laid := []
 func build_scenery(seed_value: int) -> void:
-	var place := [ground, way.lanes, way.gap, whose]
+	var place := [ground, way.lanes, way.gap, whose, bases]
 	if seed_value == _seed and place == _laid: return
 	_laid = place
 	_seed = seed_value; _dealt_seed = seed_value
@@ -487,6 +487,16 @@ func _marks_on_path(B: Draw.Brush, r: Callable, paving: Array) -> void:
 				var n := 9 + int(r.call() * 17)
 				B.stroke(loop.slice(at, mini(at + n, 73)), ring[1] * B.rnd(0.8, 1.5), Draw.ink(ring[2]), 0.12 if ring[1] > 0.05 else 0.0, B.rnd(0.2, 0.6))
 				at += n + int(r.call() * 3)
+	# co-op: a line round each player's base in their colour, yours the heaviest
+	for b in bases:
+		var c: Vector2 = b.box.get_center() - Vector2(mid(), 0); var h: Vector2 = b.box.size / 2.0
+		for i in 4:
+			var u := Vector2.RIGHT.rotated(i * PI / 2.0); var w := u.orthogonal(); var far := absf(u.x) * h.x + absf(u.y) * h.y + 0.3; var long := absf(w.x) * h.x + absf(w.y) * h.y + 0.34
+			for ink in [false, true]:
+				var p := []
+				for k in 19: var s := (k / 9.0 - 1.0) * long; p.append(c + u * (far + (0.24 if ink else 0.0) + 0.03 * sin(k * 1.7 + i)) + w * s)
+				if ink: B.stroke(p, 0.05, Draw.ink(0.9), 0.1)
+				else: B.stroke(p, 0.36 if b.yours else 0.27, Draw.ink(1.0, b.col), 0.04, 0.2)
 	# each tower stands in a ring drawn with one sweep of a wide brush
 	for x in [-half_len(), half_len()]:
 		var a0 := B.rnd(0, TAU)

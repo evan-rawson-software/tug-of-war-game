@@ -1,12 +1,10 @@
-# Co-op: the way to the other players' bases, and what they have, under your own gold (Evan, 2026-12-23: "Yes, build it", and
-# "Build that" to looking at a partner's base). One wooden button for each, like the others you can press: their commander's face in
-# their colour (the ring under their units), "Sam's base", and the key that opens it. While building, their gold, a house for every
-# building they still have to place, and a tick once they are ready stand under the name. In a fight one partner keeps the name; two
-# or three stand side by side with only the face and an eye, since the enemy's tower is under there. A player who left is dim, with a
-# crossed-out signal instead of the rest. Until 2026-12-24 it was a dark row with a tiny eye and no name, and nobody found it (Evan:
-# "wasn't sure how to see my allys base").
-# Pressing one shows that player's base in the place of yours, to look at only. Pressing it again, Esc or B goes back. plate() is
-# the name over the console meanwhile.
+# Co-op: what the other players have, under your own gold (Evan, 2026-12-23: "Yes, build it"). One wooden button for each: their
+# commander's face in their colour (the ring under their units, and the line round their base), "Sam's base", and the key. While building,
+# their gold, a house for every building they still have to place, and a tick once they are ready stand under the name. In a fight one
+# partner keeps the name; two or three stand side by side with only the face and an eye, since the enemy's tower is under there. A player
+# who left is dim, with a crossed-out signal instead of the rest.
+# Every base is on the field already, behind the team's tower (Evan, 2026-12-26); a press takes the view close to that one, and back
+# (battle_screen.gd visit). plate() is the name over the console while you read a building of theirs.
 # mates_row() is another thing the team shares: what the tower's element would bring each partner's count to, in the boxes of that pick.
 # Everything here comes from the battle every copy runs (st.sides) and the room's own list of who is ready and who left.
 extends VBoxContainer
@@ -54,7 +52,7 @@ func refresh(ctl, pad: bool) -> void:
 	var build: bool = ctl.is_build()
 	var ls := lines(ctl)
 	var next := next_up(ctl)
-	var sig := str([ls.map(func(l): return [l.p, l.name, l.away] + ([l.gold, l.left, l.ready] if build else [])), build, pad, ctl.look, next, width, UI.k, UI.text_k, UI.boost, Coop.hex(0)])
+	var sig := str([ls.map(func(l): return [l.p, l.name, l.away] + ([l.gold, l.left, l.ready] if build else [])), build, pad, ctl.at, next, width, UI.k, UI.text_k, UI.boost, Coop.hex(0)])
 	if sig == _sig: return
 	_sig = sig
 	var held := -1   # the button a controller is on keeps the focus
@@ -72,14 +70,14 @@ func refresh(ctl, pad: bool) -> void:
 		faces.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(faces)
 	for l in ls:
-		var on: bool = ctl.look == l.p
+		var on: bool = ctl.at == l.p
 		var key: String = ("R3" if pad else Keys.label("Partner")) if l.p == next else ""
 		var r := _button(l, build, small, on, key)
 		r.name = "Partner%d" % l.p
 		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		(faces if small else self).add_child(r)
 		_tipped(r, _named(l) + ("\nThe AI plays for them." if l.away else "")
-			+ "\n" + ("Back to your base" if on else "See their base") + ("" if pad or key == "" else "  [color=#ffe08a](%s)[/color]" % key), pad)
+			+ "\n" + ("Back" if on else "Go to their base") + ("" if pad or key == "" else "  [color=#ffe08a](%s)[/color]" % key), pad)
 		_pressed(r, l.p, on)
 		if pad and held == l.p: r.grab_focus()
 	if not pad and is_inside_tree(): UI.mouse_again(self)
@@ -87,7 +85,7 @@ func refresh(ctl, pad: bool) -> void:
 # whose button the key belongs to now: the partner it goes to next, or the last one, from whom it goes back to you
 static func next_up(ctl) -> int:
 	var all := range(ctl.players()).filter(func(p): return 2 * p != ctl.me)
-	return all[mini(all.find(ctl.look) + 1, all.size() - 1)]
+	return all[mini(all.find(ctl.at) + 1, all.size() - 1)]
 
 static func _named(l: Dictionary) -> String:
 	return "[b][color=%s]%s[/color][/b]" % [Coop.hex(l.p), l.name.replace("[", "[lb]")]
@@ -112,7 +110,7 @@ static func plate() -> PanelContainer:
 	return p
 
 static func name_plate(p: PanelContainer, ctl) -> void:
-	p.visible = ctl.looking()
+	p.visible = ctl.looking() and 2 * ctl.look != ctl.me
 	if not p.visible: return
 	var l := {"p": ctl.look, "name": ctl.partner_name(ctl.look), "cmd": ctl.shown_side().cmd, "away": false}
 	var sig := str([l.p, l.name, Coop.hex(l.p)])
