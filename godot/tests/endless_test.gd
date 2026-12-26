@@ -152,6 +152,13 @@ func _boons() -> bool:
 		at_stop(r, n)
 		var fight: Dictionary = Run.battleSetup(r, keys(r))
 		ok(near(preload("res://godot/ui/core/stop_card.gd").tower_life(n), Sim.newBattle(fight.playerIds, fight.enemy, fight.opts).sides[1].towerMaxHp), "the map says how much health his tower has")
+	# Magra's tower: what each building adds grows as her weaker shots do
+	var m := Sim.newBattle(["h_fire", "h_earth"], Sim.rollEnemy(3), {"player": {"grow": 2.0, "rules": {"commander": "magra"}}})
+	var bare := Sim.towerPower(m, m.sides[0])
+	var p = Value.spot(m.sides[0], GD.DEF.h_fire)
+	Sim.place(m, 0, "h_fire", p[0], p[1], p[2])
+	var v: Dictionary = GD.commander("magra").v
+	ok(near(bare, 2 * (float(GD.CFG.towerDmg) + v.towerDmg)) and near(Sim.towerPower(m, m.sides[0]), bare + 2 * v.towerEach), "all of Magra's tower grows")
 	# with every relic owned, elites give a boon
 	r.relics = Run.RELICS().map(func(q): return q.id)
 	r.inBattle = null

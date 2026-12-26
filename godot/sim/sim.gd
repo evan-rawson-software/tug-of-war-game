@@ -3847,7 +3847,7 @@ static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 # what a tower's shot deals now
 static func towerPower(st: Dictionary, side: SideState) -> float:
 	var dmg: float = C("towerDmg") + side.towerDmgBonus
-	return dmg if st.players > 1 else (dmg + cmdV(side, "towerEach") * side.placed.size()) * cmdV(side, "towerPart", 1.0)
+	return dmg if st.players > 1 else (dmg + cmdV(side, "towerEach") * side.grow * side.placed.size()) * cmdV(side, "towerPart", 1.0)
 
 # the last boss's tower is empty once he has come out (st.lord)
 static func towerGone(st: Dictionary, team: int) -> bool:
