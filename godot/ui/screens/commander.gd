@@ -194,7 +194,7 @@ func _tiers() -> Control:
 	_said = Kit.vbox(4)
 	_said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_said.alignment = BoxContainer.ALIGNMENT_CENTER
-	_said.custom_minimum_size.y = 144 * GameSettings.text_scale()     # its text changes, its size doesn't
+	_said.custom_minimum_size.y = 172 * GameSettings.text_scale()     # its text changes, its size doesn't
 	var p := Kit.panel("", Kit.hbox(26, [row, _said]))
 	p.name = "Tiers"
 	p.add_theme_stylebox_override("panel", Theme_.sbt("panel_stone.png", 34, Vector4(28, 18, 30, 18)))

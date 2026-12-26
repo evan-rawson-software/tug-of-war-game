@@ -135,7 +135,7 @@ func refresh(run: Dictionary, deck := _deck.visible) -> void:
 	var rules := Run.tierRules(run)
 	for i in rules.size():
 		var tip := "%s: %s" % [rules[i].name, rules[i].text]
-		if i == rules.size() - 1 and not Run.endless(run): tip += "\n" + Run.tierFoeText(Run.tierOf(run))   # on the tier's own mark, for all of them
+		if i == rules.size() - 1 and not Run.endless(run): tip += "\n" + Run.tierFoeText(Run.tierOf(run), true)   # on the tier's own mark, for all of them
 		_tier.add_child(Kit.icon(Icons.tier(rules[i].id, 96), 42, tip))
 	var tired = Run.entry(run, Run.resting(run))
 	if tired != null:

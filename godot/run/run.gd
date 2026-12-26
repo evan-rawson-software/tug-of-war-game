@@ -690,10 +690,11 @@ static func tierFoe(run: Dictionary, n: Dictionary) -> Dictionary:
 	var F: Dictionary = CFG().tierFoe
 	var k: float = tierOf(run) * (float(F.early) if int(n.floor) < planOf(run).find("midboss") else 1.0)
 	return {"dmg": float(F.dmg) * k, "hp": float(F.hp) * k}
-# the same in words, for the difficulty's own places: the Commander screen, the mark on the run's bar and the end of a run
-static func tierFoeText(tier: int) -> String:
+# the same in words: on the Commander screen and at the end of a run; and all of it, on the mark on the run's bar
+static func tierFoeText(tier: int, all := false) -> String:
+	if tier == 0: return ""
 	var F: Dictionary = CFG().tierFoe
-	return "Enemies: +%d%% damage, +%d%% health. Half before the mid-run boss, none at the last boss." % [roundi(float(F.dmg) * tier * 100), roundi(float(F.hp) * tier * 100)] if tier else ""
+	return "Enemies: +%d%% damage, +%d%% health" % [roundi(float(F.dmg) * tier * 100), roundi(float(F.hp) * tier * 100)] + (". Half before the mid-run boss, none at the last boss." if all else "")
 # the rules a run is under: its tier's, or in an Endless run one more for every loop behind you (RUN.ENDLESS)
 static func tierRules(run: Dictionary) -> Array:
 	if not endless(run): return TIERS().slice(0, tierOf(run))
