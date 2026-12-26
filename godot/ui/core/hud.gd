@@ -247,7 +247,7 @@ func _show_tip(id: String, at: Control) -> void:
 	_hide_tip()
 	var r = Run.RELIC(id)
 	var nm: String = r.name if r else id
-	var said := "[b]%s[/b]\n%s" % [nm, _cap(Run.describeRelic(id).trim_prefix(nm + ": "))]
+	var said := "[b]%s[/b]\n%s" % [nm, Run.relicRule(id)]
 	if r and r.get("tag"): said += "\n" + TagCounts.bonus_now(r.tag, TagCounts.relic_brings(_run, id)[r.tag][0])
 	var t := Kit.rich(said, "InkRich")
 	t.custom_minimum_size.x = 400
@@ -278,6 +278,3 @@ func _show_lead() -> void:
 func _hide_tip() -> void:
 	if _tip != null and is_instance_valid(_tip): _tip.queue_free()
 	_tip = null
-
-func _cap(t: String) -> String:
-	return t.substr(0, 1).to_upper() + t.substr(1)
