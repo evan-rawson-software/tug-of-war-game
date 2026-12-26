@@ -641,7 +641,7 @@
    "cost": 60,
    "shape": ["#"],
    "aura": {"traits": {"summonOnDeath": "skeleton"}},
-   "card": {"name": "Undying", "text": "Units from adjacent buildings revive once as a Skeleton."},
+   "card": {"name": "Undying", "text": "Units from adjacent buildings revive once as a Skeleton with 70% health and damage."},
    "paths": {
     "A": {"name": "Bone army", "text": "Those Skeletons have ×2 health.", "v": 1, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Grave chill", "text": "Units from adjacent buildings slow up to 3 enemies for 2s when they die.", "v": 2, "fit": {"base": 0.8, "melee": 0.6}, "grow": true}
