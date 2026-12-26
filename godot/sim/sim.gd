@@ -310,6 +310,7 @@ class Building:
 	var liftRound: int = 0   # the round it was last picked up in
 	var spent: float = 0.0
 	var price: float = 0.0   # the part of it paid to place it
+	var aged: float = 0.0    # Twin Seal: the part of `spent` a copy from an earlier round left it (sell): it gives back what that copy's gold did
 	var harvest: int = 0
 	var dmgDone: float = 0.0
 	var supDone: float = 0.0
@@ -1223,8 +1224,11 @@ static func byUid(side: SideState, uid) -> Building:
 
 static func sellValue(st: Dictionary, b: Building, _side = null) -> float:
 	var twin = cheapTwin(st, b)
-	var paid: float = b.spent if twin == null else b.spent - b.price + twin.price
-	return paid if b.placedRound == st.round else floorf(paid * C("sellLater"))
+	var less: float = 0.0 if twin == null else b.price - twin.price
+	var paid: float = b.spent - less
+	if b.placedRound != st.round: return floorf(paid * C("sellLater"))
+	var old := maxf(0.0, b.aged - less)
+	return paid - old + floorf(old * C("sellLater"))
 
 # Twin Seal: a copy costs less only while the one that cost the full price stands. So selling that one gives back what the cheapest copy left
 # cost, and that copy counts as paid in full from then on (sell): without this, selling the first and placing it again gave gold
@@ -1244,7 +1248,9 @@ static func sell(st: Dictionary, si: int, uid: int) -> bool:
 	side.gold += sellValue(st, b, side)
 	var twin = cheapTwin(st, b)
 	if twin != null:
-		twin.spent += b.price - twin.price; twin.price = b.price
+		var less: float = b.price - twin.price
+		twin.aged += less if b.placedRound != st.round else minf(b.aged, less)
+		twin.spent += less; twin.price = b.price
 	if b.deal and b.placedRound == st.round: side.dealUsed = false   # taken back: the next one is the first again
 	for k in side.cells.keys():
 		if side.cells[k] == uid:

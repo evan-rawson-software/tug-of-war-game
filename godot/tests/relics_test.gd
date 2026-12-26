@@ -109,6 +109,16 @@ func _gold() -> void:
 	Sim.sell(st, 0, first.uid)
 	put(first.def.id, first.x, first.y)
 	ok(s.gold <= had, "nor in a later round")
+	# a copy bought today doesn't turn yesterday's half refund into a whole one
+	var full := []
+	for order in [[0, 1, 2], [2, 1, 0], [1, 0, 2]]:
+		s = battle(["twin"], ["h_frost", twin_of("h_frost"), twin_of("h_frost#test")])
+		var l: Array = range(3).map(func(i): return put(s.loadout[i].id, 0, 0) if i == 0 else Sim.place(st, 0, s.loadout[i].id, spot(s, s.loadout[i])[0], spot(s, s.loadout[i])[1], spot(s, s.loadout[i])[2]))
+		l[0].placedRound = 0
+		had = s.gold
+		for i in order: ok(Sim.sell(st, 0, l[i].uid), "sold")
+		full.append(s.gold - had)
+	ok(full.max() - full.min() <= 2 and full.max() < GD.DEF.h_frost.cost * 1.5, "in whatever order they are sold: %s" % [full])
 
 	s = battle(["hammer"], ["h_fire"])
 	var q := put("h_fire", 0, 0)
@@ -128,7 +138,7 @@ func _gold() -> void:
 
 static func twin_of(id: String) -> String:
 	var d: Dictionary = GD.DEF[id].duplicate()
-	d.id = id + "#test"; d.base = id
+	d.base = Sim.base_id(d); d.id = id + "#test"
 	GD.DEF[d.id] = d
 	return d.id
 
