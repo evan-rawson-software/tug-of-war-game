@@ -557,7 +557,7 @@ func _aim(r: Rec, u) -> void:
 		r.in_r = Vector2(tg.pos - u.pos, tg.lat - u.lat).length() <= u.rng + 0.05
 		r.tg_pos = spot(Vector3(tg.pos, tg.lat, 1 if tg.flying else 0), u.side)
 	else:
-		if way.gap: want = atan2(signf(want), signf(want) * way.slope(r.x) * (-1.0 if u.lat < 0.0 else 1.0))   # down its own lane, which bends
+		if way.gap: want = atan2(signf(want), signf(want) * way.slope(r.x) * way.side(way.lane(u.lat)))   # down its own lane, which bends
 		var tp := L.LEN + (foe_x - L.TOWER_X[1]) / L.SX if u.side == 0 else 0.0
 		r.in_r = absf(tp - u.pos) <= u.rng + 0.05
 		r.tg_pos = spot(Vector3(tp, u.lat, 2), u.side)

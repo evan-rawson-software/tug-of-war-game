@@ -39,39 +39,48 @@ static func foe_x(lane_len: float) -> float:
 static func wz(lat: float) -> float:
 	return lat * SZ
 
-# How the lane lies on the ground. It runs straight, but a Split Lane battle has two: they leave each tower's ground together, part
-# (FORK metres from it) and run side by side with a drop between them. Only the drawing knows: the rules keep one straight lane
-# with a chasm down its middle (Sim.stripAt), and nothing one unit does reaches the other lane, so how far apart they lie changes no fight.
+# How the lane lies on the ground. It runs straight, but where the rules split it into strips (Split Lane's two, The Sundered Field's one
+# for each player) every strip is a lane of its own: they leave each tower's ground together, part (FORK metres from it) and run side by side
+# with a drop between them. Only the drawing knows: the rules keep one straight lane with a chasm between its strips (Sim.stripAt), and
+# nothing one unit does reaches another strip, so how far apart they lie changes no fight.
 class Way:
-	var gap := 0.0                     # how far each lane moves out from the middle; 0: there is one lane
-	var full := 0.0                    # and how many metres from a tower they are all the way apart: wider lanes take longer, so units never seem to run there
+	var lanes := 1
+	var gap := 0.0                     # half of what opens between two lanes; 0: there is one
+	var wide := 0.0                    # and so how far the outer ones move out from the middle
+	var full := 0.0                    # how many metres from a tower they are all the way apart: wider lanes take longer, so units never seem to run there
+	var half := LANE_HALF              # st.laneHalf
 	var x0: float = TOWER_X[0]         # the towers, in the world
 	var x1: float = TOWER_X[1]
 
-	# at x in the world: how far out the lanes are there, and how fast they part
-	func out(x: float) -> float:
-		if gap == 0.0: return 0.0
-		return gap * smoothstep(FORK, full, minf(x - x0, x1 - x))
-	func slope(x: float) -> float:
-		return (out(x + 0.25) - out(x - 0.25)) * 2.0 if gap else 0.0
+	# at x in the world: how far apart the lanes are there (0 to 1), how far out the outer ones, and how fast those part
+	func open(x: float) -> float: return smoothstep(FORK, full, minf(x - x0, x1 - x)) if gap else 0.0
+	func out(x: float) -> float: return wide * open(x)
+	func slope(x: float) -> float: return (out(x + 0.25) - out(x - 0.25)) * 2.0 if gap else 0.0
+
+	# the lane a lat of the rules is on, from the far one, as Sim.stripAt has it; and how lane k moves: -1 all the way out to the far side, 1 to the near one
+	func lane(lat: float) -> int: return clampi(int((lat / half + 1.0) / 2.0 * lanes), 0, lanes - 1)
+	func side(k: int) -> float: return (2.0 * k + 1.0 - lanes) / (lanes - 1.0) if lanes > 1 else 0.0
+	# the middle of the gap between lanes k and k + 1, at x
+	func seam(k: int, x: float) -> float: return (2.0 * (k + 1) / lanes - 1.0) * half * SZ + (2.0 * k + 2.0 - lanes) * gap * open(x)
 
 	# a place of the rules on the ground
 	func z(pos: float, lat: float) -> float:
 		if gap == 0.0: return lat * SZ
-		var o := out((pos - 50.0) * SX)
-		return lat * SZ + (-o if lat < 0.0 else o)
+		return lat * SZ + side(lane(lat)) * out((pos - 50.0) * SX)
 	func at(pos: float, lat: float, y := 0.0) -> Vector3:
 		return Vector3((pos - 50.0) * SX, y, z(pos, lat))
 
 const FORK := 4.4                      # metres from a tower: where the lanes begin to part
 const SWING := 2.9                     # metres along the lane they take for every metre outward
-const GAP := 4.0                       # GAP metres each, a little more on co-op's wider lanes, which are seen from further off
+const GAP := 4.0                       # two lanes move out GAP metres each, a little more on co-op's wider ones, which are seen from further off
 const GAP_WIDER := 0.18                # for every metre of lane_half more
+const GAP_MANY := [3.0, 2.4]           # half the gap between three lanes, and four: any wider and they'd have to be shown too small
 
 static func way(st: Dictionary) -> Way:
 	var w := Way.new()
-	w.x1 = foe_x(st.get("laneLen", LEN))
-	# two lanes open to both armies: Split Lane. The Sundered Field's strips, one for each player, lie side by side
-	if int(st.get("strips", 0)) == 2 and st.sides[0].strip < 0: w.gap = GAP + GAP_WIDER * (float(st.get("laneHalf", LANE_HALF)) - LANE_HALF)
-	w.full = FORK + SWING * w.gap
+	w.x1 = foe_x(st.get("laneLen", LEN)); w.half = st.get("laneHalf", LANE_HALF); w.lanes = maxi(1, int(st.get("strips", 0)))
+	if w.lanes == 2: w.gap = GAP + GAP_WIDER * (w.half - LANE_HALF)
+	elif w.lanes > 2: w.gap = GAP_MANY[mini(w.lanes, 4) - 3]
+	w.wide = w.gap * (w.lanes - 1)
+	w.full = FORK + SWING * w.wide
 	return w

@@ -148,13 +148,11 @@ func _lay(st: Dictionary) -> void:
 	var lh: float = st.get("laneHalf", L.LANE_HALF)
 	var x1 := L.foe_x(st.get("laneLen", L.LEN))
 	way = L.way(st); units.way = way; fx.way = way; bounty.way = way
-	field.set_way(way); field.set_lane(lh, x1); camera.set_lane(lh, x1, way)
+	field.set_way(way, range(way.lanes).map(func(p): return L.player_col(p)) if way.gap and st.sides[0].strip >= 0 else []); field.set_lane(lh, x1); camera.set_lane(lh, x1, way)
 	units.foe_x = x1; fx.scars.foe_x = x1
 	var far: float = maxf(1.0, camera.far_out)   # a bigger lane is looked at from further away: no thicker haze and no lost shadows for that
 	var rules: Dictionary = st.get("twists", {})
 	field.set_scorch(float(rules.scorch.half) if rules.has("scorch") else 0.0)
-	var strips: int = st.get("strips", 0)
-	field.set_chasm(0 if way.gap else strips, range(strips).map(func(p): return Color(L.player_col(p))) if st.sides[0].strip >= 0 else [])
 	field.style_fog(env, rules.has("fog"))
 	_haze = Vector2(env.fog_depth_begin, env.fog_depth_end) * far
 	_further = 0.0; _air()

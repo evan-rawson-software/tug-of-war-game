@@ -24,9 +24,9 @@ Every battle is fought on a mountain path in Ink Legend's look, put together fro
 
 The numbers, themes and sections are Claude's choices.
 
-## Two lanes
+## Two lanes, or more
 
-Split Lane's battle has two, with a drop between them (`battle_lane.gd` `Way`). The same sections are dealt as for any lane; `field.gd` moves both sides out by `apart(x)`, moves each path section out with its lane (`_part`), and cuts the ground along `hole()` (the rock's edge at the gap) and `lip()` (where the path begins behind it). The walls are `_cliffs`, with lone spires below (`_depths`), and the mist stands 4 m higher there so that it reads as open air (`ink_inc.gdshaderinc` `mist_up`). See it with `ground_shots.gd --split 1`.
+Split Lane's battle has two, and The Sundered Field's one for each player, with drops between them (`battle_lane.gd` `Way`). The same sections are dealt as for any lane; `field.gd` moves the outer sides out by `apart(x)`, moves each path section out with its lane (`_part`), and cuts the ground on both sides of each gap's middle (`seam()`) along `hole()` (the rock's edge at the gap) and `lip()` (where the path begins behind it). The walls are `_cliffs`, with lone spires below (`_depths`), and the mist stands 4 m higher there, more in a narrow gap, so that it reads as open air (`ink_inc.gdshaderinc` `mist_up`). `whose` holds the players' colours, drawn along the gaps. See it with `ground_shots.gd --split 1`.
 
 ## What it was modelled on
 

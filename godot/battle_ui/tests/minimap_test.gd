@@ -126,5 +126,23 @@ func _run() -> void:
 		mm._front.fill(at); mm._front_a = 1.0; mm._marks.queue_redraw(); await process_frame
 	OS.remove_logger(catch)
 	ok(catch.said.is_empty(), "both lines draw (%s)" % str(catch.said.slice(0, 1)))
+	# The Sundered Field: the same for each player's lane
+	var four: Dictionary = Ctl.sample_setup(7); four.opts["sunder"] = true
+	four.opts["coop"] = range(3).map(func(i): return {"ids": ["o_fire", "u_earth"], "enemy": Sim.rollEnemy(31 + i), "player": {}, "foe": {}})
+	s.start(four, {"record": {}}); await frames(5)
+	st = ctl.st; way = s.view.way
+	ok(way.lanes == 4 and way.gap > 0.0, "The Sundered Field: four lanes")
+	for pos in range(0, int(st.laneLen) + 1, 5):
+		for lat in [-st.laneHalf, st.laneHalf]:
+			var at: Vector3 = way.at(pos, lat); ok(Rect2(Vector2.ZERO, mm.size).has_point(mm.to_map(at.x, at.z)), "The Sundered Field: %s at %d is on it" % [lat, pos])
+	Sim.startRound(st); st.units.clear()
+	for k in 4:
+		for q in [[0, 20.0 + 20.0 * k], [1, 30.0 + 20.0 * k]]: Sim.makeUnit(st, q[0], GD.DEF.o_storm.unit, q[1], 0, "Orcs", "Storm", false, Sim.stripMid(st, k), k)
+	for i in 60: mm._find_front(st, 0.1)
+	for i in 12: ok(absf(mm._front[i] - (25.0 + 20.0 * (i / 3))) < 5.0, "The Sundered Field: the armies meet at another place in each lane (%s)" % str(mm._front))
+	OS.add_logger(catch)
+	mm._marks.queue_redraw(); await process_frame
+	OS.remove_logger(catch)
+	ok(catch.said.is_empty(), "all four lines draw (%s)" % str(catch.said.slice(0, 1)))
 	print("minimap test: %s" % ("OK" if fails == 0 else "%d failures" % fails))
 	quit(1 if fails else 0)
