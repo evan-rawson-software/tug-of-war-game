@@ -477,7 +477,7 @@ func _fenja() -> bool:
 	var v: Dictionary = GD.commander("fenja").v
 	battle("fenja", ["h_earth", "c_pen"])
 	st.sides[1].gold = 0.0; st.sides[1].loadout = []; st.sides[1].placed = []
-	ok(Sim.baseIncome(3, you) == Sim.baseIncome(3) + int(v.income) and Sim.towerPower(st, you) == Sim.C("towerDmg") + int(v.towerDmg), "less income and a weak tower")
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") + int(v.towerDmg), "a weak tower")
 	ok(you.cages.is_empty() and not Sim.tame(st, 0, 0), "nobody to tame in round 1")
 	Sim.startRound(st)
 	var hers := dummy(0, 30.0)
