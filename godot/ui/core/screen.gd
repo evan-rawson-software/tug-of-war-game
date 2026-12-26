@@ -92,6 +92,11 @@ func _scrolls(n: Node) -> Array:
 		out.append_array(_scrolls(c))
 	return out
 
+# a key, click, tap or controller button going down
+static func is_press(e: InputEvent) -> bool:
+	return (e is InputEventKey and e.pressed and not e.echo and e.keycode not in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_TAB]) \
+		or (e is InputEventMouseButton or e is InputEventScreenTouch or e is InputEventJoypadButton) and e.pressed
+
 func on_back() -> bool: return _press_meta("back")   # only a button that really goes back wears B: never one that gives something up
 func on_main() -> bool: return _press_meta("main")
 func on_alt() -> bool: return _press_meta("alt")

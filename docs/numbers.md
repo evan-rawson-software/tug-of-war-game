@@ -5,7 +5,7 @@ Every number, building, card text, relic and name is in `godot/data/game_data.js
 After a change to a number:
 
 1. `godot --headless --path . -s godot/bots/make_echoes.gd`: training Echoes again (it takes minutes, on 4 cores). Echoes are hidden for now (`ON` in `godot/steam/echo_store.gd`), but their tests still run and fail without this. It is needed after a change to any number in `CFG`, `TYPE_TABLE`, `ELEMENT_RING`, `SUMMONS`, the three lists of buildings or `RUN`, because an Echo is made by playing its whole run again. A change to words alone, `COOP_CFG`, `RUN.ENDLESS` or `RUN.BOONS` doesn't need it (`fingerprint` in `godot/sim/game_data.gd`).
-2. `godot --headless --path . -s godot/bots/make_roster.gd`: `docs/building-roster.md`. It lists the 48 in `BUILDINGS`, not the commanders' own or the unique ones.
+2. `godot --headless --path . -s godot/bots/make_roster.gd`: `docs/building-roster.md`.
 3. `godot --headless --path . -s godot/tests/all.gd`: every test. The card test fails when a card's text no longer says the rules' number.
 
 To see what a change does to win rates, without changing the file: `godot --headless --path . -s godot/bots/sims.gd -- runs=400 'patch={"h_fire": {"cost": 60}}'`.

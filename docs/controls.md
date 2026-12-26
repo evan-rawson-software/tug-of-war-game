@@ -100,8 +100,8 @@ and the buttons show the letter printed there.
 
 | Screen | Controller flow |
 |---|---|
-| Splash and loading (Muster) | It reads the pad itself: any button skips the splash or, once it has loaded, starts the game. The press that closes it isn't passed on to the title screen. |
-| Title | Focus starts on Continue run or New run. A to choose. View opens Settings. |
+| Splash and loading (Muster) | The main menu opens by itself when loading ends. Any button only brings the loading panel up sooner. Presses made on it, and in the first 0.6 seconds of the title screen, are dropped, so none of them starts a run. |
+| Title | Focus starts on Continue run or New run. If nothing has it yet, the first press of A or the D-pad only shows it. A to choose. View opens Settings. |
 | Commander (before every new run) | The stick moves over the two rows, and each shows as it is reached; LB/RB step through them too. Down from the lower row is the difficulty: the stick shows a tier's rule, A chooses it, and up goes back to the chosen commander. Right of a row's last portrait, or X, is their building (A opens its whole sheet). Menu begins the run, B goes back. |
 | Run map | D-pad moves between the stops (a gold ring marks the one in focus) and the map follows; right stick scrolls the map; A opens a stop's pop-up; Menu presses its button (Fight, Shop and so on; in co-op, Vote); B closes it, and with nothing open opens the menu. |
 | Starting shop | D-pad over the wares, A shows one, then its Buy button. Y uses the free reroll while there is one. Menu begins the run, and crowns left over come along. |

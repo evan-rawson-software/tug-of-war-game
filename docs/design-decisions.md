@@ -2,7 +2,7 @@
 
 Decisions confirmed by the project owner, Evan, starting 2026-12-15. Anything not listed here is undecided and must be asked, not assumed. Questions go to him one at a time.
 
-How to read this page: a line describes the game as it is on `main`, unless it stands under "Decided, not built yet". When a later decision replaced an earlier one, the line says so. The browser demo was removed on 2026-12-22, so the game means the Godot version; "the demo" in older lines means the game as it was then, in both versions. Numbers called placeholders can change without a new decision.
+How to read this page: a line describes the game as it is on `main`, unless it stands under "Decided, not built yet". When a later decision replaced an earlier one, the line says so. The browser demo was removed on 2026-12-22, so the game means the Godot version; "the demo" in older lines means the game as it was then, in both versions. Numbers called placeholders can change without a new decision. What Evan said late in the evening sometimes has the next day's date.
 
 Standing rule from the owner (2026-12-17): names for buildings, units and anything else are made up by Claude without asking, and Evan is told the name chosen.
 
@@ -15,7 +15,6 @@ Being built now, from his notes of 2026-12-26:
 - Flyers a little faster, to "catch up with fleeing units".
 - More tooltips on the battle report, and your own base beside the enemy's.
 - The Forge shows a building's new numbers before you pick it.
-- The splash screen goes on to the main menu by itself.
 - Co-op bases: "The bases should be all visible in the space behind the tower". This will replace switching to a partner's base.
 - The models older than Ink Legend made again: "do a pass on the 3d models for the forge and any other similar events etc. Anything that was generated prior to us selecting our 3d art style".
 - Not picked yet: ideas for "fun wacky builds" (critic pass 25). They go to him one at a time before anything is built.
@@ -578,7 +577,7 @@ This section and the next go by date. Win rates are those of their day, and most
 ## Screens and wording (2026-12-22, the UI pass)
 Evan went through the Godot version screen by screen. His rule for all of it: "try to reduce the amount of redundant or unnecessary text being shown to players when updating text in the game".
 - Clearer text (Evan, 2026-12-24: "Readability is important. Some of the help text, event text, etc is confusing and sometimes uses wording that is not commonly used in games like this. Being intuitive is important because I don't like very much text in my games"). Claude's choices: one word for one thing (`docs/word-list.md`: health, spawn, adjacent, Taunt, Stealth, Lifesteal, Vulnerable, Weaken), the effect first with its number, and each bonus step says who gets it ("Fire units ...", "All your units ..."). Before and after: `docs/clear-text.md`.
-- Splash: key art of the two armies under their towers behind a new logo; the line "Pull. Hold. Break their tower." is gone; tips change slowly and their box never changes height; the button says "Enter the battlefield" (his notes: "press any button looks like a button, so change its text to something else that is more relevant"; the words are Claude's).
+- Splash: key art of the two armies under their towers behind a new logo; the line "Pull. Hold. Break their tower." is gone; tips change slowly and their box never changes height. The main menu opens by itself when loading ends, with no button (Evan, 2026-12-26: "Automatically progress to the main menu when the splash screen finishes loading"; it replaces the "Enter the battlefield" button). The splash stays at least 3 seconds, so a fast load doesn't flash by (Claude's number).
 - Main menu: the same logo, no tagline, "Online Co-op", and every button fits at any window and text size.
 - Top bar in a run: no "Crowns" word, no floor text (only an Endless run shows its floor), no settings cog (Settings is in the Menu). Relics show as icons in the top left under the bar, with their name and effect on hover, focus or tap, and nothing while there are none.
 - The buildings you own are your **deck** (was "pool"). Code names keep `pool`.
