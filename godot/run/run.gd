@@ -830,7 +830,7 @@ static func _stage_for(f: int) -> Dictionary:
 	for s in CFG().stages:
 		if f <= int(s.toFloor):
 			return s
-	return {}
+	return CFG().stages[-1]   # a far loop of an Endless run
 
 # what each floor of this run's own map holds. A run saved before the map got shorter (Evan, 2026-12-24) keeps its longer one,
 # so ask this and not CFG().floorPlan about a run under way; there a floor of several stops is just "other"
@@ -1929,6 +1929,8 @@ static func fromSave(r: Dictionary) -> Dictionary:
 	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen", "tier", "slots", "loop", "climbed", "boonsBought"]:
 		if r.get(k) != null and typeof(r[k]) == TYPE_FLOAT: r[k] = int(r[k])
 	r.visited = r.visited.map(func(x): return int(x))
+	for id in r.get("boons", {}): r.boons[id] = int(r.boons[id])
+	if r.get("stats", {}).get("bosses") != null: r.stats.bosses = int(r.stats.bosses)
 	for o in [r.get("offer"), r.get("shop")]:
 		if o != null and o.get("unique") != null: o.unique = int(o.unique)
 	if r.get("tower") != null: r.tower.bought = int(r.tower.get("bought", 0))
