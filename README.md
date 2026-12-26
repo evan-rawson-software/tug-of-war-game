@@ -10,7 +10,7 @@ Evan decides the design; most numbers are still placeholders. What is decided, a
 
 Open the folder in Godot 4.7 and press Play, or run `godot --path .`. The main scene is `godot/ui/main.tscn`. `export_presets.cfg` builds it for Windows and Linux (into `build/`).
 
-A run: spend 160 crowns in the starting shop, travel the run map, build your base between 20-second rounds, and spend crowns in markets, up to a mid-run boss and the final boss. The Guide walks a new player through it and can be replayed from Settings.
+A run: spend 200 crowns in the starting shop, travel the run map, build your base between 20-second rounds, and spend crowns in markets, up to a mid-run boss and the final boss. The Guide walks a new player through it and can be replayed from Settings.
 
 ### Co-op
 

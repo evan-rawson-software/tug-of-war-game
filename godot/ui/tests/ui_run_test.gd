@@ -624,9 +624,9 @@ func commander_checks() -> void:
 	main.screen._set_pick({"key": spire, "axis": null, "tag": null}); await frames(2)
 	ok(GD.ELEMENTS.all(func(t): return main.screen.find_child("Tag_" + t, true, false).disabled) and not main.screen.find_child("Tag_Orcs", true, false).disabled, "an event changes the Spire's faction, never its element")
 	main.run.phase = "map"; main.run.event = null
-	# a run from before there were commanders: nobody in the top bar, 160 crowns, and winning it opens nothing
+	# a run from before there were commanders: nobody in the top bar, the usual crowns, and winning it opens nothing
 	main.new_run(); await frames(2)
-	ok(not main.hud._lead.visible and int(main.run.crowns) == 160 and main.starts_at() == 1, "a run without a commander shows none")
+	ok(not main.hud._lead.visible and int(main.run.crowns) == int(Run.CFG().startCrowns) and main.starts_at() == 1, "a run without a commander shows none")
 	main.run.result = "won"; main.run.phase = "over"
 	main.go(); await frames(2)
 	ok(main.screen.find_child("Unlocked", true, false) == null and main.screen.find_child("Led", true, false) == null, "nor does its end")
@@ -775,7 +775,7 @@ func sheet_checks() -> void:
 func start_shop_checks() -> void:
 	main.new_run(); await frames(3)
 	var s = main.screen
-	ok(main.screen_name == "start_shop" and int(main.run.crowns) == 160 and s._shelf.items.size() == 8, "a new run opens the starting shop: 160 crowns, 8 buildings")
+	ok(main.screen_name == "start_shop" and int(main.run.crowns) == int(Run.CFG().startCrowns) and s._shelf.items.size() == 8, "a new run opens the starting shop with its crowns and 8 buildings")
 	var bg: Button = s.find_child("BeginRun", true, false)
 	ok(bg.disabled and bg.text == "Buy units first", "Begin is blocked with nothing bought (%s)" % bg.text)
 	ok(not s.on_main() and main.run.phase == "start-shop", "and its shortcut does nothing")
@@ -786,6 +786,7 @@ func start_shop_checks() -> void:
 		if spawner == "" and GD.DEF[id].kind == "spawner" and GD.DEF[id].rarity == "Gold": spawner = id
 		if aura == "" and GD.DEF[id].kind == "aura" and GD.DEF[id].rarity == "Gold": aura = id
 	main.run.shop.items = [{"kind": "building", "id": aura, "price": 90.0, "sold": false}, {"kind": "building", "id": spawner, "price": 90.0, "sold": false}]
+	main.run.crowns = 160.0
 	main.go(); await frames(2); s = main.screen
 	s._shelf.select(0, true); await frames(2)
 	var bb := buy_button(s)
@@ -804,10 +805,10 @@ func start_shop_checks() -> void:
 	bb.pressed.emit()
 	ok(not main.busy and main.curtain.color.a == 0.0 and main.screen_name == "start_shop", "buying redraws the shop in place, without the fade")
 	await frames(2); s = main.screen
-	ok(int(main.run.crowns) == 160 - price and main.run.pool.size() == 1 and main.run.shop.items[k].sold, "buying takes the price and adds the building")
+	ok(int(main.run.crowns) == int(Run.CFG().startCrowns) - price and main.run.pool.size() == 1 and main.run.shop.items[k].sold, "buying takes the price and adds the building")
 	ok(s._shelf.sel == k and buy_button(s).text == "Sold", "the shelf stays on the card, now sold")
 	ok(s.deck.keys == [main.run.pool[0].key], "your deck shows it")
-	ok(int(main.load_saved().crowns) == 160 - price, "the buy is saved")
+	ok(int(main.load_saved().crowns) == int(Run.CFG().startCrowns) - price, "the buy is saved")
 	# the reroll: the unsold wares change, once
 	var ids: Array = main.run.shop.items.map(func(x): return x.id)
 	await create_timer(0.3).timeout
@@ -820,13 +821,13 @@ func start_shop_checks() -> void:
 	ok(s._shelf.sel == k, "the shelf keeps its place after the reroll")
 	main.instant = true
 	await begin_run()
-	ok(main.screen_name == "map" and int(main.run.crowns) == 160 - price and main.run.get("shop") == null and int(main.load_saved().crowns) == 160 - price, "the run begins with the crowns not spent, in the save too")
+	ok(main.screen_name == "map" and int(main.run.crowns) == int(Run.CFG().startCrowns) - price and main.run.get("shop") == null and int(main.load_saved().crowns) == int(Run.CFG().startCrowns) - price, "the run begins with the crowns not spent, in the save too")
 	# four different buildings: the deck panel stays inside its column and above the bottom of the screen
 	main.new_run(); await frames(3)
 	var four := ["h_earth", "o_frost", "e_fire", "d_shadow"]
 	for i in 4: main.run.shop.items[i] = {"kind": "building", "id": four[i], "price": 40.0, "sold": false}
 	for i in 4: main.screen._buy(i); await frames(2)
-	ok(main.run.pool.size() == 4 and int(main.run.crowns) == 0, "160 crowns buy four Bronze buildings")
+	ok(main.run.pool.size() == 4 and int(main.run.crowns) == int(Run.CFG().startCrowns) - 160, "four Bronze buildings cost 160 crowns")
 	var was: Vector2i = root.size
 	for sz in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
 		root.size = sz; await frames(1)
@@ -844,7 +845,7 @@ func start_shop_checks() -> void:
 	main.run = {}
 	main.show_screen("title"); await frames(3)
 	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
-	ok(main.screen_name == "start_shop" and int(main.run.crowns) == 160 and main.run.pool.is_empty() and main.run.shop.items.size() == 8, "a save from the starting draft opens the starting shop (%s)" % main.screen_name)
+	ok(main.screen_name == "start_shop" and int(main.run.crowns) == int(Run.CFG().startCrowns) and main.run.pool.is_empty() and main.run.shop.items.size() == 8, "a save from the starting draft opens the starting shop (%s)" % main.screen_name)
 	ok(int(main.run.seed) == 77 and JSON.stringify(main.run.map) == JSON.stringify(Run.fromSave(JSON.parse_string(JSON.stringify(old))).map), "with the same map")
 	# a save at a reward from before 2026-12-23 (three buildings, head starts, a counter, rerolls) opens on five buildings
 	old = Run.newRun(78)

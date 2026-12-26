@@ -5,8 +5,9 @@
 #         [--art=warband|classic|ink] [--side 0 (yours) | 1 (the enemy's)] [--size 2000x700] [--el 40] [--safe]
 # stages: one level's six states in a row (--level 3).   levels: the seven levels, whole (--state 0).
 # grid:   levels 0, 2, 4 and 6 (--levels 0,2,4,6) against the six states.
+# kinds:  whose towers they are, side by side: --kinds magra,odrane,ilvane,hadrum --names "Magra,Ser Odrane,..." at --level and --state. Every sheet takes --kind magra, too.
 # battle: the real battle from the battle camera, for each of --stages 5,1 0.8,0.6,...: --you and --foe are level,life
-#         (--foe 3,0.35), --t battle seconds first, --zoom, --at you|foe (centre on that tower), --land <a battlefield of godot/battle/lands>; --name the file's.
+#         (--foe 3,0.35), --leader magra or --players 3 for a tower that is somebody's, --t battle seconds first, --zoom, --at you|foe (centre on that tower), --land <a battlefield of godot/battle/lands>; --name the file's.
 # clip:   frames of a real battle (--fps 30) while the --at tower's life steps down: --life 0.9,0.75,0.55,0.35,0.15,0 with
 #         --hold seconds on each; --level its level. Then:  ffmpeg -framerate 30 -i <dir>/f_%04d.png -pix_fmt yuv420p clip.mp4
 # arrow:  the real battle as the --at tower's shot is on its way (--k 0.5 of it, the --nth such shot), with --zoom and --element; --strip 4: that many frames of one flight.
@@ -74,6 +75,10 @@ func _levels() -> void:
 	for lv in 7: cells.append([lv, int(a["--state"]), "Start" if lv == 0 else "Upgrade %d" % lv])
 	await _sheet([cells], [], "levels")
 
+func _kinds() -> void:
+	var ks: PackedStringArray = a["--kinds"].split(","); var ns: PackedStringArray = a.get("--names", a["--kinds"]).split(",")
+	await _sheet([range(ks.size()).map(func(k): return [int(a["--level"]), int(a["--state"]), ns[k], ks[k]])], [], "kinds")
+
 func _grid() -> void:
 	if a["--size"] == "2000x700": _size("1900x1390")
 	var rows := []; var names := []
@@ -110,7 +115,7 @@ func _sheet(rows: Array, names: Array, file: String) -> void:
 		for x in n:
 			var c: Array = rows[y][x]
 			var pos: Vector3 = STAND + right * (x - (n - 1) / 2.0) * gap + into * (ys[y] - h / 2.0) / sin(el)
-			_tower(pos, side, c[0], c[1])
+			_tower(pos, side, c[0], c[1], c[3] if c.size() > 3 else a.get("--kind", ""))
 			if c[2] != "": tags.append([pos, c[2], y])
 	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.keep_aspect = Camera3D.KEEP_WIDTH
 	var wide := n * gap + (3.4 if names.size() else 0.6)
@@ -141,9 +146,9 @@ func _label(text: String, at: Vector2, size: int, centre: bool) -> void:
 	l.position = at - (Vector2(l.size.x / 2, 0) if centre else Vector2.ZERO)
 
 # one tower as the lane draws it: its mesh, torches and fires, smoke as it hangs, and the crystal
-func _tower(pos: Vector3, side: int, lv: int, d: int) -> void:
+func _tower(pos: Vector3, side: int, lv: int, d: int, kind := "") -> void:
 	var T: Dictionary = L.TEAMS[side].duplicate(); T.main = view.field.teams[side]
-	if a["--art"] == "ink": _whole(pos, side, lv, d, T); return
+	if a["--art"] == "ink": _whole(pos, side, lv, d, T, kind); return
 	var n := Node3D.new(); n.position = pos
 	n.transform = Transform3D(Basis.from_euler(Vector3(0, PI / 2 if side == 0 else -PI / 2, 0)).scaled(Vector3.ONE * 0.8), pos)
 	add_child(n)
@@ -159,11 +164,11 @@ func _tower(pos: Vector3, side: int, lv: int, d: int) -> void:
 
 # Ink Legend: the tower of the battle itself, with all it moves. --element Fire: the one it has taken
 var _n := 0
-func _whole(pos: Vector3, side: int, lv: int, d: int, T: Dictionary) -> void:
+func _whole(pos: Vector3, side: int, lv: int, d: int, T: Dictionary, kind := "") -> void:
 	var tw = Tower.new(side, T, view.field._flame_mesh, view.field._flame_mats); add_child(tw); tw.position = pos
 	if a.has("--element"): tw.element_col = Looks.ECOL[["Fire", "Frost", "Storm", "Earth", "Shadow", "Light", "Aether"][_n % 7] if a["--element"] == "all" else a["--element"]]
 	_n += 1
-	tw._wear(lv, d); tw._gem_at = tw._gem; tw._smoke_t = 1e9
+	tw.kind = kind; tw._wear(lv, d); tw.snap_gems(); tw._smoke_t = 1e9
 	var up := maxi(0, lv) if a.has("--studs") else 0
 	tw._studs.visible = d < 5 and up > 0; tw._studs.multimesh.visible_instance_count = up
 	tw._gem_moves(0.0, 1.3, view.fx); tw._burn(0.0, 1.3, view.fx)
@@ -182,7 +187,10 @@ func _plain(c: Color) -> Material:
 # ---------- the real battle ----------
 func _start(t: float) -> void:
 	sc = Trace.scenario(int(a.get("--seed", "3")))
-	st = Sim.newBattle(sc.pool, Sim.rollEnemy(int(a.get("--seed", "3"))), sc.opts.duplicate(true))
+	var o: Dictionary = sc.opts.duplicate(true)
+	if a.has("--leader"): o.player = o.get("player", {}).merged({"rules": {"commander": a["--leader"]}}, true)
+	if a.has("--players"): o.coop = range(int(a["--players"]) - 1).map(func(k): return {"ids": sc.pool, "enemy": Sim.rollEnemy(9 + k)})
+	st = Sim.newBattle(sc.pool, Sim.rollEnemy(int(a.get("--seed", "3"))), o)
 	if a.has("--land"): st.enemy.land = a["--land"]
 	Trace.bot(st, sc.r, sc.pool); Sim.startRound(st)
 	view.set_base_box(view.camera.base_box)

@@ -27,6 +27,7 @@ func run() -> bool:
 		_a_battle(side)
 		_a_loaded_battle(side)
 	_the_last_boss()
+	_whose()
 	_colours()
 	field.free(); fx.free()
 	return true
@@ -59,30 +60,36 @@ func _files() -> void:
 			if d == 5: ok(box.end.y < M.gem * 0.6, "fallen, it is a stump" + at)
 	ok(BM.failed.is_empty() or not BM.failed.keys().any(func(k): return "tower" in k), "no tower file failed")
 
+const KINDS := ["", "magra", "odrane", "ilvane", "hadrum"]      # whose towers have models of their own
 func _ink_files() -> void:
 	var sun := {}
-	for lv in Tower.LEVELS:
-		var M := Tower.ink_model(lv)
-		if M.is_empty(): ok(false, "ink tower_%d.glb, its meta json or bits.glb doesn't load" % lv); continue
-		ok(M.mesh.size() == 6 and M.states.size() == 6 and M.sun.size() == 6, "ink level %d has its six stages" % lv)
+	for kd in KINDS: for lv in Tower.LEVELS:
+		var M := Tower.ink_model(lv, kd)
+		if M.is_empty() or Tower.ink_name(lv, kd) != "%s_%d" % [kd if kd != "" else "tower", lv]: ok(false, "ink %s_%d.glb, its meta json or bits.glb doesn't load" % [kd, lv]); continue
+		ok(M.mesh.size() == 6 and M.states.size() == 6 and M.sun.size() == 6, "ink %s level %d has its six stages" % [kd, lv])
+		var n := maxi(1, int(kd.trim_prefix("keep"))) if kd.begins_with("keep") else 1      # a keep has a crystal for each player
 		for d in 6:
-			var at := " (ink level %d, stage %d)" % [lv, d]
+			var at := " (ink %s level %d, stage %d)" % [kd, lv, d]
 			var box: AABB = M.mesh[d].get_aabb(); var old: AABB = Tower.model(lv).mesh[d].get_aabb() if not Tower.model(lv).is_empty() else box
-			ok(box.position.y > -0.6 and box.position.y < 0.3 and box.size.x < 7.1 and box.size.z < 7.5, "it stands on its own ground, %s" % box + at)
+			ok(box.position.y > -0.6 and box.position.y < 0.3 and box.size.x < 7.6 and box.size.z < 7.6, "it stands on its own ground, %s" % box + at)
 			ok(M.mesh[d].get_surface_count() == 1, "one mesh of one surface" + at)
 			var a: Array = M.mesh[d].surface_get_arrays(0)
 			for q in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV]: ok(a[q] != null, "what its colours and lines are made from (array %d)" % q + at)
+			var tris: int = (a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else a[Mesh.ARRAY_VERTEX]).size() / 3
+			ok(tris < (13000 if n == 1 else 20000), "light enough to draw, %d triangles" % tris + at)
 			var team := false
 			for uv in a[Mesh.ARRAY_TEX_UV]: if int(uv.x * 32) in [3, 13]: team = true; break
 			ok(team, "it shows its side's cloth" + at)
 			var s: Dictionary = M.states[d]
+			ok(s.get("gems", [s.gem]).size() == n and s.get("gems", [s.gem])[0] == s.gem, "a crystal for each player" + at)
 			ok(s.gem.size() == 3 and s.fires.all(func(f): return f.size() == 4) and s.torches.size() == (2 if d < 4 else 0), "its points" + at)
 			ok((d < 2) == s.smokes.is_empty() and (d < 3) == s.fires.is_empty(), "it smokes from stage 2 and burns from 3" + at)
 			ok(M.sun[d][0] != Ink._dark() and not sun.has(M.sun[d][0]), "a picture of its own shadow" + at)
 			sun[M.sun[d][0]] = true
-			if lv > 0 and d < 5: ok(box.end.y > Tower.ink_model(lv - 1).mesh[d].get_aabb().end.y, "it stands taller than the level before" + at)
-			if d == 5: ok(box.end.y < M.gem * 0.6, "fallen, it is a stump" + at)
-			else: ok(absf(box.end.y / old.end.y - 1.0) < 0.25, "about as tall as the Warband one (%.1f m, %.1f)" % [box.end.y, old.end.y] + at)
+			if lv > 0 and d < 5: ok(box.end.y > Tower.ink_model(lv - 1, kd).mesh[d].get_aabb().end.y, "it stands taller than the level before" + at)
+			if d == 5: ok(box.end.y < M.gem * 0.6, "fallen, it is a stump (%.1f of %.1f)" % [box.end.y, M.gem] + at)
+			elif kd == "": ok(absf(box.end.y / old.end.y - 1.0) < 0.25, "about as tall as the Warband one (%.1f m, %.1f)" % [box.end.y, old.end.y] + at)
+			else: ok(absf(M.gem / Tower.ink_model(lv).gem - 1.0) < 0.25, "about as tall as the usual one" + at)
 	var B := Tower.ink_bits()
 	for p in ["crystal", "ring", "shard", "stud", "stone", "flame"]: ok(B.get(p) is Mesh, "the ink towers' " + p)
 	for e in Ink.ELEMENTS: for lv in [5, 6]: ok(B.get("E_%s_%d" % [e, lv]) is Mesh, "what %s grows round an ink tower at level %d" % [e, lv])
@@ -170,6 +177,23 @@ func _the_last_boss() -> void:
 	s.towerHp = 0.0; draw()
 	ok(tw.stage == 5, "it comes down when he does")
 	ok(field.towers[0].stage == 0, "yours stands")
+
+# whose tower stands on your side, and where its shots start
+func _whose() -> void:
+	battle(); ok(Tower.kind_of(st, 0) == "" and Tower.kind_of(st, 1) == "", "no commander: the usual tower")
+	for c in GD.RUN.COMMANDERS:
+		battle({"player": {"rules": {"commander": c.id}}, "enemy": {"rules": {"commander": c.id}}})
+		ok(Tower.kind_of(st, 0) == c.id and Tower.kind_of(st, 1) == "", c.id + ": a tower of their own, the enemy's as ever")
+	for n in [2, 3, 4]:
+		battle({"player": {"rules": {"commander": "magra"}}, "coop": range(n - 1).map(func(k): return {"ids": ["h_fire"], "enemy": Sim.rollEnemy(9 + k)})})
+		ok(Tower.kind_of(st, 0) == "keep%d" % n and Tower.kind_of(st, 1) == "", "%d players share a keep" % n)
+	ok(Tower.ink_name(3, "nobody") == "tower_3" and not Tower.ink_model(3, "nobody").is_empty(), "one without a model of its own has the usual one")
+	for tw in field.towers: tw.kind = ""
+	battle(); draw()
+	var tw = field.towers[0]
+	ok(tw.get_node("ShotPoint1") == tw.shot_points[0] and tw.shot_from(0).is_equal_approx(tw.top) and tw.shot_from(3).is_equal_approx(tw.top), "its shots start at ShotPoint1, whoever asks")
+	st.sides[0].towerHp = st.sides[0].towerMaxHp * 0.15; draw(4.0)
+	ok(tw.shot_from(0).is_equal_approx(tw.top) and tw.shot_from(0).y < tw.bar.y, "and it comes down with the crystal")
 
 func _colours() -> void:
 	battle(); draw()
