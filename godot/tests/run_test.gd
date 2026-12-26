@@ -27,11 +27,11 @@ func run() -> bool:
 	print("reached: ", counts)
 	if real >= 5 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
-		for k in ["pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsKept", "picks", "skips",
+		for k in ["pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "crownsKept", "picks", "skips",
 				"rerolls", "shopBuys", "shopSells", "relicsBought", "slotBuys", "retags", "eventUps", "bargains", "stars", "upgradeNodes", "eliteRelics", "variantBattles",
 				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campUpgrade", "campShop", "noRoom", "soldForRoom", "swaps"]:
 			ok(counts.has(k), "never exercised: " + k)
-	return _acts() and _lost_relic()
+	return _acts() and _lost_relic() and _spawner_first()
 
 # ---- the buildings: no economy buildings remain (Evan, 2026-12-18), and every one has its two upgrade paths ----
 func _data() -> bool:
@@ -662,6 +662,22 @@ func _acts() -> bool:
 	return true
 
 # ---- a save or an Echo that holds a relic that has left the game (Kinship Rune) still loads and plays ----
+# the starting shop keeps the crowns for a first spawner. With today's crowns random runs hardly ever come to it, so it has a check of its own
+func _spawner_first() -> bool:
+	for s in range(1, 200):
+		var r := Run.newRun(s)
+		var it: Array = r.shop.items
+		var aura := range(it.size()).filter(func(i): return it[i].kind == "building" and not Run.isSpawner(it[i].id))
+		var prices := it.filter(func(x): return x.kind == "building" and Run.isSpawner(x.id)).map(func(x): return x.price)
+		if aura.is_empty() or prices.is_empty(): continue
+		r.crowns = it[aura[0]].price + prices.min() - 1
+		ok(Run.buyBlock(r, aura[0]) == "spawner" and not Run.shopBuy(r, aura[0]), "a buy that would leave no crowns for a spawner is refused")
+		r.crowns += 1
+		ok(Run.buyBlock(r, aura[0]) == "" and Run.shopBuy(r, aura[0]), "one that leaves enough is not")
+		return true
+	ok(false, "no starting shop with a support building")
+	return true
+
 func _lost_relic() -> bool:
 	var r := Run.newRun(21)
 	r.relics = ["r_kinship", "r_lone"]
