@@ -1,5 +1,7 @@
 # Warband art set: art direction
 
+Since 2026-12-23 the game shows Ink Legend (`tools/blender/ink/INK.md`), whose units play these models' clips. This page is how the Warband set was made.
+
 Warband is the second art set for the unit models (the first, Classic, stays in `tools/blender/units/` and
 `assets/units/`, untouched). Evan asked for "Warcraft 3 vibes", to "go crazy" with the models and animations, and for
 everything to make sense for each unit's name, race and ability. Everything here is **original art**: take the
@@ -69,8 +71,10 @@ Read `../README.md` first for the conventions; everything there holds unless thi
 
 ## The units (name, race, element, role, ability, and what the look must say)
 
-Ability names come from the abilities thread's draft (Evan chose that each unit's current rule becomes its one
-ability). Heights to the top of the head must stay within about 10% of Classic (the battle is laid out around them).
+The ability names here are the draft the clips were made to (Evan chose that each unit's current rule becomes its one
+ability); `godot/data/game_data.json` has today's. Two are other abilities now: the Shade Imp lays a Trap and the
+Fallen Lancer throws a Chain hook, with the clips below. The Beastkin, the Automata, the commanders' units and the Ashen Warlord came later: `docs/art-sets.md`
+says what their clips show. Heights to the top of the head must stay within about 10% of Classic (the battle is laid out around them).
 Where a line below and the Classic model disagree on the weapon or body type (a bow against a spear, a dwarf against
 a golem), **keep Classic's** weapon and body type: the game's shots and effects are built around them. These lines
 are direction, not a spec; push the look further, but keep the unit the same unit.

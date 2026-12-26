@@ -1,6 +1,6 @@
 # UI and wording pass (2026-12-17)
 
-> The words in force since 2026-12-24 are in `docs/word-list.md`. A dated record of wording changes in the browser demo, with later notes added. Several lines were cut again since; `docs/screen-rules.md` has the rules in force.
+> The words in force since 2026-12-24 are in `docs/word-list.md`. A dated record of wording changes in the browser demo (removed 2026-12-22, with the `src/` files named here), with later notes added: words, numbers and file names are those of their day. Several lines were cut again since; `docs/screen-rules.md` has the rules in force.
 
 A UI/UX pass on the battle demo: layout only, no rule or number changes. Display code only (`src/ui.js`, `src/index.html`).
 
@@ -99,7 +99,7 @@ His general rule: less redundant text. If an icon or the screen itself already s
 | Where | Before | After |
 |---|---|---|
 | Splash and title | Pull. Hold. Break their tower. | (removed) |
-| Splash | Tap to start (a gold button) | Enter the battlefield (a gold button) |
+| Splash | Tap to start (a gold button) | (removed: the main menu opens by itself) |
 | Title | Co-op (2 to 4 players) | Online Co-op |
 | Title | Single battle (test mode) | Test battle |
 | Run bar | Hearts and "Lives", 40 "Crowns" | Hearts, 40 |

@@ -50,12 +50,13 @@ smaller, and on a command or a card its writing doesn't fit. `godot/ui/tools/sho
 ## What each screen became (2026-12-22)
 
 - **Rewards:** no instructions; crowns won as an icon; one row of buildings, no reroll; "Take" and "Skip". The market's reroll sits above its buildings with its price.
-- **Events:** the building and every faction and element on one screen, nothing cut off. The smith is the same "Upgrade one building" screen as the anvil.
+- **Events:** the building and every faction and element on one screen, nothing cut off. The smith is the same "Upgrade one building" screen as the Forge.
 - **Camp:** three boxes side by side: Rest, Upgrade, Market. The deck only shows after Upgrade.
 - **Deck (a grid called Inventory until 2026-12-24):** a card for each building and an empty place for each one it could still hold, with the chosen one's sheet beside them.
 - **Pause, Settings, Run history, end of a run, Online Co-op, battle report, the Guide:** a fraction of the text, pictures and icons in its place, no darkening behind them, no layout jumps between tabs.
 - **Battle report:** one list a side, no tables by type. Buildings are pictures, the columns are a sword (dealt), a shield (taken), a heart (healed) and a skull (kills); names, levels and paths are on hover, and shown for the row a controller is on.
 - **3D scenes behind the run screens:** the camera stands still and nothing on show spins.
+- **Relics and boons (2026-12-26):** what one does stands once, in large letters in the panel beside the cards; the card has the picture, name and price ("Yes, move it").
 - An upgrade between battles names a roll, not a level ("Rerolls to Great or better"); the old and new numbers show after it.
 - **End of a run (2026-12-23):** one line under the title with the difficulty and, after a loss, what beat you ("Yes, one short line").
 - **A fight's console (2026-12-25):** one bar for the two armies' health and each side's top three units by damage, with face, name and number (rules 1, 7); rows change places at most once a second and the box keeps its size (rule 14); enemy units only once met (rule 12). One verdict per matchup, a mark and a word, never two percentages.

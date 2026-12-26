@@ -774,7 +774,7 @@ func _key(k: int, build: bool) -> bool:
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
 	if ctl.looking():   # nothing of yours to pick or press
 		if k == KEY_B: _look_cancel()
-		return k == KEY_B
+		return k == KEY_B or k == Keys.KEY.LastRound and _hotkey(k)
 	var n := k - KEY_1
 	if (ctl.picking_element() or ctl.picking_faction()) and n >= 0 and n < 8:
 		var box: Button = hud.pick_box(n)

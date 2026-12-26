@@ -11,9 +11,9 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
   This works the same on every screen, so new screens get controller support for free.
 - The other buttons are **shortcuts** to a button that is already on screen. They never do something the screen
   doesn't show, and the button they reach shows a **glyph badge** while a controller is in use.
-- The game switches its prompts by the last input used: touch or mouse hides the ring and badges and shows "Tap" wording;
-  a controller shows the ring, badges and "Press" wording. The glyphs follow the controller: Xbox and Steam Deck (A, B, X, Y),
-  PlayStation (✕, ○, □, △), Switch Pro (positional: the bottom button is still "press").
+- The game switches its prompts by the last input used: touch or mouse hides the ring and badges, and the Guide says "Tap" or "Click";
+  a controller shows the ring and badges, and the Guide says "Press". The glyphs are always the Xbox and Steam Deck ones (A, B, X, Y);
+  Settings > Controls says which PlayStation buttons (✕, ○, □, △) those are.
 - Nothing that loses progress sits on a single button press. Quit stays a focused button with its existing confirm.
 
 ## The layout
@@ -22,12 +22,12 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 |---|---|---|---|
 | D-pad, left stick | same | `ui_up`, `ui_down`, `ui_left`, `ui_right` | Move the focus. Hold to repeat. On a slider, left and right change its value. |
 | A | ✕ | `ui_accept` | Press the focused thing: a button, card, grid tile, map node, a building in a shop. |
-| B | ○ | `ui_cancel` | Back: close a dialog or sheet, cancel placing, deselect, Done in Settings. Never quits a battle or run. |
+| B | ○ | `ui_cancel` | Back: close a dialog or sheet, cancel placing, deselect, Done in Settings. With nothing to go back from in a run or a battle: the menu. Never quits a battle or run. |
 | X | □ | `tow_inspect` | Battle build phase: pick up the building under the cursor, or the one selected. In a fight: select the next unit on the lane and show its stats (press again for the next one). Elsewhere: the screen's info button, if it has one. |
 | Y | △ | `tow_alt` | The screen's second action: Turn while placing a building (each press is the next of its 1, 2 or 4 ways round), the next unit on the lane in the build phase with no card picked, your tower's target in a fight, Reroll in the starting shop or at a market. |
-| LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs: faction and element filters. Battle build phase: pick the previous or next building card to place. In a fight: your tower's previous or next target. |
+| LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs in Settings and Run history, and step through the commanders. Battle build phase: pick the previous or next building card to place. In a fight: your tower's previous or next target. |
 | RT | R2 | `tow_speed` | Battle: the next speed (×1, ×2, ×4); in co-op, your vote for it. In a Split Lane battle, in the build phase: the other lane for the card in hand or the building selected. |
-| Menu (☰) | Options | `tow_main` | The screen's main action, the gold button: Fight, Start round, Begin the run, Continue. |
+| Menu (☰) | Options | `tow_main` | The screen's main action, the gold button: Fight, New run, Begin run, Continue. |
 | View (⧉) | Share / Create | `tow_settings` | Open or close Settings. |
 | Right stick | same | `tow_look_x`, `tow_look_y` | Scroll the screen; in a battle, pan the camera. |
 | LT held + right stick | L2 | `tow_view` | Battle: turn the camera, left or right. |
@@ -37,8 +37,8 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 
 Keyboard: arrow keys move the focus, Enter or Space presses, Escape is Back, Tab works as usual. In a
 battle the arrow keys pan the camera instead: see the next section.
-Touch and mouse work as before. A tap places the building with one of its own tiles on the tapped tile, the one nearest its middle if that
-fits, else the next nearest; the ghost shows where.
+Touch and mouse: a building goes down with one of its own tiles on the tile you point at, the one nearest its middle if that
+fits, else the next nearest; the ghost shows where. A click places it; a tap shows the ghost first.
 
 ## Battle: keyboard and mouse
 
@@ -61,9 +61,10 @@ and the buttons show the letter printed there.
 | Click | Select the building or the unit you see (it lights up under the mouse); again on the same spot: the one behind it | |
 | Shift+click | Place and keep placing | Shift queues orders in StarCraft II, Warcraft III, Age of Empires IV |
 | Right-click, Esc, B | Cancel placing, deselect. Esc with nothing to cancel, or F10: the menu | StarCraft II, Warcraft III |
-| 1 to 8, Q, E | Pick a building; previous, next | |
+| 1 to 8, Q, E | Pick a building; previous, next. With more than eight in hand, 8 turns to the next seven | |
 | R, U, Z, C, M, Delete or Backspace | Turn, upgrade, path A, path B, pick up, sell | Delete: Age of Empires IV |
 | G, T, F | Gold mine, tower, start the round | |
+| N (build phase) | Open or close the last round's damage, like the Last round button over the map. It stays open from round to round | |
 | 1 to 6 (tower with no element yet) | Pick the tower's element; T opens the pick again, Esc leaves it for later | |
 | L (Split Lane battles) | The other lane for the card in hand or the building selected, like the Lane button | |
 | 1 to 8 (tower at level 3 with no faction yet) | Pick the tower's faction, the same way | |
@@ -72,7 +73,7 @@ and the buttons show the letter printed there.
 | Click your tower, or F (fight) | Select it, then click the enemy it should attack; again: Auto, back to the nearest | Selecting, then a target, as in StarCraft II and Warcraft III |
 | Q, E (fight) | Your tower's previous, next target, by how near they are | |
 | 1, 2, 4, T (fight) | Speed, next speed; in co-op, your vote for it | |
-| P (co-op) | The next partner's base, then your own again; so does a click on a teammate's button under your gold, which shows the key. Esc, right-click, H, Space or Home go back | |
+| P (co-op) | The next partner's base, then your own again. A click on a teammate's button under your gold, which shows the key, opens theirs. Esc, B, right-click, H, Space, Home or the Back button go back | |
 | Shift+arrows, Enter | By keyboard alone: move the board's tile cursor, place or select there | |
 | Tab, Shift+Tab | By keyboard alone: go through the HUD's buttons; Enter or Space presses | |
 
@@ -86,7 +87,7 @@ and the buttons show the letter printed there.
   angle, then yours comes back; the minimap doesn't turn. With Calm effects, Home jumps back instead of swinging. The D-pad and Shift+arrows step the way they
   point on the screen at any angle. Nothing of it reaches a co-op partner. `godot/battle_ui/tests/turn_view_test.gd` checks all of this at twelve angles.
 - Touch: two fingers twisting turn the view, and the compass on the minimap brings the usual one back.
-- Left out: camera bookmarks (Ctrl+F5 to F8 in StarCraft II). There is one lane, and H, Space, Home and the minimap reach all of it.
+- Left out: camera bookmarks (Ctrl+F5 to F8 in StarCraft II). H, Space, Home and the minimap reach the whole lane.
 - Sources: [StarCraft II, Blizzard's guide](https://news.blizzard.com/en-us/article/6640645/game-guide-simplified-controls) and
   [its hotkeys](https://starcraft.fandom.com/wiki/Hotkey); Warcraft III, [Blizzard's special commands](https://classic.battle.net/war3/basics/specialcommands.shtml)
   and [a players' thread on moving the camera](https://us.forums.blizzard.com/en/warcraft3/t/how-do-people-typically-move-the-camera-in-rts-games/30467);
@@ -99,17 +100,19 @@ and the buttons show the letter printed there.
 
 | Screen | Controller flow |
 |---|---|
-| Splash and loading (Muster) | It reads the pad itself: any face button or Start skips the splash or starts the game. The press that closes it isn't passed on to the title screen. |
-| Title | Focus starts on Continue run or New run. A to choose. View opens Settings. |
+| Splash and loading (Muster) | The main menu opens by itself when loading ends. Any button only brings the loading panel up sooner. Presses made on it, and in the first 0.6 seconds of the title screen, are dropped, so none of them starts a run. |
+| Title | Focus starts on Continue run or New run. If nothing has it yet, the first press of A or the D-pad only shows it. A to choose. View opens Settings. |
 | Commander (before every new run) | The stick moves over the two rows, and each shows as it is reached; LB/RB step through them too. Down from the lower row is the difficulty: the stick shows a tier's rule, A chooses it, and up goes back to the chosen commander. Right of a row's last portrait, or X, is their building (A opens its whole sheet). Menu begins the run, B goes back. |
-| Run map | D-pad moves between the stops (a gold ring marks the one in focus) and the map follows; right stick scrolls the map; A opens a stop's pop-up; Menu presses its button (Fight, Trade and so on); B closes it, and with nothing open opens the menu. |
+| Run map | D-pad moves between the stops (a gold ring marks the one in focus) and the map follows; right stick scrolls the map; A opens a stop's pop-up; Menu presses its button (Fight, Shop and so on; in co-op, Vote); B closes it, and with nothing open opens the menu. |
 | Starting shop | D-pad over the wares, A shows one, then its Buy button. Y uses the free reroll while there is one. Menu begins the run, and crowns left over come along. |
-| Rewards | D-pad over the offered cards, A takes one; Skip is a button like any other, never on B. |
+| Rewards | D-pad over the offered cards, A or Menu takes the chosen one; Skip is a button like any other, never on B. |
 | Deck (and under the wares in both shops) | D-pad moves over the cards, and each shows its sheet as it is reached; A goes on to its Sell button, which asks once. In the window that swaps one of yours for a building on offer, A goes on to Swap, and so does Menu at once. B closes the window. |
-| Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back, its ghost on the nearest tiles where it fits); right stick pans the view, with LT held it turns it; Y turns the building; B cancels placing. A on a placed building selects it, then its Upgrade, Pick up and Sell buttons are next to it; X picks up the one under the cursor straight away, A puts it down (amber: it takes the place of what stands there, which goes to the hand), B leaves it in the hand. Y with no card picked reads the next unit on the lane, and the view goes to it; the D-pad brings the view back to the base with the unit still up, B closes it. At the tower's first upgrade the focus goes to the six elements, at level 3 to the factions; B leaves the pick for later. The picked card, or the building under the cursor, is compared with the enemies met, beside the scouting list; a row of that list with the focus marks your cards and buildings that beat it. Menu starts the round. Keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
+| Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB picks another card, its ghost on the nearest tiles where it fits); right stick pans the view, with LT held it turns it; Y turns the building; B cancels placing. A on a placed building selects it, then its Upgrade, Pick up and Sell buttons are next to it; X picks up the one under the cursor straight away, A puts it down (amber: it takes the place of what stands there, which goes to the hand), B leaves it in the hand. Y with no card picked reads the next unit on the lane, and the view goes to it; the D-pad brings the view back to the base with the unit still up, B closes it. Left of the gold mine is Last round, which opens and closes the last round's damage; up from it are its rows, and each says more. At the tower's first upgrade the focus goes to the six elements, at level 3 to the factions; B leaves the pick for later. The picked card, or the building under the cursor, is compared with the enemies met, beside the scouting list; a row of that list with the focus marks your cards and buildings that beat it. Menu starts the round. Keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
 | Battle, combat | Y selects your tower, RB and LB pick its next or previous target (also without Y first), Y again is Auto. X steps through units on the lane and shows the selected unit's stats (B closes them). RT changes the speed (in co-op, your vote for it). The D-pad goes to the damage rows, and each says its building and what it did in the battle. |
 | Battle report, run end | Focus starts on the main button; A or Menu continues. On the battle report the D-pad also goes up to the rows of both lists, and each says its name. |
-| Market, events, anvil, camp | D-pad over the items, A shows or picks one; in the market A on its Buy button buys the one shown and Y rerolls the buildings (Ilvane's New element opens a pick of a building, then an element); Menu leaves the market. Leaving the others, which gives the prize up, is a button without a shortcut; after Upgrade at a camp, B goes back to the three choices. |
+| Market, events, Forge, Camp | D-pad over the items, A shows or picks one; in the market A on its Buy button buys the one shown and Y rerolls the buildings (Ilvane's New element opens a pick of a building, then an element); Menu leaves the market, and at the others presses the gold button (Upgrade, Accept, Change, Transform). Leaving those, which gives the prize up, is a button without a shortcut; after Upgrade at a camp, B goes back to the three choices. |
+| An upgrade's new roll, a unique building found | The new roll: A, B or Menu closes it. The unique: any button skips it. |
+| Online Co-op | Menu hosts, then in the room it is Ready or Start; Y invites friends; B goes back or leaves the room. |
 | Settings | D-pad between sliders and buttons; left and right move a slider; LB/RB switch tabs; B or View closes it. |
 | Run history | LB/RB switch Runs and Totals; A opens a run's details; B or Menu goes back to the title. |
 | Tutorial | Its box holds the focus: A for Next, B to skip. |

@@ -1,5 +1,7 @@
 # Balance pass 4 (2026-12-22)
 
+> A dated record. Later passes and decisions changed many of these numbers. Today's are in `docs/building-roster.md` and `docs/numbers.md`.
+
 Evan: "When everything is done, do a balance pass and then have the critic play it." and, on upgrade prices, "Yes, twice as fast". He was asleep for the rest, so every other number here is Claude's pick for him to review. All of it comes from bot test runs; none of it has been seen on a screen.
 
 ## What changed

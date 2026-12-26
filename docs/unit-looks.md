@@ -50,7 +50,7 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
   `ability` clip, with its shot on the same moment as the normal one.
 - A powerful unit arrives with sparks and burns away into its element when it falls.
 - Summons come from no building, so their look is set in `SUMMONS` in `unit_looks.gd`: Bone Colossus and Greater Demon are
-  Gold at the second step, the rest plain.
+  Gold at the look of level 4, The Headsman (a Grunt's model, much bigger) is Gold at the highest, the rest plain.
 - **The Ashen Warlord** (the last boss himself) wears none of these pieces: his model carries his own fire, crown and
   shoulders. He keeps the rune ring, the trail behind the blow, the size and the burning away of the highest step, and
   `godot/battle/warlord.gd` adds what only he has: he comes out of the burst gate once, his sweep and his slam take turns,
@@ -60,7 +60,7 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 
 ## Traits
 
-A building can be found with a trait (RUN.TRAITS, `godot/run/run.gd`). Each of its units wears one part that says which, the same on every
+A building can be found with a trait (`RUN.TRAITS` in `godot/data/game_data.json`). Each of its units wears one part that says which, the same on every
 unit and in every art set, and a thin ring at its feet in the trait's colour (`godot/ui/core/trait_mark.gd`):
 
 | Trait | On the unit |
@@ -71,6 +71,7 @@ unit and in every art set, and a thin ring at its feet in the trait's colour (`g
 | Freezing | a cluster of ice on each shoulder |
 | Vampiric | four drops of blood that circle it |
 
+- A unit with several traits (a Chimera, shared traits) wears only the first of them in the table's order (`of()` in `unit_traits.gd`).
 - One badge stands over each squad, pointing at one of its units; a unit that gets away from its squad has its own. One that would cover
   another's goes up above it. With more than 7 on the screen each building keeps one; from far off, or with more than 10, there are none, and
   the parts and rings tell.
@@ -81,6 +82,30 @@ unit and in every art set, and a thin ring at its feet in the trait's colour (`g
 - The building sheet's little stage and the battle's portrait show them too.
 - Cost: one mesh and one MultiMesh for each trait, 160 to 952 triangles a unit, at most 9 draw calls in all. About 4 microseconds of script a unit
   each frame: 0.1 ms with 20 such units among 60, 0.8 ms with 200.
+
+## Tamed units
+
+A unit that Fenja Wildwhistle has tamed fights on her side with its own model in her side's colours, and wears a collar, the same on every unit
+and in every art set (`godot/battle/unit_collar.gd`): a broad band in the team's colour with gold rims, pale paw prints and one big round gold
+bell in front. It sits on the neck, so it shows together with a trait's part on the chest.
+
+- **The hook:** the battle draws it on every unit whose `traits` has `"tamed"` (any value), and on no other: `Collar.of(u)`. The rules set nothing else.
+- **Where it goes** is measured once for each model from slices through it (`fit()`, about 10 ms), so a new unit needs nothing:
+
+| `how` | For | Where |
+|---|---|---|
+| `neck` | a beast with a `neck` bone, its rider left out | round the thick of its neck, farther back where a broad head would hide it, wider where the chest swells |
+| `throat` | a `chest` (or `torso`) and a `head` | on the shoulders, under the chin |
+| `barrel` | an engine (`wheel_FL`) with a `barrel` | round the barrel, behind its mouth |
+| `prow` | any other engine | on the front of its frame, behind the skull there |
+| `body` | anything else (the Spark Drone) | round the middle of its body |
+
+- It moves with its bone, grows with a champion, is see-through on a cloaked unit and goes as the unit falls. A small unit's is big for it, so it reads.
+- It takes both pairs of team colours (`set_safe`). With Calm effects the bell doesn't swing.
+- **On a picture:** `Collar.wear(skeleton, units.neck(kind), side)` after the model is made, as `portrait.gd` does with `Traits.wear`.
+- The first tamed unit of a kind measures its model in the middle of the fight. `units.neck(units.kind(units.slug_of(u)))` beforehand avoids that.
+- Cost: one mesh and one MultiMesh, 376 triangles a unit and 2 draw calls (the parts and their pen line) however many wear it; 2 to 3 microseconds of script each, 0.15 ms a frame with 60 of them (computer without a graphics card).
+- Pictures: `looks_demo.tscn -- --art=ink --mode tamed --units all --out <dir>`. Test: `godot/tests/unit_collar_test.gd`.
 
 ## Champions
 
@@ -122,6 +147,7 @@ cloth keeps its colour, a little brighter, and rarity's metal stays as it is. It
 |---|---|
 | `godot/battle/unit_looks.gd` | reads a model, makes its pieces, the shared materials, which look a unit has |
 | `godot/battle/unit_traits.gd` | what a trait hangs on a unit, `battle_overlay.gd` its badge |
+| `godot/battle/unit_collar.gd`, `godot/battle/shaders/collar*` | the collar of a tamed unit |
 | `godot/battle/shaders/trait*.gdshader` | those parts and their pen line, and the bubble |
 | `godot/battle/unit_power.gd` | rings, motes, trails, arrivals and deaths |
 | `godot/battle/battle_units.gd` | flourishes, size, crowd fading |
@@ -170,7 +196,7 @@ battle screen with the HUD and the report `res://godot/battle_ui/tools/lord_shot
 
 `godot --path . res://godot/battle/looks_demo.tscn -- --art=warband --mode sheet --units paladin,nightblade --out <dir>` draws
 units at levels 1, 3, 5, 7 and 10. Other modes: `rolls` (one level, worst roll to best), `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe`, `--rolls`, `--full` (the full models) and `--clip <seconds>`.
-`traits` shows each unit plain and with each trait, `brawl` a fight with traits on five squads; `--with <n>` gives every n-th unit one (`crowd`, `bench`). On the battle
+`champion` shows each unit beside itself as a champion, `traits` each unit plain and with each trait, `brawl` a fight with traits on five squads; `--with <n>` gives every n-th unit one (`crowd`, `bench`). On the battle
 screen with its HUD: `res://godot/battle_ui/battle_screen.tscn -- --shots <dir> --trait-fight`.
 `--aether <n>` makes every n-th unit an Aether one. `pair` shows each unit as it is and as Aether side by side; `buildings` and `cardpics`
 do the same for `--buildings h_light,o_fire`.
