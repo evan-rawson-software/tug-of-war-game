@@ -16,6 +16,7 @@ const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const Uniques := preload("res://godot/ui/core/uniques.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
+const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 
 # behind a pop-up: just enough to set it apart, never dark (docs/screen-rules.md, rule 13)
 const VEIL := Color(0.02, 0.01, 0.01, 0.2)
@@ -219,6 +220,16 @@ static func rolled(chip_: Control, rank: int) -> Control:
 	(chip_.get_child(1) as Label).add_theme_color_override("font_color", RollMark.INK[rank])
 	return chip_
 
+# a number an upgrade changes, on a stat sheet: old → new (UpgradeView.of)
+static func changed(row: Dictionary, unit := "") -> HBoxContainer:
+	var h := chip(row.icon, row.was, "InkBold", 30, row.tip)
+	h.name = "Change" + str(row.tip).get_slice(" ", 0)
+	(h.get_child(1) as Label).modulate.a = 0.7
+	var now := label(row.now + unit, "InkBold")
+	now.add_theme_color_override("font_color", UpgradeView.ink(row.way))
+	h.add_child(label("→", "InkBold")); h.add_child(now)
+	return h
+
 # ---------- badges for a building ----------
 # faction, element and rarity, and the aura mark on the few buildings that send no units (what a spawner is and what
 # its unit is like show in its picture and its unit: Evan, 2026-12-22: "don't display icons for Spawner or unit type")
@@ -345,7 +356,13 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		tv.add_child(rich(o.title, "InkRich"))
 	var counts_as = counted(o.get("brings", {})) if def.element == GD.AETHER else null
 	var bd := badges(def, 36, true, {}, counts_as)
-	var rw := RollMark.tag(RollMark.of(def), Theme_.least(22))   # its roll in a word, right under the name
+	var change = o.get("change")   # what an upgrade makes of it (UpgradeView.of): old → new in place of its roll, health and damage
+	var rw: Control = RollMark.tag(RollMark.of(def), Theme_.least(22))   # its roll in a word, right under the name
+	if change != null:
+		if change.level == null: tv.add_child(hbox(8, [RollMark.tag(change.from, Theme_.least(22)), label("→", "InkBold"), RollMark.tag(change.to, Theme_.least(22))]))
+		else: tv.add_child(rich("Starts battles at Lv %d → [b][color=#%s]Lv %d[/color][/b]" % [change.level[0], UpgradeView.ink(1).to_html(false), change.level[1]], "InkRich"))
+		tv.get_child(-1).name = "To"
+		rw.visible = change.level != null
 	bd.add_child(rw); bd.move_child(rw, 0)
 	bd.add_child(spacer(4)); bd.move_child(bd.get_child(-1), 1)
 	var trait_id := TraitMark.of(def)
@@ -428,18 +445,19 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		st.add_theme_constant_override("h_separation", 20); st.add_theme_constant_override("v_separation", 6)
 		st.mouse_filter = Control.MOUSE_FILTER_PASS
 		var rl = def.get("roll")
-		st.add_child(rolled(chip(Icons.heart(), CT.hp(u.hp * grown), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
+		st.add_child(changed(change.rows[0]) if change != null else rolled(chip(Icons.heart(), CT.hp(u.hp * grown), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.at), u.at, "InkBold", 30, CT.arm_tip(u.at)))
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
-		st.add_child(rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg * grown), CT.num(u.ivl)], "InkBold", 30, "Damage, every %ss" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
+		st.add_child(changed(change.rows[1], "/%ss" % CT.num(u.ivl)) if change != null else rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg * grown), CT.num(u.ivl)], "InkBold", 30, "Damage, every %ss" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt)))
 		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
 		v.add_child(st)
 	else:
 		if def.kind == "aura":
 			var k := float(def.get("supRoll", 1.0))   # (a bad roll is grey here, never red: the number has a plus)
-			bb += "\n[color=#6b5638]Adjacent buildings: [b][color=#%s]+%s[/color][/b] damage. Each level adds +%s damage and health.[/color]" % [
-				RollMark.INK[clampi(Run.rollRank(def.get("roll")), 1, 5)].to_html(false), CT.pct1((Sim.supportMult(int(o.get("level", 1))) - 1) * k), CT.pct1(GD.CFG.supportStep * k)]
+			var gives := "[b][color=#%s]+%s[/color][/b]" % [RollMark.INK[clampi(Run.rollRank(def.get("roll")), 1, 5)].to_html(false), CT.pct1((Sim.supportMult(int(o.get("level", 1))) - 1) * k)]
+			if change != null: gives = "%s → [b][color=#%s]%s[/color][/b]" % [change.rows[0].was, UpgradeView.ink(change.rows[0].way).to_html(false), change.rows[0].now]
+			bb += "\n[color=#6b5638]Adjacent buildings: %s damage. Each level adds +%s damage and health.[/color]" % [gives, CT.pct1(GD.CFG.supportStep * (change.roll if change != null else k))]
 		v.add_child(rich(bb, "InkRich"))
 	# never on the card itself, where it read as the price in crowns (Evan, 2026-12-23)
 	if o.get("gold", false):

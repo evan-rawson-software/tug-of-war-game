@@ -11,6 +11,7 @@ const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 const Uniques := preload("res://godot/ui/core/uniques.gd")
+const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 
 var def = null             # building definition, or null for a relic or tower card
 var selected := false: set = set_selected
@@ -47,7 +48,7 @@ func _small_name(nm: Label, w: float) -> void:
 	nm.add_theme_font_override("font", f)
 	nm.add_theme_font_size_override("font_size", px)
 
-# o: {def | name+icon+rarity_col, height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it) or to_level (the level it starts battles at then), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
+# o: {def | name+icon+rarity_col, height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it) or to_level (the level it starts battles at then), change (UpgradeView.of: in place of both, exactly what an upgrade makes of it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
@@ -161,7 +162,8 @@ func setup(o: Dictionary) -> Button:
 	v.add_child(_foot)
 	if Uniques.is_one(def): _crown(v, w, small)
 	set_foot(str(o.get("foot", "")), bool(o.get("poor", false)))
-	if o.has("to_rank"):
+	if o.has("change"): v.add_child(_change(o.change, w))
+	elif o.has("to_rank"):
 		var to := Kit.hbox(5, [Kit.label("→", "InkBold"), RollMark.tag(int(o.to_rank), Theme_.least(int(clampf(w / 11.0, 14, 18)))) if has_word(w) else RollMark.pips(int(o.to_rank), clampf(w / 20.0, 6.0, 9.0)), Kit.label("+" if int(o.to_rank) < RollMark.HOLO else "", "InkBold")])
 		for c in [to.get_child(0), to.get_child(2)]: c.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
 		to.name = "To"
@@ -194,6 +196,44 @@ func setup(o: Dictionary) -> Button:
 	Kit.juice(self, 1.05)
 	pressed.connect(func(): Kit.sfx("page"))
 	return self
+
+# what an upgrade makes of it: its new roll, or its new starting level, and the numbers that change, old → new
+func _change(c: Dictionary, w: float) -> Control:
+	_foot.visible = false
+	var px := Theme_.least(int(clampf(w / 8.5, 17, 24)))
+	var small_px := Theme_.least(int(clampf(w / 11.0, 14, 18)))
+	var arrow := func() -> Label: return _written("→", px, _ink)
+	var top := Kit.hbox(5, [_written("Lv %d" % c.level[0], px, _ink), arrow.call(), _written("Lv %d" % c.level[1], px, UpgradeView.ink(1))] if c.level != null
+		else [arrow.call(), RollMark.tag(c.to, small_px) if has_word(w) else RollMark.pips(c.to, clampf(w / 20.0, 6.0, 9.0))])
+	top.name = "To"
+	var box := Kit.vbox(0, [top])
+	for r in c.rows:   # an aura's "+18% → +19%" is "+18 → 19%" here: a small card has no room for more
+		var h := Kit.hbox(4, [Kit.icon(r.icon, int(px * 1.05)), _written(r.was.trim_suffix("%"), px, Color(_ink, 0.7)), arrow.call(), _written(r.now.trim_prefix("+"), px, UpgradeView.ink(r.way))])
+		h.name = "Change"
+		var f: Font = Theme_.font("body_bold")
+		var words := h.get_children().slice(1)
+		var long: float = words.reduce(func(s, l): return s + f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, 0.0)
+		var free := w - 26.0 - int(px * 1.05) - 12
+		if long > free:   # large writing in a small window: set narrower, never smaller
+			var v: FontVariation = f.duplicate() if f is FontVariation else FontVariation.new()
+			if not f is FontVariation: v.base_font = f
+			v.variation_transform = Transform2D(Vector2(free / long, 0), Vector2(0, 1), Vector2.ZERO)
+			for l in words: l.add_theme_font_override("font", v)
+		var room := Control.new()   # it may run into the card's margins, as the badges do, and never makes the card wider
+		room.custom_minimum_size.y = Theme_.font("body_bold").get_height(px)
+		room.add_child(h)
+		h.set_anchors_preset(Control.PRESET_CENTER)
+		h.grow_horizontal = Control.GROW_DIRECTION_BOTH; h.grow_vertical = Control.GROW_DIRECTION_BOTH
+		box.add_child(room)
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	for n in [box] + box.find_children("*", "Control", true, false): n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return box
+
+func _written(text: String, px: int, col: Color) -> Label:
+	var l := Kit.label(text, "InkBold")
+	l.add_theme_font_size_override("font_size", px)
+	l.add_theme_color_override("font_color", col)
+	return l
 
 # a unique building's card: dark, with a crown on its corner (uniques.gd)
 func _crown(v: Control, w: float, small: bool) -> void:

@@ -73,7 +73,7 @@ colour of its own roll, at most orange. The tile's top edge stays the rarity col
 **The roll's word.** The rank's name stands under the building's name, in the frame's own colour on a dark tag, so white and grey read on
 parchment (Evan, 2026-12-24: "Yes, show the word"). `RollMark.tag(rank)` is the tag, `word_bb` the bare word for the battle's dark panels.
 It is on every sheet (first in the row under the name), on cards from 138 wide (150 in a small window, `Tile.has_word`), in the upgrade
-window ("Good → Superb"), and in battle in the details panel and the build cards' tooltips. The small cards of your deck in a market and
+shelf ("Good → Superb"), and in battle in the details panel and the build cards' tooltips. The small cards of your deck in a market and
 the battle's build buttons have no room for it: their sheet or tooltip says it. `godot/ui/tests/roll_word_test.gd` checks every name.
 
 **The trait mark** (`godot/ui/core/trait_mark.gd`). A building found with a trait (`RUN.TRAITS`) wears a six-sided badge in the top left
@@ -92,7 +92,7 @@ shape says "trait", and the glyph tells them apart without colour. The colours k
   no room for both words keeps the badge alone.
 - **Sheets:** the word beside the roll's, and one line, "Thorns: Melee attackers take 50% of their damage back.". A card that switches on two
   bonuses leaves the word to that line, so the sheet still fits without scrolling.
-- **Upgrades** keep the trait, so the upgrade list, its window and the run's end show it too.
+- **Upgrades** keep the trait, so the upgrade shelf and the run's end show it too.
 - **Battle:** the badge on the right of the picture on your card, under the faction and element; the line in the tooltip, the details and the unit's
   panel. A unit's trait is never a chip as well.
 - **Tooltip and screen readers:** the badge says the whole line and is named by its word.
@@ -197,9 +197,11 @@ can't take two. The curtain is only for moving to another screen.
 
 ## Upgrades and the battle's box
 
-Where a building is upgraded (the Forge, the Camp's Upgrade, the upgrade events) your deck is a shelf too: each card shows the least roll it
-can get (`→ Great +`), and its sheet says "Rerolls to Great or better". In battle the box over your cards has the building's stats, its
-ability, small chips that say more on hover, and what the next level gives.
+Where a building is upgraded (the Forge, the Camp's Upgrade, the upgrade events) your deck is a shelf too: each card and its sheet show what the
+building would become, its new roll, and health and damage old → new, green up and red down (`godot/ui/core/upgrade_view.gd`; `change` in
+`tile.gd` and `Kit.sheet`). An aura has one such number, and in an Endless run a Perfect building shows its starting level. Only the Oath of
+Three's shelf shows the least roll (`→ Great +`, "Rerolls to Great or better"), since its upgrades come with the win. In battle the box over
+your cards has the building's stats, its ability, small chips that say more on hover, and what the next level gives.
 
 ## Icons
 
@@ -231,7 +233,7 @@ Tooltips are written like this: `Humans faction`, `Aura: affects units from adja
 
 ## Pictures
 
-`godot/ui/core/pictures.gd` renders each building once, in a `SubViewport` with a transparent background, from 34° down
+`godot/ui/core/pictures.gd` renders each building once (and once more in the enemy's colour for the battle report's enemy list), in a `SubViewport` with a transparent background, from 34° down
 and 38° around, cached by its look.
 
 ## Names picked for this
