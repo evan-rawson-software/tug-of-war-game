@@ -390,6 +390,13 @@ func _casting() -> bool:
 	ok(near(slow / Sim.effectiveSpec(you, bs[1]).ivl, 1.35), "so the Drillmaster's Whistle works")
 	Sim.sell(st, 0, bs[1].uid)
 	ok(Sim.pennantKinds(you) == 1 and Sim.recast(you, bs[0]) == null, "and its own Blanks count when it stands alone")
+	# what it reaped while it sent Wraiths is for Wraiths
+	bs = _cast(["u_shadow", "o_earth"])
+	var hp: float = Sim.effectiveSpec(you, bs[0]).hp
+	bs[0].harvest = 10
+	ok(near(Sim.effectiveSpec(you, bs[0]).hp, hp * 1.2), "its Wraiths harvest too")
+	Sim.sell(st, 0, bs[1].uid)
+	ok(near(Sim.effectiveSpec(you, bs[0]).hp, Sim.effectiveSpec(you, bs[2], 1).hp), "but no Grunt has a share in that")
 	# rolls: the neighbour's units as they rolled there, with its own roll on top
 	bs = _cast(["o_earth"])
 	var plain: float = Sim.effectiveSpec(you, bs[0]).hp

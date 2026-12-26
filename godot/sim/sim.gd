@@ -1649,7 +1649,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		var ck = 1 + bonusC(side, "Automata", "assembly") * copies(side, b).size()
 		s.hp *= ck
 		s.dmg *= ck
-	if b.harvest:
+	if b.harvest and truthy(s.traits.get("harvest")):   # for its Wraiths alone: a Casting Floor may spawn others by now
 		var k = 1 + minf(1.0, orf(s.traits.get("hungerStep"), 0.02) * b.harvest)
 		s.hp *= k
 		s.dmg *= k
