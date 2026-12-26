@@ -133,10 +133,13 @@ func _numbers() -> void:
 	var RELICS := {"r_lattice": [G.latticeReach], "r_pennant": [pc(G.pennantStep)], "r_lone": [G.loneN, G.loneEvery], "r_stakes": [G.stakesTiles],
 		"r_both": [G.pathLevel], "r_hermit": [pc(G.hermit)], "r_mason": [pc(G.mason), G.rowMin], "r_twin": [pc(1 - G.twinCost)], "r_loan": [G.loanGold, G.loanBack], "r_satchel": [pc(G.satchel)],
 		"r_vulture": [pc(G.vulture)], "r_keystone": [pc(G.keystone)], "r_horn": [pc(G.hornAt), pc(G.hornHp)],
-		"r_drill": [pc(G.drill)], "r_hammer": [G.hammerFrom, pc(1 - G.hammerCost)]}
+		"r_drill": [pc(G.drill)], "r_hammer": [G.hammerFrom, pc(1 - G.hammerCost)],
+		"r_scales": [G.scalesMin, pc(G.scales)], "r_motley": [pc(G.motley)], "r_gem": [pc(G.gem)], "r_nest": [pc(G.nest)], "r_acorn": [pc(G.acorn), pc(G.acornMax)],
+		"r_egg": [G.eggN, pc(1 - G.egg)], "r_conch": [2], "r_allied": [G.allied]}
 	for r in GD.RUN.RELICS.filter(func(x): return x.has("rule")):
 		agree(r.name, r.text, RELICS.get(r.id, []))
-		agree(r.name + "'s card and sheet", r.short + " " + r.get("more", ""), RELICS.get(r.id, []))
+		# Tidecaller's Conch's card names its rounds too (relics_test.gd plays them)
+		agree(r.name + "'s card and sheet", r.short + " " + r.get("more", ""), [2, 2, 1, 3, 5] if r.id == "r_conch" else RELICS.get(r.id, []))
 	for r in GD.RUN.RELICS:   # its line, under its name on its card (docs/ui-wording.md)
 		var line: String = load("res://godot/run/run.gd").relicShort(r.id)
 		ok(line != "" and line.length() <= 50 and not line.ends_with("."), "%s: a line of 50 characters at most: \"%s\"" % [r.name, line])

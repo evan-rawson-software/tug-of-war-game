@@ -54,9 +54,9 @@ func _offers() -> bool:
 	ok(top > 25 and top < 100, "the relic of your biggest tag comes often, not always: %d of 120" % top)
 	ok(useful < 360, "the open place can still miss")
 	var r := fresh(1)
-	r.relics = Run.RELICS().map(func(x): return x.id).slice(0, -1)
+	r.relics = Run.RELICS().filter(func(x): return not x.has("team")).map(func(x): return x.id).slice(0, -1)   # alone there are no co-op relics
 	ok(Run.drawRelics(r, 3, 2).size() == 1, "one relic left, one on offer")
-	r.relics.append(Run.RELICS()[-1].id)
+	r.relics.append(Run.RELICS().filter(func(x): return not x.has("team"))[-1].id)
 	ok(Run.drawRelics(r, 3, 2).is_empty(), "none left")
 	ok(int(C.relicLean.win) == 2, "how many places lean")
 	return true
