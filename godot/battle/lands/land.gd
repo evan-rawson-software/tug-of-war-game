@@ -1,10 +1,9 @@
-# What the five battlefields share (Evan, 2026-12-23): painted, ink, toybox, element and steel, a folder each, picked by
-# godot/run/lands.gd. A battlefield is a field.gd that extends this, which extends the first field, battle_field.gd, so the towers, the
-# team colours, the minimap and the twists go on working.
+# What stands between the first field, battle_field.gd, and the battlefield of today (ink/field.gd): a frame of its own, so that the lane is
+# the same to draw whatever its length. The towers, the team colours, the minimap and the twists go on working.
 #
-# Its own frame: x 0 is the middle of the lane, so it always runs from -half_len() to half_len(), whatever its length; this node stands
-# at the lane's middle in the world (co-op's lane is longer at the enemy's end). Everything a battlefield draws, base_box and edge() are in
-# that frame. Shaders that read a world position must take the node's x off again (mid(), 0 in solo). The towers are in the world.
+# x 0 is the middle of the lane, so it always runs from -half_len() to half_len(); this node stands at the lane's middle in the world
+# (co-op's lane is longer at the enemy's end). Everything a battlefield draws, base_box and edge() are in that frame. Shaders that read a
+# world position must take the node's x off again (mid(), 0 in solo). The towers are in the world.
 extends "res://godot/battle/battle_field.gd"
 
 var view                     # battle_view.gd: view.camera, view.fx
@@ -63,7 +62,7 @@ func set_chasm(n: int, cols := []) -> void:
 	for c in _chasms: c.position.x = 0.0
 
 # ---------- helpers ----------
-# a painting of this battlefield's own folder. LAND_RAW=1 (the picture tool) loads every file of it afresh, with no import. A computer without
+# a painting of the battlefield's own folder. LAND_RAW=1 (the picture tool) loads every file of it afresh, with no import. A computer without
 # a graphics card reads the paintings themselves too, where it has the project (LAND_RAW=0: not): it takes seconds a frame over the compressed ones
 static var _pngs := {}
 static var raw := OS.get_environment("LAND_RAW") == "1"
@@ -81,36 +80,6 @@ static func forget() -> void: _pngs.clear()
 func shader_mat(file: String, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = ResourceLoader.load(here + file, "", ResourceLoader.CACHE_MODE_IGNORE if raw else ResourceLoader.CACHE_MODE_REUSE)
 	for k in params: m.set_shader_parameter(k, params[k])
-	return m
-
-# how far a point is outside the floor the fight needs (the road out to its edge, both tower yards, the player's base): 0 or less inside
-func outside(x: float, z: float) -> float:
-	var hl := half_len() + 6.0
-	var d_lane := maxf(absf(z) - edge(clampf(x, -hl, hl), -1 if z < 0 else 1), absf(x) - hl)
-	if not base_box.has_area(): return d_lane
-	var c := base_box.get_center(); var h := base_box.size / 2.0
-	return minf(d_lane, Vector2(maxf(absf(x - c.x) - h.x - 1.0, 0.0), maxf(absf(z - c.y) - h.y - 1.0, 0.0)).length())
-
-# a ground mesh over rect with height(x, z); UV = world x, z; UV2.x = outside(x, z); smooth normals
-func terrain(rect: Rect2, step: float, height: Callable) -> ArrayMesh:
-	var nx := ceili(rect.size.x / step); var nz := ceili(rect.size.y / step)
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array(); var uv2 := PackedVector2Array(); var ind := PackedInt32Array()
-	var hs := PackedFloat32Array(); hs.resize((nx + 3) * (nz + 3))
-	for j in nz + 3:
-		for i in nx + 3: hs[j * (nx + 3) + i] = height.call(rect.position.x + (i - 1) * step, rect.position.y + (j - 1) * step)
-	for j in nz + 1:
-		for i in nx + 1:
-			var x := rect.position.x + i * step; var z := rect.position.y + j * step
-			var k := (j + 1) * (nx + 3) + i + 1
-			v.append(Vector3(x, hs[k], z)); uv.append(Vector2(x, z)); uv2.append(Vector2(outside(x, z), 0))
-			n.append(Vector3(hs[k - 1] - hs[k + 1], 2.0 * step, hs[k - nx - 3] - hs[k + nx + 3]).normalized())
-	for j in nz:
-		for i in nx:
-			var a := j * (nx + 1) + i
-			ind.append_array([a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1])
-	var arr := []; arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = n; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_TEX_UV2] = uv2; arr[Mesh.ARRAY_INDEX] = ind
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
 
 func mesh_node(m: Mesh, mat: Material, shadow := false, parent: Node = self) -> MeshInstance3D:
