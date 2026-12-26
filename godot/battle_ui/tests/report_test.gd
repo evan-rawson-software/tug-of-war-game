@@ -161,6 +161,14 @@ func run() -> bool:
 	ok(not tips(rep).has("Healing") and not tips(rep).has("Kills") and tips(rep).has("Damage dealt"), "no column nobody has a number in")
 	ok(tips(rep.find_child("ReportDamage", true, false)).any(func(t): return t.begins_with("Bonuses")), "a row for what no building did")
 	rep.get_parent().free()
+	# the enemy's list shows its buildings in the enemy's colour (Evan, 2026-12-26: "Yes, make them red"), never your list's pictures
+	var same: Dictionary = c.foe().placed[0].def
+	c.side().placed[0].def = same
+	rep = open(c, Vector2i(1920, 1080))
+	await process_frame
+	var pics := ["ReportDamage", "EnemyDamage"].map(func(b): return rep.find_child(b, true, false).find_children("Row*", "Control", true, false).filter(func(x): return plain(x.get_meta("text")).begins_with(same.name)).map(func(x): return x.get_child(0).texture))
+	ok(pics[0].size() == 1 and pics[1].size() == 1 and pics[0][0] != pics[1][0], "a building both have shows in each side's own colour")
+	rep.get_parent().free()
 	# a battle left at once: nothing to list, nothing breaks
 	var q = Ctl.new(); q.start(q.sample_setup(3), {}); q.quit_battle()
 	rep = open(q, Vector2i(1920, 1080))
