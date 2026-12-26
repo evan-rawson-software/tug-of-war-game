@@ -80,7 +80,9 @@ var _turn: Basis
 var _art := ""
 var kind := ""                # "" the usual tower, a commander's id, or keep2 to keep4 (kind_of())
 var shot_points: Array = []   # ShotPoint1..: a Node3D where each shot starts, one for each player of a keep
-var _gems: Array = []         # the crystals: [{crystal, halo, ring, growth, to (where it belongs), at}]; the first is the one above
+var _gems: Array = []         # where the crystals are: [{to (where it belongs), at}]; the first is the one above
+var _more := {}               # a keep's other crystals, their halos, rings and growths: a batch for each part, so they cost as much as one
+var tall: Array = []          # a keep's crystals when whole: its life bar clears them all, from any side
 var _gem_k := 1.0             # how large they are beside the usual one
 var _grow_at := Transform3D() # where an element's growth stands from its crystal
 
@@ -109,7 +111,7 @@ func _init(side: int, colours: Dictionary, flame_mesh: Mesh, flame_mats: Array) 
 	crystal.add_child(halo); _halo = halo
 	_growth = MeshInstance3D.new(); _growth.name = "Growth"; _growth.visible = false; add_child(_growth)
 	_ring = MeshInstance3D.new(); _ring.mesh = Kit.torus(0.62, 0.045, 20); _ring.material_override = Kit.material(GOLD, "metal"); add_child(_ring)
-	_gems = [{"crystal": crystal, "halo": _halo, "ring": _ring, "growth": _growth, "to": Vector3.ZERO, "at": Vector3.ZERO}]
+	_gems = [{"to": Vector3.ZERO, "at": Vector3.ZERO}]
 	_points(1)
 	_shards = _batch(oct, _gem_mat, 3, self)
 	for m in flame_mats: _flames.append(_batch(flame_mesh, m, 8, self))
@@ -145,15 +147,11 @@ func _points(n: int) -> void:
 	while shot_points.size() > n: shot_points.pop_back().free()
 	while shot_points.size() < n:
 		var q := Node3D.new(); q.name = "ShotPoint%d" % (shot_points.size() + 1); add_child(q); shot_points.append(q)
-	while _gems.size() > n:
-		var g: Dictionary = _gems.pop_back()
-		for k in ["crystal", "ring", "growth"]: g[k].free()
-	while _gems.size() < n:
-		var g := {"to": Vector3.ZERO, "at": Vector3.ZERO}
-		for k in ["crystal", "halo", "ring", "growth"]:
-			var m := MeshInstance3D.new(); g[k] = m; m.cast_shadow = _gems[0][k].cast_shadow
-			(g.crystal if k == "halo" else self).add_child(m)
-		_gems.append(g)
+	while _gems.size() > n: _gems.pop_back()
+	while _gems.size() < n: _gems.append({"to": Vector3.ZERO, "at": Vector3.ZERO})
+	for k in ([] if n == 1 and _more.is_empty() else ["crystal", "halo", "ring", "growth"]):
+		if not _more.has(k): _more[k] = _batch(null, null, 0, self); _more[k].name = "More" + k.capitalize()
+		if _more[k].multimesh.instance_count != n - 1: _more[k].multimesh.instance_count = n - 1
 
 # ---------- the rules of the look ----------
 # the life its upgrades in this battle have added (Sim.towerGain, summed)
@@ -310,7 +308,7 @@ static func look(lv: int, st: int, colours: Dictionary, side := 0, turn := 0, el
 		var q: Dictionary = N.states[st]
 		var m := Ink.material(N.src[st], _team_of(Color(colours.main)), el if el != "" else "Light", N.tier, 0 if el == "" else (1 if lv < 6 else 2), 1.0, N.sun[st], turn)
 		if el == "": for k in WARM: m.set_shader_parameter(k, WARM[k])      # lamplight in its windows until it takes an element
-		return {"mesh": N.mesh[st], "art": "ink", "bar": N.gem, "mats": [_pen(m, 2.7)], "gem": v.call(q.gem), "gems": q.get("gems", [q.gem]).map(v), "gem_k": N.gem_k, "studs": N.studs, "growth": N.growth,
+		return {"mesh": N.mesh[st], "art": "ink", "bar": N.gem, "mats": [_pen(m, 2.7)], "gem": v.call(q.gem), "gems": q.get("gems", [q.gem]).map(v), "tall": N.states[0].get("gems", []).map(v), "gem_k": N.gem_k, "studs": N.studs, "growth": N.growth,
 			"torches": q.torches.map(v), "smokes": q.smokes.map(v), "fires": q.fires.map(func(p): return [v.call(p), float(p[3])]),
 			"lean": Basis(Vector3(q.lean[0], q.lean[1], q.lean[2]), q.lean[3]) if q.has("lean") else Basis()}
 	var M := model(lv) if BM.art() == "warband" else {}
@@ -343,6 +341,7 @@ func _wear(lv: int, st: int) -> void:
 	var g: Array = W.get("growth", [0, 0, 0, 1]); _grow_at = Transform3D(Basis().scaled(Vector3.ONE * float(g[3])), Vector3(g[0], g[1], g[2]))
 	if W.has("studs"): _place_studs(float(W.studs[0]), float(W.studs[1]))
 	bar = position + Vector3(0, float(W.bar) * S, 0)
+	tall = W.get("tall", []).map(func(p): return position + _at(p))
 	_paint_gem()
 	swap_usec = Time.get_ticks_usec() - t0
 	prefetch(lv + 1, kind)
@@ -423,10 +422,8 @@ func _paint_gem() -> void:
 
 # every crystal of a keep is dressed as the first
 func _same_gems() -> void:
-	for k in range(1, _gems.size()):
-		for p in ["crystal", "halo", "ring", "growth"]:
-			_gems[k][p].mesh = _gems[0][p].mesh; _gems[k][p].material_override = _gems[0][p].material_override
-		_gems[k].halo.scale = _halo.scale; _gems[k].growth.visible = _growth.visible
+	var one := {"crystal": crystal, "halo": _halo, "ring": _ring, "growth": _growth}
+	for p in _more: _more[p].multimesh.mesh = one[p].mesh; _more[p].material_override = one[p].material_override; _more[p].cast_shadow = one[p].cast_shadow
 
 # ---------- a battle ----------
 func reset() -> void:
@@ -498,23 +495,30 @@ func _gem_moves(rdt: float, t: float, fx) -> void:
 	_shards.multimesh.visible_instance_count = 3 * _gems.size()
 	var c: float = GEM_SIZE[maxi(0, level)] * _gem_k
 	var up := (keep.basis.orthonormalized() * _lean).scaled(Vector3.ONE * S)
+	crystal.visible = on; _ring.visible = ring
+	if not on: _growth.visible = false
+	for p in _more: _more[p].visible = on and _gems.size() > 1 and (p != "ring" or ring) and (p != "growth" or _growth.visible)
 	for n in _gems.size():
 		var g: Dictionary = _gems[n]
 		g.at = g.at.lerp(g.to, 1.0 - exp(-rdt * 5.0))
 		shot_points[n].position = g.at
-		if g.growth.visible:
-			g.growth.visible = on
-			g.growth.transform = Transform3D(up, g.at) * _grow_at
-		g.crystal.visible = on; g.ring.visible = ring
 		if not on: continue
+		if _growth.visible: _place("growth", n, Transform3D(up, g.at) * _grow_at)
 		var q: Vector3 = g.at + Vector3(0, sin(t * 2 + i + n * 1.7) * 0.1 * _gem_k, 0)
-		g.crystal.transform = Transform3D(Basis(Vector3.UP, t * 1.3 + n).scaled(Vector3(c, c * 1.55, c)), q)
-		if ring: g.ring.transform = Transform3D(Basis(Vector3.UP, t * 0.7 + n) * Basis(Vector3.RIGHT, 0.42).scaled(Vector3.ONE * c), q)
+		var spun := Transform3D(Basis(Vector3.UP, t * 1.3 + n).scaled(Vector3(c, c * 1.55, c)), q)
+		_place("crystal", n, spun)
+		if n: _place("halo", n, spun * _halo.transform)
+		if ring: _place("ring", n, Transform3D(Basis(Vector3.UP, t * 0.7 + n) * Basis(Vector3.RIGHT, 0.42).scaled(Vector3.ONE * c), q))
 		if _shards.visible:
 			for k in 3:
 				var a := t * 1.1 + k * TAU / 3 + n
 				_shards.multimesh.set_instance_transform(n * 3 + k, Transform3D(Basis(Vector3.UP, -t * 2).scaled(Vector3(0.36, 0.6, 0.36) * _gem_k), q + Vector3(cos(a) * 1.35, sin(t * 1.7 + k) * 0.18, sin(a) * 1.35) * _gem_k))
 	top = position + _gems[0].at
+
+# a part of the n-th crystal: the first has its own nodes, the others stand in a batch
+func _place(part: String, n: int, to: Transform3D) -> void:
+	if n: _more[part].multimesh.set_instance_transform(n - 1, to)
+	else: (crystal if part == "crystal" else _ring if part == "ring" else _growth).transform = to
 
 # the torches at the gate and the fires in the walls (the campfires' flicker), and their smoke
 func _burn(rdt: float, t: float, fx) -> void:
