@@ -255,7 +255,7 @@ func _rows(buildings: Array, tower: Dictionary, rest: Dictionary, tamed: Diction
 		out.append({"name": "Bonuses and sold buildings" if side == 0 else "Bonuses", "rest": true, "icon": UI.icon_tex("k_aura"), "col": Color(TYPE_COL.Other)}.merged(rest))
 	if tamed.dmg >= 0.5 or tamed.taken >= 0.5:   # Fenja's
 		out.append({"name": "Tamed units", "tamed": true, "icon": Icons.faction("Beastkin", 96), "col": UI.side_col(side)}.merged(tamed))
-	for r in out: r.merge({"def": {}, "n": 1, "sup": 0.0, "aura": false, "dt": "", "tip": [], "burnt": false})
+	for r in out: r.merge({"foe": side == 1, "def": {}, "n": 1, "sup": 0.0, "aura": false, "dt": "", "tip": [], "burnt": false})
 	out.sort_custom(func(a, b): return a.dmg + a.sup > b.dmg + b.sup)
 	return out
 
@@ -348,7 +348,7 @@ func _row(g: GridContainer, r: Dictionary, cols: Array, top: float) -> Control:
 	var pic := Control.new(); pic.custom_minimum_size = Vector2(UI.px(46), UI.px(32))
 	var tex = r.get("icon")
 	if tex == null and r.def.is_empty(): tex = Icons.dare(r.who, 96) if r.who == "headsman" else Icons.badge("boss", 96)   # the last boss himself or a dare's champion: their mark on the map
-	elif tex == null: tex = _pics().picture(r.def)
+	elif tex == null: tex = _pics().picture(r.def, r.foe)
 	var ic := _icon(tex, 0); pic.add_child(ic)
 	var out := 0 if r.has("icon") or r.def.is_empty() else UI.px(6)   # a building's picture has air round it
 	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ic.offset_left = -out; ic.offset_top = -out; ic.offset_right = out; ic.offset_bottom = out
