@@ -135,7 +135,7 @@ func _the_shots() -> void:
 # a battle recorded with a pick replays the same, and as an Echo its tower has the element
 func _replay() -> void:
 	GD.ensure()
-	var setup := {"playerIds": ["h_fire", "d_fire", "o_frost"], "enemy": Sim.rollEnemy(9), "opts": {"player": {"gold": 1500}}}
+	var setup := {"playerIds": ["h_fire", "d_fire", "o_frost"], "enemy": Sim.rollEnemy(9), "opts": {"player": {"gold": 15000}}}
 	var rec := Echo.begin({"run_seed": 1, "node_id": 1}, setup)
 	st = Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
 	you = st.sides[0]

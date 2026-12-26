@@ -44,8 +44,9 @@ static func _list(a: Array) -> String:
 	return ", ".join(b.map(func(x): return str(int(x)) if x == floorf(x) else str(x))) if b.size() else "no number"
 
 var _num := RegEx.create_from_string("(?i)\\d+(?:\\.\\d+)?|\\b(?:double|triple|third|half)\\b")
+var _comma := RegEx.create_from_string("(?<=\\d),(?=\\d{3})")   # "1,000"
 func agree(where: String, text: String, want: Array) -> void:
-	var said := _num.search_all(text).map(func(m): return WORD.get(m.get_string().to_lower(), m.get_string().to_float()))
+	var said := _num.search_all(_comma.sub(text, "", true)).map(func(m): return WORD.get(m.get_string().to_lower(), m.get_string().to_float()))
 	ok(_list(said) == _list(want), "%s: the text says %s, the rules say %s: \"%s\"" % [where, _list(said), _list(want), text])
 
 func _numbers() -> void:
@@ -362,8 +363,8 @@ func _counts() -> void:
 		var sheet: Control = Kit.sheet(b, {"brings": brings, "gold": true})
 		ok(said.call(sheet) == [b.faction + " 3 → 4", b.element + " 1"], "%s: the sheet says %s" % [b.id, said.call(sheet)])
 		# what it costs in battle is in the sheet and never on the card, where it read as the price in crowns (Evan, 2026-12-23)
-		var costs := func(c: Control) -> bool: return _nodes(c).any(func(n): return n is Label and str(int(b.cost)) in n.text)
-		ok("Costs %d gold in battle" % int(b.cost) in _nodes(sheet).filter(func(n): return n is Label).map(func(n): return n.text), b.id + ": its sheet says what it costs in battle")
+		var costs := func(c: Control) -> bool: return _nodes(c).any(func(n): return n is Label and (str(int(b.cost)) in n.text or CT.whole(b.cost) in n.text))
+		ok("Costs %s gold in battle" % CT.whole(b.cost) in _nodes(sheet).filter(func(n): return n is Label).map(func(n): return n.text), b.id + ": its sheet says what it costs in battle")
 		sheet.free()
 		var card: Control = Tile.new().setup({"def": b, "width": 138, "brings": brings})
 		ok(said.call(card) == ["3 → 4", "1"], "%s: the card says %s" % [b.id, said.call(card)])
