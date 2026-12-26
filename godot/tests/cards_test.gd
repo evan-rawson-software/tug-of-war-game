@@ -117,12 +117,12 @@ func _numbers() -> void:
 	# ---- the faction and element bonuses (at 2, at 4 and at 6), the relics and the boss rules ----
 	var BONUS := {
 		"Humans": [[pc(1 - G.discipline)], [pc(1 - G.discipline4)], [pc(G.veteran)]], "Elves": [[pc(G.swiftness - 1)], [pc(G.swiftness4 - 1)], [S.twiceEvery, S.twice]],
-		"Dwarves": [[pc(1 - G.masterCraft)], [pc(1 - G.masterCraft4)], [S.masterwork]], "Orcs": [[S.warband], [S.warband4], [G.warDrumsEvery, G.warDrumsN]],
+		"Dwarves": [[pc(1 - G.masterCraft)], [pc(1 - G.masterCraft4)], [G.masterworkTo]], "Orcs": [[S.warband], [S.warband4], [G.warDrumsEvery, G.warDrumsN]],
 		"Undead": [[pc(G.reanimChance), pc(G.skeletonPct)], [pc(G.reanimChance4), pc(G.skeletonPct)], [G.colossusDeaths]], "Demons": [[pc(1 - G.terror)], [pc(1 - G.terror4)], [G.hellgateEvery]],
 		"Fire": [[pc(G.wildfirePct), cap - 1], [pc(G.wildfirePct4), cap - 1], []], "Frost": [[pc(1 - G.frostSlow)], [pc(1 - G.frostSlow4)], [G.shatterStacks, S.frozen]],
 		"Storm": [[pc(G.chainChance), S.stormArcs, pc(G.chainPct)], [pc(G.chainChance4), S.stormArcs, pc(G.chainPct)], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], [pc(G.stoneskin4)], []],
 		"Shadow": [[pc(G.evasion)], [pc(G.evasion4)], [S.ambush]], "Light": [[G.divineTime], [G.divineTime4], []],
-		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [pc(G.openStep4), pc(G.openCap4)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], [pc(G.assembly4)], []],
+		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [pc(G.openStep4), pc(G.openCap4)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], [pc(G.assembly4)], [G.overclockEvery]],
 	}
 	for k in GD.BONUS_INFO:
 		ok(BONUS.has(k), k + ": add its bonus's numbers to BONUS")
@@ -308,9 +308,6 @@ func _measure() -> Dictionary:
 		ok(pc(now[0].hp / was[0].hp - 1) == S[at[0]], "Warband adds as much health as damage")
 		ok(now[0].n == was[0].n and now[1].n == was[1].n, "Warband spawns no more units")
 		ok(pc(now[1].dmg / was[1].dmg - 1) == (0.0 if at[1] < 4 else S[at[0]]), "at 2 only Orc units get it, at 4 all do")
-	# Masterwork: the level a new building arrives at
-	field({"tagBonus": {"Dwarves": 6.0}})
-	S.masterwork = float(Sim.place(st, 0, "u_shadow", 1, 1).level)
 	# Double Strike: which attack lands twice, and how often it lands
 	field()
 	st.sides[0].levels = {"Elves": 6.0}
