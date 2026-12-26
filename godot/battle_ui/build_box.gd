@@ -392,7 +392,7 @@ func _at_mine(shape: PackedVector2Array, mid: Vector2, bases: Array, own: Vector
 				var r := Rect2(at - Vector2(0, tuck * minf(a.size.y * 0.12, size.y * 0.5)), size)
 				var cost: float = UI.px({"over": 0.0, "under": 15.0, "left": 40.0, "right": 40.0, "on": 200.0}[spot]) + absf(off) + UI.px(12) * tuck
 				if cost >= least or not screen.encloses(r) or _first(r, solid) != null: continue
-				cost += 2.0 * maxf(0.0, maxf(own.x - r.position.x, r.end.x - own.y) - UI.px(50))   # far before a teammate's base it would read as theirs
+				cost += 2.0 * maxf(0.0, maxf(own.x - r.position.x, r.end.x - own.y) - UI.px(90))   # far before a teammate's base it would read as theirs
 				if r.intersects(box_room): cost += UI.px(150)   # it would have to go when the box comes up
 				var ring := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 				for b in bases: if b.size() and Geometry2D.intersect_polygons(b, ring).size(): cost += UI.px(120)
