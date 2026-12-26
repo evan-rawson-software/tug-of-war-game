@@ -8,7 +8,8 @@ Evan, 2026-12-25: "Make the tower look unique per commander. Each commander has 
 several smaller towers, connected to each other, perhaps resembling a keep."
 
 - Magra: tent upon tent between mammoth tusks. Ser Odrane: a knight with a plumed helm, a cloak and a planted sword. Ilvane: a lily on a singing stem between two harps.
-  Hadrum: a stone king with a beard to the ground, whose crown holds the crystal. (Claude's designs, 2026-12-25.)
+  Hadrum: a stone king with a beard to the ground, whose crown holds the crystal. Ysolt: great coffins on end, back to back, and a hand of bone that reaches up between them for the crystal. Pell: a clockwork pattern-doll in a hoop skirt,
+  the same mask all round it, two arms overhead whose callipers hold the crystal. (Claude's designs, 2026-12-25 and 26.)
 - The keep: a small round tower for each player, joined by walls round a yard, each with its own crystal, hat and shot point. It upgrades, breaks and takes an element as one tower.
 - Solo: your commander's tower. Co-op: the keep, a small tower for each player. The enemy's is always the usual one, and so is yours without a commander.
 - `Tower.kind_of(st, side)` picks it: `""`, a commander's id (`RUN.COMMANDERS`), or `keep2` to `keep4`. The files are found by name in `assets/ink/towers/`:
