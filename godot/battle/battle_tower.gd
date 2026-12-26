@@ -82,6 +82,7 @@ var kind := ""                # "" the usual tower, a commander's id, or keep2 t
 var shot_points: Array = []   # ShotPoint1..: a Node3D where each shot starts, one for each player of a keep
 var _gems: Array = []         # where the crystals are: [{to (where it belongs), at}]; the first is the one above
 var _more := {}               # a keep's other crystals, their halos, rings and growths: a batch for each part, so they cost as much as one
+var tall: Array = []          # a keep's crystals when whole: its life bar clears them all, from any side
 var _gem_k := 1.0             # how large they are beside the usual one
 var _grow_at := Transform3D() # where an element's growth stands from its crystal
 
@@ -301,7 +302,7 @@ static func look(lv: int, st: int, colours: Dictionary, side := 0, turn := 0, el
 		var q: Dictionary = N.states[st]
 		var m := Ink.material(N.src[st], _team_of(Color(colours.main)), el if el != "" else "Light", N.tier, 0 if el == "" else (1 if lv < 6 else 2), 1.0, N.sun[st], turn)
 		if el == "": for k in WARM: m.set_shader_parameter(k, WARM[k])      # lamplight in its windows until it takes an element
-		return {"mesh": N.mesh[st], "art": "ink", "bar": N.gem, "mats": [_pen(m, 2.7)], "gem": v.call(q.gem), "gems": q.get("gems", [q.gem]).map(v), "gem_k": N.gem_k, "studs": N.studs, "growth": N.growth,
+		return {"mesh": N.mesh[st], "art": "ink", "bar": N.gem, "mats": [_pen(m, 2.7)], "gem": v.call(q.gem), "gems": q.get("gems", [q.gem]).map(v), "tall": N.states[0].get("gems", []).map(v), "gem_k": N.gem_k, "studs": N.studs, "growth": N.growth,
 			"torches": q.torches.map(v), "smokes": q.smokes.map(v), "fires": q.fires.map(func(p): return [v.call(p), float(p[3])]),
 			"lean": Basis(Vector3(q.lean[0], q.lean[1], q.lean[2]), q.lean[3]) if q.has("lean") else Basis()}
 	var M := model(lv) if BM.art() == "warband" else {}
@@ -334,6 +335,7 @@ func _wear(lv: int, st: int) -> void:
 	var g: Array = W.get("growth", [0, 0, 0, 1]); _grow_at = Transform3D(Basis().scaled(Vector3.ONE * float(g[3])), Vector3(g[0], g[1], g[2]))
 	if W.has("studs"): _place_studs(float(W.studs[0]), float(W.studs[1]))
 	bar = position + Vector3(0, float(W.bar) * S, 0)
+	tall = W.get("tall", []).map(func(p): return position + _at(p))
 	_paint_gem()
 	swap_usec = Time.get_ticks_usec() - t0
 	prefetch(lv + 1, kind)
