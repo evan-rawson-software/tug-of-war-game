@@ -206,45 +206,57 @@ func _two_lanes() -> void:
 	var v = View.instantiate(); root.add_child(v)
 	v.auto_draw = false
 	v.set_base_box(Board.world_box())
-	var walk := float(GD.COOP_CFG.chasmHalf)
-	for players in [1, 2, 3, 4]:
-		var o := {"twists": ["riven"]}
-		if players > 1: o.coop = range(players - 1).map(func(i): return {"ids": ["o_fire", "u_earth"], "enemy": Sim.rollEnemy(31 + i), "player": {}, "foe": {}})
-		var en: Dictionary = Sim.rollEnemy(3 + players); en.ground = 128 + players
-		var st: Dictionary = Sim.newBattle(["h_fire", "o_earth"], en, o)
-		v.show_battle(st)
-		v.camera.snap()
-		var what := "Split Lane, %d players: " % players
-		var f = v.field; var x0: float = L.TOWER_X[0]; var x1: float = L.foe_x(st.laneLen)
-		ok(v.way.gap > 0.0 and f._chasms.is_empty(), what + "two lanes, and no crack in one")
-		for side in [-1, 1]:
-			for x in [x0, x1]: ok(f.hole(x - f.mid(), side) == 0.0, what + "one piece of ground at each tower")
-			for k in 201:
-				var pos: float = st.laneLen * k / 200.0; var x := L.wx(pos)
-				var inner := absf(v.way.z(pos, side * walk)); var outer := absf(v.way.z(pos, side * st.laneHalf))
-				if x < x0 or x > x1: continue
-				ok(f.lip(x - f.mid(), side) <= inner + 0.45 and f.hole(x - f.mid(), side) <= inner - 0.3, what + "ground under the units beside the gap at %.0f" % x)
-				ok(f.reach(x, side) >= outer + 0.5, what + "and at the outer edge at %.0f" % x)
-			ok(f.hole(0.0, side) > 2.5, what + "open space halfway (%.1f)" % f.hole(0.0, side))
-		# a unit walks in its own lane, in even steps
-		for lat in [-walk, walk, -st.laneHalf, st.laneHalf]:
-			var last: Vector3 = v.way.at(0.0, lat)
-			for k in range(1, int(st.laneLen * 4)):
-				var at: Vector3 = v.way.at(k * 0.25, lat)
-				ok(signf(at.z) == signf(lat) and last.distance_to(at) < 0.25 * L.SX * 1.25, what + "an even walk at %.1f" % (k * 0.25))
-				last = at
-		for p in v.camera._battle_points(): ok(Rect2(0, 0, 1, 1).has_point(v.camera.battle_point(p)), what + "the camera shows both lanes (%s)" % p)
-		# units and their marks are drawn on their lanes
-		for lat in [-3.0, 3.0]: Sim.makeUnit(st, 0, GD.DEF.h_fire.unit, st.laneLen / 2.0, 0, "Humans", "Fire", false, lat)
-		v.draw(0.05)
-		for r in v.units.recs.values(): ok(absf(r.z) > v.way.gap and signf(r.z) == signf(r.u.lat), what + "a unit halfway stands on its lane (%.1f)" % r.z)
-		await process_frame
-	var plain: Dictionary = Sim.newBattle(["h_fire", "o_earth"], Sim.rollEnemy(5), {})
-	v.show_battle(plain)
-	ok(v.way.gap == 0.0 and v.field.hole(0.0, 1) == 0.0 and v.way.z(50.0, -3.0) == L.wz(-3.0) and v.camera.way.gap == 0.0, "the next battle has one lane again")
-	v.show_battle(Sim.newBattle(["h_fire"], Sim.rollEnemy(5), {"sunder": true, "coop": [{"ids": ["o_fire"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]}))
-	ok(v.way.gap == 0.0 and v.field._chasms.size() == 1, "The Sundered Field keeps its chasm")
+	for players in [1, 2, 3, 4]: await _split(v, players, false)
+	for players in [2, 3, 4]: await _split(v, players, true)
+	v.show_battle(Sim.newBattle(["h_fire", "o_earth"], Sim.rollEnemy(5), {}))
+	ok(v.way.gap == 0.0 and v.field.apart(0.0) == 0.0 and v.way.z(50.0, -3.0) == L.wz(-3.0) and v.camera.way.gap == 0.0, "the next battle has one lane again")
 	v.queue_free(); await process_frame
+
+# Split Lane's two lanes, or The Sundered Field's one for each player
+func _split(v, players: int, sunder: bool) -> void:
+	var walk := float(GD.COOP_CFG.chasmHalf)
+	var o := {"sunder": true} if sunder else {"twists": ["riven"]}
+	if players > 1: o.coop = range(players - 1).map(func(i): return {"ids": ["o_fire", "u_earth"], "enemy": Sim.rollEnemy(31 + i), "player": {}, "foe": {}})
+	var en: Dictionary = Sim.rollEnemy(3 + players); en.ground = 128 + players
+	var st: Dictionary = Sim.newBattle(["h_fire", "o_earth"], en, o)
+	v.show_battle(st)
+	v.camera.snap()
+	var what := "%s, %d players: " % ["The Sundered Field" if sunder else "Split Lane", players]
+	var f = v.field; var w = v.way; var x0: float = L.TOWER_X[0]; var x1: float = L.foe_x(st.laneLen); var n: int = st.strips
+	ok(w.lanes == (players if sunder else 2) and w.gap > 2.0, what + "a lane for every strip, with gaps between")
+	ok(f.whose.size() == (players if sunder else 0), what + "each player's in their colour")
+	for k in n: ok(w.lane(Sim.stripMid(st, k)) == k and w.lane(Sim.inStrip(st, k, -99.0)) == k and w.lane(Sim.inStrip(st, k, 99.0)) == k, what + "the drawing's lanes are the rules' strips")
+	for g in n - 1:
+		for side in [-1, 1]:
+			for x in [x0, x1]: ok(f.hole(x - f.mid(), side, g) == 0.0, what + "one piece of ground at each tower")
+			var lat := Sim.inStrip(st, g if side < 0 else g + 1, -99.0 * side)
+			for j in 201:
+				var pos: float = st.laneLen * j / 200.0; var x := L.wx(pos)
+				if x < x0 or x > x1: continue
+				var off: float = (w.z(pos, lat) - w.seam(g, x)) * side      # from the gap's middle to the nearest units
+				ok(f.lip(x - f.mid(), side, g) <= off + 0.45 and f.hole(x - f.mid(), side, g) <= off - 0.3, what + "ground under the units beside gap %d at %.0f" % [g, x])
+			ok(f.hole(0.0, side, g) > w.gap * 0.55, what + "open space halfway (%.1f)" % f.hole(0.0, side, g))
+	for side in [-1, 1]:
+		for j in 201:
+			var pos: float = st.laneLen * j / 200.0; var x := L.wx(pos)
+			if x >= x0 and x <= x1: ok(f.reach(x, side) >= absf(w.z(pos, side * st.laneHalf)) + 0.5, what + "and at the outer edge at %.0f" % x)
+	# a unit walks in its own lane, in even steps
+	for k in n:
+		for lat in [Sim.inStrip(st, k, -99.0), Sim.inStrip(st, k, 99.0)]:
+			var last: Vector3 = w.at(0.0, lat)
+			for j in range(1, int(st.laneLen * 4)):
+				var at: Vector3 = w.at(j * 0.25, lat)
+				var between: bool = (k == 0 or at.z > w.seam(k - 1, at.x)) and (k == n - 1 or at.z < w.seam(k, at.x))
+				ok(between and last.distance_to(at) < 0.25 * L.SX * 1.25, what + "an even walk at %.1f" % (j * 0.25))
+				last = at
+	for p in v.camera._battle_points(): ok(Rect2(0, 0, 1, 1).has_point(v.camera.battle_point(p)), what + "the camera shows every lane (%s)" % p)
+	# units and their marks are drawn on their lanes
+	for k in n: Sim.makeUnit(st, 0, GD.DEF.h_fire.unit, st.laneLen / 2.0, 0, "Humans", "Fire", false, Sim.stripMid(st, k), k)
+	v.draw(0.05)
+	for r in v.units.recs.values():
+		var k: int = r.u.strip
+		ok((k == 0 or r.z > w.seam(k - 1, r.x) + w.gap) and (k == n - 1 or r.z < w.seam(k, r.x) - w.gap), what + "a unit halfway stands on its lane (%.1f)" % r.z)
+	await process_frame
 
 # its picture's tone curve is one the ink shaders can undo, and the one they were last told of
 func _tones(v, what: String) -> void:

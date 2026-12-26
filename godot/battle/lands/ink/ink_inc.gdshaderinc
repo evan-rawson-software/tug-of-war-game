@@ -5,7 +5,8 @@ uniform vec3 mist_col = vec3(0.75, 0.74, 0.64);
 uniform float mist_lift = 0.0;
 uniform vec2 mist_y = vec2(-3.6, -13.5);
 uniform vec4 place = vec4(0.0, 0.0, 0.0, 90.0);      // the lane's middle in the world; how much longer (each way) and wider it is than solo's; how far off outlines still swell
-uniform vec4 drop = vec4(0.0);                       // two lanes: how far apart each has moved from the middle, half the lane's length, and between how many metres from a tower they part (battle_lane.gd Way)
+uniform vec4 drop = vec4(0.0);                       // a split lane: half the gap between two lanes, half the lane's length, and between how many metres from a tower they part (battle_lane.gd Way)
+uniform vec2 lanes = vec2(1.0, 12.0);                // how many lanes, and how wide each is
 uniform float still = 0.0;                           // 1: calm effects, nothing drifts
 #define CLOCK (TIME * (1.0 - still))
 
@@ -21,10 +22,16 @@ vec3 mist_hue(vec3 p, float t) {
 	return mix(mist_col, mist_deep, w * smoothstep(90.0, 30.0, abs(p.z) - place.z) * smoothstep(-6.0, -12.0, p.y));
 }
 
-// between two lanes the mist stands higher, so the gap reads as open air and not as a step
+// between two lanes the mist stands higher, so the gap reads as open air and not as a step: higher still in a narrow
+// one, where less of the drop is seen
 float mist_up(vec3 p) {
-	float a = drop.x * smoothstep(drop.z, drop.w, drop.y - abs(p.x));
-	return mist_lift + 4.4 * smoothstep(1.5, 3.5, a) * step(abs(p.z), a + 0.6);
+	if (lanes.x < 1.5) return mist_lift;
+	float k = smoothstep(drop.z, drop.w, drop.y - abs(p.x));
+	float a = drop.x * k;
+	float pitch = lanes.y + 2.0 * a;                 // from the middle of one gap to the next
+	float half_n = (lanes.x - 2.0) * 0.5;            // the gaps lie even on both sides of the middle
+	float off = abs(p.z - (clamp(round(p.z / pitch + half_n), 0.0, lanes.x - 2.0) - half_n) * pitch);
+	return mist_lift + (4.4 + 1.7 * max(0.0, 4.0 - drop.x)) * smoothstep(0.375, 0.875, k) * step(off, a + 0.6);
 }
 
 float mist_at(vec3 p, float t) {

@@ -185,7 +185,9 @@ func _draw_aims(cam: Camera3D, units, pxu: float) -> void:
 		var far: float = GD.CFG.towerRng; var x := L.wx(far); var half: float = st.laneHalf
 		var foot := Vector3(L.TOWER_X[0], 0.05, 0)
 		var gap: float = GD.COOP_CFG.chasmHalf
-		for q in [[-half, half]] if view.way.gap == 0.0 else [[-half, -gap], [gap, half]]:      # across the lane, or each of the two
+		var each: float = 2.0 * half / view.way.lanes
+		for k in view.way.lanes:      # across the lane, or each of them
+			var q := [-half + each * k + (gap if k else 0.0), -half + each * (k + 1) - (gap if k < view.way.lanes - 1 else 0.0)]
 			var ends := [view.way.at(far, q[0], 0.05), view.way.at(far, q[1], 0.05)]
 			if not ends.any(cam.is_position_behind): _dashes(cam.unproject_position(ends[0]), cam.unproject_position(ends[1]), Color(AIM, 0.75), w)
 		var ring := PackedVector2Array()

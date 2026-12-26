@@ -78,7 +78,6 @@ func _exit_tree() -> void:
 	if had[0] == 0: _vp.msaa_3d = had[1]; _smooth.erase(_vp.get_instance_id())
 	_vp = null
 
-func chasm_look() -> Dictionary: return {"rock": Color("#a2977f"), "dark": Color("#17151d"), "ink": Color(INK), "line": 0.09, "ember": Color(MIST), "glow": 0.10}
 
 func style_fog(env: Environment, thick: bool) -> void:
 	_thick = thick
@@ -118,6 +117,7 @@ func _tell() -> void:
 		m.set_shader_parameter("place", Vector4(mid(), _more(), _wider(), 90.0 * lerpf(1.0, maxf(1.0, far), 0.6)))
 		m.set_shader_parameter("mist_lift", 3.0 if _thick else 0.0)
 		m.set_shader_parameter("drop", Vector4(way.gap, half_len(), L.FORK, way.full))
+		m.set_shader_parameter("lanes", Vector2(way.lanes, 2.0 * half_wide() / way.lanes))
 		m.set_shader_parameter("still", 1.0 if calm else 0.0)
 
 func _more() -> float: return half_len() - L.TOWER_X[1]
@@ -170,10 +170,10 @@ static func _noise1(k: int, x: float, f: float) -> float:
 var _dealt_seed := 1
 var ground := -1                      # which stop of the run this is (enemy.ground): battle_view.gd sets it
 func _deal() -> void:
-	var key := [_dealt_seed, ground, half_len(), half_wide(), split(), way.gap, Deal.force.hash()]
+	var key := [_dealt_seed, ground, half_len(), half_wide(), way.lanes, way.gap, Deal.force.hash()]
 	if key == _d_for: return
 	_d_for = key
-	var bands: int = split() if split() > 1 else maxi(1, roundi(half_wide() / 7.5))
+	var bands: int = way.lanes if way.gap else maxi(1, roundi(half_wide() / 7.5))
 	_d = Deal.deal(_dealt_seed, ground, half_len(), half_wide(), bands)
 	_prof.clear(); _xs.clear()
 	var at := {}
@@ -225,36 +225,41 @@ func rim(x: float, side: int) -> float:
 	var ledge := maxf(0.25, q.y * (0.75 + 0.5 * _noise1(k, x, 0.4)) + 0.4 * (_noise1(k + 2, x, 0.9) - 0.5))
 	return maxf(brink(x, side) - ledge, _core(x) - (1.7 if absf(x) < half_len() else 0.8))
 
-# ---------- two lanes ----------
-# A Split Lane battle has two (battle_lane.gd Way): apart(), how far each has moved out at x; hole(), how far the drop between them reaches
-# from the middle, 0 where they are still one; lip(), where the path begins behind it. Like brink() and rim(), but the lane is outside them
-func split() -> int: return _chasms.size() + 1 if _chasms.size() else 2 if way.gap else 1
+# ---------- two lanes, or more ----------
+# A split lane has two to four (battle_lane.gd Way), with a gap k between lanes k and k + 1: seam(), its middle at x; hole(), how far the drop reaches
+# from there on that side, 0 where the lanes are still one; lip(), where the path begins behind it. Like brink() and rim(), but the lane
+# is outside them. apart(): how far the outer lanes have moved out
 func apart(x: float) -> float: return way.out(x + mid())
+func seam(k: int, x: float) -> float: return way.seam(k, x + mid())
 
-func hole(x: float, side: int) -> float:
-	var a := apart(x); if a <= 0.0: return 0.0
+func hole(x: float, side: int, k := 0) -> float:
+	var a: float = way.gap * way.open(x + mid()); if a <= 0.0: return 0.0
 	_deal()
-	var k := 17 + maxi(side, 0)
-	var bite := 1.1 * smoothstep(0.35, 0.85, _noise1(k, x + _d.sway, 0.22)) + 0.5 * _noise1(k + 2, x + _d.sway, 0.9)      # the edge wanders, but never in over the ground units walk on
-	return maxf(0.0, a + 0.3 * smoothstep(0.0, 0.8, a) - bite * smoothstep(0.2, 2.0, a))
+	var i := 17 + maxi(side, 0); var u: float = x + _d.sway + k * 41.0
+	var bite := 1.1 * smoothstep(0.35, 0.85, _noise1(i, u, 0.22)) + 0.5 * _noise1(i + 2, u, 0.9)      # the edge wanders, but never in over the ground units walk on
+	return maxf(0.0, a + 0.3 * smoothstep(0.0, 0.8, a) - bite * minf(1.0, way.gap / 4.0) * smoothstep(0.2, 2.0, a))
 
-func lip(x: float, side: int) -> float:
-	var h := hole(x, side)
-	return h + (0.3 + 0.55 * _noise1(21 + maxi(side, 0), x + _d.sway, 0.5)) * smoothstep(0.0, 0.6, h)
+func lip(x: float, side: int, k := 0) -> float:
+	var h := hole(x, side, k)
+	return h + (0.3 + 0.55 * _noise1(21 + maxi(side, 0), x + _d.sway + k * 41.0, 0.5)) * smoothstep(0.0, 0.6, h)
+
+# which lane the point z of the lane as it lay before it was split is on, and how far that lane has moved at x
+func _lane_at(z: float) -> int: return way.lane(z / L.SZ)
+func _moved(x: float, k: int) -> float: return way.side(k) * apart(x)
 
 # moves what a path section drew out to its lane
-func _part(B: Draw.Brush, ink: int, paving: Array, stones: int, side: int) -> void:
-	for i in range(ink, B.v.size()): B.v[i].z += side * apart(B.v[i].x)
-	for i in range(stones, paving.size()): paving[i][0].y += side * apart(paving[i][0].x)
+func _part(B: Draw.Brush, ink: int, paving: Array, stones: int, k: int) -> void:
+	for i in range(ink, B.v.size()): B.v[i].z += _moved(B.v[i].x, k)
+	for i in range(stones, paving.size()): paving[i][0].y += _moved(paving[i][0].x, k)
 
 # lone spires in the drop, their tops well below the path
-func _depths(K: Draw.Ink) -> void:
-	var x := -half_len() + way.full - 1.0 + K.rnd(0.0, 7.0)
+func _depths(K: Draw.Ink, g: int) -> void:
+	var x: float = -half_len() + way.full - 1.0 + K.rnd(0.0, 7.0)
 	while x < half_len() - way.full + 3.0:
-		var room := hole(x, -1) + hole(x, 1)
+		var room := hole(x, -1, g) + hole(x, 1, g)
 		if room > 4.0:
 			for k in 1 + int(K.r.call() * 2.6):
-				var p := Vector3(x + K.rnd(-1.8, 1.8), -K.rnd(1.6, 4.4), (hole(x, 1) - hole(x, -1)) / 2.0 + K.rnd(-0.18, 0.18) * room)
+				var p := Vector3(x + K.rnd(-1.8, 1.8), -K.rnd(1.6, 4.4), seam(g, x) + (hole(x, 1, g) - hole(x, -1, g)) / 2.0 + K.rnd(-0.18, 0.18) * room)
 				K.shard(p, K.rnd(0.5, 1.0), 16.0 + p.y, Draw.PEAK if K.r.call() < 0.5 else Draw.SPIRE, {"n": 6, "tilt": Vector2(K.rnd(-0.35, 0.05), K.rnd(-0.1, 0.25)), "pal": 0 if k == 0 else 10})
 		x += K.rnd(5.0, 11.0)
 
@@ -279,18 +284,27 @@ func _build_road() -> void:
 	if road == null: return
 	_deal()
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array(); var ind := PackedInt32Array()
-	if way.gap:      # two lanes: each from its edge at the gap out to the rock's
+	if way.gap:      # each lane from one edge to the other: the rock's, or its edge at a gap
+		var last: int = way.lanes - 1
 		for x in _xs:
-			for side in [-1, 1]:
-				var b := brink(x, side); var p := rim(x, side); var h := hole(x, side); var hp := lip(x, side)
-				var whole := lerpf(p, minf(p, (p - hp) / 2.0), smoothstep(0.0, 0.5, h))      # how deep in the path the middle is, while the gap is still shut
-				for q in [[h, lerpf(p, h - hp, smoothstep(0.0, 0.3, h))], [hp, lerpf(p, 0.0, smoothstep(0.0, 0.3, h))], [(hp + p) / 2.0, lerpf(p / 2.0, whole, smoothstep(0.0, 0.5, h))], [p, 0.0], [b, p - b]]:
-					v.append(Vector3(x, 0, side * q[0])); n.append(Vector3.UP); uv.append(Vector2(0, q[1]))
+			var pa := rim(x, -1); var pb := rim(x, 1)
+			for k in way.lanes:
+				# the lane's edge and its path's, on the far side and on the near one; how open the gap there is; and how deep in the path a point is while it's shut
+				var e := [-brink(x, -1), -pa, pb, brink(x, 1)]; var h := [9.0, 9.0]
+				if k > 0: var m := seam(k - 1, x); h[0] = hole(x, 1, k - 1); e[0] = m + h[0]; e[1] = m + lip(x, 1, k - 1)
+				if k < last: var m := seam(k, x); h[1] = hole(x, -1, k); e[3] = m - h[1]; e[2] = m - lip(x, -1, k)
+				var deep := func(z: float) -> float: return maxf(0.0, minf(z + pa, pb - z))
+				var c: float = (e[1] + e[2]) / 2.0; var w := smoothstep(0.0, 0.5, minf(h[0], h[1]))
+				for q in [[e[0], e[0] - e[1] if k == 0 else lerpf(deep.call(e[0]), e[0] - e[1], smoothstep(0.0, 0.3, h[0]))], [e[1], 0.0 if k == 0 else lerpf(deep.call(e[1]), 0.0, smoothstep(0.0, 0.3, h[0]))],
+						[c, lerpf(deep.call(c), (e[2] - e[1]) / 2.0, w)],
+						[e[2], 0.0 if k == last else lerpf(deep.call(e[2]), 0.0, smoothstep(0.0, 0.3, h[1]))], [e[3], e[2] - e[3] if k == last else lerpf(deep.call(e[3]), e[2] - e[3], smoothstep(0.0, 0.3, h[1]))]]:
+					v.append(Vector3(x, 0, q[0])); n.append(Vector3.UP); uv.append(Vector2(0, q[1]))
+		var row: int = way.lanes * 5
 		for i in _xs.size() - 1:
-			for j in 10:
+			for j in row:
 				if j % 5 == 4: continue
-				var a := i * 10 + j; var b := a + 10
-				ind.append_array([a, b, a + 1, b, b + 1, a + 1] if j > 4 else [a, a + 1, b, b, a + 1, b + 1])
+				var a := i * row + j; var b := a + row
+				ind.append_array([a, b, a + 1, b, b + 1, a + 1])
 		road.mesh = _floor_mesh(v, n, uv, ind)
 		return
 	for x in _xs:
@@ -313,7 +327,7 @@ func _keep(n: Node, name_: String) -> Node:
 # ---------- laying out a battle's scenery ----------
 var _laid := []
 func build_scenery(seed_value: int) -> void:
-	var place := [ground, split(), way.gap]
+	var place := [ground, way.lanes, way.gap, whose]
 	if seed_value == _seed and place == _laid: return
 	_laid = place
 	_seed = seed_value; _dealt_seed = seed_value
@@ -333,8 +347,8 @@ func build_scenery(seed_value: int) -> void:
 	_marks_on_path(B, r, paving)
 	for side in [-1, 1]:
 		_cliffs(K, func(x): return side * brink(x, side), side, 10 + maxi(side, 0))
-		if way.gap: _cliffs(K, func(x): return side * hole(x, side), -side, 17 + maxi(side, 0), 0.4)
-	if way.gap: _depths(K)
+		for k in way.lanes - 1: _cliffs(K, func(x): return seam(k, x) + side * hole(x, side, k), -side, 17 + maxi(side, 0), minf(0.4, way.gap * 0.1), func(x): return hole(x, side, k) < 0.05)
+	for k in way.lanes - 1: _depths(K, k)
 	_ranks(F)
 	_banners(K)
 	_fires(fires, r)
@@ -348,7 +362,7 @@ func build_scenery(seed_value: int) -> void:
 func _section(p: Dictionary, K: Draw.Ink, F: Draw.Ink, B: Draw.Brush, plants: Array, fires: Array, paving: Array) -> void:
 	var s := Draw.Site.new(); var r := Kit.rng(p.seed)
 	s.K = K; s.F = F; s.B = B; s.r = r; K.r = r; F.r = r; B.r = r; s.field = self; s.plants = plants; s.fires = fires; s.paving = paving
-	s.long = p.x1 - p.x0; s.hw = half_wide() + way.gap
+	s.long = p.x1 - p.x0; s.hw = half_wide() + way.wide
 	s.far = not p.layer in ["near", "gorge"] and p.layer != "path" and p.layer != "camp"; s.side = -1 if s.far else 1
 	# x along the lane, z away from it
 	var on := 1.0 if not p.mir else -1.0
@@ -362,7 +376,7 @@ func _section(p: Dictionary, K: Draw.Ink, F: Draw.Ink, B: Draw.Brush, plants: Ar
 	if p.layer == "gorge": Deal.Near.gorge(p.id, s); return
 	var ink := B.v.size(); var stones := paving.size()
 	{"far": Deal.Far, "near": Deal.Near, "back": Deal.Back, "path": Deal.Path, "mark": Deal.Marks, "camp": Deal.Camps}[p.layer].build(p.id, s)
-	if p.layer == "path" and way.gap: _part(B, ink, paving, stones, 1 if p.y0 + p.y1 > 0.0 else -1)
+	if p.layer == "path" and way.gap: _part(B, ink, paving, stones, _lane_at((p.y0 + p.y1) / 2.0))
 
 func _fires(at: Array, r: Callable) -> void:
 	var lights := Node3D.new(); _keep(lights, "Flames"); add_child(lights)
@@ -380,8 +394,9 @@ func _banners(K: Draw.Ink) -> void:
 		Draw.banner(K, Vector3(bx, 0, rim(bx, 1) + 0.15), 6 + i, -sx, 4.2)
 
 # ---------- the ridge's walls ----------
-# line: x -> z, a wall's edge; side: which way it looks (-1 from the camera, 1 toward it); bays: the noise that shapes it; spread: how far its steps come out
-func _cliffs(K: Draw.Ink, line: Callable, side: int, bays: int, spread := 1.0) -> void:
+# line: x -> z, a wall's edge; side: which way it looks (-1 from the camera, 1 toward it); bays: the noise that shapes it; spread: how far its steps come out; shut: x -> is there no
+# wall here
+func _cliffs(K: Draw.Ink, line: Callable, side: int, bays: int, spread := 1.0, shut := Callable()) -> void:
 	var rows := []
 	for i in _xs.size():
 		var x := _xs[i]; var z: float = side * line.call(x)
@@ -398,7 +413,7 @@ func _cliffs(K: Draw.Ink, line: Callable, side: int, bays: int, spread := 1.0) -
 	var up := Vector3(0, 0.8, side * 0.6); var outw := Vector3(0, 0, side)
 	var ds := [up, outw, outw, up, outw, up, outw]
 	for i in rows.size() - 1:
-		if way.gap and absf(rows[i][0].z) < 0.05 and absf(rows[i + 1][0].z) < 0.05: continue      # the gap is shut here
+		if shut.is_valid() and shut.call(_xs[i]) and shut.call(_xs[i + 1]): continue
 		for k in 6:
 			var ps := [rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1]]
 			K.quad(ps, Vector3(0, 0.6, side), 0 if k < 3 else 10, [ds[k], ds[k], ds[k + 1], ds[k + 1]], 1.0 if k == 0 else 0.45, 1.5 if k == 0 else 1.0)
@@ -409,7 +424,7 @@ func _ranks(K: Draw.Ink) -> void:
 		var many := roundi(row[1] * (1.0 + _more() / 80.0))
 		for k in many:
 			var x := lerpf(-78.0 - _more(), 84.0 + _more(), (k + K.rnd(0.1, 0.9)) / many); var h: float = row[3] + K.rnd(-3.5, 3.0)
-			K.shard(Vector3(x, h, row[0] - _wider() - way.gap + K.rnd(-3, 3)), row[2] * K.rnd(0.55, 1.1), 17.0 + h, Draw.PEAK, {"n": 6, "pal": 9, "tilt": Vector2(K.rnd(-0.3, 0), 0), "lean": Vector3(K.rnd(-0.15, 0.1), 0, 0), "line": 0.35})
+			K.shard(Vector3(x, h, row[0] - _wider() - way.wide + K.rnd(-3, 3)), row[2] * K.rnd(0.55, 1.1), 17.0 + h, Draw.PEAK, {"n": 6, "pal": 9, "tilt": Vector2(K.rnd(-0.3, 0), 0), "lean": Vector3(K.rnd(-0.15, 0.1), 0, 0), "line": 0.35})
 
 # ---------- ink on the path ----------
 func _marks_on_path(B: Draw.Brush, r: Callable, paving: Array) -> void:
@@ -418,8 +433,10 @@ func _marks_on_path(B: Draw.Brush, r: Callable, paving: Array) -> void:
 	var longer := hl / L.TOWER_X[1]; var wider := hw / (L.LANE_HALF * L.SZ); var washes := roundi(15 * longer * wider)
 	for i in washes:
 		var x0 := lerpf(-hl - 4, hl - 8, (i + r.call()) / washes); var z := lerpf(-hw - 1.0, hw + 1.0, r.call()); var ln := B.rnd(9, 18); var p := []
-		if absf(z) < hw * 0.35: z += signf(z) * hw * 0.4
-		for k in 9: p.append(Vector2(x0 + ln * k / 8.0, z + sin(k * 0.5 + i) * 0.35 + signf(z) * apart(x0 + ln * k / 8.0)))
+		if way.lanes < 3 and absf(z) < hw * 0.35: z += signf(z) * hw * 0.4
+		var on := _lane_at(z)
+		if way.lanes > 2: var m := (2.0 * on + 1.0 - way.lanes) / way.lanes * hw; z = m + (z - m) * 0.7      # clear of the gaps
+		for k in 9: p.append(Vector2(x0 + ln * k / 8.0, z + sin(k * 0.5 + i) * 0.35 + _moved(x0 + ln * k / 8.0, on)))
 		B.stroke(p, B.rnd(0.45, 1.0), Draw.ink(0.13, "#7d6c55"), 0.45, 0.3, 0.5)
 	# the edge: a broken line pressed hard and let go, on both sides
 	for side in [-1, 1]:
@@ -434,16 +451,27 @@ func _marks_on_path(B: Draw.Brush, r: Callable, paving: Array) -> void:
 				var q := p.slice(n / 4, n - 1).map(func(a): return a + Vector2(0, -side * B.rnd(0.28, 0.36)))
 				B.stroke(q, 0.05, Draw.ink(0.7), 0.2)
 			x += ln + B.rnd(0.3, 2.2)
-	# and along the gap between two lanes, on both sides of it
-	for side in [-1, 1] if way.gap else []:
-		var x := -half_len() + L.FORK
-		while x < half_len() - L.FORK:
-			var ln := B.rnd(3.5, 11.0); var p := []; var n := int(ln / 0.55)
-			for k in n + 1:
-				var xx := x + ln * k / n
-				if hole(xx, side) > 0.05: p.append(Vector2(xx, side * (lip(xx, side) - 0.10 * sin(xx * 2.3) - 0.12 * (_noise1(6, xx, 1.4) - 0.5))))
-			B.stroke(p, B.rnd(0.10, 0.24), Draw.ink(1.0), B.rnd(0.10, 0.28), B.rnd(0.15, 0.5))
-			x += ln + B.rnd(0.3, 1.6)
+	# and along each gap between lanes, on both sides of it: in ink, and in the colour of the player whose lane that is
+	for g in way.lanes - 1:
+		for side in [-1, 1]:
+			var edge_at := func(xx: float, inner: float) -> Vector2: return Vector2(xx, seam(g, xx) + side * (lip(xx, side, g) + inner - 0.10 * sin(xx * 2.3) - 0.12 * (_noise1(6, xx, 1.4) - 0.5)))
+			var x := -half_len() + L.FORK
+			while x < half_len() - L.FORK:
+				var ln := B.rnd(3.5, 11.0); var p := []; var n := int(ln / 0.55)
+				for k in n + 1:
+					var xx := x + ln * k / n
+					if hole(xx, side, g) > 0.05: p.append(edge_at.call(xx, 0.0))
+				B.stroke(p, B.rnd(0.10, 0.24), Draw.ink(1.0), B.rnd(0.10, 0.28), B.rnd(0.15, 0.5))
+				x += ln + B.rnd(0.3, 1.6)
+			if whose.is_empty(): continue
+			x = -half_len() + L.FORK
+			while x < half_len() - L.FORK:
+				var ln := B.rnd(6.0, 12.0); var p := []; var n := int(ln / 0.55)
+				for k in n + 1:
+					var xx := x + ln * k / n
+					if hole(xx, side, g) > 0.05: p.append(edge_at.call(xx, 0.42))
+				B.stroke(p, B.rnd(0.26, 0.34), Draw.ink(0.95, whose[g if side < 0 else g + 1]), 0.12, 0.25)
+				x += ln + B.rnd(0.2, 0.6)
 	_slabs(B, r, paving)
 	# the ground round your base is raked: lines that follow its walls, let go at the corners and the gate
 	if base_box.has_area():
@@ -490,7 +518,7 @@ func _slabs(B: Draw.Brush, r: Callable, paving: Array) -> void:
 	var corner := func(i: int, j: int, up: int) -> Vector2:
 		var x := (i + 0.5 * (j & 1) + (_noise1(7, i * 3.7 + j * 11.3 + seed_x, 1.0) - 0.5) * 0.8 + (_noise1(8, i * 5.1 + j * 7.9 + up * 3.3, 1.0) - 0.5) * 0.3) * sx
 		return Vector2(x, (j + up + (_noise1(9, x * 0.4 + (j + up) * 5.3, 1.0) - 0.5) * 0.7) * sz)
-	var nx := int((hl + 14) / sx); var nz := int((12.0 + _wider() + way.gap) / sz) + 1
+	var nx := int((hl + 14) / sx); var nz := int((12.0 + _wider() + way.wide) / sz) + 1
 	for i in range(-nx, nx):
 		for j in range(-nz, nz):
 			# is any paving near? The stone's corners are worth finding only then
@@ -501,7 +529,9 @@ func _slabs(B: Draw.Brush, r: Callable, paving: Array) -> void:
 			var m: Vector2 = (q[0] + q[1] + q[2] + q[3]) / 4.0
 			var sd := -1 if m.y < 0 else 1
 			var inside := rim(m.x, sd) - absf(m.y)
-			if way.gap and hole(m.x, sd) > 0.0: inside = minf(inside, absf(m.y) - lip(m.x, sd))
+			for g in way.lanes - 1:
+				var off := m.y - seam(g, m.x); var s2 := -1 if off < 0.0 else 1
+				if hole(m.x, s2, g) > 0.0: inside = minf(inside, absf(off) - lip(m.x, s2, g))
 			if inside < 0.95: continue
 			var at_tower := maxf(0.0, 1.0 - absf(absf(m.x) - hl) / 9.0)
 			if Vector2(absf(m.x) - hl, m.y).length() < 5.3: continue
@@ -563,10 +593,10 @@ func _grasses(r: Callable) -> void:
 		if absf(x) < half_len() and absf(z) < half_wide() + apart(x) + 0.7: continue
 		xf.append(Transform3D(Basis.from_euler(Vector3(0, (r.call() - 0.5) * 1.6, 0)).scaled(Vector3.ONE * s), Vector3(x, 0, z)))
 		cols.append(Color(INK if r.call() < 0.72 else "#8f7446"))
-	for i in 60 if way.gap else 0:      # and on the edge of the gap
-		var x := lerpf(-half_len(), half_len(), r.call()); var sd := -1 if r.call() < 0.5 else 1
-		if hole(x, sd) < 1.0 or _noise1(12 + maxi(sd, 0), x, 0.2) < 0.45: continue
-		xf.append(Transform3D(Basis.from_euler(Vector3(0, (r.call() - 0.5) * 1.6, 0)).scaled(Vector3.ONE * lerpf(0.4, 0.7, r.call())), Vector3(x, 0, sd * lerpf(hole(x, sd) + 0.12, lip(x, sd), r.call()))))
+	for i in 60 * (way.lanes - 1):      # and on the edges of the gaps
+		var at := i % maxi(1, way.lanes - 1); var x := lerpf(-half_len(), half_len(), r.call()); var sd := -1 if r.call() < 0.5 else 1
+		if hole(x, sd, at) < 1.0 or _noise1(12 + maxi(sd, 0), x, 0.2) < 0.45: continue
+		xf.append(Transform3D(Basis.from_euler(Vector3(0, (r.call() - 0.5) * 1.6, 0)).scaled(Vector3.ONE * lerpf(0.4, 0.7, r.call())), Vector3(x, 0, seam(at, x) + sd * lerpf(hole(x, sd, at) + 0.12, lip(x, sd, at), r.call()))))
 		cols.append(Color(INK if r.call() < 0.72 else "#8f7446"))
 	_keep(scatter(st.commit(), _grass_mat, xf, false, cols), "Grass")
 

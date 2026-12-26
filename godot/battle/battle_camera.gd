@@ -148,7 +148,7 @@ func _battle_points() -> Array:
 	for x in [L.TOWER_X[0], foe_x]: pts.append(Vector3(x, 6.2, 0))
 	if way.gap:
 		for x in [L.TOWER_X[0] + way.full, foe_x - way.full]:
-			for z in [-lw / 2 - way.gap, lw / 2 + way.gap]: pts.append(Vector3(x, 3.0 if z < 0.0 else 0.0, z))      # the far one's units clear of the counts under the round
+			for z in [-lw / 2 - way.wide, lw / 2 + way.wide]: pts.append(Vector3(x, 3.0 if z < 0.0 else 0.0, z))      # the far one's units clear of the counts under the round
 	return pts
 
 func _build_points() -> Array:
@@ -194,7 +194,7 @@ func _whole(by: float) -> Array:
 const NOT_TURNED := [{"k": 1.0, "at": Vector3.ZERO}, {"k": 1.0, "at": Vector3.ZERO}]
 
 func set_lane(h: float, x1: float, w := L.Way.new()) -> void:
-	if is_equal_approx(h, lane_half) and is_equal_approx(x1, foe_x) and w.gap == way.gap: return
+	if is_equal_approx(h, lane_half) and is_equal_approx(x1, foe_x) and w.wide == way.wide: return
 	lane_half = h; foe_x = x1; way = w
 	refit()
 	far_out = _far_off()
@@ -459,7 +459,7 @@ func held() -> bool: return _drag and dragging
 func _clamp() -> void:
 	zoom = clampf(zoom, _zoom_min(), _zoom_max())
 	var at := _looking_at()
-	var hw := lane_half * L.SZ + 3.0 + way.gap
+	var hw := lane_half * L.SZ + 3.0 + way.wide
 	var x0: float = minf(L.TOWER_X[0] - 4.0, base_box.position.x)
 	pan.x += clampf(at.x, x0, foe_x + 4.0) - at.x
 	pan.z += clampf(at.z, -hw, hw) - at.z

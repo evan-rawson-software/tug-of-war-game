@@ -121,10 +121,10 @@ func _ground_points() -> Array:
 	return [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y),
 		Vector2(L.TOWER_X[0], -lh), Vector2(L.TOWER_X[0], lh), Vector2(_tower_x(1) + 1.6, -lh), Vector2(_tower_x(1) + 1.6, lh)] + _bulge(lh)
 
-# two lanes swing out between the towers
+# a split lane's swing out between the towers
 func _way() -> L.Way: return view.way if view else L.Way.new()
 func _bulge(lh: float) -> Array:
-	var g := _way().gap; var out := []
+	var g := _way().wide; var out := []
 	if g: for x in [L.TOWER_X[0] + _way().full, _tower_x(1) - _way().full]: for sd in [-1, 1]: out.append(Vector2(x, sd * (lh + g)))
 	return out
 func _at(u) -> Vector2: return to_map(L.wx(float(u.pos)), _way().z(float(u.pos), float(u.lat)))
@@ -205,12 +205,12 @@ func _look_at_base() -> void:
 # the lane in STRIPS strips along it, each cut in BINS: the front in a strip is the cut with the fewest units on the wrong side
 # of it, the middle of the gap when there is one. A strip hears its neighbours, so the line bends without tearing
 const STRIPS := 5
-const SPLIT := 6             # with two lanes: three each, and neither hears the other
+const EACH := 3              # of a split lane: this many for every lane, and none hears another lane
 const BINS := 34
 var _count := PackedFloat32Array()
 func _find_front(st: Dictionary, dt: float) -> void:
 	var split := _way().gap > 0.0
-	var many := SPLIT if split else STRIPS
+	var many: int = EACH * _way().lanes if split else STRIPS
 	var goal := PackedFloat32Array(); goal.resize(many)
 	var both := [0, 0]
 	if st.phase == "combat":
@@ -231,7 +231,7 @@ func _find_front(st: Dictionary, dt: float) -> void:
 		for x in BINS:
 			var mine := 0.0; var foe := 0.0
 			for o in many:
-				if split and (o < 3) != (y < 3): continue
+				if split and o / EACH != y / EACH: continue
 				var w: float = [1.0, 0.5, 0.2, 0.1, 0.05][absi(o - y)]
 				mine += _count[o * BINS + x] * w; foe += _count[(many + o) * BINS + x] * w
 			row[x] = foe - mine; wrong += mine
@@ -333,16 +333,18 @@ static func _bulk(u) -> float:
 func _draw_front(st: Dictionary, cols: Array, e: float) -> void:
 	var lh: float = st.get("laneHalf", L.LANE_HALF) * L.SZ + 0.6
 	var way := _way(); var n := _front.size()
-	# a line across the lane, or one across each of the two
-	for part in [[0, n]] if way.gap == 0.0 else [[0, n / 2], [n / 2, n]]:
-		var i0: int = part[0]; var i1: int = part[1]; var sd := -1.0 if i0 == 0 else 1.0
+	# a line across the lane, or one across each of them
+	var each: int = n / way.lanes
+	for k in way.lanes:
+		var i0 := k * each; var i1 := i0 + each; var sd := way.side(k)
 		var line := PackedVector2Array(); var backs := [PackedVector2Array(), PackedVector2Array()]
 		var spot := func(pos: float, z: float) -> Vector2: return to_map(L.wx(pos), z + sd * way.out(L.wx(pos)))
 		for i in range(i0, i1 + 1):
 			var f := _front[i0] if i == i0 else (_front[i1 - 1] if i == i1 else (_front[i - 1] + _front[i]) / 2.0)
 			f = clampf(f, 1.0, _len() - 1.0)      # almost at a tower the ground behind it is too thin to draw
 			var z := (float(i) / n * 2.0 - 1.0) * lh
-			if way.gap and i == n / 2: z = sd * 0.6
+			if i == i0 and k > 0: z += 0.6      # its edge at a gap
+			elif i == i1 and k < way.lanes - 1: z -= 0.6
 			line.append(spot.call(f, z))
 			backs[0].append(spot.call(maxf(0.0, f - 26.0), z)); backs[1].append(spot.call(minf(_len(), f + 26.0), z))
 		for side in 2:
