@@ -46,6 +46,7 @@ const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
 
 static var speed := 1                # 1, 2 or 4: kept between battles (and saved, see load_prefs)
+static var last_open := false   # the last round's damage while building: open stays open, from round to round and battle to battle
 static var _prefs_loaded := false
 const PREFS := "user://battle_ui.cfg"
 const FRAME_MS := 40                 # co-op: the most time the rules take out of one frame
@@ -69,6 +70,7 @@ var paused := false
 var access_speed := 1.0              # Accessibility: Battle speed (×1, ×0.75, ×0.5 of real time), on top of speed
 var battle_n := 0
 var _last_phase := ""
+var fought := []           # each side's buildings as this round of combat began, or the last one while building: the sold ones too (damage_list.gd)
 # co-op over the network (godot/net/coop_session.gd): every building action, the round start and the tower's target in a fight go through `net`,
 # whose host puts them in one order and sends them back to every copy (lockstep: each copy runs the same battle from
 # the same setup and the same ordered actions). null in a solo battle and in the local test battle.
@@ -117,7 +119,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	lane = Sim.laneFor(side())
 	sel_tower = false; _aim_sent = -1
 	sel_uid = 0; _tower_open = ""; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
-	look = -1
+	look = -1; fought = []
 	_last_phase = st.phase
 	changed.emit()
 
@@ -126,6 +128,7 @@ func adopt(st0: Dictionary) -> void:
 	st = st0
 	_last_phase = st.phase
 	lane = Sim.laneFor(side())
+	fought = st.sides.map(func(s): return Sim.owned(s).filter(func(b): return b.placedRound < st.round or not is_build()))
 	sel_card = ""
 	for id in loadout_ids():
 		if is_build() and sel_card == "": sel_card = id
@@ -208,6 +211,7 @@ func _check_phase() -> void:
 	if st.phase == _last_phase: return
 	var from := _last_phase
 	_last_phase = st.phase
+	if st.phase == "combat": fought = st.sides.map(func(s): return Sim.owned(s).duplicate())
 	if st.phase == "build":   # a unit you were reading stays selected while it lives
 		sel_uid = 0
 		hint = ""
@@ -236,6 +240,7 @@ static func load_prefs() -> void:
 	var c := ConfigFile.new()
 	if c.load(PREFS) == OK: speed = int(c.get_value("battle", "speed", 1))
 	if not speed in [1, 2, 4]: speed = 1
+	last_open = bool(c.get_value("battle", "last_round", false))
 
 # a new run starts at normal speed (Evan, 2026-12-21: "for a new game, default the playback speed to 1x"); the speed the
 # player then picks is kept from battle to battle, and when the run is continued later
@@ -248,6 +253,7 @@ static func save_prefs() -> void:
 	var c := ConfigFile.new()
 	c.load(PREFS)
 	c.set_value("battle", "speed", speed)
+	c.set_value("battle", "last_round", last_open)
 	c.save(PREFS)
 
 # ---------- the build phase ----------
@@ -1279,6 +1285,7 @@ static func relic_tip(x: Dictionary) -> String:
 # [{name, tag, count, level, next: the count the next step needs, tip}], the strongest first
 func bonus_lines(s) -> Array:
 	var out := []
+	var foes: bool = s.team != side().team   # told of the enemy: "their", and their +20% is no good news
 	var tags: Array = s.counts.keys()
 	tags.sort_custom(func(a, b): return s.counts[a] > s.counts[b])
 	for tag in tags:
@@ -1290,7 +1297,8 @@ func bonus_lines(s) -> Array:
 		for x in [[2, Uniques.stretched(i[1])]] if parley else [[2, i[1]], [4, i[2]], [6, i[3]]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
 		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as 1."
-		if GD.ELEMENTS.has(tag): tip += "\n" + ElementTip.bb(tag)
+		if foes: tip = tip.replace("your ", "their ").replace("Your ", "Their ")
+		if GD.ELEMENTS.has(tag): tip += "\n" + ElementTip.bb(tag, 16.0, false, null, foes)
 		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 or parley else (4 if c < 4 else 6), "tip": tip})
 	return out
 
@@ -1543,7 +1551,7 @@ func report() -> Dictionary:
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"bounty": [p.bounty, e.bounty], "rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)],
-		"enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
+		"bonus": bonus_lines(p), "enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
 
 # in co-op the whole enemy team's buildings, so that every player reads the same reason: the rows of the base you faced, and the others'
 func _team_rows(erows: Array, faced) -> Array:
@@ -1628,12 +1636,15 @@ static func _resists(dt: String) -> String:
 		if float(GD.TYPE_TABLE[dt][a]) < 1: return a
 	return ""
 
+func path_names(b) -> String:
+	return ", ".join(_paths_of(b).map(func(p): return b.def.paths[p].name))
+
 # one building in the report: what struck home (Building.counts(): no blow counts past what its target had left). An aura has no
 # damage of its own: sup is what it added to the spawners round it, which their rows count too
 func _credit_row(b) -> Dictionary:
 	var c: Array = b.counts()
 	var aura: bool = b.def.kind == "aura"
-	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": ", ".join(_paths_of(b).map(func(p): return b.def.paths[p].name)),
+	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": path_names(b),
 		"dmg": 0.0 if aura else c[0], "gate": b.gate, "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def,
 		"dt": b.def.unit.dt if b.def.get("unit") != null else "", "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
 

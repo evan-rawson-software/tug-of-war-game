@@ -28,6 +28,7 @@ const GROUPS := [
 		["Sell", "{Sell}", ""],
 		["Switch lane", "{Road}", "RT"],
 		["Next unit", "{NextUnit}", "Y"],
+		["Last round's damage", "{LastRound}", ""],
 		["Gold mine, tower", "{GoldMine}, {TowerUpgrade}", ""],
 		["Tower's element (Ilvane)", "{TowerElement}", ""],
 		["Fight", "{StartRound}", "Menu ☰"],

@@ -1,7 +1,7 @@
 # A fight at a glance (godot/battle_ui/damage_list.gd), headless: in a fight it fills the console's middle while no unit is selected.
 # The army bar is the life left on the lane; under it each side's top three units with this round's damage; copies share a row; a
-# cross once its units are gone; rows change places at most once a second; the last round beside a selected building; in co-op your
-# own units and the whole team's life; nothing sticks out at any size.
+# cross once its units are gone; rows change places at most once a second; while building, Last round opens the same list of the round
+# before; in co-op your own units and the whole team's life; nothing sticks out at any size.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/damage_list_test.gd   (-- --speed: only what it costs in a big fight)
 extends SceneTree
 
@@ -78,7 +78,8 @@ func _run() -> void:
 	await rows()
 	await bar()
 	await buttons()
-	await beside()
+	await last_round()
+	await last_sizes()
 	await sizes()
 	await coop()
 	ok(catch.n == 0, "%d script errors" % catch.n)
@@ -168,27 +169,85 @@ func buttons() -> void:
 	ok(seen.keys().any(func(c): return hud.cmd_panel.is_ancestor_of(c)), "and on to the command card")
 	hud.pad_mode = false; root.gui_release_focus(); hud.refresh(true); await frames()
 
-func beside() -> void:
-	var mine: Array = ctl.side().placed
+# the button and its key open the last round's damage, both sides, and it stays until it is closed
+func last_round() -> void:
+	await fresh()
+	ok(hud.command("LastRound") == null, "round 1: no last round to look back at")
+	await press(KEY_N); ok(not ctl.last_open and not hud.box.last_pop.visible, "and its key does nothing yet")
+	await fight(["h_fire", "h_fire", "o_earth", "e_earth"], ["o_storm", "e_earth", "u_earth"])
+	ok(hud.command("LastRound") == null and not hud.box.last_pop.visible, "none in a fight: that has its own list")
+	var mine: Array = ctl.side().placed.duplicate()
 	while ctl.st.phase == "combat": ctl.advance(0.5)
-	await frames()
-	ok(ctl.is_build() and not list.is_visible_in_tree(), "building again: gone while nothing is selected")
-	for k in mine.size(): mine[k].dmgDone = mine[k].was[0] + mine[k].over + 100.0 * (k + 1)
-	ctl.select_building(mine[0].uid); hud.refresh(true); await frames()
 	list = hud.box.last_list
+	for k in mine.size(): mine[k].dmgDone = mine[k].was[0] + mine[k].over + 100.0 * (k + 1)
+	ctl.st.sides[1].towerCount.dmgDone += 77.0
+	var hidden = Sim.Building.new(); hidden.uid = 990; hidden.def = GD.DEF.d_frost; ctl.st.sides[1].placed.append(hidden); ctl.fought[1].append(hidden)
+	ctl.deselect(); hud.refresh(true); await frames()
+	ok(ctl.is_build() and hud.command("LastRound") != null and not list.is_visible_in_tree(), "building again: a button, and nothing else on the screen")
+	hud.command("LastRound").pressed.emit(); await frames()
+	ok(list.is_visible_in_tree() and list.last and list.title() == "Damage last round" and not hud.mid_panel.visible, "it opens the list, with nothing selected")
+	var ember: String = GD.DEF.h_fire.unit.name
+	ok(row(0, ember).get("n", 0) == 2 and is_equal_approx(row(0, ember).dmg, 300.0), "your units with the last round's damage, copies on one row (%s)" % str(row(0, ember)))
+	ok(row(0, GD.DEF.e_earth.name).get("plus", false), "your auras with what they added (%s)" % str(names(0)))
+	ok(GD.DEF.o_storm.unit.name in names(1) and "Enemy tower" in names(1), "and theirs, with their tower (%s)" % str(names(1)))
+	ok(not GD.DEF.d_frost.unit.name in names(1) and not GD.DEF.e_earth.name in names(1), "but nothing you haven't met, and not their auras")
+	ok(list.rows.all(func(a): return range(1, a.size()).all(func(k): return a[k - 1].dmg >= a[k].dmg)), "the most first")
+	list._hits[0].mouse_entered.emit()
+	ok(hud.tip.visible and hud.tip_txt.text.contains("Last round") and hud.tip_txt.text.contains("Whole battle"), "a row's tip: the last round and the whole battle")
+	ok(not hud.tip.get_global_rect().intersects(hud.box.last_pop.get_global_rect()), "beside the list")
+	list._hits[0].mouse_exited.emit(); ok(not hud.tip.visible, "gone with the mouse")
+	# it stays while you build
+	ctl.select_building(mine[0].uid); hud.refresh(true); await frames()
+	ok(list.is_visible_in_tree() and row(0, ember).mine and list.rows[0].filter(func(r): return r.mine).size() == 1, "a building selected: still there, with that one framed")
 	var chip: Control = hud.details_chips.get_children().filter(func(c): return c.get_child(0).text.contains("last round"))[0]
-	ok(not list.is_visible_in_tree() and chip.get_child(0).text.contains(ctl.fmt(mine[0].round_counts()[0])), "a selected building says what it did last round")
-	chip.mouse_entered.emit(); await frames()
-	ok(list.is_visible_in_tree() and list.last and list.title() == "Damage last round" and hud.details.is_visible_in_tree(), "and all of them show when you point at it")
-	ok(list.rows[1].is_empty() and list.rows[0].size() <= list.LAST, "yours only, five at most")
-	ok(row(0, mine[0].def.unit.name).get("mine", false) and list.rows[0].filter(func(r): return r.mine).size() == 1, "with that building framed")
-	ok(hud.box.last_pop.get_global_rect().encloses(list.get_global_rect()) and not hud.box.last_pop.get_global_rect().intersects(hud.mid_panel.get_global_rect()), "over the box")
-	chip.mouse_exited.emit(); await frames(1); ok(not list.is_visible_in_tree(), "gone with the mouse")
-	chip.mouse_entered.emit()
-	ctl.pick_card(ctl.loadout_ids()[0]) if ctl.loadout_ids().size() else ctl.deselect()
-	hud.refresh(true); await frames(); ok(not list.is_visible_in_tree(), "not beside a card in the hand")
-	ctl.deselect()
+	ok(chip.get_child(0).text.contains(ctl.fmt(mine[0].round_counts()[0])), "its chip says what it did itself")
+	chip.mouse_entered.emit(); ok(hud.tip.visible and hud.tip_txt.text.contains("Last round") and hud.tip_txt.text.contains("Kills"), "and more when you point at it"); chip.mouse_exited.emit()
+	ctl.sell(); await frames(); ok(is_equal_approx(row(0, ember).dmg, 300.0) and row(0, ember).n == 2, "what you sell now still counts for the round it fought in")
+	var before: Array = names(0)
+	Sim.place(ctl.st, 0, "h_earth", ctl.side().unlocked.keys()[0].x, ctl.side().unlocked.keys()[0].y); put(0, ["h_fire"]); hud.refresh(true)
+	ok(names(0) == before and is_equal_approx(row(0, ember).dmg, 300.0), "and what you place now isn't in it")
+	await press(KEY_N); ok(not list.is_visible_in_tree(), "its key closes it"); await press(KEY_N); ok(list.is_visible_in_tree(), "and opens it")
+	ctl.start_round(); await frames(); ok(not hud.box.last_pop.visible, "gone in the fight")
+	while ctl.st.phase == "combat": ctl.advance(0.5)
+	await frames(); ok(list.is_visible_in_tree(), "and there again after it")
+	Ctl.last_open = false; Ctl._prefs_loaded = false; Ctl.load_prefs(); ok(Ctl.last_open, "open stays open, also the next time you play")
+	# a controller
+	hud.pad_mode = true; hud.refresh(true); await frames()
+	hud.command("GoldMine").grab_focus(); await pad(JOY_BUTTON_DPAD_LEFT); ok(root.gui_get_focus_owner() == hud.command("LastRound"), "controller: left of the gold mine (%s)" % root.gui_get_focus_owner())
+	await pad(JOY_BUTTON_DPAD_UP); ok(root.gui_get_focus_owner() in list._hits and hud.tip.visible, "up from it: the rows, with their tips (%s)" % root.gui_get_focus_owner())
+	hud.command("LastRound").grab_focus(); await pad(JOY_BUTTON_A); ok(not list.is_visible_in_tree() and root.gui_get_focus_owner() == hud.command("LastRound"), "A closes it")
+	hud.pad_mode = false; root.gui_release_focus(); hud.refresh(true); await frames()
 	list = hud.damage
+
+# eight and more kinds a side in every window: clear of the HUD, off your tiles, and the building selected always in it
+func last_sizes() -> void:
+	var lots := []
+	for id in GD.DEF:
+		if GD.DEF[id].get("base") == null and GD.DEF[id].kind == "spawner": lots.append(id)
+	Ctl.last_open = true
+	for px in [Vector2i(1920, 1080), Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(2560, 1080)]:
+		for tx in [1.0, 1.3]:
+			root.size = px; scr.set_access({"text": tx}); await fresh(); list = hud.box.last_list
+			for few in [true, false]:
+				var what := "last round, %s, text %s, %s" % [px, tx, "few" if few else "many"]
+				ctl.st.round = 4; ctl.fought = [[], []]
+				for i in 2:
+					for k in 3 if few else 10:
+						var b = Sim.Building.new(); b.uid = 500 + k; b.def = GD.DEF[lots[k + 10 * i]]; b.dmgDone = 12000.0 - 700.0 * k; ctl.fought[i].append(b)
+				var worst = ctl.fought[0].back()
+				ctl.side().placed.append(worst); ctl.sel_card = ""; ctl.sel_uid = worst.uid; hud.refresh(true); await frames(4)
+				var R: Rect2 = hud.box.last_pop.get_global_rect()
+				ok(root.get_visible_rect().encloses(R), what + ": on the screen (%s)" % R)
+				for c in [hud.map_panel, hud.bonuses, hud.command("LastRound"), hud.mid_panel, hud.box.hand, hud.box.tags.mine.panel, hud.box.tags.tower.panel, hud.tower_you, hud.quit_btn]:
+					if c.is_visible_in_tree(): ok(not R.grow(-1).intersects(c.get_global_rect()), what + ": clear of %s (%s, %s)" % [c.name, R, c.get_global_rect()])
+				for t in scr.board.tiles_on(scr.view.camera): ok(not R.has_point(t), what + ": off your tiles")
+				for h in list._hits.filter(func(x): return x.visible): ok(Rect2(Vector2.ZERO, list.size).grow(1.0).encloses(h.get_rect()), what + ": a row sticks out (%s in %s)" % [h.get_rect(), list.size])
+				if few: ok(list.rows[0].size() == 3 and list.rows[1].size() == 3, what + ": everyone")
+				else: ok(list.rows[0].size() >= 3 and list.rows[1].size() >= 3, what + ": at least three a side (%d, %d)" % [list.rows[0].size(), list.rows[1].size()])
+				ok(list.rows[0].any(func(r): return r.mine), what + ": the building selected is in it")
+				ctl.side().placed.erase(worst); ctl.deselect()
+	Ctl.last_open = false
+	root.size = Vector2i(1920, 1080); scr.set_access({}); await fresh()
 
 # many buildings, in every window and text size
 func sizes() -> void:
@@ -236,7 +295,23 @@ func coop() -> void:
 	ctl.st["strips"] = 2; again()
 	ok(names(1) == [GD.DEF.o_storm.unit.name], "alone on a strip: only the enemy on it (%s)" % str(names(1)))
 	ok(is_equal_approx(list.army[1], ctl.st.units.filter(func(u): return u.owner == 1 and not u.dead).reduce(func(t, u): return t + u.hp, 0.0)), "and only its life")
-	ctl.st.erase("strips")
+	# the last round while building: your own units, the whole enemy team, and on the strips only the enemy on yours
+	Ctl.last_open = true
+	while ctl.st.phase == "combat": Sim.tick(ctl.st, Sim.C("dt"))
+	ctl.st.phase = "build"; ctl.st.round = maxi(4, ctl.st.round); ctl._check_phase()
+	for s in ctl.st.sides:
+		for b in s.placed: b.dmgDone = b.was[0] + b.over + 50.0
+	var l = hud.box.last_list
+	var theirs := func() -> Array: hud.refresh(true); await frames(); return l._all[1].map(func(r): return r.name)
+	var both: Array = await theirs.call()
+	ok(l._all[0].map(func(r): return r.name).filter(func(n): return n != "Your team's tower") == [GD.DEF.h_fire.unit.name], "last round, co-op: your own units (%s)" % str(l._all[0].map(func(r): return r.name)))
+	ok(both.has(GD.DEF.o_storm.unit.name), "the enemy team's (%s)" % str(both))
+	ctl.look_at(1); await frames(); ok(l.is_visible_in_tree() and hud.command("LastRound") != null and l._all[0].map(func(r): return r.name).has(GD.DEF.h_fire.unit.name), "and still yours with a teammate's base on show")
+	await press(KEY_N); ok(not l.is_visible_in_tree(), "where its key works too"); ctl.look_at(-1); await press(KEY_N)
+	ctl.st["strips"] = 2
+	both = await theirs.call()
+	ok(both.filter(func(n): return n != "Enemy tower") == [GD.DEF.o_storm.unit.name], "alone on a strip: only the enemy on it (%s)" % str(both))
+	ctl.st.erase("strips"); Ctl.last_open = false
 
 # what a refresh costs with 300 units and eight buildings a side
 func speed() -> void:

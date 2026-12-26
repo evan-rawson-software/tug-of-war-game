@@ -6,7 +6,7 @@ Makes the game's sound effects from noise, sine waves and simple physics (struck
     python3 tools/sound/make.py --game godot/ui/sfx [name ...]   # the game's own files, then open or import the project once
     python3 tools/sound/make.py OUT_FOLDER [name ...]            # plain .wav files to listen to (needs soundfile)
 
-The game picks a sound in `godot/ui/core/sound_map.gd` (by unit, ability or effect) and plays it in `godot/ui/core/game_audio.gd`. Each has several takes so it never repeats itself exactly. `LEVEL` in `make.py` says how loud each one is next to a sword hit; `BASE` moves them all.
+The game picks a battle sound in `godot/ui/core/sound_map.gd` (by unit, element, ability or effect; `ui_` sounds are asked for by name) and plays it in `godot/ui/core/game_audio.gd`. Most have several takes, so that a sound isn't heard the same way twice in a row. `LEVEL` in `make.py` says how loud each one is next to a sword hit; `BASE` moves them all.
 
 - `syn.py`: the building blocks.
 - `make.py`: one maker per sound (49), and how many takes each gets. The same take always comes out the same.

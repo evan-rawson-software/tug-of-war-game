@@ -1,4 +1,7 @@
-# The logo, the icon and the splash screen's key art
+# The logo, the icon and the first key art
+
+Since 2026-12-23 the title picture (`splash_art.jpg`) is made of the Ink Legend models instead: `godot/ink/tools/ink_art.tscn` and `tools/blender/ink/splash.py`
+(`docs/ink-legend.md`). `scene.py`, `sky.py` and `comp.py` made the one before it. The logo and the icon still come from here.
 
 All of it is modelled and lit here in Blender's Python module; nothing is downloaded. The letters are Cinzel Black (SIL Open
 Font License, the interface's title font), reshaped and carved.

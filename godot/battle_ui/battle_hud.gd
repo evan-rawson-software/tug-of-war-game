@@ -17,7 +17,7 @@
 #                 their names (Upgrade, Move, Sell; Turn and Cancel for a card; the two paths, or the tower's elements and factions,
 #                 as boxes to pick from). With nothing selected it's gone
 #   on the field  the gold mine and the tower carry their level and their price
-#   the corners   the map at the left, Fight (co-op: Ready) at the right
+#   the corners   the map at the left, Fight (co-op: Ready) at the right; Last round over the map opens that round's damage
 # Every action has one place on the screen.
 # Along the top: Menu at the left, both towers' life either side of the round and its timer (overtime under it), and
 # gold with income at the right like an RTS's resources. Under Menu float the bonuses, under the gold the scouting
@@ -685,6 +685,7 @@ func _build_commands() -> Array:
 	var s = ctl.side()
 	var out: Array = []
 	out.resize(8)
+	if DamageList.has_last(ctl): out.append(_last_cmd())
 	if ctl.looking(): return _look_commands(out)
 	var sp: Dictionary = ctl.strip()
 	var b = ctl.building(ctl.sel_uid)
@@ -839,6 +840,11 @@ func _show_votes(b: Button, by: Array) -> void:
 			f.create_tween().tween_property(f, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		if _voted.get(p, b.name) != b.name and 2 * p != ctl.me: UI.sfx("click")
 		_voted[p] = b.name
+
+# while building: the damage list of the round before (Evan, 2026-12-26)
+func _last_cmd() -> Dictionary:
+	return {"btn": _named_cmd("LastRound"), "at": "last", "key": Keys.label("LastRound"), "pic": "s_dmg", "cap": "Last round", "enabled": true, "sel": ctl.last_open,
+		"act": func(): box.toggle_last()}
 
 func _next_unit_cmd() -> Dictionary:
 	return {"btn": _named_cmd("NextUnit"), "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not ctl.st.units.is_empty(),
@@ -1114,8 +1120,7 @@ func _fill_chips(row: HFlowContainer, list: Array) -> void:
 		chip.mouse_filter = Control.MOUSE_FILTER_PASS
 		chip.focus_mode = Control.FOCUS_ALL if pad_mode else Control.FOCUS_NONE
 		var tell_it := func(on: bool):
-			if tip_t == "last": box.show_last(chip, on)   # the last round's list, all your buildings side by side
-			elif on: _show_tip_for(chip, tip_t)
+			if on: _show_tip_for(chip, tip_t)
 			else: _hide_tip_for(chip)
 		chip.mouse_entered.connect(tell_it.bind(true))
 		chip.mouse_exited.connect(tell_it.bind(false))
@@ -1139,6 +1144,7 @@ func _mid_refresh() -> void:
 	unit_card.visible = mode == "unit"
 	mid_panel.visible = mode != "none"
 	box.show_page(mode)
+	if building(): box.show_last()
 	if mode == "details": _details_refresh()
 	elif mode == "unit": _unit_refresh()
 	else:
@@ -1224,7 +1230,8 @@ func _details_refresh() -> void:
 	details_stats.text = x.stats
 	details_ability.text = x.ability + _trait_line(def, b)
 	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.shown_side().top))
-	if box.has_last(): x.chips.append({"t": "%s %s last round" % [UI.img("s_dmg", 15), ctl.fmt(ctl.building(ctl.sel_uid).round_counts()[0])], "tip": "last"})
+	var did: String = box.last_list.about(ctl, b) if building() else ""
+	if did != "": x.chips.append({"t": "%s %s last round" % [UI.img("s_dmg", 15), ctl.fmt(b.round_counts()[0])], "tip": did})
 	_fill_chips(details_chips, x.chips)
 	details_chips.visible = not x.chips.is_empty()
 
