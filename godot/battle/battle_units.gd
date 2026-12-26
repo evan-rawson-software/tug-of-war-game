@@ -49,6 +49,8 @@ const TITAN_MOST := 1.2
 const EVERY := [0, 0, 4, 3, 2]                   # by power stage: one blow in this many is a flourish
 const GROW := [0.0, 0.0, 0.03, 0.07, 0.12]       # and how much bigger the body is drawn
 const SLIDE := 14.0          # how fast a jump slides off (per battle second: most of it gone in 0.15 s)
+const CLIMB := 0.45          # how long a Skeleton takes to climb out of the ground
+const SOUL := Color("#5fe39a")                   # the ring and the light under it
 const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip"]
@@ -144,6 +146,7 @@ class Rec:
 	var boss: Warlord = null      # the last boss himself: what only he does
 	var special := ""             # its building's trait (unit_traits.gd)
 	var shell := 0.0              # how much of a Shielded unit's bubble shows
+	var raised := false           # a fallen unit that got up as a Skeleton: it climbs out of the ground, and a green ring marks it
 
 var full_models := false          # true: the full models instead of the light copies
 var recs := {}                    # unit id -> Rec
@@ -257,6 +260,13 @@ func play_ability(id: int, clip := "ability") -> bool:
 	r.abil_clip = clip if r.kind.clips.has(clip) else "attack"
 	r.abil_t = 0.0
 	return true
+
+# a Skeleton gets up at this place. A skull shows it over the crowd (battle_overlay.gd), also when the Skeleton is down again at once
+var risen: Array = []             # [where, seconds ago]
+func rise(id: int, at: Vector3) -> void:
+	var r: Rec = recs.get(id)
+	if r != null: r.raised = true
+	risen.append([Vector3(at.x, 0, at.z), 0.0])
 
 func has_ability_clip(id: int) -> bool:
 	var r: Rec = recs.get(id)
@@ -458,7 +468,7 @@ func _release(r: Rec) -> void:
 
 func clear() -> void:
 	for r in recs.values(): _release(r)
-	recs.clear()
+	recs.clear(); risen.clear()
 	if traits: traits.begin(); traits.end()
 	_last_t = 0.0; _last_alpha = 1.0
 	_lordless = false
@@ -662,7 +672,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	var k := r.kind
 	var s := k.scale
 	if r.boss and r.boss.coming(): s *= r.boss.size()
-	elif r.age < 0.3:
+	elif r.age < 0.3 and not r.raised:
 		var q := r.age / 0.3 - 1.0
 		s *= maxf(0.05, 1.0 + 2.2 * q * q * q + 1.2 * q * q)
 	var dying := r.dying >= 0
@@ -721,6 +731,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	if not dying:
 		if r.hit_t < 0.5 and r.boss == null: h = r.hit_t / 0.05 if r.hit_t < 0.05 else exp(-9.0 * (r.hit_t - 0.05)) * cos(18.0 * (r.hit_t - 0.05))
 		if r.dodge_t < 0.45: d2 = sin(minf(1.0, r.dodge_t / 0.45) * PI)
+		if r.raised and r.age < CLIMB: y = -k.top * s * pow(1.0 - r.age / CLIMB, 2.0)
 	else:
 		var D := death_of(r)
 		var kk := clampf((r.dying - (D - 0.6)) / 0.6, 0.0, 1.0)
@@ -780,6 +791,9 @@ func _marks() -> void:
 		if r.special != "": rings.add(Vector3(r.x, 0.049, r.z), rr * 2, Traits.TraitMark.colour(r.special))
 		if u.shield > 0 and r.special != "shielded": rings.add(Vector3(r.x, 0.052, r.z), rr * 0.9 * 2, Color("#C9C2B0"))
 		if u.invT > 0: rings.add(Vector3(r.x, 0.054, r.z), rr * 1.05 * 2, Color("#F2E3A0"))
+		if r.raised:
+			if light: light.add(Vector3(r.x, 0.046, r.z), rr * 3.4, Color(SOUL, 0.38))
+			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.15 * 2, Color(SOUL, 0.95))
 		if r.big > 1.0:   # a champion stands in a pool of light, inside a double gold ring
 			var up := clampf(r.age / 0.4, 0.0, 1.0)
 			if light: light.add(Vector3(r.x, 0.047, r.z), rr * 3.6 * up, Color(CHAMP_COL, 0.34))

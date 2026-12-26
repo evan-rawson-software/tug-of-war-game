@@ -2458,7 +2458,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		if truthy(T.get("summonOnKill")):
 			var sk = summon(st, att.owner, "skeleton", tgt.pos, att, tgt.lat)
 			if sk != null:
-				ab(st, "grave", att, tgt, 0.6)
+				ab(st, "grave", att, tgt, 0.9, {"up": sk.id})
 			if sk != null and truthy(T.get("shrapnel")):
 				var nt: Dictionary = sk.traits.duplicate()
 				nt.deathBurst = {"r": 3, "dmg": T.shrapnel}
@@ -2528,11 +2528,14 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				w.maxHp = float(st.twists.restless.hp)
 				w.hp = w.maxHp
 				w.dmg = float(st.twists.restless.dmg)
+				ab(st, "rise", w, w, 0.9, {"up": w.id})
 
 # Reanimation and Undying: a fallen unit gets up as a Skeleton. With Reanimation on it keeps its own armor and at least this share of its health and damage
 static func raise(st: Dictionary, u: Unit):
 	var sk = summon(st, u.owner, "skeleton", u.pos, u, u.lat)
-	if sk == null or not has(st.sides[u.owner], "Undead", u): return sk
+	if sk == null: return null
+	ab(st, "rise", sk, sk, 0.9, {"up": sk.id})   # so that players see it get up (Evan, 2026-12-26: "I dont see any skeletons being created")
+	if not has(st.sides[u.owner], "Undead", u): return sk
 	sk.maxHp = maxf(sk.maxHp, u.maxHp * C("skeletonPct"))
 	sk.hp = sk.maxHp
 	sk.dmg = maxf(sk.dmg, u.dmg / u.ivl * sk.ivl * C("skeletonPct"))
