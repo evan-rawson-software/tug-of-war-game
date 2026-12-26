@@ -11,7 +11,7 @@ var E: Dictionary
 
 func run() -> bool:
 	E = GD.RUN.ENDLESS
-	return _first_map() and _loops() and _boss() and _boons() and _market() and _upgrades() and _far() and _whole_runs() and _team()
+	return _first_map() and _loops() and _boss() and _boons() and _market() and _weight() and _upgrades() and _far() and _whole_runs() and _team()
 
 func stops(r: Dictionary) -> Array:
 	var out := []
@@ -164,6 +164,20 @@ func _market() -> bool:
 		ok(near(r.crowns, 1000.0 - paid) and r.boons.values().reduce(func(t, v): return t + v, 0) == 5, "five bought")
 		r.crowns = 10.0
 		ok(not Run.shopBuy(r, i) and Run.leave(r), "not without the crowns")
+	return true
+
+# Dead Weight comes with a later loop: a deck that was full holds one too many then, and swapping still gives the new one for the old
+func _weight() -> bool:
+	var r := at_loop(5, E.rules.size())
+	while not Run.deckFull(r): Run.addToPool(r, "h_storm")
+	Run.nextLoop(r)
+	var n: int = r.pool.size()
+	ok(n == Run.deckSize(r) + 1 and Run.addToPool(r, "o_earth") == null, "one too many, and no room")
+	at_stop(r, stops(r).filter(func(x): return x.type == "battle")[0])
+	Run.finishBattle(r, true)
+	r.offer.buildings[0] = "o_earth"
+	var old: String = r.pool[0].key
+	ok(Run.pick(r, "building", 0, old) and r.pool.size() == n and Run.entry(r, old) == null and r.pool[-1].id == "o_earth", "the one sold makes place for the one taken")
 	return true
 
 func _upgrades() -> bool:

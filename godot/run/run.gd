@@ -115,11 +115,9 @@ static func addToPool(run: Dictionary, id, roll = null, out = null):
 	var b = BASE(id)
 	if b == null:
 		return null
-	if out != null and deckFull(run):
-		if not canSwap(run, out, id): return null
+	if deckFull(run):   # one more than it holds, since Dead Weight can come in the middle of an Endless run: one for one still goes
+		if out == null or not canSwap(run, out, id): return null
 		_sell(run, out)
-	if deckFull(run):
-		return null
 	var e = {"key": "k" + jstr(run.nextKey), "id": id, "head": 0, "faction": b.faction, "element": GD.AETHER if isAether(roll) else b.element}
 	if hasRoll(roll):
 		e.roll = roll.slice(0, 2)
