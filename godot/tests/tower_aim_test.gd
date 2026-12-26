@@ -14,7 +14,7 @@ func run() -> bool:
 	_odrane()
 	_song()
 	for n in [2, 3, 4]: _team(n)
-	_team_same_damage()
+	_whole_shots()
 	_bounty()
 	_starts()
 	_recorded()
@@ -89,7 +89,7 @@ func _odrane() -> void:
 	Sim.aimTower(st, 0, c.id); ok(next(st) == [c, a], "Odrane: the picked one and the nearest other")
 	Sim.aimTower(st, 0, a.id); ok(next(st) == [a, b], "Odrane: never the same one twice")
 
-# the Spiresingers' shots go where the singer strikes, whatever is picked, and carry a whole shot also in co-op
+# the Spiresingers' shots go where the singer strikes, whatever is picked
 func _song() -> void:
 	for n in [1, 2]:
 		var st := ready(n)
@@ -104,7 +104,7 @@ func _song() -> void:
 			tick(st)
 			for s in st.shots: if s.by == null and not s in got: got.append(s)
 			if got.size(): break
-		ok(got.size() > 0 and got.all(func(s): return s.tgt == b and s.part == 1.0 and s.gun == -1), "%d players: the song's shot goes to the singer's own target" % n)
+		ok(got.size() > 0 and got.all(func(s): return s.tgt == b and s.gun == -1), "%d players: the song's shot goes to the singer's own target" % n)
 
 func _team(n: int) -> void:
 	var st := ready(n)
@@ -120,7 +120,7 @@ func _team(n: int) -> void:
 		for s in now:
 			var p: int = s.gun >> 1
 			at[p].append(st.tickN)
-			ok(s.tgt == foes[p] and s.owner == 0 and near(s.part, 1.0 / n), "%d players: player %d's shot goes to their own target with their share" % [n, p + 1])
+			ok(s.tgt == foes[p] and s.owner == 0, "%d players: player %d's shot goes to their own target" % [n, p + 1])
 		st.t = 1.0   # the round goes on
 	for p in n:
 		ok(absf(at[p].size() - 1200 * 0.05 / Sim.C("towerIvl")) < 5, "%d players: player %d shoots as often as one tower does (%d)" % [n, p + 1, at[p].size()])
@@ -131,15 +131,30 @@ func _team(n: int) -> void:
 	ok(gaps.size() > 1, "nor always as far apart: %s" % [gaps.keys()])
 	Sim.aimTower(st, 2, 0); ok(st.sides[0].aim == 0 and (n < 3 or st.sides[4].aim == foes[2].id), "one player's pick is theirs alone")
 
-# a team's shots deal together what one tower did
-func _team_same_damage() -> void:
+# every player's shot deals what a tower of your own does, with its upgrades and its element (Evan, 2026-12-26: "Each coop tower attack does full
+# single player equivalent damage")
+func _whole_shots() -> void:
 	var dealt := []
 	for n in [1, 2, 3, 4]:
 		var st := ready(n)
 		var e := foe(st, 10.0, 1e7)
 		for i in 2400: tick(st); st.t = 1.0
 		dealt.append(e.maxHp - e.hp)
-	ok(dealt.all(func(d): return absf(d / dealt[0] - 1.0) < 0.03), "the same damage a second for any team: %s" % [dealt.map(func(d): return roundi(d / 120.0))])
+	ok(range(4).all(func(i): return absf(dealt[i] / dealt[0] / (i + 1) - 1.0) < 0.03), "as much damage a second for each player as alone: %s" % [dealt.map(func(d): return roundi(d / 120.0))])
+	for el in ["", "Fire", "Frost", "Storm", "Earth", "Shadow", "Light"]:
+		var hits := []
+		for n in [1, 2, 3, 4]:
+			var st := ready(n)
+			var e := foe(st, 10.0, 1e7)
+			var tw: Sim.SideState = st.sides[0]
+			tw.towerDmgBonus = 38.0; tw.towerEl = el
+			var got := {}
+			for i in 200:
+				var had: float = e.hp; var shots: int = st.shots.size()
+				tick(st); st.t = 1.0
+				if e.hp < had and shots - st.shots.size() <= 1: got[roundi(had - e.hp)] = true
+			hits.append(got.keys().min())
+		ok(hits.all(func(h): return h == hits[0]) and hits[0] > 60, "%s: a shot with upgrades hits as hard in every team: %s" % [el if el else "no element", hits])
 
 # a kill by any player's shot is the tower's: half the bounty, shared by the team
 func _bounty() -> void:

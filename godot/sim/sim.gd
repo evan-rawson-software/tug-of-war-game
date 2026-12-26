@@ -289,7 +289,6 @@ class Shot:
 	var dmg: float = 0.0       # an Opening volley's
 	var goblin: bool = false   # a Doomflinger's stone with a goblin on it
 	var gun: int = -1          # co-op: the player (their side) whose shot of the shared tower this is; -1: the tower's own, or a Spiresinger's
-	var part: float = 1.0      # and how much of the tower's damage it carries
 	var landed: bool = false
 	func missed() -> bool: return by != null and blows.is_empty() and dmg == 0   # its shooter was blinded
 	var at := Vector2.ZERO     # where it landed (pos, lat), for what draws the battle
@@ -2976,7 +2975,7 @@ static func land(st: Dictionary, s: Shot) -> void:
 	s.at = Vector2(tgt.pos, tgt.lat) if tgt != null else Vector2(enemyTowerPos(st, u.side), u.lat * 0.4)
 	if u == null:
 		var side: SideState = st.sides[s.owner]
-		if not tgt.dead: side.dealt.Other += towerShot(st, side, tgt, s.part)
+		if not tgt.dead: side.dealt.Other += towerShot(st, side, tgt)
 		return
 	if tgt == null:
 		for i in s.blows.size(): hitTower(st, u, s.blows[i].d)
@@ -3814,7 +3813,7 @@ static func towerTarget(st: Dictionary, side: SideState, but: Unit = null) -> Un
 
 # One tick of a tower with an enemy in its reach. In co-op the shared tower shoots once for every player, each at their own target and in
 # their own time (Evan, 2026-12-25: "In coop, the tower should fire once per player but not always at the same exact time. Each player
-# controls their own tower target"). Together the shots deal what the one shot did: each carries its share of the damage.
+# controls their own tower target"). Every shot is a whole one (Evan, 2026-12-26: "Each coop tower attack does full single player equivalent damage").
 static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 	if side.aim and aimed(st, side) == null: side.aim = 0
 	if side.towerCd > 0: return
@@ -3828,8 +3827,7 @@ static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 			side.towerCd = ivl * C("gunStagger") * st.gunRng.next()
 			return
 		side.towerCd = maxf(side.towerCd, -C("dt")) + ivl * (1 + C("gunWobble") * (2 * st.gunRng.next() - 1))
-		var s := loose(st, null, side.team, tgt, "tower", side.idx)
-		s.part = 1.0 / st.players
+		loose(st, null, side.team, tgt, "tower", side.idx)
 		return
 	side.towerCd = ivl
 	loose(st, null, side.idx, tgt, "tower")
@@ -3847,8 +3845,8 @@ static func towerGone(st: Dictionary, team: int) -> bool:
 	return team == 1 and st.get("lord") != null
 
 # One shot of a tower at a unit, with what its element adds: Fire, Frost and Storm do a little of what their bonus does to an attack; Earth, Shadow and Light, whose bonuses protect units, protect the ones near the tower. Returns the damage done.
-static func towerShot(st: Dictionary, side: SideState, tgt: Unit, part := 1.0) -> float:
-	var dmg := towerPower(st, side) * part
+static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
+	var dmg := towerPower(st, side)
 	var at := {"pos": tgt.pos, "lat": tgt.lat}
 	var foe: int = tgt.side
 	var fl := {"el": side.towerEl, "count": side.towerCount}   # its shots are of its element
