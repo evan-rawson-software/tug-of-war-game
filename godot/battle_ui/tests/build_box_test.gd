@@ -136,6 +136,43 @@ func _numbers() -> void:
 	ok(said == now.call(), "and a champion's, for the whole group: %d, %d" % [said, now.call()])
 	ctl.select_building(dais.uid); await frames()
 	ok("+0%" in ctl.next_level() and "+10%" in ctl.next_level(), "an aura's health too: " + strip_.call(ctl.next_level()))
+	# an upgrade can turn something on or off for the whole base: Balanced Scales, and which building a Dais makes a champion
+	var other = null
+	for at in ctl.side().unlocked:
+		if other == null: other = Sim.place(ctl.st, 0, "o_earth", at.x, at.y)
+		if other != null and not Sim.has_same(Sim.auraTouch(ctl.side(), dais), other): Sim.sell(ctl.st, 0, other.uid); other = null
+	b.level = 1; ctl.select_building(other.uid); await frames()
+	ok(not Sim.champions(ctl.side()).has(other), "not the champion yet")
+	said = up.call(); ctl.upgrade(); await frames()
+	var big: Dictionary = Sim.effectiveSpec(ctl.side(), other)
+	ok(Sim.champions(ctl.side()).has(other) and said == roundi(big.hp * big.n), "its upgrade makes it one: %d said, %d after" % [said, big.hp * big.n])
+	var s = ctl.side()
+	for x in s.placed.duplicate(): Sim.sell(ctl.st, 0, x.uid)
+	s.rules["scales"] = 1
+	for x in [["h_fire", 0], ["o_earth", 3], ["d_fire", 6]]:
+		var set_ := false
+		for at in s.unlocked:
+			if not set_ and at.y >= x[1]: set_ = Sim.place(ctl.st, 0, x[0], at.x, at.y) != null
+	ok(s.placed.size() == 3, "three buildings")
+	b = s.placed[0]
+	for even in [true, false]:   # from all alike to uneven, and back to all alike
+		if not even: b = s.placed[1]; ctl.select_building(s.placed[2].uid); ctl.upgrade()
+		ctl.select_building(b.uid); await frames()
+		ok(Sim.evenLevels(s) == even, "levels %s" % [s.placed.map(func(x): return x.level)])
+		said = up.call()
+		ctl.upgrade(); await frames()
+		var after := roundi(ctl._spec(s, b).hp)
+		ok(said == after and Sim.evenLevels(s) != even, "Balanced Scales %s with the upgrade: %d said, %d after" % ["goes off" if even else "comes on", said, after])
+	Sim.sell(ctl.st, 0, s.placed[2].uid)
+	for lv in [2, 1]:   # a card's numbers: as if it stood there already
+		for x in s.placed: x.level = lv
+		var card: float = ctl.card_unit(GD.DEF.u_shadow).hp
+		var u = null
+		for at in s.unlocked:
+			if u == null: u = Sim.place(ctl.st, 0, "u_shadow", at.x, at.y)
+		ok(near(card, ctl._spec(s, u).hp), "placed at Lv 1 beside Lv %d: %s said, %s after" % [lv, card, ctl._spec(s, u).hp])
+		Sim.sell(ctl.st, 0, u.uid)
+	s.rules.erase("scales")
 	for id in ["q_beggar", "q_parley"]:
 		var q = null
 		for at in ctl.side().unlocked:

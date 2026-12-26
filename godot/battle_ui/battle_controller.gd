@@ -1164,6 +1164,7 @@ func card_unit(def: Dictionary) -> Dictionary:
 	var s = side()
 	# the relics that work wherever it stands (Sim.relicStats)
 	var k: float = 1.0 + (Sim.C("keystone") * s.walls if s.rules.get("keystone") else 0.0) + Sim.C("nest") * Sim.num(s.rules.get("nest")) + (Sim.C("gem") if s.rules.get("gem") and Sim.rough(def) else 0.0)
+	if s.rules.get("scales") and s.placed.size() + 1 >= int(Sim.C("scalesMin")) and s.placed.all(func(b): return b.level == 1 + head_start(def.id)): k += Sim.C("scales")   # as Sim.evenLevels once it stands
 	if k != 1.0: u = u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
 	# an Endless run's boons
 	if s.hpUp != 1.0 or s.dmgUp != 1.0 or s.haste != 1.0: u = u.merged({"hp": u.hp * s.hpUp, "dmg": u.dmg * s.dmgUp, "ivl": u.ivl / s.haste}, true)
@@ -1193,11 +1194,17 @@ func next_level() -> String:
 	var b = building(sel_uid)
 	if b == null: return ""
 	if b.def.get("unit") != null:
-		var a = _spec(side(), b); var nx = _spec(side(), b, b.level + 1)
-		if Sim.champions(side()).has(b):   # one for the whole group, as in info()
-			a = a.merged({"hp": a.hp * a.n, "dmg": a.dmg * a.n}, true); nx = nx.merged({"hp": nx.hp * nx.n, "dmg": nx.dmg * nx.n}, true)
+		var a = _as_sent(b)
+		b.level += 1   # as if it were bought: what looks at the levels of the whole base (Balanced Scales, a Champion's Dais) counts it too
+		var nx = _as_sent(b)
+		b.level -= 1
 		return "%s %s → [b]%s[/b]   %s %s → [b]%s[/b]" % [Look.img("s_hp", 16), CT.hp(a.hp), CT.hp(nx.hp), Look.img("s_dmg", 16), _r1(a.dmg), _r1(nx.dmg)]
 	return "%s +%d%% → [b]+%d%%[/b]   %s +%s → [b]+%s[/b]" % [Look.img("s_hp", 16), 10 * (b.level - 1), 10 * b.level, Look.img("s_dmg", 16), CT.pct1((Sim.supportMult(b.level) - 1) * Sim.supRoll(b.def)), CT.pct1((Sim.supportMult(b.level + 1) - 1) * Sim.supRoll(b.def))]
+
+# a placed building's unit in your base, one for the whole group if it is a champion, as in info()
+func _as_sent(b) -> Dictionary:
+	var u := _spec(side(), b)
+	return u.merged({"hp": u.hp * u.n, "dmg": u.dmg * u.n}, true) if Sim.champions(side()).has(b) else u
 
 # the tiles under a building: the card being placed as it is turned now, or a placed one
 func cells_of(def: Dictionary, b = null) -> Array:
