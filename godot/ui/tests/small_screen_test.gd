@@ -46,6 +46,8 @@ func look(where: String) -> void:
 		if not t.is_visible_in_tree(): continue
 		if t is Tile:   # a card holds its writing, and its name keeps its words whole
 			ok(t._face.size.y <= t.size.y + 1.0, "%s: %s's card holds all its writing (%d of %d)" % [where, _name(t).text, t._face.size.y, t.size.y])
+			var n: Control = t.find_child("Count", true, false)
+			ok(n == null or t.get_global_rect().encloses(n.get_global_rect()), "%s: %s's card holds its count" % [where, _name(t).text])
 			var nm := _name(t)
 			for w in nm.text.split(" "):
 				var wide: float = nm.get_theme_font("font").get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, nm.get_theme_font_size("font_size")).x

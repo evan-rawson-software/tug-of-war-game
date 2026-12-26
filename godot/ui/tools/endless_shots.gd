@@ -60,6 +60,7 @@ static func stand(run: Dictionary, type: String) -> Dictionary:
 func screen(name: String, run: Dictionary) -> void:
 	if not wants(name): return
 	main.run = run
+	main._loop_seen = Run.loopOf(run)
 	main.sel_node = null
 	main.go()
 	await settle()

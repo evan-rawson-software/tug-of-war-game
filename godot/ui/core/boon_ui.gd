@@ -31,8 +31,8 @@ static func sum(id: String, n: int) -> String:
 	var t := text(id, n)
 	return t.substr(t.find("+")).get_slice(" ", 0)
 
-# how many you own, on the lower right corner of a picture of it
-static func count(at: Control, n: int, px := 18) -> void:
+# how many you own, on the lower right corner of a picture of it (inside: never past the picture's room, which a narrow card cuts off)
+static func count(at: Control, n: int, px := 18, inside := false) -> void:
 	if n < 1: return
 	var l := Kit.label("×%d" % n, "InkBold")
 	l.name = "Count"
@@ -47,6 +47,7 @@ static func count(at: Control, n: int, px := 18) -> void:
 	at.add_child(l)
 	var place := func():   # the picture is as wide as it is high, in the middle of its room
 		l.position = Vector2(at.size.x / 2 + minf(at.size.x, at.size.y) * 0.48, at.size.y) - l.size * Vector2(0.5, 0.85)
+		if inside: l.position.x = minf(l.position.x, at.size.x - l.size.x)
 	at.resized.connect(place); l.resized.connect(place)
 
 # a card on a shelf (shelf.gd)

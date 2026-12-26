@@ -106,7 +106,7 @@ func setup(o: Dictionary) -> Button:
 		_pic.custom_minimum_size.y = w * 0.5
 		if line == "": v.add_child(Kit.spacer(0, int(w * 0.08)))
 	v.add_child(_pic)
-	if int(o.get("count", 0)) > 0: load("res://godot/ui/core/boon_ui.gd").count(_pic, int(o.count), 22)
+	if int(o.get("count", 0)) > 0: load("res://godot/ui/core/boon_ui.gd").count(_pic, int(o.count), 22, true)
 	var nm := Kit.label(def.name if def else str(o.get("name", "")), "CardName", true, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.custom_minimum_size = Vector2(w - 28, 0)
 	nm.max_lines_visible = 2
