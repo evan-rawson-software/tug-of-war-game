@@ -819,7 +819,7 @@ static func _tire(run: Dictionary, n: Dictionary, mine) -> void:
 	for i in brought.size():
 		if BASE(brought[i].id).kind != "spawner": continue   # a Titan's Cradle rests like any other
 		var d := 0.0
-		for b in Sim.owned(mine):   # one you picked up fought too
+		for b in Sim.owned(mine) + ([mine.burnt] if mine.burnt != null else []):   # one you picked up fought too, and so did the one Ashfall took
 			if b.def.id == defs[i].id: d += b.counts()[0]   # as the battle report ranks them
 		if d > top:
 			top = d; key = brought[i].key

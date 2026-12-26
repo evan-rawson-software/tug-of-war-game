@@ -103,6 +103,17 @@ func _boss() -> bool:
 				ok(not Run.skip(r) and Run.pick(r, "relic", 0) and r.phase == "reward", "then one relic")
 			else: ok(r.offer.kind == "loss" and r.offer.get("boons") == null, "no prize for a loss")
 			ok(Run.skip(r) and r.phase == "map" and Run.loopOf(r) == loop + 1 and r.at == null and r.visited.is_empty(), "then the next map")
+	# Weary Champions: the building Ashfall burned did fight, and sits out the next loop's first battle if it did the most
+	var w := at_loop(7, 4)
+	at_stop(w, one(w, "boss"))
+	var q: Dictionary = Run.battleSetup(w, keys(w))
+	var b := Sim.newBattle(q.playerIds, q.enemy, q.opts)
+	b.sides[0].gold = 1e4; open_all(b.sides[0])
+	for i in 3:
+		var at = spot(b.sides[0], GD.DEF[q.playerIds[i]])
+		Sim.place(b, 0, q.playerIds[i], at[0], at[1], at[2]).dmgDone = [100.0, 300.0, 200.0][i]
+	Sim.ashfall(b)
+	ok(b.sides[0].burnt.def.id == q.playerIds[1] and Run.finishBattle(w, true, b.sides[0]) and w.resting == w.pool[1].key, "the burnt champion is weary too")
 	var last := at_loop(7, 2)
 	last.lives = 1
 	at_stop(last, one(last, "boss"))
