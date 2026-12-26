@@ -84,6 +84,7 @@ var _glows: Array = []
 var _puffs: Array = []
 var _shots: Array = []
 var _seen: Array = []
+var team := 1         # how many players there are
 var power             # unit_power.gd: the bigger blows of high-level units
 var calm := false     # Calm effects: softer flashes
 var jolt := 0.0       # how far the ground shakes now, in world units (battle_view.gd moves the camera by it); never with Calm effects
@@ -255,15 +256,19 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 	if f.k == "tshot":
 		s.tower = true; s.kind = "big"; s.s = Big.LONG; s.hh = 0.6
 		if f.s < towers.size() and towers[f.s] != null and towers[f.s].visible:
-			s.from = towers[f.s].top
+			var gun: int = f.shot.gun >> 1 if f.shot.gun >= 0 else -1   # co-op: whose shot it is
+			s.from = towers[f.s].muzzle(maxi(0, gun), team if gun >= 0 else 1)
 			s.col = Color(towers[f.s].T.glow if towers[f.s].element_col == null else str(towers[f.s].element_col))   # its element's, once it has one
 		else:   # the unit stage has no tower of its own: the shot comes from over its shoulder, in the colour of the singer who called it
 			s.from = s.to + Vector3(-15.0 if f.s == 0 else 15.0, 8.0, -3.0)
 			s.col = Color(L.ECOL.get(abilities.last_song, L.TEAMS[f.s].glow))
+		if f.shot.gun >= 0:   # a smaller arrow, as there is one for each player, and a flash in that player's colour
+			s.s *= 0.8
+			if towers[f.s].element_col == null: s.col = Color(L.player_col(f.shot.gun >> 1))
 		var gone: float = s.from.distance_to(s.to)
 		if gone > FAR_SHOT:
 			s.far = true; s.s = Big.LONG * 1.2; s.hh = minf(5.0, gone * 0.1)
-		flash(s.from, s.col, 1.6, 0.18)
+		flash(s.from, s.col if f.shot.gun < 0 else Color(L.player_col(f.shot.gun >> 1)), 1.6, 0.18)
 		heard.emit("tshot", s.from)
 		_shots.append(s)
 		return

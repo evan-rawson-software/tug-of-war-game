@@ -190,7 +190,7 @@ func _start(s: Array, last: bool) -> void:
 	_st = Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
 
 func _build() -> void:
-	while _a < _acts.size() and _acts[_a][0] == _st.round:
+	while _a < _acts.size() and _acts[_a][0] == _st.round and _acts[_a][1] != "aim":
 		if not Store._do_act(_st, _acts[_a]): return _end("step %d: an action refused in round %d" % [_i, _st.round])
 		_a += 1
 	if not Sim.startRound(_st): _end("step %d: round %d can't start" % [_i, _st.round])

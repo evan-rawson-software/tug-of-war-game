@@ -3735,7 +3735,7 @@ static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 			side.gunRest = false
 			side.towerCd = ivl * C("gunStagger") * st.gunRng.next()
 			return
-		side.towerCd = ivl * (1 + C("gunWobble") * (2 * st.gunRng.next() - 1))
+		side.towerCd = maxf(side.towerCd, -C("dt")) + ivl * (1 + C("gunWobble") * (2 * st.gunRng.next() - 1))
 		var s := loose(st, null, side.team, tgt, "tower", side.idx)
 		s.part = 1.0 / st.players
 		return

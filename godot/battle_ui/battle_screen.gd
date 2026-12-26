@@ -287,6 +287,7 @@ func _process(dt: float) -> void:
 		ctl.alpha = clampf(ctl.acc / Sim.C("dt"), 0, 1)
 	view.alpha = ctl.alpha
 	view.units.selected = ctl.sel_unit
+	_show_aims()
 	if view.camera.moved: _frame_wait = -1.0
 	if _frame_wait >= 0.0 and (ctl.is_build() or ctl.looking()) and is_equal_approx(view.camera.build_k, 1.0) and absf(view.camera._zoom / view.camera.zoom - 1.0) < 0.02:   # and its zoom, after Home
 		_frame_base()
@@ -678,7 +679,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			if cam.dragging: return
 			if ctl.looking(): _look_cancel()
 			elif build: ctl.deselect()
-			else: ctl.select_unit(-1)
+			else: ctl.deselect()
 	elif e is InputEventScreenTouch and e.index == 0:
 		if e.pressed: _press = e.position; _double = false
 		elif _press != Vector2.INF and e.position.distance_to(_press) < UI.px(18):
@@ -704,6 +705,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if ctl.sel_card == "" and not e is InputEventKey: ctl.next_unit()
 		else: ctl.turn()
 		get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("tow_alt") and ctl.st.phase == "combat" and not ctl.looking() and not e is InputEventKey:
+		ctl.select_tower(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_partner") and ctl.players() > 1 and ctl.st.phase != "over":
 		ctl.look_next(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_view_reset"):
@@ -716,9 +719,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		# the controller goes on with its tile cursor; with the keyboard the ghost stays at the mouse if it's on the field
 		if not e is InputEventKey or _mouse == Vector2.INF: _to_board()
 		get_viewport().set_input_as_handled()
+	elif (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")) and ctl.st.phase == "combat":
+		_step_aim(1 if e.is_action_pressed("tow_tab_next") else -1); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("ui_cancel"):
 		if ctl.looking(): _look_cancel()
-		elif not build and ctl.sel_unit >= 0: ctl.select_unit(-1)
+		elif not build and (ctl.sel_unit >= 0 or ctl.sel_tower): ctl.deselect()
 		elif build and ctl.has_selection(): ctl.deselect()
 		elif build and board.cursor.x >= 0: _to_shelf()
 		elif ctl.st.phase != "over": _ask_quit()
@@ -759,6 +764,7 @@ func _key(k: int, build: bool) -> bool:
 			if (build or ctl.looking()) and board.cursor.x >= 0: return false     # places at the tile cursor, as Enter does
 			_look_at_fight(); return true
 	if not build:
+		if k == Keys.KEY.Target and ctl.st.phase == "combat" and not ctl.looking(): return _press_cmd("Target")
 		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
 	if ctl.looking():   # nothing of yours to pick or press
@@ -881,6 +887,54 @@ func _units_near(p: Vector2) -> Array:
 	near.sort_custom(func(a, b): return a[0] < b[0])
 	return near.map(func(x): return x[1])
 
+# ---------- your tower's target (Evan, 2026-12-26) ----------
+const AIM_NEAR := 55.0            # how far from an enemy (pixels at 1080p) a click still takes it: they move, and fast at ×4
+# the enemy a click at p has your tower shoot at: the one under it, else the nearest close by; -1: none
+func _foe_near(p: Vector2) -> int:
+	var there: Array = view.units_at(p, UI.px(1000) / 1000.0).filter(func(x): return ctl.can_aim(x[1]))
+	there.sort_custom(func(a, b): return a[0] < b[0])
+	if there.size(): return there[0][1]
+	var best := -1
+	var least := pow(UI.px(AIM_NEAR), 2)
+	for u in ctl.st.bySide[1]:
+		if not Sim.towerSees(u): continue
+		var sp: Vector2 = view.screen_pos(u.id)
+		if sp != Vector2.INF and sp.distance_squared_to(p) < least: least = sp.distance_squared_to(p); best = u.id
+	return best
+
+# whether p is on your tower as it shows on the screen
+func _on_tower(p: Vector2) -> bool:
+	var tw = view.field.towers[0]
+	var cam: Camera3D = view.camera
+	if tw == null or cam.is_position_behind(tw.position) or cam.is_position_behind(tw.top): return false
+	var low := cam.unproject_position(tw.position + Vector3(0, 0.6, 0))
+	var wide := low.distance_to(cam.unproject_position(tw.position + Vector3(0, 0.6, 0) + cam.global_basis.x * 2.0))
+	return Geometry2D.get_closest_point_to_segment(p, low, cam.unproject_position(tw.top)).distance_to(p) <= wide
+
+# the next enemy with a controller's bumpers or Q and E, the first press from the one it shoots at now; the view goes to one it doesn't show
+func _step_aim(d: int) -> void:
+	if ctl.looking(): return
+	if not ctl.sel_tower: ctl.select_tower()
+	var r = view.units.recs.get(ctl.step_aim(d))
+	if r != null and not hud.free_rect().grow(-UI.px(20)).has_point(view.camera.goal_point(Vector3(r.x, 1.0, r.z))): view.camera.centre_on(Vector3(r.x, 0, r.z))
+
+func _show_aims() -> void:
+	var o = view.overlay
+	o.aims = []
+	o.aiming = ctl.sel_tower
+	view.fx.team = ctl.players()
+	if ctl.st.phase != "combat": return
+	o.aim_from = view.field.towers[0].muzzle(ctl.me >> 1, ctl.players())
+	for p in ctl.players():
+		var mine: bool = 2 * p == ctl.me
+		var sd = ctl.st.sides[2 * p]
+		var id: int = ctl.aim_id() if mine else sd.aim
+		var by_itself := false
+		if mine and id == 0 and ctl.sel_tower:   # none picked: whom it goes for by itself
+			var t = Sim.towerTarget(ctl.st, sd)
+			if t != null: id = t.id; by_itself = true
+		if id: o.aims.append({"id": id, "mine": mine, "col": Color(o.AIM if ctl.players() < 2 else Color(L.player_col(p)), 0.5 if by_itself else 1.0)})
+
 func _select(what: Vector2i) -> void:
 	if what.x == UNIT: ctl.select_unit(what.y)
 	else: ctl.select_building(what.y)
@@ -895,7 +949,14 @@ func _hover_building() -> void:
 	if (ctl.is_build() or ctl.looking()) and ctl.sel_card == "" and _mouse != Vector2.INF and not _touch and not hud.pad_mode and not view.camera.held() \
 			and report == null and hud.dialog == null and not _held() and get_viewport().gui_get_hovered_control() == null:
 		what = _pick_for(_mouse)
-	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if what != NOTHING else Input.CURSOR_ARROW)
+	view.overlay.aim_hover = -1
+	var press := what != NOTHING
+	if ctl.st.phase == "combat" and not ctl.looking() and _mouse != Vector2.INF and not _touch and not hud.pad_mode and not view.camera.held() \
+			and report == null and hud.dialog == null and get_viewport().gui_get_hovered_control() == null:
+		var foe := _foe_near(_mouse) if ctl.sel_tower else -1
+		if foe >= 0 and foe != ctl.aim_id(): view.overlay.aim_hover = foe
+		press = foe >= 0 or _on_tower(_mouse)
+	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if press else Input.CURSOR_ARROW)
 	if what != NOTHING and _same_spot(_mouse): what = NOTHING
 	var uid := what.y if what.x == BUILDING else 0
 	board.set_lit(uid)
@@ -936,6 +997,13 @@ func _tap(p: Vector2, keep := false) -> void:
 		elif ctl.sel_unit >= 0 or ctl.sel_uid: ctl.deselect()   # a click on the grass closes the box
 		return
 	if ctl.st.phase != "combat": return
+	if ctl.sel_tower:   # an enemy: that is its target now. Anything else closes, but for the tower itself, which goes back to the nearest
+		var foe := _foe_near(p)
+		if foe >= 0: ctl.aim_at(foe)
+		elif _on_tower(p): ctl.select_tower()
+		else: ctl.deselect()
+		return
+	if _on_tower(p) and view.units_at(p, UI.px(1000) / 1000.0).is_empty(): ctl.select_tower(); return
 	# the units near the tap, nearest first; tapping the same spot again steps through a stack
 	var near := _units_near(p)
 	ctl.select_unit(-1 if near.is_empty() else near[(near.find(ctl.sel_unit) + 1) % near.size()])

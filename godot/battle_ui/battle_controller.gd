@@ -163,7 +163,7 @@ func look_at(p: int) -> void:
 	if st.is_empty() or p == look or p >= players() or 2 * p == me or (p >= 0 and st.phase == "over"): return
 	if p >= 0 and not looking(): _put_by = [sel_card, rot]
 	look = maxi(p, -1)
-	sel_card = ""; sel_uid = 0; sel_unit = -1; _tower_open = ""; rot = 0
+	sel_card = ""; sel_uid = 0; sel_unit = -1; sel_tower = false; _tower_open = ""; rot = 0
 	if not looking():   # the card you were placing is in your hand again
 		if is_build() and loadout_ids().has(_put_by[0]): sel_card = _put_by[0]; rot = _put_by[1]
 		_put_by = ["", 0]
@@ -1365,7 +1365,9 @@ func next_unit() -> int:
 # to the nearest, as it does by itself once the picked one has fallen (Sim.aimTower). In co-op this is about your own shots
 func select_tower() -> void:
 	if st.is_empty() or st.phase != "combat" or looking(): return
-	if sel_tower: aim_at(0); return
+	if sel_tower:
+		if not aim_at(0): deselect()
+		return
 	select_unit(-1)
 	sel_tower = true
 	changed.emit()
@@ -1404,10 +1406,14 @@ func step_aim(d: int) -> int:
 	aim_at(to)
 	return to
 
+# the unit the console is about: the one selected, or your tower's target while the tower is
+func read_id() -> int:
+	return aim_id() if sel_tower and aim_id() else sel_unit
+
 func unit_info() -> Dictionary:
-	if sel_unit < 0: return {}
-	var u = _unit(sel_unit)
-	if u == null: return {"dead": true}
+	if read_id() < 0: return {}
+	var u = _unit(read_id())
+	if u == null: return {} if sel_tower else {"dead": true}
 	var src = null
 	if u.side == 0 and u.src and u.owner < st.sides.size(): src = Sim.byUid(st.sides[u.owner], u.src)
 	var whose := "Ally" if u.side == 0 else "Enemy"

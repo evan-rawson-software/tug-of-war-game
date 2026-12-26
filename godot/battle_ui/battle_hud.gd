@@ -636,10 +636,6 @@ func _commands() -> Array:
 	if phase == "combat" and ctl.net != null:
 		_vote_cmds(out)
 		out[4] = _next_unit_cmd()
-		if ctl.sel_unit >= 0:
-			var cu0 := _named_cmd("CloseUnit")
-			out[7] = {"btn": cu0, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
-				"act": func(): ctl.select_unit(-1)}
 	elif phase == "combat":
 		for k in 3:
 			var v: int = [1, 2, 4][k]
@@ -651,11 +647,20 @@ func _commands() -> Array:
 		var nx := _named_cmd("NextUnit")
 		out[4] = {"btn": nx, "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not st.units.is_empty(),
 			"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]", "act": func(): ctl.next_unit()}
-		if ctl.sel_unit >= 0:
-			var cu := _named_cmd("CloseUnit")
-			out[7] = {"btn": cu, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
-				"act": func(): ctl.select_unit(-1)}
+	if phase == "combat":
+		out[5] = _target_cmd()
+		if ctl.sel_unit >= 0 or ctl.sel_tower:
+			out[7] = {"btn": _named_cmd("CloseUnit"), "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect[/color][/b]  [color=#ffe08a](Esc)[/color]",
+				"act": func(): ctl.deselect()}
 	return out
+
+# your tower's target (Evan, 2026-12-26): selects the tower; pressed again with a target picked, it is back to the nearest
+func _target_cmd() -> Dictionary:
+	var k := Keys.label("Target")
+	var auto: bool = ctl.sel_tower and ctl.aim_id() != 0
+	return {"btn": _named_cmd("Target"), "key": k, "glyph": "auto" if auto else "tower", "cap": "Auto" if auto else "Target", "enabled": true, "sel": ctl.sel_tower,
+		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s" % (["Auto", k, "Your tower attacks the nearest enemy."] if auto else ["Tower target", k, "Pick an enemy for your tower to attack."]),
+		"act": func(): ctl.select_tower()}
 
 func _build_commands() -> Array:
 	var st: Dictionary = ctl.st
@@ -1419,7 +1424,7 @@ func _prompts_refresh() -> void:
 	elif st.phase == "build":
 		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] start round" % ("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit") + ("   [b]RT[/b] road" if ctl.can_road() else "") + mates
 	elif st.phase == "combat":
-		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
+		prompt_lbl.text = ("[b]LB/RB[/b] target   [b]Y[/b] %s   [b]B[/b] close" % ("auto" if ctl.aim_id() else "close") if ctl.sel_tower else "[b]Y[/b] tower target   [b]X[/b] next unit   [b]B[/b] close") + "   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
 	else:
 		prompt_lbl.text = ""
 
@@ -1748,6 +1753,13 @@ class Glyph extends Control:
 				_poly(PackedVector2Array([P.call(-10, 0), P.call(-2, -7), P.call(-2, 7)]), col, ink)
 			"more":
 				for i in 3: _poly(PackedVector2Array([P.call(-9 + i * 7, -6), P.call(-3 + i * 7, 0), P.call(-9 + i * 7, 6)]), col, ink)
+			"auto":
+				for a in 2:
+					var arc := PackedVector2Array()
+					for i in 13: arc.append(c + Vector2.from_angle(a * PI + deg_to_rad(20 + i * 10)) * 7.5 * u)
+					_line(arc, 2.6 * u, col, ink)
+					var e: Vector2 = arc[-1]; var d := (e - c).normalized(); var q := Vector2(-d.y, d.x)
+					_poly(PackedVector2Array([e + q * 5.5 * u, e + d * 4 * u, e - d * 4 * u]), col, ink)
 			"next":
 				draw_arc(c, 8 * u, 0, TAU, 24, ink, 4.0 * u); draw_arc(c, 8 * u, 0, TAU, 24, col, 2.2 * u)
 				draw_circle(c, 2.6 * u, col)

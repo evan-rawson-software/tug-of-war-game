@@ -193,7 +193,7 @@ static func check(ec) -> Dictionary:
 	for r in ec.rounds.size():
 		if st.phase != "build":
 			return _bad("battle ended early")
-		while i < ec.acts.size() and typeof(ec.acts[i]) == TYPE_ARRAY and ec.acts[i].size() >= 2 and int(ec.acts[i][0]) == st.round:
+		while i < ec.acts.size() and typeof(ec.acts[i]) == TYPE_ARRAY and ec.acts[i].size() >= 2 and int(ec.acts[i][0]) == st.round and str(ec.acts[i][1]) != "aim":
 			if not _do_act(st, ec.acts[i]):
 				return _bad("action refused in round %d" % st.round)
 			i += 1

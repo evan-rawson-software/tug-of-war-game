@@ -34,6 +34,8 @@ const GROUPS := [
 	]],
 	["Fight", [
 		["Speed", "1 2 4, {Speed}", "RT"],
+		["Tower's target", "Click the tower or {Target}, then an enemy", "Y"],
+		["Next target", "{PrevCard} {NextCard}", "LB RB"],
 		["Next unit", "{NextUnit}", "X"],
 	]],
 	["Co-op", [
