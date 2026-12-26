@@ -1089,7 +1089,7 @@ func info() -> Dictionary:
 	if b != null:
 		var sp := strip()
 		out.picking = not looking() and (sp.get("pending", false) or sp.get("at_pick", false))
-		if not b.held and lonely_aura(b): chip.call("No effect here", "Put it next to a building that spawns units.", true)
+		if not b.held and lonely_aura(b): chip.call("No effect here", "No adjacent building spawns units.", true)
 		for p in _paths_of(b): chip.call("[b]%s:[/b] %s" % [p, def.paths[p].name], def.paths[p].text)
 		if def.get("unit") != null:
 			var spec = Sim.effectiveSpec(s, b)

@@ -347,6 +347,7 @@ func _build() -> void:
 	root.add_child(banner)
 	# --- controller and mouse prompts over the console ---
 	prompt_lbl = UI.rich(14, Color(1, 0.96, 0.86, 0.9), 3); prompt_lbl.name = "Prompts"; prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	prompt_lbl.add_theme_stylebox_override("normal", UI.box("glass", "", Vector4(12, 2, 12, 3)))   # a light battlefield lies under it
 	root.add_child(prompt_lbl)
 	place_btn = UI.button("✓ Place", "gold", 19, Vector4(20, 10, 20, 11)); place_btn.name = "PlaceGhost"
 	place_btn.visible = false; place_btn.focus_mode = Control.FOCUS_NONE
@@ -1407,6 +1408,7 @@ func _speed_refresh() -> void:
 	speed_btn.text = ""
 
 func _prompts_refresh() -> void:
+	prompt_lbl.visible = pad_mode and ctl.st.phase != "over"
 	if not pad_mode:
 		prompt_lbl.text = ""   # the card's buttons show their keys; Settings > Controls lists them all
 		return
