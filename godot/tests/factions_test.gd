@@ -191,8 +191,8 @@ func _at_four() -> void:
 	var sent := func(at, round_n, put): battle(put, {"tagBonus": {"Orcs": at}}); st.round = round_n; Sim.startRound(st); return bs.map(func(x): return st.units.filter(func(u): return u.src == x.uid).size())
 	var two := [["u_shadow", 0, 0], ["o_light", 0, 4]]   # an Orc building of its own: the relics' 5 make it 6
 	var n: Array = two.map(func(x): return int(GD.DEF[x[0]].unit.n))
-	ok([1, every + 1, 2 * every + 1].all(func(r): return sent.call(5, r, two) == n), "no War Drums in other rounds")
-	ok([every, 2 * every].all(func(r): return sent.call(5, r, two) == n.map(func(x): return x + int(C.warDrumsN))), "War Drums: 1 more from each building in rounds 3 and 6, got %s for %s" % [sent.call(5, 3, two), n])
+	ok([1, 2, 4, 5].all(func(r): return sent.call(5, r, two) == n), "no War Drums in other rounds")
+	ok([3, 6].all(func(r): return sent.call(5, r, two) == n.map(func(x): return x + int(C.warDrumsN))), "War Drums: 1 more from each building in rounds 3 and 6, got %s for %s" % [sent.call(5, 3, two), n])
 	ok(sent.call(4, 3, two) == n, "no War Drums with five Orcs")
 	var moon := [["o_light", 2, 0], ["e_light", 2, 2]] if GD.DEF.e_light.get("aura", {}) != null and GD.DEF.e_light.get("aura", {}).get("retrigger") else []
 	ok(moon.size() == 2, "the Moonwell is where it was")

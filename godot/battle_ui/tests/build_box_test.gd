@@ -77,7 +77,7 @@ func _plays() -> void:
 	ok("Free" in await cap.call(), "a free upgrade says so")
 	s.levels.erase("Dwarves"); s.masterwork = false
 	var chips := func(x): ctl.select_building(x.uid); return ctl.info().chips.map(func(q): return str(q))
-	ctl.st.round = 3; s.levels["Automata"] = 6
+	ctl.st.round = int(Sim.C("overclockEvery")); s.levels["Automata"] = 6
 	var best = Sim.overclocked(ctl.st, s)
 	ok(str(chips.call(best)).contains("Spawns ×2") and not str(chips.call(c if best == b else b)).contains("Spawns ×"), "Overclock's round: the building that spawns twice says so")
 	ctl.st.round = 1; s.levels.erase("Automata"); ctl.select_building(b.uid); await frames()
