@@ -19,8 +19,8 @@ const Journal := preload("res://godot/run/journal.gd")
 const MAX := 4
 # player colours for the colour ring under each player's units (names Claude made up, listed in docs/run-layer.md)
 const COLOURS := [
-	{"name": "Gold", "hex": "#F2C744", "safeName": "Yellow", "safe": "#F0E442"}, {"name": "Teal", "hex": "#3FD6C6", "safeName": "Green", "safe": "#009E73"},
-	{"name": "Violet", "hex": "#C08CFF", "safeName": "Pink", "safe": "#CC79A7"}, {"name": "Rose", "hex": "#FF8FC0", "safeName": "White", "safe": "#FFFFFF"},
+	{"name": "Gold", "hex": "#F2C744", "safe": "#F0E442"}, {"name": "Teal", "hex": "#3FD6C6", "safe": "#009E73"},
+	{"name": "Violet", "hex": "#C08CFF", "safe": "#CC79A7"}, {"name": "Rose", "hex": "#FF8FC0", "safe": "#FFFFFF"},
 ]
 # actions a player may take on their own part of the run (the camp before the boss is one of them)
 const OWN := ["pick", "skip", "shopBuy", "shopSell", "shopReroll", "shopRetune", "eventChoose", "upgradeNode", "campChoose", "leave"]
@@ -39,11 +39,6 @@ static func hex(i: int) -> String:
 static func color(i: int) -> Color:
 	var h = hex(i)
 	return Color(h) if h != "" else Color.WHITE
-static func colourName(i: int) -> String:
-	if i < 0 or i >= COLOURS.size():
-		return ""
-	return COLOURS[i].safeName if _safe() else COLOURS[i].name
-
 static func link(coop: Dictionary) -> void:
 	for r in coop.runs:
 		r.map = coop.map

@@ -229,13 +229,6 @@ func _path(slug: String) -> String:
 static func _light(slug: String, art: String) -> String:
 	return ART_DIRS[art] + "lod/%s.glb" % MODEL.get(slug, slug)
 
-# how many units have a model in an art set (Settings' Debug section)
-static func count_art(art: String) -> int:
-	var n := 0
-	for slug in HIT:
-		if ResourceLoader.exists(ART_DIRS[art] + "lod/%s.glb" % slug): n += 1
-	return n
-
 # picks up a changed art set: the models are made again from the other folder (cheap: a battle's few kinds)
 func refresh_art() -> void:
 	var want := wanted_art()
@@ -271,10 +264,6 @@ func rise(id: int, at: Vector3) -> void:
 	var r: Rec = recs.get(id)
 	if r != null: r.raised = true
 	risen.append([Vector3(at.x, 0, at.z), 0.0])
-
-func has_ability_clip(id: int) -> bool:
-	var r: Rec = recs.get(id)
-	return r != null and r.kind.ability_len > 0
 
 static func type_of(u) -> String:
 	if u.kind == "flying": return "flyer"

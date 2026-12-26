@@ -25,7 +25,6 @@ signal phase_changed(from: String, to: String)
 signal unit_stepped(id: int)         # Next unit went to this one: the screen brings it into view
 signal acted(what: String, uid: int) # place, lift, upgrade, path, sell, mine, tower, element, refused: for the screen's sounds and sparkle
 
-const TYPES := ["Slashing", "Piercing", "Magic", "Siege", "Other"]
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
 const DMG := ["Slashing", "Piercing", "Magic", "Siege"]
 const TRAIT := {
@@ -791,9 +790,8 @@ func mates(count: Callable) -> Array:
 func mates_tip(ms: Array, bonus: String) -> String:
 	return "".join(ms.map(func(m): return "\n[color=%s]%s[/color]  %d → %d" % [Coop.hex(m.p), partner_name(m.p).replace("[", "[lb]"), m.from, m.to] + ("  [color=%s]%s[/color]" % [GOLD_T, bonus] if m.on else "")))
 
-# ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
-const NET_ACTIONS := ["place", "lift", "put", "sell", "upgrade", "choosePath", "upgradeMine", "upgradeTower", "chooseElement", "chooseFaction", "lane", "aim"]
 
+# ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
 # true when args have the right shape for the action (they may come from another copy of the game)
 static func net_args_ok(a: String, args) -> bool:
 	if typeof(args) != TYPE_ARRAY: return false
@@ -1505,9 +1503,6 @@ func statuses(u) -> Array:
 	if truthy_trait(u, "spears") and u.spearOn: out.append({"name": "Spears set", "t": 0.0, "col": "#f4ead2", "text": "Next hit deals ×2 damage and knocks back."})
 	return out
 
-static func truthy_rule(s, k: String) -> bool:
-	return Sim.truthy(s.rules.get(k))
-
 static func truthy_trait(u, k: String) -> bool:
 	return u.traits is Dictionary and Sim.truthy(u.traits.get(k))
 
@@ -1656,10 +1651,6 @@ static func cap(s: String) -> String:
 
 static func lv(n: int) -> String:
 	return "[color=%s]Lv %d[/color]" % [GOLD_T, n]
-
-static func path_chip(b) -> String:
-	if b.path == null: return ""
-	return "[color=%s][b]%s:[/b] %s[/color]" % [GOLD_T, b.path, b.def.paths[b.path].name]
 
 static func _pct(m: float) -> String:
 	return "%d%%" % roundi((m - 1) * 100)

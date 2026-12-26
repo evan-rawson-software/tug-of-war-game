@@ -1,5 +1,5 @@
-# What stands between the first field, battle_field.gd, and the battlefield of today (ink/field.gd): a frame of its own, so that the lane is
-# the same to draw whatever its length. The towers, the team colours, the minimap and the twists go on working.
+# What stands between battle_field.gd and the battlefield of today (ink/field.gd): a frame of its own, so that the lane is the same to draw
+# whatever its length.
 #
 # x 0 is the middle of the lane, so it always runs from -half_len() to half_len(); this node stands at the lane's middle in the world
 # (co-op's lane is longer at the enemy's end). Everything a battlefield draws, base_box and edge() are in that frame. Shaders that read a
@@ -19,6 +19,9 @@ func style_world(_env: Environment, _sun: DirectionalLight3D) -> void: pass   # 
 func style_fog(_env: Environment, _thick: bool) -> void: pass                  # at every battle's start; thick: the Thick Fog twist
 func tick(_dt: float) -> void: pass                                            # every frame
 func set_calm(on: bool) -> void: calm = on
+func edge(_x: float, _side: int) -> float: return 0.0                          # how far from the lane's middle the floor reaches at x: side -1 the far edge, 1 the near one
+func _build_road() -> void: pass
+func set_base_box(r: Rect2) -> void: base_box = r
 # the base's floor (battle_ui/shaders/base_ground.gdshader): set its tones, or give it another shader with the same uniforms
 func court(_m: ShaderMaterial) -> void: pass
 # the light of the minimap's picture from above (battle_ui/map_pictures.gd)
@@ -28,7 +31,6 @@ func map_light(_env: Environment) -> void: pass
 func half_len() -> float: return (foe_x - L.TOWER_X[0]) / 2.0
 func half_wide() -> float: return lane_half * L.SZ      # half the width units walk on
 func mid() -> float: return (foe_x + L.TOWER_X[0]) / 2.0
-func _beyond(x: float) -> float: return absf(x) - half_len()
 func reach(x: float, side: int) -> float: return edge(x - mid(), side)
 func to_world(p: Vector3) -> Vector3: return p + Vector3(mid(), 0, 0)      # smokers and fx want this
 
@@ -52,10 +54,6 @@ func _build_tower(i: int) -> Node3D:
 	var tw = super._build_tower(i)
 	tw.top_level = true       # it stands in the world, not in this node's frame
 	return tw
-
-func set_scorch(half: float) -> void:
-	super.set_scorch(half)
-	if _scorch: _scorch.position.x = 0.0
 
 # ---------- helpers ----------
 # a painting of the battlefield's own folder. LAND_RAW=1 (the picture tool) loads every file of it afresh, with no import. A computer without

@@ -3,7 +3,7 @@
 extends "res://godot/tests/test.gd"
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
-const Field := preload("res://godot/battle/battle_field.gd")
+const Props := preload("res://godot/battle/field_props.gd")
 
 func run() -> bool:
 	var K := Kit.new(3)
@@ -26,14 +26,11 @@ func run() -> bool:
 			worst = minf(worst, n.dot(a[Mesh.ARRAY_NORMAL][i]))
 		ok(worst > 0.99, "a ball squashed by %s has the normals of its surface (%.3f)" % [by, worst])
 	# the scenery's own pieces, each with the ones it stands beside
-	var f := Field.new()
 	var all := Kit.new(7)
-	for what in ["stones", "bush", "round_tree", "pine", "birch", "rocks", "boulder", "pillar", "wall", "well", "pond", "stump", "tuft", "stray_stone"]:
-		f.call(what, all)
+	for what in ["round_tree", "pine", "birch", "rocks", "well", "hay", "cart", "battlefield", "rubble", "fire"]: Callable(Props, what).call(all)
 	var want := 0
 	for p in all.parts: want += _tris(p[0])
 	ok(_tris(all.bake()) == want, "bake() keeps every part of the scenery: %d of %d triangles" % [_tris(all.bake()), want])
-	f.free()
 	return true
 
 func _tris(m: Mesh) -> int:

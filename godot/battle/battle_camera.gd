@@ -359,12 +359,6 @@ func tower_box(i: int) -> Rect2:
 			for y in [0.0, 9.0]: out = out.expand(battle_point(Vector3(x0 + x, y, z)))
 	return out
 
-# how far down the lane's near edge is there, at a share of the screen's width
-func lane_edge(x: float) -> float:
-	var z := lane_half * L.SZ + 0.6
-	var a := battle_point(Vector3(L.TOWER_X[0], 0, z)); var b := battle_point(Vector3(foe_x, 0, z))
-	return lerpf(a.y, b.y, (x - a.x) / (b.x - a.x))
-
 # skip the smoothing (for screenshots)
 func snap() -> void:
 	_zoom = zoom; _pan = pan; _turn = turn; build_k = build_goal

@@ -5,7 +5,7 @@
 extends Node3D
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
-const Field := preload("res://godot/battle/battle_field.gd")
+const Pieces := preload("res://godot/battle/field_props.gd")
 const Minis := preload("res://godot/ui/core/minis.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const BoonUI := preload("res://godot/ui/core/boon_ui.gd")
@@ -18,7 +18,7 @@ const Place := preload("res://godot/ui/stage/place.gd")
 const Props := preload("res://godot/ui/stage/props.gd")
 const Stops := preload("res://godot/ui/stage/stops.gd")
 
-const P := Field.P
+const P := Pieces.P
 const TEAM := [{"main": "#3d6fd6", "trim": "#263f7d", "glow": "#8fd0ff"}, {"main": "#cc4538", "trim": "#7c2a22", "glow": "#ffb27a"}]
 
 var env: Environment
@@ -27,7 +27,6 @@ var camera: Camera3D
 var scene_name := ""
 var scene_key := ""
 var _root: Node3D
-var _bf: Node3D                 # a battle field node used only for its prop builders (never added to the tree)
 var _t := 0.0
 var _anim: Array = []           # [node, kind, data]
 var _view := {}
@@ -42,7 +41,6 @@ var _lamps: Array = []             # the fires' lights of this scene: [light, it
 var _we: WorldEnvironment          # leaves the tree while a battle shows: one world, one environment (the battle's)
 
 func _ready() -> void:
-	_bf = Field.new()
 	# Settings > Debug switched the art set: the scene showing is built again in it (its towers and buildings)
 	var gs := get_node_or_null("/root/GameSettings")
 	if gs and gs.has_signal("changed"):
@@ -94,7 +92,6 @@ func _painted_light() -> void:
 	sun.look_at_from_position(Vector3(-6, 14, 9), Vector3.ZERO)
 
 func _exit_tree() -> void:
-	if is_instance_valid(_bf): _bf.free()
 	_drop_menu()
 	if is_instance_valid(_we) and _we.get_parent() == null: _we.free()
 
@@ -263,11 +260,11 @@ func _flames(at: Vector3, s := 1.0, light := true) -> void:
 	var l := OmniLight3D.new(); l.light_color = Color("#ffb05a"); l.light_energy = 1.4 * s; l.omni_range = 6.0 * s
 	l.position = at + Vector3(0, 0.6, 0); _root.add_child(l)
 
-# a prop from the battle field's builders, placed at pos with a turn
+# a prop of the kit's shapes, placed at pos with a turn
 func _prop(fn: String, pos: Vector3, rot := 0.0, s := 1.0, args := [], seed_v := 1) -> void:
 	var K := Kit.new(seed_v)
 	K.push(pos, Vector3(0, rot, 0), Vector3.ONE * s)
-	_bf.callv(fn, [K] + args)
+	Callable(Pieces, fn).callv([K] + args)
 	K.pop()
 	_mesh(K)
 
@@ -283,7 +280,7 @@ func _trees(n: int, area: Rect2, ok: Callable, seed_v: int, kinds := ["round_tre
 		if not ok.call(x, z): continue
 		placed += 1
 		K.push(Vector3(x, 0, z), Vector3(0, r.call() * TAU, 0))
-		_bf.call(kinds[int(r.call() * kinds.size()) % kinds.size()], K)
+		Callable(Pieces, kinds[int(r.call() * kinds.size()) % kinds.size()]).call(K)
 		K.pop()
 	_mesh(K)
 
@@ -564,10 +561,10 @@ func _ruin_kit(at: Vector3, T: Dictionary) -> void:
 	K.add(Kit.cone(1.12, 2.75, 16), T.main, "roof", Vector3(2.6, 0.9, 1.0), Vector3(0.2, 0.6, 1.75), Vector3.ONE, Vector2(8, 2.2))
 	K.add(Kit.box(0.64, 1.55, 0.04), T.main, "cloth", Vector3(-2.2, 0.08, 1.6), Vector3(-PI / 2 + 0.05, 0.4, 0))
 	K.pop()
-	_bf.rubble(K)
+	Pieces.rubble(K)
 	var R := Kit.new(5)
 	R.push(at, Vector3.ZERO, Vector3.ONE * 1.1)
-	_bf.rubble(R)
+	Pieces.rubble(R)
 	R.pop()
 	_mesh(K)
 	_mesh(R)

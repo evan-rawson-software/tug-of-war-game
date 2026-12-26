@@ -4,7 +4,7 @@
 extends SceneTree
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
-const Field := preload("res://godot/battle/battle_field.gd")
+const Props := preload("res://godot/battle/field_props.gd")
 const PX := 512
 
 var out := "user://map_sprites"
@@ -40,24 +40,22 @@ func _go() -> void:
 		sun.light_energy = 1.15
 		await snap("b_" + id, m)
 	sun.light_energy = 1.7
-	var bf = Field.new()
 	var r := Kit.rng(5)
 	for i in 3:
-		await snap("pine%d" % i, _bake(func(K): bf.pine(K), i))
-		await snap("oak%d" % i, _bake(func(K): bf.round_tree(K), i))
-		await snap("rocks%d" % i, _bake(func(K): bf.rocks(K), i))
+		await snap("pine%d" % i, _bake(func(K): Props.pine(K), i))
+		await snap("oak%d" % i, _bake(func(K): Props.round_tree(K), i))
+		await snap("rocks%d" % i, _bake(func(K): Props.rocks(K), i))
 		await snap("autumn%d" % i, _bake(func(K): _tree(K, ["#c98a3a", "#b5522c", "#d9a441"][i]), i))
 		await snap("dead%d" % i, _bake(func(K): _dead(K, r), i))
-	await snap("tent_red", _bake(func(K): bf.tent(K, "#a83a2c"), 1))
-	await snap("tent_blue", _bake(func(K): bf.tent(K, "#3d6fd6"), 1))
-	await snap("tent_purple", _bake(func(K): bf.tent(K, "#5a2a56"), 1))
-	await snap("tent_teal", _bake(func(K): bf.tent(K, "#2f7f88"), 1))
-	await snap("camp", _bake(_camp.bind(bf), 1))
-	await snap("stall", _bake(_stall.bind(bf), 1))
+	await snap("tent_red", _bake(func(K): Props.tent(K, "#a83a2c"), 1))
+	await snap("tent_blue", _bake(func(K): Props.tent(K, "#3d6fd6"), 1))
+	await snap("tent_purple", _bake(func(K): Props.tent(K, "#5a2a56"), 1))
+	await snap("tent_teal", _bake(func(K): Props.tent(K, "#2f7f88"), 1))
+	await snap("camp", _bake(_camp.bind(Props), 1))
+	await snap("stall", _bake(_stall.bind(Props), 1))
 	await snap("ring", _bake(_ring, 1))
-	await snap("banner_blue", _bake(func(K): bf.banner(K, "#3d6fd6"), 1))
-	await snap("banner_red", _bake(func(K): bf.banner(K, "#a83a2c"), 1))
-	bf.free()
+	await snap("banner_blue", _bake(func(K): Props.banner(K, "#3d6fd6"), 1))
+	await snap("banner_red", _bake(func(K): Props.banner(K, "#a83a2c"), 1))
 	quit()
 
 func _dress(n: Node) -> void:
@@ -82,8 +80,8 @@ func _bake(fn: Callable, s: int) -> Node3D:
 	return n
 
 func _camp(K, bf) -> void:
-	K.push(Vector3(-0.9, 0, -0.5), Vector3(0, 0.5, 0), Vector3.ONE * 0.9); bf.tent(K, "#3F7A4E"); K.pop()
-	K.push(Vector3(1.3, 0, 1.0), Vector3.ZERO, Vector3.ONE); bf.fire(K); K.pop()
+	K.push(Vector3(-0.9, 0, -0.5), Vector3(0, 0.5, 0), Vector3.ONE * 0.9); Props.tent(K, "#3F7A4E"); K.pop()
+	K.push(Vector3(1.3, 0, 1.0), Vector3.ZERO, Vector3.ONE); Props.fire(K); K.pop()
 	for i in 3: K.add(Kit.cone(0.26 - i * 0.07, 0.9 - i * 0.2, 7), ["#ff7a2a", "#ffb03a", "#ffe08a"][i], "glow", Vector3(1.3 + i * 0.03, 0.55 - i * 0.02, 1.0 + i * 0.12))
 
 func _stall(K, bf) -> void:
@@ -91,8 +89,8 @@ func _stall(K, bf) -> void:
 		for sz in [-1, 1]: K.add(Kit.cyl(0.06, 0.07, 1.9, 6), "#6a4428", "wood", Vector3(sx * 1.05, 0.95, sz * 0.6))
 	K.add(Kit.box(2.3, 0.65, 1.2), "#a5713f", "wood", Vector3(0, 0.4, 0))
 	for i in 6: K.add(Kit.box(0.42, 0.07, 1.75), "#c8473b" if i % 2 == 0 else "#f1e6cf", "cloth", Vector3(-1.05 + i * 0.42, 2.0, 0.1), Vector3(0.3, 0, 0))
-	K.push(Vector3(1.6, 0, 0.8), Vector3.ZERO, Vector3.ONE * 1.1); bf.barrel(K); K.pop()
-	K.push(Vector3(-1.6, 0, 0.7), Vector3(0, 0.4, 0), Vector3.ONE * 0.9); bf.crate(K); K.pop()
+	K.push(Vector3(1.6, 0, 0.8), Vector3.ZERO, Vector3.ONE * 1.1); Props.barrel(K); K.pop()
+	K.push(Vector3(-1.6, 0, 0.7), Vector3(0, 0.4, 0), Vector3.ONE * 0.9); Props.crate(K); K.pop()
 
 func _ring(K) -> void:
 	for i in 7:

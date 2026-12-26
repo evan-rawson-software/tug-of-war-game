@@ -87,12 +87,15 @@ func style_fog(env: Environment, thick: bool) -> void:
 		env.fog_light_color = Color("#d2d4cb"); env.fog_depth_begin = 56.0; env.fog_depth_end = 118.0; env.fog_depth_curve = 0.85
 	_tell()
 
-# the Scorched Ground twist, in ink
+# the Scorched Ground twist: a charred strip with embers in its cracks across the middle of the lane. half: metres of lane each
+# way from the middle, 0 for none
+var _scorch: MeshInstance3D
 func set_scorch(half: float) -> void:
-	super(half)
-	if _scorch == null: return
-	var m := shader_mat("scorch.gdshader", {"tex": png("ink.png"), "size": (_scorch.mesh as PlaneMesh).size}); m.render_priority = -7
-	_scorch.material_override = m; _scorch.position.y = 0.014
+	if _scorch: _scorch.queue_free(); _scorch = null
+	if half <= 0: return
+	var pm := PlaneMesh.new(); pm.size = Vector2(half * 2 * L.SX, (half_wide() + 0.9) * 2)
+	var m := shader_mat("scorch.gdshader", {"tex": png("ink.png"), "size": pm.size}); m.render_priority = -7   # over the marks attacks leave (battle_scars.gd), so its edges always show
+	_scorch = mesh_node(pm, m); _scorch.name = "Scorched"; _scorch.position.y = 0.014
 
 # the base's floor: stone the grey-blue of the cliffs, the wild ground a dull ink wash
 func court(m: ShaderMaterial) -> void:
@@ -264,13 +267,12 @@ func _depths(K: Draw.Ink, g: int) -> void:
 				K.shard(p, K.rnd(0.5, 1.0), 16.0 + p.y, Draw.PEAK if K.r.call() < 0.5 else Draw.SPIRE, {"n": 6, "tilt": Vector2(K.rnd(-0.35, 0.05), K.rnd(-0.1, 0.25)), "pal": 0 if k == 0 else 10})
 		x += K.rnd(5.0, 11.0)
 
-# battle_field.gd's: how far the floor reaches
+# how far the floor reaches, side -1 the far edge, 1 the near one
 func edge(x: float, side: int) -> float: return brink(x, side)
 
 # ---------- the path ----------
 func _build_ground() -> void:
 	if bare: super(); return
-	super.edge(0.0, 1)        # its noise
 	_mats()
 	road = mesh_node(null, _road_mat); road.name = "Road"
 	_build_road()
@@ -281,7 +283,6 @@ func _build_ground() -> void:
 func _lane_changed() -> void: _tell(); _build_road()
 
 func _build_road() -> void:
-	if bare: super(); return
 	if road == null: return
 	_deal()
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array(); var ind := PackedInt32Array()
@@ -515,13 +516,6 @@ func _marks_on_path(B: Draw.Brush, r: Callable, paving: Array) -> void:
 	_keep(m, "InkMarks")
 
 # paving that shows here and there: a jittered lattice, drawn only in patches at the sides and near the towers
-func _bend(p: Array) -> Array:
-	for t in 2:
-		var q := [p[0]]
-		for i in p.size() - 1: q.append(p[i].lerp(p[i + 1], 0.25)); q.append(p[i].lerp(p[i + 1], 0.75))
-		q.append(p[-1]); p = q
-	return p
-
 func _slabs(B: Draw.Brush, r: Callable, paving: Array) -> void:
 	var hl := half_len(); var hw := half_wide(); var sx := 2.05; var sz := 1.45
 	var seed_x: float = r.call() * 50.0
