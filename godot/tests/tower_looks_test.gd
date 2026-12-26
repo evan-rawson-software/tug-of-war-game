@@ -60,7 +60,7 @@ func _files() -> void:
 			if d == 5: ok(box.end.y < M.gem * 0.6, "fallen, it is a stump" + at)
 	ok(BM.failed.is_empty() or not BM.failed.keys().any(func(k): return "tower" in k), "no tower file failed")
 
-const KINDS := ["", "magra", "odrane", "ilvane", "hadrum"]      # whose towers have models of their own
+const KINDS := ["", "magra", "odrane", "ilvane", "hadrum", "keep2", "keep3", "keep4"]      # whose towers have models of their own
 func _ink_files() -> void:
 	var sun := {}
 	for kd in KINDS: for lv in Tower.LEVELS:
@@ -71,7 +71,7 @@ func _ink_files() -> void:
 		for d in 6:
 			var at := " (ink %s level %d, stage %d)" % [kd, lv, d]
 			var box: AABB = M.mesh[d].get_aabb(); var old: AABB = Tower.model(lv).mesh[d].get_aabb() if not Tower.model(lv).is_empty() else box
-			ok(box.position.y > -0.6 and box.position.y < 0.3 and box.size.x < 7.6 and box.size.z < 7.6, "it stands on its own ground, %s" % box + at)
+			ok(box.position.y > -0.6 and box.position.y < 0.3 and box.size.x < (7.6 if n == 1 else 8.6) and box.size.z < (7.6 if n == 1 else 8.6) and box.position.z > -4.1, "it stands on its own ground and off the base behind it, %s" % box + at)
 			ok(M.mesh[d].get_surface_count() == 1, "one mesh of one surface" + at)
 			var a: Array = M.mesh[d].surface_get_arrays(0)
 			for q in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV]: ok(a[q] != null, "what its colours and lines are made from (array %d)" % q + at)

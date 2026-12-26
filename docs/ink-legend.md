@@ -15,11 +15,11 @@ saves are the same with every set.
 |---|---|
 | `assets/ink/units/<slug>.glb` | the 48 units and the White Stag, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
 | `assets/ink/buildings/<id>.glb` | the 52 buildings, the unique ones (`q_…`) and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
-| `assets/ink/towers/` | `tower_0` to `tower_6`, six states each (`d0` to `d5`), `bits.glb` (crystal, ring, studs, flame, stones, what each element grows), `meta/`, `sun/` |
+| `assets/ink/towers/` | `tower_0` to `tower_6`, six states each (`d0` to `d5`), `bits.glb` (crystal, ring, studs, flame, stones, what each element grows), `meta/`, `sun/`. The same for each commander's tower (`magra_0`…) and the co-op keep (`keep2_0`…): `docs/tower.md` |
 | `assets/ink/base/` | the border round the build area and what lies on closed tiles |
 | `godot/ink/ink.gd` | reads the models, puts a look's mesh together, makes its materials, keeps its colours right |
 | `godot/ink/shaders/` | fill (colour), line (the pen), foil (a top roll's border), rings, motes, trails; `ink_tone` undoes the picture's tone curve |
-| `tools/blender/ink/` | the scripts that make the models: `INK.md` (style and units), `BUILDINGS.md`, a script for each in `units/` and `buildings/`, `tower_ink.py` |
+| `tools/blender/ink/` | the scripts that make the models: `INK.md` (style and units), `BUILDINGS.md`, a script for each in `units/` and `buildings/`, `tower_ink.py` (the usual tower), `tower_kinds.py` with `towers/` (the commanders' and the keep) |
 
 `battle_units.gd`, `building_models.gd`, `building_trim.gd` (`ink()`), `battle_tower.gd`, `gold_mine.gd` and `base_ground.gd` use them. The builds hold
 only the json files named in `export_presets.cfg`; a new `meta/` folder has to be added there (`building_models_test.gd` checks).
