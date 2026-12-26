@@ -210,6 +210,7 @@ func _opened(tier: int, deck_w: int) -> void:
 	v.add_child(Kit.icon(Icons.tier(t.id, 256), 120))
 	v.add_child(Kit.label("%s  %s" % [Icons.ROMAN[tier], t.name], "Subhead", true, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(Kit.label(t.text, "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(Kit.label(Run.tierFoeText(tier), "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(Kit.spacer(0, 8))
 	var p := Kit.panel("DarkFrame", v)
 	p.name = "Unlocked"

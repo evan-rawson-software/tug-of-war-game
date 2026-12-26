@@ -441,14 +441,13 @@ func deck_window() -> Control:
 		if c is DeckWindow and not c.is_queued_for_deletion(): return c
 	return null
 
-# a relic chosen on a shelf: a big picture, its name and what its card leaves out (docs/ui-wording.md)
+# a relic on a shelf: its rule and, for one of a faction or element, what that bonus does
 # brings: what it takes your count of its faction or element to (TagCounts.relic_brings)
 func relic_sheet(id: String, brings := {}) -> Control:
 	var r = Run.RELIC(id)
-	var v := Kit.vbox(12, [Kit.icon(Icons.relic(id, 192), 220), Kit.label(r.name if r else id, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER)])
-	if Run.relicMore(id) != "": v.add_child(Kit.label(Run.relicMore(id), "Ink", true, HORIZONTAL_ALIGNMENT_CENTER))
+	var v := Kit.rule_sheet(Icons.relic(id, 192), r.name if r else id, Run.relicRule(id), run.get("coop") != null)
 	for tag in brings:
-		var n := Kit.brought(tag, brings[tag], 22, true)
+		var n := Kit.brought(tag, brings[tag], 30, true)
 		if n:
 			n.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(n)
@@ -456,9 +455,9 @@ func relic_sheet(id: String, brings := {}) -> Control:
 		if brings[tag][1] < brings[tag][0]: continue   # Aether moved away from it: the count says so
 		var line := TagCounts.bonus_line(tag, brings[tag])
 		if line == "": continue
-		var l := Kit.rich(line, "InkRich")
+		var l := Kit.rich("[center]%s[/center]" % line, "InkRich")
 		l.name = "Bonus" + tag
-		l.add_theme_font_size_override("normal_font_size", 28); l.add_theme_font_size_override("bold_font_size", 28)
+		l.add_theme_font_size_override("normal_font_size", 30); l.add_theme_font_size_override("bold_font_size", 30)
 		v.add_child(l)
 	return v
 

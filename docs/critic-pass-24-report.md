@@ -178,6 +178,11 @@ Two texts are clearer: Tight Quarters says 3 by 3 tiles, and the Beastkin bonus 
 
 All 120 test parts pass; one check needed its own number changed for the Tight Quarters text. The training Echoes are made again for the new rules. Echoes stay hidden, and no build was made.
 
+## Evan's answers (2026-12-26)
+- Stronger enemies on each tier: "Yes, stronger each tier".
+- A cap on starting levels in Endless: "No, leave Endless".
+- The rule in the big panel, not on the relic's card: "Yes, move it".
+
 ## Question
 Should each difficulty tier also make enemy units stronger?
 
