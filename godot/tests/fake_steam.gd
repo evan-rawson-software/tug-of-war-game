@@ -54,6 +54,7 @@ class Client extends RefCounted:
 	signal lobby_invite(inviter: int, lobby: int, game: int)
 	signal join_requested(lobby_id: int, steam_id: int)
 	signal join_game_requested(user: int, connect: String)
+	signal persona_state_change(steam_id: int, flags: int)
 	signal network_messages_session_request(remote_steam_id: int)
 	signal network_messages_session_failed(reason: int, remote_steam_id: int, connection_state: int, debug_message: String)
 
@@ -65,6 +66,8 @@ class Client extends RefCounted:
 	var overlay_calls := 0         # what the game asked of the overlay, which isn't there
 	var refuse_invites := false
 	var rich := {}
+	var unmet := []                # players whose names this copy has to ask Steam for
+	var asked := []                # and those it has asked for
 	var _queue := []
 	var _known := {}               # lobbies whose data this copy has
 	var _filters := {}
@@ -92,7 +95,15 @@ class Client extends RefCounted:
 	func _mine() -> Array: return cloud.clients.keys().filter(func(o): return cloud.friends(id, o))
 	func getFriendCount(_flags: int) -> int: return _mine().size()
 	func getFriendByIndex(i: int, _flags: int) -> int: return _mine()[i]
-	func getFriendPersonaName(who: int) -> String: return cloud.clients[who].name
+	func getFriendPersonaName(who: int) -> String: return "[unknown]" if who in unmet or not cloud.clients.has(who) else cloud.clients[who].name
+	func requestUserInformation(who: int, _name_only: bool) -> bool:   # the answer is there after answer_name()
+		asked.append(who)
+		return who in unmet
+	func answer_name(who: int) -> void:
+		unmet.erase(who)
+		later("persona_state_change", [who, 1])
+	func initFilterText() -> bool: return true
+	func filterText(_context: int, _who: int, text: String) -> String: return text.replace("darn", "****")
 	func getFriendGamePlayed(who: int) -> Dictionary:
 		var c: Client = cloud.clients[who]
 		if c.app == 0: return {}

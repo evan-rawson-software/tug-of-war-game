@@ -18,6 +18,7 @@ const PARTS := {
 	"coop_missing_test": [["stops"], ["battles", "2"], ["battles", "3"], ["battles", "4"], ["rest"]],
 	"endless_start_ui_test": [["--instant"]],
 	"echo_report_test": [["--instant"]],
+	"echo_player_test": [["--instant"]],
 	"echo_proof_test": [["honest", "0", "4"], ["honest", "1", "4"], ["honest", "2", "4"], ["honest", "3", "4"], ["hacks"], ["junk"], ["steam"]],
 	"echoes_test": [[], ["replay", "0", "4"], ["replay", "1", "4"], ["replay", "2", "4"], ["replay", "3", "4"]],
 	"ui_run_test": [["--instant"], ["--instant", "--real", "--runs", "1"], ["--instant", "--real", "--runs", "1", "--commander", "ilvane"], ["--instant", "--real", "--runs", "1", "--tier", "5", "--commander", "odrane"], ["--instant", "--runs", "1", "--echoes"], ["--instant", "--real", "--runs", "1", "--echoes"]],

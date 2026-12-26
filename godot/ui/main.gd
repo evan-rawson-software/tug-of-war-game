@@ -151,6 +151,7 @@ func _ready() -> void:
 	GameSettings.changed.connect(_on_settings)
 	GameSettings.input_mode_changed.connect(func(p): if p: focus_default())
 	echo_store = EchoStore.new(SteamService)
+	SteamService.player_named.connect(func(id: int): _name_echoes(str(id)))
 	echo_store.wait = func(): return battle_node != null and battle_node.ctl != null and battle_node.ctl.st.get("phase") == "combat"
 	chronicle.load_store()
 	progress.load_from(SteamService, chronicle.store)
@@ -657,6 +658,7 @@ func go() -> void:
 # per stop; floor 1 is always the AI (owner's decision: "AI first floor")
 func assign_echoes() -> void:
 	if not EchoStore.on: return
+	_name_echoes()
 	var taken: Array = run.get("echoesMet", []).duplicate() if run.get("echoesMet") != null else []
 	for row in run.map.floors:
 		for n in row:
@@ -673,6 +675,21 @@ func assign_echoes() -> void:
 			n.echo = EchoStore.for_node(ec)
 			taken.append(ec.id)
 	echo_store.flush_queue()
+
+# the Echoes on the map go by what their players are called on Steam now; one player's (a Steam ID as a text) when Steam has only just told
+# us, and then on the screen that shows it too
+func _name_echoes(owner := "") -> void:
+	if run.is_empty() or run.get("map") == null: return
+	for row in run.map.floors:
+		for n in row:
+			if n.get("echo") == null or n.echo.get("owner") == null or owner != "" and str(n.echo.owner) != owner: continue
+			var called: String = echo_store.name_for(str(n.echo.owner))
+			if called != EchoStore.NOBODY: n.echo.name = called
+			if owner == "": continue
+			if battle_node != null and battle_node.ctl != null and battle_node.ctl.st.get("echo") != null and str(battle_node.ctl.st.echo.get("owner")) == owner:
+				battle_node.ctl.st.echo.name = n.echo.name
+				battle_node.hud.refresh()
+			elif screen_name == "map" and sel_node != null and int(sel_node) == int(n.id): screen._open_sheet()
 
 # other players' Echoes for the next two floors are fetched and checked while you play
 func scout_echoes() -> void:

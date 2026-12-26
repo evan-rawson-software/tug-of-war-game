@@ -51,6 +51,7 @@ const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
+const CUI := preload("res://godot/ui/core/commander_ui.gd")
 
 signal quit_confirmed
 signal start_round_pressed
@@ -464,6 +465,20 @@ func _tower_plaque(side: int) -> Control:
 		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		h.add_child(v); h.add_child(crest); bar_foe = bar; hp_foe = num
 	return p
+
+# the foe is another player's Echo: their name on Steam as they write it, no wider than the bar, and their commander's face for the crest
+func _foe_is_player(l: Label, cmd) -> void:
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UI.style_label(l, 17, P.TEXT, "bold", 4)
+	(l.get_parent().get_parent() as VBoxContainer).add_theme_constant_override("separation", UI.px(5))   # an underscore stays clear of the bar
+	if cmd == null: return
+	var crest: Control = tower_foe.find_child("Crest", true, false)
+	var pic: Control = CUI.face(cmd, roundi(UI.px(44)))
+	pic.name = "Commander"
+	crest.add_sibling(pic)
+	crest.visible = false
 
 # the console's top edge (screen y): the wings and the middle
 func console_top() -> float:
@@ -1368,7 +1383,9 @@ func refresh(_force := false) -> void:
 			tf.texture = UI.icon_tex("f_" + st.sides[i].towerFa); tf.mouse_filter = Control.MOUSE_FILTER_PASS
 			tf.tooltip_text = "+1 " + st.sides[i].towerFa
 			tf.accessibility_name = st.sides[i].towerFa
-	(tower_foe.find_child("Name", true, false) as Label).text = st.enemy.name if st.get("lord") != null else "Enemy"
+	var foe_name := tower_foe.find_child("Name", true, false) as Label
+	foe_name.text = st.enemy.name if st.get("lord") != null else str(st.echo.name) if st.get("echo") != null else "Enemy"
+	if st.get("echo") != null and not foe_name.clip_text: _foe_is_player(foe_name, st.sides[1].cmd)
 	_round_refresh()
 	_roads_refresh()
 	_speed_refresh()

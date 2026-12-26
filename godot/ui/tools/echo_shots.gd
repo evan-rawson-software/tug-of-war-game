@@ -1,4 +1,5 @@
-# Pictures of the Report button (Echoes are switched on for them only): on the map's pop-up and under the battle report. Not a test.
+# Pictures of another player's Echo (Echoes are switched on for them only): the map's pop-up with the player and their commander, Report pressed,
+# and with --battle the build phase and the battle report. --name X and --commander ID say whose it is. Not a test.
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/echo_shots.gd -- --instant --out DIR [--deck] [--battle]
 extends "res://godot/ui/tools/shots.gd"
@@ -30,6 +31,8 @@ func _go() -> void:
 	var ec: Dictionary = Echo.for_node(Echo.training()[12])
 	ec.owner = "76561198000000001"
 	ec.training = false
+	ec.name = args[args.find("--name") + 1] if "--name" in args else "Sam_the_Great"
+	ec.rules.commander = args[args.find("--commander") + 1] if "--commander" in args else "odrane"
 	# the first usual battle after the first floor, one step away
 	var to = null
 	for row in run.map.floors:
@@ -60,7 +63,8 @@ func _go() -> void:
 func _battle(run: Dictionary, to: Dictionary) -> void:
 	Run.travel(run, to.id)
 	main.go()
-	await wait(2.0)
+	await wait(4.0)
+	await shot("4 battle opens")
 	var ctl = main.battle_node.ctl
 	for r in 3:
 		for id in ctl.loadout_ids():
@@ -72,5 +76,5 @@ func _battle(run: Dictionary, to: Dictionary) -> void:
 	ctl.st.winner = 0
 	ctl.st.phase = "over"
 	await wait(5.0)
-	await shot("4 battle report")
+	await shot("5 battle report")
 	quit()

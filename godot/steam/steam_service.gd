@@ -12,6 +12,7 @@
 extends Node
 
 signal online_changed(online: bool)
+signal player_named(id: int)   # Steam has told us the name of a player name_of() asked for
 
 # Valve's public test app (Spacewar) until the owner has his own app ID. Change this and steam_appid.txt together.
 const APP_ID := 480
@@ -31,6 +32,7 @@ const DISPLAY_NUMERIC := 1
 const REQUEST_GLOBAL := 0
 const REQUEST_AROUND_USER := 1
 const REQUEST_FRIENDS := 2
+const FILTER_NAME := 3        # k_ETextFilteringContextName
 const RESULT_OK := 1          # Steam's EResult k_EResultOK
 const UGC_READ_UNTIL_FINISHED := 0
 
@@ -41,6 +43,8 @@ var local_dir := "user://steam_offline"   # offline stores; tests point this som
 var save_dir := "user://save"             # local copies of the cloud files (always written)
 var presence: Dictionary = {}             # the rich presence last set (kept offline too)
 
+var _filter := false          # Steam's text filter is ready
+var _asked: Dictionary = {}   # Steam IDs whose names were asked for -> when (ticks, ms)
 var _busy := false
 var _answers: Dictionary = {}             # signal name -> its arguments, filled by the handlers below
 var _progress: Dictionary = {}            # offline achievements and stats
@@ -85,6 +89,7 @@ func start() -> bool:
 	_steam = steam
 	_online = true
 	offline_reason = ""
+	_filter = _steam.has_method("initFilterText") and bool(_steam.initFilterText())
 	_connect_signals()
 	online_changed.emit(true)
 	return true
@@ -109,6 +114,7 @@ func _connect_signals() -> void:
 		"leaderboard_find_result": _on_find, "leaderboard_score_uploaded": _on_uploaded,
 		"leaderboard_scores_downloaded": _on_downloaded, "leaderboard_ugc_set": _on_ugc_set,
 		"file_share_result": _on_file_shared, "download_ugc_result": _on_ugc_downloaded,
+		"persona_state_change": _on_persona,
 	}
 	for s in wire:
 		if _steam.has_signal(s) and not _steam.is_connected(s, wire[s]):
@@ -134,6 +140,26 @@ func get_player_name() -> String:
 # Steam ID (64 bit). Offline: 0, which the Echo code treats as "this player".
 func get_player_id() -> int:
 	return int(_steam.getSteamID()) if _online else 0
+
+# Another player's name on Steam, or "" while this copy doesn't know it. Steam knows the names of friends and of people met; for anyone
+# else it has to ask, and player_named says when the answer is there. As the player set Steam's text filter, so is the name
+# (rude words as stars). It is their own text: EchoStore.clean_name() makes it safe to show.
+func name_of(id: int) -> String:
+	if not _online or id <= 0: return ""
+	var n := str(_steam.getFriendPersonaName(id))
+	if n == "" or n == "[unknown]":
+		if not _asked.has(id) or Time.get_ticks_msec() - int(_asked[id]) > REQUEST_TIMEOUT_S * 1000.0:
+			_asked[id] = Time.get_ticks_msec()
+			_steam.requestUserInformation(id, true)   # true: the name only, not the picture
+		return ""
+	_asked.erase(id)
+	if _filter:
+		var f := str(_steam.filterText(FILTER_NAME, id, n))
+		if f != "": return f
+	return n
+
+func _on_persona(id, _flags) -> void:
+	if _asked.has(int(id)) and name_of(int(id)) != "": player_named.emit(int(id))
 
 func is_overlay_available() -> bool:
 	return _online and _steam.has_method("isOverlayEnabled") and bool(_steam.isOverlayEnabled())
