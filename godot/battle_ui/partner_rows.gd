@@ -82,6 +82,7 @@ func refresh(ctl, pad: bool) -> void:
 			+ "\n" + ("Back to your base" if on else "See their base") + ("" if pad or key == "" else "  [color=#ffe08a](%s)[/color]" % key), pad)
 		_pressed(r, l.p, on)
 		if pad and held == l.p: r.grab_focus()
+	if not pad and is_inside_tree(): UI.mouse_again(self)
 
 # whose button the key belongs to now: the partner it goes to next, or the last one, from whom it goes back to you
 static func next_up(ctl) -> int:

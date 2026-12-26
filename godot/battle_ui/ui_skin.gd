@@ -234,6 +234,11 @@ static func style_button(b: Button, kind := "btn", size := 18.0, pad := Vector4(
 		b.set_meta("sfx", true)
 		b.pressed.connect(func(): sfx("confirm" if kind == "gold" else "click"))
 
+# rows made again under a still mouse: while they had no places yet it counted as over the last of them. Looks once more where it is
+static func mouse_again(c: Control) -> void:
+	await c.get_tree().process_frame
+	if is_instance_valid(c) and c.is_inside_tree(): c.get_viewport().update_mouse_cursor_state()
+
 # the run screens' interface sounds (GameAudio), for the battle HUD's presses
 static func sfx(name: String) -> void:
 	var tree := Engine.get_main_loop() as SceneTree

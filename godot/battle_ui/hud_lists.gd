@@ -69,6 +69,7 @@ func refresh(ctl, pad_mode: bool) -> void:
 	for c in _box.get_children():
 		_box.remove_child(c); c.queue_free()
 	for r in rows: _box.add_child(_row(r))
+	if not pad and is_inside_tree(): UI.mouse_again(self)
 	_grow()
 
 # ---------- good or bad against ----------

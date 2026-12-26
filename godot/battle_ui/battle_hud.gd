@@ -1086,6 +1086,7 @@ func _fill_chips(row: HFlowContainer, list: Array) -> void:
 	if row.get_meta("sig", "") == sig: return
 	row.set_meta("sig", sig)
 	for c in row.get_children(): row.remove_child(c); c.queue_free()
+	if not pad_mode and row.is_inside_tree(): UI.mouse_again(row)
 	row.visible = not list.is_empty()
 	for x in list:
 		var chip := UI.panel("red" if x.get("warn", false) else "chip", Vector4(9, 2, 10, 3))
