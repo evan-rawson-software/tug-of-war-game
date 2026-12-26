@@ -148,7 +148,9 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	_gate_shown = false
 	_looked = -1; _look_from = {}; board.view_side = null
 	ctl.start(setup, opts)
-	if not state.is_empty(): ctl.adopt(state)
+	if not state.is_empty():
+		ctl.adopt(state)
+		_gate_shown = ctl.st.get("lord") != null   # he came out while this player was away
 	var building: bool = ctl.is_build()
 	# the Warband building files the bases will show, loaded now rather than at the first placement
 	var defs := []
