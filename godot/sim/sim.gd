@@ -4274,7 +4274,8 @@ static func seenBase(st: Dictionary):
 			t.dmg[u.dt] += w
 			t.armor[u.at] += w
 			t.kind[u.kind] = t.kind.get(u.kind, 0.0) + w
-			t.el[b.def.element] = t.el.get(b.def.element, 0.0) + w
+			var el := elementIn(s, madeAs(s, b))   # as its units will have it
+			t.el[el] = t.el.get(el, 0.0) + w
 			if u.kind == "flying": t.fly += w
 			t.n += w
 	return t if t.n > 0 else null

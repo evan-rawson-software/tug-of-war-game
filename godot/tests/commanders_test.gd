@@ -178,6 +178,7 @@ func _spire() -> bool:
 	ok(Sim.elementIn(you, b.def) == "Fire" and you.counts.get("Fire") == 1, "the Spire is of the tower's element")
 	Sim.chooseElement(st, 0, "Storm")
 	ok(you.counts.get("Storm") == 1 and you.counts.get("Fire") == null, "and follows it")
+	ok(Sim.seenBase(st).el.keys() == ["Storm"], "an enemy that sees her base sees that element: %s" % [Sim.seenBase(st).el])
 	for path in ["", "A", "B"]:
 		battle("ilvane", ["c_spire", "h_fire", "o_fire"])
 		b = put("c_spire")
@@ -380,6 +381,7 @@ func _casting() -> bool:
 		Sim.startRound(st)
 		var u: Sim.Unit = st.units.filter(func(x): return x.side == 0 and x.src == bs[0].uid)[0]
 		ok(near(u.shield, u.maxHp * 0.3 if path == "B" else 0.0), "path %s: a shield of %s" % [path, u.shield])
+	ok(Sim.seenBase(st).el.keys() == ["Earth"], "an enemy that sees the base reads the element of what it sends: %s" % [Sim.seenBase(st).el])
 	# relics that count unit types count what it sends, not the Blanks it would send alone
 	bs = _cast(["h_fire"])
 	ok(Sim.pennantKinds(you) == 1, "a base of archers only: %d type" % Sim.pennantKinds(you))
