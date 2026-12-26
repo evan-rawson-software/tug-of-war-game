@@ -304,7 +304,7 @@ func layout(vs: Vector2, build: bool) -> void:
 		var from: float = hud.bonuses.position.y + (hud.bonuses.get_combined_minimum_size().y + UI.px(6) if hud.bonuses.visible else 0.0)
 		var to: float = over_map.position.y
 		var end: float = m + last_list.custom_minimum_size.x + pads.x + UI.px(4)
-		if end > mid_x - UI.px(BOX_ROOM.x / 2.0): to = minf(to, _hand_top - UI.px(BOX_ROOM.y))
+		if UI.small() and end > mid_x - UI.px(BOX_ROOM.x / 2.0): to = minf(to, _hand_top - UI.px(BOX_ROOM.y))
 		if hud.mid_panel.visible and end > hud.mid_panel.position.x: to = minf(to, hud.mid_panel.position.y)
 		to -= UI.px(6)
 		last_list.fit(to - from - pads.y)
