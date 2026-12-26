@@ -27,6 +27,7 @@ func run() -> bool:
 		_a_battle(side)
 		_a_loaded_battle(side)
 	_the_last_boss()
+	_whose()
 	_colours()
 	field.free(); fx.free()
 	return true
@@ -170,6 +171,23 @@ func _the_last_boss() -> void:
 	s.towerHp = 0.0; draw()
 	ok(tw.stage == 5, "it comes down when he does")
 	ok(field.towers[0].stage == 0, "yours stands")
+
+# whose tower stands on your side, and where its shots start
+func _whose() -> void:
+	battle(); ok(Tower.kind_of(st, 0) == "" and Tower.kind_of(st, 1) == "", "no commander: the usual tower")
+	for c in GD.RUN.COMMANDERS:
+		battle({"player": {"rules": {"commander": c.id}}, "enemy": {"rules": {"commander": c.id}}})
+		ok(Tower.kind_of(st, 0) == c.id and Tower.kind_of(st, 1) == "", c.id + ": a tower of their own, the enemy's as ever")
+	for n in [2, 3, 4]:
+		battle({"player": {"rules": {"commander": "magra"}}, "coop": range(n - 1).map(func(k): return {"ids": ["h_fire"], "enemy": Sim.rollEnemy(9 + k)})})
+		ok(Tower.kind_of(st, 0) == "keep%d" % n and Tower.kind_of(st, 1) == "", "%d players share a keep" % n)
+	ok(Tower.ink_name(3, "nobody") == "tower_3" and not Tower.ink_model(3, "nobody").is_empty(), "one without a model of its own has the usual one")
+	for tw in field.towers: tw.kind = ""
+	battle(); draw()
+	var tw = field.towers[0]
+	ok(tw.get_node("ShotPoint1") == tw.shot_points[0] and tw.shot_from(0).is_equal_approx(tw.top) and tw.shot_from(3).is_equal_approx(tw.top), "its shots start at ShotPoint1, whoever asks")
+	st.sides[0].towerHp = st.sides[0].towerMaxHp * 0.15; draw(4.0)
+	ok(tw.shot_from(0).is_equal_approx(tw.top) and tw.shot_from(0).y < tw.bar.y, "and it comes down with the crystal")
 
 func _colours() -> void:
 	battle(); draw()

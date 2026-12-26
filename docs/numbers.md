@@ -136,7 +136,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `secondHalfPeak` | How many levels more that spawner arrives with in every ordinary and elite fight after the mid-run boss, not at the last boss (Evan, 2026-12-23: "Make them tougher"). |
 | `advTowerHp`, `advTowerDmg` | What enemy towers gain each floor. |
 | `firstHalfIncome` | Gold a round every enemy up to and with the mid-run boss earns more or, below 0, less (Evan, 2026-12-23: "Weaken enemies"). |
-| `startCrowns`, `startStock`, `startRerolls` | The starting shop: 160 crowns, 8 buildings, a free reroll. Crowns left over stay with you (Evan). |
+| `startCrowns`, `startStock`, `startRerolls` | The starting shop: 200 crowns (Evan, 2026-12-26: "Let's start with 40 more crowns"; 160 before), 8 buildings, a free reroll. Crowns left over stay with you (Evan). |
 | `winCrowns`, `eliteCrowns`, `lossCrowns`, `skipValue` | Crowns for a win, extra for an elite, for a loss, and for skipping a reward. |
 | `rerollBase`, `rerollStep` | A market reroll's price, and what each later one adds. It resets at each market (Evan: "Keep resetting"). |
 | `weights`, `eliteWeights` | How often each rarity is offered. |
