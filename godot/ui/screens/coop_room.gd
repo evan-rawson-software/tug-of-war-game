@@ -229,9 +229,9 @@ func _save_row(x: Dictionary, of := 1) -> Control:
 	for c in h.get_children(): c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return h
 
-# how far a saved run got: its floor and its lives, and whether it goes on with a battle
+# how far a saved run got: its floor (an Endless run has no last one) and its lives, and whether it goes on with a battle
 func _progress(head: Dictionary) -> Control:
-	var h := Kit.hbox(18, [Kit.label("Floor %d of %d" % [head.floor, head.floors], "InkBold")])
+	var h := Kit.hbox(18, [Kit.chip(Icons.loop(80), "Floor %d" % head.floor, "InkBold", 40, Run.ENDLESS().name) if head.get("endless", false) else Kit.label("Floor %d of %d" % [head.floor, head.floors], "InkBold")])
 	var hearts := Kit.hbox(2)
 	for i in int(Run.CFG().lives): hearts.add_child(Kit.icon(Icons.run_icon("heart" if i < head.lives else "heart_lost", 96), 34))
 	h.add_child(hearts)
@@ -354,7 +354,8 @@ func _room(col: VBoxContainer, s) -> void:
 		cv.add_child(code)
 	else:
 		cv.add_child(Kit.label("Waiting for %s to start" % str(names[0]), "Subhead", false, HORIZONTAL_ALIGNMENT_CENTER))
-	var cp := Kit.panel("Shade", cv)
+	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cp := Kit.panel("Shade", Kit.hbox(24, [cv, _mode(s, opening)] if saved.is_empty() else [cv]))
 	cp.custom_minimum_size = Vector2(1100, 0)
 	col.add_child(centered(cp))
 	# the players, in their colours
@@ -443,6 +444,28 @@ func _room(col: VBoxContainer, s) -> void:
 		else:
 			_first = leave
 		_bar = action_bar(buttons)
+
+# a normal run or an Endless one: the host picks, everyone else sees which
+func _mode(s, opening: bool) -> Control:
+	var v := Kit.vbox(10)
+	v.name = "Mode"
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.custom_minimum_size.x = 240
+	if not s.is_host:
+		if not opening:
+			var c := Kit.chip(Icons.loop(96) if s.room.endless else Icons.tier("normal", 96), Run.ENDLESS().name if s.room.endless else "Normal", "Subhead", 48, Run.ENDLESS().text if s.room.endless else "")
+			c.alignment = BoxContainer.ALIGNMENT_CENTER
+			v.add_child(c)
+		return v
+	var g := ButtonGroup.new()
+	for on in [false, true]:
+		var b := Kit.btn(Run.ENDLESS().name if on else "Normal", "tab", s.set_endless.bind(on))
+		b.name = "ModeEndless" if on else "ModeNormal"
+		b.toggle_mode = true; b.button_group = g; b.button_pressed = s.room.endless == on
+		b.custom_minimum_size.y = 62
+		if on: b.tooltip_text = Run.ENDLESS().text
+		v.add_child(b)
+	return v
 
 # your own commander: four faces, and what the chosen one changes (the shared tower stays the usual one)
 func _leaders(s) -> Control:

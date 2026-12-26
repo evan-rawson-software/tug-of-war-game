@@ -78,7 +78,7 @@ var screen: Control = null
 var screen_name := ""
 var sel_node = null                # the map stop being scouted
 var chronicle := Chronicle.new()
-var progress := Progress.new()     # the difficulty tiers this player has opened with each commander
+var progress := Progress.new()     # the difficulty tiers this player has opened with each commander, and their best Endless runs
 var echo_store: EchoStore
 var instant := false               # no transitions (tests)
 var force_standin := false         # tests: battles go to the stand-in even though the battle screen exists
@@ -567,13 +567,13 @@ func saved_summary() -> Dictionary:
 func start_new() -> void:
 	show_screen("commander")
 
-func begin(leader: String, tier: int) -> void:
-	progress.choose(leader, tier)
-	new_run(tier, leader)
+func begin(leader: String, tier: int, without_end := false) -> void:
+	progress.choose(leader, tier, without_end)
+	new_run(tier, leader, without_end)
 
-func new_run(tier := 0, leader = null) -> void:
+func new_run(tier := 0, leader = null, without_end := false) -> void:
 	var seed_v := randi() % 1000000000
-	run = Run.newRun(seed_v, tier, leader)
+	run = Run.newRun(seed_v, 0 if without_end else tier, leader, without_end)
 	if EchoStore.on: Journal.begin(run, EchoStore.rules_version())
 	_rerolls_known()
 	sel_node = null
@@ -639,6 +639,7 @@ func go() -> void:
 		assign_echoes()
 	scout_echoes()
 	save_run()
+	progress.reached(run)
 	match run.phase:
 		"map": show_screen("map")
 		"loadout": to_battle()
@@ -1020,6 +1021,7 @@ func _coop_view(v: Dictionary) -> void:
 			if p < run.coop.n and c.away[p] != run.coop.away[p] and p != c.me: _team_says(("The AI is playing for %s." if c.away[p] else "%s is back.") % c.names[p], p)
 			if p < run.coop.n and c.uniques[p] != null and run.coop.uniques[p] == null and p != c.me: _team_says("%s found %s" % [c.names[p], GD.DEF[c.uniques[p]].name], p)
 	run = v
+	progress.reached(run)
 	if first:
 		_rejoin = {}
 		if not coop.is_host and c.phase != "over": GameSettings.coop.last = coop.joined.merged({"host": str(c.names[0])}); GameSettings.save()

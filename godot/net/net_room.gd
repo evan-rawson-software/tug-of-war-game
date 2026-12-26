@@ -2,8 +2,9 @@
 # on top of a transport that only moves packets: enet_transport.gd (Direct IP, LAN, the tests) or
 # steam_transport.gd (Steam lobbies and Steam networking messages). Host-authoritative: players 1-3 talk only to the
 # host (player 0). Messages are Dictionaries (net_codec.gd); the room's own ones are:
-#   hello {name, v, key, steam}, welcome {p}, lobby {names, code, ready, leaders, here, saved}, refused {why, names}, closed, ping, pong, bye, lready {on},
+#   hello {name, v, key, steam}, welcome {p}, lobby {names, code, ready, leaders, here, saved, endless}, refused {why, names}, closed, ping, pong, bye, lready {on},
 #   llead {who}: the commander this player leads with ("" until one is picked)
+# The host picks the kind of run, a normal or an Endless one (endless), and the lobby tells everyone.
 # After a run the room opens again (again): the lobby then also says who is back in it (back) and which player of that run each one
 # was (was, -1 for someone new).
 # and everything else is passed on through `message` for coop_session.gd.
@@ -33,7 +34,7 @@ const MAX := 4
 # turns another version away. Raise the first part when the messages change; the rest follows the game's data and rules
 static var _version := ""
 static func version() -> String:
-	if _version == "": _version = "6.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
+	if _version == "": _version = "7.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
 	return _version
 const Saves := preload("res://godot/net/coop_saves.gd")
 const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ"
@@ -50,6 +51,7 @@ var started := false
 var shut := false
 var players: Array = []   # host: [{name, peer, seen, gone, ready, leader, key, steam, was, back}]; index = player number, 0 is the host
 var saved: Dictionary = {}   # the head of the saved run this room is for (a guest gets what the room screen shows of it); empty for a new run
+var endless := false         # the run this room is for is an Endless one: the host's pick, kept when the room opens again after a run
 var agreed: Array = []       # who agrees to start without the ones who aren't here, by player number
 var door := true             # host, during a run: players who are gone may come back in (not once it is over)
 var _quiet := false          # guest: the host is silent
@@ -272,9 +274,9 @@ func _lobby() -> void:
 	agreed = players.map(func(x): return x.agree and not x.gone)
 	was = players.map(func(x): return x.was)
 	back = players.map(func(x): return x.back)
-	var show := {} if saved.is_empty() else {"floor": saved.floor, "floors": saved.floors, "lives": saved.lives, "fight": saved.get("fight", false)}
+	var show := {} if saved.is_empty() else {"floor": saved.floor, "floors": saved.floors, "lives": saved.lives, "fight": saved.get("fight", false), "endless": saved.get("endless", false)}
 	for i in range(1, players.size()):
-		if here[i]: _send(players[i].peer, {"t": "lobby", "names": n, "code": code, "ready": r, "leaders": led, "here": here, "agreed": agreed, "saved": show, "was": was, "back": back})
+		if here[i]: _send(players[i].peer, {"t": "lobby", "names": n, "code": code, "ready": r, "leaders": led, "here": here, "agreed": agreed, "saved": show, "endless": endless, "was": was, "back": back})
 	lobby.emit(n, code, r, led)
 
 func _drop(pl: Dictionary, left := false) -> void:
@@ -373,7 +375,7 @@ func _guest_packet(_peer: int, b: PackedByteArray) -> void:
 		"welcome":
 			my_p = int(m.p); me.emit(my_p)
 		"lobby":
-			here = m.get("here", []); agreed = m.get("agreed", []); saved = m.get("saved", {})
+			here = m.get("here", []); agreed = m.get("agreed", []); saved = m.get("saved", {}); endless = m.get("endless", false)
 			names = m.names; ready_flags = m.get("ready", []); code = str(m.get("code", code))
 			was = m.get("was", []); back = m.get("back", [])
 			lobby.emit(names, code, ready_flags, m.get("leaders", []))
@@ -420,6 +422,13 @@ func set_leader(who: String) -> void:
 	if is_host:
 		players[0].leader = who; _lobby()
 	else: send({"t": "llead", "who": who})
+
+# host: a normal or an Endless run. Whoever was ready was ready for the other one
+func set_endless(on: bool) -> void:
+	if not is_host or started or on == endless: return
+	endless = on
+	for x in players.slice(1): x.ready = false
+	_lobby()
 
 # ---------- both ----------
 func _send(peer: int, msg: Dictionary) -> void:

@@ -16,6 +16,7 @@ var cloud: Fake.Cloud
 var svc := {}            # name -> their SteamService
 var here := {}           # name -> their session
 var said := {}           # name -> why they couldn't join, or why the room closed
+var win_all := false     # the bots' battles: else one in ten is lost
 var port := 27000 + OS.get_process_id() % 900
 
 func run() -> bool:
@@ -30,6 +31,7 @@ func run() -> bool:
 		await _host_drops()
 		await _same_fight()
 		await _local_network()
+		await _endless()
 	return true
 
 func until(cond: Callable, sec := 10.0) -> bool:
@@ -120,7 +122,7 @@ func _choices(s: Session) -> void:
 		if not c.ready[me]: s.act("ready", [v.pool.map(func(e): return e.key)])
 		return
 	if c.phase == "battle":
-		if s.is_host: s.settle_battle(hash([c.battle, v.seed]) % 10 < 9)
+		if s.is_host: s.settle_battle(win_all or hash([c.battle, v.seed]) % 10 < 9)
 		return
 	if c.phase == "over": return
 	match str(v.phase):
@@ -133,7 +135,8 @@ func _choices(s: Session) -> void:
 			if can.size(): s.act("shopBuy", [can[0]])
 			else: s.act("leave")
 		"reward":
-			if v.offer.get("relics") != null and v.offer.relics.size(): s.act("pick", ["relic", me % v.offer.relics.size()])
+			if v.offer.get("boons") != null: s.act("pick", ["boon", me % v.offer.boons.size()])
+			elif v.offer.get("relics") != null and v.offer.relics.size(): s.act("pick", ["relic", me % v.offer.relics.size()])
 			elif v.offer.get("prize") != null: s.act("pick", ["prize", -1])
 			elif Run.deckFull(v): s.act("skip")
 			else: s.act("pick", ["building", me % v.offer.buildings.size()])
@@ -390,4 +393,72 @@ func _local_network() -> void:
 	await _all_ready(h)
 	ok(h.start_run() and await until(func(): return here.Ana.view.get("coop", {}).get("names", []) == ["Evan", "Sammy", "ana"]), "and it goes on, with the new names")
 	h.leave()
+	await _evening()
+
+# ---- an Endless run: past the last boss the stops of the next map count on, for the save, for who leaves and comes back, and for the way back in ----
+func _endless() -> void:
+	await _new_team()
+	win_all = true
+	var h := _session("Evan")
+	h.seed_override = 21
+	h.host_steam("Evan")
+	await until(func(): return h.code != "")
+	for k in ["Sam", "Ana"]:
+		_session(k).join_steam_lobby(k, h.steam_lobby())
+		await until(func(): return h.names.size() == here.size())
+	await _all_ready(h)
+	h.set_endless(true)
+	ok(not h.can_start() and h.lobby_ready == [true, false, false], "another kind of run: everyone gets ready again")
+	ok(await until(func(): return here.Sam.room.endless and here.Ana.room.endless), "everyone sees that it is Endless")
+	here.Sam.set_endless(false)
+	ok(here.Sam.room.endless and h.room.endless, "only the host picks")
+	await _all_ready(h)
+	ok(h.start_run() and Run.endless(h.coop) and h.coop.runs.all(func(r): return Run.endless(r)), "an Endless run starts")
+	var last := Run.planOf(h.coop.runs[0]).size()
+	await _play(h, func(): return h.saved_at == [last, "prep"])
+	ok(h.coop.phase == "prep" and h.would_resume() == "rewards", "the last boss is beaten, and the run goes on: %s" % [h.saved_at])
+	# a friend leaves at his rewards: the game picks for them, and that isn't saved, though a new map begins
+	here.Sam.leave()
+	ok(await until(func(): return h.held() and here.Ana.held()), "the others are asked")
+	h.agree(true); here.Ana.agree(true)
+	await _play(h, func(): return Run.loopOf(h.coop) == 2)
+	ok(h.coop.visited.is_empty() and Run.floorsReached(h.coop) == last and h.saved_at == [last, "prep"] and h.would_resume() == "rewards", "a new map, saved as it was before: %s %s" % [h.saved_at, h.would_resume()])
+	await _play(h, func(): return h.saved_at[0] > last)
+	ok(h.saved_at[0] == last + 1 and h.coop.away == [false, true, false], "from its first stop on the save goes along: %s" % [h.saved_at])
+	# they come back
+	said.erase("Sam")
+	here.Sam.queue_free()
+	await until(func(): return cloud.lobby_of(svc.Sam.get_player_id()) == 0)
+	_session("Sam").join_steam_lobby("Sam", h.steam_lobby())
+	ok(await until(func(): return not here.Sam.view.is_empty() and h.coop.away == [false, false, false] and not h.held()), "the one who left is back (%s)" % said.get("Sam", ""))
+	ok(Run.loopOf(here.Sam.view) == 2 and Run.floorsReached(here.Sam.view) == Run.floorsReached(h.coop) and RT.canon(here.Sam.view.map) == RT.canon(h.coop.map), "on the new map, with its floors")
+	ok(await until(func(): return here.Sam.saved_at == h.saved_at) and here.Sam.would_resume() == h.would_resume(), "and knows where it is saved: %s" % here.Sam.would_resume())
+	await _play(h, func(): return h.saved_at[0] >= last + 3 and h.saved_at[1] == "vote" and h.coop.away == [false, false, false])
+	ok(await until(func(): return here.values().all(func(s): return s.would_resume() == "here")), "everyone knows it is saved here: %s, %s" % [h.saved_at, h.hold])
+	ok(h.coop.roll.step == Run.floorsReached(h.coop), "rolls count on too")
+	# another day
+	var far := Run.floorsReached(h.coop)
+	var l := _saved()
+	ok(l.size() == 1 and l[0].head.floor == far and l[0].head.endless, "the list has its floor: %s" % [l.map(func(x): return x.head.floor)])
+	ok(FileAccess.get_file_as_string("user://coop_resume_test/Evan/coop/%s.json" % l[0].id).contains("\"format\":3"), "a game from before Endless doesn't open it")
+	var map := RT.canon(h.coop.map)
+	h.leave()
+	await until(func(): return here.values().all(func(s): return s.over))
+	await _evening()
+	h = await _resume(3, l[0].id)
+	ok(here.Ana.room.saved.is_empty() or here.Ana.room.saved.endless, "its room says so")
+	ok(Run.loopOf(h.coop) == 2 and Run.floorsReached(h.coop) == far and RT.canon(h.coop.map) == map and here.Sam.view.loop == 2, "it goes on on floor %d" % far)
+	# until the last life, and once more
+	await _play(h, func(): return h.coop.phase == "battle")
+	while h.coop.phase != "over":
+		h.settle_battle(false)
+		await _play(h, func(): return h.coop.phase == "battle")
+	ok(h.coop.result == "lost" and Run.floorsReached(h.coop) > far and _saved().is_empty(), "it ends with the last life, and leaves no save")
+	await until(func(): return here.values().all(func(s): return s.run_over()))
+	for s in here.values(): s.play_again()
+	ok(await until(func(): return h.names.size() == 3 and h.room.back.count(true) == 3) and h.room.endless and here.Sam.room.endless, "Play again is for another Endless run")
+	await _all_ready(h)
+	ok(h.start_run() and Run.endless(h.coop) and Run.floorsReached(h.coop) == 0 and h.coop.loop == 1, "from the first floor")
+	h.leave()
+	win_all = false
 	await _evening()

@@ -20,7 +20,7 @@ static func blank_totals() -> Dictionary:
 		"kills": 0, "damage": 0, "crowns_earned": 0, "relics_found": 0, "tower_upgrades": 0, "play_seconds": 0,
 		"best_floor": 0, "fastest_win_seconds": 0, "win_streak": 0, "best_win_streak": 0,
 		"flawless_wins": 0, "top_tier_won": 0, "overtime_wins": 0, "comeback_wins": 0, "max_building_level": 0,
-		"wins_by_faction": {}, "wins_by_element": {}, "commanders": {}, "buildings": {}}
+		"wins_by_faction": {}, "wins_by_element": {}, "commanders": {}, "endless": {}, "buildings": {}}
 
 static func new_store() -> Dictionary:
 	return {"format": "tugofwar.chronicle", "version": VERSION, "runs": [], "active": null, "totals": blank_totals()}
@@ -75,9 +75,9 @@ static func _most_of(pool: Array, field: String) -> String:
 	return best
 
 static func new_record(run: Dictionary, now: int, partial: bool) -> Dictionary:
-	return {"id": "run-%d-%d" % [int(run.seed), now], "seed": int(run.seed), "mode": "solo", "players": 1, "tier": int(run.get("tier", 0)), "commander": str(run.get("commander", "")), "partial": partial,
+	return {"id": "run-%d-%d" % [int(run.seed), now], "seed": int(run.seed), "mode": "solo", "players": 1, "tier": int(run.get("tier", 0)), "commander": str(run.get("commander", "")), "endless": bool(run.get("endless", false)), "partial": partial,
 		"started_at": iso(now), "ended_at": "", "play_seconds": 0, "result": "in_progress", "end_reason": "",
-		"floor_reached": 0, "floors_total": run.map.floors.size(),
+		"floor_reached": 0, "floors_total": 0 if run.get("endless", false) else run.map.floors.size(),
 		"battles_won": 0, "battles_lost": 0, "elites_won": 0, "elites_fought": 0, "boss_fought": false,
 		"lives_left": int(run.lives), "crowns_earned": 0, "relics": [], "kills": 0, "damage": 0, "tower_upgrades": 0, "overtime_battles": 0,
 		"build": {"faction": "", "element": ""}, "pool": [], "buildings": {}, "battles": []}
@@ -91,7 +91,7 @@ static func snapshot(rec: Dictionary, run: Dictionary) -> void:
 	var f := -1
 	for id in run.visited:
 		f = maxi(f, _floor_of(run, id))
-	rec.floor_reached = f + 1
+	rec.floor_reached = int(run.get("climbed", 0)) + f + 1   # an Endless run's floors count on from map to map
 
 # one battle: what the battle screen reported (record.summary), else what the run knows
 static func battle_summary(node: Dictionary, won: bool, how: String, loadout: Array, record) -> Dictionary:
@@ -139,6 +139,7 @@ func record_battle(run: Dictionary, node: Dictionary, won: bool, how: String, lo
 	var rec := _active_for(run, now)
 	var t: Dictionary = store.totals
 	var b := battle_summary(node, won, how, loadout, record)
+	b.floor += int(run.get("climbed", 0))
 	rec.battles.append(b)
 	if won: rec.battles_won += 1
 	else: rec.battles_lost += 1
@@ -146,7 +147,9 @@ func record_battle(run: Dictionary, node: Dictionary, won: bool, how: String, lo
 		rec.elites_fought += 1
 		if won:
 			rec.elites_won += 1; t.elites_won += 1
-	if node.type == "boss": rec.boss_fought = true
+	if node.type == "boss":
+		rec.boss_fought = true
+		if won and rec.get("endless", false): t.bosses_beaten += 1   # a normal run's counts when the run is won
 	rec.kills += int(b.kills); rec.damage += int(b.damage); rec.tower_upgrades += int(b.tower_upgrades)
 	if b.overtime: rec.overtime_battles += 1
 	if won: t.battles_won += 1
@@ -176,8 +179,8 @@ func _close(rec: Dictionary, result: String, reason: String, now: int) -> void:
 	var t: Dictionary = store.totals
 	rec.result = result; rec.end_reason = reason; rec.ended_at = iso(now)
 	t.crowns_earned += int(rec.crowns_earned); t.relics_found += rec.relics.size(); t.play_seconds += int(rec.play_seconds)
-	t.best_floor = maxi(int(t.best_floor), int(rec.floor_reached))
-	if result == "won":
+	if rec.get("endless", false): _endless(t, rec)   # no run won or lost, and no streak: it can only end one way
+	elif result == "won":
 		t.runs_won += 1; t.win_streak += 1; t.best_win_streak = maxi(int(t.best_win_streak), int(t.win_streak)); t.bosses_beaten += 1
 		if int(rec.lives_left) >= 3: t.flawless_wins += 1
 		t.top_tier_won = maxi(int(t.top_tier_won), int(rec.get("tier", 0)))
@@ -192,9 +195,18 @@ func _close(rec: Dictionary, result: String, reason: String, now: int) -> void:
 		t.win_streak = 0
 		if result == "lost": t.runs_lost += 1
 		else: t.runs_abandoned += 1
+	if not rec.get("endless", false): t.best_floor = maxi(int(t.best_floor), int(rec.floor_reached))
 	store.runs.push_front(rec)
 	if store.runs.size() > KEEP_RUNS: store.runs.resize(KEEP_RUNS)
 	if is_same(store.active, rec): store.active = null
+
+# the best Endless run of its commander, by the floor and then the battles won (progress.gd reads these back when its own file is lost)
+func _endless(t: Dictionary, rec: Dictionary) -> void:
+	var was: Dictionary = t.endless.get(rec.commander, {"runs": 0, "floor": 0, "won": 0, "seed": 0})
+	was.runs = int(was.runs) + 1
+	if int(rec.floor_reached) > int(was.floor) or int(rec.floor_reached) == int(was.floor) and int(rec.battles_won) > int(was.won):
+		was.merge({"floor": int(rec.floor_reached), "won": int(rec.battles_won), "seed": int(rec.seed)}, true)
+	t.endless[rec.commander] = was
 
 func end_run(run: Dictionary) -> void:
 	if not store.runs.is_empty() and int(store.runs[0].seed) == int(run.seed) and store.active == null:
@@ -202,7 +214,7 @@ func end_run(run: Dictionary) -> void:
 	var now := now_ms()
 	var rec := _active_for(run, now)
 	snapshot(rec, run)
-	var reason := ("boss_won" if run.result == "won" else "boss_lost") if rec.boss_fought else "no_lives"
+	var reason := ("boss_won" if run.result == "won" else "boss_lost") if rec.boss_fought and not rec.get("endless", false) else "no_lives"
 	_close(rec, "won" if run.result == "won" else "lost", reason, now)
 	save()
 

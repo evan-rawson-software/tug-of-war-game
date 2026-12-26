@@ -85,7 +85,7 @@ var over := false                  # the room ended
 # the saved run
 var saves: Saves = null            # host: where its saves lie; the game's own save folder unless a test says otherwise
 var save_id := ""                  # host: this run's file
-var saved_at := []                 # the last save: [stops made, "vote" or, with a battle's rewards to pick, "prep"]; empty while there is none
+var saved_at := []                 # the last save: [stops made (over every map of an Endless run), "vote" or, with a battle's rewards to pick, "prep"]; empty while there is none
 var joined := {}                   # guest: how this room was joined, to join it again: {kind, to: the Steam lobby or the address, name}
 var public := false                # a Steam room anyone can find
 var identity = null                # tests: another {key, steam} than this copy's own
@@ -250,6 +250,10 @@ func lead(who: String) -> void:
 	my_leader = who
 	if room != null and not started and room.saved.is_empty(): room.set_leader(who)
 
+# host: whether the run will be an Endless one. The others see it in the room (room.endless)
+func set_endless(on: bool) -> void:
+	if room != null and not started and room.saved.is_empty(): room.set_endless(on)
+
 func can_start() -> bool:
 	if not is_host or started or names.size() < 2:
 		return false
@@ -267,17 +271,18 @@ func start_run() -> bool:
 	started = true
 	_seats = room.players.map(func(x): return {"name": x.name, "steam": x.steam, "key": x.key})
 	if _resumed.is_empty():
-		coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names, room.leaders().map(leader_id))
+		coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names, room.leaders().map(leader_id), room.endless)
 		_new_save()
 	else:
 		coop = _resumed.coop
 		coop.names = names.duplicate()
+		room.endless = Run.endless(coop)   # Play again goes on with another one
 		save_id = _resumed.head.id
-		saved_at = [coop.visited.size(), coop.phase]   # it lies there as it is
+		saved_at = [Run.floorsReached(coop), coop.phase]   # it lies there as it is
 	pv = names.map(func(_x): return 0)
 	speed_votes = names.map(func(_x): return 1)
 	if not absent.is_empty():
-		_left_at = coop.visited.size()   # what the game picks for them here isn't saved before the next stop
+		_left_at = Run.floorsReached(coop)   # what the game picks for them here isn't saved before the next stop
 		Coop.startWithout(coop, absent, _stop_done)
 		_door()
 	_changed()
@@ -342,14 +347,14 @@ func _save() -> void:
 	_tell_saved()
 
 func _tell_saved() -> void:
-	saved_at = [coop.visited.size(), coop.phase]
+	saved_at = [Run.floorsReached(coop), coop.phase]
 	room.all({"t": "saved", "at": saved_at})
 	saved.emit()
 
 # the whole team is done with a stop. When somebody left during it, the game has just picked for them: the save stays as it was before,
 # so a team that stops here finds that friend's picks still open
 func _stop_done() -> void:
-	if saved_at.is_empty() or _left_at != coop.visited.size(): _save()
+	if saved_at.is_empty() or _left_at != Run.floorsReached(coop): _save()
 
 # a battle ended, won or lost: it can't be fought again
 func _battle_over(won: bool) -> void:
@@ -368,7 +373,7 @@ func would_resume() -> String:
 	var phase: String = view.coop.phase
 	if saved_at[1] == "prep": return "rewards"
 	if saved_at[1] == "loadout": return "battle"
-	var since: int = view.visited.size() - int(saved_at[0])
+	var since: int = Run.floorsReached(view) - int(saved_at[0])
 	if since == 0: return "here"
 	if since > 1 or phase == "vote": return "earlier"
 	return "stop"
@@ -412,7 +417,7 @@ func _changed() -> void:
 	if k != _key:
 		_key = k
 		pv = pv.map(func(v): return v + 1)   # a new step: old taps from the last one no longer count
-		if coop.phase == "loadout" and saved_at != [coop.visited.size(), "loadout"]: _save()   # a fight begins: from here on the run goes on with this fight
+		if coop.phase == "loadout" and saved_at != [Run.floorsReached(coop), "loadout"]: _save()   # a fight begins: from here on the run goes on with this fight
 	if coop.phase == "battle" and battle.is_empty():
 		_start_battle()
 	for p in range(1, coop.n):
@@ -534,7 +539,7 @@ func _agree(p: int, on: bool) -> void:
 	if on: _agreed.append(p)
 	if not _here().all(func(q): return q in _agreed):
 		_tell_hold(); return
-	_left_at = coop.visited.size()
+	_left_at = Run.floorsReached(coop)
 	for q in missing.keys():
 		if missing[q] == "back": continue   # they are nearly there
 		missing.erase(q)
