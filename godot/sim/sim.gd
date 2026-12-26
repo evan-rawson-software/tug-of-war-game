@@ -40,8 +40,8 @@ class Unit:
 	var dmg: float
 	var ivl: float
 	var rng: float
-	# a flyer's: where its army's front unit on the ground is (-1: none now), whether its army never has any on the ground, and where it
-	# goes with nobody to fight (see flyerGoal())
+	# a flyer's: where its army's front unit on the ground is (-1: none now), whether only flyers are left of its army, and where it goes
+	# with nobody to fight (see flyerGoal())
 	var line: float = -1.0
 	var alone: bool = false
 	var goal: float = 0.0
@@ -242,8 +242,8 @@ class Unit:
 		return cloaked or (flying and pinT <= 0 and not e.trFightsAir)
 
 	# whether it leaves this enemy be rather than turn round for it: one that can't fight back and is behind it. It strikes it while it is
-	# in reach, but never goes back down the lane after it, except to where its own front line fights, or when its army is all flyers and
-	# nobody else will stop it. Diving flyers do turn for a siege unit (the enemy's back line is what they dive for), and whoever is
+	# in reach, but never goes back down the lane after it, except to where its own front line fights, or when only flyers are left of its
+	# army and nobody else will stop it. Diving flyers do turn for a siege unit (the enemy's back line is what they dive for), and whoever is
 	# challenged goes for the Knight
 	func letsGo(e: Unit) -> bool:
 		return tauntT <= 0 and (e.pos < pos if side == 0 else e.pos > pos) and safeFrom(e) and not (trBackline and e.kind != "melee") and not (flying and (alone or (line >= 0 and absf(e.pos - line) <= 5)))
@@ -3428,16 +3428,24 @@ static func trample(st: Dictionary, u: Unit) -> void:
 # Where a flyer goes with nobody to fight. It fights with its army and doesn't go for the enemy tower alone (Evan, 2026-12-25: "The flyers in
 # particular just fly into the enemy tower and die. They should keep fighting the enemies that can't attack them"): up to its front unit on the
 # ground, or back to it when the front lines fight close by; home while its own tower is struck; else it waits where it is, out of the enemy
-# tower's reach. Once one on the ground strikes the tower, so does it. In an army of only flyers it stays over the enemies it can strike
-# (letsGo), and flies on when there are none.
+# tower's reach. Once one on the ground strikes the tower, so does it. With only flyers left on the lane it goes after the enemies it can strike,
+# however far they have walked past it (Evan, 2026-12-26: "if only flyers are left, the enemy just marches towards the tower and the flyers
+# kind of slowly go with it"). An army that never had anyone on the ground flies on when there are none.
 static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> void:
 	var tower := enemyTowerPos(st, u.side)
 	var s: SideState = st.sides[u.side]
 	u.line = front if front != null else -1.0
-	u.alone = not s.onFoot
+	# whoever it is after when the next of its army walk out of the base, it stays after till they are near
+	u.alone = front == null or (u.alone and u.tg != null and absf(front - u.pos) > C("flyBack"))
 	u.sight = C("sight") + (u.rng if u.alone else 0.0)   # it looks further than it strikes, or it would lose whoever walks out of its reach
 	u.goal = tower
-	if u.alone or lord or s.siegeT > st.time: return
+	if lord: return
+	if u.alone and u.tg == null:
+		var past := pastIt(st, u)
+		if past != null:
+			u.goal = past.pos
+			return
+	if not s.onFoot or s.siegeT > st.time: return
 	var gap: float = absf(tower - u.pos)
 	var lead := C("towerRng") + 1.0   # how near the tower it may wait
 	if front != null:
@@ -3450,6 +3458,15 @@ static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> 
 		u.goal = st.laneLen - tower
 		return
 	u.goal = u.pos if gap >= lead else absf(tower - lead)
+
+# the enemy it can strike that is nearest its own tower, when that one is already past it: an army of only flyers turns back for it, however far
+static func pastIt(st: Dictionary, u: Unit) -> Unit:
+	var out: Unit = null
+	var air := canHitAir(u)
+	for e: Unit in st.bySide[1 - u.side]:
+		if e.dead or e.strip != u.strip or not aimable(e, air): continue
+		if (e.pos < u.pos if u.side == 0 else e.pos > u.pos) and (out == null or (e.pos < out.pos if u.side == 0 else e.pos > out.pos)): out = e
+	return out
 
 # One tick of the fight. Once nothing is left on the lane, on either side, but flyers that wait, and no shot is on its way, the rest of the round goes by
 # at once (Evan, 2026-12-25: "end the round early if everything is dead"), EMPTY_PAUSE seconds later, so the last one is seen to fall.
@@ -3469,7 +3486,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 # nobody on the lane, or only flyers that wait for their army (flyerGoal) with nobody in sight: nothing more can happen this round
 static func stillLane(st: Dictionary) -> bool:
 	for u in st.units:
-		if not u.dead and (not u.flying or u.trTowerDive or u.alone or u.tg != null or u.pos != u.goal): return false
+		if not u.dead and (not u.flying or u.trTowerDive or not st.sides[u.side].onFoot or u.tg != null or u.pos != u.goal): return false
 	return true
 
 static func step(st: Dictionary, dt: float) -> void:
