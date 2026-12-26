@@ -421,7 +421,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		st.add_theme_constant_override("h_separation", 20); st.add_theme_constant_override("v_separation", 6)
 		st.mouse_filter = Control.MOUSE_FILTER_PASS
 		var rl = def.get("roll")
-		st.add_child(rolled(chip(Icons.heart(), str(roundi(u.hp * grown)), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
+		st.add_child(rolled(chip(Icons.heart(), CT.hp(u.hp * grown), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.at), u.at, "InkBold", 30, CT.arm_tip(u.at)))
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
 		st.add_child(rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg * grown), CT.num(u.ivl)], "InkBold", 30, "Damage, every %ss" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))

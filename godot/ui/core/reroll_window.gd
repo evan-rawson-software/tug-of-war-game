@@ -72,7 +72,7 @@ func _one(e: Dictionary, from: Array, to: Array, climb: Array, level := 0) -> Co
 	if now.get("unit") != null:
 		var u0 := Sim.arrivalUnit(was.unit, L0)
 		var u1 := Sim.arrivalUnit(now.unit, L)
-		v.add_child(_pair(Icons.heart(), _number(str(roundi(u0.hp)), Run.statRank(from[0])), _number(str(roundi(u1.hp)), Run.statRank(to[0])), "Health"))
+		v.add_child(_pair(Icons.heart(), _number(CT.hp(u0.hp), Run.statRank(from[0])), _number(CT.hp(u1.hp), Run.statRank(to[0])), "Health"))
 		v.add_child(_pair(Icons.sword(), _number(CT.num(u0.dmg), Run.statRank(from[1])), _number(CT.num(u1.dmg), Run.statRank(to[1])), "Damage"))
 	else:   # an aura's two rolls make one number: the damage it gives the spawners it touches
 		var gives := func(d, lv): return "+" + CT.pct1((Sim.supportMult(lv) - 1) * float(d.get("supRoll", 1.0)))
