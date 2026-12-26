@@ -38,13 +38,21 @@ const SWAP_COL := Color("#ffb43c")    # where a building being moved takes other
 const BASE_S := 1.1
 const TOP := 0.32                # the tiles' top (board space)
 const MINE_AT := Vector2(-6.22, 1.95)   # the gold mine's middle from the board's (x, z), left of 8 columns
+# co-op: every player's base stands behind the team's tower, side by side over the lane's whole width, in the players' order from the lane's
+# far side (Evan, 2026-12-26: "The bases should be all visible in the space behind the tower"). Each is turned to the camera, which looks
+# over all of them at the lane while you build (battle_camera.gd row), so a base looks as it does alone; its mine stands before it
+const PITCH := 10.9               # metres from one to the next: a wall's breadth of ground between them
+const ROW_MINE := Vector2(2.35, 6.75)
+const ROW_DEEP := 9.0             # tiles from a base's middle to the ground before its mine
+var place_of := Vector2i(0, 1)    # which of how many
 
 var gw := 8
 var gh := 8
 var ctl                           # battle_controller.gd
 var fx_parent: Node3D             # where bursts go (the battle view)
 var calm := false
-var view_side = null              # show this side's base instead of the player's (the report's enemy base, a partner's: show_side)
+var view_side = null              # show this side's base instead of the player's (the report's enemy base)
+var mate := -1                    # co-op: a partner's base, by their player number, to look at only; -1: yours
 var team := 0                     # the team colour of the models' plinths and pennants
 var quiet := false                # make the models again without the drop and dust (a settings change)
 var cursor := Vector2i(-1, -1)    # the controller's tile cursor (-1: none)
@@ -135,7 +143,8 @@ func _dress() -> void:
 	if not classic and _ground == null:
 		_ground = Ground.new(); _ground.name = "Ground"; add_child(_ground)
 		_ground.build(gw, gh, TOP, BM.TEAM[team])
-		_mine = GoldMine.new(); _mine.name = "GoldMine"; _mine.position = Vector3(MINE_AT.x, 0, MINE_AT.y); add_child(_mine)
+		_mine = GoldMine.new(); _mine.name = "GoldMine"; add_child(_mine)
+		_settle()
 	if _slab: _slab.visible = classic
 	if _ground: _ground.visible = not classic; _mine.visible = not classic
 
@@ -148,22 +157,43 @@ func on_land(field) -> void:
 func map_parts() -> Array:
 	return [_slab, _ground, _mine].filter(func(n): return n != null) + models.values().map(func(r): return r.node)
 
-# where the board sits in the battle: behind your tower, centred on the lane's line
-static func world_pos() -> Vector3:
+# where a board sits in the battle: behind your tower, centred on the lane's line; in co-op player p's of n, side by side across it
+static func world_pos(p := 0, n := 1) -> Vector3:
 	GD.ensure()
 	var gw_ := float(Sim.C("gridW"))
 	var hw := (gw_ + 0.9) / 2 * BASE_S
-	return Vector3(L.TOWER_X[0] - 3.3 - 0.6 - hw, 0, 0)
+	return Vector3(L.TOWER_X[0] - 3.3 - 0.6 - hw, 0, (p - (n - 1) / 2.0) * PITCH)
 
 # the ground the build view frames: the board and most of the mine, whose outer side needs no more room than the view's
 # margin gives it (framing all of it would push the board off the middle)
-static func world_box() -> Rect2:
+static func world_box(p := 0, n := 1) -> Rect2:
 	GD.ensure()
 	var gw_ := float(Sim.C("gridW")); var gh_ := float(Sim.C("gridH"))
-	var c := world_pos()
+	var c := world_pos(p, n)
 	var hw := (gw_ + 0.9) / 2 * BASE_S; var hd := (gh_ + 0.9) / 2 * BASE_S
-	var x0 := minf(c.x - hw, c.x + MINE_AT.x * BASE_S - 0.45)
-	return Rect2(x0, -hd, c.x + hw - x0, hd * 2)
+	var x0 := minf(c.x - hw, c.x + MINE_AT.x * BASE_S - 0.45) if n < 2 else c.x - ROW_DEEP * BASE_S
+	return Rect2(x0, c.z - hd, c.x + hw - x0, hd * 2)
+
+# inside its walls
+static func wall_box(p: int, n: int) -> Rect2:
+	var c := world_pos(p, n); var h := (float(Sim.C("gridW")) + 0.9) / 2 * BASE_S
+	return Rect2(c.x - h, c.z - h, h * 2, h * 2)
+
+# and of every base
+static func row_box(n: int) -> Rect2:
+	return world_box(0, n).merge(world_box(n - 1, n))
+
+# puts it there
+func stand(p: int, n: int) -> void:
+	place_of = Vector2i(p, n)
+	position = world_pos(p, n)
+	rotation.y = -PI / 2 if n > 1 else 0.0
+	_settle()
+
+func _settle() -> void:
+	var row := place_of.y > 1
+	if _mine: var at := ROW_MINE if row else MINE_AT; _mine.position = Vector3(at.x, 0, at.y)
+	if _ground: _ground.set_row(row)
 
 func tx(x: float) -> float: return x - (gw - 1) / 2.0
 func tz(y: float) -> float: return y - (gh - 1) / 2.0
@@ -224,9 +254,8 @@ func _label3d(t: String, h: float) -> Label3D:
 	return l
 
 # ---------- keeping it in step with the battle ----------
-# another base in this one's place, at once and without the dust: a partner's (battle_controller.gd look_at), or null for yours
-func show_side(s) -> void:
-	view_side = s
+# made again at once and without the dust: a new battle
+func start_over() -> void:
 	clear_models()
 	for d in [_drops, _pops, _hops]: d.clear()
 	for uid in _waits: _waits[uid].queue_free()
@@ -237,13 +266,22 @@ func show_side(s) -> void:
 	sync()
 	quiet = false
 
-# is the base on show being built now, yours or a partner's? The report's enemy base isn't
-func _live() -> bool:
-	return view_side == null or ctl.looking()
+# the side whose base it is
+func side():
+	return view_side if view_side != null else (ctl.st.sides[2 * mate] if mate >= 0 else ctl.side())
+
+# is it being built now, yours or a partner's? The report's enemy base isn't
+func _live() -> bool: return view_side == null
+func _yours() -> bool: return view_side == null and mate < 0
+
+# the building selected, when it is one of these
+func _picked():
+	if _yours(): return ctl.building(ctl.sel_uid) if ctl.look < 0 or 2 * ctl.look == ctl.me else null
+	return ctl.building(ctl.sel_uid) if mate >= 0 and ctl.look == mate else null
 
 func sync() -> void:
 	if ctl == null or ctl.st.is_empty(): return
-	var s = view_side if view_side != null else ctl.side()
+	var s = side()
 	# a new art set: every model is made again, quietly, and the ghost too
 	var art := BM.art()
 	var switched := _art != "" and art != _art
@@ -284,8 +322,8 @@ func sync() -> void:
 				burst(n.position + Vector3(0, 0.6, 0), "upgrade")
 		BM.Trim.set_crowd(models[b.uid].node, prizes)
 		# the path pick waiting: a bobbing gold mark over it
-		var waits: bool = Sim.needsPath(b, b.level) and ctl.is_build() and view_side == null
-		var sleeps: bool = not waits and ctl.is_build() and view_side == null and (Sim.sleeps(ctl.st, b) or Sim.ebb(ctl.st, s, b))   # a Titan's Cradle, or any building under Tidecaller's Conch, quiet this round
+		var waits: bool = Sim.needsPath(b, b.level) and ctl.is_build() and _yours()
+		var sleeps: bool = not waits and ctl.is_build() and _live() and (Sim.sleeps(ctl.st, b) or Sim.ebb(ctl.st, s, b))   # a Titan's Cradle, or any building under Tidecaller's Conch, quiet this round
 		var says := "Zzz" if sleeps else "!"
 		waits = waits or sleeps
 		if waits and _waits.has(b.uid) and _waits[b.uid].text != says: _waits[b.uid].queue_free(); _waits.erase(b.uid)
@@ -298,7 +336,7 @@ func sync() -> void:
 	for uid in models.keys():
 		if not seen.has(uid):
 			var n: Node3D = models[uid].node
-			if view_side == null and s.burnt != null and uid == s.burnt.uid and ctl.is_build() and not quiet:
+			if _live() and s.burnt != null and uid == s.burnt.uid and ctl.is_build() and not quiet:
 				_ash = {"node": n, "b": s.burnt, "t": -1.0}   # it stands until burn(), when the camera is back at your base
 			else:
 				if not Sim.byUid(s, uid): burst(n.position + Vector3(0, 0.3, 0), "sell")
@@ -510,15 +548,15 @@ func heart(def: Dictionary, rot: int, x: int, y: int, h: float) -> Vector3:
 
 # the glowing tiles, the ghost, the selection outline and the link lines: cheap, so redone on every change and move
 func _refresh_marks() -> void:
-	if view_side != null:
+	if not _yours():
 		for c in _glows: _glows[c].visible = false
 		ghost_at = Vector2i(-99, -99)
-		_place_ghost(null, Vector2i.ONE, ghost_at, view_side)
-		var picked = ctl.building(ctl.sel_uid) if ctl.looking() else null
-		if ctl.looking() and _glows.has(cursor): _glow(cursor, 5)
+		_place_ghost(null, Vector2i.ONE, ghost_at, side())
+		var picked = _picked()
+		if _glows.has(cursor): _glow(cursor, 5)
 		_outline(picked)
-		_draw_links(view_side, picked, null, Vector2i.ZERO, Vector2i.ONE)
-		_show_traits(view_side, picked, null, Vector2i.ZERO)
+		_draw_links(side(), picked, null, Vector2i.ZERO, Vector2i.ONE)
+		_show_traits(side(), picked, null, Vector2i.ZERO)
 		return
 	var s = ctl.side()
 	var build: bool = ctl.is_build()
@@ -548,10 +586,10 @@ func _refresh_marks() -> void:
 		if ghost_cells.has(c): mode = 2 if ghost_fits or ghost_swap else (6 if ghost_cells[c] else 3)
 		elif ok.has(c): mode = 1
 		elif soon.has(c) and not s.unlocked.has(c): mode = 4
-		if c == cursor and mode == 0 and build: mode = 5
+		if c == cursor and mode == 0: mode = 5
 		_glow(c, mode)
 	_place_ghost(def, f, at, s)
-	var b = ctl.building(ctl.sel_uid) if build else null
+	var b = _picked()
 	_outline(b)
 	_draw_links(s, b, def if ghost_at.x > -99 and ghost_fits else null, at, f)
 	_show_traits(s, b, def if build else null, at)
@@ -793,8 +831,7 @@ func cell_at(cam: Camera3D, p: Vector2) -> Vector2i:
 
 # every building under a point of the screen, the one the player sees there first (picking.gd)
 func stack_at(cam: Camera3D, p: Vector2) -> Array:
-	var s = view_side if view_side != null else ctl.side()
-	return Picking.stack(self, s.cells, cam, p, get_viewport().get_visible_rect().size.y / 1080.0)
+	return Picking.stack(self, side().cells, cam, p, get_viewport().get_visible_rect().size.y / 1080.0)
 
 # how far from the camera a building is under that point, INF when only its tile, or its edge, is there
 func depth_at(cam: Camera3D, p: Vector2, uid: int) -> float:
@@ -820,7 +857,7 @@ var _answers := {}          # the model's node -> how it is marked
 var _answers_key := ""
 func show_answers(foe: Dictionary) -> void:
 	if foe.is_empty() and _answers.is_empty(): return
-	var placed: Array = ctl.side().placed.filter(func(b): return models.has(b.uid)) if not foe.is_empty() and view_side == null else []
+	var placed: Array = ctl.side().placed.filter(func(b): return models.has(b.uid)) if not foe.is_empty() and _yours() else []
 	var key := str(foe) + str(Match.UI.colorblind) + str(placed.map(func(b): return [b.level, b.path, models[b.uid].node.get_instance_id()]))
 	if key == _answers_key: return
 	_answers_key = key
@@ -849,6 +886,11 @@ func building_screen(cam: Camera3D, uid: int) -> Vector2:
 # the middles of your tiles on the screen, and what the gold mine and your tower's foot cover there (the build phase's price tags)
 func tiles_on(cam: Camera3D) -> Array:
 	return ctl.side().unlocked.keys().map(func(c): return cell_screen(cam, c))
+
+# from where to where across the screen the base stands
+func span(cam: Camera3D) -> Vector2:
+	var xs := [Vector2i(0, 0), Vector2i(gw - 1, 0), Vector2i(0, gh - 1), Vector2i(gw - 1, gh - 1)].map(func(c): return cell_screen(cam, c).x)
+	return Vector2(xs.min(), xs.max())
 
 func mine_box(cam: Camera3D) -> Rect2:
 	return _box_on(cam, _mine_node().global_position, 1.45, 1.3)
@@ -913,7 +955,7 @@ func _burning(dt: float) -> void:
 func hop_spawners() -> void:
 	if ctl == null: return
 	var i := 0
-	for b in ctl.side().placed:
+	for b in side().placed:
 		if b.def.kind == "spawner":
 			_hops[b.uid] = -0.06 * i
 			i += 1
