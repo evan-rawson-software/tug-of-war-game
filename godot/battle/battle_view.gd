@@ -152,8 +152,9 @@ func show_battle(st: Dictionary) -> void:
 	field.refresh_art()
 	units.prefetch(st)
 	var lv: Array = st.sides.slice(0, 2).map(field.Tower.level_of)
-	field.Tower.trim(lv + lv.map(func(n): return n + 1))
-	for tw in field.towers: tw.reset()
+	var kinds: Array = range(2).map(func(i): return field.Tower.kind_of(st, i))
+	field.Tower.trim(lv + lv.map(func(n): return n + 1), kinds)
+	for tw in field.towers: tw.kind = kinds[tw.i]; tw.reset()
 	_gate_t = -1.0
 	if st.get("lord") != null: _gate_t = GATE_TIME; field.towers[1].burst()   # a battle loaded with him already out: no second burst
 

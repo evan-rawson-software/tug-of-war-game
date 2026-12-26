@@ -24,7 +24,7 @@ const ABILITY := {
 	"challenge": ["shield", 1.0], "bristle": ["shield", 0.6], "lure": ["shield", 0.8], "consecrate": ["bless", 1.0], "charged": ["bless", 0.6],
 	"snap": ["snap", 1.0], "charge": ["charge", 1.0], "hook": ["chain", 1.0], "cinder": ["blast", 0.9], "meltdown": ["blast", 1.0],
 	"wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5], "relight": ["bless", 0.6],
-	"grave": ["bones", 0.9], "reassemble": ["bones", 1.0], "dive": ["dive", 1.0], "gdive": ["dive", 1.0],
+	"grave": ["bones", 0.9], "rise": ["bones", 0.9], "reassemble": ["bones", 1.0], "dive": ["dive", 1.0], "gdive": ["dive", 1.0],
 }
 # the battle's other effects: a tower's shot, lightning jumping between units, lightning from the sky
 const EFFECT := {"tshot": ["bolt", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0], "horn": ["horn", 1.0]}

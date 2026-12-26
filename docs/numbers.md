@@ -59,7 +59,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `swiftness`, `swiftness4`, `doubleEvery` | Elves: how fast Elf units attack with two; how fast all units move and attack with four; with six, every how many attacks one hits twice. |
 | `masterCraft`, `masterCraft4`, `masterworkTo` | Dwarves: what upgrades cost; with six, the level up to which each round's first one is free. |
 | `warband`, `warband4`, `warDrumsEvery`, `warDrumsN` | Orcs: how much more health and damage units have with two and with four different Orc buildings; with six, every how many rounds each building spawns more units, and how many. |
-| `reanimChance`, `reanimChance4`, `skeletonPct`, `colossusDeaths` | Undead: the chance to rise as a skeleton; the share of the fallen unit's health and damage that skeleton has (never less than a plain Skeleton's); deaths for a Bone Colossus. |
+| `reanimChance`, `reanimChance4`, `skeletonPct`, `colossusDeaths` | Undead: the chance to rise as a skeleton; also for the Bone Chill Obelisk, the share of the fallen unit's health and damage that skeleton has (never less than a plain Skeleton's); deaths for a Bone Colossus. |
 | `terror`, `terror4`, `terrorRange`, `hellgateEvery` | Demons: damage enemies near them deal, and how near; every how many rounds a Greater Demon comes. |
 | `openStep`, `openCap`, `openStep4`, `openCap4`, `stampedeEvery`, `stampedeTime`, `stampedeMult` | Beastkin: damage for each empty tile next to the spawner, and the most it gives; Stampede's rounds, seconds and speed. |
 | `assembly`, `assembly4`, `overclockEvery`, `enemyTwins` | Automata: health and damage for each copy in the base; with six, every how many rounds the best building spawns twice; an Automata enemy brings a second copy of this many of its cheapest Automata spawners. |
@@ -136,7 +136,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `secondHalfPeak` | How many levels more that spawner arrives with in every ordinary and elite fight after the mid-run boss, not at the last boss (Evan, 2026-12-23: "Make them tougher"). |
 | `advTowerHp`, `advTowerDmg` | What enemy towers gain each floor. |
 | `firstHalfIncome` | Gold a round every enemy up to and with the mid-run boss earns more or, below 0, less (Evan, 2026-12-23: "Weaken enemies"). |
-| `startCrowns`, `startStock`, `startRerolls` | The starting shop: 160 crowns, 8 buildings, a free reroll. Crowns left over stay with you (Evan). |
+| `startCrowns`, `startStock`, `startRerolls` | The starting shop: 200 crowns (Evan, 2026-12-26: "Let's start with 40 more crowns"; 160 before), 8 buildings, a free reroll. Crowns left over stay with you (Evan). |
 | `winCrowns`, `eliteCrowns`, `lossCrowns`, `skipValue` | Crowns for a win, extra for an elite, for a loss, and for skipping a reward. |
 | `rerollBase`, `rerollStep` | A market reroll's price, and what each later one adds. It resets at each market (Evan: "Keep resetting"). |
 | `weights`, `eliteWeights` | How often each rarity is offered. |

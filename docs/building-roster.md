@@ -194,7 +194,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Ash cloud: The explosion makes up to 3 enemies miss 30% of their attacks for 3s. Grows 25% of 0.3 per level after 4.
 
 **Bone Chill Obelisk** (Frost, aura, Silver, 1 tile, 60 gold)
-- Ability: Undying: Units from adjacent buildings revive once as a Skeleton.
+- Ability: Undying: Units from adjacent buildings revive once as a Skeleton with 70% health and damage.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Bone army: Those Skeletons have ×2 health. Grows 25% of 1 per level after 4.
 - Path B, Grave chill: Units from adjacent buildings slow up to 3 enemies for 2s when they die. Grows 25% of 2 per level after 4.

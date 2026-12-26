@@ -26,7 +26,10 @@ Kept abilities (effect only, the unit plays its normal attack):
 - 'execute'  Nightblade Finisher hit on a target below 30%. pos/lat = target. t 0.3
 - 'drain'    Wight life drain. pos/lat = target, b = Wight. t 0.4
 - 'mend'     Pale Priest heal. pos/lat = Priest, b = healed ally. t 0.35
-- 'grave'    Bonehurler kill rising as a skeleton. pos/lat = where it rises. t 0.6
+- 'grave'    Bonehurler kill rising as a skeleton. pos/lat = where it rises, up = the Skeleton's id. t 0.9
+- 'rise'     any other fallen unit rising as a Skeleton (Undying, Reanimation, Restless Dead). pos/lat = the Skeleton, up = its id. t 0.9.
+  Both: it climbs out of the ground in a green light, a skull floats up over it (battle_overlay.gd) and a green ring stays at its feet
+  (Evan, 2026-12-26: "I dont see any skeletons being created")
 - 'harvest'  Wraith kill feeding the harvest. pos/lat = victim. t 0.6
 - 'snipe'    Headhunter shot at a back-line target (aim line just before). pos/lat = shooter, b = target. t 0.25
 - 'dive'     Frostwing starts its dive (holding ends). pos/lat = Frostwing. t 0.5
