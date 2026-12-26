@@ -1092,7 +1092,7 @@
   {
    "id": "c_pen", "name": "Whistler's Pen", "faction": "Beastkin", "element": "Frost", "kind": "spawner", "rarity": "Bronze", "cost": 50, "commander": "fenja", "look": "b_earth",
    "shape": ["#.#", "###"],
-   "unit": {"name": "Trapper", "look": "h_fire", "n": 2, "hp": 60, "dmg": 6.5, "ivl": 1.1, "rng": 13, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"tamer": true}},
+   "unit": {"name": "Trapper", "look": "h_fire", "n": 2, "hp": 55, "dmg": 6, "ivl": 1.1, "rng": 13, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"tamer": true}},
    "card": {"name": "Litter", "text": "Also spawns one more of the enemy you tamed."},
    "paths": {
     "A": {"name": "Twins", "text": "Spawns two more, not one.", "v": 2, "fit": {"base": 1.1}, "grow": false},
@@ -1413,7 +1413,7 @@
     "text": "Each round, tame an enemy you killed last round, for gold. Two of it fight for you until they die.",
     "towerText": "−15 damage, but +5 for each tamed unit alive.",
     "baseText": "A paw. Unlocks a toe each round.",
-    "v": {"tame": 3, "tameN": 2, "tamePrice": 6, "towerDmg": -15, "towerTame": 5}, "per": 4,
+    "v": {"tame": 3, "tameN": 2, "tamePrice": 7, "towerDmg": -15, "towerTame": 5}, "per": 4,
     "base": ["..2233..", "..2233..", "11555544", "11000044", ".000000.", ".000000.", ".000000.", "..0000.."]}
   ],
   "NAMES": {
