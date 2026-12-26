@@ -67,11 +67,6 @@ func _go() -> void:
 		await shot("splash_logo")
 		await wait(0.9)
 		await shot("splash_loading")
-		for i in 200:
-			if main.screen.phase == "ready": break
-			await wait(0.1)
-		await wait(0.6)
-		await shot("splash_ready")
 	if want("title"):
 		main.show_screen("title", {}, true); await settle()
 		await shot("title")
