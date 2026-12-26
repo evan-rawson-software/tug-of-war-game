@@ -65,7 +65,8 @@ Online co-op ignores this option: every player must see the same moment, so the 
 
 On: units don't flash white or flinch when hit, new units appear at full size without a bounce, nothing on the
 interface pulses or animates, and any shake (screen or tower) is skipped. Spell and impact glows stay, but smaller and
-fainter, so you can still see what hit. High-level units attack without leaps and spins, and the light round them
+fainter, so you can still see what hit. The gold for a kill rises and fades
+as always, without its little bounce. High-level units attack without leaps and spins, and the light round them
 stays still or slows down (`docs/unit-looks.md`). Defaults to On when the device asks for reduced motion.
 
 Health bars keep their painted look; Colourblind-safe swaps their gradient to blue and orange (`palette.hpGrad`).

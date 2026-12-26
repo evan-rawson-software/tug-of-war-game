@@ -75,6 +75,7 @@ class Unit:
 	var ambush: bool = false
 	var cloaked: bool = false
 	var summon: bool = false
+	var bounty: int = 0        # the gold the other team earns when it falls (bountyOf). 0: nobody paid for it (a Skeleton, a free spawn)
 	var ramp: int = 0
 	var dead: bool = false
 	var hit: float = 0.0
@@ -468,7 +469,7 @@ class SideState:
 	var towerMaxHp: float
 	var towerBase: float      # the life a plain tower begins with here: CFG.towerHp, more for a co-op team's
 	var towerCd: float = 0.0   # co-op: each player's own shots of the shared tower wait on their side's
-	var gunRest: bool = true   # co-op: nobody was in reach, so the first shot at the next one comes a moment later (gunFires)
+	var gunRest: bool = true   # co-op: nobody was in reach, so the first shot at the next one comes a moment later (towerFires)
 	var aim: int = 0           # the enemy (Unit.id) this player has the tower shoot at; 0: the nearest (aimTower)
 	var onFoot: bool = false   # its team has sent a unit on the ground in this battle
 	var siegeT: float = -1.0   # until when (st.time) its flyers go for the enemy tower too: a unit of its on the ground has just struck it
@@ -494,6 +495,8 @@ class SideState:
 	var deathsRound: int = 0
 	var spawnTally = null
 	var lastIncome: Array = []
+	var bounty: float = 0.0       # gold from bounties in the whole battle (pay)
+	var bountyRound: float = 0.0  # and since this round of combat began
 	var thunderT: float = 0.0
 	var thunderDmg: float = 0.0
 	var colossus: int = 0
@@ -749,7 +752,8 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)), "laneLen": C("laneLen") * (1 + float(GD.COOP_CFG.laneLengthen[n - 1])),
 		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "timeUp": false, "emptyT": 0.0, "twists": Twists.rules(opts.get("twists", []), orf(enemy.get("seed"), 1.0)), "scorchT": 0.0,
 		"bySide": [[], []], "terrorTeam": [false, false],
-		"gunRng": Rng.new(orf(enemy.get("seed"), 1.0) * 6151 + 29),   # when the players' shots of a shared tower come (gunFires)
+		"gunRng": Rng.new(orf(enemy.get("seed"), 1.0) * 6151 + 29),   # when the players' shots of a shared tower come (towerFires)
+		"golds": [], "purse": [0, 0], "gates": [0, 0],   # bounties: what each team's gold leaves over (payTeam), and how many marks each team's tower has fallen past (gateBounty)
 	}
 	sides[1].foe = enemy
 	# the team's one tower starts with a tower's life for every player (Evan, 2026-12-23), before anything a market, a level or a rule does to it
@@ -809,6 +813,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		if s.twists.has("crumble") and s.idx < 2: s.towerHp = jround(s.towerHp * float(s.twists.crumble.life))
 		setUnlocked(s, 1)
 		recount(s)
+	for i in 2: st.gates[i] = gatesPassed(sides[i])
 	st.echo = opts.get("echo")
 	if st.echo != null:
 		sides[1].gold = 0.0
@@ -1872,7 +1877,8 @@ const TITAN_EVERY := 3
 static func sleeps(st: Dictionary, b: Building) -> bool:
 	return b.def.get("unit") != null and truthy(b.def.unit.traits.get("titan")) and st.round % TITAN_EVERY != 0
 
-static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0) -> void:
+# free: one more time than its building was paid for (a relic, an aura, Overclock): its units carry no bounty
+static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0, free := false) -> void:
 	var side: SideState = st.sides[si]
 	var spec = effectiveSpec(side, b)
 	if spec == null or sleeps(st, b):
@@ -1883,6 +1889,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		spec.dmg *= grown
 	if hpMult:
 		spec.hp *= hpMult
+	var paid := 0.0 if free else float(spec.n)   # how many of its units carry a bounty: not those a bonus or a relic adds
 	if lonely(st, side, b) and b.loneRound != st.round:
 		spec.n += C("loneN")
 		b.loneRound = st.round
@@ -1900,7 +1907,10 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	if shells: b.shellRound = st.round
 	var champ = champions(side)
 	var giant: bool = champ.has(b)
+	var worth := bountyOf(b)
 	if giant:
+		worth *= int(paid)   # one that is worth the whole group
+		paid = minf(paid, 1.0)
 		spec.hp *= spec.n
 		spec.dmg *= spec.n
 		spec.n = 1.0
@@ -1909,6 +1919,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	while i < spec.n:
 		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (st.laneLen - 2 - st.rng.next() * 4)
 		var u = makeUnit(st, si, spec, pos, b.uid, b.def.faction, elementIn(side, b.def), false, null, b.strip)
+		if i < paid: u.bounty = worth
 		if truthy(spec.traits.get("titan")):
 			u.nth = st.round / TITAN_EVERY
 			ab(st, "wake", u, u, 0.9, {"n": u.nth})
@@ -1965,11 +1976,11 @@ static func triggerSide(st: Dictionary, si: int) -> void:
 	for b in side.placed.duplicate():
 		if b.def.kind == "spawner":
 			spawnBuilding(st, si, b)
-			if truthy(side.rules.get("bell")) and b.placedRound == st.round and st.t == 0.0: spawnBuilding(st, si, b)   # the relic Homecoming Bell
+			if truthy(side.rules.get("bell")) and b.placedRound == st.round and st.t == 0.0: spawnBuilding(st, si, b, 0.0, true)   # the relic Homecoming Bell
 	for x in retrigList(side):
-		spawnBuilding(st, si, x[0], x[1])
+		spawnBuilding(st, si, x[0], x[1], true)
 	var over := overclocked(st, side)
-	if over != null: spawnBuilding(st, si, over)
+	if over != null: spawnBuilding(st, si, over, 0.0, true)
 
 static func supportMult(L: int) -> float:
 	return 1 + C("supportDmg") + C("supportStep") * (L - 1)
@@ -2016,6 +2027,7 @@ static func startRound(st: Dictionary) -> bool:
 		var si: int = side.idx
 		var tm: int = side.team
 		side.towerDmgRound = 0.0
+		side.bountyRound = 0.0
 		side.deathsRound = 0
 		side.spawnTally = newTally()
 		side.soldThisPhase = false
@@ -2430,6 +2442,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.4, "c": "#F28A3C"})
 			return
 	tgt.dead = true
+	if tgt.bounty: payKill(st, tgt, att == null and fl != null and fl.has("count") and is_same(fl.count, st.sides[1 - tgt.side].towerCount))
 	ts.deathsRound += 1
 	for s in st.sides:
 		if s.lv("Undead") >= 6:
@@ -3643,7 +3656,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		if side.hornAt == 0 and side.rules.has("horn") and T.towerHp > 0 and T.towerHp <= T.towerMaxHp * C("hornAt"):
 			side.hornAt = st.round
 			for b in side.placed.duplicate():
-				if b.def.kind == "spawner": spawnBuilding(st, side.idx, b, C("hornHp"))
+				if b.def.kind == "spawner": spawnBuilding(st, side.idx, b, C("hornHp"), true)
 			st.fx.append({"k": "horn", "s": side.team, "pos": 0.0 if side.team == 0 else L, "lat": 0.0, "t": 0.8})
 	var fx: Array = st.fx
 	var fi: int = fx.size() - 1
@@ -3664,7 +3677,8 @@ static func step(st: Dictionary, dt: float) -> void:
 	var p: SideState = st.sides[0]
 	var e: SideState = st.sides[1]
 	if lord != null: e.towerHp = 0.0 if lord.dead else lord.hp
-	elif p.towerHp > 0 and e.towerHp <= e.towerMaxHp * C("gateAt") and truthy(e.rules.get("warlord")):
+	gateBounty(st)
+	if lord == null and p.towerHp > 0 and e.towerHp <= e.towerMaxHp * C("gateAt") and truthy(e.rules.get("warlord")):
 		gateBreaks(st)
 		return
 	if p.towerHp <= 0 or e.towerHp <= 0:
@@ -3846,6 +3860,59 @@ static func passes(a: Unit, b: Unit) -> bool:
 	if a.dugT > 0 or b.dugT > 0 or a.dragOn or b.dragOn: return true
 	return a.side != b.side and ((a.trTrample and small(a, b)) or (b.trTrample and small(b, a)))
 
+# ---------- bounties ----------
+# Evan, 2026-12-25: "killing enemy units gives gold and reducing the enemy tower to certain thresholds gives gold, maybe 25% intervals. The
+# better the unit, the more gold it is worth to the opponent when it dies. Units killed by the tower give half gold."
+# Both teams earn them, at once, whatever a unit dies of. Only units a building was paid for carry one, and each pays once: Skeletons and
+# all that rises again, summoned units and the spawns a bonus or a relic adds are worth nothing, so nobody can farm them or loses by raising them.
+
+# what one of a building's units is worth: a share of what the building costs, split over its units, growing with its level and its roll as
+# their strength does. Whole gold, 1 at least
+static func bountyOf(b: Building) -> int:
+	var u: Dictionary = b.def.unit
+	var w := C("bounty") * float(b.def.cost) / float(u.get("like", u.n)) * levelMult(u, b.level)
+	var roll = b.def.get("roll")
+	if roll != null: w *= (200.0 + int(roll[0]) + int(roll[1])) / 200
+	if truthy(u.traits.get("titan")): w *= TITAN_EVERY   # it comes every third round only
+	return maxi(1, int(jround(w)))
+
+static func payKill(st: Dictionary, u: Unit, by_tower: bool) -> void:
+	var to: int = 1 - u.side
+	# A co-op team shares each bounty evenly, whoever struck the blow. What doesn't come out even stays in the team's purse for the next one,
+	# counted in halves of a player's share, so that no gold is lost or made up and what is shown is always what was earned
+	var parts: int = 2 * st.players
+	st.purse[to] += u.bounty * (1 if by_tower else 2)
+	var n: int = st.purse[to] / parts
+	st.purse[to] %= parts
+	if n: pay(st, to, n, {"pos": u.pos, "lat": u.lat, "air": u.flying})
+
+# n gold for every player of a team. st.golds is only for what draws the battle, in the order they came: how much, which team earned it, and
+# where: pos and lat, and air for a flyer's or gate for a tower's. (st.fx won't do: a round's end empties it in the same tick)
+static func pay(st: Dictionary, team: int, n: int, at: Dictionary) -> void:
+	for s: SideState in st.sides:
+		if s.team != team: continue
+		s.gold += n
+		s.bounty += n
+		s.bountyRound += n
+	st.golds.append({"n": n, "team": team}.merged(at))
+
+# how many of CFG.gateMarks (shares of its health) a tower is down to
+static func gatesPassed(tower: SideState) -> int:
+	var n := 0
+	for m in GD.CFG.gateMarks:
+		if tower.towerHp <= tower.towerMaxHp * float(m) + 1e-6: n += 1
+	return n
+
+# the first time a tower is down to a mark, the other team earns CFG.gateGold, each player all of it. A tower that falls pays nothing: the battle is over
+static func gateBounty(st: Dictionary) -> void:
+	for i in 2:
+		var t: SideState = st.sides[i]
+		if t.towerHp <= 0: continue
+		var n := gatesPassed(t)
+		if n <= st.gates[i]: continue
+		pay(st, 1 - i, int(C("gateGold")) * (n - st.gates[i]), {"pos": st.laneLen * i, "lat": 0.0, "gate": true})
+		st.gates[i] = n
+
 # ---------- round end, income ----------
 static func newTally() -> Dictionary:
 	return {"dmg": zeroTypes(), "armor": {"Unarmored": 0.0, "Light": 0.0, "Medium": 0.0, "Heavy": 0.0},
@@ -3886,6 +3953,7 @@ static func endRound(st: Dictionary) -> void:
 			st.phase = "over"
 			st.winner = 1
 			return
+		st.gates[0] = maxi(st.gates[0], gatesPassed(hot))   # it burned past a mark by itself: nobody earned that
 	if timeIsUp(st): return
 	for side in st.sides:
 		var si: int = side.idx
@@ -3897,6 +3965,7 @@ static func endRound(st: Dictionary) -> void:
 		var sum = 0.0
 		for l in lines: sum += l[1]
 		side.gold += sum
+		if side.bountyRound: lines.append(["Bounties", side.bountyRound])   # it has those already (pay)
 		if side.rules.has("satchel"):   # Surgeon's Satchel
 			for u in st.units:
 				if u.owner == si and not u.dead and not u.lord:

@@ -15,6 +15,7 @@ func run() -> bool:
 	_song()
 	for n in [2, 3, 4]: _team(n)
 	_team_same_damage()
+	_bounty()
 	_starts()
 	_recorded()
 	return true
@@ -139,6 +140,18 @@ func _team_same_damage() -> void:
 		for i in 2400: tick(st); st.t = 1.0
 		dealt.append(e.maxHp - e.hp)
 	ok(dealt.all(func(d): return absf(d / dealt[0] - 1.0) < 0.03), "the same damage a second for any team: %s" % [dealt.map(func(d): return roundi(d / 120.0))])
+
+# a kill by any player's shot is the tower's: half the bounty, shared by the team
+func _bounty() -> void:
+	for n in [1, 2, 3, 4]:
+		var st := ready(n)
+		var e := foe(st, 10.0, 1.0)
+		foe(st, 20.0)   # so that the round goes on
+		e.bounty = 8 * n
+		var had: Array = st.sides.map(func(s): return s.gold)
+		for i in 60: tick(st)
+		var got := range(n).map(func(p): return st.sides[2 * p].gold - had[2 * p])
+		ok(e.dead and got.all(func(g): return g == 4), "%d players: half its gold, shared evenly: %s" % [n, got])
 
 # where the game draws them from: a point of each player's, or the ones the model names
 func _starts() -> void:
