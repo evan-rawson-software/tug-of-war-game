@@ -313,7 +313,8 @@ static func _brings(side: Sim.SideState, d: Dictionary) -> int:
 func _pack(st: Dictionary, defs: Array) -> void:
 	var side: Sim.SideState = st.sides[me]
 	for d in Sim.ssort(defs, func(a, b): return Sim.cost(side, a) - Sim.cost(side, b)):
-		if Sim.usedUp(side, d) or Sim.cost(side, d) > side.gold or _brings(side, d) < 2 or _room(side, d): continue
+		if Sim.usedUp(side, d) or Sim.cost(side, d) > side.gold or _brings(side, d) < 4: continue
+		if Value.spot(side, d) != null and Value.put(st, d.id, Value.spot(side, d), path_for, me) != null: continue   # there is room: it stays
 		var way = way_for(side, d, null, func(_b): return 1.0)
 		if way == null: continue
 		var was: Array = way[1].map(func(u): var b = Sim.byUid(side, u); return [u, b.x, b.y, b.rot])
