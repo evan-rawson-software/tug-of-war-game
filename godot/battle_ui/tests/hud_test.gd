@@ -303,6 +303,8 @@ func _run() -> void:
 	# a click through a list still reaches the field
 	for l in [hud.bonuses, hud.scouting]: ok(l.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the list itself lets clicks through")
 
+	await _grouped(hud, ctl)
+
 	# a building found with a trait: its badge on the button, its line once in the tooltip, the details and the unit's panel, and no chip
 	await _traits(s, Ctl, Sim)
 
@@ -312,6 +314,47 @@ func _run() -> void:
 	Ctl.speed = kept; Ctl.save_prefs()
 	print("hud test: %s" % ("OK" if fails == 0 else "%d failures" % fails))
 	quit(1 if fails else 0)
+
+# the bonus list: the relics that count as you build, the factions, the elements, a line between them, each group's single ones under
+# its own rows (Evan, 2026-12-26: "group them by whether they are factions bonuses or element bonuses")
+func _grouped(hud: Node, ctl) -> void:
+	var sd = ctl.shown_side()
+	var was := [sd.counts, sd.levels, sd.rules.get("pennant")]
+	var list := func(counts: Dictionary, pennant: bool) -> Array:   # each row as its tooltip's first word, a line as "|"
+		sd.counts = counts; sd.levels = {}
+		sd.rules["pennant"] = pennant
+		hud.refresh(); await frames()
+		var out := []
+		for r in hud.bonuses._box.get_children():
+			if r.get_child_count() == 0: out.append("|")
+			elif r.focus_mode == Control.FOCUS_NONE and r.mouse_filter == Control.MOUSE_FILTER_IGNORE: out.append("%d marks" % r.get_child_count())
+			else: out.append(r.get_child(1).text)
+		return out
+	var mixed := {"Fire": 4, "Undead": 3, "Shadow": 3, "Humans": 2, "Frost": 2, "Orcs": 1, "Light": 1, "Dwarves": 1}
+	var got: Array = await list.call(mixed, true)
+	ok(got == ["Mixed Ranks Pennant", "|", "Reanimation", "Discipline", "2 marks", "|", "Wildfire", "Evasion", "Chill", "1 marks"], "relics, factions, elements, apart: %s" % [got])
+	got = await list.call(mixed, false)
+	ok(got[0] == "Reanimation" and got.count("|") == 1, "no line over the first group: %s" % [got])
+	got = await list.call({"Fire": 2, "Frost": 1}, false)
+	ok(got == ["Wildfire", "1 marks"], "one group alone has no line: %s" % [got])
+	# with a controller: down goes through every row in order, over the lines, and each shows its tooltip
+	hud.pad_mode = true
+	await list.call(mixed, true)
+	var stops := []
+	for r in hud.bonuses._box.get_children(): stops.append_array([r] if r.focus_mode == Control.FOCUS_ALL else r.get_children().slice(0, 1))
+	ok(stops.size() == 8, "eight stops down the list: %d" % stops.size())
+	for i in stops.size() - 1:
+		var next: Control = stops[i].find_valid_focus_neighbor(SIDE_BOTTOM)
+		ok(next != null and next.global_position.y == stops[i + 1].global_position.y, "down from stop %d goes to the row under it" % i)
+	stops[4].grab_focus(); await frames()
+	ok(hud.tip.visible and all_text(hud.tip).contains("Wildfire"), "the row in focus shows its tooltip")
+	stops[4].release_focus()
+	hud.pad_mode = false
+	sd.counts = was[0]; sd.levels = was[1]
+	if was[2] == null: sd.rules.erase("pennant")
+	else: sd.rules["pennant"] = was[2]
+	hud.refresh(); await frames()
+
 
 func _traits(s: Node, Ctl, Sim) -> void:
 	var Run = load("res://godot/run/run.gd"); var TraitMark = load("res://godot/ui/core/trait_mark.gd")

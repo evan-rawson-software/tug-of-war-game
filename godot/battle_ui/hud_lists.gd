@@ -2,7 +2,9 @@
 # top left of the battle/build screen. scouting can be on the top right under where the coins and income is currently
 # displayed"; "i should be able to see my opponents gold mine level").
 #   Bonuses   a row per faction or element with two or more different buildings: its mark, its name, how many of how
-#             many the next step needs (gold once a step is on); the single ones are only marks underneath
+#             many the next step needs (gold once a step is on); the single ones are only marks underneath. The factions
+#             stand together, then the elements, a thin line between them (Evan, 2026-12-26: "group them by whether they are
+#             factions bonuses or element bonuses"); a relic whose bonus changes as you build has its row over both
 #   Scouting  the enemy's gold mine level, the units it sent last round (face, name, how many), the buildings a relic or event
 #             scouted; while building only: a fight has the damage list
 # Only a row takes the mouse (hovering it opens the HUD's tooltip) and a click on one still reaches the field behind it.
@@ -148,15 +150,25 @@ static func def_of(ctl, unit: String):
 
 # ---------- what the rows say ----------
 func _bonus_rows(ctl) -> Array:
-	var out := []
-	var singles := []
+	var relics := []
 	for r in ctl.relic_marks(ctl.shown_side()).rows:
 		var x: Dictionary = ctl.relic(r[0])
-		out.append({"relic": r[0], "name": x.name, "end": r[1], "on": r[2], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [x.name, ctl.relic_tip(x)]})
-	for l in ctl.bonus_lines(ctl.shown_side()):
-		var ic: String = ("f_" if P.FCOL.has(l.tag) else "e_") + str(l.tag)
-		if l.count < 2: singles.append({"icon": ic, "tip": l.tip})
-		else: out.append({"icon": ic, "name": l.name, "end": "%d/%d" % [l.count, l.next], "on": l.level > 0, "tip": l.tip})
+		relics.append({"relic": r[0], "name": x.name, "end": r[1], "on": r[2], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [x.name, ctl.relic_tip(x)]})
+	var lines: Array = ctl.bonus_lines(ctl.shown_side())
+	var out := []
+	for group in [relics, _group(lines, "f_"), _group(lines, "e_")]:
+		if out.size() and group.size(): out.append({"line": true})
+		out.append_array(group)
+	return out
+
+# the factions' rows ("f_") or the elements' ("e_"), the single ones as marks under them
+func _group(lines: Array, k: String) -> Array:
+	var out := []
+	var singles := []
+	for l in lines:
+		if P.FCOL.has(l.tag) != (k == "f_"): continue
+		if l.count < 2: singles.append({"icon": k + str(l.tag), "tip": l.tip})
+		else: out.append({"icon": k + str(l.tag), "name": l.name, "end": "%d/%d" % [l.count, l.next], "on": l.level > 0, "tip": l.tip})
 	if singles.size(): out.append({"marks": singles})
 	return out
 
@@ -179,6 +191,13 @@ func _scout_rows(ctl) -> Array:
 
 # ---------- drawing them ----------
 func _row(r: Dictionary) -> Control:
+	if r.has("line"):
+		var gap := Control.new()
+		gap.name = "Line"
+		gap.custom_minimum_size.y = UI.px(9)
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gap.draw.connect(func(): gap.draw_rect(Rect2(0, roundf(gap.size.y / 2.0) - 1, gap.size.x, UI.px(1.5)), Color(Color(P.GOLD_LIGHT), 0.4)))
+		return gap
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", UI.px(6))
 	if r.has("marks"):
