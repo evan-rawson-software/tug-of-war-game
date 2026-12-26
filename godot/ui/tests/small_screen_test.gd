@@ -7,6 +7,7 @@ const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Small := preload("res://godot/ui/tools/small_text.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
+const Endless := preload("res://godot/ui/tools/endless_shots.gd")
 const Tile := preload("res://godot/ui/core/tile.gd")
 
 var main: Node
@@ -88,6 +89,7 @@ func _go() -> void:
 		size = s
 		gs.access.text = s; main.apply_theme()
 		await run_screens()
+		await endless()
 		await battle()
 		await menus()
 	gs.access.text = "normal"; main.apply_theme()
@@ -151,6 +153,37 @@ func run_screens() -> void:
 	main.screen._take_building(0); await look("a swap")
 	main.run.offer = null; main.run.slots = 4
 	main.overlays_close_modals(); await frames()
+
+# an Endless run's own things (endless_shots.gd makes the run)
+func endless() -> void:
+	var was: Dictionary = main.run
+	var many := {"vigor": 12, "might": 9, "haste": 4, "chest": 3, "tribute": 10}
+	var r: Dictionary = Endless.a_run(1, 4, many)
+	Endless.boss_offer(r)
+	main.run = r
+	for k in 2:   # every boon's card
+		r.offer.boons = Run.BOONS().map(func(b): return b.id).slice(k * 2, k * 2 + 3)
+		main.go(); await look("the last boss's boons")
+	for x in [["magra", 4], ["magra", 99], ["ilvane", 4], ["ilvane", 99]]:
+		r = Endless.a_run(3, x[1], many)
+		r.commander = x[0]
+		Endless.stand(r, "shop")
+		r.shop = Run.makeShop(r); r.phase = "shop"
+		main.run = r; main._loop_seen = 3
+		main.go(); await look("an Endless market")
+	r = Endless.a_run(7, 99, many)
+	main.run = r; main._loop_seen = 6
+	main.go(); await look("a new loop")
+	main.top_overlay().close()
+	main.screen._scout(r.map.floors.back()[0].id); await look("the last boss of a later loop")
+	var card: Rect2 = main.screen._map.card
+	ok(card.end.y <= main.screen.size.y and card.position.y >= 90, "the last boss's pop-up fits the screen, %s text (%s)" % [size, card])
+	main.screen._close_sheet()
+	r.pool.map(func(e): e.roll = [25, 25]; e.head = 12)
+	r.phase = "upgrade"; main.go(); await look("the anvil past Perfect")
+	Run.upgradeNode(r, r.pool[1].key); main.go(); await look("the window after it")
+	main.top_overlay().close()
+	main.run = was; main._rerolls_known(); main.go(); await frames()
 
 func battle() -> void:
 	main.run.at = main.run.at if main.run.at != null else Run.reachable(main.run)[0]

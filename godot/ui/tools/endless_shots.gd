@@ -65,7 +65,7 @@ func screen(name: String, run: Dictionary) -> void:
 	await settle()
 	await shot(name)
 
-func boss_offer(run: Dictionary) -> void:
+static func boss_offer(run: Dictionary) -> void:
 	stand(run, "boss")
 	run.phase = "loadout"
 	run.inBattle = null
@@ -180,4 +180,60 @@ func _go() -> void:
 		main.go()
 		await settle()
 		await shot("coop_loop")
+	if wants("battle"): await battle(a_run(8, 6, many))
 	quit()
+
+# a battle whose units and towers are 30 times as strong: a building picked, a fight with a unit picked, and the report
+func battle(r: Dictionary) -> void:
+	r.commander = "magra"
+	r.pool.map(func(e): e.head = 4)
+	r.at = null
+	r.visited = []
+	Run.travel(r, r.map.floors[0].filter(func(n): return Run.isFight(n))[0].id)
+	main.run = r
+	main.go()
+	for i in 600:
+		await process_frame
+		if main.battle_node != null and not main.busy: break
+	await settle(2.0)
+	var scr = main.battle_node
+	var ctl = scr.ctl
+	scr.hud.hide_banner()
+	for s in ctl.st.sides:
+		s.edge = 30.0
+		s.towerHp = 60000.0; s.towerMaxHp = 60000.0
+		s.gold = 5000.0
+	for i in 40:
+		var ids: Array = ctl.loadout_ids()
+		if ids.is_empty(): break
+		ctl.pick_card(ids[i % ids.size()])
+		var cells: Array = ctl.ok_cells().keys()
+		if cells.size(): ctl.cell_tap(cells[0].x, cells[0].y)
+	ctl.deselect()
+	for b in ctl.side().placed:
+		if b.def.get("unit") != null: ctl.sel_uid = b.uid; break
+	ctl.changed.emit()
+	await settle(1.0)
+	await shot("battle_build")
+	for guard in 400:
+		if ctl.st.phase == "over": break
+		if ctl.is_build():
+			for b in ctl.side().placed: if load("res://godot/sim/sim.gd").needsPath(b, b.level): load("res://godot/sim/sim.gd").choosePath(ctl.st, ctl.me, b.uid, "A")
+			ctl.deselect()
+			ctl.start_round()
+			if ctl.st.round == 1:
+				for i in 3: ctl.advance(2.0)
+				if not ctl.st.units.is_empty(): ctl.select_unit(ctl.st.units[0].id)
+				await create_timer(1.5).timeout
+				scr.hud.hide_banner()
+				await shot("battle_fight")
+				ctl.select_unit(-1)
+				for d in 4: ctl.advance(2.0)
+				await create_timer(1.5).timeout
+				await shot("battle_damage")
+				ctl.st.sides[0].towerHp = 47123.0
+		ctl.advance(2.0)
+	if scr.report == null: scr._open_report()
+	print("over after round ", ctl.st.round)
+	await create_timer(1.5).timeout
+	await shot("battle_report")
