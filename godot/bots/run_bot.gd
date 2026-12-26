@@ -630,7 +630,7 @@ func battle(rec: Dictionary) -> void:
 	if o.trace:
 		while st.phase != "over" and st.round < 60:
 			won = bot.fight(st, setup.playerIds, want, st.round + 1)
-			hp.append([roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)])
+			hp.append([roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp), roundi(Sim.armyValue(st, 0)), roundi(Sim.armyValue(st, 1))])   # and what lives of both armies
 	else: won = bot.fight(st, setup.playerIds, want)
 	rec.battles.append(sum_up(st, node, won, hp, bot.carry_def(setup.playerIds, want)))
 	rec.battles[-1].dare = dare.id if dare != null else ""
@@ -670,6 +670,6 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 		if b.def.kind == "spawner": el[1][b.def.element] = el[1].get(b.def.element, 0.0) + b.spent
 	var level := func(s: Sim.SideState): return s.placed.reduce(func(m, b): return maxi(m, b.level), 0)
 	return {"floor": int(node.floor), "loop": Run.loopOf(run), "grow": snappedf(float(node.enemy.adv.get("grow", 1.0)), 0.01), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
-		"towers": [roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)], "tower_max": [st.sides[0].towerMaxHp, st.sides[1].towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine], "tower_lvl": st.sides[0].towerLvl, "tower_el": p.towerEl, "tower_fa": p.towerFa,
+		"towers": [roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)], "tower_max": [st.sides[0].towerMaxHp, st.sides[1].towerMaxHp], "gold_left": p.gold, "bounty": [p.bounty, e.bounty], "mine": [p.mine, e.mine], "tower_lvl": st.sides[0].towerLvl, "tower_el": p.towerEl, "tower_fa": p.towerFa,
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
 		"brought": brought, "ranks": run.pool.map(func(x): return Run.rollRank(x.get("roll"))), "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el}

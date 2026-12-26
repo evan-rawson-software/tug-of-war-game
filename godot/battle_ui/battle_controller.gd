@@ -1369,9 +1369,14 @@ func unit_info() -> Dictionary:
 	var path := ""
 	if src != null and int(_came_at.get(u.id, src.level)) >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name:
 		for p in _paths_of(src): path += "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[p].name, src.def.paths[p].text]
-	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
+	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)), "bounty": _bounty(u),
 		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d) + path, "traits": found, "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty() and not Uniques.is_one(from), "roll": from.get("roll")}
+
+# what the other team earns for it, a coin and a number. Nothing for a unit nobody paid for (Sim.bountyOf)
+func _bounty(u) -> String:
+	if not u.bounty: return ""
+	return "[hint=%s]%s\u00a0[b]%d[/b][/hint]" % ["Bounty: the gold %s for killing it" % ("the enemy gets" if u.side == 0 else "your team shares" if players() > 1 else "you get"), Look.img("coin", 20), u.bounty]
 
 # the building that sent this unit out, as its owner has it, when buildings roll on its side; {} for a summoned one, a
 # boss, and an enemy whose buildings don't roll
@@ -1441,7 +1446,7 @@ func report() -> Dictionary:
 	var why := ["", ""] if w else ["", "You left the battle"] if st.get("quit", false) else _what_beat(erows) if erows.size() or st.timeUp else ["", ""]
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
-		"rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
+		"bounty": [p.bounty, e.bounty], "rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)],
 		"enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
 
