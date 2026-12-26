@@ -10,7 +10,8 @@ several smaller towers, connected to each other, perhaps resembling a keep."
 - Magra: tent upon tent between mammoth tusks. Ser Odrane: a knight with a plumed helm, a cloak and a planted sword. Ilvane: a lily on a singing stem between two harps.
   Hadrum: a stone king with a beard to the ground, whose crown holds the crystal. Ysolt: great coffins on end, back to back, and a hand of bone that reaches up between them for the crystal. Pell: a clockwork pattern-doll in a hoop skirt,
   the same mask all round it, two arms overhead whose callipers hold the crystal. Ozrith: a totem of stolen faces (lion, goat, serpent, night bird) cloaked in their sewn hides, with a maw open to the sky
-  between two great horns. (Claude's designs, 2026-12-25 and 26.)
+  between two great horns. Fenja: a great timber wolf that howls at the
+  crystal, with hunters' blinds hung from its shoulders and her tamed young at its feet. (Claude's designs, 2026-12-25 and 26.)
 - The keep: a small round tower for each player, joined by walls round a yard, each with its own crystal, hat and shot point. It upgrades, breaks and takes an element as one tower.
 - Solo: your commander's tower. Co-op: the keep, a small tower for each player. The enemy's is always the usual one, and so is yours without a commander.
 - `Tower.kind_of(st, side)` picks it: `""`, a commander's id (`RUN.COMMANDERS`), or `keep2` to `keep4`. The files are found by name in `assets/ink/towers/`:
@@ -74,7 +75,7 @@ flight time and targets. Which tower shoots what is Claude's choice:
 
 | Kind | Whose | Looks like | Sounds like |
 | --- | --- | --- | --- |
-| arrow | Magra (war bows), Ser Odrane (castle archers), nobody's tower, the enemy's | a big arrow with a steel head (Evan, 2026-12-25: "Yes, a big arrow") | `bolt`, the giant bow he picked |
+| arrow | Magra (war bows), Ser Odrane (castle archers), Fenja (hunters in the blinds), nobody's tower, the enemy's | a big arrow with a steel head (Evan, 2026-12-25: "Yes, a big arrow") | `bolt`, the giant bow he picked |
 | gun | Hadrum (dwarven powder), Pell (clockwork) | a steel-nosed shell that flies straight, a bang and smoke at the tower | `gun`, the Dawn Cannon made smaller and shorter |
 | spell | Ilvane (the song of her harps), Ysolt (a hand of bone casts it), Ozrith (out of the maw between his horns) | a spinning star with two threads of light winding behind it, a ring round the crystal | `zap`, the towers' sound until 2026-12-25 |
 
