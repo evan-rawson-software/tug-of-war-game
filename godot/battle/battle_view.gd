@@ -15,6 +15,7 @@ const Fx := preload("res://godot/battle/battle_fx.gd")
 const Power := preload("res://godot/battle/unit_power.gd")
 const Cam := preload("res://godot/battle/battle_camera.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
+const Bounty := preload("res://godot/battle/bounty_text.gd")
 const Ink := preload("res://godot/ink/ink.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 
@@ -31,6 +32,7 @@ var units
 var fx
 var camera: Camera3D
 var overlay: Control
+var bounty: Control           # bounty_text.gd: the gold your team earns; off until a screen turns it on
 var power                     # unit_power.gd: what the units' levels show round them
 var sun: DirectionalLight3D
 var env: Environment
@@ -60,6 +62,7 @@ func _ready() -> void:
 	vg.set_anchors_preset(Control.PRESET_FULL_RECT); vg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cl.add_child(vg)
 	overlay = Overlay.new(); overlay.view = self; cl.add_child(overlay)
+	bounty = Bounty.new(); bounty.name = "Bounty"; bounty.view = self; cl.add_child(bounty)
 
 # the battle's light, sky and colours, in any node: the unit stage has them too (godot/ui/core/unit_stage_rig.gd). Returns [Environment, sun]
 static func world(home: Node) -> Array:
@@ -135,7 +138,7 @@ func set_base_box(r: Rect2) -> void:
 
 # the Accessibility options that change the picture: calm effects, and the colourblind-safe team colours
 func set_access(calm: bool, safe: bool) -> void:
-	fx.calm = calm; power.set_calm(calm)
+	fx.calm = calm; power.set_calm(calm); bounty.calm = calm
 	if land != "": field.set_calm(calm)
 	BM.TEAM = ["#2f7fd8", "#e39400"] if safe else ["#3d6fd6", "#cc4538"]
 	units.set_safe(safe)
@@ -144,7 +147,7 @@ func set_access(calm: bool, safe: bool) -> void:
 # a new battle (or the same one again after a reload): forget everything drawn for the old one
 func show_battle(st: Dictionary) -> void:
 	state = st
-	units.clear(); fx.clear(); power.clear()
+	units.clear(); fx.clear(); power.clear(); bounty.begin(st)
 	_clock = -1.0; _vclock = -1.0
 	_lay(st)
 	units.player_cols = int(st.get("players", 1)) > 1
@@ -222,6 +225,7 @@ func draw(rdt: float) -> void:
 		if st.get("lord") != null: _gate(st, rdt)
 		for i in 2: field.towers[i].update(st.sides[i], rdt, _t, fx)
 		fx.update(st, sdt, rdt, _t, units, field.towers)
+		bounty.step(st, rdt)
 		camera.h_offset = fx.jolt * 0.7 * sin(_t * 47.0); camera.v_offset = fx.jolt * sin(_t * 39.0 + 1.0)
 	fx.end_frame()
 	cpu_usec = Time.get_ticks_usec() - t0

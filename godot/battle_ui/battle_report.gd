@@ -56,7 +56,9 @@ func open(c, is_standalone: bool) -> void:
 	# both towers
 	var towers := HBoxContainer.new(); towers.alignment = BoxContainer.ALIGNMENT_CENTER; towers.add_theme_constant_override("separation", UI.px(40)); v.add_child(towers)
 	towers.add_child(_tower_box("Your team's tower" if ctl.players() > 1 else "Your tower", r.you, 0))
+	towers.add_child(_bounty(r.bounty[0], "Gold you earned from bounties"))
 	var rl := UI.label("Round %d" % r.round + (" / %d" % r.round if ctl.st.timeUp else ""), 22, INK, "display"); rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; towers.add_child(rl)
+	towers.add_child(_bounty(r.bounty[1], "Gold the enemy earned from bounties"))
 	towers.add_child(_tower_box(r.boss if r.boss != "" else "Enemy tower", r.enemy, 1))
 	if r.beat != "":
 		var b := UI.rich(18, Color("#7a2318")); b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.custom_minimum_size.x = w - UI.px(80)
@@ -148,6 +150,14 @@ func _tower_box(t: String, hp: Array, side: int) -> Control:
 	v.add_child(bar)
 	var n := UI.label("%s / %s" % [ctl.fmt(hp[0]), ctl.fmt(hp[1])], 18, INK, "display"); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(n)
 	return v
+
+# what bounties brought in over the battle, beside its tower
+func _bounty(gold: float, tip: String) -> Control:
+	var h := HBoxContainer.new(); h.name = "Bounty"; h.add_theme_constant_override("separation", UI.px(5))
+	h.tooltip_text = tip; h.mouse_filter = Control.MOUSE_FILTER_PASS
+	h.add_child(_icon(UI.icon_tex("coin"), 26))
+	h.add_child(UI.label(ctl.fmt(gold), 20, INK, "bold"))
+	return h
 
 func _icon(tex: Texture2D, size: float) -> TextureRect:
 	var ic := TextureRect.new()

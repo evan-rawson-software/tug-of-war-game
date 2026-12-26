@@ -32,6 +32,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `laneLen`, `laneHalf` | The lane's length, and half its width. A longer lane needs longer rounds (`roundTime`), or standoffs grow: `docs/run-layer.md`. |
 | `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. An empty lane ends the round sooner (`EMPTY_PAUSE` in `sim.gd`). |
 | `startGold`, `baseIncome`, `incomeGrowth` | Gold at the start, the first round's income, and how much it grows each round. |
+| `bounty` | A unit's bounty: this share of its building's price, split over its units and grown by its level (`Sim.levelMult`) and its roll, in whole gold and 1 at least (Evan, 2026-12-25: "The better the unit, the more gold it is worth to the opponent when it dies"). The tower's kills pay half (Evan). The share is a placeholder. |
+| `gateMarks`, `gateGold` | The shares of a tower's health that pay the other team the first time it falls to them (Evan: "maybe 25% intervals"), and the gold for each (a placeholder). |
 | `lonelyMax` | The White Stag: the most its empty places can add. |
 | `lanternHp` | Widow's Lantern: the health a unit comes back with. |
 | `beggarEvery`, `beggarN`, `beggarCost` | The Beggar King's Hall: how often Bronze buildings spawn more units, how many, and what Silver and Gold ones cost to build and upgrade against the usual. |
