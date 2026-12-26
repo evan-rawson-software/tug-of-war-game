@@ -402,6 +402,9 @@ func _casting() -> bool:
 	var slow: float = Sim.effectiveSpec(you, bs[1]).ivl
 	you.rules.drill = 1
 	ok(near(slow / Sim.effectiveSpec(you, bs[1]).ivl, 1.35), "so the Drillmaster's Whistle works")
+	var c = load("res://godot/battle_ui/battle_controller.gd").new()
+	c.st = st
+	ok(c._credit_row(bs[0], you).dt == GD.DEF.h_fire.unit.dt, "the battle report shows the damage type of what it sends")
 	Sim.sell(st, 0, bs[1].uid)
 	ok(Sim.pennantKinds(you) == 1 and Sim.recast(you, bs[0]) == null, "and its own Blanks count when it stands alone")
 	# what it reaped while it sent Wraiths is for Wraiths
