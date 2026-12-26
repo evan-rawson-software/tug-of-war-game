@@ -1072,9 +1072,11 @@ func info() -> Dictionary:
 	var out := {"stats": "", "ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": [], "picking": false}
 	var L: int = b.level if b != null else 1 + head_start(def.id)
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
-	if wakes(def): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
+	var twice := [] if b == null or b.held else _again(s, b)
+	var ebb: bool = b != null and Sim.ebb(st, s, b)   # what makes it spawn again still does while it waits
+	if wakes(def) and not (ebb and twice.size()): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
 	if def.get("unit") != null:
-		var spec = Sim.effectiveSpec(s, b) if b != null else card_unit(def)
+		var spec = _spec(s, b) if b != null else card_unit(def)
 		var n := int(spec.get("n", def.unit.n))
 		var who: String = "%d× %s" % [n, def.unit.name]
 		if b != null and Sim.champions(s).has(b):   # one for the whole group
@@ -1099,14 +1101,10 @@ func info() -> Dictionary:
 					tip.append("%s +%s" % [nb.def.name if nb != null else "?", _pct(1 + x[1])])
 				var cap_t := "" if Sim.supportTotal(sup) < Sim.C("supportCap") - 1e-6 else "\n[color=%s]Max[/color]" % MUTE_T
 				chip.call("%s +%s aura" % [Look.img("s_dmg", 15), _pct(1 + Sim.supportTotal(sup))], "\n".join(tip) + cap_t)
-			var again := 0
-			for x in Sim.retriggered(s):
-				if is_same(x, b): again += 1
-			var why := PackedStringArray(["From the Moonwell."]) if again else PackedStringArray()
-			if is_same(Sim.overclocked(st, s), b):
-				again += 1
-				why.append("Overclock, this round.")
-			if again: chip.call("Spawns ×%d" % (again + 1), "\n".join(why))
+			var times := twice.size() + (0 if ebb else 1)
+			var why := []
+			for x in twice: if not x in why: why.append(x)
+			if times > 1: chip.call("Spawns ×%d" % times, "\n".join(why))
 			var own_words := trait_words(def.unit.get("traits", {}))
 			for w in trait_words(spec.get("traits", {})):
 				if not (w in own_words): chip.call(w)
@@ -1120,12 +1118,29 @@ func info() -> Dictionary:
 		chip.call("Lv %d paths" % int(Sim.C("pathLevel")), "\n".join(tip))
 	return out
 
+# why a building sends its units more than once this round, one reason for each time more
+func _again(s, b) -> Array:
+	var out := []
+	for x in Sim.retriggered(s): if is_same(x, b): out.append("From the Moonwell.")
+	if is_same(Sim.overclocked(st, s), b): out.append("Overclock, this round.")
+	if Sim.truthy(s.rules.get("conch")) and b.def.kind == "spawner" and not Sim.titan(b) and not Sim.ebb(st, s, b): out.append("%s, this round." % relic("r_conch").name)
+	return out
+
+# a placed building's units as they come out: Broodmother's Egg counts as they do (Sim.spawnBuilding)
+func _spec(s, b, level := 0) -> Dictionary:
+	return _hatch(s, Sim.effectiveSpec(s, b, level))
+func _hatch(s, u: Dictionary) -> Dictionary:
+	if not Sim.truthy(s.rules.get("egg")): return u
+	return u.merged({"n": float(u.n) + Sim.C("eggN"), "hp": u.hp * Sim.C("egg"), "dmg": u.dmg * Sim.C("egg")}, true)
+
 # the paths a placed building has: one, both with Master's Blueprint, or none yet
 func _paths_of(b) -> Array: return ["A", "B"] if Sim.hasBoth(b, b.level) else [b.path] if b.path != null else []
 
-# the round a sleeping building wakes in (the Titan's Cradle), 0 for one that sends its units now
+# the round a sleeping building wakes in (the Titan's Cradle, or any with Tidecaller's Conch), 0 for one that sends its units now
 func wakes(def: Dictionary) -> int:
-	if def.get("unit") == null or not Sim.truthy(def.unit.traits.get("titan")) or st.round % Sim.TITAN_EVERY == 0: return 0
+	if def.get("unit") == null: return 0
+	if not Sim.truthy(def.unit.traits.get("titan")): return st.round + 1 if Sim.truthy(shown_side().rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 else 0   # as Sim.ebb
+	if st.round % Sim.TITAN_EVERY == 0: return 0
 	return (int(st.round) / Sim.TITAN_EVERY + 1) * Sim.TITAN_EVERY
 
 # a building as it is in this battle: the Singing Spire is of its tower's element
@@ -1138,9 +1153,13 @@ func card_unit(def: Dictionary) -> Dictionary:
 	if side().rules.get("skyhook") and u.kind == "melee": u = u.merged({"traits": u.get("traits", {}).merged({"reach": true}, true)}, true)   # as Sim.effectiveSpec
 	var lone := Uniques.grow(def, int(Sim.num(side().rules.get("empty"))))   # the White Stag's, too
 	if lone != 1.0: u = u.merged({"hp": u.hp * lone, "dmg": u.dmg * lone}, true)
-	var s = side()   # an Endless run's boons
+	var s = side()
+	# the relics that work wherever it stands (Sim.relicStats)
+	var k: float = 1.0 + (Sim.C("keystone") * s.walls if s.rules.get("keystone") else 0.0) + Sim.C("nest") * Sim.num(s.rules.get("nest")) + (Sim.C("gem") if s.rules.get("gem") and Sim.rough(def) else 0.0)
+	if k != 1.0: u = u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
+	# an Endless run's boons
 	if s.hpUp != 1.0 or s.dmgUp != 1.0 or s.haste != 1.0: u = u.merged({"hp": u.hp * s.hpUp, "dmg": u.dmg * s.dmgUp, "ivl": u.ivl / s.haste}, true)
-	return u
+	return _hatch(s, u)
 
 # a number in the colour of its own roll (k 0 health, 1 damage, 2 both: an aura), plain when it rolled about average. An aura's has a
 # plus before it, so a bad roll makes it grey there, never red (Evan, 2026-12-24: "seeing red positive numbers is confusing")
@@ -1166,7 +1185,7 @@ func next_level() -> String:
 	var b = building(sel_uid)
 	if b == null: return ""
 	if b.def.get("unit") != null:
-		var a = Sim.effectiveSpec(side(), b); var nx = Sim.effectiveSpec(side(), b, b.level + 1)
+		var a = _spec(side(), b); var nx = _spec(side(), b, b.level + 1)
 		if Sim.champions(side()).has(b):   # one for the whole group, as in info()
 			a = a.merged({"hp": a.hp * a.n, "dmg": a.dmg * a.n}, true); nx = nx.merged({"hp": nx.hp * nx.n, "dmg": nx.dmg * nx.n}, true)
 		return "%s %s → [b]%s[/b]   %s %s → [b]%s[/b]" % [Look.img("s_hp", 16), CT.hp(a.hp), CT.hp(nx.hp), Look.img("s_dmg", 16), _r1(a.dmg), _r1(nx.dmg)]
