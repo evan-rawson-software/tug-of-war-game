@@ -4,7 +4,8 @@
 #   the box     over the hand (the HUD's mid_panel with another frame): the page of what is selected, what the next level gives, and
 #               the actions with their names. At the pick of a path the two paths stand there, each with its own Upgrade button
 #   the tags    the gold mine's and the tower's level and price, on the field beside them, wherever the camera goes
-#   the corners the map, and Fight or Ready with Next unit over it
+#   the corners the map with Last round over it, which opens that round's damage (damage_list.gd) in a list at the left edge, and Fight or
+#               Ready with Next unit over it
 # Sizes are design pixels, scaled by UI.k; writing that has its least size in a small window gets the room it needs.
 extends RefCounted
 
@@ -21,8 +22,9 @@ const FIGHT := Vector2(228, 84)
 const ACT := Vector2(92, 92)
 const TEXT_W := 500.0        # the page's width in the box, for a building
 const EDGE := 10.0
+const BOX_ROOM := Vector2(1080, 140)   # where the box comes up over the hand, but for its widest pages
 # where an entry goes -> how its button looks
-const STYLE := {"hand": "card", "box": "act", "pathA": "wide", "pathB": "wide", "mine": "tag", "tower": "tag", "fight": "fight", "unit": "wide", "close": "close", "back": "back"}
+const STYLE := {"hand": "card", "box": "act", "pathA": "wide", "pathB": "wide", "mine": "tag", "tower": "tag", "fight": "fight", "unit": "wide", "last": "wide", "close": "close", "back": "back"}
 
 var hud
 var hand: Control            # named Hand for the Guide
@@ -35,7 +37,8 @@ var paths := []              # the two path boxes: {box, name, text, host}
 var tags := {}               # "mine", "tower" -> {panel, lv, host, name}
 var corner: Control          # Fight and Next unit
 var closer: Control          # the box's X
-var last_pop: PanelContainer
+var over_map: Control        # Last round
+var last_pop: PanelContainer # and the list it opens
 var last_list
 var mid_x := 0.0
 var _hand_top := 0.0
@@ -65,6 +68,7 @@ func _init(h, row: HBoxContainer) -> void:
 	hand = Control.new(); hand.name = "Hand"; hand.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.console.add_child(hand)
 	corner = VBoxContainer.new(); corner.name = "Corner"; corner.mouse_filter = Control.MOUSE_FILTER_IGNORE; corner.alignment = BoxContainer.ALIGNMENT_END
 	corner.add_theme_constant_override("separation", UI.px(8)); hud.console.add_child(corner)
+	over_map = Control.new(); over_map.name = "OverMap"; over_map.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.console.add_child(over_map)
 	closer = Control.new(); closer.name = "Closer"; closer.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.console.add_child(closer)
 	for k in ["mine", "tower"]:
 		var p := UI.panel("slab", Vector4(20, 5, 9, 6)); p.name = k.capitalize() + "Tag"
@@ -78,7 +82,9 @@ func _init(h, row: HBoxContainer) -> void:
 		tags[k] = {"panel": p, "lv": lv, "host": host2, "name": n}
 	last_pop = UI.panel("slab", Vector4(20, 10, 20, 12)); last_pop.name = "LastRound"; last_pop.visible = false; last_pop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	last_list = DamageList.make(); last_list.custom_minimum_size = Vector2(UI.px(DamageList.LAST_W + (36.0 if UI.small() else 0.0)), UI.px(80)); last_pop.add_child(last_list)
-	hud.root.add_child(last_pop)
+	hud.root.add_child(last_pop); hud.root.move_child(last_pop, 0)
+	last_list.tip_wanted.connect(func(row, text): hud._show_tip_for(row, text))
+	last_list.tip_over.connect(func(row): hud._hide_tip_for(row))
 
 # ---------- the buttons ----------
 func place_for(at: String) -> Control:
@@ -88,6 +94,7 @@ func place_for(at: String) -> Control:
 		"box": return acts
 		"mine", "tower": return tags[at].host
 		"fight", "unit": return corner
+		"last": return over_map
 		"close": return closer
 	return hand
 
@@ -191,10 +198,11 @@ func arrange(cmds: Array) -> void:
 func _ways(cmds: Array) -> void:
 	var at := func(k: String) -> Array: return cmds.filter(func(e): return e != null and e.at == k and e.btn.is_inside_tree()).map(func(e): return e.btn)
 	var cards: Array = at.call("hand") + at.call("back")
-	var unit: Array = at.call("unit"); var fight: Array = at.call("fight"); var mine: Array = at.call("mine"); var tower: Array = at.call("tower")
+	var unit: Array = at.call("unit"); var fight: Array = at.call("fight"); var mine: Array = at.call("mine"); var was: Array = at.call("last"); var tower: Array = at.call("tower")
 	for e in cmds: if e != null: for s in 4: e.btn.set_focus_neighbor(s, NodePath())
 	var go := func(a: Array, i: int, side: int, b: Array, j: int): if a.size() and b.size(): a[i].set_focus_neighbor(side, a[i].get_path_to(b[j]))
 	go.call(cards, 0, SIDE_LEFT, mine, 0); go.call(mine, 0, SIDE_RIGHT, cards, 0); go.call(mine, 0, SIDE_BOTTOM, cards, 0)
+	go.call(mine if mine.size() else cards, 0, SIDE_LEFT, was, 0); go.call(was, 0, SIDE_RIGHT, mine if mine.size() else cards, 0); go.call(was, 0, SIDE_BOTTOM, cards, 0)
 	go.call(cards, -1, SIDE_RIGHT, fight, 0); go.call(fight, 0, SIDE_LEFT, cards, -1)
 	go.call(fight, 0, SIDE_TOP, unit if unit.size() else tower, 0); go.call(unit, 0, SIDE_BOTTOM, fight, 0); go.call(unit, 0, SIDE_TOP, tower, 0); go.call(unit, 0, SIDE_LEFT, cards, -1)
 	for i in tower.size(): go.call(tower, i, SIDE_BOTTOM, unit if unit.size() else fight, 0)
@@ -221,7 +229,6 @@ func show_page(mode: String) -> void:
 	gain.visible = sp.get("mode") == "building" and not pick and not hud.ctl.looking()
 	closer.visible = _page != "" and _page != "none"
 	if _page == "": acts.visible = false
-	if _page != "details": last_pop.visible = false
 	if gain.visible:
 		gain_lv.text = "[b]Lv %d[/b]" % (hud.ctl.building(hud.ctl.sel_uid).level + 1)
 		gain_txt.text = hud.ctl.next_level().replace("   ", "\n")
@@ -229,22 +236,19 @@ func show_page(mode: String) -> void:
 		var ps: Array = CT.path_lines(hud.ctl.info_def())
 		for i in 2: paths[i].name.text = "[b]%s[/b]" % ps[i][1]; paths[i].text.text = ps[i][2]
 
-# whether the last round has something to say about the building selected
-func has_last() -> bool:
-	return hud.building() and last_list.has_last(hud.ctl)
+# the last round's damage, both sides: open or closed until the button is pressed again
+func toggle_last() -> void:
+	hud.ctl.last_open = not hud.ctl.last_open
+	hud.ctl.save_prefs()
+	hud.refresh()
 
-func show_last(chip: Control, on: bool) -> void:
-	last_pop.visible = on
-	if not on: return
-	last_list.refresh(hud.ctl, hud.shots, hud.pad_mode, true)
-	last_list.custom_minimum_size.y = last_list.height()
-	last_pop.reset_size()
-	var r := chip.get_global_rect()
-	last_pop.position = Vector2(clampf(r.get_center().x - last_pop.size.x / 2.0, UI.px(EDGE), hud.root.size.x - last_pop.size.x - UI.px(EDGE)), hud.mid_panel.position.y - last_pop.size.y - UI.px(4))
+func show_last() -> void:
+	last_pop.visible = hud.ctl.last_open and DamageList.has_last(hud.ctl)
+	if last_pop.visible: last_list.refresh(hud.ctl, hud.shots, hud.pad_mode, true)
 
 # ---------- where everything stands ----------
 func layout(vs: Vector2, build: bool) -> void:
-	for c in [hand, corner, closer]: c.visible = build
+	for c in [hand, corner, closer, over_map]: c.visible = build
 	if not build:
 		for k in tags: tags[k].panel.visible = false
 		for c in [path_row, gain, acts, last_pop]: c.visible = false
@@ -292,6 +296,20 @@ func layout(vs: Vector2, build: bool) -> void:
 		hud.mid_panel.reset_size()
 		hud.mid_panel.position = Vector2(roundf(mid_x - hud.mid_panel.size.x / 2.0), _hand_top - hud.mid_panel.size.y)
 		closer.position = hud.mid_panel.position + Vector2(hud.mid_panel.size.x - UI.px(20), -UI.px(12))
+	# Last round over the map, and its list from there up, as far as the bonuses. In a small window the box reaches that far to the left:
+	# there the list stands over where the box comes up, so that it doesn't jump as it does
+	over_map.position = Vector2(m, hud.map_panel.position.y - _bar_h() - UI.px(6))
+	if last_pop.visible:
+		var pads: Vector2 = last_pop.get_theme_stylebox("panel").get_minimum_size()
+		var from: float = hud.bonuses.position.y + (hud.bonuses.get_combined_minimum_size().y + UI.px(6) if hud.bonuses.visible else 0.0)
+		var to: float = over_map.position.y
+		var end: float = m + last_list.custom_minimum_size.x + pads.x + UI.px(4)
+		if end > mid_x - UI.px(BOX_ROOM.x / 2.0): to = minf(to, _hand_top - UI.px(BOX_ROOM.y))
+		if hud.mid_panel.visible and end > hud.mid_panel.position.x: to = minf(to, hud.mid_panel.position.y)
+		to -= UI.px(6)
+		last_list.fit(to - from - pads.y)
+		last_pop.reset_size()
+		last_pop.position = Vector2(m, to - last_pop.size.y)
 	follow()
 
 func _frame(kind: String, pad: Vector4) -> void:
@@ -306,6 +324,8 @@ func top() -> float:
 # a tooltip over what it is about, clear of the box when that is what it is about
 func tip_at(c: Control, size: Vector2, vs: Vector2, m: float) -> Vector2:
 	var r := c.get_global_rect()
+	if last_pop.is_ancestor_of(c):   # beside the list
+		return Vector2(last_pop.position.x + last_pop.size.x + UI.px(6), clampf(r.position.y - UI.px(8), m, vs.y - size.y - m))
 	var y := r.position.y - size.y - UI.px(6)
 	if hud.mid_panel.is_ancestor_of(c) or closer.is_ancestor_of(c): y = hud.mid_panel.position.y - size.y - UI.px(4)
 	if hud.tower_pick.is_ancestor_of(c) and hud.prompt_lbl.text != "": y = minf(y, hud.prompt_lbl.position.y - size.y - UI.px(4))   # over a controller's prompts
@@ -321,8 +341,8 @@ func follow() -> void:
 	var cam: Camera3D = hud.view.camera
 	if cam.global_position.y < 1.0: return   # not placed yet
 	var vs: Vector2 = hud.root.size
-	var solid := [Rect2(vs.x / 2.0 - UI.px(540), _hand_top - UI.px(140), UI.px(1080), UI.px(140))]   # where the box comes up, so that they don't jump as it does
-	for c in [hud.map_panel, hud.mid_panel, corner, hud.gold_panel, hud.partners, hud.scouting, hud.bonuses, hud.tower_you, hud.tower_foe, hud.quit_btn, hud.root.get_node("RoundPlaque"), hud.twist_chips, hud.strip_panel, hud.prompt_lbl]:
+	var solid := [Rect2(vs.x / 2.0 - UI.px(BOX_ROOM.x / 2.0), _hand_top - UI.px(BOX_ROOM.y), UI.px(BOX_ROOM.x), UI.px(BOX_ROOM.y))]   # so that they don't jump as it does
+	for c in [hud.map_panel, hud.mid_panel, corner, over_map.get_child(0) if over_map.get_child_count() else over_map, last_pop, hud.gold_panel, hud.partners, hud.scouting, hud.bonuses, hud.tower_you, hud.tower_foe, hud.quit_btn, hud.root.get_node("RoundPlaque"), hud.twist_chips, hud.strip_panel, hud.prompt_lbl]:
 		if c.is_visible_in_tree() and c.size.x > 1: solid.append(c.get_global_rect())
 	solid.append(Rect2(hand.position.x, _hand_top, hand.size.x, vs.y))
 	var now := [cam.global_transform, cam.fov, solid, tags.mine.panel.size, tags.tower.panel.size]
