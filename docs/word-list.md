@@ -43,6 +43,9 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | Forge, Camp, Challenge | the map's upgrade stop, rest stop and named challenge | Tempering Anvil, Vigil Fire, Proving Ground |
 | Bad, Poor, Average, Good, Great, Superb, Perfect | a roll, worst to best | Cracked, Dull, Fair, Fine, Choice, Masterful, Flawless |
 | Unique | a building there is only one of in a run, without a roll | legendary, relic building |
+| Endless, Loop 2, Floor 17 | the run without an end: which of its maps, and the stop, counted over all of them | cycle, act, stage |
+| boon | an Endless run's prize that adds up: Vigor, Might, Haste, War Chest, Tribute. How many: `×3` on its picture | blessing, buff |
+| 12.3k, 1.23m | a unit's health and damage from 10,000 up; a total from 1,000,000 up | |
 | bonus | what 2, 4 or 6 different buildings of a faction or element give | tag |
 | trait | the one special a building can be found with: Thorns, Shielded, Volatile, Freezing, Vampiric. Its name is enough on a card | quirk, affix, modifier |
 | teammate | the other players in co-op | partner, ally (allies are units) |
