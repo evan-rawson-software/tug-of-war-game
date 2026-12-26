@@ -2442,7 +2442,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			st.depth += 1
 			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.35, "c": "#F28A3C"})
 			for e in nearestN(st, tgt.side, tgt, 3, int(C("splashCap")), tgt):
-				dealDamage(st, att, e, 25, "Magic", {"wildfire": true})
+				dealDamage(st, att, e, C("conflagPct") * tgt.maxHp, "Magic", {"wildfire": true})
 			st.depth -= 1
 	var TT: Dictionary = tgt.traits
 	if truthy(TT.get("volatile")) and st.depth < 6:
@@ -2490,9 +2490,9 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		var sk = null
 		var lamp = ts.uniq.get("q_lantern")
 		if truthy(TT.get("summonOnDeath")):
-			sk = summon(st, tgt.owner, TT.summonOnDeath, tgt.pos, tgt, tgt.lat) if lamp == null else comeBack(st, tgt, lamp)
+			sk = raise(st, tgt) if lamp == null else comeBack(st, tgt, lamp)
 		elif has(ts, "Undead", tgt) and st.rng.next() < bonusC(ts, "Undead", "reanimChance"):
-			sk = summon(st, tgt.owner, "skeleton", tgt.pos, tgt, tgt.lat) if lamp == null else comeBack(st, tgt, lamp)
+			sk = raise(st, tgt) if lamp == null else comeBack(st, tgt, lamp)
 		if sk != null and lamp == null and truthy(TT.get("boneArmy")):
 			sk.maxHp *= 1 + float(TT.boneArmy)
 			sk.hp = sk.maxHp
@@ -2503,6 +2503,16 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				w.maxHp = float(st.twists.restless.hp)
 				w.hp = w.maxHp
 				w.dmg = float(st.twists.restless.dmg)
+
+# Reanimation and Undying: a fallen unit gets up as a Skeleton. With Reanimation on it keeps its own armor and at least this share of its health and damage
+static func raise(st: Dictionary, u: Unit):
+	var sk = summon(st, u.owner, "skeleton", u.pos, u, u.lat)
+	if sk == null or not has(st.sides[u.owner], "Undead", u): return sk
+	sk.maxHp = maxf(sk.maxHp, u.maxHp * C("skeletonPct"))
+	sk.hp = sk.maxHp
+	sk.dmg = maxf(sk.dmg, u.dmg / u.ivl * sk.ivl * C("skeletonPct"))
+	sk.at = u.at
+	return sk
 
 # Widow's Lantern: a unit that would rise as a Skeleton rises as itself, hurt, once
 static func comeBack(st: Dictionary, u: Unit, lamp: Building):
@@ -2548,7 +2558,9 @@ static func reassemble(st: Dictionary, u: Unit) -> void:
 		for e in nearestN(st, 1 - u.side, r, 3, int(C("splashCap")), null): stun(e, float(u.traits.looseStones))
 
 static func applyChill(st: Dictionary, att: Unit, tgt: Unit) -> void:
-	applySlow(tgt, C("chillTime"), 1 - bonusC(st.sides[att.owner], "Frost", "chillSlow"))
+	var ss: SideState = st.sides[att.owner]
+	if has(ss, "Frost", att): applySlow(tgt, C("frostTime"), 1 - bonusC(ss, "Frost", "frostSlow"))
+	else: applySlow(tgt, C("chillTime"), 1 - C("chillSlow"))
 	if st.sides[att.owner].lv("Frost") >= 6:
 		tgt.chill += 1
 		if tgt.chill >= int(C("shatterStacks")):
@@ -2575,7 +2587,7 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	var m = 1 + u.growth
 	if u.first and truthy(T.get("diveBomb")): m *= 1 + float(T.diveBomb)
 	if u.ambush:
-		m *= 2
+		m *= C("ambushDmg")
 		u.ambush = false
 	# Harpoon: every harpoonEvery-th javelin at a flyer deals T.harpoon times the damage
 	if truthy(T.get("harpoon")) and tgt.flying:
@@ -2867,7 +2879,7 @@ static func fling(st: Dictionary, u: Unit, at: Dictionary) -> void:
 # tgt is a Unit, or null for the enemy tower
 static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	var as_: SideState = st.sides[u.owner]
-	var hits = 2 if (as_.lv("Elves") >= 6 and (u.atk + 1) % 3 == 0 and not u.lord) else 1
+	var hits = 2 if (as_.lv("Elves") >= 6 and (u.atk + 1) % int(C("doubleEvery")) == 0 and not u.lord) else 1
 	var tower: bool = tgt == null
 	if tower and not u.flying: st.sides[u.side].siegeT = st.time + C("siegeTime")
 	var T: Dictionary = u.traits
@@ -3208,6 +3220,7 @@ static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> 
 	var s: SideState = st.sides[u.side]
 	u.line = front if front != null else -1.0
 	u.alone = not s.onFoot
+	u.sight = C("sight") + (u.rng if u.alone else 0.0)   # it looks further than it strikes, or it would lose whoever walks out of its reach
 	u.goal = tower
 	if u.alone or lord or s.siegeT > st.time: return
 	var gap: float = absf(tower - u.pos)
@@ -3606,8 +3619,9 @@ static func step(st: Dictionary, dt: float) -> void:
 					if not e.dead and (top == null or e.hp > top.hp) and (side.strip < 0 or e.strip == side.strip): top = e
 				if top != null:
 					st.fx.append({"k": "bolt", "pos": top.pos, "lat": top.lat, "t": 0.3})
-					side.dealt.Magic += dealDamage(st, null, top, C("thunderDmg"), "Magic", {"count": side.restCount})
-					side.thunderDmg += C("thunderDmg")
+					var bolt: float = C("thunderDmg") + (0.0 if top.lord else C("thunderPct") * top.maxHp)
+					side.dealt.Magic += dealDamage(st, null, top, bolt, "Magic", {"count": side.restCount})
+					side.thunderDmg += bolt
 	if st.t >= px.roundTime and st.shots.size(): flyShots(st, dt, true)
 	for side: SideState in st.sides:   # Last Horn: once a battle, as the tower falls to hornAt of its health
 		var T: SideState = st.sides[side.team]
@@ -3659,8 +3673,7 @@ static func towerPower(st: Dictionary, side: SideState) -> float:
 static func towerGone(st: Dictionary, team: int) -> bool:
 	return team == 1 and st.get("lord") != null
 
-# One shot of a tower at a unit, with what its element adds: Fire, Frost and Storm do what their bonus does to an attack at 2
-# buildings; Earth, Shadow and Light, whose bonuses protect units, protect the ones near the tower. Returns the damage done.
+# One shot of a tower at a unit, with what its element adds: Fire, Frost and Storm do a little of what their bonus does to an attack; Earth, Shadow and Light, whose bonuses protect units, protect the ones near the tower. Returns the damage done.
 static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
 	var dmg := towerPower(st, side)
 	var at := {"pos": tgt.pos, "lat": tgt.lat}
@@ -3669,11 +3682,11 @@ static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
 	var done := dealDamage(st, null, tgt, dmg, null, fl)
 	match side.towerEl:
 		"Fire":
-			for e in nearestN(st, foe, at, C("wildfireR"), int(C("splashCap")) - 1, tgt): done += dealDamage(st, null, e, dmg * C("wildfirePct"), null, fl)
+			for e in nearestN(st, foe, at, C("wildfireR"), int(C("splashCap")) - 1, tgt): done += dealDamage(st, null, e, dmg * C("towerSplash"), null, fl)
 		"Frost":
 			applySlow(tgt, C("chillTime"), 1 - C("chillSlow"))
 		"Storm":
-			if st.rng.next() < C("chainChance"):
+			if st.rng.next() < C("towerArc"):
 				for e in nearestN(st, foe, at, 10, 2, tgt):
 					done += dealDamage(st, null, e, dmg * C("chainPct"), null, fl)
 					st.fx.append({"k": "zap", "a": at, "b": pt(e), "t": 0.2})

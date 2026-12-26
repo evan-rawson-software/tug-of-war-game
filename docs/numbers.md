@@ -45,7 +45,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `towerFactionAt` | The tower level that takes a faction (Evan, 2026-12-24). |
 | `towerShield`, `towerShieldCap` | An Earth tower's shot gives your unit nearest the target a shield worth this share of the shot, up to this share of the unit's health. |
 | `towerBlind`, `towerBlindTime` | A Shadow tower's shot: the target misses this share of its attacks, for how many seconds. |
-| `towerMend` | A Light tower's shot heals your most hurt unit in the tower's range by this share of the shot. Fire, Frost and Storm shots use their bonus's own numbers (`wildfirePct`, `chillSlow`, `chillTime`, `chainChance`, `chainPct`). |
+| `towerMend` | A Light tower's shot heals your most hurt unit in the tower's range by this share of the shot. Fire, Frost and Storm shots do a weaker version of their bonus (`towerSplash`, `chillSlow`, `chillTime`, `towerArc`, `chainPct`). |
+| `towerSplash`, `towerArc` | A Fire tower's splash, as a share of the shot; a Storm tower's chance to arc. |
 | `structSiege`, `structOther` | Damage to towers from Siege, and from everything else. |
 | `elementEdge`, `aetherDmg`, `aiElements` | An element's edge against the one it beats, and its loss against the one that beats it (20%, Evan); Aether's damage against each of the six (Evan: +10%); how much the enemy AI weighs elements when it picks a building. |
 | `gridW`, `gridH`, `gridStart`, `unlockPerRound` | The base: its size, the open square in the middle at the start, the tiles that open each round (Evan: "Make the bases bigger", then "Have more of the grid open from the start"). |
@@ -55,18 +56,19 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `sellLater` | The share of gold back for a building placed in an earlier round. |
 | `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; about a third stronger again since 2026-12-24: "Yes, do both"; the sizes are placeholders). |
 | `discipline`, `discipline4`, `veteran` | Humans: damage taken; what survivors gain each round. |
-| `swiftness`, `swiftness4` | Elves: speed. |
+| `swiftness`, `swiftness4`, `doubleEvery` | Elves: speed; with six, every how many attacks one hits twice. |
 | `masterCraft`, `masterCraft4` | Dwarves: what upgrades cost. |
 | `warband`, `warband4`, `warDrumsEvery`, `warDrumsN` | Orcs: how much more health and damage units have with two and with four different Orc buildings; with six, every how many rounds each building spawns more units, and how many. |
-| `reanimChance`, `reanimChance4`, `colossusDeaths` | Undead: the chance to rise as a skeleton; deaths for a Bone Colossus. |
+| `reanimChance`, `reanimChance4`, `skeletonPct`, `colossusDeaths` | Undead: the chance to rise as a skeleton; the share of the fallen unit's health and damage that skeleton has (never less than a plain Skeleton's); deaths for a Bone Colossus. |
 | `terror`, `terror4`, `terrorRange`, `hellgateEvery` | Demons: damage enemies near them deal, and how near; every how many rounds a Greater Demon comes. |
 | `openStep`, `openCap`, `openStep4`, `openCap4`, `stampedeEvery`, `stampedeTime`, `stampedeMult` | Beastkin: damage for each empty tile next to the spawner, and the most it gives; Stampede's rounds, seconds and speed. |
 | `assembly`, `assembly4`, `enemyTwins` | Automata: health and damage for each copy in the base; an Automata enemy brings a second copy of this many of its cheapest Automata spawners. |
-| `wildfirePct`, `wildfirePct4`, `wildfireR` | Fire: the splash's share of the damage, and its reach. |
-| `chillSlow`, `chillSlow4`, `chillTime`, `shatterStacks`, `shatterTime` | Frost: speed left, for how long; chills to freeze, and the freeze's seconds. |
-| `chainChance`, `chainChance4`, `chainPct`, `thunderEvery`, `thunderDmg` | Storm: the chance to arc and the arc's damage; Thunderhead's seconds and damage. |
+| `wildfirePct`, `wildfirePct4`, `wildfireR`, `conflagPct` | Fire: the splash's share of the damage, and its reach; with six, the explosion's damage as a share of the fallen enemy's health. |
+| `frostSlow`, `frostSlow4`, `frostTime`, `shatterStacks`, `shatterTime` | Frost: speed left, for how long; chills to freeze, and the freeze's seconds. |
+| `chillSlow`, `chillTime` | The same for every other slow: Rimefiends, Frost towers and paths. |
+| `chainChance`, `chainChance4`, `chainPct`, `thunderEvery`, `thunderDmg`, `thunderPct` | Storm: the chance to arc and the arc's damage; Thunderhead's seconds and damage, and the share of the target's full health it adds. |
 | `stoneskin`, `stoneskin4` | Earth: the shield's share of health. |
-| `evasion`, `evasion4` | Shadow: the chance to dodge. |
+| `evasion`, `evasion4`, `ambushDmg` | Shadow: the chance to dodge; with six, how many times the damage the next attack deals. |
 | `divineTime`, `divineTime4`, `radiant` | Light: seconds safe after the killing blow; what Radiant Burst heals and hurts. |
 | `elementEdge`, `aiElements` | Elements: how much more damage a unit deals to the element it beats, and less to the one that beats it (Evan: "plus or minus 20 percent"); how much the enemy AI cares about that beside armor (1 is as much as it matters, 0 not at all). |
 | `splashCap` | A splash hits at most this many, the main target included (Evan, fourth playtest: 3). |

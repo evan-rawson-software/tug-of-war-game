@@ -1278,6 +1278,7 @@ func seen_lines() -> Array:
 		var boss: bool = st.get("lord") != null and st.lord.name == k   # he came once and stays
 		out.append({"name": k, "kind": cap(str(i.kind)), "last": 1 if boss else (int(log[k].n) if log.has(k) else 0), "lane": int(alive[k].n) if alive.has(k) else 0,
 			"hint": counter_hint(i.dt, i.at), "dt": i.dt, "at": i.at, "el": null if boss else i.el,
+			"dive": Sim.truthy(def_of_unit(k).get("unit", {}).get("traits", {}).get("towerDive")),
 			"air": [log, alive].any(func(x): return x.has(k) and x[k].get("air", false))})   # whether those you have seen can hit flyers
 	return out
 

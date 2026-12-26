@@ -31,6 +31,7 @@ func run() -> bool:
 			_front_first()
 			_flyer_and_army()
 			_flyers_alone()
+			_keeps_up()
 			_rimehorn()
 	_forgets()
 	return true
@@ -207,6 +208,14 @@ func _flyers_alone() -> void:
 	play(8)
 	ok(g.dead, said("an army of only flyers stays over the enemy it strikes"))
 	ok(far(f) > 45, said("and flies on when there is none (%.0f)" % far(f)))
+
+func _keeps_up() -> void:
+	if crowd: return
+	battle()   # one that strikes from further off doesn't lose whoever walks out of its reach
+	var f := mine("o_storm", 40)
+	var g := foe("o_earth", 46)
+	play(8)
+	ok(g.hp < 1e5 and absf(far(f) - far(g)) < 14.0, said("a Wyvern Rider of an army of only flyers keeps up with a Grunt (%.0f, %.0f)" % [far(f), far(g)]))
 
 func _rimehorn() -> void:
 	battle()
