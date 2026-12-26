@@ -449,8 +449,10 @@ func _sync_marks(s) -> void:
 # The traits each building's units have where buildings share them, as a row of badges over it. While one is being placed they are over
 # every building, as they would be with it standing at `at`, and those it would bring are bigger; else over the picked one and those beside it
 const TRAIT_PX := 0.34
+var _ghost_row := false       # the ghost has such a row, so its price goes over it
 func _show_traits(s, picked, gdef, at: Vector2i) -> void:
 	for c in _shared.get_children(): c.free()
+	_ghost_row = false
 	if gdef == null and picked == null: return
 	var pits: bool = s.placed.any(func(x): return _skins(x.def)) or (gdef != null and _skins(gdef))
 	if not Sim.shares(s) and not pits: return
@@ -466,7 +468,8 @@ func _show_traits(s, picked, gdef, at: Vector2i) -> void:
 		if gdef.has("trait") and not all.has(gdef.trait): all.append(gdef.trait)
 		var own: Array = [gdef.trait] if gdef.has("trait") else []
 		var will := Sim.traitsWith(s, gdef, near, all)
-		_trait_row(gdef, heart(gdef, ctl.rot, at.x, at.y, 0.85), will, will.filter(func(t): return not own.has(t)))
+		_ghost_row = will.size() > 0
+		_trait_row(gdef, heart(gdef, ctl.rot, at.x, at.y, 0.32), will, will.filter(func(t): return not own.has(t)))
 	for b in s.placed:
 		var now := Sim.traitsOn(s, b)
 		var then := now if g == null else Sim.traitsWith(s, b.def, Sim.neighbors(s, b) + ([g] if Sim.has_same(near, b) else []), all)
@@ -937,7 +940,7 @@ func _process(dt: float) -> void:
 			(hm as ShaderMaterial).set_shader_parameter("base_y", gy)
 			(hm as ShaderMaterial).set_shader_parameter("height", _ghost_h * BASE_S)
 		BM.animate(_ghost, _t, calm)
-		var top := _ghost.position + Vector3(0, _ghost_h + 0.42, 0)
+		var top := _ghost.position + Vector3(0, _ghost_h + (0.95 if _ghost_row else 0.42), 0)
 		_cost.position = top; _coin.position = top
 	_burning(dt)
 	_turn_roads()
