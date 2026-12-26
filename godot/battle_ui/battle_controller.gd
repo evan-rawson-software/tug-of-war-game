@@ -56,7 +56,9 @@ var setup: Dictionary = {}
 var record = null
 var me := 0                          # this player's side (0 solo; co-op players are 0, 2, 4, 6)
 var sel_card := ""                   # the loadout card being placed, or the placed building being moved (carried)
-var sel_uid := 0                     # the placed building selected
+var sel_uid := 0:                    # the placed building selected
+	set(v): sel_uid = v; look = -1
+var look := -1                       # co-op: whose it is, by player number, when it is only to be read (read()); -1: yours, to build with
 var _tower_open := ""                # the tower's pick asked for: "element" or "faction" (picking_element and picking_faction say whether it shows)
 var sel_tower := false               # in a fight: your tower is selected, and picking an enemy has it shoot at that one
 var _aim_sent := -1                  # co-op: the pick on its way to the host (-1: none, 0: back to the nearest)
@@ -83,9 +85,8 @@ var fought := []           # each side's buildings as this round of combat began
 #   net.battle_pace() -> float               how fast this copy runs the fight just now
 #   net.battle_may_tick() -> bool            whether the next tick may run: a guest never goes past the host. Applies the targets picked before it
 var net = null
+var at := -1                         # co-op: whose base the view went close to (battle_screen.gd visit), by player number; -1: nobody's
 var coop_names: Array = []           # co-op: the players' names, by player number (side = 2 × number)
-var look := -1                       # co-op: the partner whose base is on show, by player number; -1: your own
-var _put_by := ["", 0]               # the card you were placing when you went to look, and its turn
 
 # ---------- starting ----------
 # the standalone test battle: the same shape Run.battleSetup returns (godot/run/run.gd), with a fixed loadout of six
@@ -119,8 +120,8 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	lane = Sim.laneFor(side())
 	sel_tower = false; _aim_sent = -1
 	sel_uid = 0; _tower_open = ""; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
-	look = -1; fought = []
-	_last_phase = st.phase
+	fought = []
+	_last_phase = st.phase; at = -1
 	changed.emit()
 
 # goes on with a battle that is under way, right after start(): st0 is the same battle as it stands now (coop_session.gd catch_up)
@@ -149,37 +150,28 @@ func tower_side():
 func players() -> int:
 	return int(st.get("players", 1))
 
-# ---------- co-op: a look at a partner's base (Evan, 2026-12-23: "Build that") ----------
-# Only this screen changes: every copy already runs the whole battle, so nothing is sent, and while a partner's base is on show
-# none of the actions below does anything. The round starting or ending brings your own base back.
+# ---------- co-op: everyone's base (Evan, 2026-12-26: "The bases should be all visible in the space behind the tower") ----------
+# Every copy runs the whole battle, so the partners' bases are there to draw and to read, and nothing is sent. A building that isn't yours
+# to change is only read: a partner's, and in a fight your own too
 func looking() -> bool:
 	return look >= 0
 
-# the side whose base is on show: yours, or the partner's you are looking at
+# the side that owns the building selected, else yours
 func shown_side():
 	return st.sides[2 * look] if looking() else side()
 
 func partner_name(p: int) -> String:
 	return str(coop_names[p]) if p < coop_names.size() else "Player %d" % (p + 1)
 
-# p: a partner's player number, or -1 for your own base again
-func look_at(p: int) -> void:
-	if st.is_empty() or p == look or p >= players() or 2 * p == me or (p >= 0 and st.phase == "over"): return
-	if p >= 0 and not looking(): _put_by = [sel_card, rot]
-	look = maxi(p, -1)
-	sel_card = ""; sel_uid = 0; sel_unit = -1; sel_tower = false; _tower_open = ""; rot = 0
-	if not looking():   # the card you were placing is in your hand again
-		if is_build() and loadout_ids().has(_put_by[0]): sel_card = _put_by[0]; rot = _put_by[1]
-		_put_by = ["", 0]
+# selects a building of player p's
+func read(p: int, uid: int) -> void:
+	if st.is_empty() or st.phase == "over" or p < 0 or p >= players(): return
+	var b = Sim.byUid(st.sides[2 * p], uid)
+	if b == null or b.held: return
+	sel_card = ""; sel_unit = -1; sel_tower = false; _tower_open = ""; rot = 0; hint = ""
+	sel_uid = uid
+	if 2 * p != me or not is_build(): look = p
 	changed.emit()
-
-# the next base round the team. own: yours is one of them
-func look_next(d := 1, own := true) -> void:
-	var all := range(players()).filter(func(p): return 2 * p != me)
-	if all.is_empty(): return
-	if own: all.push_front(-1)
-	var i := all.find(look)
-	look_at(all[posmod(i + d, all.size()) if i >= 0 else 0])
 
 func card_text(def: Dictionary) -> Dictionary:
 	var s := CT.short(def)
@@ -219,7 +211,7 @@ func _check_phase() -> void:
 			var b = Sim.byUid(st.sides[u.owner], u.src) if u.src and not _came_at.has(u.id) else null
 			if b != null: _came_at[u.id] = b.level
 	if sel_unit >= 0 and _unit(sel_unit) == null: sel_unit = -1
-	if looking(): look = -1; sel_uid = 0; _put_by = ["", 0]
+	if looking(): sel_uid = 0
 	if st.phase != "combat": sel_tower = false; _aim_sent = -1
 	phase_changed.emit(from, st.phase)
 	changed.emit()
@@ -277,17 +269,14 @@ func _start_round_now() -> bool:
 
 # picks a card to place (never unpicks it, unlike a tap on the card)
 func pick_card(id: String) -> void:
-	if looking(): return
 	_take(id)
 	changed.emit()
 
 func select_card(id: String) -> void:
-	if looking(): return
 	if sel_card == id: deselect(); return
 	pick_card(id)
 
 func _take(id: String) -> void:
-	if looking(): return
 	sel_card = id; sel_uid = 0; sel_unit = -1; _tower_open = ""; hint = ""
 	var b = carried()
 	rot = b.rot if b != null else 0
@@ -295,7 +284,6 @@ func _take(id: String) -> void:
 
 # steps the selected card through the copies still in hand (the bumpers)
 func step_card(d: int) -> void:
-	if looking(): return
 	var ids := loadout_ids()
 	if ids.is_empty(): return
 	var i := ids.find(sel_card)
@@ -327,7 +315,6 @@ func page_ids() -> Array:
 	return ids.slice(card_page * PAGE, (card_page + 1) * PAGE)
 
 func next_page() -> void:
-	if looking(): return
 	sel_card = ""; rot = 0; hint = ""
 	card_page = (card_page + 1) % pages()
 	changed.emit()
@@ -382,7 +369,7 @@ func _unready() -> void:
 	if net.battle_is_ready(): net.battle_request("ready", [])
 
 func _after_lift(b) -> void:
-	_take(b.def.id)
+	if not looking(): _take(b.def.id)      # (co-op: asked for before you went on to read a partner's)
 	acted.emit("lift", b.uid)
 	changed.emit()
 
@@ -418,7 +405,7 @@ func _put(b, at: Vector2i, r: int) -> bool:
 func _after_put(b) -> void:
 	just_placed = b.uid; _sent = 0; hint = ""
 	if sel_card == b.def.id: sel_card = ""; rot = 0
-	if sel_card == "" and not looking() and lonely_aura(b): hint = "%s only affects units from adjacent buildings." % b.def.name
+	if sel_card == "" and lonely_aura(b, side()): hint = "%s only affects units from adjacent buildings." % b.def.name
 	acted.emit("place", b.uid)
 	changed.emit()
 
@@ -548,8 +535,8 @@ func fits_turned(def: Dictionary, r: int) -> bool:
 
 # a tap on a tile of the base
 func cell_tap(x: int, y: int) -> void:
-	if not is_build() and not looking(): return
-	var s = shown_side()
+	if not is_build(): return
+	var s = side()
 	hint = ""; _tower_open = ""
 	var uid = s.cells.get(Vector2i(x, y))
 	if uid != null:
@@ -600,7 +587,7 @@ func _after_place(nb, def: Dictionary) -> void:
 	just_placed = nb.uid if nb != null else 0
 	if nb != null:
 		acted.emit("place", nb.uid)
-		if looking(): changed.emit(); return
+		if looking(): changed.emit(); return      # you are reading a partner's building
 		if sel_card == nb.def.id: sel_card = ""; rot = 0   # that copy is down
 		if Sim.needsPath(nb, nb.level):
 			sel_uid = nb.uid; sel_card = ""; sel_unit = -1; rot = 0
@@ -611,14 +598,14 @@ func _after_place(nb, def: Dictionary) -> void:
 	changed.emit()
 
 func select_building(uid: int) -> void:
-	var b = building(uid)
+	var b = Sim.byUid(side(), uid)
 	if b == null or b.held: return
 	var c: Vector2i = Sim.tilesOf(b)[0]
 	cell_tap(c.x, c.y)
 
-func lonely_aura(b) -> bool:
+func lonely_aura(b, s = shown_side()) -> bool:
 	if b == null or b.def.kind != "aura" or Sim.base_id(b.def) in ["q_beggar", "q_parley"]: return false   # those two work on the whole base
-	for n in Sim.auraTouch(shown_side(), b):
+	for n in Sim.auraTouch(s, b):
 		if n.def.kind == "spawner": return false
 	return true
 
@@ -672,7 +659,6 @@ func _after_sell(b) -> void:
 	acted.emit("sell", b.uid)
 
 func upgrade_mine() -> bool:
-	if looking(): return false
 	if net != null:
 		net.battle_request("upgradeMine", [])
 		return false
@@ -683,7 +669,6 @@ func upgrade_mine() -> bool:
 
 # the Tower button: while an upgraded tower has no element or no faction yet it opens the pick
 func upgrade_tower() -> bool:
-	if looking(): return false
 	if needs_element() or needs_faction():
 		open_tower()
 		return false
@@ -705,7 +690,7 @@ func picking_element() -> bool:
 	return _tower_open == "element" and _nothing_up() and (needs_element() or can_retune())
 
 func _nothing_up() -> bool:
-	return not looking() and sel_card == "" and sel_uid == 0 and sel_unit < 0
+	return sel_card == "" and sel_uid == 0 and sel_unit < 0
 
 # its faction, from level 3 on (Evan, 2026-12-24)
 func needs_faction() -> bool:
@@ -720,7 +705,7 @@ func can_retune() -> bool:
 
 # which: "element" (Ilvane's button), or left out, the one that is missing
 func open_tower(which := "") -> void:
-	if not looking(): sel_card = ""; sel_uid = 0; sel_unit = -1; rot = 0; hint = ""
+	sel_card = ""; sel_uid = 0; sel_unit = -1; rot = 0; hint = ""
 	_tower_open = which if which != "" else ("faction" if needs_faction() and not needs_element() else "element")
 	changed.emit()
 
@@ -968,7 +953,7 @@ func hint_line(keys := true) -> String:
 	var s = side()
 	var waiting := []
 	for b in s.placed:
-		if b.uid != sel_uid and Sim.needsPath(b, b.level): waiting.append(b.def.name)
+		if (looking() or b.uid != sel_uid) and Sim.needsPath(b, b.level): waiting.append(b.def.name)
 	if waiting.size(): return "Pick a path for " + ", ".join(waiting) + "."
 	if (needs_element() or needs_faction()) and not picking_element() and not picking_faction():
 		return "Pick %s for the tower%s." % ["an element" if needs_element() else "a faction", " (%s)" % Keys.label("TowerUpgrade") if keys else ""]
@@ -1404,12 +1389,12 @@ func next_unit() -> int:
 # In a fight only: select the tower, then the enemy. It stays selected, so the next enemy is one more press. Selecting it again goes back
 # to the nearest, as it does by itself once the picked one has fallen (Sim.aimTower). In co-op this is about your own shots
 func select_tower() -> void:
-	if st.is_empty() or st.phase != "combat" or looking(): return
+	if st.is_empty() or st.phase != "combat": return
 	if sel_tower:
 		if not aim_at(0): deselect()
 		return
 	select_unit(-1)
-	sel_tower = true
+	sel_uid = 0; sel_tower = true
 	changed.emit()
 
 func can_aim(id: int) -> bool:
@@ -1421,7 +1406,7 @@ func aim_id() -> int:
 	return side().aim if Sim.aimed(st, side()) != null else 0
 
 func aim_at(id: int) -> bool:
-	if st.phase != "combat" or looking() or id == aim_id() or id != 0 and not can_aim(id): return false
+	if st.phase != "combat" or id == aim_id() or id != 0 and not can_aim(id): return false
 	if net != null:
 		_aim_sent = id
 		net.battle_request("aim", [id])

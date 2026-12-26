@@ -569,7 +569,7 @@ func _settle() -> void:
 		await frames(1)
 	await frames(3)
 
-# a look at a partner's base through its row or face: what stands there is what their own copy built (the fingerprints say so)
+# a partner's base, behind the team's tower beside yours: what stands there is what their own copy built (the fingerprints say so). Their button takes the view to it
 var looked_in := -1
 func _look(scr, ctl) -> void:
 	var p: int = main.run.coop.n - 1 if ctl.me == 0 else 0
@@ -578,14 +578,11 @@ func _look(scr, ctl) -> void:
 	if r == null: return
 	scr.hud.partners.picked.emit(p)
 	await frames(2)
-	if ctl.st.phase == "over" or not ctl.looking(): return   # the round began or ended meanwhile
-	_ok(ctl.look == p and scr.board.models.size() == ctl.st.sides[2 * p].placed.size(), "the partner's base is on show")
-	var back: Button = scr.hud.command("LookBack")
-	_ok(back != null, "a button back to your own base")
-	if back == null: return
-	back.pressed.emit()
-	await frames(1)
-	_ok(not ctl.looking(), "and yours again")
+	if ctl.st.phase == "over" or ctl.at < 0: return   # the round began or ended meanwhile
+	_ok(ctl.at == p and scr.boards[p].models.size() == ctl.st.sides[2 * p].placed.size(), "the partner's base stands there")
+	r = scr.hud.partners.find_child("Partner%d" % p, true, false)
+	scr.hud.partners.picked.emit(p)
+	_ok(ctl.at == -1, "and back")
 
 # a vote on the speed of the fight, by its button
 func _vote_speed(scr, ctl) -> void:

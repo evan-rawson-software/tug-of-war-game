@@ -120,7 +120,7 @@ func _pad_aims(size: String) -> void:
 	await act("tow_inspect"); ok(ctl.sel_unit >= 0 and not ctl.sel_tower, size + ": X reads units as before")
 	hud.pad_mode = false; hud.refresh(); await frames()
 
-# co-op: your pick is asked of the room and shows at once; the others' picks show in their colours; over a teammate's base nothing is sent
+# co-op: your pick is asked of the room and shows at once; the others' picks show in their colours; reading a teammate's building sends nothing
 func _mates(size: String) -> void:
 	var net: Room = await room(3, 1)
 	ctl.apply_round([]); await line_up()
@@ -134,10 +134,10 @@ func _mates(size: String) -> void:
 	ok(ctl.aim_id() == foes[2].id, size + ", co-op: theirs don't change yours")
 	await click(at_unit(foes[1].id)); ctl.net_refused("aim"); await frames()
 	ok(ctl.aim_id() == foes[2].id and ctl.hint == "", size + ", co-op: refused: the old one again, without a word")
-	net.asked.clear(); ctl.look_at(0); await frames()
-	await act("tow_tab_next"); await key(KEY_F); await act("tow_alt")
-	ok(net.asked.is_empty() and not ctl.sel_tower, size + ", co-op: nothing is picked while you look at a teammate's base")
-	ctl.look_at(-1); await frames()
+	net.asked.clear(); ctl.read(0, ctl.st.sides[0].placed[0].uid); await frames()
+	ok(net.asked.is_empty() and not ctl.sel_tower and ctl.looking(), size + ", co-op: reading a teammate's building sends nothing")
+	await key(KEY_F); ok(ctl.sel_tower and not ctl.looking(), size + ", co-op: and the tower can be picked from there")
+	ctl.deselect(); await frames()
 
 func _tap_it() -> void:
 	root.size = Vector2i(1280, 800)

@@ -62,13 +62,13 @@ static func relic(r: Dictionary, ids: Array) -> int:
 		return 3 if Run.relicWeight(r, x) > 0 else 0)
 	return w.find(w.max())
 
-# which building an upgrade does most for: the strongest of those that send units, with a poor roll before a good one
+# which building the upgrade on offer does most for: the strongest of those that send units, with a big gain before a small one
 static func upgrade(r: Dictionary):
 	var can := Run.upgradable(r)
 	if can.is_empty(): return null
 	var w := can.map(func(key):
 		var e: Dictionary = Run.entry(r, key)
-		return (1.0 if Run.isSpawner(e.id) else 0.0) + rate(e.id) - 0.5 * (_roll(e.get("roll")) - 1))
+		return (1.0 if Run.isSpawner(e.id) else 0.0) + rate(e.id) + 0.5 * (_roll(Run.upgraded(r, e).get("roll")) - _roll(e.get("roll"))))
 	return can[w.find(w.max())]
 
 # one choice of the run's own part; false when there is nothing to choose
