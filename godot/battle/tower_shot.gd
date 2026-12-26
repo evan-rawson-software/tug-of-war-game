@@ -17,6 +17,7 @@ const KINDS := {
 	"ysolt": "spell",          # a hand of bone casts it
 	"pell": "gun",             # clockwork
 	"ozrith": "spell",         # out of the maw between his horns
+	"fenja": "arrow",          # hunters in the blinds on her wolf's shoulders
 }
 const LONG := {"arrow": Arrow.LONG, "gun": 2.1, "spell": 1.9}        # how long the shot is, or how wide the star
 const RISE := {"arrow": 0.6, "gun": 0.0, "spell": 0.9}               # how high it arcs: a gun shoots straight
