@@ -44,9 +44,12 @@ func run() -> bool:
 	ok(main.screen_name == "title" and m.is_visible_in_tree() and main.stage.camera.current, "the menu shows it through the stage's own camera")
 	# a second of it is a second, whatever speed the player's own battles run at
 	m.set_process(false)
-	while m.ctl.st.phase != "combat" or m.ctl.st.t > 10.0: m._process(0.05)
-	t0 = m.ctl.st.time
-	for i in 40: m._process(0.05)
+	for tries in 8:   # a round that ends early, with nobody left, says nothing about it: again in the next
+		while m.ctl.st.phase != "combat" or m.ctl.st.t > 10.0: m._process(0.05)
+		var r: int = m.ctl.st.round
+		t0 = m.ctl.st.time
+		for i in 40: m._process(0.05)
+		if m.ctl.st.round == r and m.ctl.st.phase == "combat": break
 	ok(absf(m.ctl.st.time - t0 - 2.0) < 0.11, "2 seconds took %.2f" % (m.ctl.st.time - t0))
 	# to the end of three battles, and on into the next
 	for n in 3:
