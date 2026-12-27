@@ -25,6 +25,7 @@ func run() -> bool:
 	await _marks()
 	await _full_card()
 	await _elsewhere()
+	await _sundered()
 	return true
 
 func frames(n := 3) -> void:
@@ -122,12 +123,12 @@ func _panel() -> void:
 	hud.refresh(); await frames()
 	var theirs: int = ctl.foe().placed.filter(func(x): return x.def.kind == "spawner").size()
 	ok(ctl.road_counts() == [[1, 0], [1, theirs]] and theirs > 0, "one each of yours, theirs on the bottom lane")
-	ok(hud.roads.get_node("Road0").visible and hud.roads.get_node("Road1/Row/N1").text == str(theirs) and hud.roads.get_node("Road0/Row/N0").text == "1", "and the numbers show")
+	ok(hud.roads.get_node("Road0").visible and hud.roads.get_node("Road1/Lines/Row/N1").text == str(theirs) and hud.roads.get_node("Road0/Lines/Row/N0").text == "1", "and the numbers show")
 	# in a fight there is nothing to choose
 	ctl.select_building(a.uid)
 	ctl.start_round(); await frames()
 	ok(hud.roads.get_node("Twist_riven").visible and road_btn() == null and not ctl.can_road(), "no choosing in a fight")
-	ok(range(2).all(func(l): var r = hud.roads.get_node("Road%d" % l); return r.is_visible_in_tree() and range(2).all(func(t): return r.get_node("Row/N%d" % t).text == str(ctl.road_counts()[l][t]))), "but the numbers stay up, and can't be pressed")
+	ok(range(2).all(func(l): var r = hud.roads.get_node("Road%d" % l); return r.is_visible_in_tree() and range(2).all(func(t): return r.get_node("Lines/Row/N%d" % t).text == str(ctl.road_counts()[l][t]))), "but the numbers stay up, and can't be pressed")
 	for px in [Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		for tx in [1.0, 1.3]:
 			root.size = px; scr.set_access({"text": tx}); await frames(); hud = scr.hud
@@ -137,7 +138,55 @@ func _panel() -> void:
 				ok(not c.is_visible_in_tree() or c.size.x < 3 or c.size.y < 3 or not c.get_global_rect().grow(-1).intersects(box), "%s, text %s: the numbers are clear of %s" % [px, tx, n])
 			ok(Rect2(Vector2.ZERO, px).encloses(box), "%s, text %s: and on the screen" % [px, tx])
 	scr.set_access({}); await frames(); hud = scr.hud
+	await _army()
 	ok(not Sim.setLane(ctl.st, 0, a.uid, 1), "nor by the rules")
+
+# both armies' health on each lane, under its numbers (Evan, 2026-12-27: "Yes, show army health")
+func bars() -> Array: return hud.lane_bars.map(func(b): return b.army)
+func _army() -> void:
+	var st: Dictionary = ctl.st
+	st.units = []; hud._lanes_refresh()
+	ok(bars() == [[0.0, 0.0], [0.0, 0.0]] and hud.lane_bars.all(func(b): return b.is_visible_in_tree()), "a fight with nobody out: two empty bars")
+	var mine := Sim.makeUnit(st, 0, GD.DEF.h_fire.unit, 20.0, 0, "Humans", "Fire", false, null, 0)
+	var foes := range(6).map(func(i): return Sim.makeUnit(st, 1, GD.DEF.o_earth.unit, 60.0, 0, "Orcs", "Earth", false, null, 1))
+	mine.hp = 0.4; foes[0].dead = true; hud._lanes_refresh()
+	ok(bars() == [[mine.hp, 0.0], [0.0, foes.slice(1).reduce(func(t, u): return t + u.hp, 0.0)]], "six of theirs against none of yours on the bottom lane, the dead one left out: %s" % str(bars()))
+	ok("Army health: 1 against 0" in hud.roads.get_node("Road0").tooltip_text, "its tip says it: " + hud.roads.get_node("Road0").tooltip_text)
+	# one that comes without a building stands in the lane where it appears
+	var s := Sim.makeUnit(st, 0, GD.DEF.h_fire.unit, 20.0, 0, "Humans", "Fire", true, Sim.stripMid(st, 1), -1)
+	hud._lanes_refresh()
+	ok(bars()[1][0] == s.hp and bars()[0][0] == mine.hp, "a summoned one counts where it stands")
+	var all: Array = [0.0, 0.0]
+	for l in bars(): for i in 2: all[i] += l[i]
+	hud.damage.refresh(ctl, hud.shots, false)
+	ok(is_equal_approx(hud.damage.army[0], all[0]) and is_equal_approx(hud.damage.army[1], all[1]), "together they are the Army health of the console")
+	# while building: as long as somebody is out there
+	st.phase = "build"; hud._lanes_refresh(); ok(hud.lane_bars.all(func(b): return b.visible), "still there while building")
+	st.units = []; hud._lanes_refresh(); ok(hud.lane_bars.all(func(b): return not b.visible), "and gone once the lanes are empty")
+	st.phase = "combat"; hud.refresh()
+
+# The Sundered Field: one for each player's lane, clear of everything else
+func _sundered() -> void:
+	for n in [2, 4]:
+		var x := _setup(["h_fire", "o_earth", "d_frost"], false)
+		x.opts.sunder = true
+		x.opts.coop = range(n - 1).map(func(k): return {"ids": ["o_fire", "u_earth"], "enemy": Sim.rollEnemy(31 + k), "player": {}, "foe": {}})
+		scr.start(x, {"record": {}}); await frames(); hud = scr.hud
+		ok(hud.strips != null and not hud.strips.visible and hud.roads == null, "%d players: nobody out yet, no bars" % n)
+		for p in range(1, n): Sim.makeUnit(ctl.st, 2 * p + 1, GD.DEF.o_earth.unit, 60.0, 0, "Orcs", "Earth", false)
+		for phase in ["build", "combat"]:
+			ctl.st.phase = phase
+			for px in [Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+				for tx in [1.0, 1.3]:
+					root.size = px; scr.set_access({"text": tx}); await frames(); hud = scr.hud
+					var at := "%d players, %s, %s, text %s: " % [n, phase, px, tx]
+					ok(hud.lane_bars.size() == n and hud.strips.is_visible_in_tree() and range(n).all(func(p): return (hud.lane_bars[p].army[1] > 0.0) == (p > 0)), at + "a bar for each lane, in the players' order")
+					var box: Rect2 = hud.strips.get_global_rect()
+					for c in ["tower_you", "tower_foe", "gold_panel", "foe_gold", "console", "bonuses", "scouting", "partners"]:
+						var o: Control = hud.get(c)
+						ok(not o.is_visible_in_tree() or o.size.x < 3 or o.size.y < 3 or not o.get_global_rect().grow(-1).intersects(box), at + "clear of " + c)
+					ok(root.get_visible_rect().encloses(box), at + "on the screen")
+	scr.set_access({}); root.size = Vector2i(1920, 1080); await frames(); hud = scr.hud
 
 func _marks() -> void:
 	await _open(["h_fire", "o_earth", "h_shadow", "d_frost"])
@@ -157,7 +206,7 @@ func _marks() -> void:
 		var road: Vector2 = (at.call(m.global_position - Vector3(0, 0, 1)) - at.call(m.global_position + Vector3(0, 0, 1))).normalized()
 		var arrow: Vector2 = (at.call(m.global_position + m.global_basis.y * 0.5) - at.call(m.global_position)).normalized()
 		ok(road.dot(arrow) > 0.9, "turned %d degrees: the top lane's arrow points to it (%s, %s)" % [rad_to_deg(turn), road, arrow])
-		var icon: Control = hud.roads.get_node("Road0/Row/Icon")
+		var icon: Control = hud.roads.get_node("Road0/Lines/Row/Icon")
 		ok(Vector2.UP.rotated(icon.rotation).dot(arrow) > 0.95, "and so does the one under the round")
 		if turn == 0.0: ok(arrow.y < -0.95, "up, in the usual view")
 	cam.reset_view(); cam.snap()
@@ -190,7 +239,7 @@ func _full_card() -> void:
 func _elsewhere() -> void:
 	await _open(["h_fire", "o_earth", "d_frost"], false)
 	ctl.pick_card("h_fire"); scr.board.set_hover(Vector2i(1, 1)); await frames()
-	ok(ctl.road() == -1 and road_btn() == null and hud.roads == null, "no road, no button, no counts")
+	ok(ctl.road() == -1 and road_btn() == null and hud.roads == null and hud.lane_bars.is_empty(), "no road, no button, no counts")
 	await key(KEY_L); await trigger()
 	ok(ctl.lane == 0 and not ctl.flip_road(), "the key and RT do nothing")
 	ok(ctl.place_at(Vector2i(0, 0)) and ctl.record.acts[0] == [1, "place", "h_fire", 0, 0, 0], "placing is recorded as before")
