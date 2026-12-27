@@ -1,4 +1,4 @@
-# Pictures of the traits (Thorns, Shielded, Volatile, Freezing, Vampiric), for looking them over (not a test): reward cards with one
+# Pictures of the traits (Thorns, Shielded, Volatile, Freezing, Vampiric, Splitting), for looking them over (not a test): reward cards with one
 # trait and with all five, every sheet, the starting shop, a market, the deck, an upgrade list and its window. The battle's
 # are godot/battle_ui/tools/screen_shots.gd --traits. --size WxH the window; --text xlarge sets the writing's size; --only reward,sheet takes a few. Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
@@ -7,7 +7,7 @@ extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-const T := ["thorns", "shielded", "volatile", "freezing", "vampiric"]
+const T := ["thorns", "shielded", "volatile", "freezing", "vampiric", "splitting"]
 const IDS := ["h_fire", "d_earth", "o_storm", "e_storm", "a_shadow"]
 const POOL := [["h_fire", [5, 10]], ["h_earth", [0, 15, 0, "thorns"]], ["h_light", [10, -5]], ["d_fire", [-15, 0, 0, "volatile"]], ["o_fire", [-5, 10, 0, "vampiric"]], ["h_shadow", [35, 25]], ["h_frost", [0, 0, 0, "shielded"]]]
 

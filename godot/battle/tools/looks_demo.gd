@@ -161,7 +161,7 @@ func _traits() -> void:
 			var u = _put(s, 0, 50.0 + (i - (ids.size() - 1) / 2.0) * gap / L.SX, 0.0, level, null if level < 4 else "A", ROLLS[int(a["--roll"])] if a.has("--roll") else null)
 			u.cd = 5.0; _trait(u, ids[i])
 		var mid := Vector3(0, tall * 0.62 if b.unit.kind != "flying" else tall * 0.75, 0)
-		cam.position = mid + Vector3(0, sin(0.45), cos(0.45)) * gap * ids.size() * (1.05 if get_window().size.x < get_window().size.y * 3.2 else 0.78)
+		cam.position = mid + Vector3(0, sin(0.45), cos(0.45)) * gap * ids.size() * (1.42 if get_window().size.x < get_window().size.y * 3.2 else 1.0)
 		cam.look_at(mid)
 		for r in 30: view.units.update(st, 0.05, 1.0, false); view.draw(0.05)
 		for r in view.units.recs.values(): r.yaw = deg_to_rad(float(a.get("--turn", "28")))
