@@ -40,7 +40,7 @@ func _field_for(s: String) -> void:
 	st.enemy.ground = int(_arg("--ground", "-1")); st.enemy.seed = int(_arg("--seed", "7"))
 	st.twists = load("res://godot/sim/twists.gd").rules([s]) if s in ["fog", "scorch"] else {}
 	if s == "split": st.strips = 4
-	else: st.erase("strips")
+	else: st.strips = 0
 	var t := Time.get_ticks_msec()
 	view.field._seed = -1
 	view._lay(st)
