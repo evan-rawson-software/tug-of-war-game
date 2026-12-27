@@ -2,7 +2,7 @@
 """Paints the battle view's surface textures with numpy, in the hand-painted look of the art style page.
 
 Writes godot/battle/textures/paint/<hex>_<kind>.png for every line "<hex> <kind>" in paints.txt (next to the
-textures), plus the sprites the view needs (soft glow, smoke puff, ring).
+textures), plus the sprites the view needs (soft glow, smoke puff, blob shadow, ring).
 
 Run: python3 -I godot/battle/tools/paint_textures.py   (numpy and Pillow; no network)
 """
@@ -302,6 +302,10 @@ def sprites():
     a = np.clip(1 - d, 0, 1) ** 2.2
     c = Canvas(n); c.px[:] = 1
     c.save(os.path.join(OUT, 'glow.png'), a)
+    # blob shadow (lane3d: radial gradient .62 -> .32 -> 0)
+    a = np.interp(d, [0, 0.5, 1], [0.62, 0.32, 0])
+    c = Canvas(n); c.px[:] = np.array([30, 20, 25]) / 255
+    c.save(os.path.join(OUT, 'blob.png'), a)
     # smoke puff: lumpy painted cloud, lighter on top
     r = rng(4242)
     acc = np.zeros((n, n))

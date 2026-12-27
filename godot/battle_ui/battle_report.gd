@@ -201,7 +201,7 @@ func _tower_box(t: String, hp: Array, side: int, more := "") -> Control:
 	var all := MarginContainer.new(); all.name = ["YourTower", "EnemyTower"][side]
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", UI.px(4)); all.add_child(v)
 	var l := UI.label(t, 16, INK, "bold"); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
-	var bar = load("res://godot/battle_ui/battle_hud.gd").Bar.new(); bar.side = side; bar.custom_minimum_size = Vector2(UI.px(240), UI.px(18))
+	var bar = load("res://godot/battle_ui/hud_widgets.gd").Bar.new(); bar.side = side; bar.custom_minimum_size = Vector2(UI.px(240), UI.px(18))
 	bar.f = clampf(hp[0] / maxf(1.0, hp[1]), 0, 1); bar.chip = bar.f
 	v.add_child(bar)
 	var n := UI.label("%s / %s" % [ctl.fmt(hp[0]), ctl.fmt(hp[1])], 18, INK, "display"); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(n)
