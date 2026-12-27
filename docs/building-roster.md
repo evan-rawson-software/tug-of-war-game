@@ -251,7 +251,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Imp Warren** (Shadow, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 3 x Shade Imp, melee, Slashing damage, Unarmored armor. Health 100, damage 14 every 0.8s, range 2.5, speed 8.5.
-- Ability: Trap: Each round, each Imp lays a trap (max 6) that damages and stuns a ground enemy for 1.5s.
+- Ability: Trap: Each round, each Imp lays a trap (max 6): damages and stuns a ground enemy for 1.5s.
 - Path A, Wide snares: Traps hit up to 3 enemies. Does not grow.
 - Path B, Soul feast: Heals 20% health when an enemy dies nearby. Grows 25% of 0.2 per level after 4.
 
