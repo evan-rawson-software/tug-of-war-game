@@ -25,8 +25,8 @@ func take() -> void:
 	for id in ["u_shadow", "e_shadow", "o_shadow", "u_storm", "h_storm", "u_fire", "d_earth"]: Run.addToPool(run, id)
 	Run.leave(run)
 	run.relics = ["r_lone"]
-	# at the event floor of act two, so the next floor is all battles
-	run.at = run.map.floors[7][0].id
+	# at a stop of act two with a battle after it
+	run.at = run.map.floors.slice(6, 11).map(func(row): return row[0]).filter(func(n): return not Run.isFight(n) and Run.isFight(Run.node(run, n.next[0])))[0].id
 	run.visited = [run.at]
 	run.phase = "map"
 	main.go(); await settle()
@@ -49,7 +49,7 @@ func take() -> void:
 				for n in row:
 					if n.has("dare"): at = n
 			main.screen._scout(at.id); await settle(1.2); await shot("proving_%d" % sd)
-			var from: Dictionary = main.run.map.floors[at.floor - 1].filter(func(p): return p.next.has(at.id) and p.next.size() > 1)[0]
+			var from: Dictionary = main.run.map.floors[at.floor - 1].filter(func(p): return p.next.has(at.id))[0]
 			main.run.at = from.id; main.run.visited = [from.id]
 			main.go(); await settle(); await shot("proving_near_%d" % sd)
 			main.screen._scout(at.id); await settle(1.0); await shot("proving_near_pop_%d" % sd)

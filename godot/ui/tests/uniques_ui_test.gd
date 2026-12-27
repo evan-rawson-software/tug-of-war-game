@@ -58,7 +58,7 @@ func reveal() -> Control:
 	return null
 
 func offer(id: String, at := 3) -> void:
-	run.at = run.map.floors[2][0].id
+	run.at = run.map.floors.slice(2, 5).map(func(row): return row[0]).filter(Run.isFight)[0].id
 	run.shop = null; run.event = null; run.phase = "reward"; run.unique = id
 	run.offer = {"kind": "elite", "buildings": ["o_earth", "e_frost", "h_fire", "d_storm", "b_earth"], "rolls": [[10, 15], [-20, 5], [30, 30], [0, 0], [40, 40]], "canSkip": true, "skipValue": 15, "gained": {"crowns": 40, "relic": null}, "unique": at}
 	run.offer.buildings[at] = id; run.offer.rolls[at] = null

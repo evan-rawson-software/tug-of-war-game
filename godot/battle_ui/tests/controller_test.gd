@@ -57,7 +57,7 @@ func forge_numbers() -> int:
 	var all: Array = Run.RELICS().map(func(r): return [r.id])
 	for relics in [[], ["r_gem", "r_nest", "r_egg"]] + all:
 		for boons in [{}, {"vigor": 2, "might": 3, "haste": 2}] if relics.size() != 1 or relics[0] == "r_gem" else [{}]:
-			var run: Dictionary = Run.newRun(77, 0, null, not boons.is_empty())
+			var run: Dictionary = Run.newRun(80, 0, null, not boons.is_empty())   # a seed whose upgrades take three of the four past Rough Diamond
 			run.shop = null; run.phase = "loadout"; run.pool = []
 			for x in [["h_fire", [-20, -18]], ["o_fire", [0, 0]], ["e_frost", [8, 10]], ["d_storm", [-5, 2]]]: Run.addToPool(run, x[0], x[1])
 			run.relics = relics.duplicate()

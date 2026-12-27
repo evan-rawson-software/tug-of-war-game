@@ -135,7 +135,7 @@ func take() -> void:
 			for id in ["h_fire", "d_frost", "e_storm"]: Run.addToPool(c.runs[p], id)
 		Coop.nextLoop(c)
 		c.phase = "vote"
-		c.votes = [null, int(c.map.floors[0][0].id), int(c.map.floors[0][1].id)]
+		c.votes = [null, int(c.map.floors[0][0].id), int(c.map.floors[0][-1].id)]
 		main.coop = load("res://godot/net/coop_session.gd").new()
 		main.run = Coop.view(c, 0)
 		main._loop_seen = 1

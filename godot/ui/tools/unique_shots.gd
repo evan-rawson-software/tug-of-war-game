@@ -16,7 +16,7 @@ func own(list: Array) -> void:
 	for x in list: Run.addToPool(run, x[0], x[1])
 
 func reward(id: String, at := 2) -> void:
-	run.at = run.map.floors[2][0].id
+	run.at = run.map.floors.slice(2, 5).map(func(row): return row[0]).filter(Run.isFight)[0].id
 	run.shop = null; run.event = null; run.phase = "reward"; run.unique = id
 	run.offer = {"kind": "elite", "buildings": ["o_earth", "e_frost", "h_fire", "d_storm", "b_earth"], "rolls": [[10, 15], [-20, 5], [30, 30], [0, 0], [40, 40]], "canSkip": true, "skipValue": 15, "gained": {"crowns": 40, "relic": null}, "unique": at}
 	run.offer.buildings[at] = id; run.offer.rolls[at] = null
@@ -75,7 +75,7 @@ func take() -> void:
 		main.instant = true
 	if want("battle"):
 		own([["b_fire", [10, 5]], ["b_shadow", [-10, 15]], ["d_frost", [20, 0]], ["q_lantern", null], ["q_stag", null]])
-		run.at = run.map.floors[2][0].id
+		run.at = run.map.floors.slice(2, 5).map(func(row): return row[0]).filter(Run.isFight)[0].id
 		run.offer = null; run.shop = null; run.phase = "loadout"
 		main.go(); await settle(3.0)
 		var scr = main.battle_node; var ctl = scr.ctl

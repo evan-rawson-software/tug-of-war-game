@@ -33,12 +33,15 @@ func _finding() -> void:
 	for i in 60000: n += int(Run.isAether(Run.rollFor(r)))
 	ok(n > 500 and n < 700, "about 1%% of offers: %d of 60000" % n)
 	# a run is the same as it was but for the Aether marks
+	var traits: float = Run.CFG().traitChance
+	GD.RUN.RUN_CFG.traitChance = 0.0   # a building with a trait has a lower roll at most, and no Aether
 	GD.RUN.RUN_CFG.aetherChance = 0.0
 	var plain := Run.newRun(77)
 	GD.RUN.RUN_CFG.aetherChance = 1.0
 	var all := Run.newRun(77)
 	ok(all.rng == plain.rng and all.shop.items.map(func(x): return x.id) == plain.shop.items.map(func(x): return x.id)
 		and all.shop.items.map(func(x): return x.roll.slice(0, 2)) == plain.shop.items.map(func(x): return x.roll), "the same shop, all Aether")
+	GD.RUN.RUN_CFG.traitChance = traits
 	ok(all.shop.items.all(func(x): return Run.isAether(x.roll)), "every ware is Aether at 100%")
 	# bought, saved, loaded, fought: still Aether, with its two-number roll
 	var i := 0

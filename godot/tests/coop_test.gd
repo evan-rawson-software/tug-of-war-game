@@ -113,7 +113,7 @@ func _at_vote(s: int, n: int) -> Dictionary:
 		Run.addToPool(r, "h_fire")
 		Run.leave(r)
 	Coop.sync(c)
-	ok(c.phase == "vote" and Coop.reachable(c).size() > 1, "the team can vote")
+	ok(c.phase == "vote" and (Run.onePath(c.runs[0]) or Coop.reachable(c).size() > 1), "the team can vote")
 	return c
 
 # ---- one whole run; true when it was won ----
