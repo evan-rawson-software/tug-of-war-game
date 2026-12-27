@@ -72,7 +72,7 @@ func take() -> void:
 	main.instant = false
 	main.guide.on_screen("build")
 	await wait(1.0)
-	for i in 3: main.guide._next.pressed.emit(); await wait(0.3)
+	for i in 2: main.guide._next.pressed.emit(); await wait(0.3)   # a building is in hand, so its own step goes by
 	await wait(0.6)
 	await shot("09b_battle_guide")
 	main.guide.skip_all()

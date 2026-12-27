@@ -29,7 +29,7 @@ func as_spawned() -> int:
 		var s: Dictionary = Ctl.sample_setup(5)
 		s.playerIds = ["h_fire"]
 		s.opts.player = {"rules": {} if rule == "" else {rule: 3 if rule == "nest" else true}}
-		var c = Ctl.new(); c.start(s)
+		var c = Ctl.new(); c.start(s); c.pick_card("h_fire")
 		var card: String = c.info().stats
 		c.cell_tap(3, 3); c.select_building(c.side().placed[0].uid)
 		var placed: String = c.info().stats
@@ -56,7 +56,7 @@ func forge_numbers() -> int:
 	var fails := 0
 	var all: Array = Run.RELICS().map(func(r): return [r.id])
 	for relics in [[], ["r_gem", "r_nest", "r_egg"]] + all:
-		for boons in [{}, {"vigor": 2, "might": 3}] if relics.size() != 1 or relics[0] == "r_gem" else [{}]:
+		for boons in [{}, {"vigor": 2, "might": 3, "haste": 2}] if relics.size() != 1 or relics[0] == "r_gem" else [{}]:
 			var run: Dictionary = Run.newRun(77, 0, null, not boons.is_empty())
 			run.shop = null; run.phase = "loadout"; run.pool = []
 			for x in [["h_fire", [-20, -18]], ["o_fire", [0, 0]], ["e_frost", [8, 10]], ["d_storm", [-5, 2]]]: Run.addToPool(run, x[0], x[1])
@@ -78,10 +78,13 @@ func forge_numbers() -> int:
 					if i == 1: one.pool = one.pool.map(func(x): return Run.upgraded(run, x) if x.key == e.key else x)
 					c.start(Run.battleSetup(one, one.pool.map(func(x): return x.key)))
 					var u: Dictionary = c.card_unit(c.side().loadout.filter(func(d): return Sim.base_id(d) == e.id)[0])
+					var mine: Dictionary = View.sent(run, Run.defFor(one.pool.filter(func(x): return x.key == e.key)[0]), 1)   # what every screen shows of a building you own
+					if not ["hp", "dmg", "ivl", "n"].all(func(k): return is_equal_approx(float(mine[k]), float(u[k]))): print("FAIL: %s with %s, %s: a sheet says %s, its card in battle %s" % [e.id, relics, boons, mine, u]); fails += 1
 					if got[i] != [CT.hp(u.hp), CT.num(u.dmg)]: print("FAIL: %s with %s, %s: the Forge says %s, its card in battle %s" % [e.id, relics, ["before", "after"][i], got[i], [CT.hp(u.hp), CT.num(u.dmg)]]); fails += 1
 	return fails
 
-# a co-op battle opens with a building of your own in hand, whichever player you are
+# a battle opens with nothing in hand, so that you pick the first building (Evan, 2026-12-27), and in co-op you place your own, whichever
+# player you are
 func own_hand() -> int:
 	var fails := 0
 	var s: Dictionary = Ctl.sample_setup(5)
@@ -90,7 +93,11 @@ func own_hand() -> int:
 		var c = Ctl.new()
 		c.me = me
 		c.start(s)
-		if c.sel_card != ["h_fire", "", "o_fire"][me]: print("FAIL: player %d opens the battle holding %s" % [me / 2 + 1, c.sel_card]); fails += 1
+		if c.has_selection(): print("FAIL: player %d opens the battle holding %s" % [me / 2 + 1, c.sel_card]); fails += 1
+		c.cell_tap(3, 3)
+		if c.side().placed.size() or c.has_selection(): print("FAIL: player %d places before picking" % [me / 2 + 1]); fails += 1
+		c.step_card(1)
+		if c.sel_card != ["h_fire", "", "o_fire"][me]: print("FAIL: player %d steps to %s" % [me / 2 + 1, c.sel_card]); fails += 1
 		c.cell_tap(3, 3)
 		if c.side().placed.size() != 1: print("FAIL: player %d can't place it" % [me / 2 + 1]); fails += 1
 	return fails
