@@ -286,6 +286,7 @@ func _run() -> void:
 	ok(not b.held and scr.Sim.tilesOf(b).has(free), "A puts it down somewhere else")
 	pad(JOY_BUTTON_START); await frames(1)
 	ok(ctl.st.phase == "combat", "Menu starts the round")
+	await _number_row()
 	scr.queue_free()
 	await process_frame
 	print("controls test: ", "OK" if fails == 0 else "%d failures" % fails)
@@ -382,6 +383,21 @@ func _picking_up(b) -> void:
 	hud.place_btn.pressed.emit(); await frames(2)
 	ok(not b.held, "and puts it down")
 	mouse(Vector2(900, 400)); mouse(Vector2(920, 400)); await frames(1)
+
+# the number row reaches a whole deck: 0 is its tenth card, and More where there are more than ten
+func _number_row() -> void:
+	var Sim = scr.Sim
+	var setup: Dictionary = load("res://godot/battle_ui/battle_controller.gd").sample_setup(5)
+	for n in [10, 12]:
+		setup.playerIds = Sim.GD.DEF.values().filter(func(d): return d.get("unit") != null and d.rarity == "Bronze").slice(0, n).map(func(d): return d.id)
+		scr.start(setup, {"record": {}}); ctl = scr.ctl; hud = scr.hud; hud.hide_banner(); await frames(3)
+		var ids: Array = ctl.loadout_ids()
+		tap(KEY_9); ok(ids.size() == n and ctl.sel_card == ids[8], "9 picks the ninth card of %d" % n)
+		tap(KEY_0); await frames(2)
+		if n == 10: ok(ctl.sel_card == ids[9] and hud.command("MoreCards") == null, "0 picks the tenth of ten")
+		else:
+			ok(ctl.sel_card == "" and ctl.card_page == 1, "0 turns the page of twelve")
+			tap(KEY_1); ok(ctl.sel_card == ids[9], "where 1 is the tenth card")
 
 # how many buttons on the console offer this element or faction
 func _offered(what: String) -> int:

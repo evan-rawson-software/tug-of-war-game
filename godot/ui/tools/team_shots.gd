@@ -13,7 +13,7 @@ const DECKS := [["h_fire", "o_earth", "h_storm", "d_fire"], ["e_storm", "e_light
 # a team in the middle of a run, each with a deck
 static func team(n: int, much := false) -> Dictionary:
 	var c := Coop.newCoop(77, ["Evan", "Sam", "Robin the Unusually Long Name", "Kit"].slice(0, n), ["magra", "ilvane", "odrane", "hadrum"].slice(0, n))
-	var all := ["h_fire", "o_earth", "u_shadow", "de_light", "e_storm", "d_frost", "b_fire", "a_earth"].filter(func(id): return Run.GD.DEF.has(id))
+	var all := ["h_fire", "o_earth", "u_shadow", "de_light", "e_storm", "d_frost", "b_fire", "a_earth", "h_storm", "o_frost"].filter(func(id): return Run.GD.DEF.has(id))
 	for k in n:
 		for id in (all if much else DECKS[k]): Run.addToPool(c.runs[k], id)
 		c.runs[k].crowns = 140.0

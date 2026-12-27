@@ -850,14 +850,14 @@ func _key(k: int, build: bool) -> bool:
 		if k == Keys.KEY.Target and ctl.st.phase == "combat": return _press_cmd("Target")
 		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
-	var n := k - KEY_1
-	if ctl.picking() and n >= 0 and n < 8:
+	var n := 9 if k == KEY_0 else k - KEY_1   # the number row: 0 is the tenth
+	if ctl.picking() and n >= 0 and n < Ctl.HAND:
 		var box: Button = hud.pick_box(n)
 		if box: box.pressed.emit()
 		return true
-	if n == 7 and ctl.pages() > 1: ctl.next_page(); return true
+	if n == Ctl.PAGE and ctl.pages() > 1: ctl.next_page(); return true
 	var ids: Array = ctl.page_ids()
-	if n >= 0 and n < 8 and n < ids.size(): ctl.pick_card(ids[n]); return true
+	if n >= 0 and n < ids.size(): ctl.pick_card(ids[n]); return true
 	if k == KEY_B and ctl.has_selection(): ctl.deselect(); return true
 	return _hotkey(k)
 
@@ -1167,6 +1167,7 @@ func tutorial_anchor(target: String) -> Rect2:
 			var ok: Dictionary = ctl.ok_cells()
 			if ok.is_empty(): return Rect2()
 			return Rect2(board.cell_screen(cam, ok.keys()[0]), Vector2.ZERO).grow(UI.px(24))
+		"picked": return tutorial_anchor("buildMenu") if ctl.sel_card != "" else Rect2()
 		"placed":
 			if ctl.side().placed.is_empty(): return Rect2()
 			return Rect2(board.building_screen(cam, ctl.side().placed[0].uid), Vector2.ZERO).grow(UI.px(36))

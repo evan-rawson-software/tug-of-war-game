@@ -18,6 +18,7 @@ const P := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Face := preload("res://godot/battle_ui/face.gd")
+const Widgets := preload("res://godot/battle_ui/hud_widgets.gd")
 
 signal tip_wanted(row: Control, text: String)
 signal tip_over(row: Control)
@@ -58,7 +59,7 @@ func _process(dt: float) -> void:
 	if last or not is_visible_in_tree(): return
 	var to := share()
 	if is_equal_approx(_share, to): return
-	_share = to if _share < 0.0 else move_toward(_share, to, maxf(0.02, absf(to - _share)) * dt * 6.0)
+	_share = Widgets.ArmyBar.ease_to(_share, to, dt)
 	queue_redraw()
 
 func title() -> String:
@@ -66,8 +67,7 @@ func title() -> String:
 
 # your part of all the life on the lane
 func share() -> float:
-	var all: float = army[0] + army[1]
-	return 0.5 if all <= 0.0 else army[0] / all
+	return Widgets.ArmyBar.part(army)
 
 # the pictures a fight can show, made while building, when a hitch costs nothing
 func prepare(c, sh) -> void:
@@ -258,7 +258,7 @@ func _draw() -> void:
 	if not last:
 		_text("Army health", Rect2(0, 0, size.x, _title_h()), _title_px(), Color("#f0cf85"), HORIZONTAL_ALIGNMENT_CENTER)
 		for i in 2: _text(ctl.fmt(ceilf(army[i])), Rect2(0, 0, size.x, _title_h()), _name_px(), Color.WHITE, [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_RIGHT][i])
-		_army_bar(Rect2(UI.px(2), _title_h() + UI.px(5), size.x - UI.px(4), _bar_h()))
+		Widgets.ArmyBar.paint(self, Rect2(UI.px(2), _title_h() + UI.px(5), size.x - UI.px(4), _bar_h()), army, share() if _share < 0.0 else _share, UI.px(4))
 		y = _title_h() + _bar_h() + UI.px(14)
 		draw_rect(Rect2(size.x / 2.0 - UI.px(1), _head() + UI.px(2), UI.px(2), size.y - _head() - UI.px(4)), Color("#8a5f2a", 0.8))
 	_text(title(), Rect2(0, y, size.x, _title_h()), _title_px(), Color("#f0cf85"), HORIZONTAL_ALIGNMENT_CENTER)
@@ -271,18 +271,6 @@ func _text(t: String, r: Rect2, fs: int, col: Color, al: int) -> void:
 	var at := Vector2(r.position.x, r.position.y + (r.size.y + f.get_ascent(fs) - f.get_descent(fs)) / 2.0)
 	draw_string_outline(f, at, t, al, r.size.x, fs, UI.px(4), Color(0.05, 0.03, 0.05, 0.9 * col.a))
 	draw_string(f, at, t, al, r.size.x, fs, col)
-
-func _army_bar(r: Rect2) -> void:
-	draw_rect(r.grow(3), Color("#0d0a10")); draw_rect(r.grow(2), Color("#b98a3a")); draw_rect(r, Color("#241d2c"))
-	if army[0] + army[1] <= 0.0: return
-	var k := share() if _share < 0.0 else _share
-	var x := r.size.x * (clampf(k, 0.02, 0.98) if army[0] > 0.0 and army[1] > 0.0 else k)   # a last unit still shows
-	for q in [[r.position.x, x, UI.side_col(0)], [r.position.x + x, r.size.x - x, UI.side_col(1)]]:
-		if q[1] <= 0.0: continue
-		draw_rect(Rect2(q[0], r.position.y, q[1], r.size.y), q[2].darkened(0.1))
-		draw_rect(Rect2(q[0], r.position.y, q[1], r.size.y * 0.45), q[2].lightened(0.18))
-	draw_rect(Rect2(r.get_center().x - 1, r.position.y, 2, r.size.y), Color(0, 0, 0, 0.45))   # even
-	draw_rect(Rect2(r.position.x + x - UI.px(2), r.position.y - UI.px(4), UI.px(4), r.size.y + UI.px(8)), Color("#fff4d0"))
 
 func _draw_row(r: Dictionary, at: Rect2, side: int) -> void:
 	if r.mine:

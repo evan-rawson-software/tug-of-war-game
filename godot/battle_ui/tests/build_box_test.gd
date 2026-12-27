@@ -29,7 +29,7 @@ func pad(what: int) -> void:
 
 func open(opts := {}) -> void:
 	var s := Ctl.sample_setup(7)
-	s.playerIds = ["h_fire", "o_earth", "e_earth", "u_shadow", "d_fire", "e_light", "de_fire", "h_storm"]; s.opts.player.head = {}; s.opts.player.rules = {}
+	s.playerIds = ["h_fire", "o_earth", "e_earth", "u_shadow", "d_fire", "e_light", "de_fire", "h_storm", "d_frost", "o_shadow"]; s.opts.player.head = {}; s.opts.player.rules = {}
 	s.opts.merge(opts, true)
 	scr.start(s, {"record": {}}); hud = scr.hud; box = hud.box
 	ctl.side().gold = 50000.0; hud.hide_banner(); ctl.deselect()
@@ -58,11 +58,11 @@ func run() -> bool:
 
 func _plays() -> void:
 	await open()
-	ok(cards().size() == 8 and not hud.mid_panel.visible and not hud.cmd_panel.visible, "a full deck of eight in the hand, and no box")
+	ok(cards().size() == int(load("res://godot/run/run.gd").DECK().size) and not hud.mid_panel.visible and not hud.cmd_panel.visible, "a full deck in the hand, and no box")
 	var b = await put("h_fire")
 	var c = await put("o_earth")
 	await click(scr.board.building_screen(scr.view.camera, b.uid))
-	ok(ctl.sel_uid != 0 and hud.mid_panel.visible and cards().size() == 6, "a building clicked: the box, and your cards stay")
+	ok(ctl.sel_uid != 0 and hud.mid_panel.visible and cards().size() == 8, "a building clicked: the box, and your cards stay")
 	ctl.select_building(b.uid); await frames()
 	var names: Array = shown().filter(func(e): return e.at == "box").map(func(e): return str(e.btn.name))
 	ok(names == ["Upgrade", "PickUp", "Sell"], "its actions, always in this order (%s)" % [names])
@@ -94,7 +94,7 @@ func _plays() -> void:
 	await click(hud.command("GoldMine").get_global_rect().get_center()); ok(ctl.side().mine == 1 and box.tags.mine.lv.text == "Lv 1", "the gold mine is bought at the mine")
 	await click(hud.command("TowerUpgrade").get_global_rect().get_center()); await frames()
 	ok(ctl.tower_side().towerLvl == 1 and ctl.picking_element() and hud.command("TowerUpgrade").disabled, "the tower at the tower, and its elements come up in the box")
-	ok(cards().size() == 6 and shown().filter(func(e): return e.at == "hand").all(func(e): return e.key == ""), "over the cards, whose number keys are the elements' meanwhile")
+	ok(cards().size() == 8 and shown().filter(func(e): return e.at == "hand").all(func(e): return e.key == ""), "over the cards, whose number keys are the elements' meanwhile")
 	hud.pick_box(0).pressed.emit(); await frames()
 	# the two paths
 	while not ctl.info().get("picking", false): ctl.select_building(b.uid); ctl.side().gold = 50000.0; ctl.upgrade()
@@ -106,7 +106,7 @@ func _plays() -> void:
 	for i in 60: Sim.tick(ctl.st, Sim.C("dt"))
 	hud.refresh(); await frames()
 	ctl.st.phase = "build"; ctl.select_unit(ctl.st.units[0].id); await frames()
-	ok(hud.unit_card.is_visible_in_tree() and cards().size() == 6 and hud.command("CloseUnit") != null, "a unit in the box, and the cards")
+	ok(hud.unit_card.is_visible_in_tree() and cards().size() == 8 and hud.command("CloseUnit") != null, "a unit in the box, and the cards")
 	# maxed, closed and too dear
 	ctl.deselect(); ctl.side().gold = 0.0; hud.refresh(); await frames()
 	ok(hud.command("GoldMine").disabled and hud.command("TowerUpgrade").disabled and not hud.command("StartRound").disabled, "without gold neither can be bought")
@@ -206,7 +206,7 @@ func _pad() -> void:
 	hud.command("Card_u_shadow").grab_focus(); await pad(JOY_BUTTON_DPAD_UP)
 	ok(root.gui_get_focus_owner() == null and scr.board.cursor.x >= 0, "and from the hand")
 	hud.command("Card_u_shadow").grab_focus()
-	for i in 8: if str(root.gui_get_focus_owner().name).begins_with("Card_"): await pad(JOY_BUTTON_DPAD_RIGHT)
+	for i in 10: if str(root.gui_get_focus_owner().name).begins_with("Card_"): await pad(JOY_BUTTON_DPAD_RIGHT)
 	ok(root.gui_get_focus_owner() == hud.command("StartRound"), "right along the hand: Fight")
 	await pad(JOY_BUTTON_DPAD_UP); ok(root.gui_get_focus_owner() == hud.command("TowerUpgrade"), "up from Fight: the tower")
 	hud.command("Card_o_earth").grab_focus(); await pad(JOY_BUTTON_DPAD_LEFT); ok(root.gui_get_focus_owner() == hud.command("GoldMine"), "left along the hand: the gold mine")
@@ -240,7 +240,7 @@ func _fits() -> void:
 					await frames(4)
 					_apart("%s, %s" % [at, w], true)
 				ctl.deselect(); await frames()
-	Ctl.last_open = false
+	Ctl.last_open = true
 	root.size = Vector2i(1920, 1080); scr.set_access({}); await frames()
 	await open(); ctl.select_building((await put("h_fire")).uid)
 	for turn in range(0, 8):

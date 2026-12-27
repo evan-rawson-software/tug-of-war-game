@@ -128,7 +128,7 @@ func _fill_new(box: Container) -> void:
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var body := Kit.sheet(take.def, {"picture": main.pictures.picture(take.def), "title": take.title, "level": take.level, "brings": TagCounts.brings(main.run, take.def), "gold": true})
+	var body := Kit.sheet(take.def, {"picture": main.pictures.picture(take.def), "mine": main.run, "title": take.title, "level": take.level, "brings": TagCounts.brings(main.run, take.def), "gold": true})
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(body)
 	box.add_child(sc)

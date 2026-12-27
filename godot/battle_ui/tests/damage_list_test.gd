@@ -169,11 +169,11 @@ func buttons() -> void:
 	ok(seen.keys().any(func(c): return hud.cmd_panel.is_ancestor_of(c)), "and on to the command card")
 	hud.pad_mode = false; root.gui_release_focus(); hud.refresh(true); await frames()
 
-# the button and its key open the last round's damage, both sides, and it stays until it is closed
+# the last round's damage, both sides, is open by itself until its button or key closes it
 func last_round() -> void:
 	await fresh()
 	ok(hud.command("LastRound") == null, "round 1: no last round to look back at")
-	await press(KEY_N); ok(not ctl.last_open and not hud.box.last_pop.visible, "and its key does nothing yet")
+	await press(KEY_N); ok(ctl.last_open and not hud.box.last_pop.visible, "no list either, and its key does nothing yet")
 	await fight(["h_fire", "h_fire", "o_earth", "e_earth"], ["o_storm", "e_earth", "u_earth"])
 	ok(hud.command("LastRound") == null and not hud.box.last_pop.visible, "none in a fight: that has its own list")
 	var mine: Array = ctl.side().placed.duplicate()
@@ -183,9 +183,10 @@ func last_round() -> void:
 	ctl.st.sides[1].towerCount.dmgDone += 77.0
 	var hidden = Sim.Building.new(); hidden.uid = 990; hidden.def = GD.DEF.d_frost; ctl.st.sides[1].placed.append(hidden); ctl.fought[1].append(hidden)
 	ctl.deselect(); hud.refresh(true); await frames()
-	ok(ctl.is_build() and hud.command("LastRound") != null and not list.is_visible_in_tree(), "building again: a button, and nothing else on the screen")
-	hud.command("LastRound").pressed.emit(); await frames()
-	ok(list.is_visible_in_tree() and list.last and list.title() == "Damage last round" and not hud.mid_panel.visible, "it opens the list, with nothing selected")
+	ok(ctl.is_build() and hud.command("LastRound") != null and list.is_visible_in_tree() and list.last and list.title() == "Damage last round" and not hud.mid_panel.visible, "building again: the list is open by itself, with nothing selected")
+	ok(root.gui_get_focus_owner() == null, "and takes no focus")
+	hud.command("LastRound").pressed.emit(); await frames(); ok(not list.is_visible_in_tree(), "its button closes it")
+	hud.command("LastRound").pressed.emit(); await frames(); ok(list.is_visible_in_tree(), "and opens it")
 	var ember: String = GD.DEF.h_fire.unit.name
 	ok(row(0, ember).get("n", 0) == 2 and is_equal_approx(row(0, ember).dmg, 300.0), "your units with the last round's damage, copies on one row (%s)" % str(row(0, ember)))
 	ok(row(0, GD.DEF.e_earth.name).get("plus", false), "your auras with what they added (%s)" % str(names(0)))
@@ -210,12 +211,26 @@ func last_round() -> void:
 	ctl.start_round(); await frames(); ok(not hud.box.last_pop.visible, "gone in the fight")
 	while ctl.st.phase == "combat": ctl.advance(0.5)
 	await frames(); ok(list.is_visible_in_tree(), "and there again after it")
-	Ctl.last_open = false; Ctl._prefs_loaded = false; Ctl.load_prefs(); ok(Ctl.last_open, "open stays open, also the next time you play")
+	await press(KEY_N); ctl.start_round()
+	while ctl.st.phase == "combat": ctl.advance(0.5)
+	await frames(); ok(ctl.is_build() and not list.is_visible_in_tree(), "closed stays closed after the next fight")
+	Ctl.last_open = true; Ctl._prefs_loaded = false; Ctl.load_prefs(); ok(not Ctl.last_open, "and the next time you play")
+	await press(KEY_N)
+	var c := ConfigFile.new(); c.load(Ctl.PREFS); c.erase_section_key("battle", "last_round_closed"); c.set_value("battle", "last_round", false); c.save(Ctl.PREFS)
+	Ctl.last_open = false; Ctl._prefs_loaded = false; Ctl.load_prefs(); ok(Ctl.last_open, "a file from before it was open by default doesn't close it")
 	# a controller
 	hud.pad_mode = true; hud.refresh(true); await frames()
 	hud.command("GoldMine").grab_focus(); await pad(JOY_BUTTON_DPAD_LEFT); ok(root.gui_get_focus_owner() == hud.command("LastRound"), "controller: left of the gold mine (%s)" % root.gui_get_focus_owner())
 	await pad(JOY_BUTTON_DPAD_UP); ok(root.gui_get_focus_owner() in list._hits and hud.tip.visible, "up from it: the rows, with their tips (%s)" % root.gui_get_focus_owner())
 	hud.command("LastRound").grab_focus(); await pad(JOY_BUTTON_A); ok(not list.is_visible_in_tree() and root.gui_get_focus_owner() == hud.command("LastRound"), "A closes it")
+	var at := []   # where the controller is as the next build phase begins, with the list closed and open
+	for sd in ctl.st.sides: sd.towerHp = 90000.0; sd.towerMaxHp = 90000.0   # so that the battle goes on
+	for open in [false, true]:
+		Ctl.last_open = open; root.gui_release_focus(); ctl.start_round(); await frames()
+		while ctl.st.phase == "combat": ctl.advance(0.5)
+		await frames(); ok(list.is_visible_in_tree() == open, "a new build phase, the list %s" % ("open" if open else "closed"))
+		await pad(JOY_BUTTON_DPAD_RIGHT); at.append(str(root.gui_get_focus_owner()).get_slice(":", 0)); ok(not root.gui_get_focus_owner() in list._hits, "the D-pad goes to building, not into the list (%s)" % at.back())
+	ok(at[0] == at[1], "open or closed, the controller starts at the same place (%s)" % [at])
 	hud.pad_mode = false; root.gui_release_focus(); hud.refresh(true); await frames()
 	list = hud.damage
 
@@ -246,7 +261,7 @@ func last_sizes() -> void:
 				else: ok(list.rows[0].size() >= 3 and list.rows[1].size() >= 3, what + ": at least three a side (%d, %d)" % [list.rows[0].size(), list.rows[1].size()])
 				ok(list.rows[0].any(func(r): return r.mine), what + ": the building selected is in it")
 				ctl.side().placed.erase(worst); ctl.deselect()
-	Ctl.last_open = false
+	Ctl.last_open = true
 	root.size = Vector2i(1920, 1080); scr.set_access({}); await fresh()
 
 # many buildings, in every window and text size
@@ -311,7 +326,7 @@ func coop() -> void:
 	ctl.st["strips"] = 2
 	both = await theirs.call()
 	ok(both.filter(func(n): return n != "Enemy tower") == [GD.DEF.o_storm.unit.name], "alone on a strip: only the enemy on it (%s)" % str(both))
-	ctl.st.erase("strips"); Ctl.last_open = false
+	ctl.st.erase("strips"); Ctl.last_open = true
 
 # what a refresh costs with 300 units and eight buildings a side
 func speed() -> void:

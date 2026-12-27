@@ -733,7 +733,7 @@ static func priced(gold: float) -> float:
 
 static func cost(side: SideState, def: Dictionary) -> float:
 	var n = copiesPlaced(side, def) + side.stored.filter(func(b): return base_id(b.def) == base_id(def)).size()
-	var twin := C("twinCost") if n and truthy(side.rules.get("twin")) else 1.0   # the relic Twin Seal
+	var twin := cmdV(side, "twin", C("twinCost")) if n and truthy(side.rules.get("twin")) else 1.0   # the relic Twin Seal; Pell, whose copies cost no extra, gets less off
 	return priced(float(def.cost) * beggar(side, def) * (1 + (0.0 if cmdV(side, "copies") else C("copyStep")) * n) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
 
 # Magra: whether the next building is the round's first, which costs less
@@ -1430,7 +1430,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.name = spec.name
 	u.kind = spec.kind
 	u.flying = spec.kind == "flying"
-	if not u.flying: st.sides[side.team].onFoot = true
+	if not u.flying: st.sides[side.team].onFoot |= 1 << u.strip
 	u.hp = float(spec.hp)
 	u.maxHp = float(spec.hp)
 	u.dmg = float(spec.dmg)
@@ -1763,6 +1763,10 @@ static func startRound(st: Dictionary) -> bool:
 	st.t = 0.0
 	indexUnits(st)
 	st.posIndex.load(st)
+	for tm in 2:
+		st.sides[tm].onFoot = 0   # who is still there; makeUnit() adds those who come
+		for u: Unit in st.bySide[tm]:
+			if not u.dead and not u.flying: st.sides[tm].onFoot |= 1 << u.strip
 	for side in st.sides:
 		var si: int = side.idx
 		var tm: int = side.team
@@ -2701,7 +2705,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	var as_: SideState = st.sides[u.owner]
 	var hits = 2 if (as_.lv("Elves") >= 6 and (u.atk + 1) % int(C("doubleEvery")) == 0 and not u.lord) else 1
 	var tower: bool = tgt == null
-	if tower and not u.flying: st.sides[u.side].siegeT = st.time + C("siegeTime")
+	if tower and not u.flying: st.sides[u.side].siegeT[u.strip] = st.time + C("siegeTime")
 	var T: Dictionary = u.traits
 	u.struck = Vector3(enemyTowerPos(st, u.side), u.lat, 2) if tower else Vector3(tgt.pos, tgt.lat, 1 if tgt.flying else 0)
 	var shot: Shot = loose(st, u, u.owner, tgt, u.kind) if u.rng > 4 and (tower or not truthy(T.get("spray"))) else null
@@ -2837,7 +2841,8 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 # ground, or back to it when the front lines fight close by; home while its own tower is struck; else it waits where it is, out of the enemy
 # tower's reach. Once one on the ground strikes the tower, so does it. With only flyers left on the lane it goes after the enemies it can strike,
 # however far they have walked past it (Evan, 2026-12-26: "if only flyers are left, the enemy just marches towards the tower and the flyers
-# kind of slowly go with it"). An army that never had anyone on the ground flies on when there are none.
+# kind of slowly go with it"). It only waits in a round that had somebody of its army on the ground in its own lane: with nobody to wait for
+# it flies on (Evan, 2026-12-27, in a split lane: "my frostwings spawned at the bottom lane [...] are just sitting at my tower").
 static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> void:
 	var tower := enemyTowerPos(st, u.side)
 	var s: SideState = st.sides[u.side]
@@ -2852,7 +2857,7 @@ static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> 
 		if past != null:
 			u.goal = past.pos
 			return
-	if not s.onFoot or s.siegeT > st.time: return
+	if not (s.onFoot >> u.strip & 1) or s.siegeT.max() > st.time: return   # the tower is the same one from every lane
 	var gap: float = absf(tower - u.pos)
 	var lead := C("towerRng") + 1.0   # how near the tower it may wait
 	if front != null:
@@ -2861,7 +2866,7 @@ static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> 
 			u.goal = front
 			return
 		lead = minf(lead, absf(tower - front))
-	if st.sides[1 - u.side].siegeT > st.time:
+	if st.sides[1 - u.side].siegeT[u.strip] > st.time:   # from another lane it couldn't reach whoever strikes it
 		u.goal = st.laneLen - tower
 		return
 	u.goal = u.pos if gap >= lead else absf(tower - lead)
@@ -2893,7 +2898,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 # nobody on the lane, or only flyers that wait for their army (flyerGoal) with nobody in sight: nothing more can happen this round
 static func stillLane(st: Dictionary) -> bool:
 	for u in st.units:
-		if not u.dead and (not u.flying or u.trTowerDive or not st.sides[u.side].onFoot or u.tg != null or u.pos != u.goal): return false
+		if not u.dead and (not u.flying or u.trTowerDive or not (st.sides[u.side].onFoot >> u.strip & 1) or u.tg != null or u.pos != u.goal): return false
 	return true
 
 static func step(st: Dictionary, dt: float) -> void:

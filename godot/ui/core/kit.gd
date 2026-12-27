@@ -221,11 +221,11 @@ static func rolled(chip_: Control, rank: int) -> Control:
 	return chip_
 
 # a number an upgrade changes, on a stat sheet: old → new (UpgradeView.of)
-static func changed(row: Dictionary, unit := "") -> HBoxContainer:
+static func changed(row: Dictionary) -> HBoxContainer:
 	var h := chip(row.icon, row.was, "InkBold", 30, row.tip)
 	h.name = "Change" + str(row.tip).get_slice(" ", 0)
 	(h.get_child(1) as Label).modulate.a = 0.7
-	var now := label(row.now + unit, "InkBold")
+	var now := label(row.now, "InkBold")
 	now.add_theme_color_override("font_color", UpgradeView.ink(row.way))
 	h.add_child(label("→", "InkBold")); h.add_child(now)
 	return h
@@ -336,7 +336,7 @@ static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := fals
 	return vbox(12, [icon(tex, int((150 if coop else 220) / pow(_gs().text_scale(), 2))), label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
 
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
-# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), still (true: the unit
+# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), mine (the run, for a building you own or are offered: its numbers count your relics and boons, UpgradeView.sent), still (true: the unit
 # only moves while the pointer or the controller is on this sheet, for lists of many)}
 static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	GD.ensure()
@@ -412,7 +412,8 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	var tight: bool = o.get("tight", false) or on.size() > (0 if titled else 1)   # the fullest cards, and co-op under the team's strip (o.tight): the rest stands closer, so the sheet shows without scrolling
 	var tighter: bool = trait_id != "" and (tight or on.size() > 0 or titled)   # and the trait's line is one more
 	tight = tight or tighter or trait_id != "" and str(o.get("extra", "")) != ""
-	if tight: v.add_theme_constant_override("separation", 3 if tighter else 6)
+	var tightest: bool = tighter and o.get("tight", false)
+	if tight: v.add_theme_constant_override("separation", 1 if tightest else 3 if tighter else 6)
 	var bb := CT.ability_bb(def)
 	var stage: UnitStage = null
 	var grown := 1.0
@@ -426,16 +427,18 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 			if not tight: v.add_theme_constant_override("separation", 9)   # room for the line more
 		grown = Uniques.grow(def, Uniques.empty(mine, def, o.get("gold", false)))
 	if def.get("unit") != null:
-		var u: Dictionary = Sim.arrivalUnit(def.unit, int(o.get("level", 1)))
+		var u: Dictionary = UpgradeView.sent(o.mine, def, int(o.get("level", 1))) if o.has("mine") else Sim.arrivalUnit(def.unit, int(o.get("level", 1)))
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
-		if tight: stage.custom_minimum_size *= 0.5 if (o.get("tight", false) or trait_id != "") and on.size() > 1 or o.get("tight", false) and tighter else 0.7
+		if tight: stage.custom_minimum_size *= 0.5 if (o.get("tight", false) or trait_id != "") and on.size() > 1 or tightest else 0.55 if tighter else 0.6
+		elif trait_id != "": stage.custom_minimum_size *= 0.75   # the trait's line takes its room
+		elif titled or v.has_node("Depends"): stage.custom_minimum_size *= 0.85   # and so does the title's, or what a unique depends on
 		row.add_child(stage)
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.alignment = BoxContainer.ALIGNMENT_CENTER
-		var lead := label(CT.unit_lead(def), "InkBold", true)
+		var lead := label(CT.unit_lead({"unit": u}), "InkBold", true)
 		lead.add_theme_color_override("font_color", Color("#7a4a0e"))
 		lead.tooltip_text = CT.ROLE_TIP.get(u.kind, "")
 		lead.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -444,19 +447,20 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		who.add_child(rich(bb, "InkRich"))
 		row.add_child(who)
 		v.add_child(row)
-		# health, its armor and range over damage, its type and speed
+		# health, its armor and range over damage, its type and speed, and attack speed on a line of its own (Evan, 2026-12-27)
 		var st := GridContainer.new()
 		st.name = "Stats"
 		st.columns = 3
-		st.add_theme_constant_override("h_separation", 20); st.add_theme_constant_override("v_separation", 6)
+		st.add_theme_constant_override("h_separation", 20); st.add_theme_constant_override("v_separation", 0 if tightest else 3)
 		st.mouse_filter = Control.MOUSE_FILTER_PASS
 		var rl = def.get("roll")
 		st.add_child(changed(change.rows[0]) if change != null else rolled(chip(Icons.heart(), CT.hp(u.hp * grown), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.at), u.at, "InkBold", 30, CT.arm_tip(u.at)))
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
-		st.add_child(changed(change.rows[1], "/%ss" % CT.num(u.ivl)) if change != null else rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg * grown), CT.num(u.ivl)], "InkBold", 30, "Damage, every %ss" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
+		st.add_child(changed(change.rows[1]) if change != null else rolled(chip(Icons.sword(), CT.num(u.dmg * grown), "InkBold", 30, "Damage"), Run.statRank(rl[1] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt)))
 		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
+		st.add_child(chip(Icons.stopwatch(), CT.num(u.ivl) + "s", "InkBold", 30, CT.haste_tip(CT.num(u.ivl))))
 		v.add_child(st)
 	else:
 		if def.kind == "aura":
