@@ -1294,7 +1294,7 @@
    "upgradeRanks": 2, "tierFoe": {"dmg": 0.1, "hp": 0.05, "early": 0.5},
    "campLife": 1
   },
-  "DECK": {"size": 8, "most": 4, "price": 60, "priceStep": 30},
+  "DECK": {"size": 10, "most": 4, "price": 60, "priceStep": 30},
   "TRAITS": [
    {"id": "thorns", "name": "Thorns", "text": "Melee attackers take 50% of their damage back.", "gives": {"thorns": 0.5}, "never": ["o_light"]},
    {"id": "shielded", "name": "Shielded", "text": "Spawns with a 40 shield. Grows with level.", "gives": {"shielded": 40}, "never": []},

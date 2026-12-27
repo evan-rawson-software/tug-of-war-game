@@ -6,7 +6,7 @@
 #           short ability line, and small chips that say more on hover; the two upgrade paths when it's time to pick
 #           (Evan, 2026-12-21: "way too much information presented in a wall of text"). With nothing selected it's gone
 #           and the field shows there, but in a fight it holds the army bar and the top units (damage_list.gd)
-#   right   the command card: a 4×3 grid of square buttons, each with its hotkey: the copies still to place (1 to 8, or 1 to 7 and More),
+#   right   the command card: a 4×3 grid of square buttons, each with its hotkey: the copies still to place (1 to 9 and 0, or 1 to 9 and More),
 #           Gold mine (G), Tower (T), Start round (F); for a selected building Upgrade (U), Path A (Z), Path B (C),
 #           Sell (Del), Cancel (Esc); while placing Turn (R) and Cancel; in combat the speeds (1, 2, 4), Speed (T), Next
 #           unit (X); keys.gd has them all. Hovering a button shows a tooltip over the card, as RTS command cards do.
@@ -160,7 +160,7 @@ var _hp_last := [-1.0, -1.0]
 var _unit_t := 0.0
 var _banner_t := -1.0
 var _banner_life := 2.0
-var _cmds: Array = []        # the commands on the screen now: the build phase's hand first (8 places), or a fight's command card (12)
+var _cmds: Array = []        # the commands on the screen now: the build phase's hand first (10 places), or a fight's command card (12)
 var _tip_id := ""
 var _tip_from: Control       # what the tooltip is about: a command (it opens over the card), a chip or a list's row
 var _shown := ""             # what the console's middle shows: details, unit, or none
@@ -650,7 +650,7 @@ func _on_shot(_id: String) -> void:
 		if c.pic.texture == null: c.pic.texture = shots.get_tex(c.def)
 
 # what can be pressed now: [{btn, at, key, cap, glyph, badge, tip, enabled, sel}], null for an empty place. In a fight the twelve places of
-# the command card; in the build phase the hand's eight first, then the rest, each with its place in "at" (build_box.gd)
+# the command card; in the build phase the hand's ten first, then the rest, each with its place in "at" (build_box.gd)
 func _commands() -> Array:
 	var out: Array = []
 	out.resize(12)
@@ -686,7 +686,7 @@ func _build_commands() -> Array:
 	var st: Dictionary = ctl.st
 	var s = ctl.side()
 	var out: Array = []
-	out.resize(8)
+	out.resize(ctl.HAND)
 	if DamageList.has_last(ctl): out.append(_last_cmd())
 	var sp: Dictionary = ctl.strip()
 	var b = ctl.building(ctl.sel_uid)
@@ -695,10 +695,10 @@ func _build_commands() -> Array:
 	var picked: Array = ctl.held().map(func(b): return b.def.id)
 	var n := 0
 	for id in ids:
-		if n >= 8 or not cards.has(id): break
+		if n >= ctl.HAND or not cards.has(id): break
 		var c: Dictionary = cards[id]
 		var def: Dictionary = c.def
-		var key := str(n + 1)
+		var key := str((n + 1) % 10)
 		var pr: float = ctl.price(def)
 		var own: int = ctl.owned(def)
 		var hs: int = ctl.head_start(id)
@@ -724,8 +724,8 @@ func _build_commands() -> Array:
 		n += 1
 	if ctl.pages() > 1:
 		var mo := _named_cmd("MoreCards")
-		out[7] = {"btn": mo, "key": "8", "glyph": "more", "cap": "More", "at": "hand", "badge": "%d/%d" % [ctl.card_page + 1, ctl.pages()], "enabled": true,
-			"tip": "[b][color=#f0cf85]More buildings[/color][/b]  [color=#ffe08a](8)[/color]", "act": func(): ctl.next_page()}
+		out[ctl.PAGE] = {"btn": mo, "key": "0", "glyph": "more", "cap": "More", "at": "hand", "badge": "%d/%d" % [ctl.card_page + 1, ctl.pages()], "enabled": true,
+			"tip": "[b][color=#f0cf85]More buildings[/color][/b]  [color=#ffe08a](0)[/color]", "act": func(): ctl.next_page()}
 	# the box's actions
 	if picking:
 		var keep: bool = ctl.picking_element() and ctl.can_retune()

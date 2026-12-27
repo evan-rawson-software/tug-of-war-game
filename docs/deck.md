@@ -8,7 +8,7 @@ fitted in battle and nowhere else. All of the deck comes to every battle. It rep
 
 ## Rules (`godot/run/run.gd`)
 
-- The deck holds `Run.deckSize(run)` buildings: 8 when a run begins, plus the places bought at markets, less one from difficulty tier 2
+- The deck holds `Run.deckSize(run)` buildings: 10 when a run begins (Evan, 2026-12-27: "Make the default deck size bigger by 2"; 8 before), plus the places bought at markets, less one from difficulty tier 2
   up (Dead Weight; in an Endless run from the loop that brings that rule).
 - With a full deck a new building from a reward or a market means selling one or skipping it (Evan: "Sell or skip"). One step does both: `Run.pick` and
   `Run.shopBuy` take the key of the building to sell (`out`), pay its sale and take the new one, or change nothing at all.
@@ -20,11 +20,11 @@ fitted in battle and nowhere else. All of the deck comes to every battle. It rep
 
 | Setting (`RUN.DECK` in `godot/data/game_data.json`) | Value | |
 |---|---|---|
-| `size` | 8 | buildings the deck holds when a run begins |
+| `size` | 10 | buildings the deck holds when a run begins |
 | `most` | 4 | places one run can buy |
 | `price`, `priceStep` | 60, 30 | crowns for the first place, and how much more each later one costs |
 
-Changing them retires recorded Echoes (hidden for now), like any number of the run (`docs/numbers.md`). To try others: `sims.gd -- 'patch={"DECK": {"size": 10}}'`.
+Changing them retires recorded Echoes (hidden for now), like any number of the run (`docs/numbers.md`). To try others: `sims.gd -- 'patch={"DECK": {"size": 12}}'`.
 
 Sizes tried with `godot/bots/sims.gd` on 2026-12-24, the same runs each, a fifth with no
 commander and a fifth with each of the four there were then:
@@ -36,7 +36,7 @@ commander and a fifth with each of the four there were then:
 | **8** | 400 | 49.8% | 8.6 | 1.5 a run | 3.6 | 0.7 |
 | 10 | 400 | 48.8% | 10.3 | 0.8 a run | 2.8 | 0.5 |
 
-- 8 and 10 are the same within chance (5 points either way over 400 runs). 8 is in because the limit is felt: nearly twice as many offers mean
+- 8 and 10 were the same within chance (5 points either way over 400 runs). 8 went in because the limit is felt: nearly twice as many offers mean
   a choice between selling and skipping. At 8 the four commanders and no commander all won 48 to 52% of 80 runs.
 - 6 is too few: a run can't both answer the enemy and reach its faction and element bonuses.
 - At 8 with no commander, the same day: tier 1 won 41% of 100 runs, and tier 2, where Dead Weight takes a place, 35% of the same 100.
@@ -51,12 +51,14 @@ commander and a fifth with each of the four there were then:
 
 ## On screen (`godot/ui/core/deck_view.gd`, `deck_window.gd`)
 
-- The top bar's button says how full it is (`Deck 7/8`) and opens it. Both shops show the deck under their wares.
+- The top bar's button says how full it is (`Deck 7/10`) and opens it. Both shops show the deck under their wares.
 - A card for each building, an empty place for each one it could still hold, and stones in the place Dead Weight takes. A small drawing
   of the building's footprint sits in the corner of its picture, since that matters in battle. The chosen one's sheet stands beside them
   with its Sell button, which asks once.
 - A full deck turns Take and Buy into "Swap one out": a window with the new building and your deck. Choose one of yours and Swap; on a
   reward, Skip is there too. Nothing marks which sale is wise (Evan, 2026-12-23: "No, leave it").
+- In battle the hand shows ten cards side by side, and a deck of more comes in pages of nine with More (`HAND` in
+  `godot/battle_ui/battle_controller.gd`).
 - Controller: `docs/controls.md`.
 
 Tests: `godot/tests/deck_test.gd` (rules, old saves, never stuck), `run_test.gd`, `tiers_test.gd` and `coop_test.gd` beside it,

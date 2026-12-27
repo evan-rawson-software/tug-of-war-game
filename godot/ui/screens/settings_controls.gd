@@ -16,7 +16,7 @@ const GROUPS := [
 		["Reset", "{ResetView}", "L3"],
 	]],
 	["Building", [
-		["Pick a building", "1–8, {PrevCard} {NextCard}", "LB RB"],
+		["Pick a building", "1–9, 0, {PrevCard} {NextCard}", "LB RB"],
 		["Place, select", "Click", "D-pad, A"],
 		["Place more", "Shift+click", ""],
 		["Select the one behind", "Click again", ""],

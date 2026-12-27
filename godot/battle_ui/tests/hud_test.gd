@@ -131,13 +131,13 @@ func _run() -> void:
 	many.playerIds = Run.battleDefs(pool).map(func(d): return d.id)
 	many.opts.player.head = {}
 	s.start(many, {"record": {}}); await frames()
-	var shown := func() -> Array: return hud._cmds.slice(0, 8).filter(func(e): return e != null and str(e.btn.name).begins_with("Card_")).map(func(e): return str(e.btn.name).substr(5))
+	var shown := func() -> Array: return hud._cmds.slice(0, ctl.HAND).filter(func(e): return e != null and str(e.btn.name).begins_with("Card_")).map(func(e): return str(e.btn.name).substr(5))
 	ctl.deselect(); await frames(1)
-	ok(ctl.pages() == 3 and shown.call() == many.playerIds.slice(0, 7) and hud.command("MoreCards") != null, "19 copies come in three pages of 7 with More")
+	ok(ctl.pages() == 3 and shown.call() == many.playerIds.slice(0, 9) and hud.command("MoreCards") != null, "19 copies come in three pages of 9 with More")
 	hud.command("MoreCards").pressed.emit(); await frames(1)
-	ok(shown.call() == many.playerIds.slice(7, 14), "More turns the page")
-	ctl.pick_card(many.playerIds[15]); await frames(1)
-	ok(shown.call() == many.playerIds.slice(14, 19), "the page follows the selected card")
+	ok(shown.call() == many.playerIds.slice(9, 18), "More turns the page")
+	ctl.pick_card(many.playerIds[18]); await frames(1)
+	ok(shown.call() == many.playerIds.slice(18, 19), "the page follows the selected card")
 	ctl.pick_card(many.playerIds[0]); ctl.side().gold = 99990.0
 	var at0: Vector2i = ctl.ok_cells().keys()[0]
 	var p0: float = ctl.price(GD.DEF[many.playerIds[1]])

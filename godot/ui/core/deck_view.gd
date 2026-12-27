@@ -28,11 +28,17 @@ func build(m: Node, o := {}) -> GridContainer:
 	for i in run.pool.size():
 		if Run.resting(run) == keys[i]: tiles[i].rest()
 	for i in n - run.pool.size(): _place(w, i >= n - run.pool.size() - stones)
+	tree_entered.connect(_even, CONNECT_ONE_SHOT | CONNECT_DEFERRED)   # the writing has its size once it is on the screen
 	# with a controller, A on the chosen card goes on to its Sell button
 	activated.connect(func(_i):
 		var b := inspector.find_child("Sell", true, false) if inspector != null else null
 		if b != null: b.grab_focus())
 	return self
+
+# the more buildings, the smaller their cards: a name of two lines needs more height on those than the picture's shape gives, so all get it
+func _even() -> void:
+	var h: float = tiles.reduce(func(m, t): return maxf(m, t._face.get_combined_minimum_size().y), 0.0)
+	for c in tiles + places: c.custom_minimum_size.y = maxf(c.custom_minimum_size.y, h)
 
 func _card(e: Dictionary, sell: bool) -> Dictionary:
 	var d: Dictionary = Run.defFor(e)

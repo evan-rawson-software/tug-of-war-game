@@ -161,12 +161,23 @@ func _put(c: Control, r: Rect2) -> void:
 	c.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	c.position = r.position; c.size = r.size
 
-# a card's name over its price, on two lines at most and smaller where it needs to be
+# a card's name over its price, on two lines at most and smaller where it needs to be. In a small window it can't get smaller: there a
+# longest word that is still too wide for its card is set a little narrower
 func _name(l: Label, room: Rect2) -> void:
-	var f := UI.font("bold"); var fs := UI.fs(14.5); var least := UI.fs(9.0)
-	while fs > least and (Array(l.text.split(" ")).any(func(w): return f.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room.size.x)
-			or f.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_CENTER, room.size.x, fs).y > f.get_height(fs) * 2.2): fs -= 1
+	room = room.grow_individual(-UI.px(2), 0, -UI.px(2), 0)   # for the writing's dark edge
+	var f: Font = UI.font("bold"); var fs := UI.fs(14.5); var least := UI.fs(9.0)
+	var longest := func(g: Font, size: int) -> float: return Array(l.text.split(" ")).map(func(w): return g.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x).max()
+	while fs > least and (longest.call(f, fs) > room.size.x or f.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_CENTER, room.size.x, fs).y > f.get_height(fs) * 2.2): fs -= 1
+	if longest.call(f, fs) > room.size.x:
+		var v := FontVariation.new(); v.base_font = f
+		v.variation_transform = Transform2D(Vector2((room.size.x - 1) / longest.call(f, fs), 0), Vector2(0, 1), Vector2.ZERO)
+		f = v
+		for k in 4:   # narrower letters can keep the room they had: close them up until the word fits
+			if longest.call(f, fs) <= room.size.x: break
+			v.spacing_glyph = -k - 1
+	l.add_theme_font_override("font", f)
 	l.add_theme_font_size_override("font_size", fs)
+	l.clip_text = false   # the edge of a word that just fits
 	var h := f.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_CENTER, room.size.x, fs).y
 	_put(l, Rect2(room.position.x, room.end.y - h, room.size.x, h))
 

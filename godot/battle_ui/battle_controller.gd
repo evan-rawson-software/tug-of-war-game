@@ -300,13 +300,15 @@ func loadout_ids() -> Array:
 		if not Sim.usedUp(side(), d): out.append(d.id)
 	return out
 
-# the command card shows the hand in pages: up to 8 copies, or 7 and a More button. The page follows the selected card
-const PAGE := 7
+# the hand shows a whole deck of ten side by side; when places bought make it more, it comes in pages: 9 copies and a More button.
+# The page follows the selected card
+const HAND := 10
+const PAGE := HAND - 1
 var card_page := 0
 
 func pages() -> int:
 	var n := loadout_ids().size()
-	return 1 if n <= PAGE + 1 else ceili(n / float(PAGE))
+	return 1 if n <= HAND else ceili(n / float(PAGE))
 
 func page_ids() -> Array:
 	var ids := loadout_ids()

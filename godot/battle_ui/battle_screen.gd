@@ -844,14 +844,14 @@ func _key(k: int, build: bool) -> bool:
 		if k == Keys.KEY.Target and ctl.st.phase == "combat": return _press_cmd("Target")
 		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
-	var n := k - KEY_1
-	if ctl.picking() and n >= 0 and n < 8:
+	var n := 9 if k == KEY_0 else k - KEY_1   # the number row: 0 is the tenth
+	if ctl.picking() and n >= 0 and n < Ctl.HAND:
 		var box: Button = hud.pick_box(n)
 		if box: box.pressed.emit()
 		return true
-	if n == 7 and ctl.pages() > 1: ctl.next_page(); return true
+	if n == Ctl.PAGE and ctl.pages() > 1: ctl.next_page(); return true
 	var ids: Array = ctl.page_ids()
-	if n >= 0 and n < 8 and n < ids.size(): ctl.pick_card(ids[n]); return true
+	if n >= 0 and n < ids.size(): ctl.pick_card(ids[n]); return true
 	if k == KEY_B and ctl.has_selection(): ctl.deselect(); return true
 	return _hotkey(k)
 
