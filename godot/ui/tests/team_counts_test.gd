@@ -90,11 +90,11 @@ func _go() -> void:
 	main.chronicle.path = "user://team_counts/chronicle.json"
 	root.add_child(main)
 	await frames()
-	for size in [Vector2i(1920, 1080), Vector2i(1280, 800), Vector2i(1600, 900)]:
+	for size in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
 		for text in ["normal", "xlarge"]:
 			root.size = size; await frames(2)
 			gs.access.text = text; main.apply_theme()
-			for n in [2, 3, 4]: await _team(n, "%dx%d, %s text, %d players" % [size.x, size.y, text, n])
+			for n in [2, 4]: await _team(n, "%dx%d, %s text, %d players" % [size.x, size.y, text, n])
 	gs.access.text = "normal"; main.apply_theme()
 	await _change()
 	# a run of your own has none

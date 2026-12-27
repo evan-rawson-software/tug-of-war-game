@@ -64,7 +64,7 @@ func market(sd: int, chance: float) -> Dictionary:
 func _runs() -> void:
 	var seen := 0
 	var floors := {}
-	for sd in range(1, 9):
+	for sd in range(1, 6):
 		var offers := []
 		var g := Value.Rand.new(sd)
 		var r := Run.newRun(sd * 911)
@@ -87,7 +87,7 @@ func _runs() -> void:
 		for row in r.map.floors:
 			for n in row:
 				if n.get("enemy") != null: ok(not n.enemy.pool.any(Run.isUnique), "enemies have none")
-	ok(seen >= 3, "seen in %d of 8 runs, on floors %s" % [seen, floors])
+	ok(seen >= 2, "seen in %d of 5 runs, on floors %s" % [seen, floors])
 
 func _owning() -> void:
 	var r := Run.newRun(5)

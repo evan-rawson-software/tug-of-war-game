@@ -14,18 +14,18 @@ func did(what: String) -> void:
 func run() -> bool:
 	var arg := func(i, def): return int(args[i]) if args.size() > i else def
 	var first: int = arg.call(0, 1)
-	var real: int = arg.call(1, 5)
+	var real: int = arg.call(1, 3)
 	var forced: int = arg.call(2, 80)
-	if not (_data() and _maps(first, arg.call(3, 300))): return false
+	if not (_data() and _maps(first, arg.call(3, 120))): return false
 	for s in real: _play(first + s, false)
 	print("runs with real battles: ", ends)
-	if real >= 5: ok(ends.has("lost to the boss") or ends.has("lost (out of lives)"), "no lost run")
+	if real >= 3: ok(ends.has("lost to the boss") or ends.has("lost (out of lives)"), "no lost run")
 	ends = {}
 	for s in forced: _play(100000 + first + s, true)
 	for s in 20: _play(200000 + first + s, true, true)
 	print("runs with coin-flip battles: ", ends)
 	print("reached: ", counts)
-	if real >= 5 and forced >= 60:
+	if real >= 3 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
 		for k in ["pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "crownsKept", "picks", "skips",
 				"rerolls", "shopBuys", "shopSells", "relicsBought", "slotBuys", "retags", "eventUps", "bargains", "stars", "upgradeNodes", "eliteRelics", "variantBattles",

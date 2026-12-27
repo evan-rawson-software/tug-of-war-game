@@ -134,7 +134,7 @@ func close(all: Array) -> void:
 	ok(steam.load_file("run") == SAVED, "the solo run saved before is still there")
 
 func _go() -> void:
-	port = 27000 + OS.get_process_id() % 100 * 20
+	port = 24000 + OS.get_process_id() % 100 * 20
 	steam = root.get_node("SteamService")
 	steam.save_dir = "user://play_again_test/save"; steam.local_dir = "user://play_again_test/steam"
 	steam.save_file("run", SAVED)

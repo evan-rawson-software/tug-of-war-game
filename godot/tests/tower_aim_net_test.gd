@@ -160,8 +160,7 @@ func _in_step(at: String) -> void:
 	ok(l.all(func(x): return x.battle.ctl._aim_sent == -1), "%s: every pick was answered: %s" % [at, l.map(func(x): return x.battle.ctl._aim_sent)])
 
 func run() -> bool:
-	for n in [2, 4]:
-		for v in [1, 2, 4]: _fights(n, v)
+	for x in [[2, 1], [2, 4], [4, 2]]: _fights(x[0], x[1])
 	_one_each()
 	_too_late()
 	_paused()

@@ -23,6 +23,7 @@ func run() -> bool:
 	root.get_node("GameSettings").guide.done = true
 	Ctl.load_prefs()
 	Ctl.speed = 4            # what the player last picked in a battle
+	load("res://godot/ui/stage/stage.gd").menu_battle = true
 	main = load("res://godot/ui/main.tscn").instantiate()
 	main.chronicle.path = DIR + "/chronicle.json"
 	root.add_child(main)

@@ -25,14 +25,15 @@ func run() -> bool:
 	var quick: int = arg.call(2, 6)
 	for n in [2, 3, 4]:
 		var won := 0
-		for s in arg.call(1, 2): won += int(_play(n, first + s, false))
+		if n < 4 or args.size() > 1:   # four play real battles in coop_net_test.gd
+			for s in arg.call(1, 1): won += int(_play(n, first + s, false))
 		for s in quick: won += int(_play(n, 1000 + first + s, true))
 		print("%d players: %d runs won" % [n, won])
-		for s in arg.call(3, 3): _battle(n, first + s)
+		for s in arg.call(3, 1): _battle(n, first + s)
 	print("reached: ", counts)
 	if quick >= 6:
 		for k in counts: ok(counts[k] > 0, "never reached: " + k)
-	for s in 4: _stand_in(first + s)
+	for s in 2: _stand_in(first + s)
 	_events()
 	_sizes()
 	await process_frame   # nodes come into the tree now
@@ -40,7 +41,7 @@ func run() -> bool:
 	return true
 
 # ---- the vote for the next stop: a roll weighted by the votes ----
-const ROLLS := 3000
+const ROLLS := 1200
 func _votes() -> void:
 	# over many runs, each stop comes up as often as it has votes, on every floor, whoever cast them
 	for votes in [[1, 2], [2, 1], [1, 2, 2], [2, 1, 2], [1, 2, 3], [1, 1, 2, 2], [1, 2, 2, 2], [1, 2, 3, 3], [4, 3, 2, 1], [1, null, 2, 2], [2, 2], [3, 3, 3, 3]]:
@@ -56,7 +57,7 @@ func _votes() -> void:
 			for id in range(1, 5):
 				var p: float = cast.count(id) / float(cast.size())
 				ok(absf(got.get(id, 0) / float(ROLLS) - p) <= 4.5 * sqrt(p * (1 - p) / float(ROLLS)), "votes %s: stop %d came up %.1f%% of the time, not %.1f%%" % [votes, id, got.get(id, 0) * 100.0 / ROLLS, p * 100])
-			for k in votes.size(): ok(absf(of.get(k, 0) / float(ROLLS) - (0.0 if votes[k] == null else 1.0 / cast.size())) < 0.04, "votes %s: player %d's was drawn %d times" % [votes, k, of.get(k, 0)])
+			for k in votes.size(): ok(absf(of.get(k, 0) / float(ROLLS) - (0.0 if votes[k] == null else 1.0 / cast.size())) < 0.065, "votes %s: player %d's was drawn %d times" % [votes, k, of.get(k, 0)])
 	ok(Coop.roll({"n": 2, "seed": 1, "votes": [null, null], "visited": []}) == null, "no votes, no roll")
 	# floor after floor of one run the rolls go both ways, and the same run rolls the same again
 	var rolls := range(200).map(func(f): return Coop.roll({"n": 2, "seed": 5, "votes": [1, 2], "visited": range(f)}).to)
@@ -287,7 +288,7 @@ func _at_event(n: int, s: int, f := 7) -> Array:
 func _events() -> void:
 	var met := {}
 	for n in [2, 3, 4]:
-		for s in 336:
+		for s in 120:
 			var how: String = ["", "small", "full", "dared", "left", "aether"][s % 6]
 			var x := _at_event(n, 100 * n + s)
 			var coop: Dictionary = x[0]

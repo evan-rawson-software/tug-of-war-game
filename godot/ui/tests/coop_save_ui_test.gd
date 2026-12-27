@@ -257,7 +257,7 @@ func _go() -> void:
 	friend("Sam").join_steam_lobby("Sam", main.coop.steam_lobby())
 	ok(await until(func(): return main.coop.names == ["Evan", "Sam", "Ana"] and find("StartRun") != null and find("StartRun").text == "Waiting for ready"), "everyone is back")
 	friends.Sam.set_lobby_ready(true)
-	ok(await until(func(): return not find("StartRun").disabled) and find("StartRun").text == "Resume run", "and ready")
+	ok(await until(func(): return find("StartRun") != null and not find("StartRun").disabled) and find("StartRun").text == "Resume run", "and ready")
 	await shot("6 everyone is back")
 	press("StartRun")
 	ok(await until(func(): return main.screen_name == "offer" and friends.Sam.view.get("phase") == "reward"), "at the rewards it was left at (%s)" % main.screen_name)
@@ -276,6 +276,7 @@ func _go() -> void:
 	ok(await until(func(): return main.screen_name == "map"), "on to the map")
 	var floors: String = "Floor %d of 13" % (h.coop.visited.size() + 1)
 	ok(not "Battle restarts" in texts(), "nothing about a battle there")
+	await preload("res://godot/tests/test.gd").by_the_clock(1.1)   # the list goes by the second a run was saved in
 	await vote(Coop.reachable(h.coop).find(near.call()[0]))
 	ok(await fight(), "the battle opens")
 	var foe: String = Run.node(main.run, main.run.at).enemy.name
@@ -292,7 +293,7 @@ func _go() -> void:
 		friend(k).join_steam_lobby(k, main.coop.steam_lobby())
 		ok(await until(func(): return main.coop.room.here.count(true) == friends.size() + 1), k + " is back")
 		friends[k].set_lobby_ready(true)
-	ok(await until(func(): return not find("StartRun").disabled) and "Battle restarts" in texts(find("Progress")), "and the room: " + texts(find("Progress")))
+	ok(await until(func(): return find("StartRun") != null and not find("StartRun").disabled) and "Battle restarts" in texts(find("Progress")), "and the room: " + texts(find("Progress")))
 	ok(friends.Sam.room.saved.get("fight", false), "the friends' too")
 	await shot("10 the battle restarts")
 	press("StartRun")

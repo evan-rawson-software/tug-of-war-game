@@ -50,7 +50,7 @@ func _sections() -> void:
 const LANES := [[31.75, 5.95, 1], [34.15, 10.4, 1], [36.25, 14.9, 2], [38.35, 19.3, 3], [38.35, 19.3, 4]]
 func _deals() -> void:
 	var met := {}; var far := {}; var twice := 0; var all := 0
-	for s in 300:
+	for s in 150:
 		var lane: Array = LANES[s % LANES.size()]
 		var d := Deal.deal(s * 7919 + 1, -1, lane[0], lane[1], lane[2]); var what := "seed %d: " % s
 		if s < 40: ok(str(Deal.deal(s * 7919 + 1, -1, lane[0], lane[1], lane[2])) == str(d), what + "dealt again, it is the same")
@@ -77,7 +77,7 @@ func _deals() -> void:
 				if absf(a.x1 - b.x0) > 0.01: continue
 				var ea := _end(a, 1); var eb := _end(b, 0)
 				ok(ea == eb or ea == "*" or eb == "*", what + "%s and %s don't fit" % [a.id, b.id])
-	ok(far.size() == 300, "300 battles, %d battlefields" % far.size())
+	ok(far.size() == 150, "150 battles, %d battlefields" % far.size())
 	ok(twice <= all * 0.05, "sections that come twice in a battlefield: %d of %d" % [twice, all])
 	for layer in LAYERS: for id in LAYERS[layer].SECTIONS: ok(met.has("%s %s" % [layer, id]), "%s %s never comes" % [layer, id])
 

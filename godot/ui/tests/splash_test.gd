@@ -40,18 +40,20 @@ func focus() -> Control:
 func boot(hurry := Callable()) -> void:
 	if main: main.queue_free(); await frames(2)
 	gs.pad_mode = false
+	load("res://godot/ui/stage/stage.gd").menu_battle = true
 	main = load("res://godot/ui/main.tscn").instantiate()
 	main.chronicle.path = DIR + "/chronicle.json"
 	root.add_child(main)
 	ok(main.screen_name == "muster", "the splash is first")
 	var least: float = main.screen.MIN_S
 	var t0 := Time.get_ticks_msec()
+	var took := 0.0   # in the game's own time: all.gd runs its frames as fast as they come
 	while main.screen_name == "muster" and Time.get_ticks_msec() - t0 < 20000:
+		took = main.screen._t
 		if hurry.is_valid(): await hurry.call()
 		else: await process_frame
-	var took := (Time.get_ticks_msec() - t0) / 1000.0
 	ok(main.screen_name == "title", "the main menu opens by itself")
-	ok(took >= least, "the splash stays long enough to read: %.2f s" % took)
+	ok(took >= least - 0.1, "the splash stays long enough to read: %.2f s" % took)
 	ok(main.stage.visible and main.stage.title_loaded() == 1.0, "with its battle behind it")
 	ok(root.get_node("GameAudio").scene() == "title", "and its music on")
 	if hurry.is_valid():

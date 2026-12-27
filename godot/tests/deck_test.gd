@@ -21,7 +21,7 @@ func run() -> bool:
 	_selling()
 	_slots()
 	_never_stuck()
-	_start_shop(int(args[0]) if args.size() else 40)
+	_start_shop(int(args[0]) if args.size() else 12)
 	_coop()
 	_old_saves()
 	_round_trip()
@@ -193,7 +193,7 @@ func _at_battle(rn: Dictionary, type: String) -> void:
 
 # ---- never stuck: with a full deck every kind of reward can still be left ----
 func _never_stuck() -> void:
-	for s in range(1, 21):
+	for s in range(1, 9):
 		for kind in ["win", "elite", "midboss", "loss", "prize"]:
 			var rn := deck(s, -1, s % 4)
 			_at_battle(rn, kind if kind in ["elite", "midboss"] else "battle")

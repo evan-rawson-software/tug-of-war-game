@@ -160,7 +160,7 @@ func run_screens() -> void:
 
 # a co-op room: every commander's face to choose from in two rows, all of it on the screen, and the stick moves between them
 func room() -> void:
-	main.coop_open().host_enet("Evan", 28950 + OS.get_process_id() % 1000)
+	main.coop_open().host_enet("Evan", 31000 + OS.get_process_id() % 500)
 	main.show_screen("coop", {}, true); await frames(20)
 	for c in Run.COMMANDERS():
 		main.coop.lead(c.id); await look("a room, " + c.id)
@@ -314,7 +314,7 @@ func menus() -> void:
 	for shown in ["co-op with saved runs", "saved runs", "resuming a run", "missing teammates"]:
 		match shown:
 			"saved runs": main.screen._show_saves()
-			"resuming a run": main.coop_port = 27950 + OS.get_process_id() % 1000; main.screen._resume("a")
+			"resuming a run": main.coop_port = 31500 + OS.get_process_id() % 500; main.screen._resume("a")
 			"missing teammates":   # started without them; then the panel that waits for them, as long as it gets
 				main.coop.agree_start(true); await frames(20)
 				ok(main.coop.started, "the run starts without them")

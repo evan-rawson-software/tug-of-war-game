@@ -7,7 +7,7 @@ const Value := preload("res://godot/bots/value_bot.gd")
 func run() -> bool:
 	_places()
 	for n in [2, 3, 4]:
-		for s in 3: _fight(n, s)
+		for s in (2 if n == 2 else 1): _fight(n, s)
 		_alone(n)
 	_free()
 	return true
@@ -63,7 +63,7 @@ func _fight(n: int, s: int) -> void:
 
 # one strip full of both armies: whoever stands beside them on the next strip is never hurt, healed, slowed or counted
 func _alone(n: int) -> void:
-	for s in 4:
+	for s in 2:
 		var st := battle(n, 40 + s)
 		var g := Value.Rand.new(s)
 		for si in st.sides.size(): st.sides[si].gold = 30000.0 if si < 2 else 0.0

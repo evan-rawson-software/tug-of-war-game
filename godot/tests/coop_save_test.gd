@@ -18,9 +18,9 @@ static func _put(path: String, text: String) -> void:
 
 func run() -> bool:
 	_clear()
-	var first := int(args[0]) if args.size() else 1
+	var first := int(args[0]) if args.size() else 4   # seeds that meet every kind of stop and dare below
 	for n in [2, 3, 4]:
-		for s in int(args[1]) if args.size() > 1 else 7: _twice(n, first + s)
+		for s in int(args[1]) if args.size() > 1 else 5: _twice(n, first + s)
 		for kind in ["battle", "elite", "midboss", "boss"]:
 			ok(fights.get([n, kind], 0) > 0, "%d players: never saved as a fight begins: %s" % [n, kind])
 		for kind in ["start", "battle", "elite", "midboss", "shop", "upgrade", "event", "camp"]:

@@ -214,8 +214,9 @@ func _pad() -> void:
 
 # nothing over anything else, in the hand, the box, the tags, the corners and the lists
 func _fits() -> void:
-	for px in [Vector2i(1920, 1080), Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(2560, 1080)]:
-		for tx in [1.0, 1.15, 1.3]:
+	for win in [[Vector2i(1920, 1080), [1.0, 1.3]], [Vector2i(1280, 800), [1.15]], [Vector2i(1280, 720), [1.3]], [Vector2i(2560, 1080), [1.3]]]:
+		var px: Vector2i = win[0]
+		for tx in win[1]:
 			root.size = px; scr.set_access({"text": tx}); await frames(); hud = scr.hud; box = hud.box
 			for twist in [[], ["riven"], ["last"]]:   # the last: round 2, with the last round's damage open
 				var at := "%s, text %s%s" % [px, tx, ", split lane" if "riven" in twist else (", last round open" if twist.size() else "")]

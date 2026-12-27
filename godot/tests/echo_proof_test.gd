@@ -9,7 +9,6 @@ const Proof := preload("res://godot/steam/echo_proof.gd")
 const Journal := preload("res://godot/run/journal.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
-const RUNS := 12      # honest runs: each a commander (or none) and a difficulty of its own
 
 func run() -> bool:
 	Echo.on = true
@@ -17,7 +16,7 @@ func run() -> bool:
 	if what == "" or what == "honest":
 		var part := int(args[1]) if args.size() > 2 else 0
 		var of := int(args[2]) if args.size() > 2 else 1
-		for i in range(part, RUNS, of): _honest(i)
+		for i in range(part, 1 + Run.COMMANDERS().size(), of): _honest(i)   # each a commander (or none) and a difficulty of its own
 	if what == "" or what == "hacks": _hacks()
 	if what == "" or what == "junk": _junk()
 	if what == "" or what == "steam": await _steam()
@@ -45,10 +44,8 @@ func _honest(i: int) -> void:
 	var who = leaders[i % leaders.size()]
 	var list := echoes(40 + i, tier, who, Echo.training() if i % 2 else [])
 	ok(list.size() > 0, "run %d made no Echo" % i)
-	for rec in list:
-		if rec.file == null:
-			ok(false, "run %d, floor %d: no file" % [i, rec.floor])
-			continue
+	ok(list.all(func(rec): return rec.file != null), "run %d: every Echo has a file" % i)
+	for rec in [list[0], list[-1]] if list.size() > 1 else list:   # proving the last one plays all the battles before it again
 		var p = Proof.prove(through(rec), claims(rec))
 		ok(p.echo != null, "honest Echo refused: run %d, tier %d, %s, floor %d: %s" % [i, tier, who, rec.floor, p.why])
 		if p.echo == null: continue

@@ -4,10 +4,10 @@
 # screens' buttons: each player's own starting shop, the map's vote, markets, events, the Anvil, the camp, the waiting
 # screen, and battles, either the stand-in (the host picks each result) or the real battle screen on every copy,
 # kept in step by the session. Checks every copy ends with the same view of the run and, with real battles, the same
-# fingerprint after every round, and that no script error happened anywhere. The team of three presses Play again and plays a second
+# fingerprint after every round, and that no script error happened anywhere. The team of four, with stand-in battles, presses Play again and plays a second
 # whole run. Before that, in one process and with the screens'
 # fades on: votes that come almost together, and what stands in the battle's way when it opens.
-#   godot --headless --path . -s godot/ui/tests/coop_ui_test.gd            (stand-in 3 players, then real battles 2 players)
+#   godot --headless --path . -s godot/ui/tests/coop_ui_test.gd            [-- --only fades | standin | real]   (all.gd plays the three side by side)
 #   godot --headless --path . -s godot/ui/tests/coop_ui_test.gd -- --quick (stand-in, 2 players)
 extends SceneTree
 
@@ -34,21 +34,20 @@ func _conduct() -> void:
 	var dir := OS.get_temp_dir().path_join("tow_coop_ui_%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(dir)
 	var all := [
-		{"name": "3 players, stand-in battles", "n": 3, "seed": 11, "mode": "standin", "runs": 2},
 		{"name": "2 players, real battle screens", "n": 2, "seed": 12, "mode": "real"},
-		{"name": "4 players, stand-in battles", "n": 4, "seed": 13, "mode": "standin"},
+		{"name": "4 players, stand-in battles", "n": 4, "seed": 13, "mode": "standin", "runs": 2},
 	]
 	var scen: Array = [{"name": "2 players, stand-in battles", "n": 2, "seed": 14, "mode": "standin"}] if "--quick" in args else all
-	if "--only" in args: scen = all.filter(func(x): return x.mode == arg("--only", ""))   # "fades": only the first part
-	for how in ["as a guest", "alone with a player who left", "split, as a guest", "split, as the host", "split, and the room closes during the roll", "split, with Calm effects"]:
-		var bad := await _together(how, 25900 + OS.get_process_id() % 100 + 100 * how.length())
+	if "--only" in args: scen = all.filter(func(x): return x.mode == arg("--only", ""))
+	for how in [] if "--only" in args and arg("--only", "") != "fades" else ["as a guest", "alone with a player who left", "split, as a guest", "split, as the host", "split, and the room closes during the roll", "split, with Calm effects"]:
+		var bad := await _together(how, 20000 + OS.get_process_id() % 100 * 20 + how.length() * 2)
 		print("%s votes almost together, %s" % ["OK  " if bad == 0 else "FAIL", how])
 		fails += bad
 	var k := 0
 	for sc in scen:
 		k += 1
 		var t0 := Time.get_ticks_msec()
-		var f := await _scenario(sc, dir, 26000 + OS.get_process_id() % 100 * 20 + k * 3)   # its own ports, so two copies of the project can be tested at once
+		var f := await _scenario(sc, dir, 22000 + OS.get_process_id() % 100 * 20 + k * 3)   # its own ports, so two copies of the project can be tested at once
 		print("%s %s (%.0f s)" % ["OK  " if f == 0 else "FAIL", sc.name, (Time.get_ticks_msec() - t0) / 1000.0])
 		fails += f
 	print("co-op UI test: %d scenarios, %s" % [scen.size(), "all match" if fails == 0 else "%d failures" % fails])

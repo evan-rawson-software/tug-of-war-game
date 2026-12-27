@@ -14,7 +14,7 @@ var ctls := {}      # session -> its controller; this copy's is the battle scree
 func _go() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--shots" in args: shots = args[args.find("--shots") + 1]; DirAccess.make_dir_recursive_absolute(shots)
-	port = 29000 + OS.get_process_id() % 100 * 20
+	port = 26000 + OS.get_process_id() % 100 * 20
 	steam = root.get_node("SteamService")
 	steam.save_dir = "user://coop_missing_ui_test/save"; steam.local_dir = "user://coop_missing_ui_test/steam"
 	steam.save_file("run", SAVED)
@@ -120,7 +120,9 @@ func _host_waits() -> void:
 	all[1].process_mode = Node.PROCESS_MODE_DISABLED   # Bryn's game hangs
 	for s in all: s.room.PING = 0.25   # well inside the second of silence below, or Cato could count as gone too
 	h.room.QUIET = 1.0
+	Engine.time_scale = 0.1   # or the fight is over before the second of silence is
 	ok(await play(all, func(): return find("HoldTitle") != null), "somebody hangs")
+	Engine.time_scale = 1.0
 	ok(find("HoldTitle").text == "Bryn disconnected", "it says so: %s" % texts(main.top_overlay()))
 	var t: float = c.st.t
 	await create_timer(0.5).timeout

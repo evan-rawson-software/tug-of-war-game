@@ -74,7 +74,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `battle/` | The 3D battlefield, units, effects and camera. `lands/ink/` holds the battlefield's sections. |
 | `net/` | Co-op: the room, Steam and local network connections, and lockstep battles. |
 | `steam/` | Steam and Echoes through Steam, with the check that keeps hacked ones out. See its `README.md`. |
-| `tests/`, `ui/tests/`, `battle_ui/tests/` | Headless tests. `tests/all.gd` runs them all; each file's header says what it checks. |
+| `tests/`, `ui/tests/`, `battle_ui/tests/` | Headless tests. `tests/all.gd` runs them all; each file's header says what it checks. `docs/tests.md`: which to run when, and which were cut down and why. |
 
 ## Checks
 
@@ -82,7 +82,9 @@ With Godot 4.7 on the path, from the project's folder:
 
 ```
 godot --headless --path . --import                            # once after a fresh clone
-godot --headless --path . -s godot/tests/all.gd               # every test, several at a time
+godot --headless --path . -s godot/tests/all.gd -- quick      # while you work: the tests of what you changed
+godot --headless --path . -s godot/tests/all.gd               # before a change goes in: every test, several at a time
+godot --headless --path . -s godot/tests/all.gd -- build      # before a build: their rare, slow parts too
 godot --headless --path . -s godot/tests/all.gd -- cards run  # only the tests with these words in their names
 ```
 

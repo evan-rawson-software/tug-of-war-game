@@ -6,6 +6,7 @@ const Twists := preload("res://godot/sim/twists.gd")
 const Bot := preload("res://godot/bots/value_bot.gd")
 const Smart := preload("res://godot/bots/smart_bot.gd")
 const Coop := preload("res://godot/run/coop.gd")
+const Session := preload("res://godot/net/coop_session.gd")
 
 func battle(ids: Array, mine := ["h_fire", "h_earth", "o_earth"]) -> Dictionary:
 	return Sim.newBattle(mine, Sim.rollEnemy(5), {"twists": ids})
@@ -179,11 +180,9 @@ func _ley_line() -> void:
 
 func _whole(all: Array) -> void:
 	for t in all:
-		var ends := []
-		for k in 2:
-			var ids := ["h_fire", "h_earth", "o_earth", "e_fire", "d_storm"]
-			var st := battle([t.id], ids)
-			Bot.fight(st, Bot.Rand.new(3), ids, 40)
-			ends.append([st.phase, st.round, st.sides[0].towerHp, st.sides[1].towerHp, st.nextUnit])
-		ok(ends[0] == ends[1], t.name + ": the same battle twice")
-		ok(ends[0][0] == "over", "%s: the battle ends (round %d)" % [t.name, ends[0][1]])
+		var ids := ["h_fire", "h_earth", "o_earth", "e_fire", "d_storm"]
+		var l := range(2).map(func(_k): return [battle([t.id], ids), Bot.Rand.new(3)])
+		for x in l: Bot.fight(x[0], x[1], ids, 9)
+		ok(Session.battle_hash(l[0][0]) == Session.battle_hash(l[1][0]), t.name + ": the same battle twice")
+		Bot.fight(l[0][0], l[0][1], ids, 40)
+		ok(l[0][0].phase == "over", "%s: the battle ends (round %d)" % [t.name, l[0][0].round])

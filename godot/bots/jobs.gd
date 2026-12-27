@@ -8,7 +8,7 @@ const LIMIT := 1200            # seconds a job may take before it is stopped
 
 var at_once: int
 var own_folders := false       # each job gets an empty user:// folder of its own, and its output is kept
-var todo := []                 # {name, args}
+var todo := []                 # {name, args, places}
 var busy := {}                 # process id -> its job
 var done := []                 # {name, code, seconds, said}
 var failed := []
@@ -16,8 +16,9 @@ var failed := []
 func _init(jobs: int) -> void:
 	at_once = maxi(1, jobs)
 
-func add(script: String, args := []) -> void:
-	todo.append({"name": " ".join([script] + args), "args": ["-s", script, "--"] + args})
+# places: how many of the places at once it takes, for one that starts processes of its own. engine: what Godot itself is told
+func add(script: String, args := [], places := 1, engine := []) -> void:
+	todo.append({"name": " ".join([script] + args), "args": engine + ["-s", script, "--"] + args, "places": mini(places, at_once)})
 
 func step() -> bool:
 	for id in busy.keys():
@@ -34,8 +35,12 @@ func step() -> bool:
 			_wipe(j.dir)
 		done.append(d)
 		if d.code != 0: failed.append(d)
-	while busy.size() < at_once and todo.size():
-		_start(todo.pop_front())
+	var free: int = at_once - busy.values().reduce(func(a, j): return a + j.places, 0)
+	while true:   # the first that fits: a big one waits while small ones go by
+		var i := todo.find_custom(func(j): return j.places <= free)
+		if i < 0: break
+		free -= todo[i].places
+		_start(todo.pop_at(i))
 	if busy.is_empty(): return true
 	OS.delay_msec(50)
 	return false

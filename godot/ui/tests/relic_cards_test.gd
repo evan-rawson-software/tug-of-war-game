@@ -4,6 +4,7 @@
 # Run: godot --headless --path . -s godot/ui/tests/relic_cards_test.gd -- --instant
 extends SceneTree
 
+const Test := preload("res://godot/tests/test.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Small := preload("res://godot/ui/tools/small_text.gd")
@@ -114,7 +115,7 @@ func act() -> Button:
 # the mouse on a card, lying still there for a while; and on to the panel's button, over these cards
 func over(i: int, rest := 0.0) -> void:
 	await point(main.screen.shelf_node().tile(i).get_global_rect().get_center())
-	if rest > 0.0: await create_timer(rest).timeout
+	if rest > 0.0: await Test.by_the_clock(rest)
 func to_button(cross := [], click := true) -> void:
 	for i in cross: await over(i)
 	await point(act().get_global_rect().get_center()); await frames()
@@ -200,7 +201,7 @@ func hands() -> void:
 	await to_button(); end.call("r_vulture", "the mouse in the market")
 
 # boons, and a team's relics under its strip: the counts follow the card under the mouse
-func others(where: String) -> void:
+func others(where: String, n: int) -> void:
 	main.run.relics = []; main.run.offer = Run.makeOffer(main.run, "elite")
 	main.run.boons = {"might": 12}
 	var all: Array = Run.BOONS().map(func(b): return b.id)
@@ -209,22 +210,21 @@ func others(where: String) -> void:
 		await cards(where + ", a boon", main.screen.shelf, main.screen._box, ids)
 	main.run.boons = {}
 	main.coop_open()
-	for n in [2, 4]:
-		var c := Team.team(n)
-		for r in c.runs: r.phase = "map"
-		c.at = c.map.floors[0][0].id; Coop.link(c)
-		var me: Dictionary = c.runs[0]
-		var relics: Array = GD.RUN.RELICS.map(func(r): return r.id)
-		for i in range(0, relics.size(), 3):
-			me.offer = Run.makeOffer(me, "elite"); me.offer.relics = relics.slice(i, i + 3); me.phase = "reward"
-			main._coop_view(Coop.view(c, 0)); await frames()
-			await cards("%s, a team of %d" % [where, n], main.screen.shelf, main.screen._box, relics.slice(i, i + 3))
-		await over(0); ok(main.screen._team._marked == main.screen.shelf.items[0].brings.keys(), "%s: the team's counts light up under the mouse" % where)
-		for i in range(0, relics.size(), 2):   # the first market, whose deals take one more line
-			me.offer = null; me.shop = Run.makeShop(me); me.phase = "shop"
-			me.shop.items = me.shop.items.filter(func(x): return x.kind != "relic") + relics.slice(i, i + 2).map(func(id): return {"kind": "relic", "id": id, "price": 40.0, "sold": false, "cheap": true})
-			main._coop_view(Coop.view(c, 0)); await frames()
-			await cards("%s, the market of a team of %d" % [where, n], main.screen._shelf, main.screen._shelf.inspector, relics.slice(i, i + 2))
+	var c := Team.team(n)
+	for r in c.runs: r.phase = "map"
+	c.at = c.map.floors[0][0].id; Coop.link(c)
+	var me: Dictionary = c.runs[0]
+	var relics: Array = GD.RUN.RELICS.map(func(r): return r.id)
+	for i in range(0, relics.size(), 3):
+		me.offer = Run.makeOffer(me, "elite"); me.offer.relics = relics.slice(i, i + 3); me.phase = "reward"
+		main._coop_view(Coop.view(c, 0)); await frames()
+		await cards("%s, a team of %d" % [where, n], main.screen.shelf, main.screen._box, relics.slice(i, i + 3))
+	await over(0); ok(main.screen._team._marked == main.screen.shelf.items[0].brings.keys(), "%s: the team's counts light up under the mouse" % where)
+	for i in range(0, relics.size(), 2):   # the first market, whose deals take one more line
+		me.offer = null; me.shop = Run.makeShop(me); me.phase = "shop"
+		me.shop.items = me.shop.items.filter(func(x): return x.kind != "relic") + relics.slice(i, i + 2).map(func(id): return {"kind": "relic", "id": id, "price": 40.0, "sold": false, "cheap": true})
+		main._coop_view(Coop.view(c, 0)); await frames()
+		await cards("%s, the market of a team of %d" % [where, n], main.screen._shelf, main.screen._shelf.inspector, relics.slice(i, i + 2))
 	main.coop_leave(); await frames()
 
 func _go() -> void:
@@ -239,7 +239,7 @@ func _go() -> void:
 	for id in ["o_fire", "o_storm", "h_fire", "d_fire", "u_shadow"]: Run.addToPool(main.run, id)
 	var all: Array = GD.RUN.RELICS.map(func(r): return r.id)
 	var mine: Dictionary = main.run
-	for win in [[Vector2i(1920, 1080), "normal"], [Vector2i(1920, 1080), "xlarge"], [Vector2i(1600, 900), "normal"], [Vector2i(1280, 800), "normal"], [Vector2i(1280, 800), "xlarge"]]:
+	for win in [[Vector2i(1920, 1080), "normal", 2], [Vector2i(1280, 800), "xlarge", 4]]:   # the usual window and the tightest; small_screen_test.gd has the rest
 		root.size = win[0]; gs.access.text = win[1]; main.apply_theme(); await frames()
 		var where := "%dx%d, %s text" % [win[0].x, win[0].y, win[1]]
 		for i in range(0, all.size(), 3):
@@ -249,7 +249,7 @@ func _go() -> void:
 			await cards(where + ", the market", main.screen._shelf, main.screen._shelf.inspector, all.slice(i, i + 2))
 			var deck: Control = main.screen.find_child("Deck", true, false)
 			ok(main.screen._shelf.get_global_rect().end.y <= deck.global_position.y and deck.get_global_rect().end.y <= root.get_visible_rect().end.y, "%s: the wares stand over your deck, and both are on the screen" % where)
-		await others(where)
+		await others(where, win[2])
 		main.run = mine; main.run.shop = null; main.run.offer = null; await away()
 	gs.access.text = "normal"
 	for sz in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
