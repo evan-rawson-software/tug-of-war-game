@@ -737,7 +737,7 @@ func deck_checks() -> void:
 	var says := func(d: Dictionary, at: String) -> void:
 		var u: Dictionary = UpgradeView.sent(main.run, d, main.starts_at())
 		var st: Node = main.screen.find_child("Stats", true, false)
-		ok(u.hp != d.unit.hp and st != null and find_text(st, CT.hp(u.hp)) and find_text(st, CT.num(u.dmg) + "/"), "%s: %s on offer shows %s health" % [at, d.id, CT.hp(u.hp)])
+		ok(u.hp != d.unit.hp and st != null and find_text(st, CT.hp(u.hp)) and st.get_child(3).get_child(1).text == CT.num(u.dmg), "%s: %s on offer shows %s health" % [at, d.id, CT.hp(u.hp)])
 	main.run.shop.items[0] = main.run.shop.items[0].merged({"kind": "building", "id": "h_earth", "roll": [0, 0], "sold": false}, true)
 	main.go(); await frames(3)
 	main.screen._shelf.select(main.screen._order.find(0), true); await frames(2)
