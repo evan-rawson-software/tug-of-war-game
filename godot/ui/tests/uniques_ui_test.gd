@@ -144,7 +144,8 @@ func lines() -> void:
 	main.run = was
 
 func screens() -> void:
-	fill(5)
+	var size := Run.deckSize(run)
+	fill(size - 3)
 	offer("q_stag"); main.go(); await up("offer")
 	ok(main.screen.shelf.sel == 3 and line(inspector()) == "Empty places in your deck: 2 (+40%)", "a reward opens on it: " + line(inspector()))
 	run.offer = null; run.phase = "shop"; run.unique = "q_lantern"
@@ -154,10 +155,10 @@ func screens() -> void:
 	ok(line(inspector()).begins_with("At 2: "), "a market opens on it: " + line(inspector()))
 	ok("%d crowns" % Run.priceOf("q_lantern") in main.screen._shelf.tile(main.screen._shelf.sel)._foot.text, "with its price")
 	run.shop.items[1].sold = true; main.go(); await up("shop")
-	fill(3, ["q_stag", "q_lantern"])
+	fill(size - 5, ["q_stag", "q_lantern"])
 	run.shop = null; run.phase = "map"; main.go(); await up("map")
 	main.show_pool(); await frames(4)
-	main.deck_window().deck.select(3, true); await frames(3)
+	main.deck_window().deck.select(size - 5, true); await frames(3)
 	ok(line(main.deck_window()) == "Empty places in your deck: 3 (+60%)", "the deck's sheet: " + line(main.deck_window()))
 	main.deck_window().close(); await frames(2)
 	for e in run.pool: ok(main.upgrade_sheet(e) != null and Run.canUpgrade(e) == not Run.isUnique(e.id), e.id + ": upgraded only with a roll")
@@ -206,7 +207,7 @@ func found() -> void:
 	ok(reveal() == null and run.offer.unique_seen, "tests and pictures skip it")
 
 func battle() -> void:
-	fill(3, ["q_lantern", "q_stag"])
+	fill(Run.deckSize(run) - 5, ["q_lantern", "q_stag"])
 	run.offer = null; run.phase = "loadout"; main.go()
 	for i in 600: await process_frame; if main.battle_node != null and main.battle_node.get("ctl") != null and main.battle_node.ctl.get("st") != null: break
 	await frames(10)
