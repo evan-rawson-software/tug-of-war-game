@@ -37,5 +37,5 @@ Every other attack leaves nothing.
 what happened. `shaders/scar.gdshader` draws them all in one draw call. `godot/battle/tools/paint_scars.py` paints the two sheets in
 `textures/scars/`. A new ability that should leave a mark needs a line in `ability()`. `godot/tests/scars_test.gd` checks it all.
 
-`godot --path . res://godot/battle/scars_demo.tscn -- --out <dir> --mode sheet` draws every mark; other modes: `fight`, `duels`, `boss`,
+`godot --path . res://godot/battle/tools/scars_demo.tscn -- --out <dir> --mode sheet` draws every mark; other modes: `fight`, `duels`, `boss`,
 `strip` and `bench`, with `--calm`, `--safe`, `--none` and `--clip <seconds>`.

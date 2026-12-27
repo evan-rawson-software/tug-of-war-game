@@ -190,11 +190,11 @@ The model itself should look like the Bronze version: no big gold or silver halo
 
 ## Looking at it
 
-The last boss: `godot --path . res://godot/battle/warlord_demo.tscn -- --art=warband --mode blows --cam close --out <dir>` (modes `emerge`,
+The last boss: `godot --path . res://godot/battle/tools/warlord_demo.tscn -- --art=warband --mode blows --cam close --out <dir>` (modes `emerge`,
 `walk`, `blows`, `stagger`, `die`, `crowd` and `poses`; `--clip <seconds>` for every frame, `--players 3` for a co-op lane), and on the whole
 battle screen with the HUD and the report `res://godot/battle_ui/tools/lord_shots.tscn -- --art=warband --out <dir>`.
 
-`godot --path . res://godot/battle/looks_demo.tscn -- --art=warband --mode sheet --units paladin,nightblade --out <dir>` draws
+`godot --path . res://godot/battle/tools/looks_demo.tscn -- --art=warband --mode sheet --units paladin,nightblade --out <dir>` draws
 units at levels 1, 3, 5, 7 and 10. Other modes: `rolls` (one level, worst roll to best), `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe`, `--rolls`, `--full` (the full models) and `--clip <seconds>`.
 `champion` shows each unit beside itself as a champion, `traits` each unit plain and with each trait, `brawl` a fight with traits on five squads; `--with <n>` gives every n-th unit one (`crowd`, `bench`). On the battle
 screen with its HUD: `res://godot/battle_ui/battle_screen.tscn -- --shots <dir> --trait-fight`.

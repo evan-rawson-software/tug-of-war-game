@@ -1,19 +1,19 @@
 # A scripted battle to watch the 3D battle view with: the same scenario and bot as godot/tests/scripted.gd, the
 # battle ticking in real time (20 ticks a second), the camera gliding to your base between rounds.
 #
-# Run:   godot --path . res://godot/battle/battle_demo.tscn [-- --seed 3 --players 2]
+# Run:   godot --path . res://godot/battle/tools/battle_demo.tscn [-- --seed 3 --players 2]
 # Keys:  1 / 2 / 4 speed, Space pause, B build view, R restart, N next battle, Home reset the camera, F3 frame stats.
 #        Mouse: drag to pan, wheel to zoom. Controller: right stick pans, RT fast-forward.
 #
 # Pictures without a display (under xvfb, software GL):
-#   godot --path . --rendering-driver opengl3 res://godot/battle/battle_demo.tscn -- --shots <dir> \
+#   godot --path . --rendering-driver opengl3 res://godot/battle/tools/battle_demo.tscn -- --shots <dir> \
 #         --shot start:t=1 --shot mid:t=55 --shot close:t=55,zoom=0.3,panx=0,panz=0 [--seed 3] [--players 2] [--size 1600x900]
 #   Each --shot is name:key=value,...  t = battle seconds (combat time), zoom (1 = whole lane), panx / panz (world units
 #   from the framing's centre), build=1 (the build view), units=N (top the lane up to N units first).
 #   you=3/0.55 and foe=4/0.3 in a --shot (or --tower you=3/0.55,foe=4/0.3 for the whole battle) give that side's tower
 #   so many upgrades and that share of its life; watch=1 looks at your tower, 2 at the enemy's; lord=1 breaks the last boss's gate.
 # Benchmark (frame time and the view's own CPU time with N units on the lane):
-#   godot --path . --rendering-driver opengl3 res://godot/battle/battle_demo.tscn -- --bench 150,300 [--frames 120]
+#   godot --path . --rendering-driver opengl3 res://godot/battle/tools/battle_demo.tscn -- --bench 150,300 [--frames 120]
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")

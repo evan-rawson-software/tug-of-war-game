@@ -1,6 +1,6 @@
 # Pictures of the traits (Thorns, Shielded, Volatile, Freezing, Vampiric), for looking them over (not a test): reward cards with one
 # trait and with all five, every sheet, the starting shop, a market, the deck, an upgrade list and its window. The battle's
-# are godot/battle_ui/tests/screen_shots.gd --traits. --size WxH the window; --text xlarge sets the writing's size; --only reward,sheet takes a few. Needs a display:
+# are godot/battle_ui/tools/screen_shots.gd --traits. --size WxH the window; --text xlarge sets the writing's size; --only reward,sheet takes a few. Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/trait_shots.gd -- --instant --out /some/dir
 extends "res://godot/ui/tools/shot_tool.gd"

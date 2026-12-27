@@ -141,14 +141,14 @@ A tenth, Crumbling Walls (both towers start with 50% of their life), is built bu
 
 ## Code
 
-- `godot/run/run.gd`: the run's rules (`Run`): map, offers, rewards, shops, events, the Forge, rest sites, lives, crowns, the enemy for each stop, battle setup.
-- `godot/sim/sim.gd`: battles, reached through `newBattle(playerIds, enemy, opts)` (relic tag counts, tower starting stats, enemy advantages).
+- `godot/run/run.gd`: the run's rules (`Run`): map, offers, rewards, shops, events, the Forge, rest sites, lives, crowns, the enemy for each stop, battle setup. `make_map.gd` lays out the map, `run_save.gd` reads saved runs back, also those of older versions.
+- `godot/sim/sim.gd`: battles, reached through `newBattle(playerIds, enemy, opts)` (relic tag counts, tower starting stats, enemy advantages). `step` is one tick. Beside it: `sim_types.gd` (what a unit, a shot, a building and a side are), `abilities.gd` (what units do on a timer) and `enemy_ai.gd` (how the enemy builds).
 - The screens: `godot/ui/screens/` for the run, `godot/battle_ui/` for battles.
 - `godot/tests/run_test.gd` and `coop_test.gd`: bots play whole runs, alone and in co-op. `godot/bots/`: the bots that measure win rates (README, "Checks").
 
 ### `Run` API (between the run's rules and the screens)
 
-All of it is static functions in `godot/run/run.gd`. The run is one plain Dictionary that saves as JSON (the screens save it after every step with `SteamService`: `run_save.json` in the save folder and the Steam cloud; `Run.fromSave` turns the numbers it reads back into whole ones). The actions change it in place and return `true` or `false` (or the value named). The screens send them through `main.run_act(name, args)`, which goes to `Coop.run_action`, so a solo run and a co-op player's own part take the same ones: `pick`, `skip`, `shopBuy`, `shopSell`, `shopReroll`, `shopRetune`, `eventChoose`, `upgradeNode`, `campChoose`, `leave` (`Coop.OWN`).
+All of it is static functions in `godot/run/run.gd`. The run is one plain Dictionary that saves as JSON (the screens save it after every step with `SteamService`: `run_save.json` in the save folder and the Steam cloud; `RunSave.fromSave` (`run_save.gd`) turns the numbers it reads back into whole ones). The actions change it in place and return `true` or `false` (or the value named). The screens send them through `main.run_act(name, args)`, which goes to `Coop.run_action`, so a solo run and a co-op player's own part take the same ones: `pick`, `skip`, `shopBuy`, `shopSell`, `shopReroll`, `shopRetune`, `eventChoose`, `upgradeNode`, `campChoose`, `leave` (`Coop.OWN`).
 
 ```
 run = {
@@ -182,7 +182,7 @@ Functions:
 - `Run.newRun(seed, tier = 0, commander = null, endless = false)` -> run in phase `start-shop`, with `Run.startCrowns(run)` crowns and `run.shop = { start: true, rerolls, items }` (`startStock` buildings).
 - The starting shop: `Run.shopBuy(run, i)`; `Run.shopReroll(run)` redraws the unsold wares while `run.shop.rerolls` is above 0; `Run.canStart(run)`; `Run.leave(run)` begins the run (refused without a spawner) and keeps the crowns you have left.
 - `Run.buyBlock(run, i)` -> why a ware can't be bought in either shop (`"sold"`, `"crowns"`, `"spawner"`, `"full"`), or `""` when it can.
-- `Run.upgradeSave(run)` brings an older save up to date: rolls from before 25%, the old draft, offers with head starts, the grid, tower items at a market.
+- `RunSave.upgradeSave(run)` brings an older save up to date: rolls from before 25%, the old draft, offers with head starts, the grid, tower items at a market.
 - `Run.pick(run, what, i, out)`: takes something of the offer; `what` is `"boon"`, `"relic"`, `"prize"` (a dare's building; `i` -1 leaves it) or `"building"`, in that order. `out` is the pool key sold for it when the deck is full. `Run.skip(run)` skips the building for crowns.
 - A market's reroll: `Run.shopReroll(run)`, for `Run.shopRerollCost(run)` crowns; `Run.hasReroll(run)` says whether the shop you are in has one left and buildings to swap.
 - `Run.reachable(run)` -> [nodeId]; `Run.node(run, id)` -> node; `Run.travel(run, nodeId)` (battle nodes go to `loadout`).
@@ -204,7 +204,7 @@ Functions:
 - A roll on offer is `[health %, damage %]`, with a third number 1 when the building comes as Aether, or `[health %, damage %, 0, trait id]` (with 1 in place of 0 for an Aether one, which only Ozrith is offered); `null` for a unique.
 - A won mid-run boss gives an offer of kind `midboss`: `relics` (pick 1 first, as for an elite), then `buildings` holds `RUN_CFG.midboss.goldChoices` Gold buildings, ones you own included. `run.stats.midbossWon` counts the win. Its rule is `node.enemy.rule`, set in `makeMap` from its own enemy seed (no new random draw).
 - Win, elite and loss offers carry `gained: { crowns, relic }` (what the battle just gave). An elite offer also carries `relics` (up to `RUN_CFG.eliteRelicChoices` ids, a placeholder 3): `pick(run, 'relic', i)` takes one and clears them (after the Thrown Gauntlet `relicPicks` lets you take two), and until then the offer's buildings can't be taken or skipped.
-- A save from before 2026-12-23 can hold an offer with head starts, a counter and rerolls: `Run.upgradeSave` drops them and fills the offer up to `offerSize` buildings. `Run.skip` works only in phase `reward`.
+- A save from before 2026-12-23 can hold an offer with head starts, a counter and rerolls: `RunSave.upgradeSave` drops them and fills the offer up to `offerSize` buildings. `Run.skip` works only in phase `reward`.
 - `Run.eventChoose` and `Run.upgradeNode` finish the node and go straight back to `map`. `Run.leave` is for leaving them without choosing, and for leaving a shop.
 - Event fields: `keys` (pool keys that may be chosen) and, for `retag`, `tags` (the 14 tags). A retag tag must differ from the building's current one, and the Singing Spire's element can't be changed.
 - `Run.battleSetup` returns `null` for a bad list of buildings (empty, a duplicate or unknown key, or not in phase `loadout`). It registers any variants it needs, so it works after a reload.
@@ -216,7 +216,7 @@ Functions:
 **`sim.gd` hooks** (defaults leave the single battle exactly as before):
 - `Sim.newBattle(playerIds, enemy, opts)`: `opts.player` and `opts.enemy` each take optional `{ tagBonus: { Humans: 1, ... }, rules, head, gold, income, towerHp, towerDmg, units, up, grow, startLevel, peak }`: relic and boss rules, levels a building arrives higher by, extra starting gold, extra income every round shown as "Bonus income", extra tower life and damage, stronger units, boons, Endless's growth, and the level its buildings and its strongest one arrive at. Beside them: `ai` (`{ delay, mistake }`), `twists` (ids), `coop` (the other players' sides), `sunder`, `echo`, `record`.
 - `recount` adds `tagBonus` to the faction/element counts. `Sim.base_id(def)` is a variant's original building; the enemy opening check uses it.
-- Upgrade paths: `Sim.upgrade(st, si, uid, path)` needs `'A'` or `'B'` for the level that reaches `CFG.pathLevel` (4); `Sim.choosePath(st, si, uid, path)` picks for a building that arrived that high; `Sim.needsPath(b, level)`, `Sim.pathVal(b)`, `Sim.bestPath(st, si, b)` (the enemy's best fit, also used by the bots). Both actions are logged (`['upgrade', uid, path]`, `['path', uid, path]`) so Echoes and co-op replay them; Echo snapshots carry the path as the 7th field of a building.
+- Upgrade paths: `Sim.upgrade(st, si, uid, path)` needs `'A'` or `'B'` for the level that reaches `CFG.pathLevel` (4); `Sim.choosePath(st, si, uid, path)` picks for a building that arrived that high; `Sim.needsPath(b, level)`, `Sim.pathVal(b)`, `EnemyAi.bestPath(st, si, b)` (the enemy's best fit, also used by the bots). Both actions are logged (`['upgrade', uid, path]`, `['path', uid, path]`) so Echoes and co-op replay them; Echo snapshots carry the path as the 7th field of a building.
 
 ## Placeholders (not decisions)
 
@@ -430,7 +430,7 @@ Evan, 2026-12-24: "Ai will play for missing allies", "But the game should be pau
 
 - **Pause:** the run and the battle stand still on every copy, wherever they are. The panel says "Sam disconnected" or "Sam left", with Wait, Continue (1/2) and Menu. Leaving and closing the window tell the others at once. A lost connection shows after 5 seconds of silence (`net_room.gd QUIET`), and the panel goes by itself when they are heard again. While a battle loads, it takes 15 seconds.
 - **Continue:** when everyone who is connected has pressed it. A second player going missing asks again. With one player left, their word is enough.
-- **What the AI does:** in battle the enemy's own brain (`Sim.aiBuildOne`) builds their base as each round starts, with their buildings and their gold. Rewards: the building and the relic that fit their deck best. Markets: good buildings, a place in the deck for one, and relics that complete a bonus; it keeps the rest of the crowns. Forge and camp: upgrades their strongest building, or takes a life back for the team while one is missing. Events: free upgrades, a changed tag only when it completes a bonus, no challenge of its own; it goes along with a team challenge. In Endless it takes and buys boons. It never sells anything, leaves the shared tower to the others and has no vote for the next stop.
+- **What the AI does:** in battle the enemy's own brain (`EnemyAi.aiBuildOne`) builds their base as each round starts, with their buildings and their gold. Rewards: the building and the relic that fit their deck best. Markets: good buildings, a place in the deck for one, and relics that complete a bonus; it keeps the rest of the crowns. Forge and camp: upgrades their strongest building, or takes a life back for the team while one is missing. Events: free upgrades, a changed tag only when it completes a bonus, no challenge of its own; it goes along with a team challenge. In Endless it takes and buys boons. It never sells anything, leaves the shared tower to the others and has no vote for the next stop.
 - **Coming back:** their game joins again by itself for a minute after a lost connection; later the co-op screen has "Rejoin Ash". Friends can also use the invite or the room code. Only the player whose seat it is gets in. They have control at once, in a battle from the next build phase: their copy plays the battle so far through at top speed from the host's list of actions, which gives the same battle, and joins the others where they are. If the team is still paused, it waits for that.
 - **The host:** holds the run, so without the host it ends for everyone and can be resumed.
 
