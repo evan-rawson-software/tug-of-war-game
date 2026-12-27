@@ -48,6 +48,9 @@ static func arm_tip(at: String) -> String:
 	if r != "": out += (", " if w != "" else ": ") + "resists " + r
 	return out
 
+# attack speed's tooltip, with the seconds as they are shown beside it: its number falls when it gets faster
+static func haste_tip(secs: String) -> String: return "Attack speed: attacks every %ss" % secs
+
 # numbers as people write them: 7 not 7.0, 1.2 stays 1.2
 static func num(v) -> String:
 	var f := float(v)

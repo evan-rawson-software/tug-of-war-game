@@ -131,9 +131,6 @@ func adopt(st0: Dictionary) -> void:
 	_last_phase = st.phase
 	lane = Sim.laneFor(side())
 	fought = st.sides.map(func(s): return Sim.owned(s).filter(func(b): return b.placedRound < st.round or not is_build()))
-	sel_card = ""
-	for id in loadout_ids():
-		if is_build() and st.round > 1 and sel_card == "": sel_card = id
 	for u in st.units:
 		var b = Sim.byUid(st.sides[u.owner], u.src) if u.src else null
 		if b != null: _came_at[u.id] = b.level
@@ -1217,9 +1214,9 @@ func _roll_num(t: String, def: Dictionary, k: int) -> String:
 func stat_line(u, hp: String, dmg: float, dmg_as := "%s") -> String:
 	var out := []
 	for x in [["Health", "s_hp", hp], [CT.arm_tip(str(u.at)), "k_" + str(u.at), str(u.at)],
-			["Damage / time between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [dmg_as % _r1(dmg), MUTE_T, _n(u.ivl)]],
+			["Damage", "s_dmg", dmg_as % _r1(dmg)],
 			[CT.dmg_tip(str(u.dt)), "k_" + str(u.dt), str(u.dt)] if u.get("dt") != null else [],
-			["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
+			[CT.haste_tip(_n(u.ivl)), "s_haste", _n(u.ivl) + "s"], ["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
 		if x.size(): out.append("[hint=\"%s\"]%s\u00a0[b]%s[/b][/hint]" % [x[0], Look.img(x[1], 20), x[2]])
 	return "   ".join(out)
 
