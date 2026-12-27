@@ -32,11 +32,6 @@ func take() -> void:
 	await shot("0_map")
 	main.show_pool(); await settle()
 	await shot("1_deck")
-	main.run.pool[3].roll = [0, 0]; main.run.relics = ["r_gem"]   # with Rough Diamond, which counts in its numbers
-	main.deck_window().close(); main.go(); main.show_pool(); await settle()
-	main.deck_window().deck.select(3, true); await settle()
-	await shot("1_deck_gem")
-	main.run.relics = []; main.run.pool[3].roll = [-3, 3]
 	main.deck_window().close(); await settle()
 	# full, one place bought, on the tiers with Dead Weight and Weary Champions
 	main.run.slots = 1

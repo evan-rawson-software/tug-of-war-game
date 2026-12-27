@@ -37,6 +37,10 @@ func take() -> void:
 	main.go(); await settle()
 	main.screen._shelf.select(4, true); await settle()
 	await shot("4_anvil_gem")
+	main.show_pool(); await settle()   # the deck says the same
+	main.deck_window().deck.select(5, true); await settle()
+	await shot("4_deck_gem")
+	main.deck_window().close(); await settle()
 	main.run = clean.duplicate(true); main._rerolls_known()
 	main.run.phase = "camp"; main.run.lives = 2
 	main.go(); await settle()
