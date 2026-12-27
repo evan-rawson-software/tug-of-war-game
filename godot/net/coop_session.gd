@@ -878,6 +878,7 @@ func _order(m: Dictionary) -> void:
 func _guest_op(m: Dictionary) -> void:
 	if battle.is_empty() or m.get("b") != battle.b: return
 	battle.ops.append(m)
+	if battle.ops.size() > 1 and int(battle.ops[-2].seq) > int(m.seq): battle.ops.sort_custom(func(x, y): return int(x.seq) < int(y.seq))
 	_pump()
 
 # host: a target picked in the fight. It counts from the tick the host stands at; one that comes too late (the round is over, that enemy has fallen)
@@ -909,7 +910,6 @@ func _pump() -> void:
 				keep.append(q)   # the host's own battle hasn't reached that build phase yet
 		battle.reqs = keep
 		return
-	battle.ops.sort_custom(func(x, y): return int(x.seq) < int(y.seq))
 	while not battle.ops.is_empty():
 		var op: Dictionary = battle.ops[0]
 		var r := int(op.r)

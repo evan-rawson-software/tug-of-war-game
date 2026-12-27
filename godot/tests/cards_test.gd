@@ -93,7 +93,7 @@ func _numbers() -> void:
 		"de_frost": [[chill], [S.solid, v.call("de_frost", "A")], [pc(v.call("de_frost", "B"))]],
 		"de_storm": [[share.call("de_storm"), cap - 1, S.ramp], [], [pc(v.call("de_storm", "B")), S.built]],
 		"de_earth": [[], [pc(v.call("de_earth", "A"))], [1 + v.call("de_earth", "B")]],
-		"de_shadow": [[G.snareHold], [cap], [pc(v.call("de_shadow", "B"))]],
+		"de_shadow": [[G.snareHold, G.snareMax], [cap], [pc(v.call("de_shadow", "B"))]],
 		"de_light": [[], [v.call("de_light", "A")], [v.call("de_light", "B")]],
 		"b_fire": [[], [v.call("b_fire", "A")], [v.call("b_fire", "B")]],
 		"b_frost": [[roundf(1 / G.trampleSmall), G.trampleSlow], [v.call("b_frost", "A")], [pc(v.call("b_frost", "B"))]],

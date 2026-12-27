@@ -1,6 +1,6 @@
 # Critic-agent playtests (since 2026-12-16)
 
-A separate agent plays the game through its interface using the owner's game-critic taste: 24 rounds so far, each followed by owner decisions and fixes. These are dated records of the game as it was then. The first eleven played the browser demo, which is gone (Playwright, mostly phone size, fast-forward on): names, numbers and rules in them may have changed since (partners, economy buildings, milestone levels, the starting draft and 2×2 boxes are all gone). The first four full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
+A separate agent plays the game through its interface using the owner's game-critic taste: 25 rounds so far, each followed by owner decisions and fixes. These are dated records of the game as it was then. The first eleven played the browser demo, which is gone (Playwright, mostly phone size, fast-forward on): names, numbers and rules in them may have changed since (partners, economy buildings, milestone levels, the starting draft and 2×2 boxes are all gone). The first four full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
 
 The verdict was "Would try a few runs" until the seventeenth, "Would finish and recommend, just" from the eighteenth and "Would finish and recommend" since the twenty-first. The fifth to tenth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, the later ones in `docs/critic-pass-11-report.md` and up.
 
@@ -15,17 +15,17 @@ The verdict was "Would try a few runs" until the seventeenth, "Would finish and 
 | Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
 | Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 | 3 |
 
-The critic passes since (full reports in `docs/critic-pass-12-report.md` to `docs/critic-pass-24-report.md`):
+The critic passes since (full reports in `docs/critic-pass-12-report.md` to `docs/critic-pass-25-report.md`):
 
-| Area | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Choice depth | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| Compounding and synergy | 3 | 3 | 4 | 4 | 4 | 4 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
-| Readability | 4 | 4 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| Run shape and pacing | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 |
-| Challenge and mastery | 3 | 3 | 3 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 2 | 3 |
-| Replay pull | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| Co-op | - | - | - | - | - | - | 2 | 2 | 2 | 3 | 4 | 4 | 4 |
+| Area | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Choice depth | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Compounding and synergy | 3 | 3 | 4 | 4 | 4 | 4 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
+| Readability | 4 | 4 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Run shape and pacing | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 | 4 |
+| Challenge and mastery | 3 | 3 | 3 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 4 |
+| Replay pull | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Co-op | - | - | - | - | - | - | 2 | 2 | 2 | 3 | 4 | 4 | 4 | 4 |
 
 ## First playtest: 8 battles (7 wins, 1 loss)
 
@@ -339,3 +339,10 @@ Tried, not in the game: every enemy but the last boss with 20% more health and d
 Played 220818db, right after the balance pass (three of the runs with this pass's first bug fixes): four careful solo runs, one as a newcomer, one for two players and one Endless. Verdict "Would finish and recommend", as in the twenty-third. Challenge 3 (was 2); choice depth 4, synergy 5, readability 4, run shape 4, co-op 4 and replay 4 unchanged. Normal with Magra 9 to 0, Ilvane 8 to 0, Hadrum 6 to 1, a newcomer with Magra 4 to 3; tier 5 with Ser Odrane 7 to 0; co-op 6 to 1; Endless with Ser Odrane 22 to 2, stopped after loop 3, both losses in loop 1. Bounties don't run away: behind after round 4 in 15 of 25 fights, 13 of those won. 22 bugs fixed. Report: `docs/critic-pass-24-report.md`.
 
 Tried by hand, not in the game: enemy units stronger with each difficulty tier, on tier 5. With 50% more health and damage, the last boss too: Ser Odrane 7 to 1, 74 of 103 rounds quiet. With 50% more damage and 25% more health, not the last boss: Ser Odrane lost one run 1 to 3 and won the next 7 to 1, Magra lost 1 to 4; 46 of 105 rounds quiet.
+
+## Twenty-fifth playtest (2026-12-26)
+Full report: `docs/critic-pass-25-report.md`. Verdict: "Would finish and recommend". Challenge 3 to 4 (the tiers push back), the rest unchanged. Five runs by hand, all won: Normal with Ysolt 8 to 0, Ozrith 8 to 0, Pell 4 to 4; Ysolt on tier 3 6 to 1; co-op with Pell and Ozrith 6 to 2.
+
+Evan also asked for "ways to change things to be able to make fun wacky builds". 22 of 48 odd decks hold up against ordinary well-built ones, but a run seldom offers their pieces: they sit on relics, and a run shows 6 or 7 of 40. The critic's ideas, not decisions, best first: Splitting (trait), Cloud Harbor and The Gilded Idol (uniques), a sign when a big bonus fires, The Alchemist's Vat (event), a Bone Colossus that grows, The Jester's Crown, Siren Bell, The Hungry Banner. Tried and left out: Legion Crest, The Grand Catapult, Crown of Thorns, Freezing on every new enemy. Nothing is built until Evan picks.
+
+Fixed: 21 bugs, listed in the report (rules version 48).

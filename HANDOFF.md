@@ -79,11 +79,11 @@ What Evan has picked and isn't built yet is near the top of `docs/design-decisio
 
 ## How testing has worked
 
-1. After a change, run the checks above and push to `main`. There is no live page: to play, open the project in Godot. Make Windows or Linux builds only when Evan asks for them or a tester needs one.
+1. After a change, run the tests and push to `main`. `docs/tests.md` says which to run when (quick, all, before a build) and what a new one needs. There is no live page: to play, open the project in Godot. Make Windows or Linux builds only when Evan asks for them or a tester needs one.
 2. For feedback he asks for "the critic": his skill `my-taste-game-critic`. Start a separate agent that loads the skill, plays the game through its interface, adds simulated runs, and reports a verdict, the top problems with fixes, the scorecard against earlier rounds, a fix check and bugs.
 3. Save the report in `docs/`, add its summary to `docs/playtests.md`, then tell him the result. Fix the bugs right away (rule 10); bring design problems to him one at a time (rules 2 and 3).
 
-Latest verdict, critic pass 24 (2026-12-26): "Would finish and recommend". Choice depth 4, synergy 5, readability 4, run shape 4, challenge 3, replay 4, co-op 4. Things Evan has settled ("leave it", "no, skip it") are in `docs/design-decisions.md`; critics shouldn't raise them again.
+Latest verdict, critic pass 25 (2026-12-26): "Would finish and recommend". Choice depth 4, synergy 5, readability 4, run shape 4, challenge 4, replay 4, co-op 4. Things Evan has settled ("leave it", "no, skip it") are in `docs/design-decisions.md`; critics shouldn't raise them again.
 
 ## Open work
 

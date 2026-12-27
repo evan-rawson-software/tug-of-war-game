@@ -284,10 +284,35 @@ func _second() -> void:
 	got = sent.call("egg", 1); ok(got[0] == plain[0] + C.eggN and near(got[1], plain[1] * C.egg), "one more, weaker: %s" % [got])
 	got = sent.call("conch", 1); ok(got[0] == 2 * plain[0] and near(got[1], plain[1]), "twice as many: %s" % [got])
 	ok(sent.call("conch", 2)[0] == 0 and sent.call("conch", 3)[0] == 2 * plain[0], "and none in the next round")
+	# a Moonwell and Overclock keep to the waves too: their extra units come only in them, and twice as many
+	for how in ["Moonwell", "Overclock"]:
+		var n := []
+		for round_n in [1, 2, 3, 4]:
+			s = battle(["conch"], ["h_fire", "e_light"]); b = put("h_fire", 0, 0)
+			if how == "Overclock": s.levels = {"Automata": 6}; st["wave0"] = 2   # its even rounds are the waves
+			else: for at in s.unlocked: if Sim.retriggered(s).is_empty():
+				var m = Sim.place(st, 0, "e_light", at.x, at.y)
+				if m != null and Sim.retriggered(s).is_empty(): Sim.sell(st, 0, m.uid)
+			st.round = round_n
+			var ctl = load("res://godot/battle_ui/battle_controller.gd").new(); ctl.st = st
+			start(); Sim.triggerSide(st, 0)
+			n.append(st.units.filter(func(u): return u.src == b.uid).size())
+			ok(plain[0] * (ctl._again(s, b).size() + 1) == n[-1] or n[-1] == 0 and ctl._again(s, b).is_empty(), "%s: the box says so in round %d: %s" % [how, round_n, ctl._again(s, b)])
+		ok(n == ([4, 0, 4, 0] if how == "Moonwell" else [0, 4, 0, 4]).map(func(k): return k * plain[0]), "%s with the Conch, rounds 1 to 4: %s units, usually %s" % [how, n, plain[0]])
 	battle(["conch"], ["h_fire"]); b = put("h_fire", 0, 0)
 	st.sides[1].rules.warlord = true; st.round = 5; start(); Sim.gateBreaks(st)
 	ok(st.round == 6 and not Sim.ebb(st, st.sides[0], b), "a wave as the last boss comes out")
 	st.round = 7; ok(Sim.ebb(st, st.sides[0], b), "and every 2nd round from there")
+
+	# Last Horn: a Titan that sleeps this round comes too, as strong as the last one that woke
+	for x in [[1, 1.0], [2, 1.0], [4, 1.0], [7, 1.3]]:
+		s = battle(["horn"], ["h_fire", "c_cradle"]); put("h_fire", 0, 0); b = put("c_cradle", 3, 3)
+		var one: Dictionary = Sim.effectiveSpec(s, b)
+		st.round = x[0]; start(); s.towerHp = s.towerMaxHp * C.hornAt - 1
+		Sim.tick(st, float(C.dt))
+		var l: Array = st.units.filter(func(u): return u.src == b.uid)
+		ok(l.size() == 1 and near(l[0].maxHp, one.hp * C.hornHp * x[1]) and l[0].nth >= 1, "round %d: the Titan wakes: %s" % [x[0], l.map(func(u): return [u.maxHp, u.nth])])
+		ok(st.units.filter(func(u): return u.owner == 0).size() > 1, "with the others")
 
 	# Weaver's Spindle
 	var thorny: Dictionary = Run.defFor({"id": "h_storm", "faction": "Humans", "element": "Storm", "roll": [0, 0], "trait": "thorns"})
