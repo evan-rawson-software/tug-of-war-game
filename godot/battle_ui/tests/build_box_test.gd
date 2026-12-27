@@ -240,7 +240,7 @@ func _fits() -> void:
 					await frames(4)
 					_apart("%s, %s" % [at, w], true)
 				ctl.deselect(); await frames()
-	Ctl.last_open = false
+	Ctl.last_open = true
 	root.size = Vector2i(1920, 1080); scr.set_access({}); await frames()
 	await open(); ctl.select_building((await put("h_fire")).uid)
 	for turn in range(0, 8):

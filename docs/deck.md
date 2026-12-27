@@ -54,7 +54,9 @@ commander and a fifth with each of the four there were then:
 - The top bar's button says how full it is (`Deck 7/10`) and opens it. Both shops show the deck under their wares.
 - A card for each building, an empty place for each one it could still hold, and stones in the place Dead Weight takes. A small drawing
   of the building's footprint sits in the corner of its picture, since that matters in battle. The chosen one's sheet stands beside them
-  with its Sell button, which asks once.
+  with its Sell button, which asks once. Its health, damage, attack time and units count your relics and boons, as in the Forge and on its
+  card in battle (Evan, 2026-12-27, asked whether the deck screen should include them: "Yes, include them"): `UpgradeView.sent`, which
+  `Kit.sheet` asks for a building you own (`mine`). Buildings on offer show their own numbers.
 - A full deck turns Take and Buy into "Swap one out": a window with the new building and your deck. Choose one of yours and Swap; on a
   reward, Skip is there too. Nothing marks which sale is wise (Evan, 2026-12-23: "No, leave it").
 - In battle the hand shows ten cards side by side, and a deck of more comes in pages of nine with More (`HAND` in

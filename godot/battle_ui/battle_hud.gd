@@ -20,7 +20,8 @@
 #   the corners   the map at the left, Fight (co-op: Ready) at the right; Last round over the map opens that round's damage
 # Every action has one place on the screen.
 # Along the top: Menu at the left, both towers' life either side of the round and its timer (overtime under it), and
-# gold with income at the right like an RTS's resources. Under Menu float the bonuses, under the gold the scouting
+# gold with income at the right like an RTS's resources. Under the enemy's tower stands its gold and income (foe_gold.gd), under yours the
+# teammates' in co-op (partner_rows.gd). Under Menu float the bonuses, under the gold the scouting
 # (hud_lists.gd; only while building). A status line over the console shows only when something needs saying.
 # Everything the old HUD showed is still here; the look is the painted kit's (paint_rts.py: carved wood in bronze and
 # gold with riveted iron corners, stone-and-gold slabs).
@@ -42,6 +43,7 @@ const Lists := preload("res://godot/battle_ui/hud_lists.gd")
 const Face := preload("res://godot/battle_ui/face.gd")
 const DamageList := preload("res://godot/battle_ui/damage_list.gd")
 const Partners := preload("res://godot/battle_ui/partner_rows.gd")
+const FoeGold := preload("res://godot/battle_ui/foe_gold.gd")
 const Names := preload("res://godot/battle_ui/base_names.gd")
 const Widgets := preload("res://godot/battle_ui/hud_widgets.gd")
 const BuildBox := preload("res://godot/battle_ui/build_box.gd")
@@ -129,6 +131,7 @@ var tip_txt: RichTextLabel
 var bonuses: Control      # hud_lists.gd, top left
 var scouting: Control     # hud_lists.gd, top right
 var partners: Control     # partner_rows.gd: co-op, between the gold and the scouting
+var foe_gold: Control     # foe_gold.gd: the enemy's gold and income, under its tower's plaque
 var whose: PanelContainer  # co-op: whose building you are reading, when it's a partner's: their face and name over the console
 var names: Control        # base_names.gd: co-op, whose base is whose
 var tower_pick: HBoxContainer   # the tower's elements, or its factions, while one is picked
@@ -250,12 +253,13 @@ func _build_lists() -> void:
 	root.add_child(scouting)
 	partners = Partners.new(); root.add_child(partners)
 	partners.picked.connect(func(p): base_pressed.emit(p))
+	foe_gold = FoeGold.new(); root.add_child(foe_gold)
 	names = Names.new(); names.name = "BaseNames"; names.hud = self; root.add_child(names); root.move_child(names, 0)
 	whose = Partners.plate(); root.add_child(whose)
-	for l in [bonuses, scouting, partners]:
+	for l in [bonuses, scouting, partners, foe_gold]:
 		l.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
 		l.tip_over.connect(func(row): _hide_tip_for(row))
-		if l != partners: l.resized_list.connect(_relayout)
+		if l is Lists: l.resized_list.connect(_relayout)
 
 # the console: the middle first, the taller wings over its ends
 func _build_console() -> void:
@@ -531,11 +535,13 @@ func _layout() -> void:
 	tower_you.reset_size(); tower_foe.reset_size()
 	tower_you.position = Vector2(rp.position.x - tower_you.size.x - UI.px(6), m)
 	tower_foe.position = Vector2(rp.position.x + rp.size.x + UI.px(6), m)
+	foe_gold.reset_size()
+	foe_gold.position = Vector2(maxf(rp.position.x + rp.size.x + UI.px(4), tower_foe.position.x + tower_foe.size.x - foe_gold.size.x), tower_foe.position.y + tower_foe.size.y + UI.px(4))
 	gold_panel.reset_size()
 	gold_panel.position = Vector2(vs.x - gold_panel.size.x - m, m)
-	# a narrow screen: gold sits under the enemy tower's plaque instead of beside it
+	# a narrow screen: gold sits under the enemy tower's plaque and its gold instead of beside them
 	if gold_panel.position.x < tower_foe.position.x + tower_foe.size.x + UI.px(6):
-		gold_panel.position.y = tower_foe.position.y + tower_foe.size.y + UI.px(6)
+		gold_panel.position.y = foe_gold.position.y + foe_gold.size.y + UI.px(6)
 	bonuses.reset_size()
 	bonuses.position = Vector2(m, quit_btn.position.y + quit_btn.size.y + UI.px(8))
 	if partners.width != gold_panel.size.x:   # the gold plate has another size now
@@ -545,16 +551,21 @@ func _layout() -> void:
 	partners.position = Vector2(vs.x - partners.size.x - m, gold_panel.position.y + gold_panel.size.y + UI.px(5))
 	scouting.custom_minimum_size.x = UI.px(190)
 	scouting.reset_size()
-	overtime_chip.reset_size()
-	twist_chips.reset_size()
-	twist_chips.position = Vector2(vs.x / 2.0 - twist_chips.size.x / 2.0, rp.position.y + rp.size.y + UI.px(4))
+	for c in [twist_chips, last_chip, overtime_chip]: c.reset_size()
+	var under := rp.position.y + rp.size.y + UI.px(4)
+	# a wide chip under the round pushes the enemy's gold aside; where there is no room for both, the chips go under it
+	var wide: float = [twist_chips, last_chip, overtime_chip].reduce(func(w, c): return maxf(w, c.size.x if c.visible else 0.0), 0.0)
+	var aside := maxf(foe_gold.position.x, vs.x / 2.0 + wide / 2.0 + UI.px(6))
+	if aside + foe_gold.size.x + UI.px(6) <= minf(gold_panel.position.x, partners.position.x if partners.visible else INF): foe_gold.position.x = aside
+	elif aside > foe_gold.position.x: under = maxf(under, foe_gold.position.y + foe_gold.size.y + UI.px(4))
+	twist_chips.position = Vector2(vs.x / 2.0 - twist_chips.size.x / 2.0, under)
 	var cy := twist_chips.position.y + (twist_chips.size.y + UI.px(3) if twist_chips.get_child_count() else 0.0)
-	last_chip.reset_size()
 	last_chip.position = Vector2(vs.x / 2.0 - last_chip.size.x / 2.0, cy)
 	if last_chip.visible: cy += last_chip.size.y + UI.px(3)
 	overtime_chip.position = Vector2(vs.x / 2.0 - overtime_chip.size.x / 2.0, cy)
 	if overtime_chip.visible: cy += overtime_chip.size.y + UI.px(3)
 	news.reset_size()
+	if vs.x / 2.0 + news.size.x / 2.0 > foe_gold.position.x: cy = maxf(cy, foe_gold.position.y + foe_gold.size.y + UI.px(4))
 	news.position = Vector2(vs.x / 2.0 - news.size.x / 2.0, cy)
 	prompt_lbl.reset_size()
 	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, (whose.position.y if whose.visible else strip_panel.position.y if strip_panel.visible else floor_y) - prompt_lbl.size.y - UI.px(4))
@@ -579,7 +590,7 @@ func _place_scouting(vs: Vector2, m: float) -> void:
 func _place_tip(vs: Vector2, m: float) -> void:
 	if not tip.visible: return
 	tip.reset_size()
-	if building() and _tip_from != null and is_instance_valid(_tip_from) and not [bonuses, partners, scouting].any(func(l): return l.is_ancestor_of(_tip_from)):
+	if building() and _tip_from != null and is_instance_valid(_tip_from) and not [bonuses, partners, scouting, foe_gold].any(func(l): return l.is_ancestor_of(_tip_from)):
 		tip.position = box.tip_at(_tip_from, tip.size, vs, m); return
 	var over_card := Vector2(vs.x - tip.size.x - m, cmd_panel.position.y - tip.size.y - UI.px(4))
 	if _tip_from == null or not is_instance_valid(_tip_from) or cmd_panel.is_ancestor_of(_tip_from):
@@ -589,6 +600,7 @@ func _place_tip(vs: Vector2, m: float) -> void:
 	var at := Vector2(r.position.x, over - tip.size.y - UI.px(4))
 	if bonuses.is_ancestor_of(_tip_from): at = Vector2(bonuses.position.x + bonuses.size.x + UI.px(6), r.position.y - UI.px(12))
 	elif partners.is_ancestor_of(_tip_from): at = Vector2(minf(partners.position.x, r.position.x) - tip.size.x - UI.px(6), r.position.y - UI.px(6))
+	elif foe_gold.is_ancestor_of(_tip_from): at = Vector2(minf(r.position.x, foe_gold.position.x + foe_gold.size.x - tip.size.x), foe_gold.position.y + foe_gold.size.y + UI.px(4))
 	elif scouting.is_ancestor_of(_tip_from): at = Vector2(scouting.position.x - scouting.beside() - tip.size.x - UI.px(6), r.position.y - UI.px(12))
 	tip.position = at.clamp(Vector2(m, m), (vs - tip.size - Vector2(m, m)).max(Vector2(m, m)))
 
@@ -837,7 +849,7 @@ func _show_votes(b: Button, by: Array) -> void:
 	for i in by.size():
 		var p: int = by[i]
 		var in_row := mini(cols, by.size() - i / 2 * 2)
-		var f: Control = Partners._face({"p": p, "cmd": ctl.st.sides[2 * p].cmd, "away": false}, false, size)
+		var f: Control = Partners._face({"p": p, "cmd": ctl.st.sides[2 * p].cmd, "away": false}, size)
 		f.name = "Vote%d" % p
 		var at := room.get_center() + Vector2((i % 2 - (in_row - 1) / 2.0) * (size + gap), (i / 2 - (rows - 1) / 2.0) * (size + gap)) - Vector2.ONE * size / 2
 		f.position = Vector2(UI.px(at.x), UI.px(at.y))
@@ -1363,6 +1375,7 @@ func refresh(_force := false) -> void:
 	bonuses.refresh(ctl, pad_mode)
 	partners.width = gold_panel.size.x
 	partners.refresh(ctl, pad_mode)
+	foe_gold.refresh(ctl, pad_mode)
 	scouting.shots = shots
 	scouting.refresh(ctl, pad_mode)
 	if not build: scouting.visible = false   # a fight has the damage list
@@ -1470,7 +1483,9 @@ func frame(dt: float) -> void:
 	if ctl == null or ctl.st.is_empty(): return
 	var st: Dictionary = ctl.st
 	# gold counts up and down to its new value; in a fight it comes in without a refresh
-	if st.phase != "build": _gold_to(ctl.side().gold, false)
+	if st.phase != "build":
+		_gold_to(ctl.side().gold, false)
+		partners.update(ctl); foe_gold.update(ctl)
 	if _gold_shown < 0: _gold_shown = _gold_goal
 	_gold_shown = move_toward(_gold_shown, _gold_goal, maxf(1.0, absf(_gold_goal - _gold_shown)) * dt * 6.0)
 	gold_label.text = CT.whole(_gold_shown)

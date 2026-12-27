@@ -245,7 +245,7 @@ func show_page(mode: String) -> void:
 		var ps: Array = CT.path_lines(hud.ctl.info_def())
 		for i in 2: paths[i].name.text = "[b]%s[/b]" % ps[i][1]; paths[i].text.text = ps[i][2]
 
-# the last round's damage, both sides: open or closed until the button is pressed again
+# the last round's damage, both sides: open from the start, and open or closed until the button is pressed again
 func toggle_last() -> void:
 	hud.ctl.last_open = not hud.ctl.last_open
 	hud.ctl.save_prefs()
@@ -351,7 +351,7 @@ func follow() -> void:
 	if cam.global_position.y < 1.0: return   # not placed yet
 	var vs: Vector2 = hud.root.size
 	var solid := [Rect2(vs.x / 2.0 - UI.px(BOX_ROOM.x / 2.0), _hand_top - UI.px(BOX_ROOM.y), UI.px(BOX_ROOM.x), UI.px(BOX_ROOM.y))]   # so that they don't jump as it does
-	for c in [hud.map_panel, hud.mid_panel, corner, over_map.get_child(0) if over_map.get_child_count() else over_map, last_pop, hud.gold_panel, hud.partners, hud.scouting, hud.bonuses, hud.tower_you, hud.tower_foe, hud.quit_btn, hud.root.get_node("RoundPlaque"), hud.twist_chips, hud.strip_panel, hud.prompt_lbl]:
+	for c in [hud.map_panel, hud.mid_panel, corner, over_map.get_child(0) if over_map.get_child_count() else over_map, last_pop, hud.gold_panel, hud.partners, hud.scouting, hud.bonuses, hud.tower_you, hud.tower_foe, hud.foe_gold, hud.quit_btn, hud.root.get_node("RoundPlaque"), hud.twist_chips, hud.strip_panel, hud.prompt_lbl]:
 		if c.is_visible_in_tree() and c.size.x > 1: solid.append(c.get_global_rect())
 	solid.append(Rect2(hand.position.x, _hand_top, hand.size.x, vs.y))
 	solid.append_array(hud.names.places())

@@ -1161,6 +1161,7 @@ func tutorial_anchor(target: String) -> Rect2:
 			var ok: Dictionary = ctl.ok_cells()
 			if ok.is_empty(): return Rect2()
 			return Rect2(board.cell_screen(cam, ok.keys()[0]), Vector2.ZERO).grow(UI.px(24))
+		"picked": return tutorial_anchor("buildMenu") if ctl.sel_card != "" else Rect2()
 		"placed":
 			if ctl.side().placed.is_empty(): return Rect2()
 			return Rect2(board.building_screen(cam, ctl.side().placed[0].uid), Vector2.ZERO).grow(UI.px(36))

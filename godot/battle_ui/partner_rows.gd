@@ -1,8 +1,8 @@
 # Co-op: what the other players have, under your own gold (Evan, 2026-12-23: "Yes, build it"). One wooden button for each: their
-# commander's face in their colour (the ring under their units, and the line round their base), "Sam's base", and the key. While building,
-# their gold, a house for every building they still have to place, and a tick once they are ready stand under the name. In a fight one
-# partner keeps the name; two or three stand side by side with only the face and an eye, since the enemy's tower is under there. A player
-# who left is dim, with a crossed-out signal instead of the rest.
+# commander's face in their colour (the ring under their units, and the line round their base), "Sam's base", and the key. Under the name
+# stand their gold and income (Evan, 2026-12-27: "Show my opponents and allies gold and income"), and while building a house with how many
+# buildings they still have to place and a tick once they are ready. In a fight two or three partners have one low line each, since the
+# enemy's tower is under there: face, name, gold and income. A player who left is dim, with a crossed-out signal instead of the rest.
 # Every base is on the field already, behind the team's tower (Evan, 2026-12-26); a press takes the view close to that one, and back
 # (battle_screen.gd visit). plate() is the name over the console while you read a building of theirs.
 # mates_row() is another thing the team shares: what the tower's element would bring each partner's count to, in the boxes of that pick.
@@ -10,14 +10,13 @@
 extends VBoxContainer
 
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
-const CT := preload("res://godot/ui/core/card_text.gd")
 const P := preload("res://godot/ui/theme/palette.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
 const Lists := preload("res://godot/battle_ui/hud_lists.gd")
-const HOUSES := 4   # with more to place than this, one house and the number
+const GoldLine := preload("res://godot/battle_ui/gold_line.gd")
 
 signal picked(p: int)
 signal tip_wanted(row: Control, text: String)
@@ -25,6 +24,7 @@ signal tip_over(row: Control)
 
 var width := 0.0      # the gold plate's, so the rows line up under it
 var _sig := ""
+var _money := {}      # player -> their gold_line.gd
 
 func _init() -> void:
 	name = "Partners"
@@ -36,7 +36,7 @@ func _init() -> void:
 static func to_place(side) -> int:
 	return side.loadout.filter(func(d): return not Sim.usedUp(side, d)).size() + side.stored.size()
 
-# [{p, name, cmd, gold, left, ready, away}], one for each other player
+# [{p, name, cmd, income, left, ready, away}], one for each other player
 static func lines(ctl) -> Array:
 	var out := []
 	var team: Dictionary = ctl.net.battle_team() if ctl.net != null else {"ready": [], "away": []}
@@ -44,19 +44,20 @@ static func lines(ctl) -> Array:
 		if 2 * p == ctl.me: continue
 		var s = ctl.st.sides[2 * p]
 		out.append({"p": p, "name": str(ctl.coop_names[p]) if p < ctl.coop_names.size() else "Player %d" % (p + 1), "cmd": s.cmd,
-			"gold": roundi(s.gold), "left": to_place(s), "ready": p < team.ready.size() and bool(team.ready[p]),
+			"income": GoldLine.tip(ctl, s), "left": to_place(s), "ready": p < team.ready.size() and bool(team.ready[p]),
 			"away": p < team.away.size() and bool(team.away[p])})
 	return out
 
 func refresh(ctl, pad: bool) -> void:
 	visible = ctl.players() > 1 and ctl.st.phase != "over"
-	if not visible: return
+	if not visible: _sig = ""; _money.clear(); return
 	var build: bool = ctl.is_build()
 	var ls := lines(ctl)
 	var next := next_up(ctl)
-	var sig := str([ls.map(func(l): return [l.p, l.name, l.away] + ([l.gold, l.left, l.ready] if build else [])), build, pad, ctl.at, next, width, UI.k, UI.text_k, UI.boost, Coop.hex(0)])
-	if sig == _sig: return
+	var sig := str([ls.map(func(l): return [l.p, l.name, l.away, l.income] + ([l.left, l.ready] if build else [])), build, pad, ctl.at, next, width, UI.k, UI.text_k, UI.boost, Coop.hex(0)])
+	if sig == _sig: update(ctl); return
 	_sig = sig
+	_money.clear()
 	var held := -1   # the button a controller is on keeps the focus
 	for c in find_children("Partner*", "Control", true, false):
 		if c.has_focus(): held = int(str(c.name).trim_prefix("Partner"))
@@ -64,25 +65,24 @@ func refresh(ctl, pad: bool) -> void:
 		remove_child(c); c.queue_free()
 	add_theme_constant_override("separation", UI.px(3))
 	custom_minimum_size.x = width
-	var small: bool = not build and ls.size() > 1   # faces only, side by side
-	var faces: HBoxContainer = null
-	if small:
-		faces = HBoxContainer.new()
-		faces.add_theme_constant_override("separation", UI.px(3))
-		faces.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(faces)
+	var small: bool = not build and ls.size() > 1   # one low line each
 	for l in ls:
 		var on: bool = ctl.at == l.p
 		var key: String = ("R3" if pad else Keys.label("Partner")) if l.p == next else ""
 		var r := _button(l, build, small, on, key)
 		r.name = "Partner%d" % l.p
 		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		(faces if small else self).add_child(r)
-		Lists.tipped(self, r, _named(l) + ("\nThe AI plays for them." if l.away else "")
+		add_child(r)
+		Lists.tipped(self, r, _named(l) + ("\nThe AI plays for them." if l.away else "\n" + l.income)
 			+ "\n" + ("Back" if on else "Go to their base") + ("" if pad or key == "" else "  [color=#ffe08a](%s)[/color]" % key), pad)
 		_pressed(r, l.p, on)
 		if pad and held == l.p: r.grab_focus()
+	update(ctl)
 	if not pad and is_inside_tree(): UI.mouse_again(self)
+
+# their gold as it is now: bounties come in during a fight without a refresh
+func update(ctl) -> void:
+	for p in _money: _money[p].put(ctl, ctl.st.sides[2 * p])
 
 # whose button the key belongs to now: the partner it goes to next, or the last one, from whom it goes back to you
 static func next_up(ctl) -> int:
@@ -141,10 +141,12 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	h.add_theme_constant_override("separation", UI.px(7))
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(h)
-	if small: h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_child(_face(l, false, 34.0 if small or not build else 40.0))
+	h.add_child(_face(l, 28.0 if small else 40.0))
 	if small:
-		h.add_child(Mark.new("eye", 22))
+		var who := _name_label(l)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(who)
+		if not l.away: h.add_child(_gold(l))
 		return box
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -157,10 +159,7 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(top)
 	# a long name gives way, "'s base" never does
-	var nm := UI.label(l.name, 17, Coop.color(l.p).lightened(0.25), "bold", 4)
-	nm.name = "Name"
-	nm.clip_text = true
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var nm := _name_label(l)
 	top.add_child(nm)
 	var of := UI.label("'s base", 17, P.TEXT, "bold", 4)
 	of.name = "Of"
@@ -175,37 +174,37 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	top.add_child(tag)
 	var room := width - UI.px(PAD.x + PAD.z + 40 + 7) - _text(of).x - (_text(tag).x + UI.px(7) if key != "" else 0.0)
 	nm.custom_minimum_size.x = minf(_text(nm).x, floorf(room))
-	if not build: return box
 	var low := HBoxContainer.new()
-	low.add_theme_constant_override("separation", UI.px(5))
+	low.add_theme_constant_override("separation", UI.px(6))
 	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var g := UI.label(CT.whole(l.gold), 17, Color(P.GOLD_LIGHT), "bold", 3)
-	low.custom_minimum_size.y = maxf(UI.px(22), _text(g).y)
 	v.add_child(low)
-	if l.away: g.free(); return box
-	var coin := TextureRect.new()
-	coin.texture = UI.icon_tex("coin")
-	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	coin.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	coin.custom_minimum_size = Vector2.ONE * UI.px(18)
-	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	low.add_child(coin)
-	g.name = "Gold"
-	g.custom_minimum_size.x = roundi(3.15 * UI.fs(17, "bold"))   # "12,340": the houses don't move as the gold changes
-	low.add_child(g)
+	if l.away: low.custom_minimum_size.y = maxf(UI.px(22), UI.font("bold").get_height(UI.fs(17, "bold"))); return box
+	low.add_child(_gold(l))
+	if not build: return box
 	var left := HBoxContainer.new()
 	left.name = "ToPlace"
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.alignment = BoxContainer.ALIGNMENT_END
 	left.add_theme_constant_override("separation", UI.px(3))
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in (1 if l.left > HOUSES else l.left): left.add_child(Mark.new("house", 15))
-	if l.left > HOUSES: left.add_child(UI.label(str(l.left), 16, P.TEXT, "bold", 3))
+	if l.left: left.add_child(Mark.new("house", 15)); left.add_child(UI.label(str(l.left), 16, P.TEXT, "bold", 3))
 	low.add_child(left)
 	var t := Mark.new("tick", 21)
 	t.name = "Ready"
 	t.modulate.a = 1.0 if l.ready else 0.0   # its place is kept
 	low.add_child(t)
 	return box
+
+func _gold(l: Dictionary) -> Control:
+	_money[l.p] = GoldLine.new()
+	return _money[l.p]
+
+static func _name_label(l: Dictionary) -> Label:
+	var nm := UI.label(l.name, 17, Coop.color(l.p).lightened(0.25), "bold", 4)
+	nm.name = "Name"
+	nm.clip_text = true
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return nm
 
 # ---------- the tower's pick: what it brings each partner's count to, at the foot of its box (battle_hud.gd _tower_refresh) ----------
 static func mates_row() -> HBoxContainer:
@@ -233,7 +232,7 @@ static func fill_mates(h: HBoxContainer, ms: Array, ctl, tight := false) -> void
 		one.add_child(UI.label("%d\u00a0→\u00a0%d" % [m.from, m.to] if ms.size() < 2 else "→\u00a0%d" % m.to if ms.size() < 3 else ("%d" if tight else "→%d") % m.to, 14.5, Color("#ffd76a") if m.on else Color("#b8ad99"), "bold", 2))
 		h.add_child(one)
 
-static func _face(l: Dictionary, eye := false, size := 34.0) -> Control:
+static func _face(l: Dictionary, size := 34.0) -> Control:
 	var px := UI.px(size)
 	var f := Control.new()
 	f.custom_minimum_size = Vector2.ONE * px
@@ -249,14 +248,10 @@ static func _face(l: Dictionary, eye := false, size := 34.0) -> Control:
 	if l.away: ring.modulate.a = 0.6
 	f.add_child(ring)
 	if l.away: f.add_child(Mark.new("gone", size))
-	if eye:
-		var m := Mark.new("eye", 17)
-		m.position = Vector2.ONE * px - m.size + Vector2(UI.px(4), UI.px(3))
-		f.add_child(m)
 	return f
 
 # the small drawn marks: a frame in the player's colour round a face ("disc": no face, a run without commanders), a house
-# (a building to place), the tick, a crossed-out signal, an eye (press to look), and the gold frame of the one looked at
+# (a building to place), the tick, a crossed-out signal, and the gold frame of the one looked at
 class Mark extends Control:
 	var kind := ""
 	var col := Color.WHITE
@@ -287,14 +282,6 @@ class Mark extends Control:
 				draw_polyline(o, INK, 3.0, true)
 				draw_colored_polygon(pts, Color("#f4ead2"))
 			"sel": draw_rect(Rect2(Vector2.ZERO, size).grow(2.5), Color(P.GOLD_LIGHT), false, 3.0)
-			"eye":
-				var lid := PackedVector2Array()
-				for i in 13: lid.append(c + Vector2(-11 + i * 22.0 / 12, -7.5 * sin(PI * i / 12.0)) * u)
-				for i in range(1, 12): lid.append(c + Vector2(11 - i * 22.0 / 12, 7.5 * sin(PI * i / 12.0)) * u)
-				var edge := PackedVector2Array(lid); edge.append(lid[0])
-				draw_polyline(edge, INK, 4.0, true)
-				draw_colored_polygon(lid, Color("#f4ead2"))
-				draw_circle(c, 4.6 * u, Color("#2a1806"))
 			"tick":
 				_line(PackedVector2Array([c + Vector2(-8, 0) * u, c + Vector2(-2.5, 6.5) * u, c + Vector2(8.5, -7) * u]), 3.6 * u, P.GOOD)
 			"gone":
