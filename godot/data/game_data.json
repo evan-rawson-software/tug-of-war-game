@@ -1351,7 +1351,7 @@
    {"id": "r_thread", "rule": "thread", "name": "Weaver's Spindle", "short": "Traits spread to adjacent buildings", "text": "buildings share their trait with adjacent buildings."},
    {"id": "r_allied", "rule": "allied", "team": true, "name": "Allied Standard", "short": "Whole team: +1 to your top faction", "more": "From the buildings you bring.", "text": "your deck's top faction counts 1 higher for the whole team."}
   ],
-  "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at 50% tower health, all units die and the boss comes out to fight. Kill him to win."},
+  "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at 50% tower health, all units vanish and the boss comes out to fight. Kill him to win."},
   "STAR": {"name": "The Hollow Star", "weight": 2, "health": 55},
   "PROVING": {"on": true},
   "ENDLESS": {
