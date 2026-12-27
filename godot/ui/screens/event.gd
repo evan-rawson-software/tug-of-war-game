@@ -114,9 +114,9 @@ func _turned_sheet(k: String) -> Control:
 	deal.add_theme_constant_override("h_separation", 28)
 	if Run.starCost() > 0:
 		var aura := func(d): return Kit.CT.pct1((Sim.supportMult(main.starts_at(p)) - 1) * float(d.get("supRoll", 1.0)))   # as on its sheet
-		deal.add_child(_term("Price", "Health %d → %d" % [roundi(now.unit.hp), roundi(then.unit.hp)] if now.get("unit") != null else "Damage +%s → +%s" % [aura.call(now), aura.call(then)], Kit.RollMark.INK[0]))
+		deal.add_child(_term("Price", "Health %s → %s" % [now, then].map(func(d): return Kit.CT.hp(UpgradeView.sent(main.run, d, main.starts_at(p)).hp)) if now.get("unit") != null else "Damage +%s → +%s" % [aura.call(now), aura.call(then)], Kit.RollMark.INK[0]))
 	if now.get("unit") != null: deal.add_child(_term("Gain", "+%s damage against all" % Kit.CT.pct1(float(GD.CFG.aetherDmg) - 1), Kit.RollMark.INK[3]))
-	return Kit.vbox(10, [both, deal, Kit.sheet(then, {"title": main.pool_title(p), "level": main.starts_at(p), "brings": brings, "edge_said": true})])
+	return Kit.vbox(10, [both, deal, Kit.sheet(then, {"title": main.pool_title(p), "level": main.starts_at(p), "mine": main.run, "brings": brings, "edge_said": true})])
 
 func _term(what: String, text: String, col: Color) -> Label:
 	var l := Kit.label(text, "InkBold")

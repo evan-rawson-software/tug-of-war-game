@@ -19,6 +19,7 @@ const RunSave := preload("res://godot/run/run_save.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
+const CT := preload("res://godot/ui/core/card_text.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
 
@@ -727,6 +728,39 @@ func deck_checks() -> void:
 	main.open_settings(); await frames(2)
 	ok(main.overlays.get_child(-1).z_index > w.z_index, "Settings draws over it")
 	main.overlays.get_child(-1).close(); await frames(3)
+	# its numbers count your relics, as the Forge's do, in the market too (Evan, 2026-12-27: "Yes, include them")
+	main.run.relics = ["r_gem", "r_nest", "r_egg"]
+	for at in ["pool", "shop"]:
+		if at == "shop":
+			w.close(); main.run.phase = "shop"; main.run.shop = Run.makeShop(main.run); main.go(); await frames(3)
+		else: main.go(); main.show_pool(); await frames(3)
+		var deck = main.deck_window().deck if at == "pool" else main.screen.deck
+		for i in main.run.pool.size():
+			var forge: Dictionary = UpgradeView.of(main.run, main.run.pool[i])
+			deck.select(i, true); await frames(2)
+			var st: Node = deck.inspector.find_child("Stats", true, false)
+			ok(st != null and find_text(st, forge.rows[0].was) and st.get_child(3).get_child(1).text == forge.rows[1].was, "%s: %s has the Forge's numbers, %s" % [at, main.run.pool[i].id, forge.rows.map(func(r): return r.was)])
+			ok(find_text(deck.inspector, "%d× " % (int(Run.defFor(main.run.pool[i]).unit.n) + int(GD.CFG.eggN))), "and the Egg's unit more")
+	# so does one on offer, in a market, a reward and a dare's prize: what it would have once it's yours (Evan, 2026-12-27: "Yes, show that")
+	var says := func(d: Dictionary, at: String) -> void:
+		var u: Dictionary = UpgradeView.sent(main.run, d, main.starts_at())
+		var st: Node = main.screen.find_child("Stats", true, false)
+		ok(u.hp != d.unit.hp and st != null and find_text(st, CT.hp(u.hp)) and st.get_child(3).get_child(1).text == CT.num(u.dmg), "%s: %s on offer shows %s health" % [at, d.id, CT.hp(u.hp)])
+	main.run.shop.items[0] = main.run.shop.items[0].merged({"kind": "building", "id": "h_earth", "roll": [0, 0], "sold": false}, true)
+	main.go(); await frames(3)
+	main.screen._shelf.select(main.screen._order.find(0), true); await frames(2)
+	says.call(Run.offerDef("h_earth", [0, 0]), "market")
+	main.run.shop = null; main.run.phase = "reward"
+	main.run.offer = Run.makeOffer(main.run, "win"); main.run.offer.relics = null; main.run.offer.buildings = ["h_earth"]; main.run.offer.rolls = [[0, 0]]
+	main.go(); await frames(3)
+	says.call(Run.offerDef("h_earth", [0, 0]), "reward")
+	main.run.offer.merge({"dare": "duel", "prize": [main.run.pool[0].duplicate(true)]}, true)
+	main.go(); await frames(3)
+	says.call(Run.defFor(main.run.pool[0]), "prize")
+	main.run.relics = []; main.run.offer = null; main.run.phase = "map"
+	main.go(); await frames(2)
+	main.show_pool(); await frames(3)
+	w = main.deck_window()
 	# selling: two presses, the window stays open
 	w.deck.select(0, true); await frames(2)
 	var c0 := int(main.run.crowns)
@@ -754,6 +788,10 @@ func deck_checks() -> void:
 	find_button(main.screen, "Swap one out").pressed.emit(); await frames(3)
 	w = main.deck_window()
 	ok(w != null and w._swap.disabled and w._new.selected and find_button(w, "Skip") != null and find_button(w, "Sell") == null, "the one on offer stands beside the deck; Swap waits for a choice")
+	main.run.relics = ["r_gem"]
+	w.deck.select(0, false); await frames(1); w.deck.select(-1, false); await frames(2)
+	ok(find_text(w.find_child("Stats", true, false), CT.hp(UpgradeView.sent(main.run, w.take.def, main.starts_at()).hp)), "with your relics counted")
+	main.run.relics = []
 	w.close(); await frames(2)
 	ok(main.run.phase == "reward" and main.run.pool.size() == size, "closing it changes nothing")
 	main.screen._take_building(0); await frames(3); w = main.deck_window()
@@ -1576,7 +1614,7 @@ func guide_check(scr, ctl) -> void:
 	for ch in steps.CHAPTERS:
 		if ch.screen in ["build"]:
 			for st in ch.steps:
-				if st.has("target") and st.target != "placed" and st.target != "startRound":
+				if st.has("target") and not st.target in ["placed", "startRound", "bonuses"]:   # (the bonuses come with the first building)
 					ok(g._present(st.target), "the Guide finds %s on the battle screen" % st.target)
 	gs.guide.done = false
 	gs.guide.seen = ["welcome", "startShop", "map"]
@@ -1585,12 +1623,26 @@ func guide_check(scr, ctl) -> void:
 	await frames(4)
 	ok(g.active() and g.chapter.id == "build", "the Guide's build chapter starts in battle")
 	var guard := 0
+	var dropped := false
 	while g.active() and guard < 30:
 		guard += 1
 		var st: Dictionary = g.chapter.steps[g.step]
-		if st.get("until", "") == "placed":
+		if st.get("until", "") == "picked":   # nothing is in hand at the start: it waits for you to pick one, and a controller is on the first
+			ok(ctl.sel_card == "" and not g._next.visible, "the Guide waits until a building is picked")
+			var was: bool = gs.pad_mode
+			gs.pad_mode = true; scr.hud.pad_mode = true; main.focus_default(); await frames(1)
+			var first: Button = scr.hud.cards[ctl.page_ids()[0]].button
+			ok(focus() == first, "pad: the first building has the focus (%s)" % focus())
+			await pad(JOY_BUTTON_A); await frames(3)
+			ok(ctl.sel_card == ctl.page_ids()[0] and g.chapter.steps[g.step].get("until", "") == "placed", "pad: A picks it, and the Guide goes on to the base")
+			ok(scr.board.cursor.x >= 0 and focus() == null, "pad: with the cursor there (%s)" % focus())
+			gs.pad_mode = was; scr.hud.pad_mode = was
+		elif st.get("until", "") == "placed" and not dropped:
+			dropped = true
+			ctl.deselect(); await frames(45)
+			ok(g.chapter.steps[g.step].get("until", "") == "picked", "put back, the Guide asks for one again")
+		elif st.get("until", "") == "placed":
 			var cells: Array = ctl.ok_cells().keys()
-			if ctl.sel_card == "" and not ctl.loadout_ids().is_empty(): ctl.pick_card(ctl.loadout_ids()[0]); cells = ctl.ok_cells().keys()
 			if cells.size(): ctl.cell_tap(cells[0].x, cells[0].y)
 			await frames(3)
 		elif st.get("advance", "") == "tap":

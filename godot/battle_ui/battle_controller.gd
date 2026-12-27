@@ -47,7 +47,7 @@ const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
 
 static var speed := 1                # 1, 2 or 4: kept between battles (and saved, see load_prefs)
-static var last_open := false   # the last round's damage while building: open stays open, from round to round and battle to battle
+static var last_open := true    # the last round's damage while building: open until it is closed (Evan, 2026-12-27: "open by default"), then closed until it is opened again, in later battles too
 static var _prefs_loaded := false
 const PREFS := "user://battle_ui.cfg"
 const FRAME_MS := 40                 # co-op: the most time the rules take out of one frame
@@ -117,7 +117,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	st = Sim.newBattle(s.playerIds, s.enemy, o)
 	_sold.clear(); _came_at.clear(); _sent = 0
 	battle_n += 1
-	sel_card = side().loadout[0].id if side().loadout.size() else ""   # in co-op each player their own
+	sel_card = ""   # the player picks the first building too (Evan, 2026-12-27)
 	lane = Sim.laneFor(side())
 	sel_tower = false; _aim_sent = -1; _tame_sent = false
 	sel_uid = 0; _tower_open = ""; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
@@ -131,9 +131,6 @@ func adopt(st0: Dictionary) -> void:
 	_last_phase = st.phase
 	lane = Sim.laneFor(side())
 	fought = st.sides.map(func(s): return Sim.owned(s).filter(func(b): return b.placedRound < st.round or not is_build()))
-	sel_card = ""
-	for id in loadout_ids():
-		if is_build() and sel_card == "": sel_card = id
 	for u in st.units:
 		var b = Sim.byUid(st.sides[u.owner], u.src) if u.src else null
 		if b != null: _came_at[u.id] = b.level
@@ -234,7 +231,7 @@ static func load_prefs() -> void:
 	var c := ConfigFile.new()
 	if c.load(PREFS) == OK: speed = int(c.get_value("battle", "speed", 1))
 	if not speed in [1, 2, 4]: speed = 1
-	last_open = bool(c.get_value("battle", "last_round", false))
+	last_open = not bool(c.get_value("battle", "last_round_closed", false))   # not "last_round": before 2026-12-27 that was saved as closed for everyone who never touched it
 
 # a new run starts at normal speed (Evan, 2026-12-21: "for a new game, default the playback speed to 1x"); the speed the
 # player then picks is kept from battle to battle, and when the run is continued later
@@ -247,7 +244,7 @@ static func save_prefs() -> void:
 	var c := ConfigFile.new()
 	c.load(PREFS)
 	c.set_value("battle", "speed", speed)
-	c.set_value("battle", "last_round", last_open)
+	c.set_value("battle", "last_round_closed", not last_open)
 	c.save(PREFS)
 
 # ---------- the build phase ----------
@@ -300,13 +297,15 @@ func loadout_ids() -> Array:
 		if not Sim.usedUp(side(), d): out.append(d.id)
 	return out
 
-# the command card shows the hand in pages: up to 8 copies, or 7 and a More button. The page follows the selected card
-const PAGE := 7
+# the hand shows a whole deck of ten side by side; when places bought make it more, it comes in pages: 9 copies and a More button.
+# The page follows the selected card
+const HAND := 10
+const PAGE := HAND - 1
 var card_page := 0
 
 func pages() -> int:
 	var n := loadout_ids().size()
-	return 1 if n <= PAGE + 1 else ceili(n / float(PAGE))
+	return 1 if n <= HAND else ceili(n / float(PAGE))
 
 func page_ids() -> Array:
 	var ids := loadout_ids()
@@ -462,6 +461,16 @@ func road_counts() -> Array:
 	for s in st.sides:
 		for b in s.placed: if b.def.kind == "spawner": out[b.strip][s.team] += 1
 	return out
+
+# the health of the units on each lane of a split one, yours and theirs, lane 0 first (Unit.strip: the lane it stands in, also a summoned one's)
+func lane_army() -> Array:
+	var out := range(int(st.strips)).map(func(_l): return [0.0, 0.0])
+	for u in st.units: if not u.dead: out[u.strip][u.side] += maxf(0.0, u.hp)
+	return out
+
+# co-op's Sundered Field: a lane for each player, in their order
+func sundered() -> bool:
+	return players() > 1 and int(st.get("strips", 0)) > 1 and not riven()
 
 func foot(def: Dictionary, r := rot) -> Vector2i:
 	return Sim.foot(def, r)
@@ -1217,9 +1226,9 @@ func _roll_num(t: String, def: Dictionary, k: int) -> String:
 func stat_line(u, hp: String, dmg: float, dmg_as := "%s") -> String:
 	var out := []
 	for x in [["Health", "s_hp", hp], [CT.arm_tip(str(u.at)), "k_" + str(u.at), str(u.at)],
-			["Damage / time between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [dmg_as % _r1(dmg), MUTE_T, _n(u.ivl)]],
+			["Damage", "s_dmg", dmg_as % _r1(dmg)],
 			[CT.dmg_tip(str(u.dt)), "k_" + str(u.dt), str(u.dt)] if u.get("dt") != null else [],
-			["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
+			[CT.haste_tip(_n(u.ivl)), "s_haste", _n(u.ivl) + "s"], ["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
 		if x.size(): out.append("[hint=\"%s\"]%s\u00a0[b]%s[/b][/hint]" % [x[0], Look.img(x[1], 20), x[2]])
 	return "   ".join(out)
 

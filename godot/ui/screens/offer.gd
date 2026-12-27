@@ -68,7 +68,7 @@ func enter(_d := {}) -> void:
 		defs.append(d)
 		var brings := TagCounts.brings(run, d)
 		var own: int = run.pool.filter(func(e): return e.id == bl[i]).size() if TagCounts.copies_count(run) else 0   # Pell: ×2 on what would be the second
-		_items.append({"def": d, "brings": brings, "count": own + 1 if own else 0, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "tight": under_strip() > 0, "brings": brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true}),
+		_items.append({"def": d, "brings": brings, "count": own + 1 if own else 0, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "mine": main.run, "tight": under_strip() > 0, "brings": brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true}),
 			"actions": func(): return [_take_btn(_take_word(), func(): _take_building(i))]})
 	col.add_child(_heading("Take 1 building"))
 	shelf = Shelf.new()
@@ -104,7 +104,7 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 		defs.append(d)
 		var brings := TagCounts.brings(run, d)
 		_items.append({"def": d, "brings": brings, "foot": "Lv %d" % main.starts_at(p) if int(p.head) else "",
-			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "tight": under_strip() > 0, "brings": brings, "title": main.pool_title(p), "level": main.starts_at(p), "gold": true}),
+			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "mine": main.run, "tight": under_strip() > 0, "brings": brings, "title": main.pool_title(p), "level": main.starts_at(p), "gold": true}),
 			"actions": func(): return [_take_btn(_take_word(), func(): _take_prize(i))]})
 	col.add_child(_heading("Copy 1 of your buildings" if o.dare == "duel" else "Take a Gold building"))
 	shelf = Shelf.new()
@@ -180,7 +180,7 @@ func _gained(o: Dictionary) -> Control:
 	if g.get("crowns") != null and float(g.crowns) > 0:
 		h.add_child(Kit.chip(Icons.run_icon("crown", 96), "+%d" % int(g.crowns), "Value", 40, "Crowns"))
 	if g.get("relic") != null:
-		h.add_child(Kit.icon(Icons.relic(g.relic, 96), 40, Run.describeRelic(g.relic)))
+		h.add_child(Kit.icon(Icons.relic(g.relic, 96), 40, Run.describeRelic(g.relic, main.run.get("commander", ""))))
 	return Kit.panel("Shade", h) if h.get_child_count() else null
 
 func _crown(b: Button) -> Button:

@@ -10,6 +10,7 @@ func run() -> bool:
 		for s in (2 if n == 2 else 1): _fight(n, s)
 		_alone(n)
 	_free()
+	_flyers()
 	return true
 
 func _places() -> void:
@@ -104,3 +105,56 @@ func _free() -> void:
 		Sim.tick(st, 0.05)
 	ok(seen.has([0, a.uid, 0]) and seen.has([0, b.uid, 1]) and not seen.has([0, a.uid, 1]) and not seen.has([0, b.uid, 0]), "each building's units on its strip")
 	ok(seen.keys().all(func(k): return k[0] == 0 or k[2] == 1), "the enemy's too")
+
+# An empty base on both sides, towers that hold their fire, two lanes: a split lane, or The Sundered Field's for two players
+func bare(sunder: bool) -> Dictionary:
+	var o := {"coop": [{"ids": ["h_fire"], "enemy": Sim.rollEnemy(6)}], "sunder": true} if sunder else {"twists": ["riven"]}
+	var st := Sim.newBattle(["h_fire"], Sim.rollEnemy(5), o)
+	for s in st.sides:
+		s.loadout = []; s.gold = 0.0; s.placed = []; s.cells = {}; s.towerHp = 1e7; s.towerMaxHp = 1e7; s.towerDmgBonus = -1e6
+	Sim.startRound(st)
+	return st
+
+func put(st: Dictionary, id: String, team: int, lane: int, x: float, spd = null) -> Sim.Unit:
+	var u := Sim.makeUnit(st, team + (2 * lane if st.sides.size() > 2 else 0), GD.DEF[id].unit, x if team == 0 else st.laneLen - x, 0, null, null, false, null, lane)
+	if spd != null: u.spd = spd
+	return u
+
+func wait(st: Dictionary, secs: float) -> void:
+	for i in roundi(secs / 0.05): if st.phase == "combat": Sim.tick(st, 0.05)
+
+# Flyers wait for the units on the ground of their own lane and round, never for those of another (Evan, 2026-12-27: "my frostwings spawned at the
+# bottom lane in the first round are just sitting at my tower and not trying to progress", "Seems to happen with flying units in a lane with no ground units")
+func _flyers() -> void:
+	var flyers := GD.BUILDINGS.filter(func(b): return b.kind == "spawner" and b.unit.kind == "flying")
+	ok(flyers.size() > 4, "the flyers")
+	for sunder in [false, true]:
+		var where := "The Sundered Field" if sunder else "Split Lane"
+		for team in 2:
+			for lane in 2:
+				for b in flyers:
+					var st := bare(sunder)
+					put(st, "o_earth", team, 1 - lane, 6.0, 0.0)   # both armies on the ground are in the other lane
+					put(st, "h_earth", 1 - team, 1 - lane, 6.0, 0.0)
+					var u := put(st, b.id, team, lane, 6.0)
+					wait(st, 18.0)
+					ok(u.struck is Vector3 and u.struck.z == 2, "%s, %s of side %d alone in lane %d goes for the tower: at %.0f of %.0f" % [where, u.name, team, lane, u.pos, st.laneLen])
+		# with its army in its own lane it still waits, out of the tower's reach, whatever the other lane does
+		var st := bare(sunder)
+		var front := put(st, "o_earth", 0, 0, 40.0, 0.0)
+		var u := put(st, "o_storm", 0, 0, 6.0)
+		wait(st, 8.0)
+		ok(absf(u.pos - front.pos) < 1.0, "%s: beside its front unit: %.0f" % [where, u.pos])
+		# the enemy at its own tower in the other lane is out of its reach: it stays where it waits
+		front.pos = 20.0
+		put(st, "h_earth", 1, 1, st.laneLen - 3.0, 0.0)
+		wait(st, 3.0)
+		ok(st.sides[1].siegeT.max() > 0 and absf(u.pos - 40.0) < 1.0, "%s: it doesn't go home for a fight in the other lane: %.0f" % [where, u.pos])
+		# its army falls: it waits for the next round, and goes on alone when that sends nobody on the ground
+		front.dead = true
+		wait(st, 3.0)
+		ok(absf(u.pos - 40.0) < 1.0, "%s: it waits for its army: %.0f" % [where, u.pos])
+		while st.phase == "combat": Sim.tick(st, 0.05)
+		Sim.startRound(st)
+		wait(st, 3.0)
+		ok(u.pos > 50.0, "%s: the next round sends nobody, so it goes on: %.0f" % [where, u.pos])

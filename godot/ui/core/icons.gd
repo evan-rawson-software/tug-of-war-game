@@ -119,15 +119,16 @@ static func _hex(c: Color) -> String:
 	return "#" + c.to_html(false)
 
 # ---------- the stat icons (docs/cards.md): one painted picture each, the same on parchment and on dark panels. The art is
-# godot/battle_ui/icons/s_hp, s_dmg, s_range and s_speed.svg (96 px with mipmaps), which the battle's rich text names
+# godot/battle_ui/icons/s_hp, s_dmg, s_haste, s_range and s_speed.svg (96 px with mipmaps), which the battle's rich text names
 # directly (ui_skin.gd img("s_hp")), so the run screens and the battle can't drift apart. ----------
-const STATS := ["hp", "dmg", "range", "speed"]
+const STATS := ["hp", "dmg", "haste", "range", "speed"]
 
 static func stat(name: String) -> Texture2D:
 	return load("res://godot/battle_ui/icons/s_%s.svg" % name)
 
 static func heart() -> Texture2D: return stat("hp")        # health: a filled red heart
 static func sword() -> Texture2D: return stat("dmg")       # damage: one sword
+static func stopwatch() -> Texture2D: return stat("haste")   # attack speed: a stopwatch
 static func target() -> Texture2D: return stat("range")    # range: an archery target with an arrow in it
 static func gust() -> Texture2D: return stat("speed")      # speed: a gust of wind
 

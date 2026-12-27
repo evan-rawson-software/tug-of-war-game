@@ -32,14 +32,16 @@ static func of(run: Dictionary, e: Dictionary) -> Dictionary:
 		out.rows = [_row(Icons.sword(), gives.call(a, la), gives.call(b, lb), func(x): return "+" + CT.pct1(x), "Damage for units from adjacent buildings")]
 	return out
 
-# the health and damage of the units a building sends at this level, with what your run gives them wherever it stands: its relics and an
-# Endless run's boons. The same numbers as on its card in battle (battle_controller.gd card_unit)
+# the unit a building of yours sends at this level, with what your run gives it wherever the building stands: its relics and an Endless run's
+# boons. The same numbers as on its card in battle (battle_controller.gd card_unit). Every screen of a run that shows a building you own
+# or are offered asks this (Kit.sheet's "mine"), so they all say the same (Evan, 2026-12-27, about the deck: "Yes, include them"; about offers: "Yes, show that")
 static func sent(run: Dictionary, def: Dictionary, level: int) -> Dictionary:
 	var u := Sim.arrivalUnit(def.unit, level)
 	var rules := Run.relicRules(run)
 	var up := Run.boonSum(run)
 	var k := relics(rules, def) * (Sim.C("egg") if rules.has("egg") else 1.0)
-	return {"hp": u.hp * k * (1 + up.get("hp", 0.0)), "dmg": u.dmg * k * (1 + up.get("dmg", 0.0))}
+	return u.merged({"hp": u.hp * k * (1 + up.get("hp", 0.0)), "dmg": u.dmg * k * (1 + up.get("dmg", 0.0)), "ivl": u.ivl / (1 + up.get("haste", 0.0)),
+		"n": float(u.n) + (Sim.C("eggN") if rules.has("egg") else 0.0)}, true)
 
 # health and damage from the relics that add to every building they count, wherever it stands (as Sim.relicStats)
 static func relics(rules: Dictionary, def: Dictionary) -> float:

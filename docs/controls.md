@@ -61,10 +61,10 @@ and the buttons show the letter printed there.
 | Click | Select the building or the unit you see (it lights up under the mouse); again on the same spot: the one behind it | |
 | Shift+click | Place and keep placing | Shift queues orders in StarCraft II, Warcraft III, Age of Empires IV |
 | Right-click, Esc, B | Cancel placing, deselect. Esc with nothing to cancel, or F10: the menu | StarCraft II, Warcraft III |
-| 1 to 8, Q, E | Pick a building; previous, next. With more than eight in hand, 8 turns to the next seven | |
+| 1 to 9, 0, Q, E | Pick a building (0 is the tenth); previous, next. With more than ten in hand, 0 turns to the next nine | |
 | R, U, Z, C, M, Delete or Backspace | Turn, upgrade, path A, path B, pick up, sell | Delete: Age of Empires IV |
 | G, T, F | Gold mine, tower, start the round | |
-| N (build phase) | Open or close the last round's damage, like the Last round button over the map. It stays open from round to round | |
+| N (build phase) | Open or close the last round's damage, like the Last round button over the map. It is open until you close it, and then stays closed until you open it again | |
 | 1 to 6 (tower with no element yet) | Pick the tower's element; T opens the pick again, Esc leaves it for later | |
 | L (Split Lane battles) | The other lane for the card in hand or the building selected, like the Lane button | |
 | 1 to 8 (tower at level 3 with no faction yet) | Pick the tower's faction, the same way | |

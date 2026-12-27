@@ -50,7 +50,7 @@ func words(n: Node) -> String:
 	return "\n".join(n.find_children("*", "Label", true, false).map(func(l): return l.text) + n.find_children("*", "RichTextLabel", true, false).map(func(l): return l.get_parsed_text()))
 
 func name_of(id: String) -> String: return Run.RELIC(id).name if Run.RELIC(id) != null else Run.BOON(id).name
-func rule_of(id: String) -> String: return Run.relicRule(id) if Run.RELIC(id) != null else BoonUI.text(id)
+func rule_of(id: String) -> String: return Run.relicRule(id, main.run.get("commander", "")) if Run.RELIC(id) != null else BoonUI.text(id)
 
 # the cards of these relics or boons on the shelf, and the panel's sheet of each
 func cards(where: String, shelf: Control, box: Control, ids: Array) -> void:
@@ -251,6 +251,12 @@ func _go() -> void:
 			ok(main.screen._shelf.get_global_rect().end.y <= deck.global_position.y and deck.get_global_rect().end.y <= root.get_visible_rect().end.y, "%s: the wares stand over your deck, and both are on the screen" % where)
 		await others(where, win[2])
 		main.run = mine; main.run.shop = null; main.run.offer = null; await away()
+	# Pell's own number for Twin Seal, wherever it stands
+	main.run = Run.newRun(424242, 0, "pell"); main.run.relics = []
+	await offer(["r_twin"]); await cards("Pell, after an elite", main.screen.shelf, main.screen._box, ["r_twin"])
+	ok("50% less" in words(main.screen._box) and not "75%" in words(main.screen._box), "Pell's Twin Seal takes half off: " + words(main.screen._box))
+	await market(["r_twin"], false); await cards("Pell, the market", main.screen._shelf, main.screen._shelf.inspector, ["r_twin"])
+	main.run = mine; main.run.shop = null; main.run.offer = null; await away()
 	gs.access.text = "normal"
 	for sz in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
 		root.size = sz; main.apply_theme(); await away()

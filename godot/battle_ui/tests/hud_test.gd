@@ -65,7 +65,7 @@ func _run() -> void:
 		for k in GD.SUMMONS[id].traits: ok(Ctl.TRAIT.has(k), "%s's %s has a name" % [id, k])
 
 	# e) and f) no idle hint, no income line
-	ctl.deselect(); await frames()
+	ok(not ctl.has_selection() and hud.command("CancelPlacing") == null, "a battle opens with nothing in hand")
 	var t := all_text(hud.root)
 	for gone in ["Pick a building", "Last round", "Base income", "rises"]: ok(not t.contains(gone), "no '%s' on the screen" % gone)
 	ok(not hud.strip_panel.visible and not hud.mid_panel.visible, "nothing selected: no status line, no empty console")
@@ -86,6 +86,7 @@ func _run() -> void:
 			for ty in [["DamageType", def.unit.dt], ["ArmorType", def.unit.at]]:
 				ok(card.get_node(ty[0]).texture == load("res://godot/battle_ui/icons/k_%s.svg" % ty[1]), "%s: %s on its card" % [id, ty[1]])
 				ok("k_%s.svg[/img]\u00a0[b]%s[/b]" % [ty[1], ty[1]] in hud.details_stats.text, "%s: %s named in the console" % [id, ty[1]])
+			ok("s_dmg.svg[/img]" in hud.details_stats.text and "s_haste.svg[/img]\u00a0[b]%ss[/b]" % Ctl._n(ctl.card_unit(def).ivl) in hud.details_stats.text, id + ": attack speed stands apart from damage (Evan, 2026-12-27)")
 		worst = maxi(worst, n)
 		ok(n <= 41, "%s: %d words in the console" % [id, n])   # 40, and the word for its roll (Evan, 2026-12-24)
 		ctl.side().gold = 99990.0
@@ -131,13 +132,13 @@ func _run() -> void:
 	many.playerIds = Run.battleDefs(pool).map(func(d): return d.id)
 	many.opts.player.head = {}
 	s.start(many, {"record": {}}); await frames()
-	var shown := func() -> Array: return hud._cmds.slice(0, 8).filter(func(e): return e != null and str(e.btn.name).begins_with("Card_")).map(func(e): return str(e.btn.name).substr(5))
+	var shown := func() -> Array: return hud._cmds.slice(0, ctl.HAND).filter(func(e): return e != null and str(e.btn.name).begins_with("Card_")).map(func(e): return str(e.btn.name).substr(5))
 	ctl.deselect(); await frames(1)
-	ok(ctl.pages() == 3 and shown.call() == many.playerIds.slice(0, 7) and hud.command("MoreCards") != null, "19 copies come in three pages of 7 with More")
+	ok(ctl.pages() == 3 and shown.call() == many.playerIds.slice(0, 9) and hud.command("MoreCards") != null, "19 copies come in three pages of 9 with More")
 	hud.command("MoreCards").pressed.emit(); await frames(1)
-	ok(shown.call() == many.playerIds.slice(7, 14), "More turns the page")
-	ctl.pick_card(many.playerIds[15]); await frames(1)
-	ok(shown.call() == many.playerIds.slice(14, 19), "the page follows the selected card")
+	ok(shown.call() == many.playerIds.slice(9, 18), "More turns the page")
+	ctl.pick_card(many.playerIds[18]); await frames(1)
+	ok(shown.call() == many.playerIds.slice(18, 19), "the page follows the selected card")
 	ctl.pick_card(many.playerIds[0]); ctl.side().gold = 99990.0
 	var at0: Vector2i = ctl.ok_cells().keys()[0]
 	var p0: float = ctl.price(GD.DEF[many.playerIds[1]])

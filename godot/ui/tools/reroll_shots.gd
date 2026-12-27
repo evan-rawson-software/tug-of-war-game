@@ -37,6 +37,16 @@ func take() -> void:
 	main.go(); await settle()
 	main.screen._shelf.select(4, true); await settle()
 	await shot("4_anvil_gem")
+	main.show_pool(); await settle()   # the deck says the same
+	main.deck_window().deck.select(5, true); await settle()
+	await shot("4_deck_gem")
+	main.deck_window().close(); await settle()
+	main.run.offer = Run.makeOffer(main.run, "win")   # and so does one on offer
+	main.run.offer.merge({"buildings": ["h_earth", "o_frost", "u_earth", "e_light", "o_fire"], "rolls": [[4, -2], [8, 10], [-10, -8], [0, 0], [13, 18]], "gained": {"crowns": 25, "relic": null}}, true)
+	main.run.phase = "reward"
+	main.go(); await settle()
+	await shot("4_offer_gem")
+	main.run.offer = null
 	main.run = clean.duplicate(true); main._rerolls_known()
 	main.run.phase = "camp"; main.run.lives = 2
 	main.go(); await settle()

@@ -509,9 +509,48 @@ def bolt_i(r):
     return air(y,.09)
 ALT5={'bolt':[('Longbow','A deep string, then the arrow rushing off'),('Quick snap','A dry crack, and the arrow is gone'),('Whistling arrow','A light string, then a whistle that drops as it flies'),
  ('Giant bow','Heavy wooden arms slam and a thick shaft tears off'),('Springy twang','Mostly string, bright and bouncy'),('Three arrows','Three archers shoot a blink apart')]}   # letters d to i
+# ---------- a more triumphant win (Evan, 2026-12-27: "Something more triumphant"): real brass. Letter d is Trumpets, his pick of four ----------
+TRUMPET=dict(cut=560.,open=2500.,ex=2.,p=1.8,roll=0.,f1=1320.,g1=2.2,w1=.6,att=.042,scoop=.010,sc=.009,vib=.0035,wob=.003,shake=.10,brt=.02,spit=3.,det=6.5,late=.010,dip=.60)   # trumpets
+TROMBONE=dict(TRUMPET,cut=420.,open=1700.,f1=760.,g1=1.6,w1=.8,att=.045)   # horns and trombones
+def blow(r,d,f,push,p,rel,vib,swell):
+    # one player on one note. The breath sets both how loud and how bright it is: the overtones arrive after the note does and leave before it
+    s=d+rel; t=T(s); n=len(t); dl=r.u(0,p['late']); a=p['att']*r.u(.8,1.3)*(330/f)**.3; short=d<.3
+    hold=.9 if short else p['dip']; pts=[(0,0),(dl,0),(dl+a*.5,.45),(dl+a,1.),(dl+a*2.2+.02,.95)]+([] if short else [(dl+.28,hold)])+[(max(d,dl+a*2.2+.03 if short else dl+.3),hold+swell),(s,0)]
+    e=np.interp(t,*zip(*pts)); k=n_(.006); e=np.convolve(e,np.hanning(k)/np.hanning(k).sum(),'same')*slow(r,s,16,p['shake'])
+    q=f*2**(r.normal(0,p['det'])/1200)*(1-p['scoop']*np.exp(-np.maximum(0,t-dl)/p['sc']))*(1+(slow(r,s,28,p['wob'])-1))*(1+vib*p['vib']*np.sin(2*np.pi*r.u(4.8,5.8)*t+r.u(0,6))*np.clip((t-.3)/.35,0,1))
+    ph=2*np.pi*np.cumsum(q)/SR; c=(p['cut']+p['open']*push*np.clip(e,0,1.2)**p['ex'])*r.u(.9,1.1); f1=p['f1']*r.u(.93,1.07); o=np.zeros(n)
+    for h in range(1,int(min(40,14000/f))+1):
+        fr=h*f; o+=np.sin(h*ph)*h**-p['roll']*np.exp(-(fr/c)**p['p'])*(1+p['g1']*hump(fr,f1,p['w1']))*min(1.,(fr/300)**.5)
+    o/=np.sqrt((o**2).mean())+1e-9; b=bp(r.standard_normal(n),700,6000,1); b*=(1+p['spit']*np.exp(-np.maximum(0,t-dl)/.02))*(.6+.4*np.sin(ph))
+    return e*o+p['brt']*e*b
+def section(r,d,notes,push=1.,rel=.12,players=2,vib=1.,swell=0.,p=TRUMPET):
+    y=np.zeros(n_(d+rel))
+    for f,g in notes:
+        for k in range(players): y+=g*blow(r,d,f,push,p,rel,vib,swell)
+    return y/np.sqrt(len(notes)*players)
+def cymbal(r,sec=1.8,d=1.1,lo=380.,bright=1.):
+    # two bronze plates clapped together: a splash of uneven ringing, the top going first
+    F=np.exp(r.u(np.log(lo),np.log(13500),150)); A=(F/3000.)**.15*np.where(F>3000,(F/3000.)**(-.5/bright),1.)*r.u(.3,1.,150); D=d*r.u(.6,1.2,150)/(1+(F/6000)**1.4)
+    x=nz(modes(r,sec,F,A,D,hard=.6))*.7; w=noise(r,sec,lambda t,f: np.exp(-t/(.22*d))*np.clip(t/.004,0,1)*np.clip(f/2500,0,1)**1.2/(1+(f/9500)**3)); return nz(x+.8*nz(w))
+def timp(r,g,f,d=.9):
+    # a kettledrum: a drum with a true note in it
+    y=np.zeros(n_(d+.3)); t=T(d+.25); b=1+.03*np.exp(-t/.03)
+    for q,a,l in((1,1.,1.),(1.5,.75,.8),(1.99,.5,.6),(2.44,.35,.45),(2.9,.2,.35)): y[:len(t)]+=a*np.sin(2*np.pi*np.cumsum(f*q*b)/SR+r.u(0,6))*np.exp(-6.91*t/(d*l))*np.clip(t/.002,0,1)
+    y=nz(y); add(y,burst(r,.12,120,900,.001,.06),0,.45); add(y,click(r,2.,700,4500),0,.2); return y*g
+def _brass(r,d,N,push,rel,swell,low=False):                                  # a chord for the row: (half steps over the G under middle C, level)
+    return section(r,d,[(196.*2**(k/12),g) for k,g in N],push,rel,2,.7 if low else 1.,swell,TROMBONE if low else TRUMPET)
+def win_d(r):
+    # trumpets: three quick notes, a step up, then the top note held over a full chord, a kettledrum and a cymbal
+    s=3.; y=np.zeros(n_(s)); h=.125
+    for i in range(3): add(y,_brass(r,.075,[(7,.8),(12,.9),(16,1.1)],1.,.05,0.),i*h,.55); add(y,beat(r,.45,118,.16),i*h,.5)
+    a=3*h; add(y,_brass(r,.17,[(10,.8),(14,.9),(17,1.1)],1.05,.06,0.),a,.65); add(y,_brass(r,.17,[(-14,1.),(-2,1.)],1.,.06,0.,True),a,.5); add(y,timp(r,.8,87.3*1.5,.35),a,.5)
+    a=5*h; add(y,_brass(r,1.2,[(12,.8),(16,.8),(19,1.1),(24,1.)],1.25,.28,.12),a-.02,.95); add(y,_brass(r,1.2,[(-12,1.),(0,1.),(7,.7)],1.15,.28,.12,True),a-.02,.75)
+    add(y,timp(r,1.,98.,1.1),a,1.8); add(y,cymbal(r),a,1.5); add(y,beat(r,1.,84),a,1.7)
+    return air(sat(nz(y),1.35),.15,.9,4500,.02)
+ALT6={'win':[('Trumpets','Three quick notes, a step up, then a long high chord with a cymbal')]}   # letter d
 def atake(n,l,v): return fin(globals()[n+'_'+l](Rng([v+1,sum(map(ord,n+l))])))
 if __name__=='__main__':
     import soundfile as sf,sys,os; os.makedirs('../alt',exist_ok=True)
     for n in sys.argv[1:] or ALT4:
-        for l in 'ghi' if n in ALT4 else 'defghi' if n in ALT5 else 'def':
+        for l in 'd' if n in ALT6 else 'ghi' if n in ALT4 else 'defghi' if n in ALT5 else 'def':
             for v in range(3): sf.write(f'../alt/{n}_{l}_{v}.wav',atake(n,l,v),SR,subtype='PCM_16')

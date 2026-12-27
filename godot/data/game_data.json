@@ -1294,7 +1294,7 @@
    "upgradeRanks": 2, "tierFoe": {"dmg": 0.1, "hp": 0.05, "early": 0.5},
    "campLife": 1
   },
-  "DECK": {"size": 8, "most": 4, "price": 60, "priceStep": 30},
+  "DECK": {"size": 10, "most": 4, "price": 60, "priceStep": 30},
   "TRAITS": [
    {"id": "thorns", "name": "Thorns", "text": "Melee attackers take 50% of their damage back.", "gives": {"thorns": 0.5}, "never": ["o_light"]},
    {"id": "shielded", "name": "Shielded", "text": "Spawns with a 40 shield. Grows with level.", "gives": {"shielded": 40}, "never": []},
@@ -1335,7 +1335,8 @@
    {"id": "r_bell", "rule": "bell", "name": "Homecoming Bell", "short": "New buildings spawn twice", "more": "In the round you place them.", "text": "buildings spawn twice in the round you place them."},
    {"id": "r_mason", "rule": "mason", "name": "Mason's Level", "short": "+10% damage per full row (5+ tiles)", "text": "your units deal +10% damage for each full row of 5 or more tiles in your base."},
    {"id": "r_hammer", "rule": "hammer", "name": "Old Smith's Hammer", "short": "Upgrades past Lv 3 cost 15% less", "text": "building upgrades past Lv 3 cost 15% less."},
-   {"id": "r_twin", "rule": "twin", "name": "Twin Seal", "short": "Copies cost 75% less", "more": "If the building is already in your base.", "text": "copies of buildings in your base cost 75% less gold."},
+   {"id": "r_twin", "rule": "twin", "name": "Twin Seal", "short": "Copies cost 75% less", "more": "If the building is already in your base.", "text": "copies of buildings in your base cost 75% less gold.",
+    "textFor": {"pell": "copies of buildings in your base cost 50% less gold."}},
    {"id": "r_loan", "rule": "loan", "name": "Debtor's Purse", "short": "+1,000 starting gold, −100 gold each round", "text": "you start battles with 1,000 more gold, but earn 100 less each round."},
    {"id": "r_vulture", "rule": "vulture", "name": "Vulture's Eye", "short": "+30% damage to slowed, stunned or burning", "more": "Works on frozen enemies too.", "text": "your units deal +30% damage to slowed, stunned, frozen or burning enemies."},
    {"id": "r_keystone", "rule": "keystone", "name": "Keystone", "short": "+2% health and damage per tower upgrade", "text": "each tower upgrade also gives your units +2% health and damage."},
@@ -1445,7 +1446,7 @@
     "text": "Copies cost no extra and count toward bonuses. Rewards always offer a copy of a building you own.",
     "towerText": "Repairs 200 health each round.",
     "baseText": "A long hall. Unlocks a row each round.",
-    "v": {"copies": 6, "offerCopy": 1, "mend": 200}, "per": 6,
+    "v": {"copies": 6, "offerCopy": 1, "twin": 0.5, "mend": 200}, "per": 6,
     "base": [".444444.", ".222222.", ".000000.", ".000000.", ".000000.", ".000000.", ".000000.", ".333333."]},
    {"id": "ozrith", "name": "Ozrith Manyskin", "motto": "Every trait at once", "building": "c_chimera", "crowns": 160,
     "text": "Buildings on offer always have a trait and share it with adjacent ones. −200 income.",

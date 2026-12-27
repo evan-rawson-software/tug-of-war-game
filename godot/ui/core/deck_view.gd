@@ -28,17 +28,23 @@ func build(m: Node, o := {}) -> GridContainer:
 	for i in run.pool.size():
 		if Run.resting(run) == keys[i]: tiles[i].rest()
 	for i in n - run.pool.size(): _place(w, i >= n - run.pool.size() - stones)
+	tree_entered.connect(_even, CONNECT_ONE_SHOT | CONNECT_DEFERRED)   # the writing has its size once it is on the screen
 	# with a controller, A on the chosen card goes on to its Sell button
 	activated.connect(func(_i):
 		var b := inspector.find_child("Sell", true, false) if inspector != null else null
 		if b != null: b.grab_focus())
 	return self
 
+# the more buildings, the smaller their cards: a name of two lines needs more height on those than the picture's shape gives, so all get it
+func _even() -> void:
+	var h: float = tiles.reduce(func(m, t): return maxf(m, t._face.get_combined_minimum_size().y), 0.0)
+	for c in tiles + places: c.custom_minimum_size.y = maxf(c.custom_minimum_size.y, h)
+
 func _card(e: Dictionary, sell: bool) -> Dictionary:
 	var d: Dictionary = Run.defFor(e)
 	var lv: int = main.starts_at(e)
 	var it := {"def": d, "plan": true, "foot": "Lv %d" % lv if lv > 1 else "",
-		"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(e), "level": lv})}
+		"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(e), "level": lv, "mine": main.run})}
 	if sell and Run.canSell(main.run, e.key): it.actions = func(): return [_sell_btn(e.key)]
 	return it
 
