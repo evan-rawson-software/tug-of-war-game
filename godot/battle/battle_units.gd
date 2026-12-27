@@ -51,7 +51,7 @@ const TITAN_MOST := 1.2
 # Splitting: the fallen one swells for a blink (SWELL) and bursts, and its two small copies hop out of it to where the rules have them.
 # They are drawn PIECE as big as it was. All by the battle's clock, and only drawn: in the rules they stand and fight at once
 const SWELL := 0.10
-const HOP := 0.36
+const HOP := 0.40
 const PIECE := 0.6
 # The rules set them down side by side across the lane, where one hides the other: so they come down this far apart along it too (each way, for
 # a unit of the usual size) and close up as they walk on
@@ -809,7 +809,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	if r.hop >= 0.0:
 		var q := (r.hop - SWELL) / HOP
 		if q >= 1.0 + JOIN / HOP: r.hop = -1.0
-		elif q < 1.0: y += (0.9 + 0.35 * r.size) * 4.0 * maxf(0.0, q) * (1.0 - q); s *= lerpf(0.6, 1.0, minf(1.0, maxf(0.0, q) * 2.5)); wide = 0.88
+		elif q < 1.0: y += (1.4 + 0.6 * r.size) * 4.0 * maxf(0.0, q) * (1.0 - q); s *= lerpf(0.6, 1.0, minf(1.0, maxf(0.0, q) * 2.5)); wide = 0.88
 		elif q < 1.3: wide = 1.0 + 0.28 * sin(PI * (q - 1.0) / 0.3)      # it lands
 	y += r.lift
 	var fl := Vector4.ZERO if dying or not r.grand or r.abil_t >= 0 else _flourish(r)

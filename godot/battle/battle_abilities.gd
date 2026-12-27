@@ -122,7 +122,7 @@ func start(f: Dictionary, units) -> void:
 		var was = units.recs.get(int(f.id)); var top: float = units.top_of(was) if was != null else 2.0
 		if was != null: s.a.x = was.x; s.a.z = was.z; s.air = was.type == "flyer"
 		if was != null and s.air: top += was.kind.mid * was.kind.scale * 0.4
-		s.a.y = top * 0.52; s.r = clampf(0.45 + 0.42 * top * (0.7 if s.get("air", false) else 1.0), 0.95, 2.6); s.col = TraitMark.colour("splitting")
+		s.a.y = top * 0.52; s.r = clampf(0.6 + 0.45 * top * (0.7 if s.get("air", false) else 1.0), 1.2, 2.8); s.col = TraitMark.colour("splitting")
 	if name == "pierce" and actor != null: s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
@@ -408,7 +408,9 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 			if age < 0.0: return
 			if not s.has("open"): s.open = true; _pop(f, s)
 			var q := age / POP
-			if q < 1.0: fx.pops.add_xf(Transform3D((fx._eye() * Basis(Vector3.BACK, float(int(f.id) % 7))).scaled_local(Vector3.ONE * s.r * (0.75 + 0.55 * _ease(q))), A), s.col)
+			if q < 1.0:      # on the camera's side of whoever stands round it, or a crowd hides it
+				var eye: Basis = fx._eye()
+				fx.pops.add_xf(Transform3D((eye * Basis(Vector3.BACK, float(int(f.id) % 7))).scaled_local(Vector3.ONE * s.r * (0.8 + 0.6 * _ease(q))), A + eye.z * 3.5), s.col)
 			if not s.get("air", false):
 				var R: float = s.r * (0.5 + 0.9 * _ease(k))
 				_ring(A.x, A.z, R, R * 0.9, s.col, (1.0 - k) * 0.9)
@@ -482,10 +484,11 @@ func _pop(f: Dictionary, s: Dictionary) -> void:
 		if e[0].a == "split": many += 1
 		elif e[0].a == "cinder" and e[0].get("id") == f.id: blast = true
 	var less := minf(1.0, float(POPS) / many)
-	fx.sparks(s.a, s.col, ceili(9 * less), 3.0 + s.r, 0.4, 0.10, -7.0, 1.0)
+	var at: Vector3 = s.a + fx._eye().z * 1.5
+	fx.sparks(at, s.col, ceili(9 * less), 3.0 + s.r, 0.4, 0.10, -7.0, 1.0)
 	if blast: return
-	if not fx.calm and many <= POPS: fx.flash(s.a, s.col.lightened(0.2), s.r * 1.1, 0.12)
-	fx.puffs(s.a, s.col.lightened(0.72), ceili(4 * less * (0.5 if fx.calm else 1.0)), 0.34 * s.r, 0.45, 0.45 * s.r, 0.5, 0.8)
+	if not fx.calm and many <= POPS: fx.flash(at, s.col.lightened(0.2), s.r * 1.1, 0.12)
+	fx.puffs(at, s.col.lightened(0.72), ceili(4 * less * (0.5 if fx.calm else 1.0)), 0.34 * s.r, 0.45, 0.45 * s.r, 0.5, 0.8)
 
 # Chain hook: the hook flies out with the chain swinging behind it, bites, and the chain is hauled in with whoever is on it
 func _chain(f: Dictionary, s: Dictionary, units, sdt: float) -> void:

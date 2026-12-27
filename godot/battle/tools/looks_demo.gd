@@ -9,7 +9,7 @@
 # traits: each unit plain and with each trait (RUN.TRAITS), at one --level (--roll 0 to 6; --turn the way it faces, in degrees). --mode brawl: a fight in the normal framing
 # with a trait on some squads (--tamed: and half of them tamed).
 # split: each unit with Splitting falls (--with volatile: and that trait too), a picture --every seconds (0.05) of it.
-# --mode burst: a fight in which those of the blue side with Splitting (--units, the big ones first) fall and split, in the normal framing
+# burst: a fight in the normal framing whose blue side has Splitting (--units, three: one of the first, two of each other); says when each splits
 # tamed: each unit with a tamed one's collar (unit_collar.gd) in the battle's own view, half turned, facing right and left (--side 1: the red side's;
 # --with <trait>: and that trait too; --anim attack --t 0.5: so far into that clip; --units all; --plain: without it). --row: all in one row (--real: as big as in a battle).
 # champion: each unit beside itself as a champion, at one --level.
@@ -196,15 +196,16 @@ func _split() -> void:
 func _burst() -> void:
 	seed(int(a.get("--seed", "7")))
 	var lvl := int(a["--level"]) if a["--level"] != "10" else 1
-	var mine: Array = Array(a["--units"].split(",")); var row := 0
+	var mine: Array = Array(a["--units"].split(","))
 	for i in mine.size():
-		var n := 1 if i == 0 else 4
-		for j in n:
-			var u = _put(mine[i], 0, 45.0 - j * 1.3, (i - (mine.size() - 1) / 2.0) * 3.4 + (j % 2) * 1.3, lvl, "A" if lvl >= 4 else null, [0, 0])
-			u.src = 1000 + i; _trait(u, "splitting")
-	for q in [["ironhide", 3], ["wight", 4], ["nightblade", 4], ["rimefiend", 3]]:
-		for j in q[1]: _put(q[0], 1, 55.0 + j * 1.2 + (6 if q[0] == "rimefiend" else 0), (row - 1.5) * 3.2 + (j % 2) * 1.2, 2, null)
-		row += 1
+		for j in (1 if i == 0 else 2):
+			var u = _put(mine[i], 0, 45.5 - j * 1.6, [0.0, -4.8, 4.2][i] + (j % 2) * 1.6, lvl, "A" if lvl >= 4 else null, [0, 0])
+			u.src = 1000 + i; _trait(u, "splitting"); u.hp *= 0.33 if i == 0 else [0.4, 0.22][j]      # they fall one after another
+			if a.has("--with"): _trait(u, a["--with"])
+	for q in [["ironhide", 0.4, 1], ["wight", -4.4, 2], ["wight", 4.6, 2]]:
+		for j in q[2]: _put(q[0], 1, 53.5 + j * 1.4, q[1] + (j % 2) * 1.6, 3, null).dmg *= 1.6
+	view.fx.heard.connect(func(k, at): if k == "split": print("splits at %.2f s, %s" % [view._t, view.camera.unproject_position(at)]))
+	view._t = 0.0
 	await _film()
 
 func _slugs() -> Array:
@@ -419,8 +420,9 @@ func _fill(n: int) -> void:
 # the battle's own rules run the fight; the pictures come every clip frame, or a few stills
 func _film() -> void:
 	var secs := float(a["--clip"])
-	var dt := 1.0 / 24.0
-	var n := int((secs if secs > 0 else 6.0) * 24)
+	var fps := int(a.get("--fps", "24"))
+	var dt := 1.0 / fps
+	var n := int((secs if secs > 0 else 6.0) * fps)
 	var acc := 0.0
 	var stills: PackedStringArray = a.get("--at", "40,75,110,140").split(",")
 	if a.has("--zoom"): view.camera.zoom = float(a["--zoom"])
