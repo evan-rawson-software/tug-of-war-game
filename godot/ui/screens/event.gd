@@ -202,7 +202,7 @@ func _vat(col: VBoxContainer, leave_btn: Button) -> void:
 		main.run_act("eventChoose", [{"key": "yes", "keys": _sworn}]), "main")
 	_ok.custom_minimum_size = Vector2(300, 76)
 	col.add_child(centered(Kit.panel("DarkFrame", Kit.hbox(30, [Kit.icon(Icons.relic("vat", 256), 100),
-		_deal([["−", "%s%% health" % Kit.CT.whole(GD.RUN.VAT.health), Pal.BAD], ["+", "A random trait", Pal.GOOD]])]))))
+		_deal([["−", "%s%% health" % Kit.CT.whole(GD.RUN.VAT.health), Pal.BAD], ["+", "A random trait", Pal.GOOD]]), Control.new()]))))   # the empty one keeps the words off the frame
 	_keys = Run.vatCan(run).map(func(p): return p.key)
 	var items := []
 	for k in _keys:
