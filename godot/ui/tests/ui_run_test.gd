@@ -719,6 +719,23 @@ func deck_checks() -> void:
 	main.open_settings(); await frames(2)
 	ok(main.overlays.get_child(-1).z_index > w.z_index, "Settings draws over it")
 	main.overlays.get_child(-1).close(); await frames(3)
+	# its numbers count your relics, as the Forge's do, in the market too (Evan, 2026-12-27: "Yes, include them")
+	main.run.relics = ["r_gem", "r_nest", "r_egg"]
+	for at in ["pool", "shop"]:
+		if at == "shop":
+			w.close(); main.run.phase = "shop"; main.run.shop = Run.makeShop(main.run); main.go(); await frames(3)
+		else: main.go(); main.show_pool(); await frames(3)
+		var deck = main.deck_window().deck if at == "pool" else main.screen.deck
+		for i in main.run.pool.size():
+			var forge: Dictionary = UpgradeView.of(main.run, main.run.pool[i])
+			deck.select(i, true); await frames(2)
+			var st: Node = deck.inspector.find_child("Stats", true, false)
+			ok(st != null and find_text(st, forge.rows[0].was) and st.get_child(3).get_child(1).text == forge.rows[1].was, "%s: %s has the Forge's numbers, %s" % [at, main.run.pool[i].id, forge.rows.map(func(r): return r.was)])
+			ok(find_text(deck.inspector, "%d× " % (int(Run.defFor(main.run.pool[i]).unit.n) + int(GD.CFG.eggN))), "and the Egg's unit more")
+	main.run.relics = []; main.run.shop = null; main.run.phase = "map"
+	main.go(); await frames(2)
+	main.show_pool(); await frames(3)
+	w = main.deck_window()
 	# selling: two presses, the window stays open
 	w.deck.select(0, true); await frames(2)
 	var c0 := int(main.run.crowns)

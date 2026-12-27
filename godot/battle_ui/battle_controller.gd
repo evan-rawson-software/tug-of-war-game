@@ -47,7 +47,7 @@ const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
 
 static var speed := 1                # 1, 2 or 4: kept between battles (and saved, see load_prefs)
-static var last_open := false   # the last round's damage while building: open stays open, from round to round and battle to battle
+static var last_open := true    # the last round's damage while building: open until it is closed (Evan, 2026-12-27: "open by default"), then closed until it is opened again, in later battles too
 static var _prefs_loaded := false
 const PREFS := "user://battle_ui.cfg"
 const FRAME_MS := 40                 # co-op: the most time the rules take out of one frame
@@ -231,7 +231,7 @@ static func load_prefs() -> void:
 	var c := ConfigFile.new()
 	if c.load(PREFS) == OK: speed = int(c.get_value("battle", "speed", 1))
 	if not speed in [1, 2, 4]: speed = 1
-	last_open = bool(c.get_value("battle", "last_round", false))
+	last_open = not bool(c.get_value("battle", "last_round_closed", false))   # not "last_round": before 2026-12-27 that was saved as closed for everyone who never touched it
 
 # a new run starts at normal speed (Evan, 2026-12-21: "for a new game, default the playback speed to 1x"); the speed the
 # player then picks is kept from battle to battle, and when the run is continued later
@@ -244,7 +244,7 @@ static func save_prefs() -> void:
 	var c := ConfigFile.new()
 	c.load(PREFS)
 	c.set_value("battle", "speed", speed)
-	c.set_value("battle", "last_round", last_open)
+	c.set_value("battle", "last_round_closed", not last_open)
 	c.save(PREFS)
 
 # ---------- the build phase ----------
@@ -1214,9 +1214,9 @@ func _roll_num(t: String, def: Dictionary, k: int) -> String:
 func stat_line(u, hp: String, dmg: float, dmg_as := "%s") -> String:
 	var out := []
 	for x in [["Health", "s_hp", hp], [CT.arm_tip(str(u.at)), "k_" + str(u.at), str(u.at)],
-			["Damage / time between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [dmg_as % _r1(dmg), MUTE_T, _n(u.ivl)]],
+			["Damage", "s_dmg", dmg_as % _r1(dmg)],
 			[CT.dmg_tip(str(u.dt)), "k_" + str(u.dt), str(u.dt)] if u.get("dt") != null else [],
-			["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
+			[CT.haste_tip(_n(u.ivl)), "s_haste", _n(u.ivl) + "s"], ["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
 		if x.size(): out.append("[hint=\"%s\"]%s\u00a0[b]%s[/b][/hint]" % [x[0], Look.img(x[1], 20), x[2]])
 	return "   ".join(out)
 

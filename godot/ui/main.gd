@@ -475,12 +475,12 @@ func relic_sheet(id: String, brings := {}) -> Control:
 # run one with a Perfect roll as it will be, a level higher from the start of each battle
 func upgrade_sheet(p: Dictionary, seen := false) -> Control:
 	var d = Run.defFor(p)
-	if seen: return Kit.sheet(d, {"picture": pictures.picture(d), "level": starts_at(p), "change": UpgradeView.of(run, p)})
+	if seen: return Kit.sheet(d, {"picture": pictures.picture(d), "level": starts_at(p), "mine": run, "change": UpgradeView.of(run, p)})
 	if Run.levelsUp(run, p):
 		var lv := starts_at(p) + 1
-		return Kit.sheet(d, {"picture": pictures.picture(d), "level": lv, "title": "[color=#8a5a14][b]Starts battles at Lv %d[/b][/color]" % lv})
+		return Kit.sheet(d, {"picture": pictures.picture(d), "level": lv, "mine": run, "title": "[color=#8a5a14][b]Starts battles at Lv %d[/b][/color]" % lv})
 	var to := Run.upgradeRank(p)
-	return Kit.sheet(d, {"picture": pictures.picture(d), "level": starts_at(p), "title": pool_title(p) if not Run.canUpgrade(p) else
+	return Kit.sheet(d, {"picture": pictures.picture(d), "level": starts_at(p), "mine": run, "title": pool_title(p) if not Run.canUpgrade(p) else
 		"[color=#%s][b]Rerolls to %s%s[/b][/color]" % [RollMark.INK[to].to_html(false), Run.CFG().rollRanks[to].name, " or better" if to < RollMark.HOLO else ""]})
 
 # how the last upgrade nobody saw beforehand came out (the Oath of Three): once, over the screen that follows it
