@@ -1,9 +1,9 @@
 # Pictures and films of the big bonuses going off (godot/battle_ui/bonus_signs.gd): a fight between two bases put together for it.
 #   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy --windowed \
 #     -s godot/battle_ui/tools/bonus_shots.gd -- --out DIR [--size 1280x800] [--tags Storm,Orcs] [--foe Humans] [--round 3] [--secs 0.6,1.5,4] [--speed 1]
-#     [--level 4] [--ahead 1: the enemy's levels over yours] [--coop Orcs:Storm] [--calm] [--uniques q_beggar] [--near -30 --zoom 0.8] [--film 12]
+#     [--level 4] [--ahead 1: the enemy's levels over yours] [--coop Orcs:Storm] [--calm] [--uniques q_beggar] [--near -30 --zoom 0.8] [--film 12 [--home 9]]
 # --tags and --foe: what your base and the enemy's have six of; --coop: the same for each partner; --secs: a picture this many seconds
-# into the fight; --near: the view goes to that place along the lane; --film: nothing but the fight, for Godot's --write-movie
+# into the fight; --near: the view goes to that place along the lane; --film: nothing but the fight, for Godot's --write-movie; --home: when the view goes to your base, as H does
 extends SceneTree
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -105,7 +105,11 @@ func _go() -> void:
 	if arg("--near") != "":   # the view on your base and the ground before it
 		for i in 3: await process_frame
 		scr.view.camera.look_at_point(Vector3(float(arg("--near")), 0, 0), float(arg("--zoom", "1")))
-	if arg("--film") != "": await wait(float(arg("--film"))); quit(); return
+	if arg("--film") != "":
+		var secs := float(arg("--film")); var home := float(arg("--home", str(secs)))
+		await wait(home)
+		if home < secs: scr.view.camera.look_at_base(); await wait(secs - home)
+		quit(); return
 	var n := 1
 	for t in arg("--secs", "0.6,1.5,4").split(","):
 		await run_to(float(t))
