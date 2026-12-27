@@ -1,5 +1,6 @@
 # The dares met at events (RUN.EVENTS: a harder next battle for a bigger prize) and the relic offers that lean toward what you
-# own (run.gd drawRelics). And the Hollow Star, which turns one of your buildings to Aether for some of its health.
+# own (run.gd drawRelics). And the Hollow Star, which turns one of your buildings to Aether for some of its health, and the Alchemist's Vat,
+# which gives two of them a random trait for some of theirs.
 extends "res://godot/tests/test.gd"
 
 const Icons := preload("res://godot/ui/core/icons.gd")
@@ -35,7 +36,7 @@ func dare(r: Dictionary, id: String, f := 7, keys = null) -> Dictionary:
 	return Run.battleSetup(r, r.pool.map(func(e): return e.key))
 
 func run() -> bool:
-	return _offers() and _switches() and _once() and _stops() and _gauntlet() and _oath() and _duel() and _headsman() and _aether() and _star() and _hourglass() and _together() and _saved() and _proving() and _texts()
+	return _offers() and _switches() and _once() and _stops() and _gauntlet() and _oath() and _duel() and _headsman() and _aether() and _star() and _vat() and _hourglass() and _together() and _saved() and _proving() and _texts()
 
 func _offers() -> bool:
 	var C := Run.CFG()
@@ -61,7 +62,7 @@ func _offers() -> bool:
 	ok(int(C.relicLean.win) == 2, "how many places lean")
 	return true
 
-# each dare can be taken out alone, and with all of them and the Hollow Star out an event is one of the two old kinds
+# each dare can be taken out alone, and with all of them, the Hollow Star and the Alchemist's Vat out an event is one of the two old kinds
 func _switches() -> bool:
 	var w: Dictionary = Run.CFG().eventWeights
 	var was := w.duplicate()
@@ -74,12 +75,15 @@ func _switches() -> bool:
 			r.at = r.map.floors[7][0].id
 			var ev := Run.makeEvent(r)
 			met[ev.get("id", ev.kind)] = true
-		ok(not met.has(e.id) and met.size() == alone().size() + 2, "without %s: %s" % [e.id, met.keys()])
+		ok(not met.has(e.id) and met.size() == alone().size() + 3, "without %s: %s" % [e.id, met.keys()])
 	for k in w: w[k] = 0 if k != "old" else 2
 	var star: float = GD.RUN.STAR.weight
 	GD.RUN.STAR.weight = 0
+	var vat: float = GD.RUN.VAT.weight
+	GD.RUN.VAT.weight = 0
 	for s in 50: ok(Run.makeEvent(fresh(s)).kind in ["upgrade", "retag"], "the old events alone")
 	GD.RUN.STAR.weight = star
+	GD.RUN.VAT.weight = vat
 	w.merge(was, true)
 	return true
 
@@ -303,6 +307,160 @@ func _aether() -> bool:
 	Run.CFG().aetherChance = 0.01
 	if h.offer.get("relics") != null: Run.pick(h, "relic", 0)
 	ok(h.offer.prize.all(func(p): return p.element == GD.AETHER) and Run.pick(h, "prize", 0) and h.pool[-1].element == GD.AETHER and h.pool[-1].roll.size() == 2, "a Gold building that comes as Aether stays Aether")
+	return true
+
+# the Alchemist's Vat (Evan, 2026-12-26: "Build it")
+func at_vat(r: Dictionary, f := 7) -> void:
+	r.at = r.map.floors[f][0].id
+	r.phase = "event"
+	r.event = Run.eventFor(r, {"kind": "vat", "title": GD.RUN.VAT.name})
+func dip(r: Dictionary, of: Array) -> bool:
+	return Run.eventChoose(r, {"key": "yes", "keys": of.map(func(i): return r.pool[i].key)})
+
+func _vat() -> bool:
+	var V: Dictionary = GD.RUN.VAT
+	var was := V.duplicate()
+	const IDS := ["u_shadow", "h_fire", "o_shadow", "u_storm", "u_frost", "d_fire", "q_stag"]
+	ok(GD.DEF.u_frost.kind == "aura" and Run.isUnique("q_stag"), "an aura and a unique among them")
+	# who can go in: buildings that spawn units, without a trait, not Aether, not unique
+	var r := star_deck(31, IDS)
+	r.pool[2].trait = "thorns"
+	r.pool[5].element = GD.AETHER
+	ok(Run.vatCan(r) == [r.pool[0], r.pool[1], r.pool[3]] and Run.vatOpen(r), "what fits")
+	r.pool[0].trait = "volatile"
+	ok(Run.vatOpen(r), "two left")
+	r.pool[3].trait = "volatile"
+	ok(not Run.vatOpen(r), "not for one alone")
+	var z := Run.newRun(5, 0, "ozrith")
+	z.slots = 40
+	for id in ["h_fire", "o_shadow", "u_storm", "u_frost"]: Run.addToPool(z, id, Run.rollFor(z, id))
+	ok(Run.vatCan(z).size() <= 1 and not Run.vatOpen(z), "Ozrith finds everything with a trait already")
+	# how often: once a run, before a boss and beside a dare too, never at the Challenge, and not at all with weight 0
+	for f in [4, 7]:
+		r = star_deck(32)
+		r.at = r.map.floors[f][0].id
+		if f == 7: r.dare = {"id": "duel", "stops": [], "keys": []}
+		var n := 0
+		for k in 300: n += int(Run.makeEvent(r).kind == "vat")
+		ok(n == 1, "once a run: %d" % n)
+	V.weight = 0
+	r = star_deck(33)
+	r.at = r.map.floors[4][0].id
+	for k in 200: ok(Run.makeEvent(r).kind != "vat", "taken out")
+	V.weight = 1000
+	for s in 20:
+		r = fresh(s)
+		for row in r.map.floors:
+			for n in row:
+				if n.has("dare"): r.at = n.id
+		ok(Run.makeEvent(r).kind == "bargain", "the Challenge keeps its dare")
+	V.weight = was.weight
+	# taking it
+	r = star_deck(34, IDS)
+	r.pool[1].merge({"roll": [25, 25], "head": 2, "faction": "Elves"}, true)
+	at_vat(r)
+	ok(r.eventsMet == ["vat"] and r.event.keys == [0, 1, 2, 3, 5].map(func(i): return r.pool[i].key), "what can go in: %s" % [r.event])
+	var before := JSON.stringify(r)
+	var k := func(i): return r.pool[i].key
+	for c in [[k.call(0)], [k.call(0), k.call(0)], [k.call(0), k.call(4)], [k.call(0), k.call(6)], [k.call(0), "k99"], [k.call(0), k.call(1), k.call(2)], [], null, "k1"]:
+		ok(not Run.eventChoose(r, {"key": "yes", "keys": c}), "refused: %s" % [c])
+	ok(not Run.eventChoose(r, {"key": k.call(0), "keys": [k.call(0), k.call(1)]}) and JSON.stringify(r) == before, "a refusal changes nothing")
+	var had: Array = r.pool.map(func(e): return e.duplicate(true))
+	var hp: Array = r.pool.map(func(e): return Run.defFor(e).unit.hp if Run.isSpawner(e.id) else 0.0)
+	var back := saved(r)
+	var other := saved(r)
+	var rng: int = r.rng
+	ok(dip(r, [1, 0]) and r.phase == "event" and r.event.got == [k.call(0), k.call(1)] and r.rng == rng and r.crowns == 500, "taken, and still there to see")
+	for i in r.pool.size():
+		var e: Dictionary = r.pool[i]
+		if i > 1:
+			ok(e == had[i], "the rest stays")
+			continue
+		ok(Run.traitsFor(e.id).any(func(t): return t.id == e.trait) and e == had[i].merged({"trait": e.trait, "vat": true}), "a trait it can have, and nothing else: %s" % e)
+		var d: Dictionary = Run.defFor(e)
+		ok(is_equal_approx(d.unit.hp, hp[i] * 0.85) and is_equal_approx(d.unit.dmg, Run.defFor(had[i]).unit.dmg) and Run.rollRank(d.get("roll")) == Run.rollRank(had[i].get("roll")), "15%% less health, whatever its roll: %s to %s" % [hp[i], d.unit.hp])
+		ok(d.unit.traits.has_all(Run.TRAIT(e.trait).gives.keys()), "its units have it")
+	ok(not dip(r, [2, 3]) and not Run.vatOpen(r), "once")
+	# the same on another computer, after a save, and whichever goes in with it
+	ok(dip(back, [0, 1]) and back.pool.map(func(e): return e.get("trait")) == r.pool.map(func(e): return e.get("trait")), "the same after a save, in any order")
+	ok(dip(other, [0, 3]) and other.pool[0].trait == r.pool[0].trait, "and with another one beside it")
+	ok(JSON.stringify(saved(r)) == JSON.stringify(saved(saved(r))) and saved(r).event.got == r.event.got and saved(r).phase == "event", "a save with the result before you")
+	# one of them sold there
+	Run.shopSell(back, back.pool[0].key)
+	ok(back.event.got == [back.pool[0].key], "sold while you look")
+	ok(Run.leave(r) and r.phase == "map" and r.event == null, "and on")
+	# into battle, and back from its battle id
+	Run.travel(r, Run.dareStops(r)[0].id)
+	var x: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
+	for i in 2:
+		var id: String = x.playerIds[i]
+		var d: Dictionary = GD.DEF[id]
+		ok(id.ends_with("#%s#v" % r.pool[i].trait), id)
+		GD.DEF.erase(id)
+		var again = Run.defForId(id)
+		ok(again != null and again.id == id and again.unit.hp == d.unit.hp and again.trait == d.trait, "its battle id reads back: " + id)
+	for id in ["u_shadow#-#Undead#Shadow####v", "u_shadow#-#Undead#Shadow###thorns#x", "u_shadow#-#Undead#Shadow###thorns#v#v", "u_frost#-#Undead#Frost###thorns#v", "q_stag#-#Beastkin#Frost###thorns#v"]:
+		ok(Run.defForId(id) == null, "no such building: " + id)
+	# no upgrade brings the health back or lowers anything
+	for s in 60:
+		r = star_deck(100 + s, ["h_fire", "o_shadow"])
+		var roll := [Run.rollAt(s % 17 - 8), Run.rollAt(s * 5 % 17 - 8)]
+		r.pool[0].roll = roll.duplicate()
+		at_vat(r)
+		ok(dip(r, [0, 1]), "both")
+		if Run.canUpgrade(r.pool[0]):
+			var d0: Dictionary = Run.defFor(r.pool[0])
+			var t: String = r.pool[0].trait
+			ok(Run.upgrade(r, [r.pool[0]], null, true), "upgraded")
+			var d1: Dictionary = Run.defFor(r.pool[0])
+			ok(d1.unit.hp >= d0.unit.hp and d1.unit.dmg >= d0.unit.dmg and r.pool[0].trait == t, "never lower")
+			ok(is_equal_approx(d1.unit.hp, GD.DEF.h_fire.unit.hp * (100 + int(r.pool[0].roll[0])) * 0.0085), "and still 15% short")
+		# the Hollow Star can come after it: each takes its own
+		var h: float = Run.defFor(r.pool[1]).unit.hp
+		at_star(r)
+		ok(Run.eventChoose(r, {"key": r.pool[1].key}) and r.pool[1].has("trait"), "then the Star")
+		ok(is_equal_approx(Run.defFor(r.pool[1]).unit.hp, h * (100 - int(GD.RUN.STAR.health)) / 100.0), "both prices")
+	# a copy won with the Glass Duel is a true one
+	r = star_deck(35)
+	at_vat(r)
+	dip(r, [0, 1])
+	Run.leave(r)
+	r.dare = null
+	dare(r, "duel")
+	Run.finishBattle(r, true)
+	ok(Run.pick(r, "prize", 0) and Run.defFor(r.pool[-1]).id == Run.defFor(r.pool[0]).id, "the Glass Duel copies it as it is")
+	# leaving costs nothing, and it doesn't come back
+	r = star_deck(36)
+	at_vat(r)
+	var deck := JSON.stringify(r.pool)
+	ok(Run.leave(r) and r.phase == "map" and JSON.stringify(r.pool) == deck and not Run.vatOpen(r), "left as it was")
+	# every trait comes up, about as often as the next
+	var got := {}
+	for s in 400:
+		r = star_deck(s, ["h_fire", "d_fire"])
+		at_vat(r)
+		dip(r, [0, 1])
+		for e in r.pool: got[e.trait] = got.get(e.trait, 0) + 1
+	var even: float = 800.0 / GD.RUN.TRAITS.size()
+	ok(got.size() == GD.RUN.TRAITS.size() and got.values().all(func(n): return n > even * 0.7 and n < even * 1.3), "every trait: %s" % got)
+	# a Casting Floor's units are another building's, but with its own trait and its own loss on top
+	for t in GD.RUN.TRAITS:
+		if t.never.has("c_casting") or t.never.has("h_fire"): continue
+		var hps := []
+		for v in [false, true]:
+			var floor_: Dictionary = {"key": "k1", "id": "c_casting", "faction": GD.DEF.c_casting.faction, "element": GD.DEF.c_casting.element}
+			if v: floor_.merge({"trait": t.id, "vat": true})
+			var st := Sim.newBattle(Run.battleDefs([floor_, {"key": "k2", "id": "h_fire", "faction": "Humans", "element": "Fire"}]).map(func(d): return d.id), Run.newRun(1).map.floors[0][0].enemy, {})
+			st.sides[0].gold = 9999.0
+			for pid in st.sides[0].loadout.map(func(d): return d.id):   # the neighbour as close as it goes
+				for q in 64:
+					if Sim.place(st, 0, pid, q % 8, q / 8) != null: break
+			var b = st.sides[0].placed[0]
+			ok(Sim.recast(st.sides[0], b) != null, "beside a building")
+			var spec: Dictionary = Sim.effectiveSpec(st.sides[0], b)
+			hps.append(spec.hp)
+			ok(spec.traits.has_all(t.gives.keys()) == v, "a Casting Floor's units %s %s" % ["with" if v else "without", t.id])
+		ok(is_equal_approx(hps[1], hps[0] * 0.85), "and 15%% less health: %s" % [hps])
 	return true
 
 # the Hollow Star (Evan, 2026-12-24: "Add an event to turn a buildings element into aether")

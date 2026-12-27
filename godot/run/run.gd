@@ -325,6 +325,7 @@ static func defFor(e, copy: int = 0):
 		parts.append(str(nth) if nth else "")
 	if trait_id != "":
 		parts.append(trait_id)
+	if e.get("vat", false): parts.append("v")
 	var id = "#".join(parts)
 	if GD.DEF.has(id):
 		return GD.DEF[id]
@@ -338,6 +339,9 @@ static func defFor(e, copy: int = 0):
 	if trait_id != "":
 		d.trait = trait_id
 		if d.get("unit") != null: d.unit = d.unit.merged({"traits": d.unit.traits.merged(TRAIT(trait_id).gives, true)}, true)
+	if e.get("vat", false):   # on top of its roll, whatever that is or becomes
+		d.vat = vatLeft()
+		d.unit = d.unit.merged({"hp": float(d.unit.hp) * (100 - int(GD.RUN.VAT.health)) / 100}, true)
 	GD.DEF[id] = d
 	return d
 
@@ -412,7 +416,10 @@ static func defForId(id):
 	var trait_id: String = parts[6] if parts.size() > 6 else ""
 	if trait_id != "" and not canCarry(base, trait_id):
 		return null
-	var d = defFor({"id": base, "faction": faction, "element": element, "roll": roll, "trait": trait_id}, copy)
+	var vat: bool = parts.size() > 7   # only the Alchemist's Vat writes there, with a trait it can give
+	if vat and (parts[7] != "v" or parts.size() > 8 or not traitsFor(base).any(func(t): return t.id == trait_id)):
+		return null
+	var d = defFor({"id": base, "faction": faction, "element": element, "roll": roll, "trait": trait_id, "vat": vat}, copy)
 	if d != null and d.id != id:
 		GD.DEF[id] = d
 	return d
@@ -1160,6 +1167,7 @@ static func pick(run: Dictionary, what: String, i: int, out = null) -> bool:
 			e.faction = p.faction; e.element = p.element; e.head = int(p.head)
 			if p.has("lost"): e.lost = int(p.lost)
 			if p.has("trait"): e.trait = p.trait
+			if p.has("vat"): e.vat = p.vat
 			log_(run, "Won " + BASE(p.id).name + " from an event.")
 		o.prize = null
 		return true
@@ -1708,6 +1716,7 @@ static func _sell(run: Dictionary, key) -> void:
 	run.pool = run.pool.filter(func(x): return not is_same(x, e))
 	if run.get("event") != null and run.event.get("keys") != null:
 		run.event.keys = run.event.keys.filter(func(k): return k != key)
+		if run.event.has("got"): run.event.got = run.event.got.filter(func(k): return k != key)
 	tune(run)
 	log_(run, "Sold " + BASE(e.id).name + " for " + jstr(v) + " " + NAMES().currency + ".")
 
@@ -1746,9 +1755,11 @@ static func upgrade(run: Dictionary, es: Array, where = null, seen := false) -> 
 static func upgraded(run: Dictionary, e: Dictionary) -> Dictionary:
 	if not canUpgrade(e): return e.merged({"head": headOf(e) + 1}, true)
 	var can := betterRolls(e)
+	return e.merged({"roll": can[int(_ownNumbers(run, e).next() * can.size())]}, true)
+static func _ownNumbers(run: Dictionary, e: Dictionary, for_ := 0) -> Sim.Rng:
 	var at := int(run.at) + 1 if run.get("at") != null else 0
-	var own := Sim.Rng.imul(str(e.key).substr(1).to_int(), 0x9E3779B1) ^ Sim.Rng.imul(at, 0x85EBCA6B)
-	return e.merged({"roll": can[int(Sim.Rng.new(to_i32(int(run.rng)) ^ own).next() * can.size())]}, true)
+	var own := Sim.Rng.imul(str(e.key).substr(1).to_int(), 0x9E3779B1) ^ Sim.Rng.imul(at, 0x85EBCA6B) ^ for_
+	return Sim.Rng.new(to_i32(int(run.rng)) ^ own)
 
 # ---- events and the upgrade node ----
 # The dares (RUN.EVENTS): a harder next battle for a bigger prize, to take or to leave. eventWeights says how often each comes up
@@ -1821,6 +1832,33 @@ static func starCan(run: Dictionary) -> Array:
 static func starOpen(run: Dictionary) -> bool:
 	return not (run.get("eventsMet") != null and run.eventsMet.has("star")) and starCan(run).size() > 0
 
+# the Alchemist's Vat (Evan, 2026-12-26: "Build it"; Claude's name): two of your buildings (RUN.VAT.count) each gain a random trait and lose
+# part of their health for good. `vat` on the pool entry takes it off after the roll, so no upgrade brings it back and the roll keeps its colour.
+# A run meets it once
+static func vatLeft() -> float:   # of a building's health
+	return 1 - float(GD.RUN.VAT.health) / 100
+# those that can carry a trait and have none; never an Aether one, as in what you find
+static func vatCan(run: Dictionary) -> Array:
+	return run.pool.filter(func(e): return e.element != GD.AETHER and str(e.get("trait", "")) == "" and traitsFor(e.id).size() > 0)
+static func vatOpen(run: Dictionary) -> bool:
+	return not (run.get("eventsMet") != null and run.eventsMet.has("vat")) and vatCan(run).size() >= int(GD.RUN.VAT.count)
+static func vatOk(run: Dictionary, keys) -> bool:
+	return typeof(keys) == TYPE_ARRAY and keys.size() == int(GD.RUN.VAT.count) and vatCan(run).filter(func(e): return keys.has(e.key)).size() == keys.size()
+# that building as it comes out. Its trait is drawn from numbers of its own (see upgraded), so neither which other goes in with it nor
+# loading a save changes it
+static func vatted(run: Dictionary, e: Dictionary) -> Dictionary:
+	var can := traitsFor(e.id)
+	return e.merged({"trait": can[int(_ownNumbers(run, e, 0x7A17).next() * can.size())].id, "vat": true}, true)
+static func _dip(run: Dictionary, ev: Dictionary, choice: Dictionary) -> bool:
+	if ev.has("got") or choice.get("key") != "yes" or not vatOk(run, choice.get("keys")): return false
+	ev.got = []
+	for e in run.pool:
+		if not choice.keys.has(e.key): continue
+		e.merge(vatted(run, e), true)
+		ev.got.append(e.key)
+		log_(run, "%s gained %s and lost %s%% health." % [BASE(e.id).name, TRAIT(e.trait).name, jstr(GD.RUN.VAT.health)])
+	return true   # the event goes on until you leave, so you see what each got, after loading a save too
+
 # the Headsman's Purse: Gold buildings, as the mid-run boss gives them
 static func prizeCands(run: Dictionary) -> Array:
 	return buildingCands(run, "midboss")
@@ -1844,10 +1882,11 @@ static func drawEvent(runs: Array) -> Dictionary:
 	var held: String = here.dare if here != null and here.has("dare") else ""   # the Challenge: a dare, the one the map shows unless a deck can't take it
 	var kept := provingDare(run) if held == "" else ""
 	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id): return float(w.get(id, 0)) > 0 and id != kept and runs.all(func(r): return eventOpen(r, id)))
-	if held == "" and float(GD.RUN.STAR.weight) > 0 and runs.all(starOpen): ids.append("star")
+	var deals := {"star": GD.RUN.STAR, "vat": GD.RUN.VAT}   # no dares: they change your buildings
+	if held == "": ids.append_array(deals.keys().filter(func(k): return float(deals[k].weight) > 0 and runs.all(starOpen if k == "star" else vatOpen)))
 	if ids.size():
-		var id: String = held if held in ids else pickWeighted(run, ids if held != "" else ["old"] + ids, func(k): return GD.RUN.STAR.weight if k == "star" else w[k])
-		if id == "star": return {"kind": "star", "title": GD.RUN.STAR.name}
+		var id: String = held if held in ids else pickWeighted(run, ids if held != "" else ["old"] + ids, func(k): return deals[k].weight if deals.has(k) else w[k])
+		if deals.has(id): return {"kind": id, "title": deals[id].name}
 		if id != "old": return {"kind": "bargain", "id": id, "title": EVENT(id).name}
 	var N = NAMES()
 	if runs.all(func(r): return upgradable(r).size() > 0) and rnd(run) < float(CFG().eventUpgradeChance):
@@ -1867,6 +1906,11 @@ static func eventFor(run: Dictionary, drawn: Dictionary) -> Dictionary:
 			run.eventsMet.append("star")
 			ev.merge({"text": "Transform a building into Aether.",
 				"keys": starCan(run).map(func(e): return e.key)})
+		"vat":
+			if run.get("eventsMet") == null: run.eventsMet = []
+			run.eventsMet.append("vat")
+			ev.merge({"text": "%s buildings each gain a random trait and lose %s%% health." % [jstr(GD.RUN.VAT.count), jstr(GD.RUN.VAT.health)],
+				"keys": vatCan(run).map(func(e): return e.key)})
 		"upgrade": ev.merge({"text": "Reroll a building for better stats.",
 			"keys": upgradable(run)})
 		"retag": ev.merge({"text": "Choose one building in your deck and change either its faction or its element to a tag you choose.",
@@ -1883,6 +1927,7 @@ static func eventChoose(run: Dictionary, choice) -> bool:
 		run.event = null
 		run.phase = "map"
 		return true
+	if ev.kind == "vat": return _dip(run, ev, choice)
 	var e = entry(run, choice.get("key"))
 	if e == null:
 		return false
