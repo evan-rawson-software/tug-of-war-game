@@ -54,7 +54,8 @@ From 8 to 10 (2026-12-27, on b182cafc, the same seeds with both sizes, played be
 - Alone the gain is 6.7 points, within 4.5; the aim is 25% (Evan: "Keep it at 25%"). Two players is too few runs to be sure of a gain.
 - A run ends with 9.9 buildings (8.2), 6.9 offers come at a full deck (14.4), 1.2 buildings are sold for a better one (2.2), 0.24 places are bought (0.35).
   One building does half the damage in as many battles as before (75%).
-- Tried, not in: with 10, the units of every enemy but the last boss 5% stronger, 30% of 405 won alone; 10% stronger, 22% of 150.
+- To bring it back to 25%, the units of every enemy but the last boss are 8% stronger (Evan, 2026-12-27: "8% stronger"; `units` in `RUN_CFG`): 26.9% of
+  the same 405 runs won alone (within 4), 22% of 96 by two players (within 8), on e7ffe150. 5% stronger gave 30% of 405 alone, 10% stronger 22% of 150.
 - The White Stag grows with up to three empty places, so a deck of 7 now has it at its best; with 8 it took a deck of 5.
 - Tall and wide are the planning bots of the tall and wide study (2026-12-24), with their gold numbers times ten.
 
