@@ -65,6 +65,8 @@ Four ordinary decks, built well, won 71% of the same bot fights. Of 48 odd decks
 | 8 | **Siren Bell** (unique building) | Once a round, when your tower is hit, adjacent buildings spawn again. | Let them come, then spring the trap | No |
 | 9 | **The Hungry Banner** (relic) | Each round, your biggest unit eats your smallest one and keeps its health. | Goblins as food for a giant | No |
 
+Evan's answers (2026-12-26): 1 "Build Splitting", 2 "No, skip it", 3 "No, skip it", 4 "Yes, show them", 5 "Build it", 6 "Not yet", 7, 8 and 9 "No, skip it". The skipped ones aren't raised again.
+
 ### What could break
 1. **Splitting:** bodies on the lane. It should split once, at about a third of the health and damage: that won 17 of 24, and the numbers above are with halves at half strength. Small pieces must pay no bounty and give Ysolt no gold. In ordinary decks it added little: 61 of 72 fights won, 55 without. One giant with Splitting won 46 of 48, so big units need a look.
 2. **Cloud Harbor:** an enemy with only melee can't hit back. I'd give flyers 25% less health. Flying Rimehorns lost: 8 of 24.

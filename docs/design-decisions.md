@@ -13,9 +13,9 @@ What Evan has picked that isn't in the game on `main` (checked against the code 
 
 Being built now, from his notes of 2026-12-26:
 - The models older than Ink Legend made again: "do a pass on the 3d models for the forge and any other similar events etc. Anything that was generated prior to us selecting our 3d art style".
-- Not picked yet: ideas for "fun wacky builds" (critic pass 25). They go to him one at a time before anything is built.
 
 Waiting:
+- Ideas for "fun wacky builds" (critic pass 25, `docs/critic-pass-25-report.md`), asked one at a time on 2026-12-26. Built: Splitting, the signs of big bonuses, The Alchemist's Vat. Saved for later: a Bone Colossus that grows with more deaths instead of a second one joining it ("Not yet"). Dropped, so later passes don't bring them up again: Cloud Harbor, The Gilded Idol, The Jester's Crown, Siren Bell and The Hungry Banner ("No, skip it" to each).
 - Echoes are built but hidden ("Hide echos for now. We will bring them in later.", 2026-12-22): one switch, `ON` in `godot/steam/echo_store.gd`. Co-op Echoes are only planned ("Not yet, but document it", 2026-12-26): `docs/coop-echoes.md`.
 - The daily run, account experience and building unlocks wait for the Steam version ("Wait for Steam", 2026-12-18; see Platform and presentation).
 
