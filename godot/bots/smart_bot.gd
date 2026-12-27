@@ -5,6 +5,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const RATINGS := "res://godot/data/building_ratings.json"
 
@@ -22,7 +23,7 @@ const DEFAULTS := {
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
 	"random_paths": false,
-	"road": "match",    # Split Lane: how it shares its buildings out over the two roads (Sim.pickRoads)
+	"road": "match",    # Split Lane: how it shares its buildings out over the two roads (EnemyAi.pickRoads)
 	"tower_aim": "",    # what it has its tower attack (Sim.aimTower), looked at once a second: "" the nearest enemy, as the tower does by itself and as the aim for win
 	                    # rates is set, "danger" the one in reach that deals the most damage, "worst" the one that deals the least
 	"tower": 0,         # upgrades the tower to this level (0: never, as the aim for win rates is set)
@@ -65,7 +66,7 @@ func path_for(st: Dictionary, si: int, b: Sim.Building) -> String:
 	var id := Sim.base_id(b.def)
 	if o.paths.has(id): return o.paths[id]
 	if o.random_paths: return "A" if path_rand.next() < 0.5 else "B"
-	return Sim.bestPath(st, si, b)
+	return EnemyAi.bestPath(st, si, b)
 
 # a building that isn't there yet, to ask what it would touch
 static func ghost(def: Dictionary, at: Array) -> Dictionary:
@@ -219,13 +220,13 @@ func build(st: Dictionary, ids: Array, want := "") -> void:
 	_least = 0.0
 	_buy(st, ids, want)
 	tame_best(st, _least * 0.3)   # what is left over would only wait for the next round
-	if Sim.riven(st): Sim.pickRoads(st, me, o.road)
+	if Sim.riven(st): EnemyAi.pickRoads(st, me, o.road)
 
 func _buy(st: Dictionary, ids: Array, want: String) -> void:
 	var side: Sim.SideState = st.sides[me]
 	if side.burnt != null: ids = ids.filter(func(id): return Sim.has_same(side.loadout, GD.DEF[id]))   # Ashfall took one: another leads now
 	var defs := ids.map(func(id): return GD.DEF[id])
-	var seen = Sim.seenArmy(st, me) if o.elements else null
+	var seen = EnemyAi.seenArmy(st, me) if o.elements else null
 	var ring := func(d: Dictionary) -> float:
 		var f := Sim.elementFit(d.element, seen)
 		return f.x * f.y

@@ -177,20 +177,20 @@ func _sight() -> bool:
 	var setup: Dictionary = Run.battleSetup(r, r.pool.map(func(e): return e.key))
 	ok(setup.opts.ai.sight == true, "the enemy sees")
 	var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
-	ok(Sim.seenBase(st) == null, "nothing to see yet")
+	ok(EnemyAi.seenBase(st) == null, "nothing to see yet")
 	var at = spot(st.sides[0], GD.DEF.h_fire)
 	st.sides[0].gold = 9990.0
 	ok(Sim.place(st, 0, "h_fire", at[0], at[1], at[2]) != null, "placed")
-	var a = Sim.seenBase(st)
-	ok(a.n > 0 and a.armor[GD.DEF.h_fire.unit.at] == a.n and a.dmg[GD.DEF.h_fire.unit.dt] == a.n and Sim.seenArmy(st, 1).n == a.n, "it sees what stands there")
+	var a = EnemyAi.seenBase(st)
+	ok(a.n > 0 and a.armor[GD.DEF.h_fire.unit.at] == a.n and a.dmg[GD.DEF.h_fire.unit.dt] == a.n and EnemyAi.seenArmy(st, 1).n == a.n, "it sees what stands there")
 	Sim.upgrade(st, 0, st.sides[0].placed[0].uid)
-	ok(Sim.seenBase(st).n > a.n, "and its level")
+	ok(EnemyAi.seenBase(st).n > a.n, "and its level")
 	# your mine ahead of its own: it leaves its mine alone. Otherwise it digs
 	for ahead in [true, false]:
 		st.round = 6
 		st.sides[1].gold = 600.0; st.sides[1].mine = 0
 		st.sides[0].mine = 3 if ahead else 0
-		Sim.aiBuild(st)
+		EnemyAi.aiBuild(st)
 		ok(st.sides[1].mine == (0 if ahead else 1), "it %s" % ("rushes you" if ahead else "digs"))
 	return true
 

@@ -51,7 +51,7 @@ func _same() -> void:
 			while a.phase != "over" and a.round < 10:
 				for st in [a, b]:
 					for x in st.sides:
-						if x.team == 0: Sim.aiBuildOne(st, x.idx)
+						if x.team == 0: EnemyAi.aiBuildOne(st, x.idx)
 				var n: int = a.round
 				var secs := play(a)
 				var full := play(b, true)

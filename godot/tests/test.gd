@@ -5,7 +5,9 @@ extends SceneTree
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Run := preload("res://godot/run/run.gd")
+const MakeMap := preload("res://godot/run/make_map.gd")
 const RunSave := preload("res://godot/run/run_save.gd")
 
 var checks := 0

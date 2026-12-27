@@ -4,6 +4,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Run := preload("res://godot/run/run.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
@@ -61,8 +62,8 @@ static func _stand_in(st: Dictionary, si: int) -> void:
 	var s = st.sides[si]
 	if s.foe == null:
 		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}
-	Sim.aiBuildOne(st, si)
-	if Sim.riven(st): Sim.pickRoads(st, si, "match")
+	EnemyAi.aiBuildOne(st, si)
+	if Sim.riven(st): EnemyAi.pickRoads(st, si, "match")
 
 func _battle() -> void:
 	var setup: Dictionary = Coop.battleSetup(coop)

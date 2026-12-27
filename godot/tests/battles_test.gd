@@ -141,6 +141,6 @@ func _path_rules() -> void:
 	st.round = 3
 	st.ai.delay = 1
 	st.history[1] = {"n": 10, "fly": 8, "dmg": none, "armor": {}, "kind": {"flying": 8, "melee": 2}}
-	ok(Sim.bestPath(st, 1, pike) == "B", "against flyers the Pikeyard takes Skyguard")
+	ok(EnemyAi.bestPath(st, 1, pike) == "B", "against flyers the Pikeyard takes Skyguard")
 	st.history[1] = {"n": 10, "fly": 0, "dmg": none, "armor": {}, "kind": {"melee": 10}}
-	ok(Sim.bestPath(st, 1, pike) == "A", "against melee the Pikeyard takes Bristling line")
+	ok(EnemyAi.bestPath(st, 1, pike) == "A", "against melee the Pikeyard takes Bristling line")

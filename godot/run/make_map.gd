@@ -1,0 +1,221 @@
+# Lays out a run's map: its floors and stops, the roads between them, and what waits at each (makeMap). run.gd has the rules for walking it.
+extends RefCounted
+
+const GD := preload("res://godot/sim/game_data.gd")
+const Run := preload("res://godot/run/run.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+
+static func nodeType(run: Dictionary, kind: String, f: int) -> String:
+	var C = Run.CFG()
+	var battle = func() -> String:
+		var chance := float(C.eliteChance)
+		if Run.loopOf(run) > 1: chance = maxf(chance, minf(float(Run.ENDLESS().eliteMost), chance + float(Run.ENDLESS().eliteStep) * (Run.loopOf(run) - 1)))
+		return "elite" if (f >= int(C.eliteFrom) and Run.rnd(run) < chance) else "battle"
+	var other = func() -> String:
+		var w: Dictionary = C.otherWeights
+		return Run.pickWeighted(run, w.keys(), func(k): return w[k])
+	if kind == "boss" or kind == "midboss" or kind == "camp":
+		return kind
+	if kind == "battle":
+		return battle.call()
+	if kind == "other":
+		return other.call()
+	return battle.call() if Run.rnd(run) < float(C.mixedBattleChance) else other.call()
+
+# single stops: the bosses and the rest sites right below them (nothing can fork into them); judged by the floor, since a
+# rest site in a row of other stops is no single stop
+const SINGLE := {"boss": 1, "midboss": 1, "camp": 1}
+static func isSingle(n) -> bool:
+	return n != null and SINGLE.has(Run.CFG().floorPlan[int(n.floor)])
+# a stop reached by a single road that also leaves by a single road, unless that second road goes into a single stop
+static func gapAt(byId: Dictionary, n):
+	if n.next.size() != 1:
+		return null
+	var m = byId[int(n.next[0])]
+	return m if m.next.size() == 1 and not isSingle(byId[int(m.next[0])]) else null
+
+static func _byId(floors: Array) -> Dictionary:
+	var byId = {}
+	for r in floors:
+		for n in r:
+			byId[int(n.id)] = n
+	return byId
+
+static func _idx(arr: Array, x) -> int:
+	for i in arr.size():
+		if is_same(arr[i], x):
+			return i
+	return -1
+
+static func ensureForks(floors: Array) -> void:
+	var byId = _byId(floors)
+	var crosses = func(A: Array, B: Array, i: int, k: int) -> bool:
+		for i2 in A.size():
+			if i2 == i:
+				continue
+			for id in A[i2].next:
+				var k2 = _idx(B, byId[int(id)])
+				if (i - i2) * (k - k2) < 0:
+					return true
+		return false
+	var addFork = func(f: int, n: Dictionary) -> bool:
+		if f + 1 >= floors.size():
+			return false
+		var A: Array = floors[f]
+		var B: Array = floors[f + 1]
+		if B.size() < 2:
+			return false
+		var i = _idx(A, n)
+		var k = _idx(B, byId[int(n.next[0])])
+		for k2 in [k + 1, k - 1]:
+			if k2 >= 0 and k2 < B.size() and not crosses.call(A, B, i, k2):
+				n.next.append(B[k2].id)
+				n.next = Sim.ssort(n.next, func(x, y): return _idx(B, byId[int(x)]) - _idx(B, byId[int(y)]))
+				return true
+		return false
+	for f in range(0, floors.size() - 2):
+		for n in floors[f]:
+			var m = gapAt(byId, n)
+			if m == null:
+				continue
+			if not addFork.call(f, n):
+				addFork.call(f + 1, m)
+
+static func makeMap(run: Dictionary) -> Dictionary:
+	var C = Run.CFG()
+	var floors = []
+	var id = 0
+	var plan: Array = C.floorPlan
+	for f in plan.size():
+		var kind: String = plan[f]
+		var w: int = 1 if SINGLE.has(kind) else int(C.widthMin) + Run.ri(run, int(C.widthMax) - int(C.widthMin) + 1)
+		var row = []
+		for c in w:
+			row.append({"id": id, "floor": f, "col": c, "type": nodeType(run, kind, f), "next": []})
+			id += 1
+		floors.append(row)
+	sideCamps(run, floors)
+	var best = null
+	for tries in 400:
+		for r in floors:
+			for n in r:
+				n.next = []
+		layRoads(run, floors, float(GD.RUN.MAP_STRAIGHT) if tries < 20 else 0.5)
+		ensureForks(floors)
+		var gaps = forkGaps(floors)
+		if best == null or gaps < best.gaps:
+			var nx = []
+			for r in floors:
+				var rr = []
+				for n in r:
+					rr.append(n.next.duplicate())
+				nx.append(rr)
+			best = {"gaps": gaps, "next": nx}
+		if not gaps:
+			break
+	for f in floors.size():
+		for c in floors[f].size():
+			floors[f][c].next = best.next[f][c]
+	for row in floors:
+		for n in row:
+			if Run.isFight(n):
+				n.enemy = Run.makeEnemy(run, n)
+	# the mid-run boss's rule: one of the boss rules, never the final boss's, picked from its own enemy seed
+	var flat = []
+	for row in floors:
+		flat.append_array(row)
+	var boss = null
+	for n in flat:
+		if n.type == "boss":
+			boss = n; break
+	var others = GD.RUN.BOSS_RULES.filter(func(rr): return boss == null or rr.id != boss.enemy.rule)
+	for n in flat:
+		if n.type == "midboss" and others.size():
+			n.enemy.rule = others[int(n.enemy.seed) % others.size()].id
+	Sim.Twists.deal(Run.mapSeed(run), floors, Run.loopOf(run) > 1)
+	provingGround(run, floors)
+	return {"floors": floors}
+
+# the Challenge (Evan, 2026-12-23: "Yes, build it"): one event stop between the two bosses is a dare the map names from the
+# start, on n.dare. There is a stop before it from which another road leaves, so it can be passed by. When a map has no such
+# event, a market or an anvil makes room for one. The picks have their own numbers, so the rest of the run stays what its seed
+# makes it. Co-op calls it again for the team, which only meets the dares about your own deck.
+static func provingGround(run: Dictionary, floors: Array) -> void:
+	if not GD.RUN.PROVING.on: return
+	var can := []
+	for f in range(Run.planOf(run).find("midboss") + 1, floors.size() - 1):
+		for n in floors[f]:
+			n.erase("dare")
+			if floors[f - 1].any(func(p): return p.next.size() > 1 and Run._has_num(p.next, n.id)): can.append(n)
+	var spots := can.filter(func(n): return n.type == "event")
+	if spots.is_empty(): spots = can.filter(func(n): return n.type == "shop" or n.type == "upgrade")
+	if spots.is_empty(): return
+	var rng = run.rng
+	run.rng = Run.to_i32(Run.mapSeed(run) ^ 0x3c6ef372)
+	var n: Dictionary = spots[Run.ri(run, spots.size())]
+	var w: Dictionary = Run.CFG().eventWeights
+	var elites := _nextFights(floors, n).all(func(x): return x.type == "elite")
+	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id):
+		return float(w.get(id, 0)) > 0 and not (id == "gauntlet" and elites) and Run.meant(run, id))
+	if ids.size():
+		n.type = "event"
+		n.dare = Run.pickWeighted(run, ids, func(k): return w[k])
+	run.rng = rng
+
+# the stops of the next battle on every way from this one
+static func _nextFights(floors: Array, n: Dictionary) -> Array:
+	var byId := _byId(floors)
+	var at: Array = n.next.map(func(id): return byId[int(id)])
+	var out := []
+	while at.size():
+		var next := []
+		for x in at:
+			if Run.isFight(x): out.append(x)
+			else: next.append_array(x.next.map(func(id): return byId[int(id)]))
+		at = next
+	return out
+
+# a third rest site (Evan, 2026-12-21): one stop on a floor of act two that isn't all battles is a rest site too, so the paths
+# through it have three (the two below the bosses are on every path)
+static func sideCamps(run: Dictionary, floors: Array) -> void:
+	var plan: Array = Run.CFG().floorPlan
+	var free = []
+	for f in range(plan.find("midboss") + 1, plan.size()):
+		if plan[f] == "other" or plan[f] == "mixed":
+			free.append(f)
+	for f in Run.shuffle(run, free).slice(0, int(Run.CFG().sideCamps)):
+		floors[int(f)][Run.ri(run, floors[int(f)].size())].type = "camp"
+
+static func forkGaps(floors: Array) -> int:
+	var byId = _byId(floors)
+	var g = 0
+	for f in range(0, floors.size() - 2):
+		for n in floors[f]:
+			if gapAt(byId, n) != null:
+				g += 1
+	return g
+
+static func layRoads(run: Dictionary, floors: Array, straight: float) -> void:
+	for f in floors.size() - 1:
+		var A: Array = floors[f]
+		var B: Array = floors[f + 1]
+		var st = {"i": 0, "j": 0}
+		var link = func():
+			var a: Dictionary = A[st.i]
+			if not a.next.has(B[st.j].id):
+				a.next.append(B[st.j].id)
+		link.call()
+		while st.i < A.size() - 1 or st.j < B.size() - 1:
+			if st.i == A.size() - 1:
+				st.j += 1
+			elif st.j == B.size() - 1:
+				st.i += 1
+			else:
+				var r = Run.rnd(run)
+				if A[st.i].next.size() >= 2 or r < straight:
+					st.i += 1; st.j += 1
+				elif r < (1 + straight) / 2:
+					st.i += 1
+				else:
+					st.j += 1
+			link.call()

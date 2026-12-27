@@ -9,6 +9,7 @@
 extends RefCounted
 
 const Sim := preload("res://godot/sim/sim.gd")
+const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const Result := preload("res://godot/battle_ui/battle_result.gd")
 const GD := preload("res://godot/sim/game_data.gd")
@@ -938,8 +939,8 @@ func _stand_in(si: int) -> void:
 	Sim.putBack(st, si)   # what they had picked up
 	if s.foe == null:
 		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}
-	Sim.aiBuildOne(st, si)
-	if riven(): Sim.pickRoads(st, si, "match")
+	EnemyAi.aiBuildOne(st, si)
+	if riven(): EnemyAi.pickRoads(st, si, "match")
 
 # the host refused one of this player's actions (it came too late, or someone else changed the team tower's price)
 func net_refused(a: String) -> void:

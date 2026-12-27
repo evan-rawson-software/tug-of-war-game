@@ -11,6 +11,7 @@
 extends RefCounted
 
 const Run := preload("res://godot/run/run.gd")
+const MakeMap := preload("res://godot/run/make_map.gd")
 const RunSave := preload("res://godot/run/run_save.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
@@ -93,7 +94,7 @@ static func newCoop(seed_value, names: Array, leaders := [], without_end := fals
 	return coop
 
 static func _teamMap(holder: Dictionary) -> void:
-	Run.provingGround(holder, holder.map.floors)   # a dare a team can take
+	MakeMap.provingGround(holder, holder.map.floors)   # a dare a team can take
 	for row in holder.map.floors:
 		for node in row:
 			if node.get("enemy") != null:
@@ -108,7 +109,7 @@ static func nextLoop(coop: Dictionary) -> void:
 	for k in ["loop", "climbed", "at", "visited"]: coop[k] = r0[k]
 	var holder := {"seed": coop.seed, "endless": true, "loop": coop.loop, "climbed": coop.climbed, "team": coop.n, "relics": [], "pool": [], "map": null}
 	holder.rng = Run.to_i32(Run.mapSeed(holder) ^ 0x5bd1e995)
-	holder.map = Run.makeMap(holder)
+	holder.map = MakeMap.makeMap(holder)
 	_teamMap(holder)
 	coop.map = holder.map
 	link(coop)
