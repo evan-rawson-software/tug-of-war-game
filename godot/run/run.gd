@@ -268,15 +268,18 @@ static func wholeRoll(e: Dictionary) -> Array:
 	var roll = e.get("roll")
 	return [int(roll[0]) + int(e.get("lost", 0)), int(roll[1])] if hasRoll(roll) else [int(e.get("lost", 0)), 0]
 
-# every roll an upgrade can give this one, each as likely as the next. What it gave to the Hollow Star stays gone
+# every roll an upgrade can give this one, each as likely as the next: better by upgradeRanks colours, and neither of its two numbers lower
+# than it was (Evan, 2026-12-26: "Upgrading a building should never cause one of its stats to decrease. The original stats need to be the
+# minimum"). What it gave to the Hollow Star stays gone
 static func betterRolls(e: Dictionary) -> Array:
-	var need := mini(CFG().rollRanks.size() - 1, rollRank(wholeRoll(e)) + int(CFG().upgradeRanks))
+	var was := wholeRoll(e)
+	var need := mini(CFG().rollRanks.size() - 1, rollRank(was) + int(CFG().upgradeRanks))
 	var n := int(CFG().rollSteps)
 	var all := range(-n, n + 1).map(rollAt)
 	var out := []
 	for a in all:
 		for b in all:
-			if rollRank([a, b]) >= need: out.append([a - int(e.get("lost", 0)), b])
+			if a >= was[0] and b >= was[1] and rollRank([a, b]) >= need: out.append([a - int(e.get("lost", 0)), b])
 	return out
 
 static func rollAll(run: Dictionary, ids: Array) -> Array:
@@ -1709,7 +1712,7 @@ static func _sell(run: Dictionary, key) -> void:
 	log_(run, "Sold " + BASE(e.id).name + " for " + jstr(v) + " " + NAMES().currency + ".")
 
 # ---- upgrades between battles (Evan, 2026-12-24: "instead of having it start at a certain level, have it reroll it's stats at a higher
-# rarity"): health and damage roll again, and the roll comes back at least upgradeRanks colours better ----
+# rarity"): health and damage roll again, at least upgradeRanks colours better, and neither ever comes back lower ----
 # Where you pick the building (the Forge, the Camp, the smith's event) you see what each would become first (Evan, 2026-12-26: "I should see
 # the new numbers for the upgraded versions of the buildings so I can judge which one to pick"): upgraded() says it, and that is what it gets.
 # run.rerolled is the last upgrade nobody saw beforehand (the Oath of Three's), for the screens: its number in the run (n), and each
