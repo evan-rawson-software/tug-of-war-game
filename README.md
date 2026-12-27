@@ -70,7 +70,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `data/` | `game_data.json`: every number, building, card text, relic and name. Edit it by hand; `docs/numbers.md` explains each one. `training_echoes.json` is made by `bots/make_echoes.gd`. |
 | `bots/` | Bots that play whole runs without a screen: win rates (`sims.gd`), training Echoes (`make_echoes.gd`) and the roster page (`make_roster.gd`). Not in the exported game. |
 | `ui/` | The run's screens, menus, Settings, the Guide, Run history, music and the War Map. |
-| `battle_ui/` | The battle screen: board, HUD, controls, building models and the report. |
+| `battle_ui/` | The battle screen: board, HUD, controls, building models and the report. `battle_controller.gd` stands between the rules and what is drawn. |
 | `battle/` | The 3D battlefield, units, effects and camera. `lands/ink/` holds the battlefield's sections. |
 | `net/` | Co-op: the room, Steam and local network connections, and lockstep battles. |
 | `steam/` | Steam and Echoes through Steam, with the check that keeps hacked ones out. See its `README.md`. |

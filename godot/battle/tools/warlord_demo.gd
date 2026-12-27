@@ -1,5 +1,5 @@
 # Pictures and clips of the Ashen Warlord (warlord.gd) in the battle's own view, played by the battle's own rules.
-#   godot --path . --rendering-driver opengl3 res://godot/battle/warlord_demo.tscn -- --art=warband --out <dir> --mode <mode>
+#   godot --path . --rendering-driver opengl3 res://godot/battle/tools/warlord_demo.tscn -- --art=warband --out <dir> --mode <mode>
 #         [--cam battle|gate|close|front] [--clip 4] [--every 6] [--size 1600x900] [--calm] [--players 2] [--speed 1] [--n 40] [--zoom 0.5]
 # Modes: emerge (his gate bursts and he walks out), walk (down an empty lane), blows (his two blows on sturdy dummies),
 # stagger (the same, a quarter of his life gone every 1.5 s), die, crowd (n units of both sides round him), poses (a sheet

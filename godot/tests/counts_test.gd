@@ -42,7 +42,7 @@ func whole_battles() -> void:
 			for i in 2:   # a building sold takes its own numbers with it
 				var had: Array = st.sides[i].placed.duplicate()
 				if i == 0: PT.bot(st, sc.r, sc.pool)
-				else: Sim.aiBuildOne(st, 1)
+				else: EnemyAi.aiBuildOne(st, 1)
 				for b in had:
 					if not st.sides[i].placed.has(b): gone[i] += b.dmgDone
 			Sim.startRound(st)

@@ -181,7 +181,7 @@ func _numbers() -> void:
 			if q == null: q = Sim.place(ctl.st, 0, id, at.x, at.y)
 		ok(q != null and not ctl.lonely_aura(q), id + " works on the whole base, wherever it stands")
 	b.both = true; b.level = 4; b.path = null
-	ok(b.def.paths.A.name in ctl._credit_row(b).path_name and b.def.paths.B.name in ctl._credit_row(b).path_name, "both paths in the report with Master's Blueprint")
+	ok(b.def.paths.A.name in ctl.path_names(b) and b.def.paths.B.name in ctl.path_names(b), "both paths in the report with Master's Blueprint")
 
 func _pad() -> void:
 	await open()

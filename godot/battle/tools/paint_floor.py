@@ -5,7 +5,6 @@ Writes godot/battle/textures/floor/:
   flagstone.png  worn flagstones, tiling (20.48 x 10.24 world units). Alpha: height, 0 in the joints, low at a stone's
                  rim, high in its middle
   dirt.png       packed earth, tiling (10.24 units): brush strokes, boot and hoof prints, set pebbles. Alpha: height
-  plaza.png      the ring of set stones round a tower (9.6 units across). Alpha: one height for each whole stone
   tufts.png      grass clumps, tiling (10.24 units). Alpha: one height for each clump
   mask.png       what goes where, laid over the world once (80 x 36 units, wide enough for the 4 player lane):
                  R which flagstones are left (1 whole, about half sunk, 0 gone), G painted light (ruts, craters, big cracks; 0.5 is flat),
@@ -13,7 +12,7 @@ Writes godot/battle/textures/floor/:
 godot/battle/shaders/road.gdshader puts them together. In every picture x runs along the lane, y toward the camera,
 and the painted light comes from the top left.
 
-Run: python3 -I godot/battle/tools/paint_floor.py [flagstone|dirt|plaza|tufts|mask ...]
+Run: python3 -I godot/battle/tools/paint_floor.py [flagstone|dirt|tufts|mask ...]
 """
 import math, os, sys
 import numpy as np
@@ -254,35 +253,6 @@ def flagstone():
     sh.save('flagstone')
 
 
-def plaza():
-    """rings of set stones round a tower, their joints square to it, the outer ring broken"""
-    rs = np.random.default_rng(777)
-    n = 960
-    yy, xx = np.mgrid[0:n, 0:n]
-    X = (xx + 0.5 - n / 2) / PPU + (noise(rs, n, n, 110, 2) - 0.5) * 0.12
-    Y = (yy + 0.5 - n / 2) / PPU + (noise(rs, n, n, 110, 2) - 0.5) * 0.12
-    R = np.hypot(X, Y); A = (np.arctan2(Y, X) / 2 / math.pi) % 1.0
-    who = np.zeros((n, n), int); d = np.full((n, n), -1.0); base = 0
-    drop = []
-    for r0, r1, cnt in [(0.0, 1.45, 6), (1.45, 2.3, 9), (2.3, 3.05, 13), (3.05, 3.8, 15), (3.8, 4.5, 18)]:
-        cuts = (np.arange(cnt) + (rs.random(cnt) - 0.5) * 0.35) / cnt + rs.random() / cnt
-        k = np.searchsorted(cuts, A.ravel()).reshape(A.shape) % cnt
-        lo = cuts[(k - 1) % cnt]; hi = cuts[k]
-        rj = r0 + (rs.random(cnt) * 0.05)[k] * (r0 > 0); rk = r1 - (rs.random(cnt) * (0.24 if r1 > 4 else 0.05))[k]
-        da = np.minimum((A - lo) % 1.0, (hi - A) % 1.0) * 2 * math.pi * R
-        dr = np.minimum(R - rj, rk - R)
-        dd = np.minimum(da, dr) - np.exp(-9 * np.abs(da - dr)) * 0.035
-        m = (R >= r0) & (R < r1)
-        who = np.where(m, base + k, who); d = np.where(m, dd, d); base += cnt
-    sh = Sheet(n, n)
-    dress(rs, sh, who, d, base, 0.03, STONES[:5] + ['#b0a48e'], 0.10, 0.22, True)
-    # the inner rings hold; the outer ones are the first to go
-    keep = np.interp(R, [2.9, 3.4, 4.4], [0.55, 0.25, 0.0])
-    sh.a = np.where(sh.a > 0.12, np.clip(sh.a * 0.75 + keep, 0, 1), sh.a)
-    sh.a[R > 4.6] = 0
-    sh.save('plaza')
-
-
 # ---------- packed earth ----------
 def dirt():
     rs = np.random.default_rng(4117)
@@ -453,7 +423,7 @@ def mask():
         pud = np.maximum(pud, sstep(1.25, 0.65, d))
     moss = np.clip((n3 - 0.5) * 1.5 + (noise(rs, h, w, 2.2 * MP, 2) - 0.5) * 1.1 + np.interp(X, [-44, -28, -8, 6, 36], [0.30, 0.34, 0.26, 0.0, -0.2]), 0, 1)
     moss *= 1 - scorch
-    # the plazas (their own picture) lie on bare earth
+    # bare earth round the towers
     for tx in (-26.75, 26.75):
         stone = stone * sstep(4.15, 4.75, np.hypot(X - tx, Z) + (n2 - 0.5) * 0.4)
     stone = np.clip(stone, 0, 1) * (1 - pud)
@@ -483,5 +453,5 @@ def mask():
 
 
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['flagstone', 'dirt', 'plaza', 'tufts', 'mask']
-    for t in todo: {'flagstone': flagstone, 'dirt': dirt, 'plaza': plaza, 'tufts': tufts, 'mask': mask}[t]()
+    todo = sys.argv[1:] or ['flagstone', 'dirt', 'tufts', 'mask']
+    for t in todo: {'flagstone': flagstone, 'dirt': dirt, 'tufts': tufts, 'mask': mask}[t]()

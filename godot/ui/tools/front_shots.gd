@@ -2,64 +2,22 @@
 # (not a test). Needs a display, like shots.gd:
 #   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1280x720 \
 #     -s godot/ui/tools/front_shots.gd -- --instant --out /some/dir --size 1280x720 [--text 1.3] [--only title]
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 
-var main: Node
-var out := "user://shots_out"
-var only := ""
-var tag := ""
+# a window that already fills the screen stays as it is
+func resize(to: Vector2i) -> void:
+	if DisplayServer.screen_get_size() == to: return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	super(to)
 
-func _init() -> void:
-	_go.call_deferred()
-
-func wait(sec: float) -> void:
-	await create_timer(sec).timeout
-
-func settle() -> void:
-	for i in 300:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 10: break
-	await wait(0.7)
-
-func shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
-	img.save_png(out.path_join("%s_%s.png" % [name, tag]))
-	print("shot ", name, " ", tag, " ", img.get_size())
-
-func want(name: String) -> bool:
-	return only == "" or only == name
-
-func _go() -> void:
-	var args := OS.get_cmdline_user_args()
-	if "--out" in args: out = args[args.find("--out") + 1]
-	if "--only" in args: only = args[args.find("--only") + 1]
-	DirAccess.make_dir_recursive_absolute(out)
-	var text := 1.0
-	if "--size" in args:
-		tag = args[args.find("--size") + 1]
-		var wh := tag.split("x")
-		if DisplayServer.screen_get_size() != Vector2i(int(wh[0]), int(wh[1])):
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-			DisplayServer.window_set_size(Vector2i(int(wh[0]), int(wh[1])))
-			await wait(0.4)
-	if "--text" in args:
-		text = float(args[args.find("--text") + 1])
-		tag += "_text%d" % roundi(text * 100)
-	var steam: Node = root.get_node("SteamService")
-	var dir := "user://front_shots_" + tag
-	steam.save_dir = dir + "/save"
-	steam.local_dir = dir + "/steam"
-	steam.delete_file("run")
-	var gs: Node = root.get_node("GameSettings")
-	gs.guide.done = true
-	if text != 1.0: gs.access.text = {1.15: "large", 1.3: "xlarge"}.get(text, "normal")
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = dir + "/chronicle.json"
-	root.add_child(main)
-	main.echo_store.own_dir = dir + "/echoes"
+func take() -> void:
+	least = 10; rest = 0.7
+	var tag := opt("--size")
+	if "--text" in args: tag += "_text%d" % roundi(float(opt("--text")) * 100)
+	tail = "_" + tag
+	await open("user://front_shots_" + tag)
 	await wait(0.4)
 	if want("splash"):
 		main.show_screen("muster", {}, true)
@@ -72,7 +30,7 @@ func _go() -> void:
 		await shot("title")
 	var r: Dictionary = Run.newRun(424242)
 	for i in 4: Run.pick(r, "building", 0)
-	steam.save_file("run", JSON.stringify(r))
+	root.get_node("SteamService").save_file("run", JSON.stringify(r))
 	if want("title"):
 		main.show_screen("title", {}, true); await settle()
 		await shot("title_saved")
@@ -92,4 +50,3 @@ func _go() -> void:
 		main.run.phase = "shop"
 		main.go(); await settle()
 		await shot("hud_shop")
-	quit()

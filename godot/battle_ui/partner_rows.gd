@@ -16,6 +16,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
+const Lists := preload("res://godot/battle_ui/hud_lists.gd")
 const HOUSES := 4   # with more to place than this, one house and the number
 
 signal picked(p: int)
@@ -77,7 +78,7 @@ func refresh(ctl, pad: bool) -> void:
 		r.name = "Partner%d" % l.p
 		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		(faces if small else self).add_child(r)
-		_tipped(r, _named(l) + ("\nThe AI plays for them." if l.away else "")
+		Lists.tipped(self, r, _named(l) + ("\nThe AI plays for them." if l.away else "")
 			+ "\n" + ("Back" if on else "Go to their base") + ("" if pad or key == "" else "  [color=#ffe08a](%s)[/color]" % key), pad)
 		_pressed(r, l.p, on)
 		if pad and held == l.p: r.grab_focus()
@@ -253,16 +254,6 @@ static func _face(l: Dictionary, eye := false, size := 34.0) -> Control:
 		m.position = Vector2.ONE * px - m.size + Vector2(UI.px(4), UI.px(3))
 		f.add_child(m)
 	return f
-
-func _tipped(c: Control, text: String, pad: bool) -> void:
-	c.mouse_filter = Control.MOUSE_FILTER_PASS
-	c.focus_mode = Control.FOCUS_ALL if pad else Control.FOCUS_NONE
-	c.mouse_entered.connect(func(): tip_wanted.emit(c, text))
-	c.mouse_exited.connect(func(): tip_over.emit(c))
-	c.focus_entered.connect(func(): c.queue_redraw(); tip_wanted.emit(c, text))
-	c.focus_exited.connect(func(): c.queue_redraw(); tip_over.emit(c))
-	c.tree_exiting.connect(func(): tip_over.emit(c))
-	c.draw.connect(func(): if c.has_focus(): c.draw_rect(Rect2(Vector2.ZERO, c.size).grow(2), Color(P.GOLD_LIGHT), false, 2.0))
 
 # the small drawn marks: a frame in the player's colour round a face ("disc": no face, a run without commanders), a house
 # (a building to place), the tick, a crossed-out signal, an eye (press to look), and the gold frame of the one looked at

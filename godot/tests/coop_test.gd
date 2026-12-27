@@ -528,4 +528,4 @@ func _build(st: Dictionary, si: int, g: Value.Rand) -> void:
 		var b = Sim.place(st, si, def.id, at[0], at[1], at[2])
 		if b != null and Sim.needsPath(b, b.level): Sim.choosePath(st, si, b.uid, "A" if g.next() < 0.5 else "B")   # a head start can bring it in at level 4
 	for b: Sim.Building in side.placed.duplicate():
-		if g.next() < 0.3: Sim.upgrade(st, si, b.uid, ["A", "B", Sim.bestPath(st, si, b)][g.pick(3)])
+		if g.next() < 0.3: Sim.upgrade(st, si, b.uid, ["A", "B", EnemyAi.bestPath(st, si, b)][g.pick(3)])

@@ -12,6 +12,7 @@ extends Node
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Run := preload("res://godot/run/run.gd")
+const RunSave := preload("res://godot/run/run_save.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
 const Kit := preload("res://godot/ui/core/kit.gd")
@@ -560,8 +561,8 @@ func load_saved() -> Dictionary:
 		if not seen.has(id):
 			seen[id] = true; rel.append(id)
 	r.relics = rel
-	r = Run.fromSave(Run.dropLostRelics(r))
-	Run.upgradeSave(r)   # a save from the old starting draft opens the starting shop
+	r = RunSave.fromSave(RunSave.dropLostRelics(r))
+	RunSave.upgradeSave(r)   # a save from the old starting draft opens the starting shop
 	if not EchoStore.on: EchoStore.clear_run(r)
 	if not EchoStore.on or r.get("journal") != null and r.journal.v != EchoStore.rules_version(): r.erase("journal")   # begun under other rules
 	return r
@@ -639,6 +640,10 @@ func _send(name: String, args: Array) -> void:
 		return
 	act(Coop.run_action(run, name, args))
 
+# the screen of each of a run's phases; any other is the map
+const PHASES := {"start-shop": "start_shop", "reward": "offer", "shop": "shop", "event": "event", "upgrade": "anvil", "camp": "camp", "over": "end"}
+
+# on to whatever the run stands at
 func go() -> void:
 	if run.is_empty():
 		show_screen("title"); return
@@ -650,18 +655,11 @@ func go() -> void:
 	save_run()
 	progress.reached(run)
 	match run.phase:
-		"map": show_screen("map")
 		"loadout": to_battle()
-		"start-shop": show_screen("start_shop")
-		"reward": show_screen("offer")
-		"shop": show_screen("shop")
-		"event": show_screen("event")
-		"upgrade": show_screen("anvil")
-		"camp": show_screen("camp")
 		"over":
 			chronicle.end_run(run)
 			show_screen("end", {"opened": progress.beat(run)})
-		_: show_screen("map")
+		_: show_screen(PHASES.get(run.phase, "map"))
 
 # Echoes: the normal battle stops you can reach next may get an Echo instead of the AI, decided once
 # per stop; floor 1 is always the AI (owner's decision: "AI first floor")
@@ -738,27 +736,43 @@ func start_battle(keys: Array) -> void:
 		"tier": s.enemy.get("tier"), "strength": EchoStore.strength(run), "training": false}, s)
 	save_run()   # inBattle is set: leaving now counts as a loss on Continue
 	_battle_info = {"node": n, "shares": EchoStore.shares(run, n), "loadout": s.playerIds.duplicate(), "rec": rec}
-	var tune := "boss" if n.type == "boss" else "battle"
-	if ResourceLoader.exists(BATTLE_SCENE) and not force_standin:
-		var ps: PackedScene = load(BATTLE_SCENE)
-		battle_node = ps.instantiate()
-		battle_node.shell = self
-		hud.visible = false
-		overlays_close_all()
-		if screen:
-			screen.leave()
-			screen.queue_free(); screen = null
-		screen_name = "battle"
-		stage.hide_stage()
-		_battle_layers(true)
-		battle_holder.add_child(battle_node)
-		battle_node.finished.connect(_on_battle_finished, CONNECT_ONE_SHOT)
-		battle_node.guide_screen.connect(func(g: String): guide.on_screen(g))
-		battle_node.set_access(battle_access())
-		battle_node.start(s, {"record": rec, "music": tune})
-	else:
-		GameAudio.music(tune)
+	if force_standin:
+		GameAudio.music(_battle_tune())
 		show_screen("standin", {"setup": s})
+	else:
+		_open_battle()
+		battle_node.start(s, {"record": rec, "music": _battle_tune()})
+
+func _battle_tune() -> String:
+	var n = Run.node(run, run.at) if not run.is_empty() else null
+	return "boss" if n != null and n.type == "boss" else "battle"
+
+# the battle screen takes the window; the caller starts it
+func _open_battle() -> void:
+	battle_node = (load(BATTLE_SCENE) as PackedScene).instantiate()
+	battle_node.shell = self
+	hud.visible = false
+	team_strip.visible = false
+	overlays_close_all()
+	if screen:
+		screen.leave()
+		screen.queue_free(); screen = null
+	screen_name = "battle"
+	stage.hide_stage()
+	_battle_layers(true)
+	battle_holder.add_child(battle_node)
+	battle_node.finished.connect(_on_battle_finished, CONNECT_ONE_SHOT)
+	battle_node.guide_screen.connect(func(g: String): guide.on_screen(g))
+	battle_node.set_access(battle_access())
+
+# and gives it back
+func _shut_battle() -> void:
+	if battle_node == null: return
+	battle_node.queue_free()
+	battle_node = null
+	_battle_layers(false)
+	overlays_close_all()
+	guide.on_screen("")
 
 # while the battle screen shows, the run screens' layer steps aside: their screens, HUD and vignette hide, and the
 # layer moves above the battle HUD so the pause menu, Settings, toasts and the Guide draw over the battle
@@ -767,7 +781,6 @@ func _battle_layers(on: bool) -> void:
 	holder.visible = not on
 	var vig := root.get_node_or_null("Vignette")
 	if vig: vig.visible = not on
-	root.visible = true
 
 # the Accessibility options (docs/accessibility.md) in the battle screen's own words (battle_screen.set_access)
 func battle_access() -> Dictionary:
@@ -790,14 +803,8 @@ func _on_battle_finished(won: bool, record = null) -> void:
 	var mine = null  # your side, for the difficulty tier Weary Champions
 	if battle_node != null:
 		if battle_node.ctl != null and battle_node.ctl.st.get("quit", false): how = "quit"
-		if battle_node.ctl != null and not battle_node.ctl.st.is_empty(): 
-			mine = battle_node.ctl.side()
-		battle_node.queue_free()
-		battle_node = null
-		_battle_layers(false)
-		overlays_close_all()
-		guide.on_screen("")
-	root.visible = true
+		if battle_node.ctl != null and not battle_node.ctl.st.is_empty(): mine = battle_node.ctl.side()
+	_shut_battle()
 	var info := _battle_info
 	_battle_info = {}
 	var rec = record if typeof(record) == TYPE_DICTIONARY and not record.is_empty() else info.get("rec")
@@ -1015,11 +1022,7 @@ func _coop_drop() -> void:
 	if coop != null:
 		coop.queue_free()
 		coop = null
-	if battle_node != null:
-		battle_node.queue_free()
-		battle_node = null
-		_battle_layers(false)
-		overlays_close_all()
+	_shut_battle()
 	_coop_clear()
 
 # nothing of a co-op run stays behind for the next one
@@ -1081,13 +1084,12 @@ func _coop_view(v: Dictionary) -> void:
 
 # The AI took over for a teammate, or they are back (Evan, 2026-12-24, asked whether co-op should tell you when a friend drops out mid-battle:
 # "Yes, tell players"). In a battle the line stands under the round, clear of the fight
-
-func _fighting() -> bool:
-	return battle_node != null and battle_node.ctl.st.get("phase", "over") != "over"
-
 func _team_says(text: String, p: int) -> void:
 	if _fighting(): battle_node.hud.tell(text, Coop.color(p))
 	else: toast(text)
+
+func _fighting() -> bool:
+	return battle_node != null and battle_node.ctl.st.get("phase", "over") != "over"
 
 # the vote is in: the map shows which stop the roll picked before the team is there
 func _play_roll(c: Dictionary) -> void:
@@ -1112,26 +1114,15 @@ func _coop_go() -> void:
 		to_battle(); return
 	if c.phase == "battle":
 		show_screen("coop_wait"); return
-	match run.phase:
-		"map": show_screen("map")
-		"start-shop": show_screen("start_shop")
-		"reward": show_screen("offer")
-		"shop": show_screen("shop")
-		"event": show_screen("event")
-		"upgrade": show_screen("anvil")
-		"camp": show_screen("camp")
-		"over": show_screen("end")
-		_: show_screen("map")
+	show_screen(PHASES.get(run.phase, "map"))
 
 # the host says the battle starts: everyone fights it on their own battle screen, kept in step by the session
 func _coop_battle(setup: Dictionary, info: Dictionary) -> void:
 	_coop_battle_info = info
 	_catching = false   # the battle it was still catching up with is over, and this is the next
 	beaten = ""
-	var n = Run.node(run, run.at) if not run.is_empty() else null
-	var tune := "boss" if n != null and n.type == "boss" else "battle"
-	if not ResourceLoader.exists(BATTLE_SCENE) or force_standin:
-		GameAudio.music(tune)
+	if force_standin:
+		GameAudio.music(_battle_tune())
 		if info.host:
 			show_screen("standin", {"setup": setup})
 		else:
@@ -1152,35 +1143,14 @@ func _coop_battle(setup: Dictionary, info: Dictionary) -> void:
 			coop.battle_closed()
 			_coop_battle_info = {}
 			go(); return
-	var ps: PackedScene = load(BATTLE_SCENE)
-	battle_node = ps.instantiate()
-	battle_node.shell = self
-	hud.visible = false
-	team_strip.visible = false
-	overlays_close_all()
-	if screen:
-		screen.leave()
-		screen.queue_free(); screen = null
-	screen_name = "battle"
-	stage.hide_stage()
-	_battle_layers(true)
-	battle_holder.add_child(battle_node)
-	battle_node.finished.connect(_on_battle_finished, CONNECT_ONE_SHOT)
-	battle_node.guide_screen.connect(func(g: String): guide.on_screen(g))
-	battle_node.set_access(battle_access())
+	_open_battle()
 	battle_node.ctl.me = 2 * int(info.p)
 	battle_node.ctl.coop_names = coop.battle_names()   # before the first drawing, or your partner is "Player 2" until something changes
-	battle_node.start(setup, {"music": tune, "state": state})
+	battle_node.start(setup, {"music": _battle_tune(), "state": state})
 	coop.attach(battle_node.ctl)
 
 func _coop_battle_done() -> void:
-	if battle_node != null:
-		battle_node.queue_free()
-		battle_node = null
-		_battle_layers(false)
-		overlays_close_all()
-		guide.on_screen("")
-	root.visible = true
+	_shut_battle()
 	_coop_battle_info = {}
 	if coop != null:
 		coop.battle_closed()

@@ -2,29 +2,11 @@
 # battle, and what a controller shows instead. Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/element_shots.gd -- --instant --out /some/dir [--battle]
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const IDS := ["h_fire", "o_earth", "e_storm", "d_storm", "h_frost", "de_light", "u_shadow"]
-
-var main: Node
-var out := "user://element_shots"
-
-func _init() -> void:
-	_go.call_deferred()
-
-func settle(sec := 0.5) -> void:
-	for i in 400:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 6: break
-	await create_timer(sec).timeout
-
-func shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
-	var path := out.path_join(name + ".png")
-	root.get_texture().get_image().save_png(path)
-	print("shot ", path)
 
 # holds the pointer still over a place on the screen until its tooltip shows
 func hover(at: Vector2) -> void:
@@ -35,35 +17,25 @@ func hover(at: Vector2) -> void:
 		e.relative = Vector2.ONE
 		Input.parse_input_event(e)
 		await process_frame
-	await create_timer(1.2).timeout
+	await wait(1.2)
 
 func icon(under: Node, name := "Element") -> Vector2:
 	return (under.find_child(name, true, false) as Control).get_global_rect().get_center()
 
-func _go() -> void:
-	var args := OS.get_cmdline_user_args()
-	if "--out" in args: out = args[args.find("--out") + 1]
-	DirAccess.make_dir_recursive_absolute(out)
+func take() -> void:
+	out = "user://element_shots"; rest = 0.5
 	root.gui_embed_subwindows = true   # tooltips in the picture
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://element_shots/save"; steam.local_dir = "user://element_shots/steam"
-	steam.delete_file("run")
-	var gs: Node = root.get_node("GameSettings")
-	gs.guide.done = true
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://element_shots/chronicle.json"
-	root.add_child(main)
+	await open("user://element_shots")
 	main.run = Run.newRun(424242)
 	var run: Dictionary = main.run
 	run.pool.clear()
 	for id in IDS: Run.addToPool(run, id)
 	run.at = run.map.floors[0][0].id
 	run.shop = null
-	if "--battle" in args: await battle(gs)
-	else: await menus(gs)
-	quit()
+	if "--battle" in args: await battle()
+	else: await menus()
 
-func menus(gs: Node) -> void:
+func menus() -> void:
 	var run: Dictionary = main.run
 	run.phase = "reward"
 	run.offer = {"kind": "win", "buildings": ["d_fire", "u_frost", "h_light"], "rolls": [[5, 10], [-10, 0], [20, 15]],
@@ -90,7 +62,7 @@ func menus(gs: Node) -> void:
 	await hover(icon(main.screen, "Tag_Shadow"))
 	await shot("event")
 
-func battle(gs: Node) -> void:
+func battle() -> void:
 	main.run.phase = "loadout"
 	main.go(); await settle(3.0)
 	var scr = main.battle_node

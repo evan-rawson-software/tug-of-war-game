@@ -44,7 +44,7 @@ func _hiding() -> void:
 		with.crowns = 500.0
 		Run.shopReroll(with)
 		ok(with.shop.items[at].id == with.unique, "a reroll leaves it there")
-		var back := Run.fromSave(JSON.parse_string(JSON.stringify(with)))
+		var back := RunSave.fromSave(JSON.parse_string(JSON.stringify(with)))
 		ok(back.unique == with.unique and back.shop.unique is int and back.shop.items[back.shop.unique].id == with.unique, "a saved run keeps it")
 	ok(found > 5, "in %d of 15 markets" % found)
 
@@ -107,7 +107,7 @@ func _owning() -> void:
 	ok(set_.opts.player.rules.empty == Run.deckSize(r) - 4, "a battle counts the empty places in the deck")
 	# an old save knows nothing of them
 	r.erase("unique")
-	ok(Run.fromSave(JSON.parse_string(JSON.stringify(r))).get("unique") == null, "an old save loads")
+	ok(RunSave.fromSave(JSON.parse_string(JSON.stringify(r))).get("unique") == null, "an old save loads")
 
 # ---------- what they do ----------
 func battle(ids: Array, player := {}) -> void:

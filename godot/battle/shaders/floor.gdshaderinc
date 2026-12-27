@@ -1,10 +1,9 @@
-// Shared by the road and the tower plazas: where a point is on the lane, what the mask says there, and how the paint
+// For the road (road.gdshader): where a point is on the lane, what the mask says there, and how the paint
 // changes from the player's end (pale, tended) to the enemy's (dark, burnt, embers in the joints).
 uniform sampler2D mask : filter_linear, repeat_disable;       // tools/paint_floor.py: R paving, G painted light, B scorch, A puddle / moss
 uniform sampler2D noise : filter_linear, repeat_enable;
 uniform vec4 mask_box = vec4(-44.0, -18.0, 80.0, 36.0);       // x, z, width, depth in the world
-uniform float foe_x = 26.75;     // where the enemy's tower stands: further off on co-op's longer lane
-uniform float again = 0.0;       // how many times more the mask's middle comes on a longer lane (battle_field.gd _place_floor)
+const float foe_x = 26.75;     // where the enemy's tower stands
 uniform float lit = 0.66;
 uniform float emis = 0.10;
 const vec3 COOL = vec3(0.86, 0.97, 1.12);      // takes back some of the sun's orange
@@ -14,25 +13,12 @@ vec4 mask_at(vec2 p) {
 	return texture(mask, (p - mask_box.xy) / mask_box.zw);
 }
 
-// The mask covers solo's lane. Past its sides and in the middle of a longer lane a part of it comes again, moved by whole
-// repeats of the paving (flagstone.png), so each stone's edge still falls on a stone, and eased from one part to the next
-const vec2 PAVING = vec2(20.48, 10.24);
-const float MID = 10.0;
-vec4 mask_along(vec2 p) {
-	if (again < 0.5) return mask_at(p);
-	float j = clamp(round((p.x - MID) / PAVING.x), 0.0, again - 1.0);
-	float w = smoothstep(-2.0, 2.0, p.x - MID - j * PAVING.x);
-	return mix(mask_at(p - vec2(j * PAVING.x, 0.0)), mask_at(p - vec2((j + 1.0) * PAVING.x, 0.0)), w);
-}
-
-vec4 mask_wide(vec2 p) {
-	vec4 m = mask_along(p);
-	float w = smoothstep(15.5, 17.0, abs(p.y));
-	return w > 0.0 ? mix(m, mask_along(p - vec2(0.0, sign(p.y) * PAVING.y)), w) : m;
-}
-
+// Past the mask's sides a part of it comes again, moved by a whole repeat of the paving (flagstone.png), so each stone's edge still falls on a stone
+const float PAVING = 10.24;
 vec4 floor_mask() {
-	return mask_wide(wxz);
+	vec4 m = mask_at(wxz);
+	float w = smoothstep(15.5, 17.0, abs(wxz.y));
+	return w > 0.0 ? mix(m, mask_at(wxz - vec2(0.0, sign(wxz.y) * PAVING)), w) : m;
 }
 
 // 0 at the player's tower, 1 at the enemy's

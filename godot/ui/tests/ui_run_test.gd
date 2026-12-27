@@ -15,6 +15,7 @@ extends SceneTree
 
 const Test := preload("res://godot/tests/test.gd")
 const Run := preload("res://godot/run/run.gd")
+const RunSave := preload("res://godot/run/run_save.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
@@ -255,7 +256,7 @@ func play_run(r: int) -> void:
 			ok(main.screen_name == "map", "Continue goes back to the map")
 			var b: Dictionary = JSON.parse_string(before)
 			ok(int(main.run.seed) == int(b.seed) and main.run.visited.size() == b.visited.size() and int(main.run.crowns) == int(b.crowns) and main.run.pool.size() == b.pool.size(), "Continue brings back the same run")
-			ok(JSON.stringify(main.run.map) == JSON.stringify(Run.fromSave(b).map), "Continue brings back the same map")
+			ok(JSON.stringify(main.run.map) == JSON.stringify(RunSave.fromSave(b).map), "Continue brings back the same map")
 			continue
 		match name:
 			"start_shop":
@@ -899,7 +900,7 @@ func start_shop_checks() -> void:
 	main.show_screen("title"); await frames(3)
 	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
 	ok(main.screen_name == "start_shop" and int(main.run.crowns) == int(Run.CFG().startCrowns) and main.run.pool.is_empty() and main.run.shop.items.size() == 8, "a save from the starting draft opens the starting shop (%s)" % main.screen_name)
-	ok(int(main.run.seed) == 77 and JSON.stringify(main.run.map) == JSON.stringify(Run.fromSave(JSON.parse_string(JSON.stringify(old))).map), "with the same map")
+	ok(int(main.run.seed) == 77 and JSON.stringify(main.run.map) == JSON.stringify(RunSave.fromSave(JSON.parse_string(JSON.stringify(old))).map), "with the same map")
 	# a save at a reward from before 2026-12-23 (three buildings, head starts, a counter, rerolls) opens on five buildings
 	old = Run.newRun(78)
 	old.phase = "reward"; old.shop = null; old.at = old.map.floors[0][0].id; old.visited = [old.at]

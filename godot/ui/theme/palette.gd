@@ -2,22 +2,13 @@
 # game keeps one look. Add new entries rather than renaming old ones: other screens use them.
 extends RefCounted
 
-const BG := Color("#14121A")
-const PANEL := Color("#1C1A21")
-const PANEL2 := Color("#26232C")
 const LINE := Color("#5B5360")
-const SOFT := Color("#2E2B35")
 const GOLD := Color("#D9A441")
 const GOLD_LIGHT := Color("#F0CF85")
 const TEXT := Color("#EDE6D6")
 const MUTE := Color("#A9A294")
-const YOU := Color("#4F7FE0")
-const FOE := Color("#D9552E")
 const WOOD := Color("#3e2c20")
-const PARCH := Color("#e2cfa3")
 const STONE := Color("#4d4655")
-const GRASS := Color("#6f9e45")
-const RARITY := {"Bronze": Color("#D29A63"), "Silver": Color("#C9CDD6"), "Gold": Color("#D9A441")}
 
 # Display type (titles, names) and body type: Cinzel and Alegreya Sans (both SIL Open Font License).
 # The files live in godot/ui/fonts/ once added; until then Godot's default font is used.
@@ -32,15 +23,10 @@ const FCOL := {"Humans": Color("#3F6FB5"), "Dwarves": Color("#A8742A"), "Elves":
 const ECOL := {"Fire": Color("#F28A3C"), "Frost": Color("#9FD8F5"), "Storm": Color("#D9C8FF"), "Earth": Color("#C9A66B"), "Shadow": Color("#B9A4E6"), "Light": Color("#F2E3A0"), "Aether": Color("#8DF5D0")}
 const RCOL := {"Bronze": Color("#c0804a"), "Silver": Color("#c9cdd6"), "Gold": Color("#e8b84f"), "Unique": Color("#e0ac4a")}
 # the painted surfaces of the interface
-const OAK := Color("#3b2a1f")
-const OAK_DARK := Color("#201a17")
 const BRASS := Color("#b8913f")
-const BRASS_DARK := Color("#8c6a2c")
 const INK := Color("#3a2a1c")        # text on parchment
 const INK_RED := Color("#7a2a12")
 const INK_MUTE := Color("#6b5638")
-const HEART := Color("#C8443A")
-const TEAL := Color("#4fb3b8")       # Echo battles (the map's teal rings)
 const GOOD := Color("#7fc98a")
 const BAD := Color("#e0705a")
 # team colours (docs/accessibility.md): standard and colourblind-safe, [your side, the enemy]

@@ -133,7 +133,7 @@ func _maybe_standalone() -> void:
 	i = args.find("--shots")
 	if i >= 0 and i + 1 < args.size():
 		get_tree().create_timer(600.0).timeout.connect(func(): print("shots: out of time"); get_tree().quit(1))
-		var shooter = load("res://godot/battle_ui/tests/screen_shots.gd").new()
+		var shooter = load("res://godot/battle_ui/tools/screen_shots.gd").new()
 		add_child(shooter)
 		await shooter.run(self, args[i + 1], args)
 		get_tree().quit()

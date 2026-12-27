@@ -121,9 +121,9 @@ func _ai() -> void:
 	var d: Dictionary = GD.DEF.h_fire
 	for e in GD.ELEMENTS:
 		var s := {}
-		for x in GD.ELEMENTS: s[x] = Sim.aiScore(st, d.merged({"element": x}, true), army(e))
+		for x in GD.ELEMENTS: s[x] = EnemyAi.aiScore(st, d.merged({"element": x}, true), army(e))
 		ok(s.values().max() == s[GD.BEATEN_BY[e]] and s.values().min() == s[GD.BEATS[e]], "against %s the enemy likes %s best and %s least" % [e, GD.BEATEN_BY[e], GD.BEATS[e]])
-	near_eq(Sim.aiScore(st, d, null), Sim.aiScore(st, d.merged({"element": "Light"}, true), null), "it doesn't guess before it has seen your army")
+	near_eq(EnemyAi.aiScore(st, d, null), EnemyAi.aiScore(st, d.merged({"element": "Light"}, true), null), "it doesn't guess before it has seen your army")
 	# an enemy whose pool holds the same building in every element buys the counter to what it saw
 	for e in GD.ELEMENTS:
 		var pool := GD.ELEMENTS.map(func(x): return Run.defFor({"id": "h_fire", "faction": "Humans", "element": x}).id)
@@ -133,14 +133,14 @@ func _ai() -> void:
 		st.history[1] = army(e)
 		st.sides[1].gold = Sim.cost(st.sides[1], GD.DEF[pool[0]]) * 1.05
 		st.sides[1].mine = 9
-		Sim.aiBuild(st)
+		EnemyAi.aiBuild(st)
 		var got: Array = st.sides[1].placed.map(func(b): return b.def.element)
 		ok(got == [GD.BEATEN_BY[e]], "against %s it builds %s: %s" % [e, GD.BEATEN_BY[e], got])
 	# with sight of your base (Watchful Foes) it reads the elements there
 	st = Sim.newBattle(["h_storm"], Sim.rollEnemy(3))
 	st.sides[0].gold = 1e6
 	for y in 8: for x in 8: if st.sides[0].placed.is_empty(): Sim.place(st, 0, "h_storm", x, y)
-	near_eq(Sim.seenBase(st).el.Storm, Sim.seenBase(st).n, "it reads elements from your base when it can see it")
+	near_eq(EnemyAi.seenBase(st).el.Storm, EnemyAi.seenBase(st).n, "it reads elements from your base when it can see it")
 	# co-op: the armies of all players count
 	var t := Sim.newTally(); Sim._addTally(t, army("Fire")); Sim._addTally(t, army("Frost"))
 	near_eq(Sim.elementFit("Shadow", t).x, 1.1, "half the army is Fire, which Shadow beats")

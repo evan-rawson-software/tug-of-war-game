@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://godot/battle/battle_demo.gd" id="1"]
+[ext_resource type="Script" path="res://godot/battle/tools/battle_demo.gd" id="1"]
 [ext_resource type="PackedScene" path="res://godot/battle/battle_view.tscn" id="2"]
 
 [node name="BattleDemo" type="Node"]

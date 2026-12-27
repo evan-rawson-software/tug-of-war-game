@@ -337,11 +337,9 @@ static func ink(sh: Dictionary, rot: int, lv: int, path: String) -> ArrayMesh:
 	return _cache[key]
 
 # palette slots (tools/blender/ink/strokes.py PAL; 32: gold, whatever the building's rarity)
-const S_INK := 0
 const S_CLOTH := 3
 const S_FIELD := 13
 const S_GLOW := 8
-const S_MARK := 10
 const S_WOOD := 20
 const S_GOLD := 32
 const RIM := 0.497            # the plinth's edge, from a tile's middle

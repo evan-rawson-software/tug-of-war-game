@@ -5,6 +5,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const MakeMap := preload("res://godot/run/make_map.gd")
 const M32 := 0xFFFFFFFF
 
 static func CFG() -> Dictionary:
@@ -449,178 +450,9 @@ static func sellValue(run: Dictionary, key) -> float:
 	var e = entry(run, key)
 	return floorf(priceOf(e.id) * float(CFG().sellPct)) if e != null else 0.0
 
-# ---- map ----
-static func nodeType(run: Dictionary, kind: String, f: int) -> String:
-	var C = CFG()
-	var battle = func() -> String:
-		var chance := float(C.eliteChance)
-		if loopOf(run) > 1: chance = maxf(chance, minf(float(ENDLESS().eliteMost), chance + float(ENDLESS().eliteStep) * (loopOf(run) - 1)))
-		return "elite" if (f >= int(C.eliteFrom) and rnd(run) < chance) else "battle"
-	var other = func() -> String:
-		var w: Dictionary = C.otherWeights
-		return pickWeighted(run, w.keys(), func(k): return w[k])
-	if kind == "boss" or kind == "midboss" or kind == "camp":
-		return kind
-	if kind == "battle":
-		return battle.call()
-	if kind == "other":
-		return other.call()
-	return battle.call() if rnd(run) < float(C.mixedBattleChance) else other.call()
-
-# single stops: the bosses and the rest sites right below them (nothing can fork into them); judged by the floor, since a
-# rest site in a row of other stops is no single stop
-const SINGLE := {"boss": 1, "midboss": 1, "camp": 1}
-static func isSingle(n) -> bool:
-	return n != null and SINGLE.has(CFG().floorPlan[int(n.floor)])
+# ---- the map's stops (make_map.gd lays them out) ----
 static func isFight(n) -> bool:
 	return n != null and (n.type == "battle" or n.type == "elite" or n.type == "midboss" or n.type == "boss")
-# a stop reached by a single road that also leaves by a single road, unless that second road goes into a single stop
-static func gapAt(byId: Dictionary, n):
-	if n.next.size() != 1:
-		return null
-	var m = byId[int(n.next[0])]
-	return m if m.next.size() == 1 and not isSingle(byId[int(m.next[0])]) else null
-
-static func _byId(floors: Array) -> Dictionary:
-	var byId = {}
-	for r in floors:
-		for n in r:
-			byId[int(n.id)] = n
-	return byId
-
-static func _idx(arr: Array, x) -> int:
-	for i in arr.size():
-		if is_same(arr[i], x):
-			return i
-	return -1
-
-static func ensureForks(floors: Array) -> void:
-	var byId = _byId(floors)
-	var crosses = func(A: Array, B: Array, i: int, k: int) -> bool:
-		for i2 in A.size():
-			if i2 == i:
-				continue
-			for id in A[i2].next:
-				var k2 = _idx(B, byId[int(id)])
-				if (i - i2) * (k - k2) < 0:
-					return true
-		return false
-	var addFork = func(f: int, n: Dictionary) -> bool:
-		if f + 1 >= floors.size():
-			return false
-		var A: Array = floors[f]
-		var B: Array = floors[f + 1]
-		if B.size() < 2:
-			return false
-		var i = _idx(A, n)
-		var k = _idx(B, byId[int(n.next[0])])
-		for k2 in [k + 1, k - 1]:
-			if k2 >= 0 and k2 < B.size() and not crosses.call(A, B, i, k2):
-				n.next.append(B[k2].id)
-				n.next = Sim.ssort(n.next, func(x, y): return _idx(B, byId[int(x)]) - _idx(B, byId[int(y)]))
-				return true
-		return false
-	for f in range(0, floors.size() - 2):
-		for n in floors[f]:
-			var m = gapAt(byId, n)
-			if m == null:
-				continue
-			if not addFork.call(f, n):
-				addFork.call(f + 1, m)
-
-static func makeMap(run: Dictionary) -> Dictionary:
-	var C = CFG()
-	var floors = []
-	var id = 0
-	var plan: Array = C.floorPlan
-	for f in plan.size():
-		var kind: String = plan[f]
-		var w: int = 1 if SINGLE.has(kind) else int(C.widthMin) + ri(run, int(C.widthMax) - int(C.widthMin) + 1)
-		var row = []
-		for c in w:
-			row.append({"id": id, "floor": f, "col": c, "type": nodeType(run, kind, f), "next": []})
-			id += 1
-		floors.append(row)
-	sideCamps(run, floors)
-	var best = null
-	for tries in 400:
-		for r in floors:
-			for n in r:
-				n.next = []
-		layRoads(run, floors, float(GD.RUN.MAP_STRAIGHT) if tries < 20 else 0.5)
-		ensureForks(floors)
-		var gaps = forkGaps(floors)
-		if best == null or gaps < best.gaps:
-			var nx = []
-			for r in floors:
-				var rr = []
-				for n in r:
-					rr.append(n.next.duplicate())
-				nx.append(rr)
-			best = {"gaps": gaps, "next": nx}
-		if not gaps:
-			break
-	for f in floors.size():
-		for c in floors[f].size():
-			floors[f][c].next = best.next[f][c]
-	for row in floors:
-		for n in row:
-			if isFight(n):
-				n.enemy = makeEnemy(run, n)
-	# the mid-run boss's rule: one of the boss rules, never the final boss's, picked from its own enemy seed
-	var flat = []
-	for row in floors:
-		flat.append_array(row)
-	var boss = null
-	for n in flat:
-		if n.type == "boss":
-			boss = n; break
-	var others = GD.RUN.BOSS_RULES.filter(func(rr): return boss == null or rr.id != boss.enemy.rule)
-	for n in flat:
-		if n.type == "midboss" and others.size():
-			n.enemy.rule = others[int(n.enemy.seed) % others.size()].id
-	Sim.Twists.deal(mapSeed(run), floors, loopOf(run) > 1)
-	provingGround(run, floors)
-	return {"floors": floors}
-
-# the Challenge (Evan, 2026-12-23: "Yes, build it"): one event stop between the two bosses is a dare the map names from the
-# start, on n.dare. There is a stop before it from which another road leaves, so it can be passed by. When a map has no such
-# event, a market or an anvil makes room for one. The picks have their own numbers, so the rest of the run stays what its seed
-# makes it. Co-op calls it again for the team, which only meets the dares about your own deck.
-static func provingGround(run: Dictionary, floors: Array) -> void:
-	if not GD.RUN.PROVING.on: return
-	var can := []
-	for f in range(planOf(run).find("midboss") + 1, floors.size() - 1):
-		for n in floors[f]:
-			n.erase("dare")
-			if floors[f - 1].any(func(p): return p.next.size() > 1 and _has_num(p.next, n.id)): can.append(n)
-	var spots := can.filter(func(n): return n.type == "event")
-	if spots.is_empty(): spots = can.filter(func(n): return n.type == "shop" or n.type == "upgrade")
-	if spots.is_empty(): return
-	var rng = run.rng
-	run.rng = to_i32(mapSeed(run) ^ 0x3c6ef372)
-	var n: Dictionary = spots[ri(run, spots.size())]
-	var w: Dictionary = CFG().eventWeights
-	var elites := _nextFights(floors, n).all(func(x): return x.type == "elite")
-	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id):
-		return float(w.get(id, 0)) > 0 and not (id == "gauntlet" and elites) and meant(run, id))
-	if ids.size():
-		n.type = "event"
-		n.dare = pickWeighted(run, ids, func(k): return w[k])
-	run.rng = rng
-
-# the stops of the next battle on every way from this one
-static func _nextFights(floors: Array, n: Dictionary) -> Array:
-	var byId := _byId(floors)
-	var at: Array = n.next.map(func(id): return byId[int(id)])
-	var out := []
-	while at.size():
-		var next := []
-		for x in at:
-			if isFight(x): out.append(x)
-			else: next.append_array(x.next.map(func(id): return byId[int(id)]))
-		at = next
-	return out
 
 # the dare the Challenge holds: no other event of the run offers it
 static func provingDare(run: Dictionary) -> String:
@@ -628,51 +460,6 @@ static func provingDare(run: Dictionary) -> String:
 		for n in row:
 			if n.has("dare"): return n.dare
 	return ""
-
-# a third rest site (Evan, 2026-12-21): one stop on a floor of act two that isn't all battles is a rest site too, so the paths
-# through it have three (the two below the bosses are on every path)
-static func sideCamps(run: Dictionary, floors: Array) -> void:
-	var plan: Array = CFG().floorPlan
-	var free = []
-	for f in range(plan.find("midboss") + 1, plan.size()):
-		if plan[f] == "other" or plan[f] == "mixed":
-			free.append(f)
-	for f in shuffle(run, free).slice(0, int(CFG().sideCamps)):
-		floors[int(f)][ri(run, floors[int(f)].size())].type = "camp"
-
-static func forkGaps(floors: Array) -> int:
-	var byId = _byId(floors)
-	var g = 0
-	for f in range(0, floors.size() - 2):
-		for n in floors[f]:
-			if gapAt(byId, n) != null:
-				g += 1
-	return g
-
-static func layRoads(run: Dictionary, floors: Array, straight: float) -> void:
-	for f in floors.size() - 1:
-		var A: Array = floors[f]
-		var B: Array = floors[f + 1]
-		var st = {"i": 0, "j": 0}
-		var link = func():
-			var a: Dictionary = A[st.i]
-			if not a.next.has(B[st.j].id):
-				a.next.append(B[st.j].id)
-		link.call()
-		while st.i < A.size() - 1 or st.j < B.size() - 1:
-			if st.i == A.size() - 1:
-				st.j += 1
-			elif st.j == B.size() - 1:
-				st.i += 1
-			else:
-				var r = rnd(run)
-				if A[st.i].next.size() >= 2 or r < straight:
-					st.i += 1; st.j += 1
-				elif r < (1 + straight) / 2:
-					st.i += 1
-				else:
-					st.j += 1
-			link.call()
 
 static func bossRule(id):
 	for r in GD.RUN.BOSS_RULES:
@@ -752,7 +539,7 @@ static func loopSteps(run: Dictionary) -> int:
 static func nextLoop(run: Dictionary) -> void:
 	turnLoop(run)
 	run.map = null
-	run.map = makeMap(run)
+	run.map = MakeMap.makeMap(run)
 	_spoils(run)
 	log_(run, "Loop %d begins." % loopOf(run))
 static func turnLoop(run: Dictionary) -> void:
@@ -1238,17 +1025,6 @@ static func relicRules(run: Dictionary) -> Dictionary:
 	if t.has("nest"): t.nest = run.relics.size()   # Magpie's Nest counts itself too
 	return t
 
-# a saved run may hold, or be offered, a relic that has since left the game: drop it quietly
-static func dropLostRelics(run: Dictionary) -> Dictionary:
-	run.relics = (run.relics if run.get("relics") != null else []).filter(func(id): return RELIC(id) != null)
-	if run.get("offer") != null and run.offer.get("relics") != null:
-		run.offer.relics = run.offer.relics.filter(func(id): return RELIC(id) != null)
-		if run.offer.relics.is_empty():
-			run.offer.relics = null
-	if run.get("shop") != null and run.shop.get("items") != null:
-		run.shop.items = run.shop.items.filter(func(it): return it.kind != "relic" or RELIC(it.id) != null)
-	return run
-
 static func battleSetup(run: Dictionary, keys: Array):
 	if run.phase != "loadout" or not keys.size():
 		return null
@@ -1587,59 +1363,6 @@ static func shopReroll(run: Dictionary) -> bool:
 			left[i].roll = rollFor(run, ids[i])
 			if not deal: left[i].price = priceOf(ids[i])
 	return true
-
-# a save made during the old starting draft opens the starting shop instead
-# (one from the grid inventory gets a deck with places for all it holds and for the room it bought, and one at a reward that still had head starts and
-# rerolls gets more buildings to pick from instead)
-static func upgradeSave(run: Dictionary) -> bool:
-	_smallerRolls(run)
-	var old: bool = run.phase == "start-pick"
-	if old:
-		run.pool = []
-		openStartShop(run)
-	elif run.get("offer") != null and run.offer.has("rerollCost"):
-		var o: Dictionary = run.offer
-		var more: int = int(CFG().offerSize) - o.buildings.size() if o.kind != "midboss" else 0
-		if more > 0:
-			if o.get("rolls") == null: o.rolls = o.buildings.map(func(_id): return null)
-			var ids := drawBuildings(run, o.kind, o.buildings, more)
-			o.buildings.append_array(ids)
-			o.rolls.append_array(rollAll(run, ids))
-		for k in ["upgrades", "rerolls", "rerollCost", "counterArmor", "counterId"]: o.erase(k)
-	if run.get("slots") == null: _fromGrid(run)
-	if run.get("shop") != null: run.shop.items = run.shop.items.filter(func(it): return it.kind != "tower")   # saved in a market, before 2026-12-25
-	_spoils(run)   # a save from when a carried relic could be one you own
-	return old
-
-# a save from when rolls went up to 40% (until 2026-12-25): every roll keeps its step, so its colour, and is worth what that step is now
-static func _smallerRolls(run: Dictionary) -> void:
-	var was := float(run.get("rollMax", 40))
-	run.rollMax = CFG().rollMax
-	if was == float(CFG().rollMax) or was <= 0: return
-	var now := func(roll, lost := 0) -> void:
-		if typeof(roll) != TYPE_ARRAY: return
-		for k in 2:
-			var gone: int = lost if k == 0 else 0
-			roll[k] = rollAt(roundi((int(roll[k]) + gone) * float(CFG().rollSteps) / was)) - gone
-	for e in run.pool + (run.offer.get("prize", []) if run.get("offer") != null and run.offer.get("prize") != null else []): now.call(e.get("roll"), int(e.get("lost", 0)))
-	if run.get("offer") != null and run.offer.get("rolls") != null: run.offer.rolls.map(now)
-	if run.get("shop") != null: run.shop.items.map(func(it): now.call(it.get("roll")))
-	if run.get("rerolled") != null:
-		for x in run.rerolled.list:
-			var e = entry(run, x.key)
-			for roll in [x.from, x.to]: now.call(roll, int(e.get("lost", 0)) if e != null else 0)
-
-# a save from when the buildings lay in a grid (2026-12-22 to 24): each lot of room it bought is a place in the deck, and there are
-# enough for everything it holds
-static func _fromGrid(run: Dictionary) -> void:
-	var bag = run.get("bag")
-	run.erase("bag")
-	run.slots = 0
-	run.slots = maxi(mini(int(bag.get("bought", 0)) if bag != null else 0, int(DECK().most)), run.pool.size() - deckSize(run))
-	for e in run.pool: e.erase("at")
-	if run.get("shop") != null:
-		for it in run.shop.items:
-			if it.kind == "room": it.merge({"kind": "slot", "id": "slot", "price": slotPrice(run), "sold": it.sold or int(run.slots) >= int(DECK().most)}, true)
 
 static func shopBuy(run: Dictionary, i: int, out = null) -> bool:
 	if (run.phase != "shop" and run.phase != "start-shop") or run.shop == null:
@@ -1991,37 +1714,6 @@ static func leave(run: Dictionary) -> bool:
 	run.phase = "map"
 	return true
 
-static func _wholeEnemy(en: Dictionary) -> void:
-	en.seed = int(en.seed); en.poolSize = int(en.poolSize)
-	if en.get("adv") != null:
-		en.adv.startLevel = int(en.adv.startLevel)
-		if en.adv.get("peak") != null: en.adv.peak.level = int(en.adv.peak.level)
-		if en.adv.get("income"): en.adv.income = float(CFG().firstHalfIncome)   # a save from before 2026-12-26 has it in the old, ten times smaller gold
-
-# JSON gives every number back as a float: the run's ids and counters go back to whole numbers
-static func fromSave(r: Dictionary) -> Dictionary:
-	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen", "tier", "slots", "loop", "climbed", "boonsBought"]:
-		if r.get(k) != null and typeof(r[k]) == TYPE_FLOAT: r[k] = int(r[k])
-	r.visited = r.visited.map(func(x): return int(x))
-	for id in r.get("boons", {}): r.boons[id] = int(r.boons[id])
-	if r.get("stats", {}).get("bosses") != null: r.stats.bosses = int(r.stats.bosses)
-	for o in [r.get("offer"), r.get("shop")]:
-		if o != null and o.get("unique") != null: o.unique = int(o.unique)
-	if r.get("tower") != null: r.tower.bought = int(r.tower.get("bought", 0))
-	if r.get("battles") != null:
-		r.battles.won = int(r.battles.won); r.battles.lost = int(r.battles.lost)
-	if r.get("dare") != null:
-		r.dare.stops = r.dare.stops.map(func(x): return int(x))
-		for was in r.dare.get("was", {}).values(): _wholeEnemy(was.enemy)
-	for row in r.map.floors:
-		for n in row:
-			n.id = int(n.id); n.floor = int(n.floor); n.col = int(n.col)
-			n.next = n.next.map(func(x): return int(x))
-			if n.get("enemy") != null: _wholeEnemy(n.enemy)
-	for e in r.pool:
-		e.head = int(e.get("head", 0))
-	return r
-
 # ---- new run ----
 # without_end: an Endless run, which has no tier of its own
 static func newRun(seed_value = null, tier := 0, leader = null, without_end := false) -> Dictionary:
@@ -2039,7 +1731,7 @@ static func newRun(seed_value = null, tier := 0, leader = null, without_end := f
 		"battles": {"won": 0, "lost": 0}, "result": null, "log": [], "stats": {"crownsEarned": 0.0}, "inBattle": null,
 	}
 	if without_end: run.merge({"endless": true, "loop": 1, "climbed": 0, "boons": {}})
-	run.map = makeMap(run)
+	run.map = MakeMap.makeMap(run)
 	if tier > 0 and not without_end: setTier(run, tier)
 	if GD.commander(leader) != null:
 		run.commander = leader

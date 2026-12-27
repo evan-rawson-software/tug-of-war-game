@@ -162,14 +162,6 @@ static func _watch(s: Draw.Site) -> void:
 static func _open_sky(s: Draw.Site) -> void:
 	for u in [s.rnd(0.15, 0.4), s.rnd(0.6, 0.85)]: _rock(s.F, _p(s, u, s.rnd(19.0, 24.0), s.rnd(-6.5, -3.5)), s.rnd(1.6, 2.4), STUB, {"n": 6, "pal": 9, "line": 0.35, "tilt": Vector2(0.3, -0.1)})
 
-# a pier of old masonry from the mist up to a, wider at its foot, broken off unevenly: rough is how much. flat: how deep for its width
-static func _pier(I: Draw.Ink, a: Vector3, w: float, rough: float, flat := 0.85, lean := 0.0) -> void:
-	var rings := []; var mids := []; var high := 16.0 + a.y
-	for q in [[0.0, 0.92], [0.16, 1.0], [0.17, 1.10], [0.38, 1.20], [0.39, 1.34], [1.0, 1.7]]:
-		var mid := a + Vector3(-lean * high * q[0], -high * q[0], 0); mids.append(mid)
-		rings.append([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(func(e): return mid + Vector3(e[0] * w * q[1] + I.rnd(-0.07, 0.07) * w, I.rnd(-1.0, 0.25) * rough if q[0] == 0.0 else 0.0, e[1] * w * flat * q[1])))
-	I.loft(rings, mids, 0, 0.35)
-
 # a great hewn beam from a to b, half as thick as thick, cut from three blocks: how ragged each end is
 static func _slab(I: Draw.Ink, a: Vector3, b: Vector3, thick: float, rag_a: float, rag_b: float) -> void:
 	var way := (b - a).normalized(); var up := Vector3(-way.y, way.x, 0) * signf(way.x); var rings := []; var mids := []

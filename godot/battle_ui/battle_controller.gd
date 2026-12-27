@@ -9,8 +9,9 @@
 extends RefCounted
 
 const Sim := preload("res://godot/sim/sim.gd")
+const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Coop := preload("res://godot/run/coop.gd")
-const Hud := preload("res://godot/battle_ui/battle_hud.gd")
+const Result := preload("res://godot/battle_ui/battle_result.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Look := preload("res://godot/battle_ui/ui_skin.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
@@ -26,7 +27,6 @@ signal phase_changed(from: String, to: String)
 signal unit_stepped(id: int)         # Next unit went to this one: the screen brings it into view
 signal acted(what: String, uid: int) # place, lift, upgrade, path, sell, mine, tower, element, refused: for the screen's sounds and sparkle
 
-const TYPES := ["Slashing", "Piercing", "Magic", "Siege", "Other"]
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
 const DMG := ["Slashing", "Piercing", "Magic", "Siege"]
 const TRAIT := {
@@ -839,8 +839,6 @@ func mates_tip(ms: Array, bonus: String) -> String:
 	return "".join(ms.map(func(m): return "\n[color=%s]%s[/color]  %d → %d" % [Coop.hex(m.p), partner_name(m.p).replace("[", "[lb]"), m.from, m.to] + ("  [color=%s]%s[/color]" % [GOLD_T, bonus] if m.on else "")))
 
 # ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
-const NET_ACTIONS := ["place", "lift", "put", "sell", "upgrade", "choosePath", "upgradeMine", "upgradeTower", "chooseElement", "chooseFaction", "tame", "lane", "aim"]
-
 # true when args have the right shape for the action (they may come from another copy of the game)
 static func net_args_ok(a: String, args) -> bool:
 	if typeof(args) != TYPE_ARRAY: return false
@@ -942,8 +940,8 @@ func _stand_in(si: int) -> void:
 	Sim.putBack(st, si)   # what they had picked up
 	if s.foe == null:
 		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}
-	Sim.aiBuildOne(st, si)
-	if riven(): Sim.pickRoads(st, si, "match")
+	EnemyAi.aiBuildOne(st, si)
+	if riven(): EnemyAi.pickRoads(st, si, "match")
 
 # the host refused one of this player's actions (it came too late, or someone else changed the team tower's price)
 func net_refused(a: String) -> void:
@@ -1550,11 +1548,29 @@ func def_of_unit(unit_name: String) -> Dictionary:
 		if d.get("unit") != null and d.unit.name == unit_name: return d
 	return {}
 
+# the unit statuses the console lists: field on the unit, name, colour, what it means (docs/unit-abilities.md)
+const STATUS := [
+	["tauntT", "Taunted", "#9FD8F5", "Must attack the unit that taunted it."],
+	["howlT", "Howl", "#6fc0ff", "+30% damage from a Frost Wolf."],
+	["bristleT", "Thorns", "#dfe6ee", "Melee attackers take damage back."],
+	["consT", "Consecrated", "#ffd76a", "Takes less damage."],
+	["markT", "Marked", "#ffb04a", "Takes +30% damage from melee units."],
+	["vulnT", "Vulnerable", "#9fe4ff", "Takes +25% damage."],
+	["weakT", "Weakened", "#b07cff", "Deals 25% less damage."],
+	["burnT", "Burning", "#ff7a2a", "Takes damage over time."],
+	["slowT", "Slowed", "#bfe6ff", "Moves and attacks slower."],
+	["blindT", "Blinded", "#B9A4E6", "Misses some of its attacks."],
+	["frozenT", "Frozen", "#cfeeff", "Can't move or attack. Takes ×2 damage."],
+	["stunT", "Stunned", "#fff1a0", "Can't move or attack."],
+	["dragT", "Hooked", "#e9eef2", "Being pulled by a Fallen Lancer."],
+	["dugT", "Tunneling", "#c9a66b", "Can't be hit."],
+	["invT", "Invulnerable", "#F2E3A0", "Takes no damage."],
+]
 # the statuses abilities left on a unit, for the console (docs/unit-abilities.md "Status on units"): name, seconds left
 # (0 for a lasting one), colour and what it means
 func statuses(u) -> Array:
 	var out := []
-	for x in Hud.STATUS:
+	for x in STATUS:
 		var t := float(u.get(x[0]))
 		if t > 0: out.append({"name": x[1], "t": t, "col": x[2], "text": x[3]})
 	if u.shield > 0: out.append({"name": "Shield %s" % CT.hp(ceili(u.shield)), "t": 0.0, "col": "#C9C2B0", "text": "Takes damage before health does."})
@@ -1565,162 +1581,14 @@ func statuses(u) -> Array:
 	if truthy_trait(u, "spears") and u.spearOn: out.append({"name": "Spears set", "t": 0.0, "col": "#f4ead2", "text": "Next hit deals ×2 damage and knocks back."})
 	return out
 
-static func truthy_rule(s, k: String) -> bool:
-	return Sim.truthy(s.rules.get(k))
-
 static func truthy_trait(u, k: String) -> bool:
 	return u.traits is Dictionary and Sim.truthy(u.traits.get(k))
-
-# ---------- the report ----------
-func report() -> Dictionary:
-	var p = side(); var e = foe()
-	var T0 = st.sides[0]; var T1 = st.sides[1]
-	var w := won()
-	var title := "Victory" if w else ("You quit: counts as a loss" if st.get("quit", false) else "Defeat")
-	var rows := []
-	var mine_b: Array = Sim.owned(p) + ([p.burnt] if p.burnt != null else [])   # what Ashfall took fought too
-	for b in mine_b: rows.append(_credit_row(b, p))
-	rows.sort_custom(func(a, b): return a.dmg > b.dmg)
-	var erows := []
-	for b in Sim.owned(e) + ([e.burnt] if e.burnt != null else []): erows.append(_credit_row(b, e))
-	for who in ["lord", "headsman"]:   # the last boss himself, and the Headsman's Purse's champion: no building sent them
-		var u = st.get(who)
-		if u != null:
-			var c = e.champCount
-			erows.append({"name": u.name, "level": 0, "path": null, "path_name": "", "dmg": maxf(0.0, u.dmgDone - c.over), "taken": c.taken, "healed": c.healed,
-				"kills": u.kills, "aura": false, "sup": 0.0, "def": {}, "dt": u.dt, "who": who})
-	erows.sort_custom(func(a, b): return a.dmg > b.dmg)
-	# the reason you lost, and the same in a few words for the end of the run
-	var why := ["", ""] if w else ["", "You left the battle"] if st.get("quit", false) else _what_beat(_team_rows(erows, e)) if erows.size() or st.timeUp else ["", ""]
-	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
-		"boss": st.enemy.name if st.get("lord") != null else "", "you": [ceilf(maxf(0, T0.towerHp)), T0.towerMaxHp], "enemy": [ceilf(maxf(0, T1.towerHp)), T1.towerMaxHp],   # rounded up, as over the battle
-		"bounty": [p.bounty, e.bounty], "rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
-		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)], "tamed": [_count_row(p.tameCount), _count_row(e.tameCount)],
-		"bonus": bonus_lines(p), "enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
-
-# in co-op the whole enemy team's buildings, so that every player reads the same reason: the rows of the base you faced, and the others'
-func _team_rows(erows: Array, faced) -> Array:
-	var out := erows.duplicate()
-	for s in st.sides:
-		if s.team == faced.team and not is_same(s, faced):
-			for b in Sim.owned(s) + ([s.burnt] if s.burnt != null else []): out.append(_credit_row(b, s))
-	return out
-
-# what beat you, with one reason: flyers your army couldn't fight, armor that halved your damage, or else the damage type
-# that hurt most and what resists it (docs/ui-wording.md). [the report's line, the end screen's few words]
-const FEW_AIR := 0.15    # at most this share of your units could fight flyers
-const HALVED := 0.75    # at least this share of your damage hit armor that resists it
-func _what_beat(erows: Array) -> Array:
-	if st.burned: return ["Your tower burned down before you won.", "Your tower burned down"]
-	var why := _reason(erows)
-	if not st.timeUp: return why
-	if why[0] == "": return ["Time ran out. The enemy tower had more health left.", "Time ran out"]
-	return ["Time ran out. " + why[0], why[1].replace("Beaten by", "Out of time against")]
-
-# out of time there may be none (["", ""]): no enemy building did damage
-func _reason(erows: Array) -> Array:
-	var by := {}   # copies of a building count as one
-	var gate := {}   # what each took off your tower
-	var deals := {}   # the damage type of each one's units
-	var flies := {}
-	var all := 0.0
-	for r in erows:
-		by[r.name] = float(by.get(r.name, 0.0)) + float(r.dmg)
-		all += float(r.dmg)
-		gate[r.name] = float(gate.get(r.name, 0.0)) + float(r.get("gate", 0.0))
-		var u = r.def.get("unit")
-		if u != null:
-			deals[r.name] = u.dt
-			if u.kind == "flying": flies[r.name] = true
-	for who in ["lord", "headsman"]:
-		if st.get(who) != null: deals[st[who].name] = st[who].dt
-	var top: Array = by.keys()
-	top.sort_custom(func(a, b): return by[a] > by[b])
-	var sent := 0; var air := 0; var raw := 0.0; var res := {}   # your army's, with your partners' in co-op
-	for s in st.sides:
-		if s.team != side().team: continue
-		sent += s.sent; air += s.sentAir; raw += s.raw
-		for t in s.resisted: res[t] = res.get(t, 0.0) + s.resisted[t]
-	var fly: Array = top.filter(func(n): return flies.has(n) and by[n] > 0)
-	var fly_dmg: float = fly.reduce(func(x, n): return x + by[n], 0.0)
-	# flyers that went past your army for the tower (a Gargoyle), and took most of it: they beat you, whoever won the lane
-	var at_gate: Array = fly.filter(func(n): return gate[n] > 0)
-	if at_gate.reduce(func(x, n): return x + gate[n], 0.0) > gate.values().reduce(func(x, y): return x + y, 0.0) / 2:
-		at_gate.sort_custom(func(a, b): return gate[a] > gate[b])
-		fly = at_gate; fly_dmg = all
-	if fly.size() and (fly[0] == top[0] or fly_dmg >= all / (2 if air else 3)) and air <= sent * FEW_AIR:
-		return ["%s %s flyers. %s of your units could hit them." % [" and ".join(fly.slice(0, 2)), "sends" if fly.size() == 1 else "send", "Few" if air else "None"],
-			"Beaten by flyers that %s of your units could hit" % ("few" if air else "none")]
-	var hurt: bool = top.size() > 0 and by[top[0]] > 0
-	top = top.slice(0, 2).filter(func(n): return by[n] > 0) if hurt else top.slice(0, 1)
-	var text := "Most of the damage came from " + " and ".join(top)
-	var first := "" if st.timeUp else text + ". "   # after "Time ran out." the armor alone is the reason
-	for t in res:
-		if res[t] >= raw * HALVED:
-			var arm := _resists(t)
-			if arm == "Unarmored": return [first + "Unarmored enemies halved your %s damage." % t, "Beaten by unarmored enemies that halved your %s damage" % t]
-			return [first + "Enemy %s armor halved your %s damage." % [arm, t], "Beaten by %s armor that halved your %s damage" % [arm, t]]
-	if st.timeUp and not hurt: return ["", ""]
-	var short := "Beaten by " + " and ".join(top)
-	var worst := ""; var wv := -1.0
-	for t in DMG:
-		var took := 0.0
-		for x in st.sides:
-			if x.team == side().team: took += float(x.taken.get(t, 0.0))
-		if took > wv: wv = took; worst = t
-	# the advice is about the one named first: with two of different types, only that one is named, with its own type
-	if hurt and deals.has(top[0]):
-		worst = deals[top[0]]
-		if top.size() > 1 and deals.get(top[1]) != worst: text = top[0] + " did the most damage"
-	if st.twists.has("rust"): return [text + ", mostly %s damage." % worst, short]   # nobody has armor
-	var ah := _resists(worst)
-	if _wears(ah) >= 0.5: return [text + ", mostly %s damage." % worst, short]   # no advice to build what you had
-	return [text + ", mostly %s damage. " % worst + ("Unarmored units resist it." if ah == "Unarmored" else "%s armor resists it." % ah), short]
-
-# the share of the units your team sent in the last round that had this armor
-func _wears(at: String) -> float:
-	var n := 0; var all := 0
-	for s in st.sides:
-		if s.team == side().team:
-			for u in s.spawnLog.values(): all += u.n; n += u.n if u.at == at else 0
-	return float(n) / maxi(1, all)
-
-static func _resists(dt: String) -> String:
-	for a in ARM:
-		if float(GD.TYPE_TABLE[dt][a]) < 1: return a
-	return ""
 
 func path_names(b) -> String:
 	return ", ".join(_paths_of(b).map(func(p): return b.def.paths[p].name))
 
-# one building in the report: what struck home (Building.counts(): no blow counts past what its target had left). An aura has no
-# damage of its own: sup is what it added to the spawners round it, which their rows count too
-func _credit_row(b, s = null) -> Dictionary:
-	var c: Array = b.counts()
-	var aura: bool = b.def.kind == "aura"
-	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": path_names(b),
-		"dmg": 0.0 if aura else c[0], "gate": b.gate, "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def,
-		"dt": (b.def if s == null else Sim.madeAs(s, b)).unit.dt if b.def.get("unit") != null else "", "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
-
-# a team's tower: its shots, and what the other team's units took off it. Partners share one
-func _tower_row(team: int) -> Dictionary:
-	var row := {"dmg": 0.0, "taken": 0.0, "healed": 0.0, "kills": 0}
-	var life := 0.0
-	for s in st.sides:
-		if s.team != team: row.taken += s.towerDmgTotal; continue
-		life = maxf(life, s.towerMaxHp)
-		var c: Array = s.towerCount.counts()
-		row.dmg += c[0]; row.healed += c[2]; row.kills += c[3]
-	row.taken = minf(row.taken, life)   # the last blow counts no more than it had left
-	return row
-
-# what no building did: storm bolts, units that a bonus or a twist raised, units whose building was sold
-func _rest_row(s) -> Dictionary:
-	return _count_row(s.restCount)
-
-static func _count_row(count) -> Dictionary:
-	var c: Array = count.counts()
-	return {"dmg": c[0], "taken": c[1], "healed": c[2], "kills": c[3]}
+# the battle summed up for its report, Run history and the end screen
+func report() -> Dictionary: return Result.new(self).report()
 
 # ---------- small words ----------
 static func cap(s: String) -> String:
@@ -1728,10 +1596,6 @@ static func cap(s: String) -> String:
 
 static func lv(n: int) -> String:
 	return "[color=%s]Lv %d[/color]" % [GOLD_T, n]
-
-static func path_chip(b) -> String:
-	if b.path == null: return ""
-	return "[color=%s][b]%s:[/b] %s[/color]" % [GOLD_T, b.path, b.def.paths[b.path].name]
 
 static func _pct(m: float) -> String:
 	return "%d%%" % roundi((m - 1) * 100)

@@ -494,12 +494,12 @@ func _saved() -> bool:
 		var r := fresh(11)
 		at_event(r, e.id)
 		Run.eventChoose(r, {"key": "yes", "keys": r.pool.slice(0, 3).map(func(p): return p.key)})
-		var back: Dictionary = Run.fromSave(JSON.parse_string(JSON.stringify(r)))
+		var back: Dictionary = RunSave.fromSave(JSON.parse_string(JSON.stringify(r)))
 		for x in [r, back]:
 			Run.travel(x, x.dare.stops[0])
 			Run.battleSetup(x, x.pool.map(func(p): return p.key))
 			Run.finishBattle(x, true)
-		ok(JSON.stringify(Run.fromSave(JSON.parse_string(JSON.stringify(r)))) == JSON.stringify(Run.fromSave(JSON.parse_string(JSON.stringify(back)))), "%s is the same after a save" % e.id)
+		ok(JSON.stringify(RunSave.fromSave(JSON.parse_string(JSON.stringify(r)))) == JSON.stringify(RunSave.fromSave(JSON.parse_string(JSON.stringify(back)))), "%s is the same after a save" % e.id)
 	return true
 
 # the numbers a dare's words say are the rules'
@@ -536,7 +536,7 @@ func _proving() -> bool:
 		g.at = before[0].id; g.phase = "map"
 		ok(Run.travel(g, m.id) and g.event.kind == "bargain" and g.event.id == m.dare, "the stop holds the dare on the map")
 		if s < 30:
-			var back := Run.fromSave(JSON.parse_string(JSON.stringify(g)))
+			var back := RunSave.fromSave(JSON.parse_string(JSON.stringify(g)))
 			ok(Run.node(back, n.id).dare == n.dare and back.event.id == n.dare, "a save keeps it")
 	ok(seen.size() == alone().size() and seen.values().min() > 10, "every dare comes: %s" % seen)
 	ok(made < 32, "it is mostly an event the map had: %d of 120 took a market or an anvil" % made)

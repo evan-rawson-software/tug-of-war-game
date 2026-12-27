@@ -129,7 +129,7 @@ func _spoils() -> bool:
 		ok(JSON.stringify(b.map) == JSON.stringify(r.map), "saved")
 		# the last one still owned in an old save; the market's relics count too
 		was.relic = got
-		Run.upgradeSave(r)
+		RunSave.upgradeSave(r)
 		ok(was.get("relic") != got, "an old save's too")
 		var next = was.get("relic")
 		if next != null:
@@ -138,10 +138,10 @@ func _spoils() -> bool:
 			ok(Run.shopBuy(r, 0) and was.get("relic") != next, "bought at a market")
 		r.relics = Run.RELICS().map(func(x): return x.id).filter(func(x): return x != got)
 		was.relic = Run.RELICS()[0].id if Run.RELICS()[0].id != got else Run.RELICS()[1].id
-		Run.upgradeSave(r)
+		RunSave.upgradeSave(r)
 		ok(was.relic == got, "the only one left")
 		r.relics.append(got)
-		Run.upgradeSave(r)
+		RunSave.upgradeSave(r)
 		ok(all.all(func(n): return not n.enemy.has("relic")), "none left: nobody promises one")
 		at_stop(r, all[0], ["h_fire"])
 		ok(not Run.battleSetup(r, [r.pool[0].key]).opts.enemy.has("tagBonus") and Run.finishBattle(r, true), "and the fight goes on without")
@@ -149,7 +149,7 @@ func _spoils() -> bool:
 	var p := Run.newRun(3, 1)
 	var mid: Dictionary = fights(p, "midboss")[0]
 	p.at = mid.id; p.relics = [mid.enemy.relic]
-	Run.upgradeSave(p)
+	RunSave.upgradeSave(p)
 	ok(mid.enemy.relic == p.relics[0], "a stop you have reached keeps what it carried")
 	return true
 
@@ -177,20 +177,20 @@ func _sight() -> bool:
 	var setup: Dictionary = Run.battleSetup(r, r.pool.map(func(e): return e.key))
 	ok(setup.opts.ai.sight == true, "the enemy sees")
 	var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
-	ok(Sim.seenBase(st) == null, "nothing to see yet")
+	ok(EnemyAi.seenBase(st) == null, "nothing to see yet")
 	var at = spot(st.sides[0], GD.DEF.h_fire)
 	st.sides[0].gold = 9990.0
 	ok(Sim.place(st, 0, "h_fire", at[0], at[1], at[2]) != null, "placed")
-	var a = Sim.seenBase(st)
-	ok(a.n > 0 and a.armor[GD.DEF.h_fire.unit.at] == a.n and a.dmg[GD.DEF.h_fire.unit.dt] == a.n and Sim.seenArmy(st, 1).n == a.n, "it sees what stands there")
+	var a = EnemyAi.seenBase(st)
+	ok(a.n > 0 and a.armor[GD.DEF.h_fire.unit.at] == a.n and a.dmg[GD.DEF.h_fire.unit.dt] == a.n and EnemyAi.seenArmy(st, 1).n == a.n, "it sees what stands there")
 	Sim.upgrade(st, 0, st.sides[0].placed[0].uid)
-	ok(Sim.seenBase(st).n > a.n, "and its level")
+	ok(EnemyAi.seenBase(st).n > a.n, "and its level")
 	# your mine ahead of its own: it leaves its mine alone. Otherwise it digs
 	for ahead in [true, false]:
 		st.round = 6
 		st.sides[1].gold = 600.0; st.sides[1].mine = 0
 		st.sides[0].mine = 3 if ahead else 0
-		Sim.aiBuild(st)
+		EnemyAi.aiBuild(st)
 		ok(st.sides[1].mine == (0 if ahead else 1), "it %s" % ("rushes you" if ahead else "digs"))
 	return true
 

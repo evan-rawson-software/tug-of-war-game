@@ -46,7 +46,7 @@ commander and a fifth with each of the four there were then:
 
 - `run.slots` is how many places the run has bought. A run's `pool` is the deck, in the order it was won.
 - `Run.buyBlock` says `"full"` when only a sale stands in the way.
-- A run saved with the grid keeps every building: `Run.upgradeSave` gives it a place for each lot of room it bought, and more if it owns
+- A run saved with the grid keeps every building: `RunSave.upgradeSave` gives it a place for each lot of room it bought, and more if it owns
   more than that.
 
 ## On screen (`godot/ui/core/deck_view.gd`, `deck_window.gd`)

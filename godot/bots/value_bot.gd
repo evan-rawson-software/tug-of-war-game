@@ -4,6 +4,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 
 # the bots' own random numbers, so a seed always plays the same
 class Rand:
@@ -40,7 +41,7 @@ static func power(def: Dictionary, level: int) -> float:
 static func put(st: Dictionary, id: String, at: Array, path := Callable(), si := 0) -> Variant:
 	var b = Sim.place(st, si, id, at[0], at[1], at[2])
 	if b != null and Sim.needsPath(b, b.level):
-		Sim.choosePath(st, si, b.uid, path.call(st, si, b) if path.is_valid() else Sim.bestPath(st, si, b))
+		Sim.choosePath(st, si, b.uid, path.call(st, si, b) if path.is_valid() else EnemyAi.bestPath(st, si, b))
 	return b
 
 # one build phase for side 0
@@ -69,7 +70,7 @@ static func build(st: Dictionary, r: Rand, ids: Array) -> void:
 			if best == null or v > best[0]: best = [v, b]
 		if best == null: return
 		if best.size() == 3: put(st, best[1], best[2])
-		else: Sim.upgrade(st, 0, best[1].uid, Sim.bestPath(st, 0, best[1]))
+		else: Sim.upgrade(st, 0, best[1].uid, EnemyAi.bestPath(st, 0, best[1]))
 
 # plays a battle to its end (or max_rounds); true when side 0 won
 static func fight(st: Dictionary, r: Rand, ids: Array, max_rounds := 60) -> bool:
