@@ -363,7 +363,7 @@ except OSError: pass
 # the ones Evan had made again, and the version he picked for each (alt.py)
 import alt
 PICK={'bite':'c','bow':'c','arrowhit':'a','fire':'b','bolt':'g','fall':'b','ui_place':'b','ui_coin':'a','ui_click':'a',
- 'launch':'b','tower_fall':'c','storm':'a','light':'b','thunder':'c','charge':'a','bless':'c','win':'b','ui_confirm':'b','ui_back':'c','ui_deny':'e','howl':'i','loss':'i'}
+ 'launch':'b','tower_fall':'c','storm':'a','light':'b','thunder':'c','charge':'a','bless':'c','win':'d','ui_confirm':'b','ui_back':'c','ui_deny':'e','howl':'i','loss':'i'}
 SEED={'bolt':'bolt_g','zap':'bolt','gun':'cannon'}   # the very takes he heard before: made from this name's numbers, not the sound's own
 ALL['zap']=(alt.bolt_a,4)   # the towers' first shot, that the giant bow took the place of: a tower's spell now
 for _n,_l in PICK.items(): ALL[_n]=(getattr(alt,_n+'_'+_l),ALL[_n][1]); TUNED.pop(_n,None)
