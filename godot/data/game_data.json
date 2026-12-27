@@ -834,7 +834,7 @@
    "bounty": 14,
    "shape": ["##.", ".#.", ".##"],
    "unit": {"name": "Shade Imp", "n": 3, "hp": 100, "dmg": 14, "ivl": 0.8, "rng": 2.5, "spd": 8.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"snare": 1.5}},
-   "card": {"name": "Trap", "text": "Each round, each Imp lays a trap that damages and stuns a ground enemy for 1.5s."},
+   "card": {"name": "Trap", "text": "Each round, each Imp lays a trap (max 6): damages and stuns a ground enemy for 1.5s."},
    "paths": {
     "A": {"name": "Wide snares", "text": "Traps hit up to 3 enemies.", "v": null, "fit": {"base": 1, "melee": 0.8}, "grow": false},
     "B": {"name": "Soul feast", "text": "Heals 20% health when an enemy dies nearby.", "v": 0.2, "fit": {"base": 1}, "grow": true}
@@ -1351,7 +1351,7 @@
    {"id": "r_thread", "rule": "thread", "name": "Weaver's Spindle", "short": "Traits spread to adjacent buildings", "text": "buildings share their trait with adjacent buildings."},
    {"id": "r_allied", "rule": "allied", "team": true, "name": "Allied Standard", "short": "Whole team: +1 to your top faction", "more": "From the buildings you bring.", "text": "your deck's top faction counts 1 higher for the whole team."}
   ],
-  "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at 50% tower health, all units die and the boss comes out to fight. Kill him to win."},
+  "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at 50% tower health, all units vanish and the boss comes out to fight. Kill him to win."},
   "STAR": {"name": "The Hollow Star", "weight": 2, "health": 55},
   "PROVING": {"on": true},
   "ENDLESS": {

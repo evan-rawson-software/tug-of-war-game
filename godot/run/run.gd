@@ -156,7 +156,10 @@ static func _hideUnique(run: Dictionary, o: Dictionary, sure: bool) -> void:
 		o.items[o.unique].merge({"id": id, "price": priceOf(id), "roll": null}, true)
 	else:
 		if o.buildings.is_empty(): return
-		o.unique = int(r.next() * o.buildings.size())
+		var free := range(o.buildings.size())
+		var own := _ownCopies(run, o.kind)   # Pell: never in place of the only copy (_offerCopy)
+		if o.buildings.filter(func(x): return own.has(x)).size() == 1: free = free.filter(func(i): return not own.has(o.buildings[i]))
+		o.unique = free[int(r.next() * free.size())]
 		o.buildings[o.unique] = id
 		o.rolls[o.unique] = null
 	run.unique = id
@@ -1003,12 +1006,13 @@ static func drawBuildings(run: Dictionary, kind: String, avoid = null, count: in
 	return drawWeighted(run, c, n, func(b): return w[b.rarity]).map(func(b): return b.id)
 
 # ---- relic offers: some places in an offer lean toward what you own, the others are open to every relic ----
-# How much a relic has to do with your buildings: for a faction or element, how many different ones you own (0 once its last
+# How much a relic has to do with your buildings: for a faction or element, how many different ones you own, Pell's copies too (0 once its last
 # bonus is on); for a rule, 1 when your buildings can use it. It never looks at whether the relic would complete a bonus
 static func relicWeight(run: Dictionary, r: Dictionary) -> int:
 	var defs: Array = run.pool.map(func(e): return defFor(e))
+	var counts := Sim.tagCounts(defs, {Sim.COPIES: copiesCount(run)})
 	if r.get("tag"):
-		var c: int = Sim.tagCounts(defs).get(r.tag, 0)
+		var c: int = counts.get(r.tag, 0)
 		return c if c < 6 else 0
 	match r.rule:
 		"lattice": return int(defs.any(func(d): return d.kind == "aura"))
@@ -1019,7 +1023,7 @@ static func relicWeight(run: Dictionary, r: Dictionary) -> int:
 				if d.kind == "spawner": kinds[d.unit.kind] = true
 			return int(kinds.size() >= 2)
 		"twin": return int(defs.any(func(d): return defs.filter(func(x): return Sim.base_id(x) == Sim.base_id(d)).size() > 1))
-		"vulture": return int(Sim.tagCounts(defs).get("Frost", 0) >= 2 or defs.any(hampers))
+		"vulture": return int(counts.get("Frost", 0) >= 2 or defs.any(hampers))
 		"drill":
 			var types := {}
 			for d in defs:
@@ -1073,14 +1077,19 @@ static func makeOffer(run: Dictionary, kind: String) -> Dictionary:
 
 # Pell: one of the buildings offered is a copy of one in the deck, any but a commander's own or a unique one
 static func _offerCopy(run: Dictionary, buildings: Array, kind: String) -> void:
+	var own := _ownCopies(run, kind)
+	if buildings.is_empty() or own.is_empty() or buildings.any(func(id): return own.has(id)): return
+	buildings[-1] = own.keys()[ri(run, own.size())]
+
+# the buildings that would do for it, {} for any other commander
+static func _ownCopies(run: Dictionary, kind: String) -> Dictionary:
 	var c = commander(run)
-	if c == null or not c.v.get("offerCopy") or buildings.is_empty(): return
 	var own := {}
+	if c == null or not c.v.get("offerCopy"): return own
 	for e in run.pool:
 		if isUnique(e.id) or BASE(e.id).get("commander") != null: continue
 		if kind != "midboss" or BASE(e.id).rarity == "Gold": own[e.id] = true   # his reward is Gold buildings only
-	if own.is_empty() or buildings.any(func(id): return own.has(id)): return
-	buildings[-1] = own.keys()[ri(run, own.size())]
+	return own
 
 # ---- the deck: a plain set of buildings with a limit (Evan, 2026-12-24: "We should bring back the deck size limitation"; full means
 # "Sell or skip"). Everything in it comes to every battle. run.slots counts the places bought at markets ----
@@ -1212,9 +1221,13 @@ static func tagBonus(run: Dictionary) -> Dictionary:
 		var r = RELIC(id)
 		if r != null and r.get("tag"):
 			t[r.tag] = t.get(r.tag, 0) + 1
-	var c = commander(run)
-	if c != null and c.v.get("copies"): t[Sim.COPIES] = int(c.v.copies)   # Pell's copies count too (Sim.tagCounts)
+	if copiesCount(run) > 1: t[Sim.COPIES] = copiesCount(run)
 	return t
+
+# how many copies of a building count toward bonuses: 1, but Pell's do too, up to 6 (Sim.tagCounts)
+static func copiesCount(run: Dictionary) -> int:
+	var c = commander(run)
+	return maxi(1, int(c.v.get("copies", 1))) if c != null else 1
 
 static func relicRules(run: Dictionary) -> Dictionary:
 	var t = {}
@@ -1311,7 +1324,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 				enemyOpts.tagBonus = tags
 				enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged(relicRules(run))
 				if s.opts.player.rules.has("empty"): enemyOpts.rules.empty = s.opts.player.rules.empty
-			"headsman": enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({"headsman": (float(CFG().headsmanHp) + float(CFG().headsmanGrow) * (floorNo(run, n) - 1)) * float(enemyOpts.get("grow", 1.0))})
+			"headsman": enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({"headsman": (float(CFG().headsmanHp) + float(CFG().headsmanGrow) * (floorNo(run, n) - 1)) * float(enemyOpts.get("grow", 1.0)) * (1 + float(tough.get("hp", 0.0)))})   # his damage grows by itself (Sim.summon)
 			"sundered": s.opts.sunder = true   # the whole battle's (Coop.battleSetup)
 			"hourglass": s.opts.player.rules.hourglass = 1.0 / float(CFG().hourglassRounds)
 	var ec = n.get("echo")

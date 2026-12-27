@@ -171,6 +171,7 @@ func beaten_line() -> int:
 		other.dmgDone = x[0][1]
 		c.st.phase = "over"
 		c.side().resisted = {}
+		c.side().spawnLog = {}   # whatever armor they had
 		c.side().taken = {"Siege": 5000.0, "Piercing": 900.0}
 		if x[0][0] < x[0][1]: c.side().taken = {"Siege": 900.0, "Piercing": 5000.0}
 		if c.report().beat != x[1]: print("FAIL: what beat you, two types: ", c.report().beat); bad += 1
@@ -178,6 +179,15 @@ func beaten_line() -> int:
 		var c = lost(["o_earth"], {}, "e_frost")
 		c.side().sentAir = x[0]
 		if not c.report().beat.ends_with(x[1]): print("FAIL: what beat you, ", x[0], " of ", c.side().sent, " fight flyers: ", c.report().beat); bad += 1
+	# the towers' health in the report is rounded as it is over the battle
+	var over = lost(["h_fire"], {}, "o_light")
+	over.foe().towerHp = 1875.3
+	if over.report().enemy[0] != 1876: print("FAIL: the enemy tower's health in the report: ", over.report().enemy); bad += 1
+	# no advice to get the armor most of your units had anyway (critic pass 25)
+	for x in [[9, 1, ", mostly Slashing damage."], [1, 9, ", mostly Slashing damage. Heavy armor resists it."]]:
+		var c = lost(["h_fire"], {}, "o_light")
+		c.side().spawnLog = {"A": {"n": x[0], "at": "Heavy"}, "B": {"n": x[1], "at": "Light"}}
+		if not c.report().beat.ends_with(x[2]): print("FAIL: what beat you, %d of 10 in Heavy armor: " % x[0], c.report().beat); bad += 1
 	# the line for a building without room counts the tiles that really open next round, and there are none once all are open
 	var h = Ctl.new()
 	h.start(Ctl.sample_setup(3), {})
