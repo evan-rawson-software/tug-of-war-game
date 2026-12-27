@@ -100,7 +100,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - The player can tap or click any unit on the lane to see its stats, in a fight and between rounds (Evan, 2026-12-23: "I want to be able to select and read units during build phase"). Claude's choices for the build phase:
   - The page is the one a fight shows, for both sides' units. A unit, a building and a card take each other's place; a building in hand waits meanwhile. Your cards stay up beside a unit, and an enemy's page marks the ones that beat it.
   - A click takes whatever is in front, unit or building, and again on the same spot the one behind; the unit under the mouse has a pale ring. While placing, a click on the base still places.
-  - Next unit (X, Y on a controller, or its button) goes from where the armies meet toward the enemy tower and round again. The view moves only for a unit it doesn't show, and comes back once you close it or pick a card, unless you moved it yourself.
+  - Next unit (X, or Y on a controller; its button went on 2026-12-27, Evan: "Remove the next unit button from the battle screen") goes from where the armies meet toward the enemy tower and round again. The view moves only for a unit it doesn't show, and comes back once you close it or pick a card, unless you moved it yourself.
   - The unit stays selected as the round starts, and as it ends if it lives. In co-op it works the same from any base; nothing is sent.
   - A unit's page shows the level it came out at, not one its building reached since.
 - Building cards show unit stats, and upgrade buttons state exactly what they give.

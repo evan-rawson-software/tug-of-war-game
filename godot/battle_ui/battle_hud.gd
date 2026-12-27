@@ -659,7 +659,6 @@ func _commands() -> Array:
 	if phase == "build": return _build_commands()
 	if phase == "combat" and ctl.net != null:
 		_vote_cmds(out)
-		out[4] = _next_unit_cmd()
 	elif phase == "combat":
 		for k in 3:
 			var v: int = [1, 2, 4][k]
@@ -668,11 +667,8 @@ func _commands() -> Array:
 				"tip": "[b][color=#f0cf85]Speed ×%d[/color][/b]  [color=#ffe08a](%d)[/color]" % [v, v], "act": func(): ctl.set_speed(v); refresh()}
 		out[3] = {"btn": speed_btn, "key": "T", "glyph": "speed", "cap": "×%d" % ctl.speed, "enabled": true,
 			"tip": "[b][color=#f0cf85]Fast-forward[/color][/b]  [color=#ffe08a](T)[/color]"}
-		var nx := _named_cmd("NextUnit")
-		out[4] = {"btn": nx, "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not st.units.is_empty(),
-			"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]", "act": func(): ctl.next_unit()}
 	if phase == "combat":
-		out[5] = _target_cmd()
+		out[4] = _target_cmd()
 		if ctl.sel_unit >= 0 or ctl.sel_tower or ctl.sel_uid:
 			out[7] = {"btn": _named_cmd("CloseUnit"), "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.deselect()}
@@ -796,7 +792,6 @@ func _build_commands() -> Array:
 		out.append({"btn": _named_cmd("Tame"), "at": "tower", "key": Keys.label("Tame"), "pic": "f_Beastkin", "cap": "Tame" if pet < 0 else "[color=#9fe0a0]Tamed[/color]", "enabled": true, "kind": "gold" if some else "cmd", "sel": ctl.picking_tame(),
 			"tip": "[b][color=#f0cf85]Tame[/color][/b]  [color=#ffe08a](%s)[/color]\n%s" % [Keys.label("Tame"), "Pick an enemy you killed. It fights for you until it dies." if pet < 0 else "%s joins you next round." % s.cages[pet].name],
 			"act": func(): ctl.deselect() if ctl.picking_tame() else ctl.open_tower("tame")})
-	if not st.units.is_empty(): out.append(_next_unit_cmd().merged({"at": "unit"}))
 	out.append(_ready_cmd() if ctl.net != null else {"btn": start_btn, "at": "fight", "key": "F", "glyph": "start", "cap": "Fight", "enabled": true, "kind": "gold",
 		"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]" % st.round})
 	return out
@@ -858,10 +853,6 @@ func _show_votes(b: Button, by: Array) -> void:
 func _last_cmd() -> Dictionary:
 	return {"btn": _named_cmd("LastRound"), "at": "last", "key": Keys.label("LastRound"), "pic": "s_dmg", "cap": "Last round", "enabled": true, "sel": ctl.last_open,
 		"act": func(): box.toggle_last()}
-
-func _next_unit_cmd() -> Dictionary:
-	return {"btn": _named_cmd("NextUnit"), "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not ctl.st.units.is_empty(),
-		"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]", "act": func(): ctl.next_unit()}
 
 func _turn_cmd() -> Dictionary:
 	return {"btn": _named_cmd("Turn"), "at": "box", "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
