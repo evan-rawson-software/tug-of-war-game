@@ -1310,21 +1310,22 @@ func start_battle() -> void:
 
 func _fill_twists() -> void:
 	for c in twist_chips.get_children(): twist_chips.remove_child(c); c.queue_free()
-	roads = null
+	roads = null; strips = null; lane_bars.clear()
 	var dare = ctl.dare()
 	for t in ctl.twists() + ([dare] if dare != null else []):
 		var p := UI.panel("slab", Vector4(16, 4, 18, 5)); p.name = "Twist_" + t.id
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", UI.px(7)); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(h)
-		var ic := TextureRect.new(); ic.texture = Icons.dare(t.id, 64) if t == dare else Icons.twist(t.id, 64); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic := TextureRect.new(); ic.texture = Icons.dare(t.id, 64) if t == dare else Icons.twist(t.id, 64); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ic.custom_minimum_size = Vector2(UI.px(24), UI.px(24)); h.add_child(ic)
 		h.add_child(UI.label(t.name, 16, Color("#e6d4ff"), "bold", 3))
 		p.tooltip_text = ctl.cap(t.text)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		if t.id == "riven": _make_roads(p)
 		else: twist_chips.add_child(p)
+	if ctl.sundered(): _make_strips()
 
 # Split Lane: how many spawners each team sends down each road, either side of the twist's name, also while they fight (Evan,
-# 2026-12-25: "Yes, keep them up"). The road of the card in hand or the building selected is framed; its Lane button switches it
+# 2026-12-25: "Yes, keep them up"), and under them both armies' health on that road (2026-12-27: "Yes, show army health"). The road of the card in hand or the building selected is framed; its Lane button switches it
 var roads: HBoxContainer
 func _make_roads(name_chip: Control) -> void:
 	roads = HBoxContainer.new(); roads.name = "Roads"; roads.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1341,10 +1342,51 @@ func _make_roads(name_chip: Control) -> void:
 			h.add_child(c)
 			var n := UI.label("0", 19, Color(P.GOLD_LIGHT), "bold", 4); n.name = "N%d" % team; n.custom_minimum_size.x = UI.px(16)
 			h.add_child(n)
-		b.add_child(h)
+		var v := VBoxContainer.new(); v.name = "Lines"; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_theme_constant_override("separation", UI.px(2))
+		v.add_child(h); v.add_child(_lane_bar())
+		b.add_child(v)
 		roads.add_child(b)
 	roads.add_child(name_chip); roads.move_child(name_chip, 1)
 	twist_chips.add_child(roads)
+
+# the armies' health lane by lane, in the lanes' order: while they fight, and while building as long as somebody is still out there
+var lane_bars := []
+func _lane_bar() -> Control:
+	var a := Widgets.ArmyBar.new(); a.name = "Army"
+	lane_bars.append(a)
+	return a
+
+# The Sundered Field: the same for each player's lane, by their face
+var strips: HBoxContainer
+func _make_strips() -> void:
+	strips = HBoxContainer.new(); strips.name = "Strips"; strips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strips.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	strips.add_theme_constant_override("separation", UI.px(5))
+	for p in ctl.players():
+		var b := PanelContainer.new(); b.name = "Strip%d" % p
+		b.add_theme_stylebox_override("panel", UI.box("chip", "", Vector4(8, 4, 10, 4)))
+		var h := HBoxContainer.new(); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_theme_constant_override("separation", UI.px(6)); b.add_child(h)
+		h.add_child(Partners._face({"p": p, "cmd": ctl.st.sides[2 * p].cmd, "away": false}, 24.0))
+		var a := _lane_bar(); a.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(a)
+		strips.add_child(b)
+	twist_chips.add_child(strips)
+
+func _lanes_refresh() -> void:
+	if lane_bars.is_empty() or lane_bars.size() != int(ctl.st.strips): return   # (the battle before's, until _fill_twists)
+	var army: Array = ctl.lane_army()
+	var on: bool = ctl.st.phase == "combat" or ctl.is_build() and army.any(func(a): return a[0] + a[1] > 0.0)
+	if strips != null: strips.visible = on
+	for l in lane_bars.size():
+		lane_bars[l].visible = on
+		lane_bars[l].put(army[l])
+	if strips != null:
+		for p in ctl.players(): strips.get_node("Strip%d" % p).tooltip_text = "%s\n%s" % [ctl.partner_name(p) if 2 * p != ctl.me else "You", _army_line(army[p])]
+	else:
+		var n: Array = ctl.road_counts()
+		for l in 2: roads.get_node("Road%d" % l).tooltip_text = "Buildings: %d against %d" % n[l] + ("\n" + _army_line(army[l]) if on else "")
+
+func _army_line(a: Array) -> String:
+	return "Army health: %s against %s" % a.map(func(x): return ctl.fmt(ceilf(x)))
 
 func _road_icon(l: int, px: float) -> TextureRect:
 	var t := TextureRect.new(); t.name = "Icon"; t.texture = UI.icon_tex("road_%d" % l); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1359,9 +1401,8 @@ func _roads_refresh() -> void:
 	var on: int = ctl.road() if ctl.can_road() else -1
 	for l in 2:
 		var b: PanelContainer = roads.get_node("Road%d" % l)
-		for team in 2: (b.get_node("Row/N%d" % team) as Label).text = str(n[l][team])
+		for team in 2: (b.get_node("Lines/Row/N%d" % team) as Label).text = str(n[l][team])
 		b.add_theme_stylebox_override("panel", UI.box("chip", "sel" if on == l else "", Vector4(12, 4, 14, 4)))
-		b.tooltip_text = "%s: %d\nEnemy: %d" % ["Your team" if ctl.players() > 1 else "You", n[l][0], n[l][1]]
 
 func refresh(_force := false) -> void:
 	if ctl == null or ctl.st.is_empty(): return
@@ -1407,6 +1448,7 @@ func refresh(_force := false) -> void:
 	if st.get("echo") != null and not foe_name.clip_text: _foe_is_player(foe_name, st.sides[1].cmd)
 	_round_refresh()
 	_roads_refresh()
+	_lanes_refresh()
 	_speed_refresh()
 	_prompts_refresh()
 	_layout()
@@ -1518,6 +1560,7 @@ func frame(dt: float) -> void:
 			var want := "unit" if not ctl.unit_info().is_empty() else ("details" if ctl.looking() and ctl.sel_uid else "damage")
 			if want != was or want == "unit": _mid_refresh()
 			else: _damage_refresh()
+			_lanes_refresh()
 			_cmd_refresh()
 			_layout()
 	# the banner
@@ -1537,7 +1580,7 @@ func _turn_road_icons() -> void:
 	if roads == null or view == null or view.camera == null: return
 	var up: Vector3 = view.camera.global_basis.orthonormalized().inverse() * Vector3(0, 0, -1)
 	var a := atan2(up.x, up.y) if absf(view.camera._turn) > 0.03 or view.camera.row and ctl.is_build() else 0.0
-	var pics := range(2).map(func(l): return roads.get_node("Road%d/Row/Icon" % l))
+	var pics := range(2).map(func(l): return roads.get_node("Road%d/Lines/Row/Icon" % l))
 	if _named.has("Road") and is_instance_valid(_named.Road): pics.append(_named.Road.get_node("Pic"))
 	for p in pics: p.pivot_offset = p.size / 2.0; p.rotation = a
 

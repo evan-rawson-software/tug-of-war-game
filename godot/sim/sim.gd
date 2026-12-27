@@ -733,7 +733,7 @@ static func priced(gold: float) -> float:
 
 static func cost(side: SideState, def: Dictionary) -> float:
 	var n = copiesPlaced(side, def) + side.stored.filter(func(b): return base_id(b.def) == base_id(def)).size()
-	var twin := C("twinCost") if n and truthy(side.rules.get("twin")) else 1.0   # the relic Twin Seal
+	var twin := cmdV(side, "twin", C("twinCost")) if n and truthy(side.rules.get("twin")) else 1.0   # the relic Twin Seal; Pell, whose copies cost no extra, gets less off
 	return priced(float(def.cost) * beggar(side, def) * (1 + (0.0 if cmdV(side, "copies") else C("copyStep")) * n) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
 
 # Magra: whether the next building is the round's first, which costs less

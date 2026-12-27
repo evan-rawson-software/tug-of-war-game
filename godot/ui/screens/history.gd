@@ -189,7 +189,7 @@ func _show_run(r: Dictionary) -> void:
 		_detail.add_child(Kit.label("Relics", "InkHeading"))
 		var rr := HFlowContainer.new()
 		for id in r.relics:
-			if Run.RELIC(id) != null: rr.add_child(Kit.icon(Icons.relic(id, 96), 52, Run.describeRelic(id)))
+			if Run.RELIC(id) != null: rr.add_child(Kit.icon(Icons.relic(id, 96), 52, Run.describeRelic(id, r.get("commander", ""))))
 		_detail.add_child(rr)
 	if not r.pool.is_empty():
 		_detail.add_child(Kit.label("Deck", "InkHeading"))

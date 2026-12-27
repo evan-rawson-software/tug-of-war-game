@@ -139,9 +139,12 @@ func _numbers() -> void:
 		"r_egg": [G.eggN, pc(1 - G.egg)], "r_conch": [2], "r_allied": [G.allied]}
 	for r in GD.RUN.RELICS.filter(func(x): return x.has("rule")):
 		agree(r.name, r.text, RELICS.get(r.id, []))
+		for who in r.get("textFor", {}):   # a commander who gets another number from it
+			agree("%s for %s" % [r.name, who], r.textFor[who], {"r_twin": [pc(1 - float(GD.commander(who).v.twin))]}.get(r.id, []))
 	for r in GD.RUN.RELICS:   # its rule, in large writing beside its card (docs/ui-wording.md)
-		var line: String = load("res://godot/run/run.gd").relicRule(r.id)
-		ok(line != "" and line.length() <= 110 and line.ends_with(".") and not line.begins_with(r.name), "%s: a sentence of 110 characters at most: \"%s\"" % [r.name, line])
+		for who in [""] + r.get("textFor", {}).keys():
+			var line: String = load("res://godot/run/run.gd").relicRule(r.id, who)
+			ok(line != "" and line.length() <= 110 and line.ends_with(".") and not line.begins_with(r.name), "%s: a sentence of 110 characters at most: \"%s\"" % [r.name, line])
 	var BOSS := {"swarm": [G.swarmN, pc(G.swarmHp)], "laststand": [pc(G.lastStandAt), G.lastStandDmg]}
 	for r in GD.RUN.BOSS_RULES: agree(r.name, r.text, BOSS.get(r.id, []))
 	var TWISTS := {"tight": func(v): return [v.start, v.start], "ley": func(v): return [pc(v.dmg)], "fog": func(v): return [v.range], "scorch": func(v): return [pc(v.hp)],
@@ -406,7 +409,7 @@ func _bonus_lines() -> void:
 	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
 		for t in [b.card.text, b.paths.A.text, b.paths.B.text]: say.call(b.id, t)
 	for k in GD.BONUS_INFO: say.call(k, " ".join(GD.BONUS_INFO[k]))
-	for x in GD.RUN.RELICS + GD.RUN.TWISTS + GD.RUN.TIERS + GD.RUN.BOSS_RULES + GD.RUN.EVENTS + GD.RUN.TRAITS: say.call(x.id, " ".join(["text", "short", "more", "gain", "cost"].map(func(f): return str(x.get(f, "")))))
+	for x in GD.RUN.RELICS + GD.RUN.TWISTS + GD.RUN.TIERS + GD.RUN.BOSS_RULES + GD.RUN.EVENTS + GD.RUN.TRAITS: say.call(x.id, " ".join((["text", "short", "more", "gain", "cost"].map(func(f): return str(x.get(f, ""))) + x.get("textFor", {}).values())))
 
 func _sheets() -> void:
 	var Kit = load("res://godot/ui/core/kit.gd")   # loaded here: it needs the autoloads

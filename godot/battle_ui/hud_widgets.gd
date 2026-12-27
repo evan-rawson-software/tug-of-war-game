@@ -1,5 +1,5 @@
 # What the battle HUD paints itself (battle_hud.gd): the towers' and the timer's bars, the crests, the ribbon behind a big title and the symbols of
-# the commands.
+# the commands; and the army bar, which damage_list.gd shows for the whole fight and the lanes under the round each for their own.
 extends RefCounted
 
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
@@ -41,6 +41,60 @@ class Bar extends Control:
 		var rim := Overlay.pill(-2.5, -2.5, w + 5, h + 5); rim.append(rim[0])
 		draw_polyline(rim, Color("#d9a441"), 1.5, true)
 		if notch > 0: Overlay.flame(self, Vector2(w * notch, h * 1.1), h * 1.1)   # under the numbers
+
+# one lane's: a small one with the numbers in it, a side without units has none
+class ArmyBar extends Control:
+	var army := [0.0, 0.0]
+	var _share := -1.0
+
+	# two armies' health against each other: yours from the left, theirs from the right, even at the mark in the middle. k is your part of it,
+	# grip how far the edge between them stands out. With nobody alive it stays empty
+	static func paint(c: CanvasItem, r: Rect2, army: Array, k: float, grip: float) -> void:
+		c.draw_rect(r.grow(3), Color("#0d0a10")); c.draw_rect(r.grow(2), Color("#b98a3a")); c.draw_rect(r, Color("#241d2c"))
+		if army[0] + army[1] <= 0.0: return
+		var x := r.size.x * (clampf(k, 0.02, 0.98) if army[0] > 0.0 and army[1] > 0.0 else k)   # a last unit still shows
+		for q in [[r.position.x, x, UI.side_col(0)], [r.position.x + x, r.size.x - x, UI.side_col(1)]]:
+			if q[1] <= 0.0: continue
+			c.draw_rect(Rect2(q[0], r.position.y, q[1], r.size.y), q[2].darkened(0.1))
+			c.draw_rect(Rect2(q[0], r.position.y, q[1], r.size.y * 0.45), q[2].lightened(0.18))
+		c.draw_rect(Rect2(r.get_center().x - 1, r.position.y, 2, r.size.y), Color(0, 0, 0, 0.45))   # even
+		c.draw_rect(Rect2(r.position.x + x - UI.px(2), r.position.y - grip, UI.px(4), r.size.y + grip * 2.0), Color("#fff4d0"))
+
+	static func part(army: Array) -> float:
+		var all: float = army[0] + army[1]
+		return 0.5 if all <= 0.0 else army[0] / all
+
+	# where the bar is split now, on its way to where it belongs (-1: it starts there)
+	static func ease_to(now: float, to: float, dt: float) -> float:
+		return to if now < 0.0 else move_toward(now, to, maxf(0.02, absf(to - now)) * dt * 6.0)
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var f := UI.font("bold")
+		custom_minimum_size = Vector2(f.get_string_size("99,999", HORIZONTAL_ALIGNMENT_LEFT, -1, _px()).x * 2.0 + UI.px(20), f.get_height(_px()) + 6)
+	func _px() -> int: return UI.fs(14.0, "bold")
+	func put(a: Array) -> void:
+		if a == army: return
+		if army[0] + army[1] <= 0.0: _share = -1.0   # the lane was empty
+		army = a
+		queue_redraw()
+	func _process(dt: float) -> void:
+		var to: float = part(army)
+		if is_equal_approx(_share, to): return
+		_share = ease_to(_share, to, dt)
+		queue_redraw()
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size).grow(-3)
+		paint(self, r, army, part(army) if _share < 0.0 else _share, 0.0)
+		var f := UI.font("bold")
+		var y := r.get_center().y + (f.get_ascent(_px()) - f.get_descent(_px())) / 2.0
+		for i in 2:
+			if army[i] <= 0.0: continue
+			for ink in [true, false]:
+				var at := Vector2(r.position.x + UI.px(5), y)
+				var al: HorizontalAlignment = [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_RIGHT][i]
+				if ink: draw_string_outline(f, at, UI.CT.whole(ceilf(army[i])), al, r.size.x - UI.px(10), _px(), UI.px(4), Color(0.05, 0.03, 0.05, 0.9))
+				else: draw_string(f, at, UI.CT.whole(ceilf(army[i])), al, r.size.x - UI.px(10), _px(), Color.WHITE)
 
 # a tower's crest: a shield in the side's colour with a tower glyph
 class Crest extends Control:
