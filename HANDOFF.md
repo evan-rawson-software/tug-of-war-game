@@ -35,7 +35,7 @@ A roguelite deckbuilder, base builder, tug of war autobattler for Steam. You pla
 - **Levels:** no cap. A building's 4th level in a battle picks upgrade path A or B. The tower has levels too, and picks an element and a faction. Gold comes from base income, the gold mine and bounties.
 - **Combat:** four damage types against four armor types, one ability per unit, and overtime from round 8.
 - **Enemy:** plays by the same rules from its own pool and counters what it has seen.
-- **A run:** one of eight commanders, a starting shop, then the War Map, 13 floors in two acts with 7 to 9 battles: elites, markets, events, the Forge, camps, a mid-run boss, a last boss with a second phase, and three lives. Many battles have a twist that changes a rule.
+- **A run:** one of eight commanders, a starting shop, then the War Map, a single path of 13 stops in two acts with 7 or 8 battles: elites, markets, events, the Forge, a mid-run boss, a last boss with a second phase, and three lives. Many battles have a twist that changes a rule.
 - **Modes:** solo (Normal, five harder tiers, or Endless) and co-op for 2 to 4 players (Normal or Endless). Echoes (other players' recorded bases) are built but hidden for now.
 
 ## Where everything is
@@ -70,7 +70,7 @@ A whole run plays, and all of this is on `main`:
 - Ink Legend models, and battlefields put together from sections, another one every battle.
 - Every copy you own can be placed once per battle, the whole deck comes along, and each copy has its own rolled health and damage with a colour for how good the roll is.
 - Your deck is a plain set of buildings with a size limit; all of it comes to every battle, and a full one means selling or skipping (`docs/deck.md`).
-- Upgrade paths, unit abilities, upgrades between battles that reroll a building's stats at a better colour, two acts with camps, 14 tag relics and 26 rule relics, dares, battle twists, bounties and tower targets (`docs/design-decisions.md` has them all).
+- Upgrade paths, unit abilities, upgrades between battles that reroll a building's stats at a better colour, two acts, 14 tag relics and 26 rule relics, dares, battle twists, bounties and tower targets (`docs/design-decisions.md` has them all).
 - Co-op by Steam lobby or local network, with runs that can be saved and resumed, and the AI in a missing player's place when the others agree. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
 
 The ordinary test bot won 27% of 405 solo runs on Normal (`godot/bots/sims.gd`, 2026-12-27, with the deck of 10); the aim is 25% (Evan: "Keep it at 25%"). That pass and what came after it are in `docs/design-decisions.md`.

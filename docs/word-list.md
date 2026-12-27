@@ -42,7 +42,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | the AI plays for Sam | the game takes a missing player's part (Evan's word) | bot, stand-in, autopilot |
 | deck, copy, reroll, relic, elite, boss, event, market | as in other games | pool, dare, shop (except the starting shop) |
 | challenge | an event with a harder battle and a prize | dare, bargain, oath |
-| Forge, Camp, Challenge | the map's upgrade stop, rest stop and named challenge | Tempering Anvil, Vigil Fire, Proving Ground |
+| Forge, Challenge | the map's upgrade stop and named challenge | Tempering Anvil, Proving Ground |
 | Bad, Poor, Average, Good, Great, Superb, Perfect | a roll, worst to best | Cracked, Dull, Fair, Fine, Choice, Masterful, Flawless |
 | Unique | a building there is only one of in a run, without a roll | legendary, relic building |
 | Endless, Loop 2, Floor 17 | the run without an end: which of its maps, and the stop, counted over all of them | cycle, act, stage |

@@ -645,7 +645,7 @@ func _offers() -> bool:
 	for s in 120:
 		var r := Run.newRun(s, 0, "pell")
 		Run.addToPool(r, "h_fire")
-		var n: Dictionary = r.map.floors[2][0]
+		var n: Dictionary = r.map.floors.slice(2, 5).map(func(row): return row[0]).filter(Run.isFight)[0]
 		n.type = "elite"
 		r.at = n.id; r.phase = "loadout"
 		ok(Run.finishBattle(r, true) and r.offer.buildings.has("h_fire"), "seed %d: the reward still has the copy: %s" % [s, r.offer.buildings])

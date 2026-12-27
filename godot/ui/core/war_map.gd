@@ -85,7 +85,7 @@ func setup(d: Dictionary) -> void:
 # stop, the pass and the last boss
 static func _wind(f: int, xs: Array, bend_: int) -> float:
 	var x: float = xs[f]
-	var room := clampf(minf(x - LEFT + 90, minf(absf(x - PASS), RIGHT - x)) / 330.0, 0.0, 1.0)
+	var room := clampf(minf(x - LEFT + 90, minf(absf(x - PASS), (RIGHT - x) * 0.65)) / 330.0, 0.0, 1.0)   # clear of the painted mountains
 	return sin(f * 1.5 + bend_) * 215.0 * room
 
 static func _floor_xs(floors: Array) -> Array:

@@ -14,7 +14,7 @@ A run: pick a commander and a difficulty, spend your crowns in the starting shop
 
 ### Co-op
 
-2 to 4 players share one wider, longer lane, the map, the lives and the tower. A roll picks the next stop, with every player's vote as one chance, and each round starts when everyone taps Ready.
+2 to 4 players share one wider, longer lane, the map, the lives and the tower. The team goes on once everyone is ready, and each round starts when everyone taps Ready.
 
 Pick **Online Co-op** on the title screen, then a Steam room (invite a friend who has the game open, join a friend's room from the list, or type its 4-letter code), or the local network when Steam is off.
 

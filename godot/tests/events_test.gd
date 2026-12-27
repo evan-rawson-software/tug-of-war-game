@@ -6,7 +6,6 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const Coop := preload("res://godot/run/coop.gd")
-const MakeMap := preload("res://godot/run/make_map.gd")
 const FROM := [1, 7, 9]   # the event floors that lead to battles, on the branching map (its switch is on here: the same kind of stop on every floor)
 
 func fresh(seed_value: int, ids := ["u_shadow", "e_shadow", "o_shadow", "u_storm", "h_storm"]) -> Dictionary:

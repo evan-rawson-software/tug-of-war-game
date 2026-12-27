@@ -75,6 +75,7 @@ func _together(how: String, port: int) -> int:
 	var h = ours if host else other
 	var g = other if host else ours
 	h.seed_override = 5
+	Run.CFG().branching = split   # a single path has no split votes
 	h.host_enet("Ash", port); g.join_enet("Bryn", "127.0.0.1:%d" % port)
 	var until := func(cond: Callable, sec := 20.0) -> bool:
 		var to := Time.get_ticks_msec() + int(sec * 1000)
@@ -431,8 +432,9 @@ func _play() -> void:
 				var ms = main.screen
 				ms._scout(reach[rng.randi_range(0, reach.size() - 1)]); await frames(1)
 				if not is_instance_valid(ms) or ms != main.screen: continue   # a new view redrew the map meanwhile
-				var vb := find_button(main.screen, "Vote")
-				_ok(vb != null or main.run.coop.votes[main.run.coop.me] != null, "a reachable stop offers Vote")
+				var vb := find_button(main.screen, "I'm ready")   # a single path: nothing to vote on
+				_ok(vb != null or main.run.coop.votes[main.run.coop.me] != null, "the next stop offers I'm ready")
+				_ok(find_button(main.screen, "Vote") == null and main.screen.find_children("Votes*", "", true, false).all(func(v): return v.get_child_count() == 0), "and nothing speaks of a vote")
 				if vb: vb.pressed.emit()
 				await _settle()
 			"coop_wait":

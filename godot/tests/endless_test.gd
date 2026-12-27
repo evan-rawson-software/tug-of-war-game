@@ -54,7 +54,7 @@ func _loops() -> bool:
 			ok(Run.loopOf(r) == loop and int(r.climbed) == plan.size() * (loop - 1), "loop %d" % loop)
 			ok(not maps.has(JSON.stringify(r.map)), "another map each loop")
 			maps[JSON.stringify(r.map)] = true
-			ok(Run.planOf(r).find("midboss") == plan.find("midboss") and r.map.floors.size() == plan.size() and MakeMap.forkGaps(r.map.floors) == 0, "of the same kinds of stops")
+			ok(Run.planOf(r).find("midboss") == plan.find("midboss") and r.map.floors.size() == plan.size() and (Run.onePath(r) or MakeMap.forkGaps(r.map.floors) == 0), "as long as the first")
 			ok(Run.tierRules(r).map(func(t): return t.id) == E.rules.slice(0, loop - 1), "one more rule each loop, until there are none left")
 			ok(Run.reachable(r) == r.map.floors[0].map(func(n): return n.id), "it begins on the first floor")
 			if loop in [2, 8]: elites[int(loop == 8)] += stops(r).filter(func(n): return n.type == "elite").size()
