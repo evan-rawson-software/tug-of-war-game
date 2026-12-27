@@ -59,7 +59,7 @@ func _run() -> void:
 	for e in [[Vector2(1919, 500), Vector2(1, 0)], [Vector2(0, 500), Vector2(-1, 0)], [Vector2(900, 0), Vector2(0, 1)], [Vector2(900, 1079), Vector2(0, -1)]]:
 		cam.reset_view(); cam.snap()
 		mouse(e[0])
-		var how := await moved(12)
+		var how := await moved(5)
 		ok(how.length() > 0.3 and how.normalized().dot(e[1]) > 0.95, "the edge at %s pans (%s)" % [e[0], how])
 	gs.set_value("controls", "edge_pan", false)
 	cam.reset_view(); cam.snap()

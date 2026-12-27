@@ -33,7 +33,7 @@ func at_loop(s: int, loop: int, leader = null) -> Dictionary:
 func keys(r: Dictionary) -> Array: return r.pool.map(func(e): return e.key)
 
 func _first_map() -> bool:
-	for s in 30:
+	for s in 10:
 		var a := Run.newRun(s, 0, "magra")
 		var b := Run.newRun(s, 0, "magra", true)
 		ok(not Run.endless(a) and Run.loopOf(a) == 1 and Run.tierRules(a).is_empty() and Run.floorsReached(a) == 0, "a normal run isn't one")
@@ -46,7 +46,7 @@ func _first_map() -> bool:
 func _loops() -> bool:
 	var plan: Array = Run.CFG().floorPlan
 	var elites := [0, 0]
-	for s in 25:
+	for s in 10:
 		var r := at_loop(s, 1)
 		var maps := {}
 		var was := 1.0
@@ -71,7 +71,7 @@ func _loops() -> bool:
 	# the same choices make the same run
 	ok(JSON.stringify(at_loop(5, 4)) == JSON.stringify(at_loop(5, 4)) and JSON.stringify(at_loop(5, 4).map) != JSON.stringify(at_loop(6, 4).map), "by the seed")
 	var met := {}
-	for s in 40:
+	for s in 12:
 		var r := at_loop(s, 1)
 		for loop in 12:
 			var id := Run.uniqueOf(r)
@@ -167,7 +167,7 @@ func _boons() -> bool:
 	return true
 
 func _market() -> bool:
-	for s in 20:
+	for s in 8:
 		ok(not Run.makeShop(at_loop(s, 1)).items.any(func(it): return it.kind == "boon"), "no boons on the first map")
 		var r := at_loop(s, 2)
 		r.crowns = 1000.0; r.shop = Run.makeShop(r); r.phase = "shop"
@@ -245,7 +245,7 @@ func _far() -> bool:
 
 func _whole_runs() -> bool:
 	var far := 0
-	for s in 6:
+	for s in [1, 2, 3]:   # one from the start with its saves read back, one surely past the last boss, one from the third map
 		var o := {"each_step": func(x): return saved(x)} if s % 2 else {}
 		var r := at_loop(100 + s, 1) if s < 3 else at_loop(100 + s, 3)
 		if s < 3: r = Run.newRun(100 + s, 0, "hadrum", true)

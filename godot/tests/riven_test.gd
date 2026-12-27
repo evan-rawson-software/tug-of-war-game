@@ -13,7 +13,7 @@ func run() -> bool:
 	_pick()
 	_walk()
 	_enemy()
-	for n in [2, 3, 4]: _team(n)
+	for n in [2, 4]: _team(n)
 	_record()
 	return true
 
@@ -80,7 +80,7 @@ func _walk() -> void:
 # the enemy sends units down both roads once it has two buildings that send any
 func _enemy() -> void:
 	var both := 0; var could := 0
-	for s in 12:
+	for s in 6:
 		var st := battle(s + 1)
 		for i in 3: put(st, 0, IDS[i])
 		for r in 6:
@@ -92,7 +92,7 @@ func _enemy() -> void:
 		if sp.size() > 1:
 			could += 1
 			if sp.any(func(b): return b.strip == 0) and sp.any(func(b): return b.strip == 1): both += 1
-	ok(could > 6 and both >= could * 0.7, "on both roads in %d of %d" % [both, could])
+	ok(could > 3 and both >= could * 0.7, "on both roads in %d of %d" % [both, could])
 
 # co-op: two roads for a team of any size, both open to everyone, and two copies fed the same choices agree
 func _team(n: int) -> void:

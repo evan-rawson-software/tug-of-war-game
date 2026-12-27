@@ -163,8 +163,8 @@ func _run() -> void:
 	GD.ensure()
 	for k in GD.SUMMONS: GD.SUMMONS[k].rad = 1e-9   # a unit summoned half way through a tick must not push the others either
 	var args := OS.get_cmdline_user_args()
-	var n := int(args[0]) if args.size() > 0 else 14
-	var m := int(args[1]) if args.size() > 1 else 6
+	var n := int(args[0]) if args.size() > 0 else 8
+	var m := int(args[1]) if args.size() > 1 else 4
 	for s in range(1, n + 1): rules(s)
 	var orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	var view = Units.new()

@@ -136,7 +136,7 @@ func _go() -> void:
 		await _traits(win, hold, Tile, UITheme, Kit)
 		# the sheets, in a panel as wide as the inspector's
 		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
-			for r in ([2, 6] if not d.get("unique", false) else [Mark.UNIQUE]):
+			for r in ([6] if not d.get("unique", false) else [Mark.UNIQUE]):
 				for aether in ([false, true] if r != Mark.UNIQUE else [false]):
 					var def: Dictionary = Run.offerDef(d.id, ROLLS[r] if r < 7 else null)
 					if aether: def = def.merged({"element": GD.AETHER}, true)

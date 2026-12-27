@@ -299,17 +299,21 @@ func _player() -> void:
 		session.lobby_changed.connect(func(): if not session.started: session.set_lobby_ready(true))
 		session.join_enet(["", "Bryn", "Cato", "Dara"][p], "127.0.0.1:%d" % port)
 	create_timer(500.0 if mode == "real" else 200.0).timeout.connect(func(): errors.append("player timed out"); _finish("timeout"))
+	create_timer(60.0).timeout.connect(func(): if not begun: errors.append("the run never began"); _finish("never began"))
 
+var begun := false
+var tries := 0
 func _new_session() -> void:
 	session = Session.new()
 	root.add_child(session)
 	session.room_silent = 4.0
 	session.identity = {"key": "player %d" % p, "steam": 0}
 	session.view_changed.connect(_on_view)
+	session.view_changed.connect(func(_v): begun = true)
 	session.battle_started.connect(_on_battle)
 	session.ended.connect(func(text): if not hanging: _finish("ended: " + text))
 	session.failed.connect(func(text):
-		if returns: _come_back.call_deferred(); return   # not let in yet: again
+		if returns or p > 0 and tries < 5: tries += 1; _come_back.call_deferred(); return   # not let in yet, or the host is still loading: again
 		errors.append("failed: " + text); _finish("failed"))
 	session.hold_changed.connect(func():   # whoever is asked agrees after a while, sometimes only once the missing one is back
 		if session.held() and not session.i_agree(): create_timer(rng.randf() * 1.5).timeout.connect(func(): if is_instance_valid(session) and session.held(): session.agree(true)))

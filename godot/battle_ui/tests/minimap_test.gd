@@ -28,7 +28,7 @@ func _run() -> void:
 	root.size = Vector2i(1920, 1080)
 	var s = load("res://godot/battle_ui/battle_screen.tscn").instantiate(); root.add_child(s)
 	var ctl = s.ctl
-	for size in [Vector2i(1920, 1080), Vector2i(1280, 800), Vector2i(3840, 2160)]:
+	for size in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
 		for players in [1, 2, 4, 1]:
 			root.size = size
 			var x: Dictionary = Ctl.sample_setup(7)

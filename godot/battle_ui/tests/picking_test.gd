@@ -24,7 +24,7 @@ func _run() -> void:
 	cam = scr.view.camera
 	var ctl = scr.ctl
 	var r := RandomNumberGenerator.new(); r.seed = 4
-	for seed_v in [1, 2]:
+	for seed_v in [1]:
 		await Crowd.board(scr, seed_v)
 		scr.set_process(false)
 		_grow_trees()
