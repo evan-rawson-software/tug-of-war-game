@@ -463,6 +463,16 @@ func road_counts() -> Array:
 		for b in s.placed: if b.def.kind == "spawner": out[b.strip][s.team] += 1
 	return out
 
+# the health of the units on each lane of a split one, yours and theirs, lane 0 first (Unit.strip: the lane it stands in, also a summoned one's)
+func lane_army() -> Array:
+	var out := range(int(st.strips)).map(func(_l): return [0.0, 0.0])
+	for u in st.units: if not u.dead: out[u.strip][u.side] += maxf(0.0, u.hp)
+	return out
+
+# co-op's Sundered Field: a lane for each player, in their order
+func sundered() -> bool:
+	return players() > 1 and int(st.get("strips", 0)) > 1 and not riven()
+
 func foot(def: Dictionary, r := rot) -> Vector2i:
 	return Sim.foot(def, r)
 
