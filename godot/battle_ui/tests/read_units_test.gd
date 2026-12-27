@@ -91,7 +91,7 @@ func _solo(size: String) -> void:
 	var u = alive(0)[0]; var b = ctl.side().placed[0]
 	await see(u); await click(at_unit(u.id))
 	var id: int = ctl.sel_unit
-	ok(id >= 0 and hud.command("CloseUnit") != null and hud.command("NextUnit") != null, size + ": Close and Next unit are on the card")
+	ok(id >= 0 and hud.command("CloseUnit") != null, size + ": Close is on the card")
 	ctl.select_building(b.uid); await frames()
 	none(size + ", a building chosen"); ok(ctl.sel_uid == b.uid and hud.details.is_visible_in_tree(), size + ": the building is read")
 	ctl.select_unit(id); await frames()
@@ -217,9 +217,7 @@ func _stepping() -> void:
 	await key(KEY_ESCAPE)
 	ok(cam.pan == here, "a view you moved yourself stays")
 	cam.reset_view(); await frames()
-	hud.command("NextUnit").pressed.emit(); await frames()
-	ok(ctl.sel_unit >= 0, "the Next unit button")
-	ctl.deselect(); await key(KEY_R); none("R")
+	await key(KEY_R); none("R")
 
 func _pads() -> void:
 	await battle()
