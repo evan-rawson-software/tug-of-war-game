@@ -511,6 +511,9 @@ class SideState:
 	var bountyRound: float = 0.0  # and since this round of combat began
 	var thunderT: float = 0.0
 	var thunderDmg: float = 0.0
+	# Only for the screen (battle_ui/bonus_signs.gd), nothing here reads it: what its big bonuses did since this round of combat began. A faction's
+	# or element's bonus at 6, or a building's id -> units it sent, how often it struck, or its damage up to what its targets had left
+	var big := {}
 	var colossus: int = 0
 	var nextUid: int = 1
 	var soldThisPhase: bool = false
@@ -543,6 +546,9 @@ class SideState:
 
 	func lv(tag: String) -> int:
 		return levels.get(tag, 0)
+
+	func did(k: String, n: float) -> void:
+		if n > 0: big[k] = big.get(k, 0.0) + n
 
 # ---------- helpers ----------
 static func jround(x: float) -> float:
@@ -2060,9 +2066,11 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		b.loneRound = st.round
 	if side.uniq.has("q_beggar") and b.def.rarity == "Bronze" and st.round % int(C("beggarEvery")) == 0 and b.hallRound != st.round:
 		spec.n += C("beggarN")
+		side.did("q_beggar", C("beggarN"))
 		b.hallRound = st.round
 	if side.lv("Orcs") >= 6 and st.round % int(C("warDrumsEvery")) == 0 and b.drumRound != st.round:   # War Drums: once a round, like the banner
 		spec.n += C("warDrumsN")
+		side.did("Orcs", C("warDrumsN"))
 		b.drumRound = st.round
 	if truthy(side.rules.get("swarm")) and b.def.kind == "spawner":
 		spec.n += C("swarmN")
@@ -2091,6 +2099,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		if truthy(spec.traits.get("titan")):
 			u.nth = nth
 			ab(st, "wake", u, u, 0.9, {"n": u.nth})
+			side.did("c_cradle", 1)
 		if giant:
 			u.champion = true
 			u.shield += u.maxHp * champ[b]
@@ -2215,7 +2224,10 @@ static func triggerSide(st: Dictionary, si: int) -> void:
 	for x in retrigList(side):
 		if not ebb(st, side, x[0]): spawnBuilding(st, si, x[0], x[1], true, waves(side, x[0]))
 	var over := overclocked(st, side)
-	if over != null: spawnBuilding(st, si, over, 0.0, true, waves(side, over))
+	if over != null:
+		var n: int = st.units.size()
+		spawnBuilding(st, si, over, 0.0, true, waves(side, over))
+		side.did("Automata", st.units.size() - n)
 
 # Tidecaller's Conch: whether a building's units come in waves, twice as many each time it spawns, whatever makes it spawn
 static func waves(side: SideState, b: Building) -> bool:
@@ -2279,6 +2291,7 @@ static func startRound(st: Dictionary) -> bool:
 		side.spawnTally = newTally()
 		side.soldThisPhase = false
 		side.masterwork = side.lv("Dwarves") >= 6   # for the next build phase
+		side.big = {}
 		side.spawnLog = {}
 		for b in owned(side) + [side.towerCount, side.restCount, side.champCount, side.tameCount]: b.was = b.counts()
 		for u in st.units:
@@ -2288,6 +2301,7 @@ static func startRound(st: Dictionary) -> bool:
 				if not truthy(u.traits.get("eye")):
 					u.ramp = 0
 				if side.lv("Earth") >= 6 and not u.lord:
+					side.did("Earth", u.maxHp * bonusC(side, "Earth", "stoneskin") - u.shield)
 					u.shield = maxf(u.shield, u.maxHp * bonusC(side, "Earth", "stoneskin"))
 				if truthy(u.traits.get("livingStone")):
 					u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
@@ -2302,6 +2316,8 @@ static func startRound(st: Dictionary) -> bool:
 			var g = summon(st, si, "greaterDemon", front, null, stripMid(st, lead.strip) if riven(st) and lead != null else null)
 			if g != null:
 				g.sf = "Demons"
+				side.did("Demons", 1)
+		if side.lv("Beastkin") >= 6 and st.round % int(C("stampedeEvery")) == 0: side.did("Beastkin", 1)   # Stampede: tick() runs it
 		# the event The Headsman's Purse: he comes once, with the health the run gave him
 		if truthy(side.rules.get("headsman")) and st.round == int(C("headsmanRound")):
 			var h = summon(st, si, "headsman", 4.0 if tm == 0 else st.laneLen - 4, null, 0.0)
@@ -2658,6 +2674,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 					a.hp = minf(a.maxHp, a.hp + C("radiant"))
 					countOf(ts, tgt).healed += a.hp - had)
 				near(st, 1 - tgt.side, tgt, 6, func(e): dealDamage(st, tgt, e, C("radiant"), "Magic", {}))
+				ts.did("Light", 1)
 				st.depth -= 1
 		else:
 			kill(st, tgt, att, fl)
@@ -2713,6 +2730,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				var c = summon(st, s.idx, "colossus", 3.0 if s.team == 0 else st.laneLen - 3, null)
 				if c != null:
 					c.sf = "Undead"
+					s.did("Undead", 1)
 	if att == null and fl != null and fl.has("count"): fl.count.kills += 1
 	if att != null and att.dead:
 		# a shot that outlived its shooter, its blast as it died (Volatile), or what it sent back with its last breath (Thorns): the building still gets the kill
@@ -2746,7 +2764,8 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			st.depth += 1
 			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.35, "c": "#F28A3C"})
 			for e in nearestN(st, tgt.side, tgt, 3, int(C("splashCap")), tgt):
-				dealDamage(st, att, e, C("conflagPct") * tgt.maxHp, "Magic", {"wildfire": true})
+				var left: float = e.hp + e.shield
+				as_.did("Fire", minf(left, dealDamage(st, att, e, C("conflagPct") * tgt.maxHp, "Magic", {"wildfire": true})))
 			st.depth -= 1
 	var TT: Dictionary = tgt.traits
 	if truthy(TT.get("volatile")) and st.depth < 6:
@@ -2838,6 +2857,7 @@ static func comeBack(st: Dictionary, u: Unit, lamp: Building):
 	r.nth = u.nth
 	r.tamed = u.tamed; r.kin = u.kin
 	ab(st, "relight", r, r, 0.6)
+	st.sides[u.owner].did("q_lantern", 1)
 	return r
 
 # Reassemble: a fallen Cobblekin leaves rubble; when a second falls near it in time, one rises between them at full health.
@@ -2878,6 +2898,7 @@ static func applyChill(st: Dictionary, att: Unit, tgt: Unit) -> void:
 		if tgt.chill >= int(C("shatterStacks")):
 			tgt.chill = 0
 			tgt.frozenT = maxf(tgt.frozenT, C("shatterTime"))   # it may be frozen for longer already
+			ss.did("Frost", 1)
 
 static func setBurn(tgt: Unit, u: Unit, secs: float, dps: float) -> void:
 	if not (tgt.burnT > 0) or dps >= tgt.burnDps:
@@ -2892,13 +2913,14 @@ static func setDot(tgt: Unit, u: Unit, dps: float) -> void:
 	tgt.dotT = 3
 
 # what one blow of u's at tgt carries, settled as it is struck or shot: {m: what u's damage is multiplied by, lock:
-# Lock on's count}. What depends on how the target is when it lands is in hitUnit()
+# Lock on's count, ambush, again: it is Ambush's or Double Strike's, for the screen}. What depends on how the target is when it lands is in hitUnit()
 static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	var as_: SideState = st.sides[u.owner]
 	var T: Dictionary = u.traits
 	var m = 1 + u.growth
 	if u.first and truthy(T.get("diveBomb")): m *= 1 + float(T.diveBomb)
-	if u.ambush:
+	var ambush := u.ambush
+	if ambush:
 		m *= C("ambushDmg")
 		u.ambush = false
 	# Harpoon: every harpoonEvery-th javelin at a flyer deals T.harpoon times the damage
@@ -2944,7 +2966,9 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	if u.howlT > 0: m *= 1 + u.howlP
 	m *= 1 + overtimePush(st.round)
 	m *= lastStand(st, as_)
-	return {"m": m, "lock": u.lockRow, "spear": spear}
+	var out := {"m": m, "lock": u.lockRow, "spear": spear}
+	if ambush: out["ambush"] = true
+	return out
 
 # a blow lands on tgt; b: what it carries, or nothing for one struck and landing now
 static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> void:
@@ -2962,9 +2986,12 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 	var tpos = tgt.pos
 	var tside = tgt.side
 	var tp = {"pos": tgt.pos, "lat": tgt.lat}
+	var left := tgt.hp + tgt.shield
 	var done = dealDamage(st, u, tgt, base, u.dt, {"direct": true})
 	if done <= 0:
 		return
+	if b.has("again"): as_.did("Elves", minf(left, done))
+	if b.has("ambush"): as_.did("Shadow", minf(left, done) * (1 - 1 / C("ambushDmg")))
 	u.nh += 1
 	var splashCap = int(C("splashCap"))
 	# Tower song: every so many hits the tower shoots at the same enemy, however far it is. Echoing note: and at more near it
@@ -3211,6 +3238,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 			if truthy(T.get("backline")) and u.kind == "ranged" and tgt.kind != "melee" and not tgt.flying:
 				ab(st, "snipe", u, u, 0.25, {"b": pt(tgt)})
 			var b := blow(st, u, tgt)
+			if i > 0: b["again"] = true   # Double Strike's
 			if shot != null: shot.blows.append(b)
 			else: hitUnit(st, u, tgt, b)
 	if truthy(T.get("heal")):
@@ -3933,7 +3961,10 @@ static func step(st: Dictionary, dt: float) -> void:
 				if top != null:
 					st.fx.append({"k": "bolt", "pos": top.pos, "lat": top.lat, "t": 0.3})
 					var bolt: float = C("thunderDmg") + (0.0 if top.lord else C("thunderPct") * top.maxHp)
-					side.dealt.Magic += dealDamage(st, null, top, bolt, "Magic", {"count": side.restCount})
+					var left: float = top.hp + top.shield
+					var done := dealDamage(st, null, top, bolt, "Magic", {"count": side.restCount})
+					side.dealt.Magic += done
+					side.did("Storm", minf(left, done))
 					side.thunderDmg += bolt
 	if st.t >= px.roundTime and st.shots.size(): flyShots(st, dt, true)
 	for side: SideState in st.sides:   # Last Horn: once a battle, as the tower falls to hornAt of its health
@@ -4267,6 +4298,7 @@ static func endRound(st: Dictionary) -> void:
 		if side.lv("Humans") >= 6:
 			for u in st.units:
 				if u.owner == si and not u.dead and not u.lord:
+					side.did("Humans", 1)
 					u.maxHp *= 1 + C("veteran"); u.hp *= 1 + C("veteran"); u.dmg *= 1 + C("veteran")
 	var t: Dictionary = st.sides[0].spawnTally if st.sides[0].spawnTally != null else newTally()
 	for s in st.sides:

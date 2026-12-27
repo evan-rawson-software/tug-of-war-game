@@ -91,6 +91,10 @@ var _drops := {}                  # uid -> time since it landed (the drop and bo
 var _pops := {}                   # uid -> time since it levelled up
 var _ash := {}                    # the building Ashfall took: {node, b, dark: its char, t: since it caught fire, below 0 until burn()}
 var _hops := {}                   # uid -> time since it sent units out
+var _struck := []                 # the models glowing because a big bonus of theirs went off (strike),
+var _struck_t := 0.0              # for how long already,
+var _struck_k := 0.0              # how strongly
+var _struck_mat: StandardMaterial3D
 var _waits := {}                  # uid -> Label3D over a building waiting for its path pick
 var _roads := {}                  # uid -> Sprite3D: Split Lane's marker, which road its units take (0: the ghost's)
 var _shared: Node3D               # shared traits (Ozrith, Weaver's Spindle, the Chimera Pit): whose units have which, while you place or pick a building
@@ -258,6 +262,7 @@ func _label3d(t: String, h: float) -> Label3D:
 func start_over() -> void:
 	clear_models()
 	for d in [_drops, _pops, _hops]: d.clear()
+	_struck.clear()
 	for uid in _waits: _waits[uid].queue_free()
 	_waits.clear()
 	_unlocked = {}; _mine_lv = -1
@@ -982,8 +987,45 @@ func hop_spawners() -> void:
 			_hops[b.uid] = -0.06 * i
 			i += 1
 
+# a big bonus went off (bonus_signs.gd): the buildings behind it light up in its colour and fade. Never with Calm effects
+const STRIKE := 1.3
+func strike(uids: Array, col: Color, k := 1.0) -> void:
+	_strike_over()
+	if calm: return
+	if _struck_mat == null:
+		var rim := StandardMaterial3D.new()
+		rim.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; rim.cull_mode = BaseMaterial3D.CULL_FRONT; rim.grow = true
+		_struck_mat = StandardMaterial3D.new()
+		_struck_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_struck_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA      # laid over, not added: the buildings are pale already
+		_struck_mat.next_pass = rim
+	_struck_mat.albedo_color = Color(col, 0.0)
+	(_struck_mat.next_pass as StandardMaterial3D).albedo_color = col
+	_struck_t = 0.0; _struck_k = k
+	for uid in uids:
+		if not models.has(uid): continue
+		_struck.append(models[uid].node)
+		Picking.overlay(models[uid].node, _struck_mat)
+	_strike_step(0.0)
+
+func _strike_step(dt: float) -> void:
+	if _struck.is_empty(): return
+	_struck_t += dt
+	if _struck_t >= STRIKE: _strike_over(); return
+	var a := minf(1.0, _struck_t / 0.12 + 0.3) * (1.0 - smoothstep(0.35, 1.0, _struck_t / STRIKE)) * _struck_k
+	_struck_mat.albedo_color.a = 0.5 * a
+	(_struck_mat.next_pass as StandardMaterial3D).grow_amount = 0.09 * a
+
+func _strike_over() -> void:
+	for n in _struck:
+		if not is_instance_valid(n): continue
+		if is_same(n, _lit): Picking.light(n, true)
+		else: Picking.overlay(n, Match.model_overlay(_answers[n]) if _answers.has(n) else null)
+	_struck.clear()
+
 func _process(dt: float) -> void:
 	_t += dt
+	_strike_step(dt)
 	var pulse := 0.5 + 0.5 * sin(_t * 4.0)
 	for c in _glows:
 		var m: MeshInstance3D = _glows[c]

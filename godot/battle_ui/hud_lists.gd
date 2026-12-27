@@ -148,6 +148,12 @@ static func def_of(ctl, unit: String):
 	for d in GD.DEF.values(): if d.get("unit") != null and d.unit.name == unit: return d
 	return null
 
+# the icon in the row of a faction or element, for the sign of its bonus (bonus_signs.gd); null when it has none
+func icon_of(tag: String) -> Control:
+	if _box == null or not visible: return null
+	for r in _box.get_children(): if r.get_meta("tag", "") == tag and not r.is_queued_for_deletion(): return r.get_child(0)
+	return null
+
 # ---------- what the rows say ----------
 func _bonus_rows(ctl) -> Array:
 	var relics := []
@@ -168,7 +174,7 @@ func _group(lines: Array, k: String) -> Array:
 	for l in lines:
 		if P.FCOL.has(l.tag) != (k == "f_"): continue
 		if l.count < 2: singles.append({"icon": k + str(l.tag), "tip": l.tip})
-		else: out.append({"icon": k + str(l.tag), "name": l.name, "end": "%d/%d" % [l.count, l.next], "on": l.level > 0, "tip": l.tip})
+		else: out.append({"tag": str(l.tag), "icon": k + str(l.tag), "name": l.name, "end": "%d/%d" % [l.count, l.next], "on": l.level > 0, "tip": l.tip})
 	if singles.size(): out.append({"marks": singles})
 	return out
 
@@ -200,6 +206,7 @@ func _row(r: Dictionary) -> Control:
 		return gap
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", UI.px(6))
+	if r.has("tag"): h.set_meta("tag", r.tag)
 	if r.has("marks"):
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for m in r.marks:

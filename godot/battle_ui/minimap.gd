@@ -37,6 +37,9 @@ var calm := false             # Accessibility: Calm effects
 var pictures: Node
 var _ground: TextureRect
 var _base: Control            # your buildings
+var _glow: Control            # and over them those whose big bonus just went off (strike)
+var _struck := []             # [side, their uids, the colour]
+var _glow_tw: Tween
 var _marks: Control           # towers, front, units
 var _box: Control             # the camera's view
 var compass: Button           # shows while the view is turned
@@ -66,6 +69,7 @@ func _ready() -> void:
 	_ground = TextureRect.new(); _ground.name = "Ground"; _ground.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _lay(_ground)
 	if pictures.painted: _ground.texture = pictures.painted.get_texture()
 	_base = Control.new(); _base.name = "Base"; _lay(_base); _base.draw.connect(_draw_base)
+	_glow = Control.new(); _glow.name = "Struck"; _lay(_glow); _glow.draw.connect(_draw_struck); _glow.visible = false
 	for i in 2:
 		var t := TextureRect.new(); t.name = "Tower%d" % i; t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -158,7 +162,7 @@ func _fit() -> void:
 		t.position = to_map(_tower_x(i), 0) - Vector2(t.size.x / 2, h * 0.88)
 		(t.material as ShaderMaterial).set_shader_parameter("line", size.y / 172.0 * 1.4)
 	compass.size = Vector2(1, 1) * size.y * 0.26; compass.position = Vector2(1, 1) * size.y * 0.02
-	_seen = ""
+	_seen = ""; _glow.queue_redraw()
 	_clock = -1.0; _cam_seen = []
 
 func to_map(x: float, z: float) -> Vector2:
@@ -303,13 +307,34 @@ func _draw_marks() -> void:
 func _draw_base() -> void:
 	if ctl == null or ctl.st.is_empty(): return
 	var n: int = ctl.players()
-	if n < 2: _draw_one(ctl.side(), Transform2D(0.0, _flat(Board.world_pos())), UI.side_col(0).lightened(0.18)); return
-	for p in n: _draw_one(ctl.st.sides[2 * p], Transform2D(PI / 2, _flat(Board.world_pos(p, n))), Color(L.player_col(p)))
+	for p in n:
+		var side = ctl.st.sides[2 * p]
+		_draw_one(_base, side.placed, _from(p), Color(L.player_col(p)) if n > 1 else UI.side_col(0).lightened(0.18))
+
+func _from(p: int) -> Transform2D:
+	var n: int = ctl.players()
+	return Transform2D(PI / 2 if n > 1 else 0.0, _flat(Board.world_pos(p, n)))
+
+# a big bonus went off (bonus_signs.gd): its buildings light up here too, since a fight seldom has the base in view
+func strike(side, uids: Array, col: Color) -> void:
+	if calm or uids.is_empty(): return
+	_struck = [side, uids, col.lightened(0.35)]
+	_glow.visible = true; _glow.modulate.a = 1.0
+	_glow.queue_redraw()
+	if _glow_tw: _glow_tw.kill()
+	_glow_tw = create_tween()
+	_glow_tw.tween_interval(0.5)
+	_glow_tw.tween_property(_glow, "modulate:a", 0.0, 0.8)
+	_glow_tw.tween_callback(_glow.hide)
+
+func _draw_struck() -> void:
+	if _struck.is_empty() or ctl == null or ctl.st.is_empty(): return
+	_draw_one(_glow, _struck[0].placed.filter(func(b): return _struck[1].has(b.uid)), _from(_struck[0].idx / 2), _struck[2])
 
 func _flat(v: Vector3) -> Vector2: return Vector2(v.x, v.z)
 
 # from: a place on that board, in metres from its middle, to the ground
-func _draw_one(side, from: Transform2D, col: Color) -> void:
+func _draw_one(on: Control, placed: Array, from: Transform2D, col: Color) -> void:
 	var mid := Vector2(Sim.C("gridW") - 1, Sim.C("gridH") - 1) / 2.0
 	var e := size.y / 172.0
 	var quad := func(tile: Vector2, x0: float, y0: float, x1: float, y1: float) -> PackedVector2Array:
@@ -319,10 +344,10 @@ func _draw_one(side, from: Transform2D, col: Color) -> void:
 			out.append(to_map(w.x, w.y))
 		return out
 	var block := func(q: PackedVector2Array, c: Color):
-		_base.draw_colored_polygon(q, c)
-		q.append(q[0]); _base.draw_polyline(q, c, 0.8, true)      # smooths its edges
+		on.draw_colored_polygon(q, c)
+		q.append(q[0]); on.draw_polyline(q, c, 0.8, true)      # smooths its edges
 	for step in 2:
-		for b in side.placed:
+		for b in placed:
 			var tiles: Array = Sim.tilesOf(b)
 			for t in tiles:
 				if step == 0:

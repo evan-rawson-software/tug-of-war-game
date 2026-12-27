@@ -111,6 +111,7 @@ func _ready() -> void:
 	hud.start_round_pressed.connect(func(): ctl.start_round())
 	hud.place_pressed.connect(func(): _place_ghost(false))
 	hud.usual_view_pressed.connect(_usual_view)
+	hud.bonus_struck.connect(_on_bonus)
 	hud.base_pressed.connect(func(p): visit(p if p != ctl.at else -1))
 	# Settings > Debug switched the art set: the board and the towers remake themselves; the cards' pictures here
 	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": hud.refresh_pictures())
@@ -247,6 +248,11 @@ func _on_attack(type: String, element, from: Vector3, to: Vector3, name: String)
 func _on_landed(type: String, at: Vector3) -> void:
 	if ctl.st.is_empty() or ctl.st.phase != "combat" or not Sounds.LANDING.has(type): return
 	_sound_at(Sounds.LANDING[type][0], at, Sounds.LANDING[type][1])
+
+# a big bonus went off (bonus_signs.gd): the buildings behind it glow, a teammate's fainter. Only yours is heard, and only what doesn't go off all the time
+func _on_bonus(x: Dictionary) -> void:
+	if not x.foe: boards[x.side / 2].strike(x.uids, x.col, 1.0 if x.mine else 0.5)
+	if x.mine and not x.sum: _audio("play", "bless", 0.0, 0.45)
 
 # the numbers Run history keeps for this battle (godot/ui/core/chronicle.gd battle_summary): rounds, kills, damage, tower life left, tower upgrades, overtime, best building, per building
 func summary() -> Dictionary:
