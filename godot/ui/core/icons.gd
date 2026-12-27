@@ -49,13 +49,14 @@ const RUN := {
 	"floor": "<svg viewBox=\"0 0 20 20\"><path d=\"M3 17h14M5 17V9l5-5 5 5v8\" fill=\"#3a3440\" stroke=\"#D9A441\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><path d=\"M8.5 17v-4h3v4\" fill=\"none\" stroke=\"#D9A441\" stroke-width=\"1.2\"/></svg>",
 }
 
-# the dares met at events have their own marks, viewBox 0 0 20 20
+# the dares met at events and the Alchemist's Vat have their own marks, viewBox 0 0 20 20
 const RULE_ICON := {
 	"oath": "<path d=\"M10 1.800 17 4.500v5.200c0 4.200-3 7-7 8.500-4-1.500-7-4.300-7-8.500V4.500z\" fill=\"#2F5E7A\" stroke=\"#BFE3F5\" stroke-width=\"1.100\"/><circle cx=\"10\" cy=\"6.800\" r=\"1.900\" fill=\"#F0CF85\"/><circle cx=\"7\" cy=\"11.300\" r=\"1.900\" fill=\"#F0CF85\"/><circle cx=\"13\" cy=\"11.300\" r=\"1.900\" fill=\"#F0CF85\"/>",
 	"duel": "<ellipse cx=\"10\" cy=\"8\" rx=\"5.200\" ry=\"6.300\" fill=\"#BFE3F5\" stroke=\"#D9A441\" stroke-width=\"1.700\"/><path d=\"M7 9.500l4.500-5M8.500 11.500l4.500-5\" stroke=\"#fff\" stroke-width=\"1.200\"/><path d=\"M10 14.500v4M7.500 18.500h5\" stroke=\"#D9A441\" stroke-width=\"1.900\" stroke-linecap=\"round\"/>",
 	"headsman": "<path d=\"M13.500 2.500 6 18\" stroke=\"#8a5a2c\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M12.800 3.500C9 1.500 5 3 3.500 6.500c2 .3 3.700 1.600 4.500 3.800 1.800.300 3.200-.700 3.800-2.300z\" fill=\"#c9d3dc\" stroke=\"#20242a\" stroke-width=\".8\"/><path d=\"M3.500 6.500c2 .3 3.700 1.600 4.500 3.800\" stroke=\"#d6483c\" stroke-width=\"1.300\" fill=\"none\"/>",
 	"hourglass": "<path d=\"M5 2.500h10M5 17.500h10\" stroke=\"#D9A441\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M6 3.500h8c0 3.500-3 4.500-3 6.500s3 3 3 6.500H6c0-3.500 3-4.500 3-6.500s-3-3-3-6.500z\" fill=\"#efe6d0\" stroke=\"#5a4a2c\" stroke-width=\".8\"/><path d=\"M10 11c.8 1.500 2.800 2 2.800 5H7.200c0-3 2-3.500 2.800-5z\" fill=\"#ff7a2a\"/><path d=\"M7.500 5.500h5L10 8.500z\" fill=\"#d6483c\"/>",
 	"sundered": "<path d=\"M1.500 5.500 7.500 3l1 4-1.500 2.500 1.500 3-1.500 4.500-5.500-2z\" fill=\"#8a9a5a\" stroke=\"#20242a\" stroke-width=\".8\"/><path d=\"M18.500 5.500 12.500 3l-1 4 1.500 2.500-1.500 3 1.500 4.500 5.500-2z\" fill=\"#8a9a5a\" stroke=\"#20242a\" stroke-width=\".8\"/><path d=\"M10 2.500l-.600 4.500 1 2.500-1 3.500.600 4.500\" stroke=\"#ff7a2a\" stroke-width=\"1.300\" fill=\"none\"/>",
+	"vat": "<path d=\"M4 8.500c-1.200 3.500-.600 7.500 3 9h6c3.600-1.500 4.200-5.500 3-9z\" fill=\"#4a4f5c\" stroke=\"#20242a\" stroke-width=\".8\"/><ellipse cx=\"10\" cy=\"8.300\" rx=\"7.300\" ry=\"2.200\" fill=\"#7fe08a\" stroke=\"#D9A441\" stroke-width=\"1.300\"/><circle cx=\"7.500\" cy=\"5.200\" r=\"1.300\" fill=\"#7fe08a\"/><circle cx=\"12\" cy=\"3.200\" r=\"1.700\" fill=\"#7fe08a\"/><circle cx=\"13.200\" cy=\"6.300\" r=\".8\" fill=\"#c8ffd0\"/>",
 	"gauntlet": "<path d=\"M5 17.500v-5L3.500 8.500 5.500 7.500 7 10V3.800a1.200 1.200 0 0 1 2.400 0V8 3a1.200 1.200 0 0 1 2.400 0v5-4.200a1.200 1.200 0 0 1 2.400 0V9l.3-2.200a1.100 1.100 0 0 1 2.200.3L16 12.500l-1.500 2v3z\" fill=\"#8b929c\" stroke=\"#20242a\" stroke-width=\".8\"/><path d=\"M5 14.500h9.500\" stroke=\"#D9A441\" stroke-width=\"1.500\"/>",
 }
 

@@ -10,13 +10,14 @@ const GD := preload("res://godot/sim/game_data.gd")
 # a scene's name -> its place
 static func place_of(name_: String, d: Dictionary) -> String:
 	if name_ == "end": return "won" if d.get("won", false) else "lost"
-	return name_
+	return "event" if name_ == "vat" else name_
 
 static func build(stage, name_: String, d: Dictionary) -> void:
 	match name_:
 		"anvil": _anvil(stage, d)
 		"market": _market(stage, d)
 		"event": _event(stage, d)
+		"vat": _vat(stage, d)
 		"spoils": _spoils(stage, d)
 		"camp": _camp(stage, d)
 		"war": _war(stage, d)
@@ -87,6 +88,30 @@ static func _event(s, d: Dictionary) -> void:
 		s.bob(s.put("stops", "gem", p + Vector3(0, 0.80, 0), a, 0.62, {"el": GD.ELEMENTS[i]}))
 	for x in [-6.6, 6.4]:
 		s.put("common", "brazier", Vector3(x, 0, -2.0)); s.lamp(Vector3(x, 1.9, -1.7), 0.55, 6.0)
+	s.set_view({"t": Vector3(4.2, -0.2, 0.0), "dist": 15.5, "el": 20.0, "az": 0.0, "sway": 0.0, "fitw": 1.6})
+
+# the Alchemist's Vat, a stand-in made of what there is until it has a model of its own (docs/run-layer.md): a great tub of bubbling green
+# among his goods, and the buildings that go in, or came out, on a pedestal at either side
+static func _vat(s, d: Dictionary) -> void:
+	var at := Vector3(0, 0, -1.9)
+	var tub: MeshInstance3D = s.put("common", "barrel", at, 0.3, 2.6)
+	var glow := StandardMaterial3D.new(); glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; glow.albedo_color = Color("#74d987")
+	var top: float = tub.mesh.get_aabb().end.y * 2.6
+	var brew := MeshInstance3D.new(); var disc := CylinderMesh.new(); disc.height = 0.06; disc.top_radius = tub.mesh.get_aabb().size.x * 2.6 * 0.36; disc.bottom_radius = disc.top_radius
+	brew.mesh = disc; brew.material_override = glow; brew.position = at + Vector3(0, top, 0); s._root.add_child(brew)
+	for b in [[Vector3(-0.35, 0.05, 0.3), 0.2], [Vector3(0.3, 0.3, 0.0), 0.26], [Vector3(0.0, 0.85, 0.1), 0.13]]:
+		var m := MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius = b[1]; ball.height = 2 * b[1]
+		m.mesh = ball; m.material_override = glow; m.position = at + Vector3(0, top, 0) + b[0]
+		s._root.add_child(m); s.bob(m, false)
+	var defs: Array = d.get("defs", [])
+	for i in 2:
+		var x := -2.9 if i == 0 else 2.9
+		s.put("stops", "pedestal", Vector3(x, 0, -1.3), i * 0.7, 1.05)
+		if i < defs.size(): s.mini(defs[i], Vector3(x, 0.88, -1.3), 0.45, 1.0)
+	s.put("market", "goods", Vector3(-5.6, 0, -3.2), 0.4, 1.1); s.put("common", "crate", Vector3(4.9, 0, -3.6), 0.3); s.put("common", "sacks", Vector3(6.3, 0, -3.0), -0.2)
+	for i in 5: s.put("stops", ["stone_a", "stone_b", "stone_c"][i % 3], Vector3((i - 2) * 2.7, 0, -5.4 + absi(i - 2) * 0.4), i, 1.1, {"el": GD.ELEMENTS[i]})
+	for x in [-6.9, 6.7]:
+		s.put("common", "brazier", Vector3(x, 0, -1.6)); s.lamp(Vector3(x, 1.9, -1.3), 0.55, 6.0)
 	s.set_view({"t": Vector3(4.2, -0.2, 0.0), "dist": 15.5, "el": 20.0, "az": 0.0, "sway": 0.0, "fitw": 1.6})
 
 # a banner's sign, on its cloth

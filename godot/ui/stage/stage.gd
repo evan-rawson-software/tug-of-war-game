@@ -126,6 +126,7 @@ func show_scene(name: String, data := {}, key := "") -> void:
 		"spoils": _spoils(data)
 		"market": _market(data)
 		"event": _event(data)
+		"vat": _event({"def": data.defs[0] if data.defs.size() else null})
 		"anvil": _anvil(data)
 		"end": _end(data)
 		"camp": _camp(data)

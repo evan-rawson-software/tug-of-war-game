@@ -358,7 +358,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	var bd := badges(def, 36, true, {}, counts_as)
 	var change = o.get("change")   # what an upgrade makes of it (UpgradeView.of): old → new in place of its roll, health and damage
 	var rw: Control = RollMark.tag(RollMark.of(def), Theme_.least(22))   # its roll in a word, right under the name
-	if change != null:
+	if change != null and change.has("to"):
 		if change.level == null: tv.add_child(hbox(8, [RollMark.tag(change.from, Theme_.least(22)), label("→", "InkBold"), RollMark.tag(change.to, Theme_.least(22))]))
 		else: tv.add_child(rich("Starts battles at Lv %d → [b][color=#%s]Lv %d[/color][/b]" % [change.level[0], UpgradeView.ink(1).to_html(false), change.level[1]], "InkRich"))
 		tv.get_child(-1).name = "To"
@@ -448,7 +448,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		st.add_child(changed(change.rows[0]) if change != null else rolled(chip(Icons.heart(), CT.hp(u.hp * grown), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.at), u.at, "InkBold", 30, CT.arm_tip(u.at)))
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
-		st.add_child(changed(change.rows[1], "/%ss" % CT.num(u.ivl)) if change != null else rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg * grown), CT.num(u.ivl)], "InkBold", 30, "Damage, every %ss" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
+		st.add_child(changed(change.rows[1], "/%ss" % CT.num(u.ivl)) if change != null and change.rows.size() > 1 else rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg * grown), CT.num(u.ivl)], "InkBold", 30, "Damage, every %ss" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt)))
 		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
 		v.add_child(st)
