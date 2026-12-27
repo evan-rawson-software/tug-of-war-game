@@ -158,13 +158,15 @@ func _icon(k: String) -> Texture2D:
 func _px(x: Dictionary) -> float: return UI.px(ICON) * (BIG if x.mine else 1.35)
 
 # where a sign's icon stands: beside its row, out of the list, where it covers nothing; under the list when it has no row there; at the
-# teammate's button; under the enemy tower's plate. Vector2.INF: nowhere now
+# teammate's button; under the enemy tower's plate and its gold. Vector2.INF: nowhere now
 func place(x: Dictionary) -> Vector2:
 	var px := _px(x)
 	if x.foe:
 		var r: Rect2 = hud.tower_foe.get_global_rect(); var g: Rect2 = hud.gold_panel.get_global_rect()
 		var over: Rect2 = g if g.position.y > r.end.y and g.position.x < r.end.x else r     # a narrow screen: the gold is there
-		return Vector2(r.position.x + UI.px(34), over.end.y + UI.px(8) + px / 2.0 + x.down)
+		var low := over.end.y
+		if hud.foe_gold.visible: low = maxf(low, hud.foe_gold.get_global_rect().end.y)     # its gold and income come first
+		return Vector2(r.position.x + UI.px(34), low + UI.px(8) + px / 2.0 + x.down)
 	if x.mine:
 		var row: Control = hud.bonuses.icon_of(x.key)
 		var l: Rect2 = hud.bonuses.get_global_rect() if hud.bonuses.visible else hud.quit_btn.get_global_rect()

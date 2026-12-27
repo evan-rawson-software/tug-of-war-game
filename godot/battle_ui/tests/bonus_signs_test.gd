@@ -179,6 +179,9 @@ func run() -> bool:
 		var drums := seen.filter(func(x): return x[2].key == "Orcs")
 		ok(drums.size() == 2 and drums.filter(func(x): return x[2].mine).size() == 1 and drums[0][2].mine and drums[0][2].side == me, "War Drums of both: yours first, each once (%s)" % [drums.map(func(x): return x[2].side)])
 		ok(seen.any(func(x): return x[2].foe and x[2].key == "Undead"), "the enemy's Bone Colossus shows")
+		var theirs: Array = seen.filter(func(x): return x[2].foe)
+		var gold: Rect2 = s.hud.foe_gold.get_global_rect()
+		ok(theirs.size() > 0 and theirs.all(func(x): return s.hud.signs.place(x[2]).y - s.hud.signs._px(x[2]) / 2.0 >= gold.end.y), "under the enemy's gold and income, not on them")
 	return true
 
 func CT_whole(x: float) -> String: return Signs.CT.whole(x)
