@@ -131,9 +131,6 @@ func adopt(st0: Dictionary) -> void:
 	_last_phase = st.phase
 	lane = Sim.laneFor(side())
 	fought = st.sides.map(func(s): return Sim.owned(s).filter(func(b): return b.placedRound < st.round or not is_build()))
-	sel_card = ""
-	for id in loadout_ids():
-		if is_build() and st.round > 1 and sel_card == "": sel_card = id
 	for u in st.units:
 		var b = Sim.byUid(st.sides[u.owner], u.src) if u.src else null
 		if b != null: _came_at[u.id] = b.level

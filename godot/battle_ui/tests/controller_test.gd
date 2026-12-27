@@ -98,6 +98,11 @@ func own_hand() -> int:
 		if c.sel_card != ["h_fire", "", "o_fire"][me]: print("FAIL: player %d steps to %s" % [me / 2 + 1, c.sel_card]); fails += 1
 		c.cell_tap(3, 3)
 		if c.side().placed.size() != 1: print("FAIL: player %d can't place it" % [me / 2 + 1]); fails += 1
+		c.st.round = 2   # who comes back into a battle under way has nothing in hand either
+		var back = Ctl.new()
+		back.me = me
+		back.start(s); back.adopt(c.st)
+		if not back.is_build() or back.loadout_ids().is_empty() or back.has_selection(): print("FAIL: player %d comes back holding %s" % [me / 2 + 1, back.sel_card]); fails += 1
 	return fails
 
 func play(seed_v: int) -> int:
