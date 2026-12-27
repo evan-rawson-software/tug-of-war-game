@@ -86,6 +86,7 @@ func _run() -> void:
 			for ty in [["DamageType", def.unit.dt], ["ArmorType", def.unit.at]]:
 				ok(card.get_node(ty[0]).texture == load("res://godot/battle_ui/icons/k_%s.svg" % ty[1]), "%s: %s on its card" % [id, ty[1]])
 				ok("k_%s.svg[/img]\u00a0[b]%s[/b]" % [ty[1], ty[1]] in hud.details_stats.text, "%s: %s named in the console" % [id, ty[1]])
+			ok("s_dmg.svg[/img]" in hud.details_stats.text and "s_haste.svg[/img]\u00a0[b]%ss[/b]" % Ctl._n(ctl.card_unit(def).ivl) in hud.details_stats.text, id + ": attack speed stands apart from damage (Evan, 2026-12-27)")
 		worst = maxi(worst, n)
 		ok(n <= 41, "%s: %d words in the console" % [id, n])   # 40, and the word for its roll (Evan, 2026-12-24)
 		ctl.side().gold = 99990.0

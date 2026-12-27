@@ -449,7 +449,8 @@ func _sheets() -> void:
 		var texts := _nodes(high).map(func(n): return n.text if n is Label or n is RichTextLabel else "")
 		if b.get("unit") != null:
 			var up := Sim.levelMult(b.unit, 3)
-			ok(up > 1.0 and str(roundi(b.unit.hp * up)) in texts and "%s/%ss" % [CT.num(b.unit.dmg * up), CT.num(b.unit.ivl)] in texts, b.id + ": the sheet at level 3 shows level 1 numbers")
+			ok(up > 1.0 and str(roundi(b.unit.hp * up)) in texts and CT.num(b.unit.dmg * up) in texts, b.id + ": the sheet at level 3 shows level 1 numbers")
+			ok(CT.num(b.unit.ivl) + "s" in texts, b.id + ": attack speed has no line of its own")
 		else:
 			ok(texts.any(func(t): return t.contains("+" + CT.pct1(Sim.supportMult(3) - 1))), b.id + ": the sheet at level 3 shows level 1 numbers")
 		high.free()
