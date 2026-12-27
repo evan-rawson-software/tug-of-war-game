@@ -2178,7 +2178,7 @@ static func comeTamed(st: Dictionary, side: SideState) -> void:
 			if b.path == "B": k += pathVal(b)
 		for n in int(cmdV(side, "tameN")): _sendTamed(st, side, caught, k, side.strip if side.strip >= 0 else caught.strip)
 		for b in pens:
-			for n in _litter(b): _sendTamed(st, side, caught, k, b.strip if b.strip >= 0 else side.strip)
+			for n in _litter(b): _sendTamed(st, side, caught, k * float(b.def.unit.traits.tamer), b.strip if b.strip >= 0 else side.strip)
 	side.pet = -1
 	side.cages = []
 

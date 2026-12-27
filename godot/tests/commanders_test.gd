@@ -543,7 +543,10 @@ func _pen() -> bool:
 		var got: Array = Sim.tamedOf(st, you)
 		var up: float = 1 + (Sim.pathVal(b) if path == "B" else 0.0)
 		ok(got.size() == int(GD.commander("fenja").v.tameN) + (2 if path == "A" else 1), "path '%s': %d of it" % [path, got.size()])
-		ok(got.all(func(u): return absf(u.maxHp - 100.0 * up) < 0.01 and absf(u.dmg - 12.0 * up) < 0.01), "path '%s': each at %s times its health and damage" % [path, up])
+		var half: float = b.def.unit.traits.tamer
+		var hp: Array = got.map(func(u): return snappedf(u.maxHp, 0.01)); hp.sort()
+		ok(hp == Array(range(got.size())).map(func(i): return snappedf(100.0 * up * (half if i < got.size() - 2 else 1.0), 0.01)), "path '%s': hers whole, the Pen's at half health: %s" % [path, hp])
+		ok(got.all(func(u): return absf(u.dmg / 12.0 - u.maxHp / 100.0) < 0.001), "path '%s': and as much of its damage" % path)
 	return true
 
 func _offers() -> bool:
