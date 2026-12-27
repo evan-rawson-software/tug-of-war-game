@@ -12,6 +12,7 @@ extends Node
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Run := preload("res://godot/run/run.gd")
+const RunSave := preload("res://godot/run/run_save.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
 const Kit := preload("res://godot/ui/core/kit.gd")
@@ -560,8 +561,8 @@ func load_saved() -> Dictionary:
 		if not seen.has(id):
 			seen[id] = true; rel.append(id)
 	r.relics = rel
-	r = Run.fromSave(Run.dropLostRelics(r))
-	Run.upgradeSave(r)   # a save from the old starting draft opens the starting shop
+	r = RunSave.fromSave(RunSave.dropLostRelics(r))
+	RunSave.upgradeSave(r)   # a save from the old starting draft opens the starting shop
 	if not EchoStore.on: EchoStore.clear_run(r)
 	if not EchoStore.on or r.get("journal") != null and r.journal.v != EchoStore.rules_version(): r.erase("journal")   # begun under other rules
 	return r

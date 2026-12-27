@@ -584,7 +584,7 @@ func _runs() -> bool:
 		for t in 5:
 			var x := Run.newRun(7, t + 1, c.id)
 			ok(x.pool.size() == 1 and x.tier == t + 1, "%s on tier %d" % [c.id, t + 1])
-		var back = Run.fromSave(JSON.parse_string(JSON.stringify(r)))
+		var back = RunSave.fromSave(JSON.parse_string(JSON.stringify(r)))
 		ok(back.commander == c.id and Run.commander(back).id == c.id, "a save keeps who leads")
 	var a := Run.newRun(7)
 	ok(not a.has("commander") and a.pool.is_empty() and a.crowns == float(Run.CFG().startCrowns) and Run.commander(a) == null, "a run without one is the usual run")

@@ -11,6 +11,7 @@
 extends RefCounted
 
 const Run := preload("res://godot/run/run.gd")
+const RunSave := preload("res://godot/run/run_save.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Ally := preload("res://godot/run/ally_ai.gd")
@@ -469,8 +470,8 @@ static func fromSave(c: Dictionary):
 	c.away = c.away.map(func(_a): return false)
 	link(c)
 	for r in c.runs:
-		Run.dropLostRelics(r)
-		Run.upgradeSave(r)
+		RunSave.dropLostRelics(r)
+		RunSave.upgradeSave(r)
 		if r.get("commander") != null and GD.commander(r.commander) == null: return null
 		if not r.pool.all(func(e): return Run.BASE(e.id) != null): return null
 		if r.get("offer") != null and not r.offer.buildings.all(func(id): return Run.BASE(id) != null): return null

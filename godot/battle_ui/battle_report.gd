@@ -56,7 +56,7 @@ func open(c, is_standalone: bool) -> void:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", UI.px(10)); panel.add_child(v)
 	# the title on its ribbon
 	var head := Control.new(); head.custom_minimum_size = Vector2(0, UI.px(96)); v.add_child(head)
-	var rib = load("res://godot/battle_ui/battle_hud.gd").Ribbon.new()
+	var rib = load("res://godot/battle_ui/hud_widgets.gd").Ribbon.new()
 	rib.tone = 1 if r.won else 2
 	rib.size = Vector2(UI.px(560), UI.px(96)); rib.position = Vector2(w / 2.0 - UI.px(280) - UI.px(28), 0)
 	head.add_child(rib)

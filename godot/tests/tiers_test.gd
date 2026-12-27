@@ -116,7 +116,7 @@ func _spoils() -> bool:
 		ok(JSON.stringify(b.map) == JSON.stringify(r.map), "saved")
 		# the last one still owned in an old save; the market's relics count too
 		was.relic = got
-		Run.upgradeSave(r)
+		RunSave.upgradeSave(r)
 		ok(was.get("relic") != got, "an old save's too")
 		var next = was.get("relic")
 		if next != null:
@@ -125,10 +125,10 @@ func _spoils() -> bool:
 			ok(Run.shopBuy(r, 0) and was.get("relic") != next, "bought at a market")
 		r.relics = Run.RELICS().map(func(x): return x.id).filter(func(x): return x != got)
 		was.relic = Run.RELICS()[0].id if Run.RELICS()[0].id != got else Run.RELICS()[1].id
-		Run.upgradeSave(r)
+		RunSave.upgradeSave(r)
 		ok(was.relic == got, "the only one left")
 		r.relics.append(got)
-		Run.upgradeSave(r)
+		RunSave.upgradeSave(r)
 		ok(all.all(func(n): return not n.enemy.has("relic")), "none left: nobody promises one")
 		at_stop(r, all[0], ["h_fire"])
 		ok(not Run.battleSetup(r, [r.pool[0].key]).opts.enemy.has("tagBonus") and Run.finishBattle(r, true), "and the fight goes on without")
@@ -136,7 +136,7 @@ func _spoils() -> bool:
 	var p := Run.newRun(3, 1)
 	var mid: Dictionary = fights(p, "midboss")[0]
 	p.at = mid.id; p.relics = [mid.enemy.relic]
-	Run.upgradeSave(p)
+	RunSave.upgradeSave(p)
 	ok(mid.enemy.relic == p.relics[0], "a stop you have reached keeps what it carried")
 	return true
 

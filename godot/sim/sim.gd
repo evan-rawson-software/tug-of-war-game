@@ -22,527 +22,13 @@ const ATYPES := ["Unarmored", "Light", "Medium", "Heavy"]
 const SAFETY_MAX_UNITS := 1200
 const POS_INDEX_MIN := 64   # units on the lane before target search uses the position index (PosIndex)
 
-# ---------- the battle's objects ----------
-class Unit:
-	var id: int
-	var side: int
-	var owner: int
-	var strip: int = 0       # which strip of a split lane it is on, for good (see stripAt)
-	var pos: float
-	var lat: float
-	var rad: float
-	var name: String
-	var kind: String
-	var flying: bool
-	var hp: float
-	var maxHp: float
-	var shield: float = 0.0
-	var dmg: float
-	var ivl: float
-	var rng: float
-	# a flyer's: where its army's front unit on the ground is (-1: none now), whether only flyers are left of its army, and where it goes
-	# with nobody to fight (see flyerGoal())
-	var line: float = -1.0
-	var alone: bool = false
-	var goal: float = 0.0
-	var sight: float = 9.0   # how far up and down the lane it looks for an enemy to go for, if it doesn't strike further
-	var spd: float
-	var dt  # damage type String, or null
-	var at: String
-	var traits: Dictionary
-	var src: int = 0
-	var sup = null
-	var sf = null
-	var se = null
-	var cd: float = 0.0
-	var first: bool = true
-	var hasHit: bool = false   # one of its hits has landed
-	var atk: int = 0
-	var growth: float = 0.0
-	var slowT: float = 0.0
-	var slowP: float = 0.0
-	var chill: int = 0
-	var frozenT: float = 0.0
-	var stunT: float = 0.0
-	var markT: float = 0.0
-	var vulnT: float = 0.0
-	var weakT: float = 0.0
-	var burnT: float = 0.0
-	var burnDps: float = 0.0
-	var burnBy = null
-	var invT: float = 0.0
-	var divine: bool = false
-	var ambush: bool = false
-	var cloaked: bool = false
-	var summon: bool = false
-	var bounty: int = 0        # the gold the other team earns when it falls (bountyOf). 0: nobody paid for it (a Skeleton, a free spawn)
-	var ramp: int = 0
-	var dead: bool = false
-	var hit: float = 0.0
-	var blindT: float = 0.0
-	var blindP: float = 0.0
-	var witherT: float = 0.0
-	var riteT: float = 0.0
-	var riteP: float = 0.0
-	var avengeT: float = 0.0
-	var vanishT: float = 0.0
-	var pinT: float = 0.0
-	var dotT: float = 0.0
-	var dotDps: float = 0.0
-	var dotBy = null
-	var nh: int = 0
-	# set later in the battle
-	var champion: bool = false   # one for a whole group (Champion's Dais): drawn bigger
-	var nth: int = 0             # which of the Cradle's Titans it is, from 1: each is drawn a little bigger
-	var kills: int = 0
-	var tg = null      # current target (a Unit) or null
-	var tt: float = 0.0
-	var foeBy: Unit = null       # who last shot it from range, and how many seconds more it remembers (see answer())
-	var foeT: float = 0.0
-	var struck := Vector3.ZERO   # where its last attack went, for what draws the battle: (pos, lat, 0 on the ground, 1 a flyer or 2 the tower)
-	# unit abilities: statuses (Challenge taunt, Howl, Bristle spikes, consecrated ground) and each ability's timers and counts
-	var tauntT: float = 0.0
-	var tauntBy = null
-	var howlT: float = 0.0
-	var howlP: float = 0.0
-	var bristleT: float = 0.0
-	var consT: float = 0.0
-	var consP: float = 0.0
-	var chalCd: float = 0.0
-	var howlCd: float = 0.0
-	var bristleCd: float = 0.0
-	var consCd: float = 0.0
-	var stompCd: float = 0.0
-	var spearOn: bool = true
-	var spearT: float = 0.0
-	var harpN: int = 0
-	var breachN: int = 0
-	var holding: bool = false
-	var snared: int = 0          # the round it last laid a snare in
-	var towerHit: bool = false
-	var dived: bool = false
-	# Beastkin and Automata: patches of fire, tunnelling, enemies already pounced on or trampled,
-	# Trample's and Lure's timers, Lock on's target and count, Meltdown, risen from two (Reassemble)
-	var trailD: float = 0.0
-	var dugT: float = 0.0
-	var digA: float = 0.0
-	var digB: float = 0.0
-	var dug: bool = false
-	var met: Dictionary = {}   # unit id -> true
-	var trampT: float = 0.0
-	var lureT: float = 0.0
-	var lockId: int = 0
-	var lockN: int = 0
-	var lockRow: int = 0         # shots in a row at it, which go on past the bonus's cap (Frost rounds)
-	var melt: bool = false
-	var reborn: bool = false
-	# Chain hook. The Lancer: whether he has it in hand, seconds until it is back (Second throw), and whom he is pulling. Who is
-	# pulled: by whom, seconds until it stands before him, whether the chain has reached it, from where, and the round it last was
-	var hookOn: bool = true
-	var hookCd: float = 0.0
-	var pull: Unit = null
-	var dragBy: Unit = null
-	var dragT: float = 0.0
-	var dragOn: bool = false
-	var dragA: float = 0.0
-	var dragB: float = 0.0
-	var dragged: int = 0
-	var tamed: bool = false    # Fenja: an enemy she paid for (comeTamed)
-	var kin = null             # tamed: the building it came from, for its look and its card: {"def", "level", "path"}, or null
-	var lord: bool = false     # the last boss himself, out of his tower (see gateBreaks), and the damage he has dealt
-	var dmgDone: float = 0.0
-	# for speed only: the unit's place in st.units this tick (see indexUnits()), and its position when the tick's
-	# position index was built (see PosIndex)
-	var ix: int = 0
-	var p0: float = 0.0
-	# for speed only: whether the traits read every tick are set, worked out once by setTraits() (always set traits with it)
-	var trRegen: bool = false
-	var trUnstoppable: bool = false
-	var trAbility: bool = false      # challenge, consecrate, howl or bristle
-	var trConsecrate: bool = false
-	var trBackline: bool = false
-	var trTowerDive: bool = false
-	var trRideThrough: bool = false
-	var trHook: bool = false
-	var trSkyScreen: bool = false
-	var trGuard: bool = false
-	var trAir: bool = false          # reach or flak
-	var trFightsAir: bool = false    # fightsAir(), worked out once
-	var trSlow: bool = false         # a trait that quick() doesn't cover: this unit always takes tick()'s full path
-	var trExt: bool = false          # may look further than its range for a target (see pickTarget)
-	var trLure: bool = false
-	var trTrample: bool = false
-	var trBeast: bool = false        # tunnel, trail, trample, leap or meltdown: the tick's extra steps for Beastkin and Automata
-
-	# The countdowns every tick runs, as a method because a method reads and writes its own unit's fields much faster
-	# than u.field does from outside. Same order and arithmetic as the code it replaced in tick().
-	func countDown(dt: float) -> void:
-		if foeT > 0: foeT -= dt
-		if hit > 0: hit -= dt
-		elif hit < 0: hit = minf(0, hit + dt)
-		if markT > 0: markT -= dt
-		if vulnT > 0: vulnT -= dt
-		if weakT > 0: weakT -= dt
-		if invT > 0: invT -= dt
-		if slowT > 0: slowT -= dt
-		if blindT > 0: blindT -= dt
-		if witherT > 0: witherT -= dt
-		if riteT > 0: riteT -= dt
-		if avengeT > 0: avengeT -= dt
-		if vanishT > 0: vanishT -= dt
-		if pinT > 0: pinT -= dt
-		# unit abilities: statuses run out, cooldowns count down, Set spears comes back (Bristling line)
-		if tauntT > 0: tauntT -= dt
-		if howlT > 0: howlT -= dt
-		if bristleT > 0: bristleT -= dt
-		if consT > 0: consT -= dt
-		if chalCd > 0: chalCd -= dt
-		if howlCd > 0: howlCd -= dt
-		if bristleCd > 0: bristleCd -= dt
-		if consCd > 0: consCd -= dt
-		if stompCd > 0: stompCd -= dt
-		if trampT > 0: trampT -= dt
-		if lureT > 0: lureT -= dt
-		if spearT > 0:
-			spearT -= dt
-			if spearT <= 0: spearOn = true
-		if hookCd > 0:
-			hookCd -= dt
-			if hookCd <= 0: hookOn = true
-
-	# For speed only: a unit's turn in steps, as methods for the same reason as countDown(). Together they are tick()'s full path
-	# with the parts that can't apply to this unit now left out, in the same order and arithmetic. lo and hi are the ends of
-	# the enemy team on the lane (PosIndex), so a unit with no enemy anywhere near skips its abilities and the target search.
-	# They return what tick() has to do: 0 the full path (only the countdowns are done), 1 nothing, 2 attack tg, 3 attack the
-	# tower, 4 pick a target and then call act(), 5 call abilities() and then aim().
-	func quick(dt: float, near: float, elves: int, swift: float, lo: float, hi: float, L: float) -> int:
-		countDown(dt)
-		if trSlow or dragT > 0 or (trHook and (hookOn or pull != null)) or burnT > 0 or dotT > 0 or frozenT > 0 or stunT > 0 or (trRegen and hp < maxHp):
-			return 0
-		if trAbility and pos + (rng + near) >= lo and pos - (rng + near) <= hi:
-			return 5
-		return aim(dt, elves, swift, lo, hi, L)
-
-	func aim(dt: float, elves: int, swift: float, lo: float, hi: float, L: float) -> int:
-		tt = tt - dt
-		if tg == null or tg.dead or tg.cloaked or tt <= 0:
-			var acq := maxf(rng + 10 if trExt else rng, sight)
-			if (pos + acq >= lo and pos - acq <= hi) or tauntT > 0 or foeT > 0:
-				return 4
-			tg = null
-			tt = 0.15
-		return act(dt, elves, swift, L)
-
-	# How near it has to be to strike this one. Range is measured between middles, and bodies are pushed apart till they only touch: two
-	# big ones (a Titan and the Warlord) would stand chest to chest out of each other's reach, so whoever touches its target can hit it
-	func reachOf(e: Unit) -> float:
-		var touch := rad + e.rad + 0.1
-		return rng if rng > touch else touch
-
-	# whether this enemy can't fight back: it doesn't reach flyers, or the unit is still cloaked. A pinned flyer is on the ground
-	func safeFrom(e: Unit) -> bool:
-		return cloaked or (flying and pinT <= 0 and not e.trFightsAir)
-
-	# whether it leaves this enemy be rather than turn round for it: one that can't fight back and is behind it. It strikes it while it is
-	# in reach, but never goes back down the lane after it, except to where its own front line fights, or when only flyers are left of its
-	# army and nobody else will stop it. Diving flyers do turn for a siege unit (the enemy's back line is what they dive for), and whoever is
-	# challenged goes for the Knight
-	func letsGo(e: Unit) -> bool:
-		return tauntT <= 0 and (e.pos < pos if side == 0 else e.pos > pos) and safeFrom(e) and not (trBackline and e.kind != "melee") and not (flying and (alone or (line >= 0 and absf(e.pos - line) <= 5)))
-
-	# a step with nobody to fight: on to the enemy tower, or to where a flyer waits
-	func onward(step: float) -> void:
-		if not flying or trTowerDive: pos += step if side == 0 else -step
-		else: pos = move_toward(pos, goal, step)
-
-	func act(dt: float, elves: int, swift: float, L: float) -> int:
-		var f := 1 - slowP if slowT > 0 else 1.0
-		cd -= dt * f * (swift if elves >= 3 or (elves >= 2 and (sf == "Elves" or se == "Elves")) else 1.0)
-		if elves >= 4: f *= swift   # at 2 they only attack faster: quicker on their feet, they'd reach the enemy before their army and die alone
-		if tg != null:
-			var dx: float = tg.pos - pos
-			var dy: float = tg.lat - lat
-			var d := sqrt(dx * dx + dy * dy)
-			if d <= rng or d <= reachOf(tg):
-				return 2 if cd <= 0 else 1
-			if (flying or cloaked) and letsGo(tg):
-				tg = null
-				onward(spd * f * dt)
-			else:
-				var k := spd * f * dt / d
-				pos += dx * k
-				lat += dy * k
-		elif absf((L if side == 0 else 0.0) - pos) <= rng:
-			return 3 if cd <= 0 else 1
-		else:
-			onward(spd * f * dt)
-		if pos < 0: pos = 0
-		if pos > L: pos = L
-		return 1
-
-# a shot in the air (see loose())
-class Shot:
-	var by: Unit = null        # who shot it, or null for a tower
-	var owner: int             # whose it is
-	var tgt: Unit = null       # what it flies at, or null for the enemy tower
-	var dur: float             # seconds in the air, and those left
-	var t: float
-	var blows: Array = []      # what it strikes with: a blow() or towerBlow(); two for an Elf's double shot, none when its shooter missed
-	var dmg: float = 0.0       # an Opening volley's
-	var goblin: bool = false   # a Doomflinger's stone with a goblin on it
-	var gun: int = -1          # co-op: the player (their side) whose shot of the shared tower this is; -1: the tower's own, or a Spiresinger's
-	var landed: bool = false
-	func missed() -> bool: return by != null and blows.is_empty() and dmg == 0   # its shooter was blinded
-	var at := Vector2.ZERO     # where it landed (pos, lat), for what draws the battle
-
-class Building:
-	var uid: int
-	var def: Dictionary
-	var x: int
-	var y: int
-	var w: int
-	var h: int
-	var rot: int = 0   # quarter turns clockwise, 0 to turns(def) - 1
-	var strip: int = -1      # a split lane: the strip its units go to (-1: its side's, see stripAt)
-	var held: bool = false   # picked up (lift): in its side's `stored`, not in the base; x, y and rot say where it stood
-	var level: int = 1
-	var deal: bool = false   # Magra: bought as its round's first, for less
-	var placedRound: int = 1
-	var stood: int = 1       # the round it came to stand where it is (the relic Deeproot Acorn)
-	var liftRound: int = 0   # the round it was last picked up in
-	var home := []           # where it stood when it was first picked up in that round: [x, y, rot, stood]
-	var spent: float = 0.0
-	var price: float = 0.0   # the part of it paid to place it
-	var aged: float = 0.0    # Twin Seal: the part of `spent` a copy from an earlier round left it (sell): it gives back what that copy's gold did
-	var harvest: int = 0
-	var dmgDone: float = 0.0
-	var supDone: float = 0.0
-	var kills: int = 0
-	# For what the player is shown (the live damage list, the battle report) and for who rests under Weary Champions. over: how much of dmgDone and
-	# supDone went past what its targets had left. taken: damage its units took, their shields' share too. healed: life its units gave back
-	var over: float = 0.0
-	var gate: float = 0.0   # what its units took off the other team's tower ("What beat you")
-	var taken: float = 0.0
-	var healed: float = 0.0
-	var was: Array = [0.0, 0.0, 0.0, 0]   # its counts() as this round began
-	# what it has done in the whole battle: [damage that struck home, damage taken, life healed, kills]. An aura's damage is what
-	# the units it helps dealt more
-	func counts() -> Array:
-		return [maxf(0.0, dmgDone + supDone - over), taken, healed, kills]
-	# the same in this round of combat, or in the last one while building
-	func round_counts() -> Array:
-		var c := counts()
-		for i in 4: c[i] -= was[i]
-		return c
-	var path = null    # null, "A" or "B"
-	var both: bool = false   # the relic Master's Blueprint: no pick, it gets both paths at level pathLevel
-	var loneRound: int = -1
-	var drumRound: int = -1
-	var hallRound: int = -1
-	var phoenixRound: int = -1
-	var shellRound: int = -1
-
-# For speed only: target search (pickTarget) in a big fight looks at enemies near the unit instead of all of them.
-# Built at the start of tick()'s unit loop: each team's living units grouped by lane position into buckets BW wide
-# (flat[team], bucket b being flat[team][start[team][b] .. start[team][b + 1]]), with every unit's position then in
-# u.p0. Units move during the loop, so drift tracks the furthest any unit has moved from its p0 since (each unit's
-# own move at the end of its turn, Set spears' knockback, a Chain hook's pull); a unit within acq of the searcher now
-# was within acq + drift then, so the buckets covering that wider span hold every candidate. Units added during the
-# loop (n0 on in st.bySide) are checked one by one. The candidates come in a different order than st.units, so
-# pickTarget breaks distance ties by place in st.units (u.ix): the same unit the one-by-one scan picks.
-class PosIndex:
-	const BW := 4.0
-	const EPS := 1e-6
-	var active := false      # whether the buckets are in use this tick
-	var drift := 0.0
-	# the ends of each team on the lane: no living unit of team s is below lo[s] or above hi[s]. Set at the start of a
-	# tick with room for one tick's walk (step), so only a unit moved some other way has to call moved()
-	var lo: Array[float] = [1e9, 1e9]
-	var hi: Array[float] = [-1e9, -1e9]
-	var top := 0.0           # the fastest unit's speed so far
-	# each team's front unit on the ground (+-1e9: none). known: how many units lo, hi and front were worked out for at
-	# the end of the last tick, or -1 when they have to be worked out again
-	var front: Array[float] = [-1e9, 1e9]
-	var known := -1
-	var holy := false        # some unit has Consecrate: only then st.pal needs working out every tick
-	# the numbers tick() reads, so it doesn't look them up every time; read again at the start of every round
-	var laneLen := 0.0
-	var meetGap := 0.0
-	var towerRng := 0.0
-	var towerIvl := 0.0
-	var roundTime := 0.0
-	var swift: Array[float] = []  # each side's Swiftness (it can't change mid-round, like the levels below)
-	var sideStep := 1.0      # what a metre across the lane counts for against one along it, when a unit looks whom to go for
-	var abReach := 0.0       # how near an enemy has to be, past a unit's range, for its abilities
-	var splashCap := 0
-	var elves: Array[int] = []    # each side's level of Elves (3: at 2, for every unit), and of Storm (they can't change mid-round)
-	var storm: Array[int] = []
-
-	func load(st: Dictionary) -> void:
-		var G: Dictionary = GD.CFG
-		laneLen = st.laneLen; meetGap = G.meetGap; towerRng = G.towerRng; towerIvl = G.towerIvl; roundTime = G.roundTime; sideStep = G.sideStep
-		splashCap = int(G.splashCap)
-		abReach = maxf(G.abNear, maxf(G.stompR, G.challengeR))
-		elves.clear(); storm.clear(); swift.clear()
-		for s: SideState in st.sides:
-			swift.append(G.swiftness4 if s.lv("Elves") >= 4 else G.swiftness)
-			elves.append(3 if s.lv("Elves") == 2 and s.uniq.has("q_parley") else s.lv("Elves")); storm.append(s.lv("Storm"))   # as wide()
-	var nb := 0
-	var flat: Array = [[], []]
-	var start: Array = [PackedInt32Array(), PackedInt32Array()]
-	var n0: Array[int] = [0, 0]
-
-	func build(by: Array, lane: float, step: float) -> void:
-		nb = int(lane / BW) + 1
-		drift = step
-		for s in 2:
-			var list: Array = by[s]
-			var n := list.size()
-			n0[s] = n
-			var cnt := PackedInt32Array()
-			cnt.resize(nb + 1)
-			cnt.fill(0)
-			var bk := PackedInt32Array()
-			bk.resize(n)
-			for i in n:
-				var u = list[i]
-				if u.dead:
-					bk[i] = -1
-					continue
-				var p: float = u.pos
-				u.p0 = p
-				var b := clampi(floori(p / BW), 0, nb - 1)
-				bk[i] = b
-				cnt[b + 1] += 1
-			for b in nb:
-				cnt[b + 1] += cnt[b]
-			var at := cnt.duplicate()
-			var fl: Array = []
-			fl.resize(cnt[nb])
-			for i in n:
-				var b := bk[i]
-				if b >= 0:
-					fl[at[b]] = list[i]
-					at[b] += 1
-			flat[s] = fl
-			start[s] = cnt
-		active = true
-
-	# the enemies of a unit at upos that could be within acq of it (a superset; pickTarget checks each)
-	func near(by: Array, s: int, upos: float, acq: float) -> Array:
-		var w := acq + drift + EPS
-		var lo := clampi(floori((upos - w) / BW), 0, nb - 1)
-		var hi := clampi(floori((upos + w) / BW), 0, nb - 1)
-		var bounds: PackedInt32Array = start[s]
-		var out: Array = flat[s].slice(bounds[lo], bounds[hi + 1])
-		var list: Array = by[s]
-		if list.size() > n0[s]:
-			out.append_array(list.slice(n0[s]))
-		return out
-
-	func moved(u) -> void:
-		var p: float = u.pos
-		if active: drift = maxf(drift, absf(p - u.p0))
-		widen(u.side, p)
-
-	# a unit joins the battle: room for its walk this tick too (step in tick())
-	func join(u) -> void:
-		widen(u.side, u.pos - u.spd * 0.2)
-		widen(u.side, u.pos + u.spd * 0.2)
-		if u.spd > top: top = u.spd
-		if u.trConsecrate: holy = true
-
-	func widen(s: int, p: float) -> void:
-		if p < lo[s]: lo[s] = p
-		if p > hi[s]: hi[s] = p
-
-	# whether a unit of team s, or a point, at p can have an enemy within r of it
-	func inReach(s: int, p: float, r: float) -> bool:
-		return p + r >= lo[1 - s] and p - r <= hi[1 - s]
-
-class SideState:
-	var idx: int
-	var team: int
-	var strip: int = -1      # the strip of a split lane its units go to, where their building has none of its own (-1: any, by chance)
-	var lean: int = 0        # Split Lane: the road the enemy leans on now (pickRoads)
-	var gold: float
-	var mine: int = 0
-	var towerLvl: int = 0
-	var towerEl: String = ""   # the element picked for the tower at level towerElementAt ("": none yet); every side of the team has it
-	var towerFa: String = ""   # the faction picked for the tower at level towerFactionAt, the same way
-	var towerHp: float
-	var towerMaxHp: float
-	var towerBase: float      # the life a plain tower begins with here: CFG.towerHp, more for a co-op team's
-	var towerCd: float = 0.0   # co-op: each player's own shots of the shared tower wait on their side's
-	var gunRest: bool = true   # co-op: nobody was in reach, so the first shot at the next one comes a moment later (towerFires)
-	var aim: int = 0           # the enemy (Unit.id) this player has the tower shoot at; 0: the nearest (aimTower)
-	var onFoot: bool = false   # its team has sent a unit on the ground in this battle
-	var siegeT: float = -1.0   # until when (st.time) its flyers go for the enemy tower too: a unit of its on the ground has just struck it
-	var cells = {}       # Vector2i -> uid
-	var unlocked = {}    # Vector2i -> true
-	var placed: Array = []   # of Building
-	var loadout: Array = []  # of definitions
-	var towerCount := Building.new()   # what its tower has done, counted as a building's is (its def is empty)
-	var restCount := Building.new()    # what no building of its has done: storm bolts, a Bone Colossus, units whose building was sold
-	var champCount := Building.new()   # what the last boss himself, or the Headsman, has done
-	var tameCount := Building.new()    # what the enemies Fenja tamed have done
-	var catches: Array = []  # Fenja: the enemies killed this round that she could tame (Unit),
-	var cages: Array = []    # the ones on offer now, after the round (cagesOf),
-	var pet: int = -1        # and which of them she has paid for (tame)
-	var burnt = null         # the Building Ashfall took (see ashfall()), and with it its damage and kills for the report
-	var counts = {}
-	var levels = {}
-	var stored: Array = []   # its buildings back in the inventory (lift): paid for, but not in the base
-	var uniq = {}        # its unique buildings in the base: id -> the Building
-	var cmd = null       # the commander who leads this side (GD.RUN.COMMANDERS), or null
-	var dealUsed: bool = false   # Magra: this round's first building is placed
-	var top: Array = []      # the element it has most of, or all of them at a tie: what its Aether buildings and units count as
-	var dealt: Dictionary
-	var taken: Dictionary
-	var towerDmgRound: float = 0.0
-	var towerDmgTotal: float = 0.0
-	var deathsRound: int = 0      # its units that died since this round of combat began,
-	var deathsLast: int = 0       # in the last round (Paupers' Grave),
-	var deathsAll: int = 0        # and in the whole battle (Ysolt's tower)
-	var tollRound: float = 0.0    # Ysolt: the gold they brought since this round of combat began
-	var spawnTally = null
-	var lastIncome: Array = []
-	var bounty: float = 0.0       # gold from bounties in the whole battle (pay)
-	var bountyRound: float = 0.0  # and since this round of combat began
-	var thunderT: float = 0.0
-	var thunderDmg: float = 0.0
-	var colossus: int = 0
-	var nextUid: int = 1
-	var soldThisPhase: bool = false
-	var towerDmgBonus: float = 0.0
-	var spawnLog = {}
-	var sent: int = 0        # units it sent in the whole battle, and how many of them could fight flyers (for the report)
-	var sentAir: int = 0
-	var raw: float = 0.0     # its units' damage before armor, and how much of each type hit armor that resists it (for the report)
-	var resisted = {}
-	var rules = {}
-	var twists = {}      # the battle's twists (twists.gd): id -> its numbers
-	var head = {}
-	var dare = null       # the dare this player took on this battle (GD.RUN.EVENTS)
-	var scout: Array = []
-	var trophies: int = 0
-	var masterwork: bool = false   # 6 Dwarves: this round's free upgrade is there to take
-	var hornAt: int = 0      # the relic Last Horn: the round it blew (0: not yet)
-	var walls: int = 0       # its team's tower level, for the relic Keystone
-	var now: int = 1         # the round, for Deeproot Acorn
-	var tagBonus = null
-	var bonusIncome: float = 0.0
-	var edge: float = 1.0   # co-op: its units' health and damage, against the usual
-	var grow: float = 1.0     # an Endless run: how many times as strong as the normal run's enemies these are. Both towers and the last boss himself grow by it too (edge has it for the enemy's units)
-	var hpUp: float = 1.0     # boons: health, damage and attack speed of all units
-	var dmgUp: float = 1.0
-	var haste: float = 1.0
-	var startLevel: int = 1
-	var peak = null
-	var foe = null
-
-	func lv(tag: String) -> int:
-		return levels.get(tag, 0)
+# the battle's objects (sim_types.gd)
+const Types := preload("res://godot/sim/sim_types.gd")
+const Unit := Types.Unit
+const Shot := Types.Shot
+const Building := Types.Building
+const PosIndex := Types.PosIndex
+const SideState := Types.SideState
 
 # ---------- helpers ----------
 static func jround(x: float) -> float:
@@ -2258,12 +1744,10 @@ static func startRound(st: Dictionary) -> bool:
 	for side in st.sides:
 		var si: int = side.idx
 		var tm: int = side.team
-		side.towerDmgRound = 0.0
 		side.bountyRound = 0.0
 		side.tollRound = 0.0
 		side.deathsRound = 0
 		side.spawnTally = newTally()
-		side.soldThisPhase = false
 		side.masterwork = side.lv("Dwarves") >= 6   # for the next build phase
 		side.spawnLog = {}
 		for b in owned(side) + [side.towerCount, side.restCount, side.champCount, side.tameCount]: b.was = b.counts()
@@ -3104,7 +2588,6 @@ static func hitTower(st: Dictionary, u: Unit, d: float) -> void:
 	var over := clampf(d - es.towerHp, 0.0, d)
 	es.towerHp -= d
 	u.hasHit = true
-	as_.towerDmgRound += d
 	as_.towerDmgTotal += d
 	as_.dealt[u.dt] += d
 	es.taken[u.dt] += d
@@ -3585,23 +3068,7 @@ static func step(st: Dictionary, dt: float) -> void:
 	# each team's front unit on the ground, and (for target search) where the team begins and ends
 	var front = [null, null]
 	var step: float = px.top * maxf(1, px.swift.max()) * dt + 1e-6   # the furthest a unit can walk this tick
-	if px.known != st.units.size():   # else the last tick worked them out when it put the units back in their places
-		for s in 2:
-			var lo := 1e9
-			var hi := -1e9
-			var fr := -1e9 if s == 0 else 1e9
-			for u in st.bySide[s]:
-				if u.dead: continue
-				var p: float = u.pos
-				if p < lo: lo = p
-				if p > hi: hi = p
-				if u.flying or u.dugT > 0 or u.dragOn: continue
-				if s == 0:
-					if p > fr: fr = p
-				elif p < fr: fr = p
-			px.lo[s] = lo
-			px.hi[s] = hi
-			px.front[s] = fr
+	if px.known != st.units.size(): findEnds(st, px)   # else the last tick worked them out when it put the units back in their places
 	px.known = -1
 	for s in 2:
 		px.lo[s] -= step
@@ -3612,38 +3079,12 @@ static func step(st: Dictionary, dt: float) -> void:
 	var fronts: Array = stripFronts(st, px) if st.strips else []
 	if px.holy: palRefresh(st)
 	st.tickN += 1
-	var splashCap: int = px.splashCap
-	var i: int = st.zones.size() - 1
-	while i >= 0:
-		var z = st.zones[i]
-		z.t -= dt
-		var src = z.by if z.by != null and not z.by.dead else null
-		for e in nearestN(st, z.foe, z, z.r, splashCap, null):
-			dealDamage(st, src, e, z.dps * dt, null, {"el": elementOf(z.by), "tick": true})
-		z.fxT -= dt
-		if z.fxT <= 0:
-			z.fxT = 0.6
-			st.fx.append({"k": "burst", "pos": z.pos, "lat": z.lat, "t": 0.3, "c": "#8FC85A" if z.poison else "#F28A3C"})
-		if z.t <= 0:
-			st.zones.remove_at(i)
-		i -= 1
+	burnZones(st, dt, px.splashCap)
 	if st.shots.size(): flyShots(st, dt)
-	# Scorched Ground: twice a second, whoever walks on the middle of the lane burns
-	if st.twists.has("scorch"):
-		var burn: Dictionary = st.twists.scorch
-		st.scorchT += dt
-		if st.scorchT >= 0.5:
-			st.scorchT -= 0.5
-			for ui in st.units.size():
-				var u: Unit = st.units[ui]
-				if not u.dead and not u.flying and absf(u.pos - L / 2) <= float(burn.half): dealDamage(st, null, u, u.maxHp * float(burn.hp) * 0.5, null, {})
+	if st.twists.has("scorch"): scorch(st, dt, L)
 	var elvesLv: Array[int] = px.elves
 	var lord = st.get("lord")   # the last boss, once he is out of his tower
-	i = st.rubble.size() - 1
-	while i >= 0:
-		st.rubble[i].t -= dt
-		if st.rubble[i].t <= 0: st.rubble.remove_at(i)
-		i -= 1
+	wearOff(st.rubble, dt)
 	# Stampede: which sides run at double speed now (6 Beastkin, the first seconds of every third round)
 	var stampede: Array[bool] = []
 	var drums: bool = st.round % int(C("stampedeEvery")) == 0 and st.t < C("stampedeTime")
@@ -3815,7 +3256,76 @@ static func step(st: Dictionary, dt: float) -> void:
 				u.pos = minf(holdAt, pos0 + s)
 		px.moved(u)
 	px.active = false
-	# units take up space: bodies on the same layer push each other apart
+	var living := pushApart(st, px, units)
+	if st.snares.size(): springSnares(st, px.lo, px.hi)
+	fireTowers(st, dt, px, lord)
+	if st.t >= px.roundTime and st.shots.size(): flyShots(st, dt, true)
+	blowHorns(st, L)
+	wearOff(st.fx, dt)
+	var fell := false
+	for u in st.units:
+		if u.dead: fell = true; break
+	if fell:
+		st.units = st.units.filter(func(u): return not u.dead)
+		indexUnits(st)
+	else: px.known = living
+	settle(st, px, lord)
+
+# where each team begins and ends on the lane, and its front unit on the ground
+static func findEnds(st: Dictionary, px: PosIndex) -> void:
+	for s in 2:
+		var lo := 1e9
+		var hi := -1e9
+		var fr := -1e9 if s == 0 else 1e9
+		for u in st.bySide[s]:
+			if u.dead: continue
+			var p: float = u.pos
+			if p < lo: lo = p
+			if p > hi: hi = p
+			if u.flying or u.dugT > 0 or u.dragOn: continue
+			if s == 0:
+				if p > fr: fr = p
+			elif p < fr: fr = p
+		px.lo[s] = lo
+		px.hi[s] = hi
+		px.front[s] = fr
+
+# fire and poison on the ground
+static func burnZones(st: Dictionary, dt: float, splashCap: int) -> void:
+	var i: int = st.zones.size() - 1
+	while i >= 0:
+		var z = st.zones[i]
+		z.t -= dt
+		var src = z.by if z.by != null and not z.by.dead else null
+		for e in nearestN(st, z.foe, z, z.r, splashCap, null):
+			dealDamage(st, src, e, z.dps * dt, null, {"el": elementOf(z.by), "tick": true})
+		z.fxT -= dt
+		if z.fxT <= 0:
+			z.fxT = 0.6
+			st.fx.append({"k": "burst", "pos": z.pos, "lat": z.lat, "t": 0.3, "c": "#8FC85A" if z.poison else "#F28A3C"})
+		if z.t <= 0:
+			st.zones.remove_at(i)
+		i -= 1
+
+# the twist Scorched Ground: twice a second, whoever walks on the middle of the lane burns
+static func scorch(st: Dictionary, dt: float, L: float) -> void:
+	var burn: Dictionary = st.twists.scorch
+	st.scorchT += dt
+	if st.scorchT >= 0.5:
+		st.scorchT -= 0.5
+		for ui in st.units.size():
+			var u: Unit = st.units[ui]
+			if not u.dead and not u.flying and absf(u.pos - L / 2) <= float(burn.half): dealDamage(st, null, u, u.maxHp * float(burn.hp) * 0.5, null, {})
+
+# what lasts a while and then goes: `t` is the seconds left
+static func wearOff(list: Array, dt: float) -> void:
+	for i in range(list.size() - 1, -1, -1):
+		list[i].t -= dt
+		if list[i].t <= 0: list.remove_at(i)
+
+# units take up space: bodies on the same layer push each other apart. Returns how many live
+static func pushApart(st: Dictionary, px: PosIndex, units: Array) -> int:
+	var L: float = px.laneLen
 	var W: float = st.laneHalf
 	# The living units sorted by position, ties in st.units order. For speed the
 	# built-in sort orders [pos, place in st.units] pairs (no GDScript comparator), and the pushing below works on
@@ -3901,8 +3411,11 @@ static func step(st: Dictionary, dt: float) -> void:
 			if pos < fr1 and not F[k] and not (u.dugT > 0) and not u.dragOn: fr1 = pos
 	px.lo[0] = lo0; px.hi[0] = hi0; px.front[0] = fr0
 	px.lo[1] = lo1; px.hi[1] = hi1; px.front[1] = fr1
-	if st.snares.size(): springSnares(st, px.lo, px.hi)
-	# towers
+	return n
+
+# both sides' towers shoot, and the storm of 6 Storm strikes
+static func fireTowers(st: Dictionary, dt: float, px: PosIndex, lord) -> void:
+	var L: float = px.laneLen
 	for side: SideState in st.sides:
 		side.towerCd -= dt
 		if side.team == 1 and (side.idx != 1 or lord != null): pass   # one tower for all the enemy's bases, and none once the last boss is out
@@ -3920,30 +3433,19 @@ static func step(st: Dictionary, dt: float) -> void:
 					var bolt: float = C("thunderDmg") + (0.0 if top.lord else C("thunderPct") * top.maxHp)
 					side.dealt.Magic += dealDamage(st, null, top, bolt, "Magic", {"count": side.restCount})
 					side.thunderDmg += bolt
-	if st.t >= px.roundTime and st.shots.size(): flyShots(st, dt, true)
-	for side: SideState in st.sides:   # Last Horn: once a battle, as the tower falls to hornAt of its health
+
+# the relic Last Horn: once a battle, as the tower falls to hornAt of its health
+static func blowHorns(st: Dictionary, L: float) -> void:
+	for side: SideState in st.sides:
 		var T: SideState = st.sides[side.team]
 		if side.hornAt == 0 and side.rules.has("horn") and T.towerHp > 0 and T.towerHp <= T.towerMaxHp * C("hornAt"):
 			side.hornAt = st.round
 			for b in side.placed.duplicate():
 				if b.def.kind == "spawner": spawnBuilding(st, side.idx, b, C("hornHp"), true)
 			st.fx.append({"k": "horn", "s": side.team, "pos": 0.0 if side.team == 0 else L, "lat": 0.0, "t": 0.8})
-	var fx: Array = st.fx
-	var fi: int = fx.size() - 1
-	while fi >= 0:
-		var x: Dictionary = fx[fi]
-		x.t -= dt
-		if x.t <= 0: fx.remove_at(fi)
-		fi -= 1
-	var anyDead = false
-	for u in st.units:
-		if u.dead:
-			anyDead = true; break
-	if anyDead:
-		st.units = st.units.filter(func(u): return not u.dead)
-		indexUnits(st)
-	else:
-		px.known = n
+
+# whether the battle or the round is over
+static func settle(st: Dictionary, px: PosIndex, lord) -> void:
 	var p: SideState = st.sides[0]
 	var e: SideState = st.sides[1]
 	if lord != null: e.towerHp = 0.0 if lord.dead else lord.hp

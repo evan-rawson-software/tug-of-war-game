@@ -6,6 +6,7 @@ extends SceneTree
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Run := preload("res://godot/run/run.gd")
+const RunSave := preload("res://godot/run/run_save.gd")
 
 var checks := 0
 var fails := 0
@@ -66,4 +67,4 @@ static func open_all(side: Sim.SideState) -> void:
 
 # a run as it comes back from a save: the way main.gd saves and loads it
 static func saved(run: Dictionary) -> Dictionary:
-	return Run.fromSave(JSON.parse_string(JSON.stringify(run)))
+	return RunSave.fromSave(JSON.parse_string(JSON.stringify(run)))
