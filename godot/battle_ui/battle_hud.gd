@@ -1372,8 +1372,8 @@ func _make_strips() -> void:
 	twist_chips.add_child(strips)
 
 func _lanes_refresh() -> void:
+	if lane_bars.is_empty() or lane_bars.size() != int(ctl.st.strips): return   # (the battle before's, until _fill_twists)
 	var army: Array = ctl.lane_army()
-	if lane_bars.is_empty() or lane_bars.size() != army.size(): return   # (the battle before's, until _fill_twists)
 	var on: bool = ctl.st.phase == "combat" or ctl.is_build() and army.any(func(a): return a[0] + a[1] > 0.0)
 	if strips != null: strips.visible = on
 	for l in lane_bars.size():
