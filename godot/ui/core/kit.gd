@@ -336,7 +336,7 @@ static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := fals
 	return vbox(12, [icon(tex, int((150 if coop else 220) / pow(_gs().text_scale(), 2))), label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
 
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
-# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), still (true: the unit
+# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), mine (the run, for a building you own: its numbers count your relics and boons, UpgradeView.sent), still (true: the unit
 # only moves while the pointer or the controller is on this sheet, for lists of many)}
 static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	GD.ensure()
@@ -426,7 +426,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 			if not tight: v.add_theme_constant_override("separation", 9)   # room for the line more
 		grown = Uniques.grow(def, Uniques.empty(mine, def, o.get("gold", false)))
 	if def.get("unit") != null:
-		var u: Dictionary = Sim.arrivalUnit(def.unit, int(o.get("level", 1)))
+		var u: Dictionary = UpgradeView.sent(o.mine, def, int(o.get("level", 1))) if o.has("mine") else Sim.arrivalUnit(def.unit, int(o.get("level", 1)))
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
@@ -435,7 +435,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.alignment = BoxContainer.ALIGNMENT_CENTER
-		var lead := label(CT.unit_lead(def), "InkBold", true)
+		var lead := label(CT.unit_lead({"unit": u}), "InkBold", true)
 		lead.add_theme_color_override("font_color", Color("#7a4a0e"))
 		lead.tooltip_text = CT.ROLE_TIP.get(u.kind, "")
 		lead.mouse_filter = Control.MOUSE_FILTER_PASS

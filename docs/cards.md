@@ -124,7 +124,7 @@ a line under the badges ("Strong against, weak to") and the battle console a chi
    plan (`Kit.footprint(def)`), never as `2×2`. The tooltip says how many tiles.
 2. Spawners: the **unit stage** (below) beside `2× Pikeman` in bold, then the ability on its own line
    (`Reach: Pikemen hit flyers.`). The tooltip on the unit's name says what its kind does (flying, siege and so on).
-3. Spawners, in two rows of three: health, armor and range over damage per attack and interval, damage type and speed. Armor and damage
+3. Spawners, in two rows of three (for a building you own, with what your relics give it: `docs/deck.md`): health, armor and range over damage per attack and interval, damage type and speed. Armor and damage
    type are an icon with its name (Evan, 2026-12-23: "it is hard to tell what the damage and armor types of the units spawned by the
    building are"). In battle the details panel names them the same way, the build cards wear both icons in their lower corners, and a
    card's tooltip names them. What they are good and bad against shows beside the enemies met (`godot/battle_ui/matchups.gd`).
