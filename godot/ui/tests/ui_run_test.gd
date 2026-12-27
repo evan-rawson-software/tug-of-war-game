@@ -33,7 +33,6 @@ var did_quit := false
 var fought_kills := 0   # what the buildings of every battle killed: a run played at random can end without one
 var did_guide := false
 var did_hold := false
-var did_camp := 0           # camp stops played (the Camp before the boss)
 var did_mid := 0            # mid-run boss rewards taken
 
 class Catch extends Logger:
@@ -112,8 +111,8 @@ func _go() -> void:
 		await pad_held()
 		await pad_shop_y()
 		await pad_battle()
-		# the second run wins most of its stand-in battles, so it reaches the mid-run boss and the camp
-		ok(did_mid > 0 and did_camp > 0, "a run played through the mid-run boss and the camp (%d, %d)" % [did_mid, did_camp])
+		# the second run wins most of its stand-in battles, so it reaches the mid-run boss
+		ok(did_mid > 0, "a run played through the mid-run boss (%d)" % did_mid)
 	# the screens that only open from menus
 	main.show_screen("history"); await frames(3)
 	ok(main.screen_name == "history", "Run history opens")
@@ -299,7 +298,7 @@ func play_run(r: int) -> void:
 				var id = reach[rng.randi_range(0, reach.size() - 1)]
 				for k in reach: if int(k) in road.get("stops", []): id = k
 				s._scout(id); await frames(1)
-				var word: String = {"shop": "Shop", "event": "Explore", "upgrade": "Upgrade", "camp": "Rest"}.get(Run.node(run, id).type, "Fight") if not Run.node(run, id).has("dare") else "Enter"
+				var word: String = {"shop": "Shop", "event": "Explore", "upgrade": "Upgrade"}.get(Run.node(run, id).type, "Fight") if not Run.node(run, id).has("dare") else "Enter"
 				var tb := find_button(s._sheet, word)
 				ok(tb != null, "a reachable stop offers %s" % word)
 				ok(find_button(s._sheet, "Close") == null, "the pop-up has no Close button")
@@ -395,26 +394,6 @@ func play_run(r: int) -> void:
 			"anvil":
 				if s._shelf: s._shelf.activated.emit(0)
 				else: find_button(s, "Leave").pressed.emit()
-			"camp":
-				did_camp += 1
-				ok(run.phase == "camp", "the camp screen shows in the camp phase")
-				var op: Dictionary = Run.campOptions(run)
-				var rest: Button = s.find_child("CampRest", true, false)
-				ok(rest != null and rest.disabled == not op.life, "Rest is greyed out only with full lives")
-				var pick := did_camp % 3
-				if pick == 0 and op.life:
-					var l0 := int(run.lives)
-					rest.pressed.emit(); await frames(2)
-					ok(int(main.run.lives) == l0 + 1, "Rest gives a life back")
-				elif pick == 1 and op.upgrade:
-					s.find_child("CampTemper", true, false).pressed.emit(); await frames(2)
-					s = main.screen
-					s._shelf.activated.emit(0); await frames(2)
-					ok(main.run.phase == "map", "an upgrade at the camp goes back to the map")
-				else:
-					var tr: Button = s.find_child("CampTrade", true, false)
-					tr.pressed.emit(); await frames(2)
-					ok(main.screen_name == "shop", "Trade opens a market")
 			"title":
 				ok(false, "fell back to the title mid-run")
 				return
@@ -492,8 +471,8 @@ func reroll_checks() -> void:
 	ok(reroll_window() == null and main.screen_name == "offer", "closed, over the reward")
 	# nothing left to better
 	for p in main.run.pool: p.roll = [25, 25]
-	main.run.phase = "camp"; main.go(); await frames(3)
-	ok(main.screen.find_child("CampTemper", true, false).disabled, "a rest site with only perfect rolls greys Upgrade out")
+	main.run.phase = "upgrade"; main.go(); await frames(3)
+	ok(main.screen_name == "anvil" and find_button(main.screen, "Upgrade") == null and find_button(main.screen, "Leave") != null, "a Forge with only perfect rolls has nothing to upgrade, and can be left")
 	root.get_node("GameSettings").pad_mode = false
 	main.to_title(); await frames(3)
 
@@ -1134,14 +1113,12 @@ func pad_screen(name: String) -> Control:
 				run.phase = "reward"
 				run.offer = {"kind": "win", "dare": "duel", "prize": [run.pool[1].duplicate(), run.pool[2].duplicate()], "buildings": [], "rolls": [], "skipValue": 15, "canSkip": true, "gained": {"crowns": 25, "relic": null}}
 			"shop": run.phase = "shop"; run.shop = Run.makeShop(run)
-			"camp", "camp_upgrade": run.phase = "camp"
 			"anvil": run.phase = "upgrade"
 			"smith": run.phase = "event"; run.event = {"kind": "upgrade", "title": "Smith", "text": "", "keys": Run.upgradable(run)}
 			"tag": run.phase = "event"; run.event = {"id": "banner", "kind": "retag", "title": "Banner", "text": ""}
 			"oath": run.phase = "event"; run.event = {"kind": "bargain", "id": "oath", "title": "Oath"}
 			"star": run.phase = "event"; run.event = Run.eventFor(run, {"kind": "star", "title": "Star"})
 		main.go(); await frames(3)
-		if name == "camp_upgrade": main.show_screen("camp", {"upgrade": true}, true); await frames(3)
 	return main.screen
 
 const DPAD := [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT]
@@ -1149,7 +1126,7 @@ const DPAD := [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP, 
 # an overlay keeps the focus to itself, and closing it gives the focus back to what had it
 func pad_overlays() -> void:
 	var gs: Node = root.get_node("GameSettings")
-	for name in ["title", "commander", "start_shop", "map", "offer", "shop", "camp"]:
+	for name in ["title", "commander", "start_shop", "map", "offer", "shop", "anvil"]:
 		await pad_screen(name)
 		await pad(JOY_BUTTON_DPAD_RIGHT)
 		var kinds := ["settings", "sheet"] if main.run.is_empty() else ["settings", "sheet", "pause", "pool"]
@@ -1259,7 +1236,7 @@ func pad_picks() -> void:
 
 # B goes back where a button wears its badge, and nowhere gives up what a stop offers
 func pad_back() -> void:
-	for name in ["title", "commander", "start_shop", "map", "offer", "prize", "shop", "camp", "camp_upgrade", "anvil", "smith", "tag", "oath", "star", "history", "retune"]:
+	for name in ["title", "commander", "start_shop", "map", "offer", "prize", "shop", "anvil", "smith", "tag", "oath", "star", "history", "retune"]:
 		var s: Control
 		if name in ["history", "retune"]:
 			s = await pad_screen("title" if name == "history" else "shop")

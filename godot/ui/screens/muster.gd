@@ -13,7 +13,7 @@ const TIPS := [
 	"Tap any unit in battle to see its stats.",
 	"Splash hits up to 2 extra enemies.",
 	"At Lv 4, you pick 1 of 2 paths for a building. The path gets stronger every level.",
-	"Upgrades from camps and forges last for the whole run.",
+	"Upgrades from the Forge last for the whole run.",
 	"From round {ot}, all units deal more damage every round.",
 	"After round {last}, the tower with the higher health % wins.",
 	"Upgrading your tower doesn't heal it.",

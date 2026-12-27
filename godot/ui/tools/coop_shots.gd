@@ -76,7 +76,7 @@ func take() -> void:
 		var run: Dictionary = main.run
 		if run.is_empty(): continue
 		var c: Dictionary = run.coop
-		if not did_stop and name in ["shop", "event", "anvil", "camp"]:
+		if not did_stop and name in ["shop", "event", "anvil"]:
 			did_stop = true
 			await settle(1.0)
 			await shot("09b_stop_" + name)
@@ -158,8 +158,6 @@ func take() -> void:
 				if s._shelf: s._shelf.activated.emit(0)
 				else: find_button(s, "Leave").pressed.emit()
 				await wait(0.6)
-			"camp":
-				find_button(main.screen, "Leave").pressed.emit(); await wait(0.6)
 	for pid in pids:
 		if OS.is_process_running(pid): OS.kill(pid)
 

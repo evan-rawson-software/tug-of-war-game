@@ -23,7 +23,7 @@ func run() -> bool:
 		for s in int(args[1]) if args.size() > 1 else 5: _twice(n, first + s)
 		for kind in ["battle", "elite", "midboss", "boss"]:
 			ok(fights.get([n, kind], 0) > 0, "%d players: never saved as a fight begins: %s" % [n, kind])
-		for kind in ["start", "battle", "elite", "midboss", "shop", "upgrade", "event", "camp"]:
+		for kind in ["start", "battle", "elite", "midboss", "shop", "upgrade", "event"]:
 			ok(seen.get([n, kind], 0) > 0, "%d players: never saved after a %s" % [n, kind])
 	print("saved and opened: ", seen, ", as a fight begins: ", fights)
 	ok(fights.get("dare", 0) > 0 and fights.get("team dare", 0) > 0, "never into a fight with a Challenge or a team's dare on it")

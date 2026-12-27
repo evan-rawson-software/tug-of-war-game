@@ -14,7 +14,7 @@ func run() -> bool:
 	var part: String = args[0] if args.size() else ""
 	if part in ["", "stops"]:
 		for n in [2, 3, 4]: await _stops(n, 60 + n)
-		for k in ["start-shop", "reward", "vote", "loadout", "event", "shop", "camp"]: ok(all_met.has(k), "somebody was missing at: %s (%s)" % [k, all_met])
+		for k in ["start-shop", "reward", "vote", "loadout", "event", "shop", "upgrade"]: ok(all_met.has(k), "somebody was missing at: %s (%s)" % [k, all_met])
 	if part in ["", "battles"]:
 		for n in [2, 3, 4]: if args.size() < 2 or int(args[1]) == n: await _enough(n, {2: 82, 3: 83, 4: 88}[n])
 	if part in ["", "rest"]:

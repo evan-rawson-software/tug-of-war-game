@@ -211,7 +211,7 @@ func section(title: String, buttons := []) -> Control:
 	return Kit.panel("Stone", h)
 
 # "Upgrade one building": a heading, the deck buildings that can get a better roll with what each would become, the chosen one's sheet in the
-# inspector and one Upgrade button (the anvil, the camp, the smith's event). It scrolls when the deck outgrows the screen.
+# inspector and one Upgrade button (the anvil, the smith's event). It scrolls when the deck outgrows the screen.
 func upgrade_shelf(col: VBoxContainer, keys: Array, take: Callable) -> GridContainer:
 	var S := preload("res://godot/ui/core/shelf.gd")
 	if keys.is_empty():

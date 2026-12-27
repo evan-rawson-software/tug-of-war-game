@@ -14,17 +14,18 @@ static func nodeType(run: Dictionary, kind: String, f: int) -> String:
 	var other = func() -> String:
 		var w: Dictionary = C.otherWeights
 		return Run.pickWeighted(run, w.keys(), func(k): return w[k])
-	if kind == "boss" or kind == "midboss" or kind == "camp":
+	if kind == "boss" or kind == "midboss":
 		return kind
 	if kind == "battle":
 		return battle.call()
 	if kind == "other":
 		return other.call()
+	if kind == "supply":
+		return Run.pickWeighted(run, ["upgrade", "shop"], func(k): return C.otherWeights[k])
 	return battle.call() if Run.rnd(run) < float(C.mixedBattleChance) else other.call()
 
-# single stops: the bosses and the rest sites right below them (nothing can fork into them); judged by the floor, since a
-# rest site in a row of other stops is no single stop
-const SINGLE := {"boss": 1, "midboss": 1, "camp": 1}
+# single stops: the bosses (nothing can fork into them)
+const SINGLE := {"boss": 1, "midboss": 1}
 static func isSingle(n) -> bool:
 	return n != null and SINGLE.has(Run.CFG().floorPlan[int(n.floor)])
 # a stop reached by a single road that also leaves by a single road, unless that second road goes into a single stop
@@ -81,9 +82,54 @@ static func ensureForks(floors: Array) -> void:
 			if not addFork.call(f, n):
 				addFork.call(f + 1, m)
 
-static func makeMap(run: Dictionary) -> Dictionary:
+# a single path (Evan, 2026-12-27: "Instead of a branching map, let's try a single path"), or the branching map with `branching` on.
+# The stops come in another order every run, but always fair: as many as in floorPlan, the bosses in the same places, a battle first,
+# a market in each act, a Forge or a market right below each boss, never more than two fights or two other stops in a row (a boss is a
+# fight too), an event only with a battle still to come before the boss (a dare it holds is about that one), and at most one elite in an act, not right after a boss
+const MOST_IN_ROW := 2
+static func pathTypes(run: Dictionary) -> Array:
 	var C = Run.CFG()
-	var floors = []
+	var plan: Array = C.floorPlan
+	var mid := plan.find("midboss")
+	var out := []
+	for act in 2:
+		var long: int = mid if act == 0 else plan.size() - mid - 2
+		var fights: Array = C.pathFights[act]
+		var n: int = int(fights[0]) + Run.ri(run, int(fights[1]) - int(fights[0]) + 1)
+		var bag := []
+		for i in n: bag.append("battle")
+		bag.append("shop")
+		bag.append_array(Run.shuffle(run, ["upgrade", "event"]).slice(0, long - n - 1))
+		var after_boss: bool = act == 1 or Run.loopOf(run) > 1
+		while true:
+			bag = Run.shuffle(run, bag)
+			if (act == 1 or bag[0] == "battle") and _fair(bag, after_boss): break
+		var last := "boss" if after_boss else ""
+		var elites := 0
+		for t in bag:
+			if t == "battle" and elites == 0 and last != "boss": t = nodeType(run, "battle", out.size())
+			elites += int(t == "elite")
+			last = t
+			out.append(t)
+		out.append("midboss" if act == 0 else "boss")
+	return out
+
+static func _fair(stops: Array, after_boss: bool) -> bool:
+	if stops[-1] == "battle" or stops[-1] == "event" or stops.rfind("battle") < stops.rfind("event"): return false
+	var row := [1 if after_boss else 0, 0]   # fights, and other stops, one after the other
+	for t in stops:
+		var k := 0 if t == "battle" else 1
+		row[k] += 1
+		row[1 - k] = 0
+		if row[k] > MOST_IN_ROW: return false
+	return true
+
+static func isPath(floors: Array) -> bool:
+	return floors.all(func(row): return row.size() == 1)
+
+# the branching map: three or four stops to a floor
+static func _branches(run: Dictionary, floors: Array) -> void:
+	var C = Run.CFG()
 	var id = 0
 	var plan: Array = C.floorPlan
 	for f in plan.size():
@@ -93,8 +139,9 @@ static func makeMap(run: Dictionary) -> Dictionary:
 		for c in w:
 			row.append({"id": id, "floor": f, "col": c, "type": nodeType(run, kind, f), "next": []})
 			id += 1
+		if kind == "supply" and row.all(func(n): return n.type == row[0].type):   # always a Forge and a market to choose from
+			row[Run.ri(run, w)].type = "shop" if row[0].type == "upgrade" else "upgrade"
 		floors.append(row)
-	sideCamps(run, floors)
 	var best = null
 	for tries in 400:
 		for r in floors:
@@ -116,6 +163,14 @@ static func makeMap(run: Dictionary) -> Dictionary:
 	for f in floors.size():
 		for c in floors[f].size():
 			floors[f][c].next = best.next[f][c]
+
+static func makeMap(run: Dictionary) -> Dictionary:
+	var C = Run.CFG()
+	var floors = []
+	var path := [] if C.branching else pathTypes(run)
+	for f in path.size():
+		floors.append([{"id": f, "floor": f, "col": 0, "type": path[f], "next": [f + 1] if f + 1 < path.size() else []}])
+	if path.is_empty(): _branches(run, floors)
 	for row in floors:
 		for n in row:
 			if Run.isFight(n):
@@ -137,16 +192,18 @@ static func makeMap(run: Dictionary) -> Dictionary:
 	return {"floors": floors}
 
 # the Challenge (Evan, 2026-12-23: "Yes, build it"): one event stop between the two bosses is a dare the map names from the
-# start, on n.dare. There is a stop before it from which another road leaves, so it can be passed by. When a map has no such
+# start, on n.dare. There is a stop before it from which another road leaves, so it can be passed by; on a single path you can only leave it. When a map has no such
 # event, a market or an anvil makes room for one. The picks have their own numbers, so the rest of the run stays what its seed
-# makes it. Co-op calls it again for the team, which only meets the dares about your own deck.
+# makes it. Co-op calls it again for the team, which only meets the dares about your own deck. Never right below the boss, who would
+# be the dare's battle.
 static func provingGround(run: Dictionary, floors: Array) -> void:
 	if not GD.RUN.PROVING.on: return
 	var can := []
-	for f in range(Run.planOf(run).find("midboss") + 1, floors.size() - 1):
+	var path := isPath(floors)
+	for f in range(Run.planOf(run).find("midboss") + 1, floors.size() - 2):
 		for n in floors[f]:
 			n.erase("dare")
-			if floors[f - 1].any(func(p): return p.next.size() > 1 and Run._has_num(p.next, n.id)): can.append(n)
+			if path or floors[f - 1].any(func(p): return p.next.size() > 1 and Run._has_num(p.next, n.id)): can.append(n)
 	var spots := can.filter(func(n): return n.type == "event")
 	if spots.is_empty(): spots = can.filter(func(n): return n.type == "shop" or n.type == "upgrade")
 	if spots.is_empty(): return
@@ -174,17 +231,6 @@ static func _nextFights(floors: Array, n: Dictionary) -> Array:
 			else: next.append_array(x.next.map(func(id): return byId[int(id)]))
 		at = next
 	return out
-
-# a third rest site (Evan, 2026-12-21): one stop on a floor of act two that isn't all battles is a rest site too, so the paths
-# through it have three (the two below the bosses are on every path)
-static func sideCamps(run: Dictionary, floors: Array) -> void:
-	var plan: Array = Run.CFG().floorPlan
-	var free = []
-	for f in range(plan.find("midboss") + 1, plan.size()):
-		if plan[f] == "other" or plan[f] == "mixed":
-			free.append(f)
-	for f in Run.shuffle(run, free).slice(0, int(Run.CFG().sideCamps)):
-		floors[int(f)][Run.ri(run, floors[int(f)].size())].type = "camp"
 
 static func forkGaps(floors: Array) -> int:
 	var byId = _byId(floors)

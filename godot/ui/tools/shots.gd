@@ -148,13 +148,6 @@ func take() -> void:
 	main.run.phase = "upgrade"
 	main.go(); await settle()
 	await shot("17_anvil")
-	# the camp before the boss
-	main.run.lives = 2
-	main.run.phase = "camp"
-	main.go(); await settle()
-	await shot("17b_camp")
-	main.show_screen("camp", {"upgrade": true}, true); await settle()
-	await shot("17c_camp_upgrade")
 	# overlays
 	main.run.phase = "map"
 	main.go(); await settle()

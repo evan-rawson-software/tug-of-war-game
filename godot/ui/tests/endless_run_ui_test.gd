@@ -241,20 +241,21 @@ func upgrades() -> void:
 	button(main.screen, "Upgrade").pressed.emit(); await frames(5)
 	ok(over("RerollWindow") == null, "no window after it: the shelf said it all")
 	ok(p.roll == TOP and Run.headOf(p) == 1 and main.starts_at(p) == 2, "its roll stays")
-	r.phase = "camp"
-	await go(r)
-	ok("1 building: better stats, or +1 starting level if Perfect" in words(main.screen), "the camp, when some are Perfect")
-	for e in r.pool: e.roll = TOP.duplicate()
-	r.phase = "camp"
-	await go(r)
-	ok("1 building starts battles 1 level higher" in words(main.screen), "the camp, when all are Perfect")
 	r.phase = "map"
 	await go(r)
+	var forge = null
 	for row in r.map.floors:
 		for n in row:
-			if n.type == "upgrade" and main.sel_node == null: main.screen._scout(n.id)
+			if n.type == "upgrade" and forge == null: forge = n.id
+	main.screen._scout(forge); await frames()
+	ok("1 building: better stats, or +1 starting level if Perfect." in words(main.screen._sheet), "the Forge on the map, when some are Perfect")
+	main.screen._close_sheet()
+	for e in r.pool: e.roll = TOP.duplicate()
+	r.phase = "map"
+	await go(r)
+	main.screen._scout(forge)
 	await frames()
-	ok("1 building starts battles 1 level higher." in words(main.screen._sheet), "and the Forge on the map")
+	ok("1 building starts battles 1 level higher." in words(main.screen._sheet), "and when all are")
 	main.screen._close_sheet()
 
 # nothing of it in a normal run
@@ -269,9 +270,9 @@ func normal() -> void:
 	ok(not "Win:" in words(main.screen._sheet), "no prize on the last boss")
 	main.screen._close_sheet()
 	r.pool[0].roll = TOP.duplicate()
-	r.phase = "camp"
+	r.phase = "upgrade"
 	await go(r)
-	ok("All buildings have perfect stats" in words(main.screen), "a Perfect building can't be upgraded")
+	ok(button(main.screen, "Upgrade") == null and button(main.screen, "Leave") != null, "a Perfect building can't be upgraded")
 
 func coop() -> void:
 	var c := Coop.newCoop(77, ["Evan", "Sam"], ["magra", "ilvane"], true)
@@ -323,9 +324,6 @@ func whole_run() -> void:
 				if can.is_empty(): button(s, "Leave market").pressed.emit()
 				else: s._buy(can.back())
 			"anvil": s._shelf.activated.emit(0)
-			"camp":
-				if s._shelf != null: s._shelf.activated.emit(0)
-				else: main.show_screen("camp", {"upgrade": true}, true) if Run.campOptions(run).upgrade else main.run_act("leave")
 			_: button(s, "Leave").pressed.emit()
 	ok(main.screen_name == "end" and main.run.result == "lost" and Run.loopOf(main.run) == 3, "the run ends in its third loop (%s, loop %d)" % [main.screen_name, Run.loopOf(main.run)])
 	ok(banners == [2, 3], "with a banner for each new loop: %s" % [banners])

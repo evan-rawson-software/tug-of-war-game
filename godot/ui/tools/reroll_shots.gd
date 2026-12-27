@@ -1,4 +1,4 @@
-# Screenshots of the upgrades between battles (the anvil, the rest site, the Oath of Three) and how they come out, for looking them over (not a test). Run like godot/ui/tools/shots.gd:
+# Screenshots of the upgrades between battles (the anvil, the Oath of Three) and how they come out, for looking them over (not a test). Run like godot/ui/tools/shots.gd:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/reroll_shots.gd -- --instant --out /some/dir [--only name] [--deck] [--text xlarge]
 extends "res://godot/ui/tools/shot_tool.gd"
@@ -48,13 +48,10 @@ func take() -> void:
 	await shot("4_offer_gem")
 	main.run.offer = null
 	main.run = clean.duplicate(true); main._rerolls_known()
-	main.run.phase = "camp"; main.run.lives = 2
+	main.run.phase = "upgrade"
 	main.go(); await settle()
-	await shot("5_camp")
-	main.show_screen("camp", {"upgrade": true}, true); await settle()
-	await shot("6_camp_upgrade")
 	main.screen._shelf.select(3, true); await settle()
-	await shot("7_camp_aura")
+	await shot("7_forge_aura")
 	main.run.endless = true; main.run.pool[1].roll = [25, 25]; main.run.phase = "upgrade"
 	own(["d_fire", "e_storm", "h_shadow", "u_frost", "h_fire", "u_storm", "b_fire", "b_frost", "o_fire", "o_storm"].filter(func(id): return Run.BASE(id) != null))
 	main.go(); await settle()

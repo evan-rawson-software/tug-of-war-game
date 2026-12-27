@@ -66,8 +66,16 @@ static func upgradeSave(run: Dictionary) -> bool:
 		for k in ["upgrades", "rerolls", "rerollCost", "counterArmor", "counterId"]: o.erase(k)
 	if run.get("slots") == null: _fromGrid(run)
 	if run.get("shop") != null: run.shop.items = run.shop.items.filter(func(it): return it.kind != "tower")   # saved in a market, before 2026-12-25
+	_noCamps(run)
 	Run._spoils(run)   # a save from when a carried relic could be one you own
 	return old
+
+# a save from when the map had Camps (until 2026-12-27): each is a Forge now, also the one the run stands at
+static func _noCamps(run: Dictionary) -> void:
+	for row in run.map.floors:
+		for n in row:
+			if n.type == "camp": n.type = "upgrade"
+	if run.phase == "camp": run.phase = "upgrade"
 
 # a save from when rolls went up to 40% (until 2026-12-25): every roll keeps its step, so its colour, and is worth what that step is now
 static func _smallerRolls(run: Dictionary) -> void:

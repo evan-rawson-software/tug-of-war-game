@@ -1,5 +1,5 @@
 # Plays a missing teammate's own part of a co-op run (Evan, 2026-12-24: "Yes, let them resume", "Ai will play for missing allies"): their
-# shops, rewards, relics, events, camps and upgrades. coop.gd asks it at every step while they are away; in battle their base is built by the
+# shops, rewards, relics, events and upgrades. coop.gd asks it at every step while they are away; in battle their base is built by the
 # enemy's own brain (EnemyAi.aiBuildOne). It plays for a deck that somebody comes back to:
 # - it never sells a building, changes nothing it isn't sure helps, and accepts no dare on its own;
 # - crowns buy buildings that are good for the deck, a place for them and relics that complete a bonus; the rest is kept. The tower is the
@@ -81,10 +81,6 @@ static func step(r: Dictionary) -> bool:
 		"upgrade":
 			var k = upgrade(r)
 			return k != null and Run.upgradeNode(r, k) or Run.leave(r)
-		"camp":   # a life for the team while one is missing
-			if Run.campOptions(r).life: return Run.campChoose(r, "life")
-			var k = upgrade(r)
-			return k != null and Run.campChoose(r, "upgrade", k) or Run.campChoose(r, "shop")
 	return false
 
 # the boon they have least of

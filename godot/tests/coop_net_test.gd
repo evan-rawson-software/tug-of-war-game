@@ -445,11 +445,6 @@ func _choose(v: Dictionary) -> Array:
 					if tag != e.faction and tag != e.element and rng.randf() < 0.2: return ["eventChoose", [{"key": key, "tag": tag}]]
 				return ["leave", []]
 			return ["eventChoose", [{"key": key}]]
-		"camp":
-			var u = Run.upgradable(v)
-			if int(v.lives) < int(Run.CFG().lives): return ["campChoose", ["life"]]
-			if u.size(): return ["campChoose", ["upgrade", u[0]]]
-			return ["leave", []]
 		"upgrade":
 			var u = Run.upgradable(v)
 			return ["upgradeNode", [u[0]]] if u.size() else ["leave", []]

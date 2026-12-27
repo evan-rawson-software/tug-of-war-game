@@ -13,12 +13,13 @@ const Room := preload("res://godot/net/net_room.gd")
 const Tower := preload("res://godot/battle/battle_tower.gd")
 const Session := preload("res://godot/net/coop_session.gd")
 
-var counts := {"mid-run boss fights": 0, "upgrades": 0, "camp life": 0, "camp upgrade": 0, "camp market": 0, "dares": 0, "new elements": 0, "shared events": 0, "sundered fields": 0}
+var counts := {"mid-run boss fights": 0, "upgrades": 0, "dares": 0, "new elements": 0, "shared events": 0, "sundered fields": 0}
 
 func run() -> bool:
 	var part := str(args[0]) if args.size() and str(args[0]) in ["votes", "runs"] else ""
 	if part != "": args = args.slice(1)
 	if part != "runs": _votes()
+	Run.CFG().branching = false
 	if part == "votes": return true
 	var arg := func(i, def): return int(args[i]) if args.size() > i else def
 	var first: int = arg.call(0, 1)
@@ -43,6 +44,7 @@ func run() -> bool:
 # ---- the vote for the next stop: a roll weighted by the votes ----
 const ROLLS := 1200
 func _votes() -> void:
+	Run.CFG().branching = true   # on a single path there is nothing to vote on
 	# over many runs, each stop comes up as often as it has votes, on every floor, whoever cast them
 	for votes in [[1, 2], [2, 1], [1, 2, 2], [2, 1, 2], [1, 2, 3], [1, 1, 2, 2], [1, 2, 2, 2], [1, 2, 3, 3], [4, 3, 2, 1], [1, null, 2, 2], [2, 2], [3, 3, 3, 3]]:
 		var cast: Array = votes.filter(func(v): return v != null)
@@ -236,19 +238,6 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 				var shown: Dictionary = Run.upgraded(Coop.view(coop, p), Run.entry(r, ups[0]))
 				ok(act.call("upgradeNode", [ups[0]]) and Run.entry(coop.runs[p], ups[0]) == shown, "each player's own upgrades, as their own screen showed them")
 				return true
-			"camp":   # each player's own choice; a life back is the team's
-				var op := Run.campOptions(r)
-				if op.life and g.next() < 0.5:
-					var lives: int = coop.lives
-					var done: bool = act.call("campChoose", ["life"])
-					ok(done and coop.lives == lives + 1 and coop.runs.all(func(x): return x.lives == coop.lives), "a life back at the rest site is shared")
-					counts["camp life"] += 1
-					return done
-				if op.upgrade and g.next() < 0.5:
-					counts["camp upgrade"] += 1
-					return act.call("campChoose", ["upgrade", Run.upgradable(r)[0]])
-				counts["camp market"] += 1
-				return act.call("campChoose", ["shop"])
 	if coop.phase in ["prep", "vote"] and r.phase == "map" and coop.votes[p] == null:
 		var to := Coop.reachable(coop)
 		return act.call("vote", [to[g.pick(to.size())]])

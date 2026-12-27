@@ -30,7 +30,6 @@ const DEFAULTS := {
 	"upgrade_to": "",   # a building that gets every upgrade it can
 	"blind": false,     # it picks an upgrade without looking at what each building would become, as before 2026-12-26
 	"anvil": 3.0,       # how much it wants an anvil on its road (way: a market it has crowns for is 2.5, an event 2, a battle 1)
-	"camp_shop": 0,     # with this many crowns it trades at a rest site rather than upgrade (0: never)
 	"relics": [],       # relics it starts with
 	"relic_pick": "first",  # which relic of an offer it takes: "first" (any), or "fit" (the one that does most for its buildings)
 	"any_relic": false, # it spends spare crowns at markets on any relic; else only on one that completes a bonus
@@ -112,11 +111,6 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 					var tags: Array = ev.tags.filter(func(t): return t != e.faction and t != e.element)
 					act(run, "eventChoose", [{"key": key, "tag": tags[r.pick(tags.size())]}])
 				else: act(run, "eventChoose", [{"key": key}])
-			"camp": # a life back if one is missing, else an upgrade, else the market
-				var op := Run.campOptions(run)
-				if op.life: act(run, "campChoose", ["life"])
-				elif op.upgrade: act(run, "campChoose", ["upgrade", Run.upgradable(run)[0]])
-				else: act(run, "campChoose", ["shop"])
 			"upgrade":
 				var ups := Run.upgradable(run)
 				if ups.size(): act(run, "upgradeNode", [ups[r.pick(ups.size())]])
@@ -580,6 +574,8 @@ func close_record(rec: Dictionary) -> Dictionary:
 	rec.lives = int(run.lives)
 	rec.size = Run.deckSize(run)
 	rec.left = run.crowns
+	rec.stops = {}
+	for id in run.visited: rec.stops[Run.node(run, id).type] = rec.stops.get(Run.node(run, id).type, 0) + 1
 	if Run.endless(run):
 		rec.reached = Run.floorsReached(run)
 		rec.bosses = int(run.stats.get("bosses", 0))
@@ -587,7 +583,7 @@ func close_record(rec: Dictionary) -> Dictionary:
 		rec.heads = run.pool.map(Run.headOf)
 	return rec
 
-# one choice at a reward, a market, an event or a rest site; false when the run waits for something else
+# one choice at a reward, a market, an event or the Forge; false when the run waits for something else
 func at_stop(rec: Dictionary) -> bool:
 	match run.phase:
 		"reward": reward(rec)
@@ -614,11 +610,6 @@ func at_stop(rec: Dictionary) -> bool:
 				var top = Sim.ssort(n.keys(), func(x, y): return n[y] - n[x])[0]
 				var i := _find(run.pool, func(e): return e.faction != top)
 				if i < 0 or not act(run, "eventChoose", [{"key": run.pool[i].key, "tag": top}]): act(run, "leave")
-		"camp":
-			var op := Run.campOptions(run)
-			if op.life: act(run, "campChoose", ["life"])
-			elif op.upgrade and not (o.camp_shop and run.crowns >= o.camp_shop): act(run, "campChoose", ["upgrade", upgrade_for(Run.upgradable(run))])
-			else: act(run, "campChoose", ["shop"])
 		"upgrade":
 			var k = upgrade_for(Run.upgradable(run))
 			if k == null or not act(run, "upgradeNode", [k]): act(run, "leave")

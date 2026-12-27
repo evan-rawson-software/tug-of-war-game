@@ -24,8 +24,8 @@ const COLOURS := [
 	{"name": "Gold", "hex": "#F2C744", "safe": "#F0E442"}, {"name": "Teal", "hex": "#3FD6C6", "safe": "#009E73"},
 	{"name": "Violet", "hex": "#C08CFF", "safe": "#CC79A7"}, {"name": "Rose", "hex": "#FF8FC0", "safe": "#FFFFFF"},
 ]
-# actions a player may take on their own part of the run (the camp before the boss is one of them)
-const OWN := ["pick", "skip", "shopBuy", "shopSell", "shopReroll", "shopRetune", "eventChoose", "upgradeNode", "campChoose", "leave"]
+# actions a player may take on their own part of the run (rewards, markets, events and the Forge)
+const OWN := ["pick", "skip", "shopBuy", "shopSell", "shopReroll", "shopRetune", "eventChoose", "upgradeNode", "leave"]
 
 # the Colourblind-safe team colours swap in Okabe-Ito colours; each device uses its own setting
 static func _safe() -> bool:
@@ -286,20 +286,11 @@ static func autoStep(coop: Dictionary, p: int) -> bool:
 			if r.event.get("yes", false): return false
 			r.event.yes = true
 			return true
-		var ok: bool = Ally.step(r)
-		_life(coop, p)
-		return ok
+		return Ally.step(r)
 	if coop.phase == "loadout" and coop.ready[p] == null:
 		coop.ready[p] = r.pool.map(func(e): return e.key)
 		return true
 	return false
-
-# lives are shared: a life taken back at the camp is the team's (each player may take one, up to the max)
-static func _life(coop: Dictionary, p: int) -> void:
-	if int(coop.runs[p].lives) == int(coop.lives): return
-	coop.lives = mini(int(Run.CFG().lives), int(coop.runs[p].lives))
-	link(coop)
-	log_(coop, coop.names[p] + " won back a life for the team (" + str(coop.lives) + " left).")
 
 static func _all(arr: Array, f: Callable) -> bool:
 	for x in arr:
@@ -381,10 +372,6 @@ static func _own(r: Dictionary, name: String, args: Array) -> bool:
 			return Run.eventChoose(r, a0)
 		"upgradeNode":
 			return typeof(a0) == TYPE_STRING and Run.upgradeNode(r, a0)
-		"campChoose":
-			if typeof(a0) != TYPE_STRING or not _str_or_null(a1):
-				return false
-			return Run.campChoose(r, a0, a1)
 		"leave":
 			return Run.leave(r)
 	return false
@@ -402,7 +389,6 @@ static func act(coop: Dictionary, p: int, name: String, args = [], stop_done := 
 			return false
 		link(coop)
 		ok = _answer(coop, p, name, args) if _pact(r) and name in ["eventChoose", "leave"] else _own(r, name, args)
-		if ok and name == "campChoose": _life(coop, p)
 	elif name == "vote":
 		var id = _arg(args, 0)
 		if (coop.phase != "prep" and coop.phase != "vote") or r.phase != "map" or not _has_id(reachable(coop), id):

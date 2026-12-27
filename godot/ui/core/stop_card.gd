@@ -14,11 +14,10 @@ const Sim := preload("res://godot/sim/sim.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 
 const NAME_WIDE := 420      # the most room a player's name gets
-const ACT := {"shop": "Shop", "event": "Explore", "upgrade": "Upgrade", "camp": "Rest"}
+const ACT := {"shop": "Shop", "event": "Explore", "upgrade": "Upgrade"}
 const GIVES := {
 	"shop": "Buy buildings and relics, or sell buildings.",
 	"event": "A random event. You can always leave.",
-	"camp": "Get a life back, upgrade a building, or shop.",
 }
 
 # what an upgrade does; in an Endless run a Perfect one gets a level instead (Run.levelsUp)
@@ -35,7 +34,7 @@ static func title(n: Dictionary) -> String:
 	if n.get("echo") != null: return n.echo.name
 	if n.get("enemy") != null: return n.enemy.name
 	var N: Dictionary = Run.NAMES()
-	return {"shop": N.shop, "event": N.proving if n.has("dare") else "Event", "upgrade": N.upgradeNode, "camp": N.camp}.get(n.type, str(n.type))
+	return {"shop": N.shop, "event": N.proving if n.has("dare") else "Event", "upgrade": N.upgradeNode}.get(n.type, str(n.type))
 
 # what a win gives in relics, in words
 static func relic_line(run: Dictionary, n: Dictionary) -> String:
@@ -147,7 +146,8 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 	if main.coop != null and main.run.get("coop") != null:   # the team votes, and a roll weighted by the votes picks
 		var c: Dictionary = main.run.coop
 		var mine: bool = c.votes[c.me] != null and int(c.votes[c.me]) == int(n.id)
-		_button(row, "Take back vote" if mine else "Vote", "" if mine else "gold", on_go).name = "Vote"
+		var words := ["Not ready", "I'm ready"] if Run.onePath(main.run) else ["Take back vote", "Vote"]   # one way to go: nothing to vote on
+		_button(row, words[0] if mine else words[1], "" if mine else "gold", on_go).name = "Vote"
 	else:
 		var side: BoxContainer = row
 		if n.get("echo") != null and n.echo.get("owner") != null:   # another player's Echo can be reported, under the button

@@ -6,6 +6,7 @@ extends PanelContainer
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Coop := preload("res://godot/run/coop.gd")
+const Run := preload("res://godot/run/run.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 
 var _rows: GridContainer
@@ -49,12 +50,12 @@ func _init() -> void:
 	_line.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 	v.add_child(_line)
 
-static func state_of(c: Dictionary, i: int) -> String:
+static func state_of(c: Dictionary, i: int, one_path := false) -> String:
 	if c.away[i]: return "AI"
 	if c.phase == "prep" and c.done[i] and c.pact[i]: return "accepted"   # the team's dare, still waiting for the others
 	if c.phase == "prep" or c.phase == "vote":
 		# in the vote everyone is on the map
-		return "voted" if c.votes[i] != null else ("on the map" if c.done[i] or c.phase == "vote" else "at their stop")
+		return ("ready" if one_path else "voted") if c.votes[i] != null else ("on the map" if c.done[i] or c.phase == "vote" else "at their stop")
 	if c.phase == "loadout": return "ready" if c.ready[i] else "getting ready"
 	if c.phase == "battle": return "in battle"
 	return ""
@@ -63,7 +64,7 @@ static func state_of(c: Dictionary, i: int) -> String:
 static func wait_line(run: Dictionary) -> String:
 	var c: Dictionary = run.coop
 	if c.phase == "prep" or c.phase == "vote":
-		if run.phase != "map": return ""
+		if run.phase != "map" or Run.onePath(run): return ""
 		return "Vote for the next stop." if c.votes[c.me] == null else "Votes are drawn at random: more votes, better odds."
 	return ""
 
@@ -85,7 +86,7 @@ func show_for(main: Node) -> void:
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nm.custom_minimum_size.x = 150 if led == null else 112
 		h.add_child(nm)
-		var st := Kit.label(state_of(c, i), "Small")
+		var st := Kit.label(state_of(c, i, Run.onePath(main.run)), "Small")
 		st.add_theme_color_override("font_color", Pal.GOOD if c.done[i] and not c.away[i] else Pal.MUTE)
 		h.add_child(st)
 		if c.away[i]: h.modulate.a = 0.55

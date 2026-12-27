@@ -6,7 +6,8 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const Coop := preload("res://godot/run/coop.gd")
-const FROM := [1, 7, 9]   # the event floors that lead to battles
+const MakeMap := preload("res://godot/run/make_map.gd")
+const FROM := [1, 7, 9]   # the event floors that lead to battles, on the branching map (its switch is on here: the same kind of stop on every floor)
 
 func fresh(seed_value: int, ids := ["u_shadow", "e_shadow", "o_shadow", "u_storm", "h_storm"]) -> Dictionary:
 	var r := Run.newRun(seed_value)
@@ -35,6 +36,7 @@ func dare(r: Dictionary, id: String, f := 7, keys = null) -> Dictionary:
 	return Run.battleSetup(r, r.pool.map(func(e): return e.key))
 
 func run() -> bool:
+	Run.CFG().branching = true
 	return _offers() and _switches() and _once() and _stops() and _gauntlet() and _oath() and _duel() and _headsman() and _aether() and _star() and _hourglass() and _together() and _saved() and _proving() and _texts()
 
 func _offers() -> bool:
@@ -517,7 +519,7 @@ func _proving() -> bool:
 		ok(spots.size() == 1, "one on map %d" % s)
 		var n: Dictionary = spots[0]
 		seen[n.dare] = seen.get(n.dare, 0) + 1
-		ok(n.type == "event" and n.floor > plan.find("midboss") and n.floor < plan.rfind("camp"), "an event between the bosses")
+		ok(n.type == "event" and n.floor > plan.find("midboss") and n.floor < plan.rfind("supply"), "an event between the bosses, not right below the last")
 		var before: Array = r.map.floors[n.floor - 1].filter(func(p): return p.next.has(n.id))
 		ok(before.any(func(p): return p.next.size() > 1), "a stop before it has another road")
 		ok(Run.provingDare(r) == n.dare, "the run knows its dare")
@@ -540,6 +542,21 @@ func _proving() -> bool:
 			ok(Run.node(back, n.id).dare == n.dare and back.event.id == n.dare, "a save keeps it")
 	ok(seen.size() == alone().size() and seen.values().min() > 10, "every dare comes: %s" % seen)
 	ok(made < 32, "it is mostly an event the map had: %d of 120 took a market or an anvil" % made)
+	# on a single path too, where you can only leave it
+	Run.CFG().branching = false
+	seen = {}
+	for s in 120:
+		var r := fresh(s)
+		var spots: Array = r.map.floors.map(func(row): return row[0]).filter(func(n): return n.has("dare"))
+		ok(spots.size() == 1 and spots[0].type == "event" and spots[0].floor > plan.find("midboss"), "one on path %d" % s)
+		var n: Dictionary = spots[0]
+		seen[n.dare] = seen.get(n.dare, 0) + 1
+		ok(MakeMap._nextFights(r.map.floors, n).all(func(x): return x.type in ["battle", "elite"]), "its battle comes before the boss")
+		r.at = r.map.floors[n.floor - 1][0].id; r.phase = "map"
+		ok(Run.travel(r, n.id) and r.event.kind == "bargain" and r.event.id == n.dare, "the stop holds the dare on the map")
+		ok(Run.leave(r) and r.phase == "map" and r.get("dare") == null, "and can be left")
+	ok(seen.size() == alone().size() and seen.values().min() > 10, "every dare comes on a path: %s" % seen)
+	Run.CFG().branching = true
 	# no other event of the run offers the same dare
 	var r := fresh(7)
 	var kept := Run.provingDare(r)

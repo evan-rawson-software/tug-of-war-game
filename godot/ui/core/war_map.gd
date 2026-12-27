@@ -57,12 +57,15 @@ func setup(d: Dictionary) -> void:
 	var near := INF
 	for f in range(1, xs.size()): near = minf(near, xs[f] - xs[f - 1])
 	var loose := clampf((near - 100) * 0.75, 12, 44)
+	var path := floors.all(func(row): return row.size() == 1)
+	var bend_ := int(d.run.seed) % 1000 if d.get("run") != null else 0   # every run winds its own way
 	for row in floors:
 		for n in row:
 			var k: int = row.size()
 			var id := int(n.id)
 			var p := Vector2(xs[int(n.floor)], CY + (int(n.col) - (k - 1) / 2.0) * (212.0 if k <= 3 else 178.0))
 			if k > 1: p += Vector2((_rnd(id, 1) - 0.5) * loose, (_rnd(id, 2) - 0.5) * 52)   # hand-placed, not on a grid
+			elif path and not n.type in ["midboss", "boss"]: p += Vector2((_rnd(id + bend_, 1) - 0.5) * loose, _wind(int(n.floor), xs, bend_) + (_rnd(id + bend_, 2) - 0.5) * 60)
 			_node[id] = n
 			_pos[id] = p
 	for id in _node:
@@ -77,6 +80,13 @@ func setup(d: Dictionary) -> void:
 	_scatter()
 	refresh(d)
 	_fit()
+
+# how far above or below the middle a single path's stop stands: it winds over the sheet, and comes back to the middle for the first
+# stop, the pass and the last boss
+static func _wind(f: int, xs: Array, bend_: int) -> float:
+	var x: float = xs[f]
+	var room := clampf(minf(x - LEFT + 90, minf(absf(x - PASS), RIGHT - x)) / 330.0, 0.0, 1.0)
+	return sin(f * 1.5 + bend_) * 215.0 * room
 
 static func _floor_xs(floors: Array) -> Array:
 	var at := [0.0]

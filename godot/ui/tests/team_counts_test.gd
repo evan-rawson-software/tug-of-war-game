@@ -120,7 +120,7 @@ func _team(n: int, at: String) -> void:
 	r.phase = "start-shop"; await see(c, me); await screen_ok(c, me, at + ", starting shop")
 	r.shop = Run.makeShop(r); r.phase = "shop"; await see(c, me); await screen_ok(c, me, at + ", market")
 	r.relics = ["r_lone", "r_humans"]   # the row of relics takes some of the column
-	r.phase = "camp"; await see(c, me)
+	r.phase = "upgrade"; await see(c, me)
 	r.phase = "shop"; await see(c, me); await screen_ok(c, me, at + ", market with relics")
 	main.show_pool(); await frames()
 	var t := table(main.deck_window())

@@ -1,7 +1,7 @@
 # Co-op through the game's own screens: a host and 1-3 guests, each a separate headless copy of the whole game
 # (godot/ui/main.tscn), meet over Direct IP on localhost by pressing the co-op screen's buttons (Co-op on the title, Host
 # on this network, the address field and Join, I'm ready, Start the run), then play a whole co-op run through the run
-# screens' buttons: each player's own starting shop, the map's vote, markets, events, the Anvil, the camp, the waiting
+# screens' buttons: each player's own starting shop, the map's vote, markets, events, the Anvil, the waiting
 # screen, and battles, either the stand-in (the host picks each result) or the real battle screen on every copy,
 # kept in step by the session. Checks every copy ends with the same view of the run and, with real battles, the same
 # fingerprint after every round, and that no script error happened anywhere. The team of four, with stand-in battles, presses Play again and plays a second
@@ -94,9 +94,9 @@ func _together(how: String, port: int) -> int:
 	check.call(await until.call(func(): return main.screen_name == "map" and not main.busy), "the map shows")
 	if host and not split:   # the headings in the middle of the screen stay clear of the team strip (drawn from copies of this view)
 		var real: Dictionary = main.run
-		for what in [{"phase": "camp"}, {"phase": "event", "event": {"kind": "bargain", "id": "duel", "title": "The Glass Duel"}}, {"phase": "event", "event": {"kind": "star", "title": "The Hollow Star"}}]:
+		for what in [{"phase": "upgrade"}, {"phase": "event", "event": {"kind": "bargain", "id": "duel", "title": "The Glass Duel"}}, {"phase": "event", "event": {"kind": "star", "title": "The Hollow Star"}}]:
 			main.run = real.merged(what, true)
-			main.show_screen(what.phase, {}, true); await frames(3)
+			main.show_screen(main.PHASES[what.phase], {}, true); await frames(3)
 			var over: Array = main.screen.find_children("*", "TextureRect", true, false).filter(func(x): return x.is_visible_in_tree() and x.get_global_rect().intersects(main.team_strip.get_global_rect()))
 			check.call(main.team_strip.visible and over.is_empty(), "the %s screen runs under the team strip (%s, %s)" % [what.phase, main.team_strip.get_global_rect(), over.map(func(x): return x.get_global_rect())])
 			if "--shots" in args:
@@ -497,11 +497,6 @@ func _play() -> void:
 				var s = main.screen
 				if s._shelf: s._shelf.activated.emit(0)
 				else: find_button(s, "Leave").pressed.emit()
-				await _settle()
-			"camp":
-				var rest: Button = main.screen.find_child("CampRest", true, false)
-				if rest and not rest.disabled: rest.pressed.emit()
-				else: find_button(main.screen, "Leave").pressed.emit()
 				await _settle()
 			"title":
 				errors.append("fell back to the title mid-run"); _finish(); return

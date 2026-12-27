@@ -47,10 +47,7 @@ func _step(p: int) -> void:
 		var yes := b.dare_worth(b.run.event.id) > 0
 		recs[p].events.append([b.run.event.id, yes])
 		Coop.act(coop, p, "eventChoose" if yes else "leave", [{"key": "yes"}] if yes else [])
-	elif coop.phase == "prep" and b.at_stop(recs[p]):
-		if int(b.run.lives) != int(coop.lives):   # a life won back at the camp is the team's
-			coop.lives = mini(int(Run.CFG().lives), int(b.run.lives))
-			Coop.link(coop)
+	elif coop.phase == "prep" and b.at_stop(recs[p]): pass
 	elif coop.phase in ["prep", "vote"] and b.run.phase == "map":
 		if coop.votes[p] == null: Coop.act(coop, p, "vote", [b.way()])
 	elif coop.phase == "loadout" and coop.ready[p] == null:

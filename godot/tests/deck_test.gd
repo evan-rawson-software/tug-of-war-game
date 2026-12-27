@@ -139,7 +139,7 @@ func _selling() -> void:
 	var rn := deck(10)
 	offer(rn)
 	ok(Run.needsRoom(rn) and Run.canSell(rn), "can sell to make room")
-	for phase in ["map", "shop", "event", "upgrade", "camp", "reward"]:
+	for phase in ["map", "shop", "event", "upgrade", "reward"]:
 		rn.phase = phase
 		ok(Run.canSell(rn), "can sell on " + phase)
 	for phase in ["start-shop", "loadout", "over"]:

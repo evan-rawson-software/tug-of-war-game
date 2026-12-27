@@ -1220,8 +1220,9 @@
   "RUN_CFG": {
    "lives": 3,
    "offerSize": 5,
-   "floorPlan": ["battle", "other", "battle", "mixed", "camp", "midboss", "battle", "other", "battle", "mixed", "battle", "camp", "boss"],
-   "sideCamps": 1,
+   "branching": false,
+   "pathFights": [[2, 3], [3, 3]],
+   "floorPlan": ["battle", "other", "battle", "mixed", "supply", "midboss", "battle", "other", "battle", "mixed", "battle", "supply", "boss"],
    "widthMin": 3,
    "widthMax": 4,
    "eliteFrom": 2,
@@ -1291,8 +1292,7 @@
    "hourglassRounds": 12,
    "hourglassCrowns": 120,
    "relicTagMax": 1, "relicLean": {"win": 2, "shop": 1, "first": 1},
-   "upgradeRanks": 2, "tierFoe": {"dmg": 0.1, "hp": 0.05, "early": 0.5},
-   "campLife": 1
+   "upgradeRanks": 2, "tierFoe": {"dmg": 0.1, "hp": 0.05, "early": 0.5}
   },
   "DECK": {"size": 10, "most": 4, "price": 60, "priceStep": 30},
   "TRAITS": [
@@ -1467,7 +1467,6 @@
    "boss": "The Ashen Warlord",
    "midboss": "The Iron Regent",
    "mirror": "Your Reflection",
-   "camp": "Camp",
    "retagEvents": ["Banner of Many Colours", "The Turncoat's Oath"],
    "upgradeEvents": ["The Wandering Smith", "Shrine of Tempering"],
    "bands": {

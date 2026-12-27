@@ -89,6 +89,7 @@ func refresh_votes() -> void:
 func _show_votes(c: Dictionary, votes: Array) -> Array:
 	var rings := []   # every vote's ring by player, null for no vote
 	rings.resize(votes.size())
+	if Run.onePath(main.run): return rings   # nothing to vote on: the team strip says who is ready
 	for id in _votes:
 		var vr: HBoxContainer = _votes[id]
 		for ch in vr.get_children(): ch.queue_free()

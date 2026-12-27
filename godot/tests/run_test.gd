@@ -16,7 +16,7 @@ func run() -> bool:
 	var first: int = arg.call(0, 1)
 	var real: int = arg.call(1, 3)
 	var forced: int = arg.call(2, 80)
-	if not (_data() and _maps(first, arg.call(3, 120))): return false
+	if not (_data() and _maps(first, arg.call(3, 120), true) and _maps(first, arg.call(3, 120), false)): return false
 	for s in real: _play(first + s, false)
 	print("runs with real battles: ", ends)
 	if real >= 3: ok(ends.has("lost to the boss") or ends.has("lost (out of lives)"), "no lost run")
@@ -29,7 +29,7 @@ func run() -> bool:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
 		for k in ["pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "crownsKept", "picks", "skips",
 				"rerolls", "shopBuys", "shopSells", "relicsBought", "slotBuys", "retags", "eventUps", "bargains", "stars", "upgradeNodes", "eliteRelics", "variantBattles",
-				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campUpgrade", "campShop", "noRoom", "soldForRoom", "swaps"]:
+				"relicBattles", "midbossFights", "midbossPrizes", "noRoom", "soldForRoom", "swaps"]:
 			ok(counts.has(k), "never exercised: " + k)
 	return _acts() and _lost_relic() and _spawner_first()
 
@@ -45,49 +45,51 @@ func _data() -> bool:
 	ok(v != null and v.faction == "Orcs" and not v.has("up") and v.unit.hp == GD.DEF.e_fire.unit.hp, "an old battle id with a version")
 	return true
 
-# ---- the map: every path from floor 1 to the boss has 7 to 9 battles (elites, the mid-run boss and the boss included) ----
-func _maps(first: int, n: int) -> bool:
+# ---- the map: every way from floor 1 to the boss has 7 to 9 battles (elites, the mid-run boss and the boss included). The single path
+# (Evan, 2026-12-27: "Instead of a branching map, let's try a single path") and the branching map behind its switch ----
+func _maps(first: int, n: int, branching: bool) -> bool:
 	var C := Run.CFG()
+	ok(not C.branching, "the game plays on a single path")
+	C.branching = branching
+	var orders := {}
 	var lo := 99
 	var hi := 0
-	var rests := {}
 	for s in range(first, first + n):
 		var r := Run.newRun(s)
 		var floors: Array = r.map.floors
 		var top := floors.size() - 1
 		var at := " (seed %d)" % s
 		var boss: Dictionary = floors[top][0]
-		var camp: Dictionary = floors[top - 1][0]
 		var mid: Dictionary = floors[5][0]
-		var rest1: Dictionary = floors[4][0]
 		ok(floors.size() == 13, "a run is 13 floors (Evan, 2026-12-24: \"shorten the number of encounters by 4\")" + at)
 		ok(floors[top].size() == 1 and boss.type == "boss", "a single boss on top" + at)
 		# two acts (Evan, 2026-12-19: "Both"): the mid-run boss alone on floor 6 (index 5) with its own rule, never the final boss's;
-		# a rest site alone right below each boss (Evan, 2026-12-21: "add a rest site before the mid run boss")
+		# no rest sites (Evan, 2026-12-27: "Remove rest sites"): Forges and markets right below each boss, at least one of each
 		ok(floors[5].size() == 1 and mid.type == "midboss" and mid.get("enemy") != null and mid.enemy.name == Run.NAMES().midboss, "the mid-run boss is alone on floor 6" + at)
-		ok(floors[4].size() == 1 and rest1.type == "camp" and rest1.next == [mid.id], "a rest site alone right below the mid-run boss" + at)
+		for below in [[4, mid], [top - 1, boss]]:
+			var kinds: Array = floors[below[0]].map(func(x): return x.type)
+			ok((kinds.has("shop") and kinds.has("upgrade") and kinds.size() >= C.widthMin or not branching and kinds.size() == 1) and kinds.all(func(k): return k in ["shop", "upgrade"]), "Forges and markets below a boss, not %s%s" % [kinds, at])
+			ok(floors[below[0]].all(func(x): return x.next == [below[1].id] and not x.has("dare")), "each leads on to the boss, and none is a dare" + at)
+		ok(floors.all(func(row): return row.all(func(x): return x.type in ["battle", "elite", "shop", "event", "upgrade", "midboss", "boss"])), "no other kind of stop" + at)
 		ok(Run.bossRule(mid.enemy.rule) != null and Run.bossRule(boss.enemy.rule) != null and mid.enemy.rule != boss.enemy.rule, "the mid-run boss has its own rule" + at)
-		ok(floors[top - 1].size() == 1 and camp.type == "camp" and camp.next == [boss.id], "a rest site alone right below the boss" + at)
 		ok(range(top + 1).all(func(f): return floors[f].all(func(x): return (x.type == "midboss") == (f == 5))), "one mid-run boss floor" + at)
-		ok(range(top + 1).all(func(f): return f in [4, top - 1] or floors[f].filter(func(x): return x.type == "camp").size() <= 1), "side rest sites stand alone among other stops" + at)
-		# from the top down: the fewest and most battles, and the most rest sites, on the way from each stop to the end
+		if not branching:
+			orders[_order(r, at)] = true
+			var e := Run.newRun(s, 0, null, true)   # and the next map of an Endless run, right after a boss
+			Run.nextLoop(e)
+			_order(e, at + ", loop 2")
+		# from the top down: the fewest and most battles on the way from each stop to the end
 		var span := {}
-		var most := {}
 		for f in range(top, -1, -1):
 			for x in floors[f]:
 				var b := 1 if Run.isFight(x) else 0
 				ok(x.next.size() > 0 or x.type == "boss", "a dead end that is not the boss" + at)
 				var on: Array = x.next.map(func(id): return span[id])
 				span[x.id] = [b + on.map(func(p): return p[0]).min(), b + on.map(func(p): return p[1]).max()] if on.size() else [b, b]
-				most[x.id] = (1 if x.type == "camp" else 0) + (x.next.map(func(id): return most[id]).max() if on.size() else 0)
 		for x in floors[0]:
 			lo = mini(lo, span[x.id][0])
 			hi = maxi(hi, span[x.id][1])
-		# at least one path has 3 or more rest sites (Evan, 2026-12-21)
-		var best: int = floors[0].map(func(x): return most[x.id]).max()
-		ok(best >= 3, "no path with 3 rest sites" + at)
-		rests[best] = rests.get(best, 0) + 1
-		# the boss is as strong as before the rest sites went in: built as if their floors weren't there
+		# the boss is built as if the two floors of Forges and markets weren't there
 		var bf := top - 2
 		var peak = boss.enemy.adv.peak
 		ok(boss.enemy.adv.towerHp == C.advTowerHp * (bf + C.boss.extraSteps) and boss.enemy.adv.startLevel == C.boss.startLevel, "the boss's strength" + at)
@@ -112,11 +114,11 @@ func _maps(first: int, n: int) -> bool:
 				ok(e.poolSize in (C.stages.map(func(t): return int(t.poolSize)) if x.type == "battle" else [int((C.midboss if x.type == "midboss" else C.boss if x.type == "boss" else C.elite.early if x.floor < mid.floor else C.elite).poolSize)]), "pool size of a stop of type " + x.type + at)
 				ok(e.pool.filter(Run.isSpawner).size() >= 2, "an enemy has at least 2 spawners" + at)
 				ok(e.factions.size() in [1, 2] and e.elements.size() >= 1, "scouting info" + at)
-		# more forks (Evan: "More forks"): no two roads in a row without a choice, except into the single stops (bosses and the rest sites below them)
+		# more forks (Evan: "More forks"): no two roads in a row without a choice, except into the bosses
 		for f in top - 1:
 			for x in floors[f]:
 				var m = Run.node(r, x.next[0])
-				ok(x.next.size() > 1 or m.next.size() > 1 or floors[f + 2].size() == 1, "two roads in a row with no fork, floor %d%s" % [f + 1, at])
+				ok(not branching or x.next.size() > 1 or m.next.size() > 1 or floors[f + 2].size() == 1, "two roads in a row with no fork, floor %d%s" % [f + 1, at])
 		# and no two roads cross
 		for f in top:
 			var k: Dictionary = {}
@@ -125,18 +127,47 @@ func _maps(first: int, n: int) -> bool:
 			for i in ways.size():
 				for j in range(i + 1, ways.size()): ok(ways[i].max() <= ways[j].min(), "roads cross, floor %d%s" % [f + 1, at])
 	ok(lo >= 7 and hi <= 9, "battles on a path: %d to %d" % [lo, hi])
-	print("%d maps: %d to %d battles on a path; most rest sites on one path (sites: maps) %s" % [n, lo, hi, rests])
+	if not branching: ok(orders.size() > n * 0.75, "the stops come in another order every run: %d orders in %d" % [orders.size(), n])
+	C.branching = false
+	print("%d %s maps: %d to %d battles" % [n, "branching" if branching else "single-path", lo, hi])
 	return true
+
+# a single path is fair, whatever its order (make_map.gd pathTypes); returns the order
+func _order(r: Dictionary, at: String) -> String:
+	var floors: Array = r.map.floors
+	ok(Run.onePath(r) and floors.size() == 13 and range(13).all(func(f): return floors[f][0].next.map(func(id): return Run.node(r, id).floor) == ([f + 1] if f < 12 else [])), "one stop after the other" + at)
+	var t: Array = floors.map(func(row): return row[0].type)
+	ok(t[0] == "battle" and t[5] == "midboss" and t[12] == "boss", "a battle first, and the bosses in their places" + at)
+	var row := [0, 0]
+	for f in 13:
+		var fight: bool = Run.isFight(floors[f][0])
+		row = [row[0] + 1, 0] if fight else [0, row[1] + 1]
+		ok(maxi(row[0], row[1]) <= 2, "three fights or three other stops in a row at floor %d%s: %s" % [f + 1, at, t])
+		if t[f] == "elite": ok(f >= int(Run.CFG().eliteFrom) and not t[f - 1] in ["midboss", "boss", "elite"], "an elite too soon at floor %d%s: %s" % [f + 1, at, t])
+	for act in [t.slice(0, 5), t.slice(6, 12)]:
+		ok(act.has("shop") and (act.has("upgrade") or act.size() == 5) and act.count("elite") <= 1 and act.count("event") <= 1, "markets, Forges, events and elites%s: %s" % [at, act])
+		ok(act[-1] in ["shop", "upgrade"] and act.rfind("event") < maxi(act.rfind("battle"), act.rfind("elite")), "an event with no battle before the boss%s: %s" % [at, act])
+	ok(floors.filter(func(x): return x[0].has("dare")).size() == 1, "one Challenge" + at)
+	return " ".join(t)
 
 # ---- one run at random, saved and loaded at every step ----
 # old: a run saved on the 17-floor map (before Evan cut four floors, 2026-12-24), which keeps it to the end
-const OLD_PLAN := ["battle", "battle", "other", "battle", "mixed", "camp", "midboss", "other", "battle", "battle", "mixed", "battle", "other", "battle", "battle", "camp", "boss"]
+const OLD_PLAN := ["battle", "battle", "other", "battle", "mixed", "supply", "midboss", "other", "battle", "battle", "mixed", "battle", "other", "battle", "battle", "supply", "boss"]
 func _play(s: int, forced: bool, old := false) -> void:
 	var g := Value.Rand.new(s)
 	var now: Array = Run.CFG().floorPlan
 	if old: Run.CFG().floorPlan = OLD_PLAN
+	Run.CFG().branching = old or s % 3 == 0   # a run saved on a branching map plays on with it
 	var r := Run.newRun(s * 31337, 4 if old else 0)   # tier 4 asks where the mid-run boss stands
 	Run.CFG().floorPlan = now
+	Run.CFG().branching = false
+	if old:   # its Camps, one alone below each boss and one more on the way (until 2026-12-27), come back as Forges
+		var strong := func(): return r.map.floors.map(func(row): return row.map(func(x): return Run.climb(Run.planOf(r), int(x.floor))))
+		var was: Array = strong.call()
+		_camps(r)
+		RunSave.upgradeSave(r)
+		ok(not "\"camp\"" in JSON.stringify(r.map) and [5, 15].all(func(f): return r.map.floors[f].map(func(x): return x.type) == ["upgrade"]), "no Camp left in an old run")
+		ok(range(17).all(func(f): return strong.call()[f][0] == was[f][0]), "and its enemies stay as strong")
 	if old: ok(r.map.floors.size() == 17 and Run.planOf(r).find("midboss") == 6, "the longer map stays as saved")
 	ok(r.phase == "start-shop" and r.shop.start and r.offer == null and r.crowns == Run.CFG().startCrowns and r.shop.rerolls == Run.CFG().startRerolls, "how a run starts")
 	var steps := 0
@@ -158,7 +189,6 @@ func _play(s: int, forced: bool, old := false) -> void:
 				ok(to.size() > 0 and Run.travel(r, to[g.pick(to.size())]), "travel")
 			"shop": _market(r, g)
 			"event": _event(r, g)
-			"camp": _camp(r, g)
 			"upgrade":
 				var ups := Run.upgradable(r)
 				if ups.size(): _upgrade(r, ups[g.pick(ups.size())], func(key): return Run.upgradeNode(r, key), "upgradeNodes")
@@ -172,9 +202,18 @@ func _play(s: int, forced: bool, old := false) -> void:
 	var at_boss: bool = Run.node(r, r.at).type == "boss"
 	var lives := int(Run.CFG().lives)
 	if at_boss: ok(done >= (10 if old else 7) and done <= (12 if old else 9), "%d battles in a completed run" % done)
-	else: ok(r.result == "lost" and r.lives == 0 and r.battles.lost >= lives and r.battles.lost <= lives + 2, "a run lost before the boss is out of lives")   # a rest site can give lives back on the way
+	else: ok(r.result == "lost" and r.lives == 0 and r.battles.lost == lives, "a run lost before the boss is out of lives")   # nothing gives one back
 	var how := "won (beat the boss)" if r.result == "won" else ("lost to the boss" if at_boss else "lost (out of lives)")
 	ends[how] = ends.get(how, 0) + 1
+
+# the Camps a run saved until 2026-12-27 has on its map
+func _camps(r: Dictionary) -> void:
+	var F: Array = r.map.floors
+	for f in [5, 15]:
+		F[f] = [F[f][0]]
+		F[f][0].type = "camp"
+		for x in F[f - 1]: x.next = [F[f][0].id]
+	F[7].filter(func(x): return not x.has("dare"))[0].type = "camp"
 
 # what holds at every moment of a run
 func _sound(r: Dictionary) -> void:
@@ -373,7 +412,6 @@ func _never_lower() -> void:
 	ok(bad.is_empty(), "no roll can come back with a lower number: %s" % [bad.slice(0, 5)])
 	var ways := {
 		"the Forge": func(r, key): r.phase = "upgrade"; return Run.upgradeNode(r, key),
-		"the Camp": func(r, key): r.phase = "camp"; return Run.campChoose(r, "upgrade", key),
 		"an event": func(r, key): r.phase = "event"; r.event = Run.eventFor(r, {"kind": "upgrade", "title": ""}); return Run.eventChoose(r, {"key": key}),
 		"the Oath of Three": func(r, _key): return Run.upgrade(r, r.pool),
 	}
@@ -569,22 +607,6 @@ func _event(r: Dictionary, g: Value.Rand) -> void:
 	ok(Run.eventChoose(r, {"key": key, "tag": tag}) and tag in [e.faction, e.element], "a new tag")
 	did("retags")
 
-# a rest site: a life back, an upgrade or a market
-func _camp(r: Dictionary, g: Value.Rand) -> void:
-	ok(Run.node(r, r.at).type == "camp", "at the rest site")
-	var op := Run.campOptions(r)
-	var lives: int = r.lives
-	var k := g.next()
-	ok(op.life == (lives < Run.CFG().lives) and op.upgrade == (Run.upgradable(r).size() > 0) and op.shop, "what the rest site offers")
-	if not op.life: ok(not Run.campChoose(r, "life") and r.phase == "camp", "no life past the most you can have")
-	if op.life and k < 0.4:
-		ok(Run.campChoose(r, "life") and r.lives == lives + 1 and r.phase == "map", "a life back at the rest site")
-		did("campLife")
-	elif op.upgrade and k < 0.7: _upgrade(r, Run.upgradable(r)[0], func(key): return Run.campChoose(r, "upgrade", key), "campUpgrade")
-	else:
-		ok(Run.campChoose(r, "shop") and r.phase == "shop" and r.shop != null, "the rest site's market")
-		did("campShop")
-
 # a battle's reward: buildings and nothing else (Evan, 2026-12-23), five of them after a win, an elite and a loss; and an old save
 # at a reward that still had head starts, a counter to what beat you and rerolls
 func _rewards() -> void:
@@ -645,7 +667,7 @@ func _fight(st: Dictionary, g: Value.Rand, ids: Array, head: Dictionary) -> bool
 	for sd: Sim.SideState in st.sides: ok(is_finite(sd.gold) and is_finite(sd.towerHp), "gold and tower life are numbers")
 	return Value.won(st)
 
-# ---- the two acts, step by step: the mid-run boss's prize and loss, and each of the rest site's three choices ----
+# ---- the two acts, step by step: the mid-run boss's prize and loss, and an old run that stood at a Camp ----
 func _fresh(seed_value: int) -> Dictionary:
 	var r := Run.newRun(seed_value)
 	for k in 2:
@@ -705,32 +727,16 @@ func _acts() -> bool:
 	ok(Run.finishBattle(r, false) and r.lives == C.lives - 1 and r.phase == "reward" and r.offer.kind == "loss" and not r.stats.has("midbossWon"), "the mid-run boss is lost")
 	_rewards()
 	_upgrades()
-	# the rest site: a life back (never past the most), an upgrade (never of a perfect roll), or a market; then the boss
+	# a run saved at a Camp (until 2026-12-27) stands at a Forge; from there it goes on to the boss
 	r = _fresh(14)
-	var boss: Dictionary = Run.node(r, _go_to(r, "camp").next[0])
-	ok(r.phase == "camp" and Run.reachable(r) == [boss.id] and boss.type == "boss", "the rest site leads to the boss")
-	ok(not Run.campOptions(r).life and not Run.campChoose(r, "life") and r.lives == C.lives, "no life back with every life left")
-	r.lives = 1
-	ok(Run.campOptions(r).life and Run.campChoose(r, "life") and r.lives == 2 and r.phase == "map", "a life back")
-	r.phase = "camp"
-	r.lives = int(C.lives) - 1
-	Run.campChoose(r, "life")
-	ok(r.lives == C.lives, "lives stop at the most you can have")
-	r.phase = "camp"
-	var e0: Dictionary = r.pool[0]
+	var boss: Dictionary = r.map.floors[-1][0]
+	r.at = r.map.floors[-2][0].id
+	Run.node(r, r.at).type = "camp"; r.phase = "camp"; r.lives = 1
+	r = saved(r); RunSave.upgradeSave(r)
+	ok(r.phase == "upgrade" and Run.node(r, r.at).type == "upgrade" and r.lives == 1, "a Camp is a Forge now, and gives no life")
 	var e1: Dictionary = r.pool[1]
-	e0.roll = [25, 25]
-	ok(not Run.campChoose(r, "upgrade", e0.key) and r.phase == "camp", "an upgrade of a perfect roll is refused")
 	e1.roll = [0, -3]
-	ok(Run.campChoose(r, "upgrade", e1.key) and Run.rollRank(e1.roll) >= 3 and r.phase == "map", "an upgrade at the rest site")
-	r.phase = "camp"
-	for e in r.pool: e.roll = [25, 25]
-	ok(not Run.campOptions(r).upgrade and not Run.campChoose(r, "upgrade", e1.key), "nothing left to upgrade")
-	r.crowns = 500.0
-	ok(Run.campChoose(r, "shop") and r.phase == "shop" and Run.shopBuy(r, r.shop.items.find_custom(func(x): return x.kind == "relic")), "the rest site's market sells")
-	ok(Run.leave(r) and r.phase == "map" and Run.reachable(r) == [boss.id], "its market leads on to the boss")
-	r.phase = "camp"
-	ok(Run.leave(r) and r.phase == "map", "leave the rest site without choosing")
+	ok(Run.upgradeNode(r, e1.key) and Run.rollRank(e1.roll) >= 3 and r.phase == "map" and Run.reachable(r) == [boss.id], "it upgrades, and leads on to the boss")
 	ok(Run.travel(r, boss.id) and r.phase == "loadout", "on to the boss")
 	return true
 

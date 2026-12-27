@@ -108,7 +108,7 @@ func take() -> void:
 		await shot(x[0])
 		if x[2] == "banner":
 			main.top_overlay().close()
-	# upgrades past Perfect: the Forge, the camp's, and the window after one
+	# upgrades past Perfect: the Forge, with some and with all Perfect, and the window after one
 	r = a_run(3, 4, some)
 	r.commander = "magra"
 	for i in r.pool.size(): if i % 2 == 0: r.pool[i].roll = [25, 25]
@@ -117,8 +117,8 @@ func take() -> void:
 	await screen("forge", r)
 	r.pool.map(func(e): e.roll = [25, 25])
 	r.pool[2].head = 2
-	r.phase = "camp"
-	await screen("camp", r)
+	r.phase = "upgrade"
+	await screen("forge_perfect", r)
 	if want("levels"):
 		for k in [r.pool[2].key, r.pool.filter(func(e): return Run.BASE(e.id).kind == "aura")[0].key]:
 			r.phase = "upgrade"

@@ -646,13 +646,20 @@ static func _stage_for(f: int) -> Dictionary:
 # so ask this and not CFG().floorPlan about a run under way; there a floor of several stops is just "other"
 static func planOf(run: Dictionary) -> Array:
 	if run.get("map") == null: return CFG().floorPlan
-	return run.map.floors.map(func(row): return row[0].type if row.size() == 1 else "other")
+	var F: Array = run.map.floors
+	return range(F.size()).map(func(i):
+		if i + 1 < F.size() and F[i + 1].size() == 1 and F[i + 1][0].type in ["midboss", "boss"] and not F[i].any(isFight): return "supply"
+		return F[i][0].type if F[i].size() == 1 else "other")
 
-# the floor number an enemy's strength is worked out from: camp floors don't count
+# whether its map is a single path, with nothing to choose or vote on; a run saved on a branching map keeps that
+static func onePath(run: Dictionary) -> bool:
+	return MakeMap.isPath(run.map.floors)
+
+# the floor number an enemy's strength is worked out from: the Forges and markets below a boss don't count
 static func climb(plan: Array, f: int) -> int:
 	var n = 0
 	for i in mini(f, plan.size()):
-		if plan[i] == "camp":
+		if plan[i] == "supply":
 			n += 1
 	return f - n
 
@@ -984,8 +991,6 @@ static func travel(run: Dictionary, id) -> bool:
 	run.visited.append(int(id))
 	if isFight(n):
 		run.phase = "loadout"
-	elif n.type == "camp":
-		run.phase = "camp"
 	elif n.type == "shop":
 		run.shop = makeShop(run)
 		_hideUnique(run, run.shop, true)
@@ -1437,7 +1442,7 @@ static func _sell(run: Dictionary, key) -> void:
 
 # ---- upgrades between battles (Evan, 2026-12-24: "instead of having it start at a certain level, have it reroll it's stats at a higher
 # rarity"): health and damage roll again, at least upgradeRanks colours better, and neither ever comes back lower ----
-# Where you pick the building (the Forge, the Camp, the smith's event) you see what each would become first (Evan, 2026-12-26: "I should see
+# Where you pick the building (the Forge, the smith's event) you see what each would become first (Evan, 2026-12-26: "I should see
 # the new numbers for the upgraded versions of the buildings so I can judge which one to pick"): upgraded() says it, and that is what it gets.
 # run.rerolled is the last upgrade nobody saw beforehand (the Oath of Three's), for the screens: its number in the run (n), and each
 # building's key with its old and new roll
@@ -1673,34 +1678,6 @@ static func upgradeNode(run: Dictionary, key) -> bool:
 	run.phase = "map"
 	return true
 
-# ---- a rest site (Evan, 2026-12-19: "Both"): a life back, a free upgrade, or a market ----
-static func campOptions(run: Dictionary) -> Dictionary:
-	return {"life": run.lives < int(CFG().lives), "upgrade": upgradable(run).size() > 0, "shop": true}
-
-static func campChoose(run: Dictionary, choice: String, key = null) -> bool:
-	if run.phase != "camp":
-		return false
-	var C = CFG()
-	if choice == "life":
-		if run.lives >= int(C.lives):
-			return false
-		run.lives = mini(int(C.lives), int(run.lives) + int(C.campLife))
-		log_(run, "Rested at the " + NAMES().camp + ": a life back (" + str(run.lives) + " of " + jstr(C.lives) + ").")
-	elif choice == "upgrade":
-		if not upgrade(run, [entry(run, key)], NAMES().camp, true):
-			return false
-	elif choice == "shop":
-		run.shop = makeShop(run)
-		_hideUnique(run, run.shop, true)
-		run.shop.camp = true
-		run.phase = "shop"
-		log_(run, "Traded at the " + NAMES().camp + ".")
-		return true
-	else:
-		return false
-	run.phase = "map"
-	return true
-
 static func leave(run: Dictionary) -> bool:
 	if run.phase == "start-shop": # the run begins, with the crowns you didn't spend (Evan, 2026-12-23)
 		if not canStart(run):
@@ -1708,7 +1685,7 @@ static func leave(run: Dictionary) -> bool:
 		run.shop = null
 		run.phase = "map"
 		return true
-	if run.phase != "shop" and run.phase != "event" and run.phase != "upgrade" and run.phase != "camp":
+	if run.phase != "shop" and run.phase != "event" and run.phase != "upgrade":
 		return false
 	run.shop = null
 	run.event = null

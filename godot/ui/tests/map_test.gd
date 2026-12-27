@@ -101,12 +101,14 @@ func _go() -> void:
 	main.chronicle.path = "user://map_test/chronicle.json"
 	root.add_child(main)
 	await frames(4)
-	for z in [Vector2i(1280, 800), Vector2i(1920, 1080), Vector2i(2560, 1080)]:
-		where = "%dx%d" % [z.x, z.y]
-		root.size = z; await frames(3)
-		await opening()
-		await scrolling()
-		await picking()
+	for branching in [false, true]:   # the single path, and the map behind the switch
+		Run.CFG().branching = branching
+		for z in [Vector2i(1280, 800), Vector2i(1920, 1080), Vector2i(2560, 1080)]:
+			where = "%dx%d, %s" % [z.x, z.y, "branching" if branching else "single path"]
+			root.size = z; await frames(3)
+			await opening()
+			await scrolling()
+			await picking()
 	where = "other runs"
 	await other_runs()
 	await guide()
@@ -223,6 +225,7 @@ func elites() -> void:
 		for x in [["pick 1 of 3 relics", 0, "", 0], ["pick 1 of 3 relics", 1, "", 0], ["pick 1 of 3 relics", 5, "hourglass", 0], ["pick 2 of 3 relics", 0, "gauntlet", 0], ["pick 2 of 3 relics", 5, "gauntlet", 0], ["pick 2 of 3 relics", 1, "sundered", 0],
 				["pick 1 of 2 relics", 0, "", 2], ["a relic", 0, "", 1], ["2 relics", 0, "gauntlet", 2], ["", 0, "", all.size()]]:
 			var run := a_run(70 + sd, 0)
+			while run.map.floors.all(func(row): return row.all(func(m): return m.type != "elite")): run = a_run(int(run.seed) + 100, 0)   # a single path may have none
 			if x[1]: Run.setTier(run, x[1])
 			var stops: Array = []
 			for row in run.map.floors: stops += row.filter(func(m): return m.type == "elite")
@@ -252,7 +255,7 @@ func elites() -> void:
 			ok(s._sheet.find_child("Elite", true, false) == null, "no such line on a " + row[0].type)
 
 func other_runs() -> void:
-	# a run saved before the camp stood in front of the mid-run boss: that floor taken out
+	# a run saved before a floor stood between the battles and the mid-run boss: that one taken out
 	for drop in [[4], [4, 7, 8]]:
 		var run := a_run(9, 0)
 		for f in drop: _drop_floor(run, f)
@@ -265,8 +268,8 @@ func other_runs() -> void:
 
 	# a run saved when it had 17 floors (Evan cut four on 2026-12-24)
 	var plan: Array = Run.CFG().floorPlan
-	Run.CFG().floorPlan = ["battle", "battle", "other", "battle", "mixed", "camp", "midboss", "other", "battle", "battle", "mixed", "battle", "other", "battle", "battle", "camp", "boss"]
-	var olds := range(30, 36).map(func(sd): return a_run(sd, 0))
+	Run.CFG().floorPlan = ["battle", "battle", "other", "battle", "mixed", "supply", "midboss", "other", "battle", "battle", "mixed", "battle", "other", "battle", "battle", "supply", "boss"]
+	var olds := range(30, 36).map(func(sd): return _one_forge(a_run(sd, 0)))
 	Run.CFG().floorPlan = plan
 	for run in olds:
 		await open(run)
@@ -275,6 +278,15 @@ func other_runs() -> void:
 		for i in ids.size():
 			for k in i:
 				ok(s._map.stop_pos(ids[i]).distance_to(s._map.stop_pos(ids[k])) > s._map.stop_radius(ids[i]) + s._map.stop_radius(ids[k]) + 6, "its stops don't touch")
+
+# with one stop below each boss, as when it was a Camp (until 2026-12-27; a Forge once loaded)
+func _one_forge(run: Dictionary) -> Dictionary:
+	var F: Array = run.map.floors
+	for f in [5, 15]:
+		F[f] = [F[f][0]]
+		F[f][0].type = "upgrade"
+		for n in F[f - 1]: n.next = [F[f][0].id]
+	return run
 
 func pass_x() -> float: return (s._map._xf * Vector2(s._map.PASS, 0)).x   # on the sheet as it is drawn on this window
 

@@ -44,7 +44,6 @@ const SCREENS := {
 	"event": preload("res://godot/ui/screens/event.gd"),
 	"retune": preload("res://godot/ui/screens/retune.gd"),
 	"anvil": preload("res://godot/ui/screens/anvil.gd"),
-	"camp": preload("res://godot/ui/screens/camp.gd"),
 	"end": preload("res://godot/ui/screens/end.gd"),
 	"history": preload("res://godot/ui/screens/history.gd"),
 	"standin": preload("res://godot/ui/screens/battle_standin.gd"),
@@ -470,7 +469,7 @@ func relic_sheet(id: String, brings := {}) -> Control:
 		v.add_child(l)
 	return v
 
-# a deck building where an upgrade is on offer: its sheet. seen: where you pick the one building (the Forge, the Camp, the smith), with its old
+# a deck building where an upgrade is on offer: its sheet. seen: where you pick the one building (the Forge, the smith), with its old
 # roll and numbers beside those it gets (UpgradeView.of). For the Oath of Three, with the least colour its new roll will have; in an Endless
 # run one with a Perfect roll as it will be, a level higher from the start of each battle
 func upgrade_sheet(p: Dictionary, seen := false) -> Control:
@@ -641,7 +640,7 @@ func _send(name: String, args: Array) -> void:
 	act(Coop.run_action(run, name, args))
 
 # the screen of each of a run's phases; any other is the map
-const PHASES := {"start-shop": "start_shop", "reward": "offer", "shop": "shop", "event": "event", "upgrade": "anvil", "camp": "camp", "over": "end"}
+const PHASES := {"start-shop": "start_shop", "reward": "offer", "shop": "shop", "event": "event", "upgrade": "anvil", "over": "end"}
 
 # on to whatever the run stands at
 func go() -> void:

@@ -146,7 +146,7 @@ func _hacks() -> void:
 func _junk() -> void:
 	var list := echoes(47, 0, "odrane", [], 3)
 	var r := Value.Rand.new(5)
-	var words := ["pick", "go", "fight", "met", "left", "leave", "shopBuy", "shopSell", "skip", "campChoose", "k1", "k3", "A", "building", "relic", "Fire", null, true]
+	var words := ["pick", "go", "fight", "met", "left", "leave", "shopBuy", "shopSell", "skip", "k1", "k3", "A", "building", "relic", "Fire", null, true]
 	var passed := 0
 	for n in 150:
 		var f := through(list[n % list.size()])

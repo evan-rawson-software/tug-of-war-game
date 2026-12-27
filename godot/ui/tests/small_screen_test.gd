@@ -148,7 +148,6 @@ func run_screens() -> void:
 	main.run.event = Run.eventFor(main.run, {"kind": "star", "title": Run.GD.RUN.STAR.name})
 	main.go(); await look("the Hollow Star")
 	main.run.phase = "upgrade"; main.go(); await look("the anvil")
-	main.run.phase = "camp"; main.go(); await look("the camp")
 	main.run.pool[0].head = 2
 	main.show_pool(); await look("the deck")
 	main.overlays_close_all()
