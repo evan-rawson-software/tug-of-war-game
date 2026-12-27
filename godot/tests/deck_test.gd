@@ -286,17 +286,17 @@ func _old_saves() -> void:
 					var pool: Array = saved(rn).pool
 					for e in pool: e.erase("at")
 					rn = saved(rn)
-					Run.upgradeSave(rn)
+					RunSave.upgradeSave(rn)
 					var what := " (%d buildings, room bought %d times, tier %d)" % [n, bought, tier]
 					ok(not rn.has("bag") and JSON.stringify(rn.pool) == JSON.stringify(pool), "the same buildings, off the grid" + what)
 					ok(int(rn.slots) == maxi(mini(bought, int(D.most)), n - base) and Run.deckSize(rn) >= n, "places for all of it: %d%s" % [rn.slots, what])
 					var it: Dictionary = rn.shop.items[1]
 					ok(it.kind == "slot" and it.id == "slot" and it.price == Run.slotPrice(rn) and it.sold == (sold or int(rn.slots) >= int(D.most)), "the market's room is a place" + what)
 					var had := text(rn)
-					Run.upgradeSave(rn)
+					RunSave.upgradeSave(rn)
 					ok(text(rn) == had, "once" + what)
 					rn = saved(rn)
-					Run.upgradeSave(rn)
+					RunSave.upgradeSave(rn)
 					ok(text(rn) == had, "and not again after the next save" + what)
 					if not it.sold:
 						var size := Run.deckSize(rn)
@@ -310,12 +310,12 @@ func _old_saves() -> void:
 		rn.phase = phase
 		if phase == "reward": rn.offer = Run.makeOffer(rn.merged({"slots": 0}), "win")
 		rn = saved(rn)
-		ok(Run.upgradeSave(rn) == (phase == "start-pick") and int(rn.slots) == 1 and not rn.has("bag"), "saved at " + phase)
+		ok(RunSave.upgradeSave(rn) == (phase == "start-pick") and int(rn.slots) == 1 and not rn.has("bag"), "saved at " + phase)
 	var plain := old_save(32, int(D.size) + 2, 0, 0)
 	plain.erase("bag")
 	for e in plain.pool: e.erase("at")
 	plain = saved(plain)
-	Run.upgradeSave(plain)
+	RunSave.upgradeSave(plain)
 	ok(int(plain.slots) == 2 and Run.deckFull(plain), "a save from before the grid")
 
 func _round_trip() -> void:
@@ -325,6 +325,6 @@ func _round_trip() -> void:
 	var back := saved(rn)
 	ok(text(back) == text(saved(back)) and typeof(back.slots) == TYPE_INT and Run.deckSize(back) == Run.deckSize(rn) and back.pool.size() == rn.pool.size(), "a save keeps the deck")
 	var had := text(back)
-	ok(not Run.upgradeSave(back) and text(back) == had, "and there is nothing to bring up to date")
+	ok(not RunSave.upgradeSave(back) and text(back) == had, "and there is nothing to bring up to date")
 	for x in [rn, back]: ok(Run.shopBuy(x, 0) and Run.deckFull(x) and not Run.shopBuy(x, 1) and Run.shopBuy(x, 1, x.pool[0].key), "and plays on the same")
 	ok(text(saved(rn)) == text(saved(back)), "to the same run")

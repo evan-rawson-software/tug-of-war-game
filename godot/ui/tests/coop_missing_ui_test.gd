@@ -120,6 +120,7 @@ func _host_waits() -> void:
 	all[1].process_mode = Node.PROCESS_MODE_DISABLED   # Bryn's game hangs
 	for s in all: s.room.PING = 0.25   # well inside the second of silence below, or Cato could count as gone too
 	h.room.QUIET = 1.0
+	for pl in h.room.players: pl.busy = 0   # a fast computer gets here while the time they are given to load still runs, in which nobody counts as silent
 	Engine.time_scale = 0.1   # or the fight is over before the second of silence is
 	ok(await play(all, func(): return find("HoldTitle") != null), "somebody hangs")
 	Engine.time_scale = 1.0

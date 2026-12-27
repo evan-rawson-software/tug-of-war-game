@@ -2,36 +2,14 @@
 # and a battle with the White Stag, for looking it over (not a test):
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/unique_shots.gd -- --instant --out /some/dir [--only reward,battle] [--deck]
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const DECK := [["b_fire", [10, 5]], ["b_shadow", [-10, 15]], ["d_frost", [20, 0]], ["u_fire", [5, 10]], ["b_storm", [0, 25]]]
 
-var main: Node
 var run: Dictionary
-var out := "/tmp/shots"
-var only := []
-
-func _init() -> void:
-	_go.call_deferred()
-
-func settle(sec := 0.7) -> void:
-	for i in 400:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 20: break
-	await create_timer(sec).timeout
-
-func shot(name: String, part := Rect2()) -> void:
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
-	if part.has_area(): img = img.get_region(Rect2i(part))
-	img.save_png(out.path_join(name + ".png"))
-	print("shot ", name)
-
-func want(name: String) -> bool:
-	return only.is_empty() or name in only
 
 func own(list: Array) -> void:
 	run.pool.clear()
@@ -50,23 +28,16 @@ func market(id: String) -> void:
 	run.shop.items[i].merge({"id": id, "price": Run.priceOf(id), "roll": null}, true)
 	run.shop.unique = i
 
-func _go() -> void:
-	var args := OS.get_cmdline_user_args()
-	if "--out" in args: out = args[args.find("--out") + 1]
-	if "--only" in args: only = args[args.find("--only") + 1].split(",")
-	DirAccess.make_dir_recursive_absolute(out)
-	GD.ensure()
-	if "--deck" in args:
-		DisplayServer.window_set_size(Vector2i(1280, 800))
-		await create_timer(0.5).timeout
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://unique_shots/save"; steam.local_dir = "user://unique_shots/steam"
-	steam.delete_file("run")
-	root.get_node("GameSettings").guide.done = true
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://unique_shots/chronicle.json"
-	root.add_child(main)
-	await create_timer(0.5).timeout
+# part: only this much of the window
+func shot(name: String, part := Rect2()) -> void:
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	save(name, img.get_region(Rect2i(part)) if part.has_area() else img)
+
+func take() -> void:
+	out = "/tmp/shots"; least = 20; rest = 0.7
+	await open("user://unique_shots")
+	await wait(0.5)
 	main.run = Run.newRun(424242)
 	run = main.run
 	run.crowns = 140.0
@@ -98,9 +69,9 @@ func _go() -> void:
 			reward(id); run.offer.unique_seen = true; main.go(); await settle(1.0)
 			run.offer.unique_seen = false; main._unique_seen = ""; main._show_unique()
 			for t in [0.45, 0.25, 0.7]:
-				await create_timer(t).timeout
+				await wait(t)
 				await shot("reveal-%s-%d" % [id.substr(2), [0.45, 0.25, 0.7].find(t) + 1])
-			await create_timer(2.0).timeout
+			await wait(2.0)
 		main.instant = true
 	if want("battle"):
 		own([["b_fire", [10, 5]], ["b_shadow", [-10, 15]], ["d_frost", [20, 0]], ["q_lantern", null], ["q_stag", null]])
@@ -123,13 +94,12 @@ func _go() -> void:
 		await shot("battle-stag-picked")
 		ctl.deselect()
 		ctl.start_round(); scr.hud.hide_banner()
-		await create_timer(3.5).timeout
+		await wait(3.5)
 		scr.hud.hide_banner()
 		await shot("battle-stag")
 		for u in ctl.st.units:   # Widow's Lantern's light, as a unit stands up again
 			if u.side == 0: Sim.ab(ctl.st, "relight", u, u, 0.6)
 		Engine.time_scale = 0.05   # (software drawing is slower than the effect)
-		await create_timer(0.25).timeout
+		await wait(0.25)
 		await shot("relight")
 		Engine.time_scale = 1.0
-	quit()

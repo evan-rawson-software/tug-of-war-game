@@ -1,51 +1,18 @@
 # Screenshots of the difficulty tiers: the unlock, and each rule where it shows (not a test; the choice is in commander_shots.gd). Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/tier_shots.gd -- --instant --out /some/dir [--only name] [--size 1280x800] [--text 1.3]
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 
-var main: Node
-var out := "user://shots_out"
-var only := ""
-
-func _init() -> void:
-	_go.call_deferred()
-
-func settle() -> void:
-	for i in 300:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 15: break
-	await create_timer(0.8).timeout
-
 func shot(name: String) -> void:
 	await settle()
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(out.path_join(name + ".png"))
-	print("shot ", name)
+	await super(name)
 
-func want(name: String) -> bool: return only == "" or name in only.split(",")
-
-func _go() -> void:
-	var a := OS.get_cmdline_user_args()
-	if "--out" in a: out = a[a.find("--out") + 1]
-	if "--only" in a: only = a[a.find("--only") + 1]
-	DirAccess.make_dir_recursive_absolute(out)
-	if "--size" in a:
-		var wh := a[a.find("--size") + 1].split("x")
-		DisplayServer.window_set_size(Vector2i(int(wh[0]), int(wh[1])))
-		await create_timer(0.4).timeout
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://tier_shots/save"; steam.local_dir = "user://tier_shots/steam"
-	steam.delete_file("run"); steam.delete_file("progress")
-	var gs: Node = root.get_node("GameSettings")
-	gs.guide.done = true
-	if "--text" in a: gs.access.text = {1.15: "large", 1.3: "xlarge"}.get(float(a[a.find("--text") + 1]), "normal")
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://tier_shots/chronicle.json"
-	root.add_child(main)
-	main.chronicle.clear_all()
-	await create_timer(0.4).timeout
+func take() -> void:
+	least = 15; rest = 0.8
+	await open("user://tier_shots", true)
+	await wait(0.4)
 	main.run = Run.newRun(424242, 5)
 	main.chronicle.start_run(main.run)
 	if want("start"):
@@ -73,4 +40,3 @@ func _go() -> void:
 		main.go(); await shot("tier_unlocked")
 	if want("history"):
 		main.show_screen("history", {}, true); await shot("tier_history")
-	quit()

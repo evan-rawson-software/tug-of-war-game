@@ -119,7 +119,7 @@ A few lines in `run.js` still say "your pool" (the run log, the change-a-tag eve
 
 ## "What beat you" gives the real reason, 2026-12-22 (after critic pass 15)
 
-The battle report's line gives one reason, the first of these that fits (`_what_beat` in `godot/battle_ui/battle_controller.gd`):
+The battle report's line gives one reason, the first of these that fits (`_what_beat` in `godot/battle_ui/battle_result.gd`):
 
 | When | The line |
 |---|---|

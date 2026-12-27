@@ -102,7 +102,7 @@ func _endless() -> void:
 			st.round = LAST - 6   # the first rounds would only take time
 			while st.phase != "over" and st.round < 60:
 				for s in st.sides:
-					if s.team == 0: Sim.aiBuildOne(st, s.idx)
+					if s.team == 0: EnemyAi.aiBuildOne(st, s.idx)
 				play(st)
 			l.append(st)
 		ok(l[0].round == LAST and l[0].timeUp and l[0].winner != null, "%d players: over after round 30" % n)

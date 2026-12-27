@@ -11,6 +11,7 @@
 extends SceneTree
 
 const Sim := preload("res://godot/sim/sim.gd")
+const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const PT := preload("res://godot/tests/scripted.gd")
 
@@ -44,7 +45,7 @@ func build_battle(seed_value: int, rounds: int) -> Array:
 		st.sides[0].gold += 15000.0
 		PT.bot(st, sc.r, sc.pool)
 		st.sides[1].gold += 15000.0
-		Sim.aiBuildOne(st, 1)
+		EnemyAi.aiBuildOne(st, 1)
 		Sim.startRound(st)
 		while st.phase == "combat":
 			peak = maxi(peak, st.units.size())

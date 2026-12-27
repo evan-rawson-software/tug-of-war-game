@@ -57,7 +57,6 @@ var _step := 0
 var _deck_key := ["", ""]
 var _tweens: Array = [null, null]
 var _streams := {}
-var _gap_timer: SceneTreeTimer
 var r := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -126,9 +125,6 @@ func apply_levels() -> void:
 # 0..1: how much of the sound bank is ready (the Muster screen's "Tuning the drums" step)
 func progress() -> float:
 	return clampf(float(_built) / float(_total), 0, 1)
-
-func ready_() -> bool:
-	return _built >= _total
 
 # ---------- playing ----------
 func play(name: String, pan := 0.0, vol := 1.0) -> bool:

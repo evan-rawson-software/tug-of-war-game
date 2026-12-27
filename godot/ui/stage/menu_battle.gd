@@ -9,6 +9,7 @@ extends Node3D
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Run := preload("res://godot/run/run.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
@@ -175,9 +176,9 @@ func _build() -> void:
 	var first: bool = st.round == 1
 	if first: st.round = 2
 	else: st.sides[0 if Sim.armyValue(st, 0) < Sim.armyValue(st, 1) else 1].gold += RELIEF
-	Sim.aiBuild(st)
+	EnemyAi.aiBuild(st)
 	_swap(st)
-	Sim.aiBuildOne(st, 1)
+	EnemyAi.aiBuildOne(st, 1)
 	_swap(st)
 	if first: st.round = 1
 

@@ -189,7 +189,7 @@ func _spire() -> bool:
 	ok(Sim.elementIn(you, b.def) == "Fire" and you.counts.get("Fire") == 1, "the Spire is of the tower's element")
 	Sim.chooseElement(st, 0, "Storm")
 	ok(you.counts.get("Storm") == 1 and you.counts.get("Fire") == null, "and follows it")
-	ok(Sim.seenBase(st).el.keys() == ["Storm"], "an enemy that sees her base sees that element: %s" % [Sim.seenBase(st).el])
+	ok(EnemyAi.seenBase(st).el.keys() == ["Storm"], "an enemy that sees her base sees that element: %s" % [EnemyAi.seenBase(st).el])
 	for path in ["", "A", "B"]:
 		battle("ilvane", ["c_spire", "h_fire", "o_fire"])
 		b = put("c_spire")
@@ -406,7 +406,7 @@ func _casting() -> bool:
 		Sim.startRound(st)
 		var u: Sim.Unit = st.units.filter(func(x): return x.side == 0 and x.src == bs[0].uid)[0]
 		ok(near(u.shield, u.maxHp * 0.3 if path == "B" else 0.0), "path %s: a shield of %s" % [path, u.shield])
-	ok(Sim.seenBase(st).el.keys() == ["Earth"], "an enemy that sees the base reads the element of what it sends: %s" % [Sim.seenBase(st).el])
+	ok(EnemyAi.seenBase(st).el.keys() == ["Earth"], "an enemy that sees the base reads the element of what it sends: %s" % [EnemyAi.seenBase(st).el])
 	# relics that count unit types count what it sends, not the Blanks it would send alone
 	bs = _cast(["h_fire"])
 	ok(Sim.pennantKinds(you) == 1, "a base of archers only: %d type" % Sim.pennantKinds(you))
@@ -415,7 +415,7 @@ func _casting() -> bool:
 	ok(near(slow / Sim.effectiveSpec(you, bs[1]).ivl, 1.35), "so the Drillmaster's Whistle works")
 	var c = load("res://godot/battle_ui/battle_controller.gd").new()
 	c.st = st
-	ok(c._credit_row(bs[0], you).dt == GD.DEF.h_fire.unit.dt, "the battle report shows the damage type of what it sends")
+	ok(c.Result.new(c)._credit_row(bs[0], you).dt == GD.DEF.h_fire.unit.dt, "the battle report shows the damage type of what it sends")
 	Sim.sell(st, 0, bs[1].uid)
 	ok(Sim.pennantKinds(you) == 1 and Sim.recast(you, bs[0]) == null, "and its own Blanks count when it stands alone")
 	# what it reaped while it sent Wraiths is for Wraiths
@@ -659,7 +659,7 @@ func _runs() -> bool:
 		for t in 5:
 			var x := Run.newRun(7, t + 1, c.id)
 			ok(x.pool.size() == 1 and x.tier == t + 1, "%s on tier %d" % [c.id, t + 1])
-		var back = Run.fromSave(JSON.parse_string(JSON.stringify(r)))
+		var back = RunSave.fromSave(JSON.parse_string(JSON.stringify(r)))
 		ok(back.commander == c.id and Run.commander(back).id == c.id, "a save keeps who leads")
 	var a := Run.newRun(7)
 	ok(not a.has("commander") and a.pool.is_empty() and a.crowns == float(Run.CFG().startCrowns) and Run.commander(a) == null, "a run without one is the usual run")

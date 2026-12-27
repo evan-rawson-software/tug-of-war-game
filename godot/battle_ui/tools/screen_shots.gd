@@ -14,6 +14,7 @@
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
+const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 
@@ -78,10 +79,10 @@ func _last_shots(pre: String, args: Array) -> void:
 	var s = ctl.st.sides
 	for i in 2: s[i].towerDmgBonus = -1000.0
 	for r in 4:
-		for x in s: if x.team == 0: x.gold = 7000.0; Sim.aiBuildOne(ctl.st, x.idx)
+		for x in s: if x.team == 0: x.gold = 7000.0; EnemyAi.aiBuildOne(ctl.st, x.idx)
 		for i in 2: s[i].towerHp = 1e9
 		await _finish_round_from_build()
-	for x in s: if x.team == 0: Sim.aiBuildOne(ctl.st, x.idx)
+	for x in s: if x.team == 0: EnemyAi.aiBuildOne(ctl.st, x.idx)
 	var life := [0.75, 0.6] if not "--lose" in args else [0.41, 0.6]
 	var hold := func(): for i in 2: s[i].towerHp = s[i].towerMaxHp * life[i]
 	var play_out := func():

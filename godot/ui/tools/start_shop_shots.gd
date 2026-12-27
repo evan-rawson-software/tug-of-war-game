@@ -3,51 +3,18 @@
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/start_shop_shots.gd -- --instant --out /some/dir [--deck] [--guide] [--text large|xlarge]
 # Saves go to user://start_shop_shots/ so the player's own saves are untouched.
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 const Coop := preload("res://godot/run/coop.gd")
 
-var main: Node
-var out := "user://start_shop_shots"
-var tail := ""
+func shot(name: String) -> void: await super("godot-" + name)
 
-func _init() -> void:
-	_go.call_deferred()
-
-func settle(sec := 0.6) -> void:
-	for i in 400:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 6: break
-	await create_timer(sec).timeout
-
-func shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
-	var path := out.path_join("godot-%s%s.png" % [name, tail])
-	img.save_png(path)
-	print("shot ", path, " ", img.get_size())
-
-func _go() -> void:
-	var args := OS.get_cmdline_user_args()
-	if "--out" in args: out = args[args.find("--out") + 1]
-	DirAccess.make_dir_recursive_absolute(out)
-	if "--deck" in args:
-		tail = "-deck"
-		DisplayServer.window_set_size(Vector2i(1280, 800))
-		await create_timer(0.5).timeout
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://start_shop_shots/save"
-	steam.local_dir = "user://start_shop_shots/steam"
-	steam.delete_file("run")
-	var gs: Node = root.get_node("GameSettings")
-	gs.guide.done = true
-	if "--text" in args:
-		gs.access.text = args[args.find("--text") + 1]
-		tail += "-" + gs.access.text
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://start_shop_shots/chronicle.json"
-	root.add_child(main)
+func take() -> void:
+	out = "user://start_shop_shots"
+	if "--deck" in args: tail = "-deck"
+	if "--text" in args: tail += "-" + opt("--text")
+	await open("user://start_shop_shots")
 	main.run = Run.newRun(424242)
 	main.go()
 	await settle(1.0)
@@ -59,7 +26,7 @@ func _go() -> void:
 			await settle(0.5)
 			await shot("start-shop-guide-%d" % (k + 1))
 			main.guide._next.pressed.emit()
-		quit(); return
+		return
 	await shot("start-shop-open")
 	for i in [0, 3]: main.screen._buy(i); await settle(0.4)
 	await settle()
@@ -81,4 +48,3 @@ func _go() -> void:
 	main._coop_view(Coop.view(team, 0))
 	await settle(1.0)
 	await shot("start-shop-coop")
-	quit()

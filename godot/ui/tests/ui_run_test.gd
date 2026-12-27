@@ -15,6 +15,7 @@ extends SceneTree
 
 const Test := preload("res://godot/tests/test.gd")
 const Run := preload("res://godot/run/run.gd")
+const RunSave := preload("res://godot/run/run_save.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
@@ -255,7 +256,7 @@ func play_run(r: int) -> void:
 			ok(main.screen_name == "map", "Continue goes back to the map")
 			var b: Dictionary = JSON.parse_string(before)
 			ok(int(main.run.seed) == int(b.seed) and main.run.visited.size() == b.visited.size() and int(main.run.crowns) == int(b.crowns) and main.run.pool.size() == b.pool.size(), "Continue brings back the same run")
-			ok(JSON.stringify(main.run.map) == JSON.stringify(Run.fromSave(b).map), "Continue brings back the same map")
+			ok(JSON.stringify(main.run.map) == JSON.stringify(RunSave.fromSave(b).map), "Continue brings back the same map")
 			continue
 		match name:
 			"start_shop":
@@ -441,7 +442,30 @@ func reroll_checks() -> void:
 		for x in [s._shelf.tile(i), s.find_child("Inspector", true, false)]:
 			ok(x.find_children("Change*", "HBoxContainer", true, false).size() == (c.rows.size() if c.unit or x != s.find_child("Inspector", true, false) else 0) and find_text(x, RollMark.word(c.to)), "%s: its new roll and numbers on %s" % [s._keys[i], x.name])
 			for r in c.rows: ok(find_text(x, r.was.trim_suffix("%")) and find_text(x, r.now.trim_prefix("+")), "%s: %s → %s" % [s._keys[i], r.was, r.now])
-		if c.unit: ok(c.rows[0].now == str(roundi(Run.defFor(shown[i]).unit.hp)), "the health it will have")
+		if c.unit and main.run.relics.is_empty(): ok(c.rows[0].now == str(roundi(Run.defFor(shown[i]).unit.hp)), "the health it will have")
+	# Rough Diamond: a building whose roll gets too good for it loses the bonus, and its sheet says so, with what falls in red
+	var had: Array = main.run.relics.duplicate()
+	var pool: Array = main.run.pool
+	main.run.pool = pool.duplicate(true)
+	main.run.relics = ["r_gem"]
+	for p in main.run.pool: p.roll = [3, 3]
+	main.go(); await frames(3)
+	var fell := 0
+	for i in main.screen._keys.size():
+		var c: Dictionary = UpgradeView.of(main.run, Run.entry(main.run, main.screen._keys[i]))
+		main.screen._shelf.select(i, false); await frames(2)
+		var ins: Node = main.screen.find_child("Inspector", true, false)
+		ok(find_text(ins, "Loses Rough Diamond bonus") == c.unit, "%s: its sheet says the bonus goes" % main.screen._keys[i])
+		for r in c.rows:
+			if r.way >= 0: continue
+			fell += 1
+			for x in [main.screen._shelf.tile(i), ins]:
+				ok(x.find_children("*", "Label", true, false).any(func(l): return l.text.trim_suffix("s").begins_with(r.now) and l.get_theme_color("font_color") == RollMark.INK[0]), "%s: %s → %s is red on %s" % [main.screen._keys[i], r.was, r.now, x.name])
+	ok(fell > 0, "some number falls")
+	main.run.relics = had
+	main.run.pool = pool
+	main.go(); await frames(3)
+	s = main.screen
 	s._shelf.select(0, false)
 	main.go(); await frames(3)
 	ok(main.screen._keys.map(func(k): return Run.upgraded(main.run, Run.entry(main.run, k))) == shown, "opened again, it shows the same")
@@ -876,7 +900,7 @@ func start_shop_checks() -> void:
 	main.show_screen("title"); await frames(3)
 	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
 	ok(main.screen_name == "start_shop" and int(main.run.crowns) == int(Run.CFG().startCrowns) and main.run.pool.is_empty() and main.run.shop.items.size() == 8, "a save from the starting draft opens the starting shop (%s)" % main.screen_name)
-	ok(int(main.run.seed) == 77 and JSON.stringify(main.run.map) == JSON.stringify(Run.fromSave(JSON.parse_string(JSON.stringify(old))).map), "with the same map")
+	ok(int(main.run.seed) == 77 and JSON.stringify(main.run.map) == JSON.stringify(RunSave.fromSave(JSON.parse_string(JSON.stringify(old))).map), "with the same map")
 	# a save at a reward from before 2026-12-23 (three buildings, head starts, a counter, rerolls) opens on five buildings
 	old = Run.newRun(78)
 	old.phase = "reward"; old.shop = null; old.at = old.map.floors[0][0].id; old.visited = [old.at]

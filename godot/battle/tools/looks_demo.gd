@@ -1,5 +1,5 @@
 # Pictures and clips of how rarity and level show on the units (unit_looks.gd), from the battle's own view and camera.
-#   godot --path . --rendering-driver opengl3 res://godot/battle/looks_demo.tscn -- --out <dir> [--mode sheet|fight|crowd|bench]
+#   godot --path . --rendering-driver opengl3 res://godot/battle/tools/looks_demo.tscn -- --out <dir> [--mode sheet|fight|crowd|bench]
 #         [--units pikeman,paladin,winterguard_knight] [--calm] [--clip 6] [--size 1600x900] [--safe] [--full] [--aether <n>]
 #         [--at 40,75]: which frames of a fight to keep
 # sheet: each unit at levels 1, 3, 5, 7 and 10, standing and mid-blow, close up. fight: blue against red, those units at

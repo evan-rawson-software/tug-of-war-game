@@ -64,19 +64,6 @@ func _run() -> void:
 	for id in GD.SUMMONS:
 		for k in GD.SUMMONS[id].traits: ok(Ctl.TRAIT.has(k), "%s's %s has a name" % [id, k])
 
-	# the lane's edge wanders, but never in over the ground units walk on, at every lane width (co-op's is wider)
-	var fl = load("res://godot/battle/battle_field.gd").new()
-	for lh in [7.0, 10.5, 14.0, 17.5, 24.5]:
-		fl.lane_half = lh; fl.foe_x = load("res://godot/battle/battle_lane.gd").foe_x(Sim.C("laneLen") * lh / 7.0)
-		for sd in [-1, 1]:
-			var lo := INF; var hi := 0.0
-			for i in int((fl.foe_x + 26.75) * 10) + 1:
-				var e: float = fl.edge(-26.75 + i * 0.1, sd)
-				lo = minf(lo, e); hi = maxf(hi, e)
-			ok(lo >= lh * 0.85 + 0.45, "lane %s side %d: the edge stays off the walking ground (%.2f)" % [lh, sd, lo])
-			ok(hi - lo > 1.5, "lane %s side %d: the edge isn't straight (%.2f)" % [lh, sd, hi - lo])
-	fl.free()
-
 	# e) and f) no idle hint, no income line
 	ctl.deselect(); await frames()
 	var t := all_text(hud.root)

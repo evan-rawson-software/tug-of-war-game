@@ -20,7 +20,8 @@
 #   the corners   the map at the left, Fight (co-op: Ready) at the right; Last round over the map opens that round's damage
 # Every action has one place on the screen.
 # Along the top: Menu at the left, both towers' life either side of the round and its timer (overtime under it), and
-# gold with income at the right like an RTS's resources. Under Menu float the bonuses, under the gold the scouting
+# gold with income at the right like an RTS's resources. Under the enemy's tower stands its gold and income (foe_gold.gd), under yours the
+# teammates' in co-op (partner_rows.gd). Under Menu float the bonuses, under the gold the scouting
 # (hud_lists.gd; only while building). A status line over the console shows only when something needs saying.
 # Everything the old HUD showed is still here; the look is the painted kit's (paint_rts.py: carved wood in bronze and
 # gold with riveted iron corners, stone-and-gold slabs).
@@ -42,7 +43,9 @@ const Lists := preload("res://godot/battle_ui/hud_lists.gd")
 const Face := preload("res://godot/battle_ui/face.gd")
 const DamageList := preload("res://godot/battle_ui/damage_list.gd")
 const Partners := preload("res://godot/battle_ui/partner_rows.gd")
+const FoeGold := preload("res://godot/battle_ui/foe_gold.gd")
 const Names := preload("res://godot/battle_ui/base_names.gd")
+const Widgets := preload("res://godot/battle_ui/hud_widgets.gd")
 const Signs := preload("res://godot/battle_ui/bonus_signs.gd")
 const BuildBox := preload("res://godot/battle_ui/build_box.gd")
 const Coop := preload("res://godot/run/coop.gd")
@@ -72,24 +75,6 @@ const RIGHT_W := 338.0
 const CELL := 66.0
 const GAP := 6.0
 const CORNER_Y := 8.0      # a command's key and level badge sit this far down, just under a card's roll pips
-# the unit statuses the console lists: field on the unit, name, colour, what it means (docs/unit-abilities.md)
-const STATUS := [
-	["tauntT", "Taunted", "#9FD8F5", "Must attack the unit that taunted it."],
-	["howlT", "Howl", "#6fc0ff", "+30% damage from a Frost Wolf."],
-	["bristleT", "Thorns", "#dfe6ee", "Melee attackers take damage back."],
-	["consT", "Consecrated", "#ffd76a", "Takes less damage."],
-	["markT", "Marked", "#ffb04a", "Takes +30% damage from melee units."],
-	["vulnT", "Vulnerable", "#9fe4ff", "Takes +25% damage."],
-	["weakT", "Weakened", "#b07cff", "Deals 25% less damage."],
-	["burnT", "Burning", "#ff7a2a", "Takes damage over time."],
-	["slowT", "Slowed", "#bfe6ff", "Moves and attacks slower."],
-	["blindT", "Blinded", "#B9A4E6", "Misses some of its attacks."],
-	["frozenT", "Frozen", "#cfeeff", "Can't move or attack. Takes ×2 damage."],
-	["stunT", "Stunned", "#fff1a0", "Can't move or attack."],
-	["dragT", "Hooked", "#e9eef2", "Being pulled by a Fallen Lancer."],
-	["dugT", "Tunneling", "#c9a66b", "Can't be hit."],
-	["invT", "Invulnerable", "#F2E3A0", "Takes no damage."],
-]
 
 var ctl
 var shots              # model_shots.gd
@@ -148,6 +133,7 @@ var tip_txt: RichTextLabel
 var bonuses: Control      # hud_lists.gd, top left
 var scouting: Control     # hud_lists.gd, top right
 var partners: Control     # partner_rows.gd: co-op, between the gold and the scouting
+var foe_gold: Control     # foe_gold.gd: the enemy's gold and income, under its tower's plaque
 var whose: PanelContainer  # co-op: whose building you are reading, when it's a partner's: their face and name over the console
 var names: Control        # base_names.gd: co-op, whose base is whose
 var signs                 # bonus_signs.gd: the big bonuses as they go off
@@ -210,7 +196,19 @@ func _build() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	# --- along the top: towers either side of the round, gold at the right, Menu at the left ---
+	_build_top()
+	_build_lists()
+	_build_console()
+	_build_over()
+	if ctl: minimap.ctl = ctl
+	if view: minimap.view = view
+	# a panel of wrapping text only knows its height once its width has reached the text: until then it asks for a
+	# column two thousand pixels tall, so it is laid out again whenever what it asks for changes
+	for p in [strip_panel, tip, mid_panel, details, unit_card]: p.minimum_size_changed.connect(_relayout)
+	_layout()
+
+# along the top: towers either side of the round, gold at the right, Menu at the left
+func _build_top() -> void:
 	tower_you = _tower_plaque(0); tower_you.name = "TowerYou"; root.add_child(tower_you)
 	tower_foe = _tower_plaque(1); tower_foe.name = "TowerFoe"; root.add_child(tower_foe)
 	var rp := UI.panel("slab", Vector4(34, 8, 34, 10)); rp.name = "RoundPlaque"
@@ -218,7 +216,7 @@ func _build() -> void:
 	round_title = UI.label("Round 1", 27, Color(P.GOLD_LIGHT), "display", 5); round_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	round_sub = UI.label("Build phase", 15.5, P.TEXT, "bold", 3); round_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rv.add_child(round_title); rv.add_child(round_sub)
-	timer_bar = Bar.new(); timer_bar.name = "RoundTimer"; timer_bar.kind = 2; timer_bar.custom_minimum_size = Vector2(UI.px(190), UI.px(8)); rv.add_child(timer_bar)
+	timer_bar = Widgets.Bar.new(); timer_bar.name = "RoundTimer"; timer_bar.kind = 2; timer_bar.custom_minimum_size = Vector2(UI.px(190), UI.px(8)); rv.add_child(timer_bar)
 	rp.custom_minimum_size.x = UI.px(240)
 	root.add_child(rp)
 	overtime_chip = UI.panel("red", Vector4(14, 3, 14, 4)); overtime_chip.name = "Overtime"
@@ -249,22 +247,27 @@ func _build() -> void:
 	quit_btn.pressed.connect(func(): if quit_router.is_valid(): quit_router.call() else: open_quit())
 	quit_btn.tooltip_text = "Menu (Esc)"
 	root.add_child(quit_btn)
-	# --- the floating lists ---
+
+# the lists that float over the battlefield
+func _build_lists() -> void:
 	bonuses = Lists.make("bonuses"); root.add_child(bonuses)
 	scouting = Lists.make("scouting", func(k: String) -> Control:
-		var g := Glyph.new(); g.kind = k; return g)
+		var g := Widgets.Glyph.new(); g.kind = k; return g)
 	root.add_child(scouting)
 	partners = Partners.new(); root.add_child(partners)
 	partners.picked.connect(func(p): base_pressed.emit(p))
+	foe_gold = FoeGold.new(); root.add_child(foe_gold)
 	names = Names.new(); names.name = "BaseNames"; names.hud = self; root.add_child(names); root.move_child(names, 0)
 	whose = Partners.plate(); root.add_child(whose)
-	for l in [bonuses, scouting, partners]:
+	for l in [bonuses, scouting, partners, foe_gold]:
 		l.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
 		l.tip_over.connect(func(row): _hide_tip_for(row))
-		if l != partners: l.resized_list.connect(_relayout)
+		if l is Lists: l.resized_list.connect(_relayout)
 	signs = Signs.new(); signs.hud = self; root.add_child(signs)
 	signs.struck.connect(_on_struck)
-	# --- the console: the middle first, the taller wings over its ends ---
+
+# the console: the middle first, the taller wings over its ends
+func _build_console() -> void:
 	console = Control.new(); console.name = "Console"; console.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(console)
 	mid_panel = UI.panel("console_mid", Vector4(36, 24, 36, 18)); mid_panel.name = "CenterPanel"
@@ -308,7 +311,11 @@ func _build() -> void:
 	damage.tip_over.connect(func(row): _hide_tip_for(row))
 	box = BuildBox.new(self, mh)
 	root.move_child(names, 0)   # under everything
-	# the map wing
+	_build_map()
+	_build_card()
+
+# the map wing
+func _build_map() -> void:
 	map_panel = UI.panel("console", Vector4(24, 24, 24, 22)); map_panel.name = "MapPanel"
 	console.add_child(map_panel)
 	var mframe := Control.new(); mframe.mouse_filter = Control.MOUSE_FILTER_IGNORE; map_panel.add_child(mframe)
@@ -320,7 +327,9 @@ func _build() -> void:
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE; ring.draw_center = false
 	mframe.add_child(ring)
 	minimap.usual_pressed.connect(func(): usual_view_pressed.emit())
-	# the command card
+
+# the command card
+func _build_card() -> void:
 	cmd_panel = UI.panel("console", Vector4(22, 24, 22, 22)); cmd_panel.name = "CommandCard"
 	console.add_child(cmd_panel)
 	shelf = cmd_panel
@@ -333,6 +342,14 @@ func _build() -> void:
 		s.custom_minimum_size = Vector2(UI.px(CELL), UI.px(CELL))
 		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		grid.add_child(s); slots.append(s)
+	# the always-there commands (moved onto the card as it changes)
+	start_btn = _cmd_button("StartRound", "gold"); start_btn.pressed.connect(func(): start_round_pressed.emit())
+	speed_btn = _cmd_button("Speed", "cmd"); speed_btn.pressed.connect(func(): ctl.cycle_speed(); _speed_refresh())
+	mine_btn = _cmd_button("GoldMine", "cmd"); mine_btn.pressed.connect(func(): ctl.upgrade_mine())
+	tower_btn = _cmd_button("TowerUpgrade", "cmd"); tower_btn.pressed.connect(func(): ctl.upgrade_tower())
+
+# what stands over the console: its status line, the tooltip, a big banner, the prompts
+func _build_over() -> void:
 	# the status line over the console's middle
 	strip_panel = UI.panel("slab", Vector4(26, 5, 26, 6)); strip_panel.name = "Strip"; strip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sv := VBoxContainer.new(); sv.add_theme_constant_override("separation", 0); strip_panel.add_child(sv)
@@ -343,15 +360,10 @@ func _build() -> void:
 	tip = UI.panel("slab", Vector4(18, 11, 18, 13)); tip.name = "CmdTip"; tip.mouse_filter = Control.MOUSE_FILTER_IGNORE; tip.visible = false
 	tip_txt = UI.rich(14.5, P.TEXT, 2); tip_txt.custom_minimum_size.x = UI.px(300); tip.add_child(tip_txt)
 	root.add_child(tip)
-	# the always-there commands (moved onto the card as it changes)
-	start_btn = _cmd_button("StartRound", "gold"); start_btn.pressed.connect(func(): start_round_pressed.emit())
-	speed_btn = _cmd_button("Speed", "cmd"); speed_btn.pressed.connect(func(): ctl.cycle_speed(); _speed_refresh())
-	mine_btn = _cmd_button("GoldMine", "cmd"); mine_btn.pressed.connect(func(): ctl.upgrade_mine())
-	tower_btn = _cmd_button("TowerUpgrade", "cmd"); tower_btn.pressed.connect(func(): ctl.upgrade_tower())
 	# --- a big banner for round starts and the end ---
 	banner = Control.new(); banner.name = "Banner"; banner.mouse_filter = Control.MOUSE_FILTER_IGNORE; banner.visible = false
 	banner.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var rib := Ribbon.new(); rib.name = "Ribbon"; rib.set_anchors_preset(Control.PRESET_CENTER); banner.add_child(rib)
+	var rib := Widgets.Ribbon.new(); rib.name = "Ribbon"; rib.set_anchors_preset(Control.PRESET_CENTER); banner.add_child(rib)
 	banner_lbl = UI.label("Round 1", 58, Color(P.GOLD_LIGHT), "display", 8); banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_sub = UI.label("", 20, P.TEXT, "bold", 4); banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_child(banner_lbl); banner.add_child(banner_sub)
@@ -364,12 +376,6 @@ func _build() -> void:
 	place_btn.visible = false; place_btn.focus_mode = Control.FOCUS_NONE
 	place_btn.pressed.connect(func(): place_pressed.emit())
 	root.add_child(place_btn)
-	if ctl: minimap.ctl = ctl
-	if view: minimap.view = view
-	# a panel of wrapping text only knows its height once its width has reached the text: until then it asks for a
-	# column two thousand pixels tall, so it is laid out again whenever what it asks for changes
-	for p in [strip_panel, tip, mid_panel, details, unit_card]: p.minimum_size_changed.connect(_relayout)
-	_layout()
 
 var _relayout_due := false
 func _relayout() -> void:
@@ -386,7 +392,7 @@ func _cmd_button(id: String, kind := "cmd") -> Button:
 	UI.style_button(b, kind, 13, Vector4(4, 4, 4, 4))
 	b.custom_minimum_size = Vector2(UI.px(CELL), UI.px(CELL))
 	b.clip_contents = true
-	var g := Glyph.new(); g.name = "Glyph"; g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g := Widgets.Glyph.new(); g.name = "Glyph"; g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.set_anchors_preset(Control.PRESET_FULL_RECT)
 	g.offset_left = UI.px(8); g.offset_right = -UI.px(8); g.offset_top = UI.px(7); g.offset_bottom = -_cap_h() - UI.px(1)
 	b.add_child(g)
@@ -455,10 +461,10 @@ func _tower_plaque(side: int) -> Control:
 	var p := UI.panel("slab", Vector4(14, 7, 18, 8))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", UI.px(8)); p.add_child(h)
-	var crest := Crest.new(); crest.side = side; crest.custom_minimum_size = Vector2(UI.px(36), UI.px(42)); crest.name = "Crest"
+	var crest := Widgets.Crest.new(); crest.side = side; crest.custom_minimum_size = Vector2(UI.px(36), UI.px(42)); crest.name = "Crest"
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", UI.px(2))
 	var name_l := UI.label(("Your team" if ctl.players() > 1 else "You") if side == 0 else "Enemy", 16, P.TEXT, "display", 4); name_l.name = "Name"
-	var bar := Bar.new(); bar.side = side; bar.custom_minimum_size = Vector2(UI.px(200), UI.px(19))
+	var bar := Widgets.Bar.new(); bar.side = side; bar.custom_minimum_size = Vector2(UI.px(200), UI.px(19))
 	var num := UI.label("4000 / 4000", 13, Color.WHITE, "bold", 4); num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	num.set_anchors_preset(Control.PRESET_FULL_RECT); bar.add_child(num)
 	# the tower's element beside the name
@@ -534,11 +540,13 @@ func _layout() -> void:
 	tower_you.reset_size(); tower_foe.reset_size()
 	tower_you.position = Vector2(rp.position.x - tower_you.size.x - UI.px(6), m)
 	tower_foe.position = Vector2(rp.position.x + rp.size.x + UI.px(6), m)
+	foe_gold.reset_size()
+	foe_gold.position = Vector2(maxf(rp.position.x + rp.size.x + UI.px(4), tower_foe.position.x + tower_foe.size.x - foe_gold.size.x), tower_foe.position.y + tower_foe.size.y + UI.px(4))
 	gold_panel.reset_size()
 	gold_panel.position = Vector2(vs.x - gold_panel.size.x - m, m)
-	# a narrow screen: gold sits under the enemy tower's plaque instead of beside it
+	# a narrow screen: gold sits under the enemy tower's plaque and its gold instead of beside them
 	if gold_panel.position.x < tower_foe.position.x + tower_foe.size.x + UI.px(6):
-		gold_panel.position.y = tower_foe.position.y + tower_foe.size.y + UI.px(6)
+		gold_panel.position.y = foe_gold.position.y + foe_gold.size.y + UI.px(6)
 	bonuses.reset_size()
 	bonuses.position = Vector2(m, quit_btn.position.y + quit_btn.size.y + UI.px(8))
 	if partners.width != gold_panel.size.x:   # the gold plate has another size now
@@ -548,16 +556,21 @@ func _layout() -> void:
 	partners.position = Vector2(vs.x - partners.size.x - m, gold_panel.position.y + gold_panel.size.y + UI.px(5))
 	scouting.custom_minimum_size.x = UI.px(190)
 	scouting.reset_size()
-	overtime_chip.reset_size()
-	twist_chips.reset_size()
-	twist_chips.position = Vector2(vs.x / 2.0 - twist_chips.size.x / 2.0, rp.position.y + rp.size.y + UI.px(4))
+	for c in [twist_chips, last_chip, overtime_chip]: c.reset_size()
+	var under := rp.position.y + rp.size.y + UI.px(4)
+	# a wide chip under the round pushes the enemy's gold aside; where there is no room for both, the chips go under it
+	var wide: float = [twist_chips, last_chip, overtime_chip].reduce(func(w, c): return maxf(w, c.size.x if c.visible else 0.0), 0.0)
+	var aside := maxf(foe_gold.position.x, vs.x / 2.0 + wide / 2.0 + UI.px(6))
+	if aside + foe_gold.size.x + UI.px(6) <= minf(gold_panel.position.x, partners.position.x if partners.visible else INF): foe_gold.position.x = aside
+	elif aside > foe_gold.position.x: under = maxf(under, foe_gold.position.y + foe_gold.size.y + UI.px(4))
+	twist_chips.position = Vector2(vs.x / 2.0 - twist_chips.size.x / 2.0, under)
 	var cy := twist_chips.position.y + (twist_chips.size.y + UI.px(3) if twist_chips.get_child_count() else 0.0)
-	last_chip.reset_size()
 	last_chip.position = Vector2(vs.x / 2.0 - last_chip.size.x / 2.0, cy)
 	if last_chip.visible: cy += last_chip.size.y + UI.px(3)
 	overtime_chip.position = Vector2(vs.x / 2.0 - overtime_chip.size.x / 2.0, cy)
 	if overtime_chip.visible: cy += overtime_chip.size.y + UI.px(3)
 	news.reset_size()
+	if vs.x / 2.0 + news.size.x / 2.0 > foe_gold.position.x: cy = maxf(cy, foe_gold.position.y + foe_gold.size.y + UI.px(4))
 	news.position = Vector2(vs.x / 2.0 - news.size.x / 2.0, cy)
 	prompt_lbl.reset_size()
 	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, (whose.position.y if whose.visible else strip_panel.position.y if strip_panel.visible else floor_y) - prompt_lbl.size.y - UI.px(4))
@@ -582,7 +595,7 @@ func _place_scouting(vs: Vector2, m: float) -> void:
 func _place_tip(vs: Vector2, m: float) -> void:
 	if not tip.visible: return
 	tip.reset_size()
-	if building() and _tip_from != null and is_instance_valid(_tip_from) and not [bonuses, partners, scouting].any(func(l): return l.is_ancestor_of(_tip_from)):
+	if building() and _tip_from != null and is_instance_valid(_tip_from) and not [bonuses, partners, scouting, foe_gold].any(func(l): return l.is_ancestor_of(_tip_from)):
 		tip.position = box.tip_at(_tip_from, tip.size, vs, m); return
 	var over_card := Vector2(vs.x - tip.size.x - m, cmd_panel.position.y - tip.size.y - UI.px(4))
 	if _tip_from == null or not is_instance_valid(_tip_from) or cmd_panel.is_ancestor_of(_tip_from):
@@ -592,6 +605,7 @@ func _place_tip(vs: Vector2, m: float) -> void:
 	var at := Vector2(r.position.x, over - tip.size.y - UI.px(4))
 	if bonuses.is_ancestor_of(_tip_from): at = Vector2(bonuses.position.x + bonuses.size.x + UI.px(6), r.position.y - UI.px(12))
 	elif partners.is_ancestor_of(_tip_from): at = Vector2(minf(partners.position.x, r.position.x) - tip.size.x - UI.px(6), r.position.y - UI.px(6))
+	elif foe_gold.is_ancestor_of(_tip_from): at = Vector2(minf(r.position.x, foe_gold.position.x + foe_gold.size.x - tip.size.x), foe_gold.position.y + foe_gold.size.y + UI.px(4))
 	elif scouting.is_ancestor_of(_tip_from): at = Vector2(scouting.position.x - scouting.beside() - tip.size.x - UI.px(6), r.position.y - UI.px(12))
 	tip.position = at.clamp(Vector2(m, m), (vs - tip.size - Vector2(m, m)).max(Vector2(m, m)))
 
@@ -662,7 +676,6 @@ func _commands() -> Array:
 	if phase == "build": return _build_commands()
 	if phase == "combat" and ctl.net != null:
 		_vote_cmds(out)
-		out[4] = _next_unit_cmd()
 	elif phase == "combat":
 		for k in 3:
 			var v: int = [1, 2, 4][k]
@@ -671,11 +684,8 @@ func _commands() -> Array:
 				"tip": "[b][color=#f0cf85]Speed ×%d[/color][/b]  [color=#ffe08a](%d)[/color]" % [v, v], "act": func(): ctl.set_speed(v); refresh()}
 		out[3] = {"btn": speed_btn, "key": "T", "glyph": "speed", "cap": "×%d" % ctl.speed, "enabled": true,
 			"tip": "[b][color=#f0cf85]Fast-forward[/color][/b]  [color=#ffe08a](T)[/color]"}
-		var nx := _named_cmd("NextUnit")
-		out[4] = {"btn": nx, "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not st.units.is_empty(),
-			"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]", "act": func(): ctl.next_unit()}
 	if phase == "combat":
-		out[5] = _target_cmd()
+		out[4] = _target_cmd()
 		if ctl.sel_unit >= 0 or ctl.sel_tower or ctl.sel_uid:
 			out[7] = {"btn": _named_cmd("CloseUnit"), "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.deselect()}
@@ -799,7 +809,6 @@ func _build_commands() -> Array:
 		out.append({"btn": _named_cmd("Tame"), "at": "tower", "key": Keys.label("Tame"), "pic": "f_Beastkin", "cap": "Tame" if pet < 0 else "[color=#9fe0a0]Tamed[/color]", "enabled": true, "kind": "gold" if some else "cmd", "sel": ctl.picking_tame(),
 			"tip": "[b][color=#f0cf85]Tame[/color][/b]  [color=#ffe08a](%s)[/color]\n%s" % [Keys.label("Tame"), "Pick an enemy you killed. It fights for you until it dies." if pet < 0 else "%s joins you next round." % s.cages[pet].name],
 			"act": func(): ctl.deselect() if ctl.picking_tame() else ctl.open_tower("tame")})
-	if not st.units.is_empty(): out.append(_next_unit_cmd().merged({"at": "unit"}))
 	out.append(_ready_cmd() if ctl.net != null else {"btn": start_btn, "at": "fight", "key": "F", "glyph": "start", "cap": "Fight", "enabled": true, "kind": "gold",
 		"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]" % st.round})
 	return out
@@ -845,7 +854,7 @@ func _show_votes(b: Button, by: Array) -> void:
 	for i in by.size():
 		var p: int = by[i]
 		var in_row := mini(cols, by.size() - i / 2 * 2)
-		var f: Control = Partners._face({"p": p, "cmd": ctl.st.sides[2 * p].cmd, "away": false}, false, size)
+		var f: Control = Partners._face({"p": p, "cmd": ctl.st.sides[2 * p].cmd, "away": false}, size)
 		f.name = "Vote%d" % p
 		var at := room.get_center() + Vector2((i % 2 - (in_row - 1) / 2.0) * (size + gap), (i / 2 - (rows - 1) / 2.0) * (size + gap)) - Vector2.ONE * size / 2
 		f.position = Vector2(UI.px(at.x), UI.px(at.y))
@@ -861,10 +870,6 @@ func _show_votes(b: Button, by: Array) -> void:
 func _last_cmd() -> Dictionary:
 	return {"btn": _named_cmd("LastRound"), "at": "last", "key": Keys.label("LastRound"), "pic": "s_dmg", "cap": "Last round", "enabled": true, "sel": ctl.last_open,
 		"act": func(): box.toggle_last()}
-
-func _next_unit_cmd() -> Dictionary:
-	return {"btn": _named_cmd("NextUnit"), "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not ctl.st.units.is_empty(),
-		"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]", "act": func(): ctl.next_unit()}
 
 func _turn_cmd() -> Dictionary:
 	return {"btn": _named_cmd("Turn"), "at": "box", "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
@@ -939,7 +944,7 @@ func _cmd_refresh() -> void:
 		if mark: mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, inset)
 		for corner in ["Key", "Badge"]: (b.get_node(corner) as Label).position.y = UI.px(CORNER_Y) + inset   # and stay clear of its pips
 		if style == "slot": (b.get_node("Cap") as Control).offset_top = -_cap_h() - inset; (b.get_node("Cap") as Control).offset_bottom = -UI.px(2) - inset   # and the price of its lower edge
-		var g: Glyph = b.get_node("Glyph")
+		var g: Widgets.Glyph = b.get_node("Glyph")
 		if e.has("pic"):
 			(b.get_node("Pic") as TextureRect).texture = UI.icon_tex(e.pic)
 			if UI.small() and style == "slot": (b.get_node("Pic") as TextureRect).offset_bottom = -_cap_h() + UI.px(2)   # clear of the caption
@@ -1336,7 +1341,7 @@ func _make_roads(name_chip: Control) -> void:
 		h.alignment = BoxContainer.ALIGNMENT_CENTER
 		h.add_child(_road_icon(l, 28))
 		for team in 2:
-			var c := Crest.new(); c.side = team; c.custom_minimum_size = Vector2(UI.px(17), UI.px(20)); c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var c := Widgets.Crest.new(); c.side = team; c.custom_minimum_size = Vector2(UI.px(17), UI.px(20)); c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			h.add_child(c)
 			var n := UI.label("0", 19, Color(P.GOLD_LIGHT), "bold", 4); n.name = "N%d" % team; n.custom_minimum_size.x = UI.px(16)
@@ -1375,6 +1380,7 @@ func refresh(_force := false) -> void:
 	bonuses.refresh(ctl, pad_mode)
 	partners.width = gold_panel.size.x
 	partners.refresh(ctl, pad_mode)
+	foe_gold.refresh(ctl, pad_mode)
 	scouting.shots = shots
 	scouting.refresh(ctl, pad_mode)
 	if not build: scouting.visible = false   # a fight has the damage list
@@ -1482,7 +1488,9 @@ func frame(dt: float) -> void:
 	if ctl == null or ctl.st.is_empty(): return
 	var st: Dictionary = ctl.st
 	# gold counts up and down to its new value; in a fight it comes in without a refresh
-	if st.phase != "build": _gold_to(ctl.side().gold, false)
+	if st.phase != "build":
+		_gold_to(ctl.side().gold, false)
+		partners.update(ctl); foe_gold.update(ctl)
 	if _gold_shown < 0: _gold_shown = _gold_goal
 	_gold_shown = move_toward(_gold_shown, _gold_goal, maxf(1.0, absf(_gold_goal - _gold_shown)) * dt * 6.0)
 	gold_label.text = CT.whole(_gold_shown)
@@ -1550,7 +1558,7 @@ func _on_struck(x: Dictionary) -> void:
 func show_banner(title: String, sub := "", col: Color = Color(P.GOLD_LIGHT), ribbon := 0, life := 2.0) -> void:
 	banner_lbl.text = title; banner_sub.text = sub
 	banner_lbl.add_theme_color_override("font_color", col)
-	(banner.get_node("Ribbon") as Ribbon).tone = ribbon
+	(banner.get_node("Ribbon") as Widgets.Ribbon).tone = ribbon
 	banner.visible = true; _banner_t = 0.0; _banner_life = life
 	_layout()
 	banner.get_node("Ribbon").queue_redraw()
@@ -1659,168 +1667,3 @@ func open_quit() -> void:
 
 func close_quit() -> void:
 	if dialog: dialog.queue_free(); dialog = null
-
-# ---------- painted widgets ----------
-# a health or timer bar: a dark ink rim, a track, a cream strip for damage just taken, the fill with a highlight
-class Bar extends Control:
-	var side := 0
-	var kind := 0      # 0/1 a tower's life (side), 2 the round timer
-	var f := 1.0
-	var chip := 1.0
-	var _chip_t := 0.0
-	var notch := 0.0   # where the last boss's gate bursts
-	func set_value(v: float, dt: float) -> void:
-		if v < f - 1e-4: _chip_t = 0.35
-		if v > chip: chip = v
-		f = v
-		if _chip_t > 0: _chip_t -= dt
-		else: chip = maxf(f, chip - dt * 0.5)
-		queue_redraw()
-	func _draw() -> void:
-		var w := size.x; var h := size.y
-		var cols := [UI.hp_grad(0), UI.hp_grad(1), [Color("#fff1b8"), Color("#e3b24f"), Color("#8a5a10")]]
-		draw_colored_polygon(Overlay.pill(-2, -2, w + 4, h + 4), Color(0.08, 0.05, 0.06, 0.95))
-		draw_colored_polygon(Overlay.pill(0, 0, w, h), Color("#3a3040"))
-		if kind < 2 and chip > f + 0.002: draw_colored_polygon(Overlay.pill(0, 0, maxf(h, w * chip), h), Color("#f1e6cf"))
-		if f > 0:
-			var fw := maxf(h, w * f)
-			var pts := Overlay.pill(0, 0, fw, h)
-			var c: Array = cols[kind if kind == 2 else side]
-			var cs := PackedColorArray()
-			for p in pts:
-				var k := clampf(p.y / h, 0, 1)
-				cs.append(c[0].lerp(c[1], k / 0.45) if k < 0.45 else c[1].lerp(c[2], (k - 0.45) / 0.55))
-			draw_polygon(pts, cs)
-			draw_rect(Rect2(h * 0.35, maxf(1, h * 0.14), maxf(0, fw - h * 0.7), maxf(1, h * 0.2)), Color(1, 0.99, 0.93, 0.45))
-		if kind < 2:
-			for q in range(1, 4): draw_rect(Rect2(roundf(w * q / 4.0), 0, 1, h), Color(0.137, 0.11, 0.149, 0.45))
-		var rim := Overlay.pill(-2.5, -2.5, w + 5, h + 5); rim.append(rim[0])
-		draw_polyline(rim, Color("#d9a441"), 1.5, true)
-		if notch > 0: Overlay.flame(self, Vector2(w * notch, h * 1.1), h * 1.1)   # under the numbers
-
-# a tower's crest: a shield in the side's colour with a tower glyph
-class Crest extends Control:
-	var side := 0
-	func _draw() -> void:
-		var w := size.x; var h := size.y
-		var col := UI.side_col(side)
-		var pts := PackedVector2Array([Vector2(w * 0.08, h * 0.06), Vector2(w * 0.92, h * 0.06), Vector2(w * 0.92, h * 0.5), Vector2(w * 0.5, h * 0.96), Vector2(w * 0.08, h * 0.5)])
-		var rim := PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h * 0.53), Vector2(w * 0.5, h), Vector2(0, h * 0.53)])
-		draw_colored_polygon(rim, Color("#2a1a08"))
-		var inner := PackedVector2Array()
-		for p in rim: inner.append((p - Vector2(w / 2, h / 2)) * 0.9 + Vector2(w / 2, h / 2))
-		draw_colored_polygon(inner, Color("#d9a441"))
-		var body := PackedVector2Array()
-		for p in rim: body.append((p - Vector2(w / 2, h / 2)) * 0.78 + Vector2(w / 2, h / 2 - h * 0.01))
-		draw_colored_polygon(body, col)
-		draw_colored_polygon(PackedVector2Array([body[0], body[1], Vector2(body[1].x, h * 0.3), Vector2(body[0].x, h * 0.3)]), Color(1, 1, 1, 0.12))
-		# a little tower
-		var cx := w / 2; var ink := Color("#f5ead0")
-		draw_rect(Rect2(cx - w * 0.14, h * 0.32, w * 0.28, h * 0.34), ink)
-		for i in 3: draw_rect(Rect2(cx - w * 0.17 + i * w * 0.12, h * 0.25, w * 0.09, h * 0.08), ink)
-		draw_rect(Rect2(cx - w * 0.05, h * 0.5, w * 0.1, h * 0.16), col.darkened(0.3))
-
-# the banner behind a big title: a ribbon with folded tails (gold for news, red for a loss)
-class Ribbon extends Control:
-	var tone := 0
-	func _draw() -> void:
-		var w := size.x; var h := size.y
-		var main: Color = [Color("#7a2e22"), Color("#2c5a2e"), Color("#5a1e18")][tone]
-		var dark: Color = main.darkened(0.45)
-		var y0 := h * 0.18; var y1 := h * 0.82
-		draw_colored_polygon(PackedVector2Array([Vector2(0, y0 + h * 0.12), Vector2(w * 0.1, y0 + h * 0.12), Vector2(w * 0.1, y1 + h * 0.12), Vector2(0, y1 + h * 0.12), Vector2(w * 0.04, (y0 + y1) / 2 + h * 0.12)]), dark)
-		draw_colored_polygon(PackedVector2Array([Vector2(w, y0 + h * 0.12), Vector2(w * 0.9, y0 + h * 0.12), Vector2(w * 0.9, y1 + h * 0.12), Vector2(w, y1 + h * 0.12), Vector2(w * 0.96, (y0 + y1) / 2 + h * 0.12)]), dark)
-		draw_rect(Rect2(w * 0.06, y0 - 3, w * 0.88, y1 - y0 + 6), Color("#2a1a08"))
-		draw_rect(Rect2(w * 0.06, y0, w * 0.88, y1 - y0), main)
-		draw_rect(Rect2(w * 0.06, y0, w * 0.88, (y1 - y0) * 0.35), Color(1, 1, 1, 0.08))
-		draw_rect(Rect2(w * 0.06, y0 + 5, w * 0.88, 2), Color("#d9a441"))
-		draw_rect(Rect2(w * 0.06, y1 - 7, w * 0.88, 2), Color("#d9a441"))
-
-# a command's painted symbol: gold strokes with an ink edge, drawn to the button's face (no font glyphs needed)
-class Glyph extends Control:
-	var kind := ""
-	var dark := false       # on a gold button: ink strokes instead
-	var dim := false
-	func _line(pts: PackedVector2Array, w: float, col: Color, ink: Color) -> void:
-		draw_polyline(pts, ink, w + 3.0, true)
-		draw_polyline(pts, col, w, true)
-	func _poly(pts: PackedVector2Array, col: Color, ink: Color) -> void:
-		var o := PackedVector2Array(pts); o.append(pts[0])
-		draw_polyline(o, ink, 3.0, true)
-		draw_colored_polygon(pts, col)
-	func _draw() -> void:
-		if kind == "": return
-		var s := minf(size.x, size.y)
-		var c := size / 2.0
-		var u := s / 24.0
-		var col := Color("#2a1806") if dark else Color("#f0cf85")
-		var hi := Color("#5a2a08") if dark else Color("#fff6d8")
-		var ink := Color(1, 0.95, 0.8, 0.5) if dark else Color(0.06, 0.03, 0.02, 0.9)
-		if dim: col = Color(col, 0.45); hi = Color(hi, 0.45)
-		var P := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * u
-		match kind:
-			"upgrade":
-				_poly(PackedVector2Array([P.call(0, -10), P.call(9, 0), P.call(4, 0), P.call(4, 9), P.call(-4, 9), P.call(-4, 0), P.call(-9, 0)]), col, ink)
-				draw_line(P.call(-1.5, -6), P.call(-1.5, 6), Color(hi, 0.6), 1.5 * u)
-			"sell":
-				draw_circle(c, 9 * u, ink); draw_circle(c, 8 * u, col); draw_circle(c, 5.5 * u, col.darkened(0.25))
-				draw_string(UI.font("display"), c + Vector2(-3.4, 4.2) * u, "C", HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u), hi)
-			"turn":
-				var pts := PackedVector2Array()
-				for i in 22: pts.append(c + Vector2.from_angle(deg_to_rad(-60 + i * 12)) * 8 * u)
-				_line(pts, 2.6 * u, col, ink)
-				var e: Vector2 = pts[pts.size() - 1]
-				_poly(PackedVector2Array([e + Vector2(-5, -2) * u, e + Vector2(3, -4) * u, e + Vector2(1, 4) * u]), col, ink)
-			"move":
-				for a in 4:
-					var d := Vector2.from_angle(a * PI / 2)
-					var q := Vector2(-d.y, d.x)
-					_line(PackedVector2Array([c, c + d * 6 * u]), 2.4 * u, col, ink)
-					_poly(PackedVector2Array([c + d * 10.5 * u, c + (d * 5.5 + q * 4) * u, c + (d * 5.5 - q * 4) * u]), col, ink)
-			"cancel":
-				_line(PackedVector2Array([P.call(-7, -7), P.call(7, 7)]), 3.4 * u, Color("#ff8a70") if not dim else col, ink)
-				_line(PackedVector2Array([P.call(7, -7), P.call(-7, 7)]), 3.4 * u, Color("#ff8a70") if not dim else col, ink)
-			"start":
-				for sg in [-1.0, 1.0]:
-					_line(PackedVector2Array([P.call(-9 * sg, -9), P.call(7 * sg, 7)]), 2.6 * u, col, ink)
-					_line(PackedVector2Array([P.call(2 * sg, 6), P.call(8 * sg, 0)]), 2.2 * u, col, ink)
-			"mine":
-				_line(PackedVector2Array([P.call(-6, 9), P.call(6, -5)]), 2.6 * u, Color("#a87a4a") if not dim else col, ink)
-				var arc := PackedVector2Array()
-				for i in 9: arc.append(c + Vector2(4, -3) * u + Vector2.from_angle(deg_to_rad(200 + i * 18)) * 9 * u)
-				_line(arc, 2.8 * u, Color("#c9ced3") if not dim else col, ink)
-				draw_circle(P.call(-6, 7), 3.2 * u, ink); draw_circle(P.call(-6, 7), 2.4 * u, col)
-			"tower":
-				_poly(PackedVector2Array([P.call(-6, 10), P.call(-5, -4), P.call(5, -4), P.call(6, 10)]), col, ink)
-				for i in 3: _poly(PackedVector2Array([P.call(-7 + i * 5, -4), P.call(-7 + i * 5, -9), P.call(-4 + i * 5, -9), P.call(-4 + i * 5, -4)]), col, ink)
-				draw_rect(Rect2(P.call(-1.6, 3), Vector2(3.2, 7) * u), col.darkened(0.5))
-			"pathA", "pathB":
-				var t := "A" if kind == "pathA" else "B"
-				var f := UI.font("display")
-				var fs := int(20 * u)
-				var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-				draw_string_outline(f, c + Vector2(-w / 2.0, 7 * u), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(4 * u), ink)
-				draw_string(f, c + Vector2(-w / 2.0, 7 * u), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
-			"speed", "speed1", "speed2", "speed4":
-				var n := {"speed": 2, "speed1": 1, "speed2": 2, "speed4": 3}[kind] as int
-				for i in n:
-					var x := (i - (n - 1) / 2.0) * 6.0
-					_poly(PackedVector2Array([P.call(x - 4, -7), P.call(x + 4, 0), P.call(x - 4, 7)]), col, ink)
-			"back":
-				_line(PackedVector2Array([P.call(9, 0), P.call(-3, 0)]), 3.0 * u, col, ink)
-				_poly(PackedVector2Array([P.call(-10, 0), P.call(-2, -7), P.call(-2, 7)]), col, ink)
-			"more":
-				for i in 3: _poly(PackedVector2Array([P.call(-9 + i * 7, -6), P.call(-3 + i * 7, 0), P.call(-9 + i * 7, 6)]), col, ink)
-			"auto":
-				for a in 2:
-					var arc := PackedVector2Array()
-					for i in 13: arc.append(c + Vector2.from_angle(a * PI + deg_to_rad(20 + i * 10)) * 7.5 * u)
-					_line(arc, 2.6 * u, col, ink)
-					var e: Vector2 = arc[-1]; var d := (e - c).normalized(); var q := Vector2(-d.y, d.x)
-					_poly(PackedVector2Array([e + q * 5.5 * u, e + d * 4 * u, e - d * 4 * u]), col, ink)
-			"next":
-				draw_arc(c, 8 * u, 0, TAU, 24, ink, 4.0 * u); draw_arc(c, 8 * u, 0, TAU, 24, col, 2.2 * u)
-				draw_circle(c, 2.6 * u, col)
-				for a in 4:
-					var d := Vector2.from_angle(a * PI / 2)
-					_line(PackedVector2Array([c + d * 5 * u, c + d * 11 * u]), 2.0 * u, col, ink)

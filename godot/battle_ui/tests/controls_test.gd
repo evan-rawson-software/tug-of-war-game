@@ -311,7 +311,6 @@ func _taming() -> void:
 	ok(not ctl.picking_tame() and s.pet == -1, "B closes them")
 	hud.command("StartRound").grab_focus(); await frames(1)   # the way there: up from Fight to the tower, and right
 	pad(JOY_BUTTON_DPAD_UP); await frames(1)
-	if focus.call() != hud.command("TowerUpgrade"): pad(JOY_BUTTON_DPAD_UP); await frames(1)   # over Next unit
 	pad(JOY_BUTTON_DPAD_RIGHT); await frames(1)
 	ok(focus.call() == hud.command("Tame"), "right of the tower's upgrade: Tame (%s)" % focus.call())
 	pad(JOY_BUTTON_A); await frames(4)

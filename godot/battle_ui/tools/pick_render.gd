@@ -3,7 +3,7 @@
 # Prints, per zoom, the share of visible pixels that select the building drawn there (all buildings, and the worst one).
 # Needs a renderer (it reads the picture back), so it isn't part of the headless tests (picking_test.gd is):
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --resolution 1920x1080 \
-#     -s res://godot/battle_ui/tests/pick_render.gd [-- --picture <dir>]
+#     -s res://godot/battle_ui/tools/pick_render.gd [-- --picture <dir>]
 extends SceneTree
 
 const STEP := 3

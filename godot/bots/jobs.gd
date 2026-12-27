@@ -31,7 +31,7 @@ func step() -> bool:
 		var d := {"name": j.name, "code": OS.get_process_exit_code(id) if seconds < LIMIT else -1, "seconds": seconds, "said": ""}
 		if j.has("dir"):
 			d.said = FileAccess.get_file_as_string(j.dir + "/said.txt")
-			if "SCRIPT ERROR" in d.said and d.code == 0: d.code = 1
+			if ("SCRIPT ERROR" in d.said or "Resource file not found" in d.said) and d.code == 0: d.code = 1
 			_wipe(j.dir)
 		done.append(d)
 		if d.code != 0: failed.append(d)

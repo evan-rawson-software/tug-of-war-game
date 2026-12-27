@@ -1,5 +1,5 @@
 # Pictures and clips of the marks big attacks leave on the lane (battle_scars.gd), from the battle's own view and camera.
-#   godot --path . --rendering-driver opengl3 res://godot/battle/scars_demo.tscn -- --out <dir> [--mode sheet|fight|duels|boss|strip|bench]
+#   godot --path . --rendering-driver opengl3 res://godot/battle/tools/scars_demo.tscn -- --out <dir> [--mode sheet|fight|duels|boss|strip|bench]
 #         [--clip 8] [--at 3,8] [--zoom 0.5] [--x 0] [--calm] [--safe] [--none] [--size 1600x900]
 # sheet: every mark, fresh, cooled, and fading. fight: two armies of the attackers that leave marks. duels: the same
 # in small groups, easier to see. boss: the Ashen

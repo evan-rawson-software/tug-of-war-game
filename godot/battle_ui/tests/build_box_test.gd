@@ -106,7 +106,7 @@ func _plays() -> void:
 	for i in 60: Sim.tick(ctl.st, Sim.C("dt"))
 	hud.refresh(); await frames()
 	ctl.st.phase = "build"; ctl.select_unit(ctl.st.units[0].id); await frames()
-	ok(hud.unit_card.is_visible_in_tree() and cards().size() == 6 and hud.command("CloseUnit") != null and hud.command("NextUnit") != null, "a unit in the box, and the cards")
+	ok(hud.unit_card.is_visible_in_tree() and cards().size() == 6 and hud.command("CloseUnit") != null, "a unit in the box, and the cards")
 	# maxed, closed and too dear
 	ctl.deselect(); ctl.side().gold = 0.0; hud.refresh(); await frames()
 	ok(hud.command("GoldMine").disabled and hud.command("TowerUpgrade").disabled and not hud.command("StartRound").disabled, "without gold neither can be bought")
@@ -181,7 +181,7 @@ func _numbers() -> void:
 			if q == null: q = Sim.place(ctl.st, 0, id, at.x, at.y)
 		ok(q != null and not ctl.lonely_aura(q), id + " works on the whole base, wherever it stands")
 	b.both = true; b.level = 4; b.path = null
-	ok(b.def.paths.A.name in ctl._credit_row(b).path_name and b.def.paths.B.name in ctl._credit_row(b).path_name, "both paths in the report with Master's Blueprint")
+	ok(b.def.paths.A.name in ctl.path_names(b) and b.def.paths.B.name in ctl.path_names(b), "both paths in the report with Master's Blueprint")
 
 func _pad() -> void:
 	await open()

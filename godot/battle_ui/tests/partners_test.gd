@@ -1,6 +1,6 @@
 # The co-op partner buttons (godot/battle_ui/partner_rows.gd): one for each other player under the gold, that says whose base it opens,
-# with the key, their gold, the buildings they still have to place and a tick once ready; the same width all round and clear of the
-# lists around them; in a fight one keeps its name, more are faces side by side; and a player who left. And what the tower's element
+# with the key, their gold and income, the buildings they still have to place and a tick once ready; the same width all round and clear of the
+# lists around them; in a fight all keep their name and gold, more than one on low lines; and a player who left. And what the tower's element
 # would bring each partner to, in the boxes of its pick.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/partners_test.gd
 # Pictures instead (needs a display): --windowed --resolution 1920x1080 ... -- --shots DIR [--size 1280x800] [--text 1.3] [--safe]
@@ -61,6 +61,7 @@ func still(a: Rect2, b: Rect2) -> bool:
 	return maxf(maxf(absf(a.position.x - b.position.x), absf(a.position.y - b.position.y)), maxf(absf(a.size.x - b.size.x), absf(a.size.y - b.size.y))) <= 2.5
 
 func row(p: int) -> Control: return hud.partners.find_child("Partner%d" % p, true, false)
+func income(side) -> String: return "+" + preload("res://godot/ui/core/card_text.gd").whole(Sim.incomePreview(side, ctl.st.round))
 func shown(c: Node, what: String) -> Control: return c.find_child(what, true, false)
 
 func apart(list: Array, at: String) -> void:
@@ -119,6 +120,7 @@ func _team(n: int, at: String) -> void:
 		var side = ctl.st.sides[2 * p]
 		var r := row(p)
 		ok(shown(r, "Gold").text == preload("res://godot/ui/core/card_text.gd").whole(side.gold), at + ": their gold")
+		ok(shown(r, "Income").text == income(side), at + ": and their income")
 		ok(shown(r, "Ready").modulate.a == 0.0, at + ": no tick yet")
 		var nm: Label = shown(r, "Name")
 		ok(nm.text == ctl.coop_names[p] and shown(r, "Of").text == "'s base", at + ": it says whose base it opens")
@@ -127,8 +129,8 @@ func _team(n: int, at: String) -> void:
 		ok((shown(r, "Key") is Label) == (p == 1), at + ": the key stands on the one it opens")
 		var many: int = side.loadout.size()
 		ok(P.to_place(side) == many, at + ": everything is still to place")
-		ok(shown(r, "ToPlace").get_child_count() == (many if many <= P.HOUSES else 2), at + ": a house for each, or one and the number")
-	apart([hud.gold_panel, P, hud.scouting, hud.cmd_panel, hud.tower_foe], at + ", building")
+		ok((shown(r, "ToPlace").get_child(1) as Label).text == str(many), at + ": a house and how many")
+	apart([hud.gold_panel, P, hud.scouting, hud.cmd_panel, hud.tower_foe, hud.foe_gold], at + ", building")
 	ok(is_equal_approx(P.get_global_rect().end.x, hud.gold_panel.get_global_rect().end.x), at + ": in line with the gold")
 	# a partner builds, spends and gets ready
 	var was: Rect2 = P.get_global_rect()
@@ -152,10 +154,13 @@ func _team(n: int, at: String) -> void:
 	ok(still(Rect2(was.position, P.get_global_rect().size), was), at + ": and the row's place")
 	# the fight: faces side by side
 	ctl.apply_round(net.away); await frames(4)
-	ok(P.visible and range(1, n).all(func(p): return row(p) != null and shown(row(p), "Gold") == null), at + ": only faces in a fight")
-	ok(P.size.y < was.size.y, at + ": in one line")
-	ok((shown(row(1), "Name") != null) == (n == 2), at + ": with its name when there is one")
-	apart([hud.gold_panel, P, hud.scouting, hud.cmd_panel, hud.tower_foe], at + ", fighting")
+	ok(P.visible and range(1, n - 1).all(func(p): return shown(row(p), "Gold") != null and shown(row(p), "Name").size.x >= UI.px(40)), at + ": name and gold stay in a fight")
+	ok(P.size.y < was.size.y if n > 2 else still(P.get_global_rect(), was), at + ": lower, or as it was with one")
+	ok(row(1).size.x <= hud.gold_panel.size.x + 1.0, at + ": no wider than the gold in a fight")
+	if n > 2:   # a bounty shows at once, and nothing else changes
+		var r := row(1); one.gold = 12345.0; await frames()
+		ok(row(1) == r and shown(r, "Gold").text == "12,345", at + ": their gold is live in a fight")
+	apart([hud.gold_panel, P, hud.scouting, hud.cmd_panel, hud.tower_foe, hud.foe_gold], at + ", fighting")
 	# a controller can stand on them
 	hud.pad_mode = true; hud.refresh(); await frames()
 	row(1).grab_focus()

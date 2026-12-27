@@ -7,21 +7,11 @@ extends "res://godot/ui/tools/shots.gd"
 const Echo := preload("res://godot/steam/echo_store.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 
-func _go() -> void:
-	var args := OS.get_cmdline_user_args()
-	if "--out" in args: out = args[args.find("--out") + 1]
-	deck = "--deck" in args
-	DirAccess.make_dir_recursive_absolute(out)
-	if deck: DisplayServer.window_set_size(Vector2i(1280, 800))
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://shots/save"
-	steam.local_dir = "user://shots/steam"
-	root.get_node("GameSettings").guide.done = true
+func take() -> void:
+	least = 20; rest = 0.9
+	if "--deck" in args: tail = ".deck"
 	Echo.on = true
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://shots/chronicle.json"
-	root.add_child(main)
-	main.echo_store.own_dir = "user://shots/echoes"
+	await open("user://shots")
 	await wait(0.5)
 	var run := Run.newRun(424242)
 	main.run = run
@@ -31,8 +21,8 @@ func _go() -> void:
 	var ec: Dictionary = Echo.for_node(Echo.training()[12])
 	ec.owner = "76561198000000001"
 	ec.training = false
-	ec.name = args[args.find("--name") + 1] if "--name" in args else "Sam_the_Great"
-	ec.rules.commander = args[args.find("--commander") + 1] if "--commander" in args else "odrane"
+	ec.name = opt("--name", "Sam_the_Great")
+	ec.rules.commander = opt("--commander", "odrane")
 	# the first usual battle after the first floor, one step away
 	var to = null
 	for row in run.map.floors:
@@ -58,7 +48,6 @@ func _go() -> void:
 	main.screen._sheet.find_child("Report", true, false).pressed.emit()
 	await wait(0.6)
 	await shot("3 map, reported")
-	quit()
 
 func _battle(run: Dictionary, to: Dictionary) -> void:
 	Run.travel(run, to.id)
@@ -77,4 +66,3 @@ func _battle(run: Dictionary, to: Dictionary) -> void:
 	ctl.st.phase = "over"
 	await wait(5.0)
 	await shot("5 battle report")
-	quit()

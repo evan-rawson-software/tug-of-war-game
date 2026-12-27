@@ -14,6 +14,7 @@ func _init() -> void:
 	fails += beaten_line()
 	fails += own_hand()
 	fails += as_spawned()
+	fails += forge_numbers()
 	for seed_v in [3, 7, 11]:
 		fails += play(seed_v)
 	print("controller test: ", "OK" if fails == 0 else "%d failures" % fails)
@@ -44,6 +45,40 @@ func as_spawned() -> int:
 			c.select_building(c.side().placed[0].uid)
 			if c.wakes(c.info_def()) != 3 or not c.info().chips.any(func(x): return x.t.contains("Spawns in round 3")): print("FAIL: the Conch's quiet round isn't told"); fails += 1
 	if not Ctl.relic_tip(Ctl.relic("r_scales")).contains("3 or more") or Ctl.relic_tip(Ctl.relic("r_motley")).contains("\n"): print("FAIL: a relic's tooltip in battle says all of its rule"); fails += 1
+	return fails
+
+# the Forge's numbers, before and after an upgrade, are those on the building's card in the battle that follows, whatever relic or boons you own
+func forge_numbers() -> int:
+	var Run = load("res://godot/run/run.gd")
+	var Sim = load("res://godot/sim/sim.gd")
+	var View = load("res://godot/ui/core/upgrade_view.gd")
+	var CT = load("res://godot/ui/core/card_text.gd")
+	var fails := 0
+	var all: Array = Run.RELICS().map(func(r): return [r.id])
+	for relics in [[], ["r_gem", "r_nest", "r_egg"]] + all:
+		for boons in [{}, {"vigor": 2, "might": 3}] if relics.size() != 1 or relics[0] == "r_gem" else [{}]:
+			var run: Dictionary = Run.newRun(77, 0, null, not boons.is_empty())
+			run.shop = null; run.phase = "loadout"; run.pool = []
+			for x in [["h_fire", [-20, -18]], ["o_fire", [0, 0]], ["e_frost", [8, 10]], ["d_storm", [-5, 2]]]: Run.addToPool(run, x[0], x[1])
+			run.relics = relics.duplicate()
+			if not boons.is_empty(): run.boons = boons.duplicate()
+			for row in run.map.floors:
+				for n in row: if run.at == null and n.get("enemy") != null: run.at = n.id
+			for e in run.pool:
+				var v: Dictionary = View.of(run, e)
+				var got := [v.rows.map(func(r): return r.was), v.rows.map(func(r): return r.now)]
+				var held: bool = relics.has("r_gem") and v.unit
+				if v.loses != ("r_gem" if held and e.id != "e_frost" else ""): print("FAIL: %s with %s loses '%s'" % [e.id, relics, v.loses]); fails += 1
+				for r in v.rows:
+					if not held and r.way < 0: print("FAIL: %s with %s: %s falls" % [e.id, relics, r]); fails += 1
+				if not v.unit: continue
+				for i in 2:
+					var c = Ctl.new()
+					var one: Dictionary = run.duplicate(true)
+					if i == 1: one.pool = one.pool.map(func(x): return Run.upgraded(run, x) if x.key == e.key else x)
+					c.start(Run.battleSetup(one, one.pool.map(func(x): return x.key)))
+					var u: Dictionary = c.card_unit(c.side().loadout.filter(func(d): return Sim.base_id(d) == e.id)[0])
+					if got[i] != [CT.hp(u.hp), CT.num(u.dmg)]: print("FAIL: %s with %s, %s: the Forge says %s, its card in battle %s" % [e.id, relics, ["before", "after"][i], got[i], [CT.hp(u.hp), CT.num(u.dmg)]]); fails += 1
 	return fails
 
 # a co-op battle opens with a building of your own in hand, whichever player you are

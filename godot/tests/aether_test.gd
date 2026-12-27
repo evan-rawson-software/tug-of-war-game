@@ -49,7 +49,7 @@ func _finding() -> void:
 	ok(Run.shopBuy(all, i), "bought")
 	var e: Dictionary = all.pool[-1]
 	ok(e.element == A and (not e.has("roll") or e.roll.size() == 2) and is_same(Run.defFor(e), shown), "what you get is what was shown")
-	var back := Run.fromSave(JSON.parse_string(JSON.stringify(all)))
+	var back := RunSave.fromSave(JSON.parse_string(JSON.stringify(all)))
 	ok(Run.defFor(back.pool[-1]).id == shown.id and Run.isAether(back.shop.items[(i + 1) % 8].roll), "a saved run keeps it")
 	GD.DEF.erase(shown.id)
 	var again = Run.defForId(shown.id)
@@ -188,6 +188,6 @@ func _everywhere() -> void:
 	# whole runs where every building offered is Aether, and where a few are
 	for c in [1.0, 0.3]:
 		GD.RUN.RUN_CFG.aetherChance = c
-		var out := RunBot.play_random(Run.newRun(900 + int(c * 10)), Value.Rand.new(4), {"each_step": func(x): return Run.fromSave(JSON.parse_string(JSON.stringify(x)))})
+		var out := RunBot.play_random(Run.newRun(900 + int(c * 10)), Value.Rand.new(4), {"each_step": func(x): return RunSave.fromSave(JSON.parse_string(JSON.stringify(x)))})
 		ok(out.battles.size() > 0 and out.battles.all(func(b): return b.over), "a whole run with Aether at %s" % c)
 		GD.RUN.RUN_CFG.aetherChance = 0.01

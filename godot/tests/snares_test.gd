@@ -3,6 +3,7 @@
 #   godot --headless --path . -s godot/tests/snares_test.gd
 extends "res://godot/tests/test.gd"
 
+const Abilities := preload("res://godot/sim/abilities.gd")
 var C: Dictionary
 var st: Dictionary
 
@@ -161,7 +162,7 @@ func _who(side: int) -> void:
 	put(side, 40)
 	var lord := foe(side, 40.3)
 	lord.lord = true
-	Sim.springSnares(st, [0.0, 0.0], [100.0, 100.0])
+	Abilities.springSnares(st, [0.0, 0.0], [100.0, 100.0])
 	ok(st.snares.is_empty() and lord.hp < 1e4 and not (lord.stunT > 0), "nor is the last boss")
 
 func _paths(side: int) -> void:

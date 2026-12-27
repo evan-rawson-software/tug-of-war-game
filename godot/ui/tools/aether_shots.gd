@@ -3,32 +3,10 @@
 # cards. Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/aether_shots.gd -- --instant --art=warband --out /some/dir [names of the pictures to make]
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-
-var main: Node
-var out := "user://aether_shots"
-var only: Array = []
-
-func _init() -> void:
-	_go.call_deferred()
-
-func settle(sec := 0.6) -> void:
-	for i in 400:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 6: break
-	await create_timer(sec).timeout
-
-func want(name: String) -> bool: return only.is_empty() or name in only
-
-func shot(name: String) -> void:
-	if not want(name): return
-	await RenderingServer.frame_post_draw
-	var path := out.path_join(name + ".png")
-	root.get_texture().get_image().save_png(path)
-	print("shot ", path)
 
 # the pointer, so that tooltips open as they do for a player
 func point(at: Vector2) -> void:
@@ -37,7 +15,7 @@ func point(at: Vector2) -> void:
 		e.position = p; e.global_position = p; e.relative = Vector2(8, 5)
 		root.push_input(e, true)
 		await process_frame
-	await create_timer(1.1).timeout
+	await wait(1.1)
 
 func own(list: Array) -> void:
 	main.run.pool.clear()
@@ -54,19 +32,13 @@ func reward(ids: Array, rolls: Array, relics = null) -> void:
 func aether_icon(n: Node) -> Control:
 	return n.find_children("Element", "TextureRect", true, false).filter(func(x): return x.is_visible_in_tree() and GD.AETHER in x.tooltip_text)[0]
 
-func _go() -> void:
-	var args := OS.get_cmdline_user_args()
-	if "--out" in args:
-		out = args[args.find("--out") + 1]
-		only = Array(args.slice(args.find("--out") + 2))
-	DirAccess.make_dir_recursive_absolute(out)
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://aether_shots/save"; steam.local_dir = "user://aether_shots/steam"
-	steam.delete_file("run")
-	root.get_node("GameSettings").guide.done = true
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://aether_shots/chronicle.json"
-	root.add_child(main)
+func shot(name: String) -> void:
+	if want(name): await super(name)
+
+func take() -> void:
+	out = "user://aether_shots"
+	await open("user://aether_shots")
+	if "--out" in args: only = Array(args.slice(args.find("--out") + 2))
 	main.run = Run.newRun(424242)
 	var run: Dictionary = main.run
 	if (want("start-shop") or want("start-shop-tie")):
@@ -160,4 +132,3 @@ func _go() -> void:
 		for b in root.find_children("Card_*", "Button", true, false):
 			if "#Aether" in b.name or "Aether" in b.name: await point(b.get_global_rect().get_center()); break
 		await shot("battle-tip")
-	quit()

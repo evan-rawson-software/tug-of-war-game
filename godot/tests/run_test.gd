@@ -350,7 +350,7 @@ func _upgrades() -> void:
 	e.head = 2
 	r.phase = "upgrade"
 	r = saved(r)
-	Run.upgradeSave(r)
+	RunSave.upgradeSave(r)
 	e = r.pool[0]
 	ok(e.head == 2 and Run.upgradeNode(r, e.key) and e.head == 2 and Run.rollRank(e.roll) > 2, "an old save's levels stay")
 	_go_to(r, "boss")
@@ -423,7 +423,7 @@ func _old_tower() -> void:
 	var wares := JSON.stringify(r.shop.items)
 	r.shop.items.append_array([{"kind": "tower", "id": "hp", "amount": 400.0, "price": 125.0, "sold": false}, {"kind": "tower", "id": "dmg", "amount": 8.0, "price": 125.0, "sold": true}])
 	r = saved(r)
-	Run.upgradeSave(r)
+	RunSave.upgradeSave(r)
 	ok(JSON.stringify(r.shop.items) == JSON.stringify(JSON.parse_string(wares)) and r.tower == {"hp": 800.0, "dmg": 8.0, "bought": 3}, "the rest of the market and what it bought stay")
 	ok(Run.leave(r), "and the run goes on")
 	_go_to(r, "boss")
@@ -450,7 +450,7 @@ func _old_rolls() -> void:
 			var r := _fresh(60)
 			r.pool[0].roll = [5 * a, 5 * b]
 			r.erase("rollMax")
-			Run.upgradeSave(r)
+			RunSave.upgradeSave(r)
 			var now: Array = r.pool[0].roll
 			ok(now == [Run.rollAt(a), Run.rollAt(b)] and (Run.rollRank(now) == rank or [a, b] == [-4, -4]), "%s, of rank %d, became %s, of rank %d" % [[5 * a, 5 * b], rank, now, Run.rollRank(now)])
 	var o := _fresh(61)
@@ -461,7 +461,7 @@ func _old_rolls() -> void:
 	o.erase("rollMax")
 	o = saved(o)
 	for i in 2:   # reading it again changes nothing more
-		Run.upgradeSave(o)
+		RunSave.upgradeSave(o)
 		ok(o.shop.items.size() == 1, "a market saved with tower upgrades for sale has none")
 		ok(o.pool[0].roll == [-30, 25] and Run.wholeRoll(o.pool[0]) == [25, 25] and Run.readRoll("-30_25") == [-30, 25], "what the Hollow Star took is still the same: %s" % [o.pool[0].roll])
 		ok(o.offer.rolls[0].slice(0, 2) == [13, -3] and Run.isAether(o.offer.rolls[0]) and o.offer.rolls[1] == null and o.offer.prize[0].roll == [22, 25] and o.shop.items[0].roll == [-25, 6] and o.rerolled.list[0] == {"key": o.pool[0].key, "from": [-55, 0], "to": [-30, 25]}, "offers, markets and the upgrade just made: %s, %s, %s" % [o.offer, o.shop, o.rerolled])
@@ -601,7 +601,7 @@ func _rewards() -> void:
 		r.offer.merge({"buildings": was.duplicate(), "rolls": r.offer.rolls.slice(0, 3), "upgrades": [r.pool[0].key], "rerolls": {"buildings": 1, "upgrades": 0},
 			"rerollCost": {"buildings": 15.0, "upgrades": 10.0}, "counterArmor": "Heavy", "counterId": was[0]}, true)
 		r = saved(r)
-		Run.upgradeSave(r)
+		RunSave.upgradeSave(r)
 		var o: Dictionary = r.offer
 		ok(o.buildings.slice(0, 3) == was and _unique(o.buildings) and o.buildings.size() == (C.midboss.goldChoices if kind == "midboss" else C.offerSize) and o.rolls.size() == o.buildings.size()
 			and not o.has("upgrades") and not o.has("rerollCost") and not o.has("counterId"), "an old save's reward: " + kind)
@@ -670,8 +670,8 @@ func _acts() -> bool:
 	var r := Run.newRun(21)
 	var map := JSON.stringify(r.map)
 	r.merge({"phase": "start-pick", "crowns": 0.0, "shop": null, "pool": [{"key": "k1", "id": "h_fire", "head": 0, "faction": "Humans", "element": "Fire"}], "offer": {"kind": "start", "buildings": ["o_fire"]}}, true)
-	ok(Run.upgradeSave(r) and r.phase == "start-shop" and r.pool.is_empty() and r.offer == null and r.crowns == C.startCrowns and r.shop.items.size() == C.startStock
-		and JSON.stringify(r.map) == map and not Run.upgradeSave(r), "a save from the old starting draft")
+	ok(RunSave.upgradeSave(r) and r.phase == "start-shop" and r.pool.is_empty() and r.offer == null and r.crowns == C.startCrowns and r.shop.items.size() == C.startStock
+		and JSON.stringify(r.map) == map and not RunSave.upgradeSave(r), "a save from the old starting draft")
 	# a won mid-run boss: crowns, a pick of 3 relics first, then a pick of Gold buildings
 	r = _fresh(11)
 	_go_to(r, "midboss")
@@ -756,10 +756,10 @@ func _lost_relic() -> bool:
 	r.relics = ["r_kinship", "r_lone"]
 	r.offer = {"kind": "elite", "relics": ["r_fire", "r_kinship", "r_lattice"], "buildings": ["h_fire"]}
 	r.shop = {"items": [{"kind": "relic", "id": "r_kinship", "price": 1.0, "sold": true}, {"kind": "relic", "id": "r_fire", "price": 1.0, "sold": false}, {"kind": "slot", "id": "slot", "price": 1.0, "sold": false}]}
-	Run.dropLostRelics(r)
+	RunSave.dropLostRelics(r)
 	ok(r.relics == ["r_lone"] and r.offer.relics == ["r_fire", "r_lattice"] and r.shop.items.map(func(x): return x.id) == ["r_fire", "slot"], "a lost relic is dropped")
 	r.offer.relics = ["r_kinship"]
-	Run.dropLostRelics(r)
+	RunSave.dropLostRelics(r)
 	ok(r.offer.relics == null, "an offer of only a lost relic is cleared")
 	ok(Run.RELIC("r_kinship") == null, "Kinship Rune is not offered")
 	var st := Sim.newBattle(["h_fire", "h_earth"], Sim.rollEnemy(5), {"player": {"rules": {"kinship": 1}}, "enemy": {"rules": {"kinship": 1}}})

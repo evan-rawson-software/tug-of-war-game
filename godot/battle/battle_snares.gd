@@ -1,4 +1,4 @@
-# The Shade Imps' snares on the road (Sim.laySnare, springSnares): two iron jaws lying open round a plate, which snap shut round
+# The Shade Imps' snares on the road (Abilities.laySnare, springSnares): two iron jaws lying open round a plate, which snap shut round
 # whoever steps in and hold it. The plate and the ring are in the side's colour, and the plates differ in shape too, so it never
 # takes colour to tell them apart: yours is a round one, the enemy's a cross. Lying there, nothing of a snare moves.
 # Drawn from st.snares and the 'snap' events in st.fx; it changes neither.

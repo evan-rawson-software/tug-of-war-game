@@ -212,7 +212,7 @@ func _row(r: Dictionary) -> Control:
 		for m in r.marks:
 			var t := _icon(UI.icon_tex(m.icon), 20)
 			t.modulate = Color(1, 1, 1, 0.55)
-			_tipped(t, m.tip)
+			tipped(self, t, m.tip, pad)
 			h.add_child(t)
 		return h
 	if r.has("relic"): h.add_child(_icon(Icons.relic(r.relic, 40), 22))
@@ -230,7 +230,7 @@ func _row(r: Dictionary) -> Control:
 	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	e.custom_minimum_size.x = UI.px(34)
 	h.add_child(e)
-	_tipped(h, r.tip)
+	tipped(self, h, r.tip, pad)
 	if r.has("foe"):
 		h.set_meta("foe", r.foe)
 		for on in [h.mouse_entered, h.focus_entered]: on.connect(func(): _by = h; pointed = r.foe)
@@ -245,12 +245,13 @@ static func _icon(t: Texture2D, px: float) -> TextureRect:
 	x.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return x
 
-func _tipped(c: Control, text: String) -> void:
+# a thing on a list (its signals tip_wanted and tip_over) that says more under the mouse or the controller
+static func tipped(list, c: Control, text: String, pad: bool) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
 	c.focus_mode = Control.FOCUS_ALL if pad else Control.FOCUS_NONE
-	c.mouse_entered.connect(func(): tip_wanted.emit(c, text))
-	c.mouse_exited.connect(func(): tip_over.emit(c))
-	c.focus_entered.connect(func(): c.queue_redraw(); tip_wanted.emit(c, text))
-	c.focus_exited.connect(func(): c.queue_redraw(); tip_over.emit(c))
-	c.tree_exiting.connect(func(): tip_over.emit(c))
+	c.mouse_entered.connect(func(): list.tip_wanted.emit(c, text))
+	c.mouse_exited.connect(func(): list.tip_over.emit(c))
+	c.focus_entered.connect(func(): c.queue_redraw(); list.tip_wanted.emit(c, text))
+	c.focus_exited.connect(func(): c.queue_redraw(); list.tip_over.emit(c))
+	c.tree_exiting.connect(func(): list.tip_over.emit(c))
 	c.draw.connect(func(): if c.has_focus(): c.draw_rect(Rect2(Vector2.ZERO, c.size).grow(2), Color(P.GOLD_LIGHT), false, 2.0))

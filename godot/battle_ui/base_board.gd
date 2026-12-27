@@ -49,7 +49,6 @@ var place_of := Vector2i(0, 1)    # which of how many
 var gw := 8
 var gh := 8
 var ctl                           # battle_controller.gd
-var fx_parent: Node3D             # where bursts go (the battle view)
 var calm := false
 var view_side = null              # show this side's base instead of the player's (the report's enemy base)
 var mate := -1                    # co-op: a partner's base, by their player number, to look at only; -1: yours
@@ -875,9 +874,6 @@ func show_answers(foe: Dictionary) -> void:
 		var n: Node3D = models[b.uid].node
 		_answers[n] = how
 		Picking.overlay(n, Match.model_overlay(how))
-
-func is_over_board(cam: Camera3D, p: Vector2) -> bool:
-	return cell_at(cam, p).x >= 0 or building_at(cam, p) != 0
 
 # a tile's place on the screen (the tutorial's highlight and the controller's prompts)
 func cell_screen(cam: Camera3D, c: Vector2i) -> Vector2:

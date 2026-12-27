@@ -292,10 +292,6 @@ func _drop(pl: Dictionary, left := false) -> void:
 		_lobby(); return
 	gone.emit(p, left)
 
-func rename_host(n: String) -> void:
-	if is_host:
-		players[0].name = clean_name(n); _lobby()
-
 # the run starts: nobody else can join; returns the players' names, with those of a saved run who aren't here
 func start() -> Array:
 	started = true
@@ -336,9 +332,6 @@ func is_gone(p: int) -> bool:
 
 func leaders() -> Array:
 	return players.map(func(x): return x.leader)
-
-func player_names() -> Array:
-	return players.map(func(x): return x.name) if is_host else names.duplicate()
 
 # ---------- a player joining ----------
 func join_room(name: String, t) -> void:

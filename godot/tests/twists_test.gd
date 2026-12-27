@@ -172,7 +172,7 @@ func _ley_line() -> void:
 		ok(range(1, 6).all(func(x): return st.sides[0].unlocked.has(Vector2i(x, row))), "Ley Line: row %d is open by round 3" % row)
 		ok(st.sides[0].unlocked.size() == GD.START_CELLS.size() + 2 * int(GD.CFG.unlockPerRound), "Ley Line: no more tiles than usual")
 		st.sides[1].placed = []; st.sides[1].cells = {}
-		var at = Sim.aiSpot(st, GD.DEF.h_earth)
+		var at = EnemyAi.aiSpot(st, GD.DEF.h_earth)
 		ok(Sim.onLey(st.sides[1], Smart.ghost(GD.DEF.h_earth, [at.x, at.y, at.z])), "Ley Line: the enemy builds on row %d" % row)
 	ok(seen.size() == nums("ley").rows.size(), "Ley Line: every one of its rows comes up")
 	ok(nums("ley").rows.all(func(y): return absi(int(y) - 3) >= 2), "Ley Line: never the middle three, where the bonus comes for free")
