@@ -167,3 +167,11 @@ func _battle() -> void:
 	d[2].hp = 1.0
 	Sim.kill(d[0], d[1], d[2], {})
 	ok(d[2].dead and d[0].sides[0].placed[0].kills == 1, "its building gets the kill")
+	d = duel.call("splitting")
+	var part: float = d[1].traits.splitting; var fell: int = d[0].sides[0].deathsRound
+	Sim.kill(d[0], d[1], d[2], {})
+	var two: Array = d[0].units.filter(func(u): return u.piece)
+	ok(two.size() == 2 and two.all(func(u): return u.side == 0 and u.name == d[1].name and near(u.hp, d[1].maxHp * part) and near(u.dmg, d[1].dmg * part) and u.rad < d[1].rad), "two small copies: %d" % two.size())
+	ok(two.all(func(u): return not u.traits.has("splitting") and not u.bounty) and d[0].sides[0].deathsRound == fell + 1, "that don't split again and pay nothing")
+	Sim.kill(d[0], two[0], d[2], {})
+	ok(d[0].units.filter(func(u): return u.piece and not u.dead).size() == 1 and d[0].sides[0].deathsRound == fell + 1, "and their deaths count for nothing")

@@ -149,11 +149,11 @@ func _numbers() -> void:
 	for t in GD.RUN.TWISTS: agree(t.name, t.text, TWISTS[t.id].call(t.v) if TWISTS.has(t.id) else [])
 	# the traits a building can be found with (RUN.TRAITS), against what they give and, where sim.gd keeps the number, what they do
 	var give := func(id): return GD.RUN.TRAITS.filter(func(t): return t.id == id)[0].gives[id]
-	var TRAITS := {"thorns": [pc(give.call("thorns"))], "shielded": [give.call("shielded")], "volatile": [give.call("volatile").dmg, cap], "freezing": [give.call("freezing")], "vampiric": [pc(give.call("vampiric"))]}
+	var TRAITS := {"thorns": [pc(give.call("thorns"))], "shielded": [give.call("shielded")], "volatile": [give.call("volatile").dmg, cap], "freezing": [give.call("freezing")], "vampiric": [pc(give.call("vampiric"))], "splitting": [Sim.SPLIT_N]}
 	for t in GD.RUN.TRAITS:
 		ok(TRAITS.has(t.id), t.id + ": add its numbers to TRAITS")
 		agree(t.name, t.text, TRAITS.get(t.id, []))
-		ok(t.text.length() <= 60 and t.name.length() <= 8, "%s: %d characters (one line on a sheet, one word on a card)" % [t.name, t.text.length()])
+		ok(t.text.length() <= 60 and t.name.length() <= 9, "%s: %d characters (one line on a sheet, one word on a card)" % [t.name, t.text.length()])
 	agree("the boss's second phase", GD.RUN.BOSS_PHASE.text, [pc(G.gateAt)])
 
 # ---- the numbers sim.gd keeps to itself, measured by playing them out ----

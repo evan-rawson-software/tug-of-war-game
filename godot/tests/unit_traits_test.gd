@@ -7,6 +7,7 @@ const View := preload("res://godot/battle/battle_view.tscn")
 const Traits := preload("res://godot/battle/unit_traits.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
+const Units := preload("res://godot/battle/battle_units.gd")
 
 var view
 var st: Dictionary
@@ -27,6 +28,7 @@ func run() -> bool:
 		view.units.clear(); view.units.kinds.clear(); view.units._slug_of.clear(); view.units.art_set = art
 		for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS: _each(b, art)
 	_shield()
+	_split()
 	await _badges()
 	view.power.set_calm(true)
 	for id in Traits.IDS: if id != "shielded": for m in [Traits.material(id), Traits.material(id).next_pass]: ok(m.get_shader_parameter("motion") == 0.0, id + " holds still with Calm effects")
@@ -109,6 +111,44 @@ func _shield() -> void:
 	u.shield = 5.0
 	for i in 5: frame()
 	ok(count("shielded") == 1, "back with a new shield")
+
+# Splitting: the one that fell swells and is gone, its two copies are hidden in it, hop out to either side and come down small where the rules have them
+func _split() -> void:
+	for x in [["h_earth", false, false], ["e_frost", false, false], ["h_earth", true, false], ["h_earth", false, true]]:
+		var U = view.units
+		U.art_set = "ink"; U.kinds.clear(); U._slug_of.clear(); view.power.set_calm(x[2]); view.fx.calm = x[2]; view.fx.clear()
+		fresh()
+		var who := "%s%s%s" % [x[0], ", a champion" if x[1] else "", ", calm" if x[2] else ""]
+		var u = put(GD.DEF[x[0]], "splitting")
+		u.champion = x[1]; u.cd = 9.0
+		var step := func(dt: float) -> void: st.t += dt; view.draw(dt); for f in st.fx: f.t -= dt
+		for i in 12: step.call(0.05)
+		var was = U.recs[u.id]; var tall: float = was.node.basis.y.length(); var high: float = was.kind.mid * tall
+		Sim.kill(st, u, null, {}); st.units.erase(u)
+		var two: Array = st.units.duplicate()
+		step.call(0.03); step.call(0.03)
+		ok(two.size() == 2 and was.splits and was.node.visible and was.node.basis.y.length() > tall * 0.95, who + ": it swells")
+		ok(two.all(func(q): return not U.recs[q.id].node.visible), who + ": and hides the two")
+		for i in 3: step.call(0.03)
+		ok(not U.recs.has(u.id) and view.fx.pops.n == 1, who + ": it bursts")
+		var a = U.recs[two[0].id]; var b = U.recs[two[1].id]; var up := 0.0
+		for i in 20: step.call(0.02); up = maxf(up, minf(a.node.position.y - a.lift, b.node.position.y - b.lift))
+		ok(up > 1.0 and Vector2(a.x - b.x, a.z - b.z).length() > 1.0, "%s: the two hop out %.1f high, %.1f apart" % [who, up, Vector2(a.x - b.x, a.z - b.z).length()])
+		for i in 40: step.call(0.03)
+		for r in [a, b]:
+			ok(absf(r.x - L.wx(r.u.pos)) < 0.02 and absf(r.z - U.way.z(r.u.pos, r.u.lat)) < 0.02 and r.hop < 0.0, who + ": and end where the rules have them")
+			ok(absf(r.node.basis.y.length() / tall - Units.PIECE) < 0.02 and U.top_of(r) < U.top_of(was) * 0.95, "%s: small (%.2f)" % [who, r.node.basis.y.length() / tall])
+			ok(absf(r.node.position.y + r.kind.mid * r.node.basis.y.length() - (high if r.type == "flyer" else high * Units.PIECE)) < 0.05, who + ": a flyer as high as before, the rest on the ground")
+			ok(r.look.tier == was.look.tier, who + ": in the look of its building")
+	# fifty at once
+	fresh(); view.fx.clear(); view.power.set_calm(false); view.fx.calm = false
+	var many := []
+	for i in 50: many.append(put(GD.DEF.h_earth, "splitting", 40.0 + (i % 10) * 2.0)); many[-1].lat = (i / 10 - 2) * 2.0
+	for i in 6: st.t += 0.05; view.draw(0.05)
+	for u in many: Sim.kill(st, u, null, {}); st.units.erase(u)
+	for i in 5: st.t += 0.05; view.draw(0.05); for f in st.fx: f.t -= 0.05
+	ok(st.units.size() == 100 and view.fx.pops.n == 50 and view.fx._glows.size() < 250 and view.fx._puffs.size() < 120, "fifty at once: %d glows, %d puffs" % [view.fx._glows.size(), view.fx._puffs.size()])
+	view.fx.clear()
 
 # a squad that stands together has one badge; two squads one each; a unit that has gone far ahead its own; none from far off
 func _badges() -> void:

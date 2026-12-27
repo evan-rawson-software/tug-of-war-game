@@ -1527,7 +1527,7 @@ func _bounty(u) -> String:
 # the building that sent this unit out, as its owner has it, when buildings roll on its side; {} for a summoned one, a
 # boss, and an enemy whose buildings don't roll
 func _maker(u) -> Dictionary:
-	if u.summon or u.lord or not u.src or u.owner >= st.sides.size(): return {}
+	if u.summon and not u.piece or u.lord or not u.src or u.owner >= st.sides.size(): return {}
 	var s = st.sides[u.owner]
 	if u.side != 0 and not s.placed.any(func(x): return x.def.get("roll") != null): return {}
 	var b = Sim.byUid(s, u.src)
