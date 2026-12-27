@@ -89,6 +89,8 @@ rings of light climb off her (12), as she calls the tower; the Stone Titan heave
 
 ## Commander portraits
 
+Since 2026-12-27 the game's pictures are drawn in ink from these scripts: `tools/blender/ink/portrait_ink.py` (docs/ink-legend.md). Below is how the people themselves are made.
+
 `godot/ui/commanders/<id>.webp`, 512 x 640 with a clear background, made in Blender by `tools/blender/v2/commanders/<id>.py` with `portrait_kit.py`
 (sculpted from soft shapes, rendered in Cycles, then painted over). `--quick` is a rough draft in half a minute, `--mid` a fine one in about a minute;
 the real thing takes 5 to 10 minutes. Ilvane and Hadrum have a kit of their own, `portrait_kit_b.py` (faces from distance fields,

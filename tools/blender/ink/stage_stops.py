@@ -1,6 +1,6 @@
 """stage_stops.py: standing stones and the altar of an event, the pedestals rewards stand on, the gems of the seven elements, the war table, and what a battle leaves lying."""
 from stage_common import *
-PAL_ = dict(PAL_, stone=['#b7b0ac', '#746d80', '#2b2638'], own=['#938c96', '#585266', '#221e2e'], ownD=['#6d6779', '#423c51', '#1b1828'], flesh=['#8a4a35', '#5a2c2a', '#2a1519'], bone=['#efe3c8', '#ab9c92', '#4a3f4c'], leaf=['#93a266', '#566a49', '#202c25'])
+PAL_ = dict(PAL_, stone=['#b7b0ac', '#746d80', '#2b2638'], own=['#938c96', '#585266', '#221e2e'], ownD=['#6d6779', '#423c51', '#1b1828'], flesh=['#8a4a35', '#5a2c2a', '#2a1519'], bone=['#efe3c8', '#ab9c92', '#4a3f4c'], leaf=['#93a266', '#566a49', '#202c25'], hair=['#93f07c', '#35b862', '#0e5545'])      # hair: the Alchemist's brew
 
 def menhir(k, h, w, d, seed, broken=False):
     """A standing stone: a blade of rock that leans, a rune cut in its face."""
@@ -89,4 +89,50 @@ def wreck():
         for x in (-.95, .0, .9): beam(G(x, s * .58, .22), G(x, s * .60, .80 if x < .5 else .55), .038, 'wood', .7)
     wheel(G(-.55, -.80, .22), .62, M.to_3x3() @ YY); wheel((1.65, -.75, .10), .62, (.25, .2, 1)); beam(G(.95, .3, .28), G(2.2, .55, .30), .05, 'wood', .9); beam(G(-.55, -.85, .22), G(-.55, .85, .22), .055, 'iron', .7)
     for i, (x, y, s) in enumerate(((1.2, .2, .2), (.7, -1.0, .16), (2.1, .1, .13))): slab(V((x, y, -.02)), (J(1), J(1), .6), .5, .07, .05, (0, -1, 0), 170 + i, 'wood', .8)
-PROPS = {'stone_a': lambda: menhir(0, 2.75, .52, .34, 30), 'stone_b': lambda: menhir(1, 2.25, .60, .36, 31), 'stone_c': lambda: menhir(2, 1.55, .56, .38, 32, True), 'altar': altar, 'pedestal': pedestal, 'gem': gem, 'cradle': cradle, 'table': table, 'candle': candle, 'litter': litter, 'wreck': wreck}
+def bubble(c=(0, 0, 0), r=.17):
+    """A bubble of the brew, or one that floats off by itself: a round of green, its light a stroke from the upper left."""
+    c = V(c); T(ball(r, c, n=12, rings=8, smooth=60), 'hair', 1.); q = [c + V((-.55 + .30 * t, -.80 + .10 * t, .10 + .52 * t)).normalized() * r * 1.02 for t in (0, .35, .7, 1)]
+    leaf(q, [0, r * .16, r * .15, 0], .3, (q[1] - c).normalized(), 6, 'bone', 0.); T(ball(r * .10, c + V((-.30, -.86, -.16)).normalized() * r, n=6, rings=4), 'bone', 0.)
+def vat():
+    """The Alchemist's Vat: an oak tub hooped in gold on a ring of hot stones, the brew boiling over its lip, a copper still beside it and a spigot in front."""
+    n = 14; P = [(.90, .36), (1.02, .74), (1.075, 1.12), (1.04, 1.50), (.97, 1.80)]; R = lambda z: next((mix(a[0], b[0], (z - a[1]) / (b[1] - a[1])) for a, b in zip(P, P[1:]) if z <= b[1]), P[-1][0])
+    at = lambda a, z, o=0.: V(((R(z) + o) * C(a), (R(z) + o) * S(a), z)); nr = lambda a: V((C(a), S(a), .05)); f = lambda x: -pi / 2 + x      # f: an angle counted from the front
+    # the fire it stands on: stones in a ring, embers between them, four stout feet
+    raw([V((1.02 * C(2 * pi * i / 16), 1.02 * S(2 * pi * i / 16), .02)) for i in range(16)], [tuple(range(16))], 'ink', 0., None, UP)
+    for i in range(11): a = 2 * pi * (i + .5) / 11 + .1; slab(V((1.10 * C(a), 1.10 * S(a), -.05)), (C(a) * .35 + J(.2), S(a) * .35 + J(.2), 1), .30 + J(.05), .38, .30, (C(a), S(a), .2), 400 + i, 'stone' if i % 3 else 'own', 1., jag=.14)
+    for i in range(9): a = f((i - 4) * .33); r = .86; flame(V((r * C(a), r * S(a), .10)), V((C(a) * .25, S(a) * .25, 1)), V((-S(a), C(a), 0)), .34 + .10 * (i % 3), .11, V((C(a), S(a), .1)), 'el', 6)
+    for i in range(4): a = f(pi / 4 + i * pi / 2 + .12); beam(at(a, .34, -.14) - UP * .30, at(a, .50, -.02), .085, 'iron', .9, 5)
+    # the tub: staves with a pen line between each two, no two the same height at the lip
+    for i in range(n):
+        a0, a1 = 2 * pi * i / n + .010, 2 * pi * (i + 1) / n - .010; am = (a0 + a1) / 2; top = 1.88 + J(.035); rs = [[at(a0, z), at(am, z, .018), at(a1, z), at(a1, z, -.13), at(a0, z, -.13)] for _, z in P]
+        rs.append([V((q.x, q.y, top)) for q in rs[-1]]); T(loft(rs, (True, True), 0), 'wood', 1.5)
+        rib([(at(am + J(.05), .52, .022), nr(am)), (at(am + J(.05), .82, .024), nr(am)), (at(am + J(.05), 1.02 + J(.2), .022), nr(am))], .010, 'ink')
+    raw([V((.95 * C(2 * pi * i / n), .95 * S(2 * pi * i / n), .40)) for i in range(n)], [tuple(range(n))], 'ink', 0., None, -UP)
+    for z, h in ((.52, .11), (1.12, .13), (1.70, .11)):
+        hoop((0, 0, z), R(z) + .012, h, 'brass', .040, 28, UP, 1.1, 0.)
+        for i in range(14): a = 2 * pi * (i + .5) / 14; box(at(a, z, .060), (.05, .05, .05), 'brass', .7, a)
+    # the brew: heaped up in the middle, over the lip in front and to the left, in long drops
+    q = random.Random(8); rows = [(.90, 1.80), (.80, 1.885), (.55, 1.94), (.25, 1.97)]
+    T(loft([[V((r * C(2 * pi * i / 20), r * S(2 * pi * i / 20), z + q.uniform(-.018, .018))) for i in range(20)] for r, z in rows], (False, True), 0), 'hair', .5)
+    for k, r in ((.66, .035), (.38, .028)): rib([(V((k * C(t) * (1 + .05 * S(3 * t)), k * S(t) * (1 + .05 * S(3 * t)), 1.985 if k < .5 else 1.955)), UP) for t in [-2.6 + 4.1 * i / 16 for i in range(17)]], r, 'bone', 0., None)
+    for x, L, w in ((-.92, .52, .10), (-.62, .86, .14), (-.36, .40, .10), (.40, .30, .09), (.66, .62, .12), (2.3, .5, .12)):
+        a = f(x); t = V((-S(a), C(a), 0)); rs = []
+        for v, k in ((-.10, 1.5), (0, 1.35), (.10, 1.), (.45, .62), (.78, .66), (.93, .85), (1., .35)):
+            z = 1.90 - max(v, 0) * L; o = .055 if v > 0 else -.02; c = V(((R(min(z, 1.8)) + o) * C(a), (R(min(z, 1.8)) + o) * S(a), z + (.02 if v <= 0 else 0))) if v >= 0 else V((.84 * C(a), .84 * S(a), 1.90)); d = V((C(a), S(a), 0))
+            if v <= 0: rs.append([c - t * w * k, c + d * .02 + UP * .045 - t * w * k * .4, c + d * .02 + UP * .045 + t * w * k * .4, c + t * w * k])
+            else: rs.append([c - t * w * k - d * .06, c + d * .045 - t * w * k * .45, c + d * .045 + t * w * k * .45, c + t * w * k - d * .06])
+        T(loft(rs, (True, True), 0), 'hair', 1.2); g = f(x) - .035; rib([(at(g, 1.80 - L * .20, .115), nr(a)), (at(g, 1.80 - L * .45, .112), nr(a)), (at(g, 1.80 - L * .62, .110), nr(a))], .018, 'bone', 0., None)
+    for c, r in (((-.36, -.30, 2.02), .25), ((.30, -.42, 1.98), .19), ((.10, .16, 2.05), .30), ((-.62, .10, 1.95), .15), ((.60, .02, 1.96), .20), ((.02, -.66, 1.93), .12)): bubble(c, r)
+    # the still: a copper onion on the right, its neck bent over the lip, a coil round the neck
+    lathe((1.42, .22, 0), [(.30, 0), (.27, .10), (.16, .16)], 'stone', 8, 1.); lathe((1.42, .22, .14), [(.12, 0), (.31, .16), (.36, .36), (.28, .60), (.13, .80), (.09, .92)], 'clothD', 12, 1.3)
+    hoop((1.42, .22, .50), .352, .07, 'brass', .022, 14); hoop((1.42, .22, .96), .125, .06, 'brass', .022, 10)
+    T(tube([(1.42, .22, 1.02), (1.43, .20, 1.55), (1.36, .16, 2.02), (1.14, .10, 2.24), (.88, .04, 2.20), (.74, .0, 2.02)], [.080, .072, .070, .070, .066, .058], 7, 3, smooth=0), 'clothD', 1.2)
+    for z in (1.24, 1.42, 1.60): hoop((1.43, .20, z), .082, .055, 'brass', .020, 8)
+    leaf([V((1.30, -.07, .36)), V((1.235, -.085, .52)), V((1.27, -.03, .70))], [0, .035, 0], .3, (-.5, -1, .1), 5, 'bone', 0.)
+    # the spigot in front, a drop at its mouth, and a round flask under it
+    c = at(f(.08), .80); d = nr(f(.08)); beam(c - d * .03, c + d * .24, .060, 'brass', 1., 7); beam(c + d * .22 + UP * .03, c + d * .24 - UP * .13, .050, 'brass', .9, 6); beam(c + d * .13, c + d * .13 + UP * .17, .026, 'brass', .7, 5); beam(c + d * .13 + UP * .17 - XX * .11, c + d * .13 + UP * .17 + XX * .11, .030, 'brass', .8, 5)
+    e = c + d * .24 - UP * .22; T(loft([ring(e + UP * z, r, None, 7) for z, r in ((.08, .006), (.02, .034), (-.03, .040), (-.065, .018))], (True, True), 0), 'hair', .6)
+    g = V((e.x, e.y - .02, 0)); lathe(g, [(.13, .0), (.21, .09), (.20, .20), (.09, .30), (.065, .40), (.09, .43)], 'hair', 9, 1.2); hoop(g + UP * .395, .066, .04, 'brass', .016, 9); leaf([g + V((-.13, -.15, .08)), g + V((-.145, -.155, .15)), g + V((-.09, -.13, .235))], [0, .024, 0], .3, (-.6, -1, .1), 5, 'bone', 0.)
+    # the paddle he stirs with, leaning out at the back left
+    beam((-.28, .20, 1.7), (-1.02, .52, 2.52), .042, 'hide', 1., 6); beam((-.98, .50, 2.47), (-1.09, .55, 2.60), .062, 'brass', .9, 6)
+PROPS = {'stone_a': lambda: menhir(0, 2.75, .52, .34, 30), 'stone_b': lambda: menhir(1, 2.25, .60, .36, 31), 'stone_c': lambda: menhir(2, 1.55, .56, .38, 32, True), 'altar': altar, 'pedestal': pedestal, 'gem': gem, 'cradle': cradle, 'table': table, 'candle': candle, 'litter': litter, 'wreck': wreck, 'vat': vat, 'bubble': bubble}
