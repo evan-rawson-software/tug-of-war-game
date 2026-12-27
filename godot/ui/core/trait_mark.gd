@@ -1,6 +1,6 @@
-# The special a building can be found with (RUN.TRAITS: Thorns, Shielded, Volatile, Freezing, Vampiric), at a glance: a
+# The special a building can be found with (RUN.TRAITS: Thorns, Shielded, Volatile, Freezing, Vampiric, Splitting), at a glance: a
 # six-sided badge with a dark glyph on the trait's own colour, and its word. Factions and elements are round, damage types square and
-# armor a shield, so the shape alone says "trait"; the glyph tells the five apart without colour.
+# armor a shield, so the shape alone says "trait"; the glyph tells the six apart without colour.
 #   TraitMark.icon(id, px)      the badge as a texture        TraitMark.colour(id)   its colour
 #   TraitMark.badge(id, px)     the badge as a control, with its tooltip
 #   TraitMark.tag(id, px)       the word on a dark tag, beside RollMark.tag()
@@ -13,7 +13,7 @@ const Run := preload("res://godot/run/run.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 
 # apart from the roll colours (roll_mark.gd COLS: red, grey, white, green, blue, orange, pink) and from each other
-const COLS := {"thorns": Color("#bccb3c"), "shielded": Color("#b3a4ff"), "volatile": Color("#ffd42a"), "freezing": Color("#84ecff"), "vampiric": Color("#e8618f")}
+const COLS := {"thorns": Color("#bccb3c"), "shielded": Color("#b3a4ff"), "volatile": Color("#ffd42a"), "freezing": Color("#84ecff"), "vampiric": Color("#e8618f"), "splitting": Color("#3ddcb0")}
 
 # drawn on a 24 grid in one dark ink: L strokes, F filled
 const GLYPH := {
@@ -27,6 +27,8 @@ const GLYPH := {
 	"freezing": {"L": "M12 2.500v19M3.800 7.250l16.400 9.500M3.800 16.750l16.400-9.500M9 3.800l3 3 3-3M9 20.200l3-3 3 3M3.400 11.200l4.100-1.100-1.100-4.100M20.600 12.800l-4.100 1.100 1.100 4.100M3.400 12.800l4.100 1.100-1.100 4.100M20.600 11.200l-4.100-1.100 1.100-4.100", "F": ""},
 	# two fangs under a lip
 	"vampiric": {"L": "M2.500 5.500C6 8 18 8 21.500 5.500", "F": "M4 6.500L7.300 20.500 11.200 7.500zM20 6.500L16.700 20.500 12.800 7.500z"},
+	# a ball in two halves, along the crack its units wear (unit_traits.gd)
+	"splitting": {"L": "", "F": "M10.200 4A8.300 8.300 0 1 0 10.200 20L7.500 15.500 11 12 7.500 8.500zM13.800 4A8.300 8.300 0 1 1 13.800 20L11.600 16.500 15 12 11.600 7.500z"},
 }
 
 static func colour(id: String) -> Color: return COLS.get(id, Color.WHITE)

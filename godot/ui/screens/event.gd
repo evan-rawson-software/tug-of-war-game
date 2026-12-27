@@ -1,7 +1,8 @@
 # Events on the road: a free upgrade for one deck building (The Wandering Smith, Shrine of
 # Tempering), or a new faction or element for one (Banner of Many Colours, The Turncoat's Oath): choose the building on
 # the left, then one of the factions or elements beside each other on the right. The Hollow Star turns one to Aether and
-# takes some of its health: the sheet shows it before and after. The dares (RUN.EVENTS) show a gain and
+# takes some of its health: the sheet shows it before and after. The Alchemist's Vat takes two buildings, each card with the health it would
+# lose, and then shows the trait each got until you go on. The dares (RUN.EVENTS) show a gain and
 # a cost to accept or leave. The 3D scene is a ring of standing
 # stones with the building in the middle.
 extends "res://godot/ui/core/screen.gd"
@@ -49,6 +50,8 @@ func enter(d := {}) -> void:
 		action_bar([leave_btn])
 		return
 	if ev.get("kind") == "star": return _star(col, leave_btn)
+	if ev.has("got"): return _came_out(col, ev)
+	if ev.get("kind") == "vat": return _vat(col, leave_btn)
 	# a new faction or element
 	_keys = (ev.get("keys", run.pool.map(func(p): return p.key)) as Array).filter(func(k): return Run.entry(run, k) != null)
 	if not (pick.key in _keys): pick = {"key": _keys[0] if not _keys.is_empty() else null, "axis": null, "tag": null}
@@ -125,14 +128,9 @@ func _term(what: String, text: String, col: Color) -> Label:
 # ---------- a bargain (RUN.EVENTS): what you gain, what it costs, and Accept or Leave ----------
 func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
 	var e: Dictionary = Run.EVENT(ev.id)
-	var v := Kit.vbox(12)
+	var v := _deal([["−", e.cost, Pal.BAD], ["+", e.gain, Pal.GOOD]])
 	v.add_child(Kit.label("Your next battle", "Sub"))
-	for x in [["−", e.cost, Pal.BAD], ["+", e.gain, Pal.GOOD]]:
-		var sign := Kit.label(x[0], "Heading")
-		sign.add_theme_font_size_override("font_size", 44)
-		sign.add_theme_color_override("font_color", x[2])
-		sign.custom_minimum_size.x = 34
-		v.add_child(Kit.hbox(12, [sign, Kit.label(x[1], "Subhead")]))
+	v.move_child(v.get_child(-1), 0)
 	if e.get("team", false):
 		v.add_child(Kit.spacer(0, 4))
 		v.add_child(Kit.label("Everyone must accept", "Sub"))
@@ -144,6 +142,17 @@ func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
 	col.add_child(centered(terms))
 	col.add_child(Kit.spacer(0, 0, true))
 	main.stage.show_scene("event", {}, "deal%s%d@%s" % [ev.id, int(main.run.seed), str(main.run.at)])
+
+# its two sides, a line each: [sign, words, colour]
+func _deal(sides: Array) -> VBoxContainer:
+	var v := Kit.vbox(12)
+	for x in sides:
+		var sign := Kit.label(x[0], "Heading")
+		sign.add_theme_font_size_override("font_size", 44)
+		sign.add_theme_color_override("font_color", x[2])
+		sign.custom_minimum_size.x = 34
+		v.add_child(Kit.hbox(12, [sign, Kit.label(x[1], "Subhead")]))
+	return v
 
 # the Oath of Three: the terms over your deck, where you press the three that fight
 func _oath(col: VBoxContainer, ev: Dictionary, terms: Control) -> void:
@@ -166,18 +175,79 @@ func _oath(col: VBoxContainer, ev: Dictionary, terms: Control) -> void:
 	main.stage.show_scene("event", {}, "deal%s%d@%s" % [ev.id, int(run.seed), str(run.at)])
 	_mark()
 
+# how many of your buildings this event takes: the Oath of Three's, the Alchemist's Vat's
+func _many() -> int: return int(GD.RUN.VAT.count if main.run.event.kind == "vat" else Run.CFG().oathKeep)
+
 func _swear(i: int) -> void:
 	var k: String = _keys[i]
 	if _sworn.has(k): _sworn.erase(k)
-	elif _sworn.size() < int(Run.CFG().oathKeep): _sworn.append(k)
+	elif _sworn.size() < _many(): _sworn.append(k)
 	else: return Kit.sfx("deny")
 	_mark()
 
 func _mark() -> void:
 	for i in _keys.size(): _shelf.tile(i).set_added(_sworn.has(_keys[i]))
-	_count.text = "%d / %d" % [_sworn.size(), int(Run.CFG().oathKeep)]
+	_count.text = "%d / %d" % [_sworn.size(), _many()]
+	if main.run.event.kind == "vat":
+		_ok.disabled = not Run.vatOk(main.run, _sworn)
+		return _vat_scene(_sworn)
 	_ok.disabled = not Run.oathOk(main.run, _sworn)
-	_ok.tooltip_text = "At least 1 must spawn units." if _ok.disabled and _sworn.size() == int(Run.CFG().oathKeep) else ""
+	_ok.tooltip_text = "At least 1 must spawn units." if _ok.disabled and _sworn.size() == _many() else ""
+
+# ---------- the Alchemist's Vat: two buildings, a random trait each, for some of their health ----------
+func _vat(col: VBoxContainer, leave_btn: Button) -> void:
+	var run: Dictionary = main.run
+	_ok = Kit.btn("Accept", "gold", func():
+		Kit.sfx("chime")
+		main.run_act("eventChoose", [{"key": "yes", "keys": _sworn}]), "main")
+	_ok.custom_minimum_size = Vector2(300, 76)
+	col.add_child(centered(Kit.panel("DarkFrame", Kit.hbox(30, [Kit.icon(Icons.relic("vat", 256), 100),
+		_deal([["−", "%s%% health" % Kit.CT.whole(GD.RUN.VAT.health), Pal.BAD], ["+", "A random trait", Pal.GOOD]]), Control.new()]))))   # the empty one keeps the words off the frame
+	_keys = Run.vatCan(run).map(func(p): return p.key)
+	var items := []
+	for k in _keys:
+		var p: Dictionary = Run.entry(run, k)
+		var d: Dictionary = Run.defFor(p)
+		var then := UpgradeView.dipped(run, p)
+		items.append({"def": d, "change": then, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "level": main.starts_at(p), "title": main.pool_title(p), "change": then})})
+	_count = Kit.label("", "Subhead")
+	col.add_child(section("Choose %d buildings" % _many(), [_count]))
+	_shelf = Shelf.new()
+	_shelf.setup(items, {"inspector": make_inspector(), "sel": -1, "columns": mini(7, maxi(1, items.size())), "width": 150, "gap": 18, "empty": ""})
+	_shelf.chosen.connect(_swear)
+	_shelf.activated.connect(_swear)
+	col.add_child(deck_scroll(_shelf, items.size(), 7, 150, 18))
+	action_bar([leave_btn, _ok])
+	_mark()
+
+func _vat_scene(keys: Array) -> void:
+	main.stage.show_scene("vat", {"defs": keys.map(func(k): return Run.defFor(Run.entry(main.run, k)))}, "vat%d@%s%s" % [int(main.run.seed), str(main.run.at), keys])
+
+# what came out: the two side by side, each with its trait and the health it paid
+func _came_out(col: VBoxContainer, ev: Dictionary) -> void:
+	var got: Array = ev.got.map(func(k): return Run.entry(main.run, k)).filter(func(e): return e != null)
+	var row := Kit.hbox(20)   # each under the building itself in the scene
+	row.name = "Got"
+	for e in got: row.add_child(_one_out(e))
+	col.add_child(centered(row))
+	var on := Kit.btn("Continue", "gold", func(): main.run_act("leave"), "main")
+	on.custom_minimum_size = Vector2(300, 76)
+	action_bar([on])
+	_vat_scene(ev.got)
+
+func _one_out(e: Dictionary) -> Control:
+	var d: Dictionary = Run.defFor(e)
+	var pic := Kit.deck_pic(d, main.pictures.picture(d), 210)
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var hp := Kit.changed(UpgradeView.dipped(main.run, e).rows[0])
+	hp.alignment = BoxContainer.ALIGNMENT_CENTER
+	var line := Kit.TraitMark.line(e.trait)   # what you came for, in large writing
+	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	line.get_child(0).custom_minimum_size = Vector2(44, 44)
+	for k in ["normal", "bold"]: line.get_child(1).add_theme_font_size_override(k + "_font_size", Kit.Theme_.least(26))
+	var v := Kit.vbox(12, [pic, Kit.label(d.name, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), line, hp])
+	v.custom_minimum_size.x = 430
+	return Kit.panel("Parchment", v)
 
 func _set_pick(np: Dictionary) -> void:
 	pick = np
@@ -189,9 +259,11 @@ func place() -> Dictionary:
 	var p := super()
 	p.pick = pick
 	p.sworn = _sworn
+	p.vat = _shelf != null and _count != null
 	return p
 
 func put_back(p: Dictionary) -> void:
+	if p.vat and _shelf == null: return main.focus_default()   # the Alchemist's Vat was accepted: what came out stands where the shelf was
 	if _side != null and p.pick.key in _keys: _set_pick(p.pick)
 	if _count != null:
 		_sworn = p.sworn.filter(func(k): return k in _keys)

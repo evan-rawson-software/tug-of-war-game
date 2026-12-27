@@ -194,7 +194,7 @@ func begin() -> void:
 
 # one unit's collar. r: battle_units.gd Rec; F: its model's Fit
 func mark(r, F: Fit) -> void:
-	var left: float = 1.0 - r.dying / Traits.GONE if r.dying >= 0 else 1.0
+	var left: float = 1.0 - r.dying / Traits.GONE if r.dying >= 0 and not r.splits else 1.0
 	if left <= 0.0: return
 	var t0 := Time.get_ticks_usec()
 	if lot == null: lot = Traits.Lot.new(mesh(), material(), 16); add_child(lot.mmi)

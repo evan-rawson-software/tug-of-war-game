@@ -94,7 +94,7 @@ static func make(rarity: String, level: int, path, element, fallback := "", roll
 # a unit's look: its building's rarity, level and path at the moment it came out
 static func of(st: Dictionary, u) -> Look:
 	if u.tamed and u.kin != null: return make(str(u.kin.def.rarity), int(u.kin.level), u.kin.path, u.se, str(u.sf), u.kin.def.get("roll"))
-	if u.summon:
+	if u.summon and not u.piece:      # (a small copy looks like the one it was: its building's)
 		var s: Array = SUMMONS.get(u.name, [0, 0])
 		var k := make("Bronze", 1, null, u.se, str(u.sf))
 		k.tier = s[0]; k.stage = s[1]

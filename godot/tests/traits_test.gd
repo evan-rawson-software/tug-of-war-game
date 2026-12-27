@@ -167,3 +167,48 @@ func _battle() -> void:
 	d[2].hp = 1.0
 	Sim.kill(d[0], d[1], d[2], {})
 	ok(d[2].dead and d[0].sides[0].placed[0].kills == 1, "its building gets the kill")
+	d = duel.call("splitting")
+	var part: float = d[1].traits.splitting; var fell: int = d[0].sides[0].deathsRound
+	Sim.kill(d[0], d[1], d[2], {})
+	var two: Array = d[0].units.filter(func(u): return u.piece)
+	ok(two.size() == 2 and two.all(func(u): return u.side == 0 and u.name == d[1].name and near(u.hp, d[1].maxHp * part) and near(u.dmg, d[1].dmg * part) and u.rad < d[1].rad), "two small copies: %d" % two.size())
+	ok(two.all(func(u): return not u.traits.has("splitting") and not u.bounty) and d[0].sides[0].deathsRound == fell + 1, "that don't split again and pay nothing")
+	Sim.kill(d[0], two[0], d[2], {})
+	ok(d[0].units.filter(func(u): return u.piece and not u.dead).size() == 1 and d[0].sides[0].deathsRound == fell + 1, "and their deaths count for nothing")
+	_splits()
+
+# Splitting with what else a unit can have: every unit splits once, and a small copy has the small share of whatever grows with its health and damage
+func _splits() -> void:
+	var fall := func(more: Dictionary, with := {}) -> Array:   # [state, the unit, its copies, all that came of it]
+		var a := fight(own("h_earth", "splitting"))
+		var st: Dictionary = a.st
+		st.phase = "combat"; st.units.clear()
+		for k in with: st.sides[0][k] = with[k]
+		var x: Sim.Unit = Sim.makeUnit(st, 0, a.spec.merged({"traits": a.spec.traits.merged(more)}, true), 48.0, a.b.uid, "Humans", "Earth", false, 0.0)
+		x.champion = true; x.nth = 2
+		Sim.kill(st, x, null, {})
+		return [st, x, st.units.filter(func(u): return u.piece), st.units.filter(func(u): return u != x)]
+	var part: float = Run.TRAIT("splitting").gives.splitting
+	var d: Array = fall.call({"volatile": {"r": 3, "dmg": 200}, "deathBurst": {"r": 3, "dmg": 100}, "shielded": 40.0, "coins": 50})
+	ok(d[2].size() == 2 and d[2].all(func(u): return near(u.traits.volatile.dmg, 200 * part) and near(u.traits.deathBurst.dmg, 100 * part) and near(u.shield, 40 * part) and not u.traits.has("coins")), "small explosions and shields, and no coins")
+	ok(d[1].traits.volatile.dmg == 200 and d[2].all(func(u): return u.champion and u.nth == 2), "of a champion, small champions")
+	var lamp := {"uniq": {"q_lantern": Sim.Building.new()}}
+	d = fall.call({"summonOnDeath": 1}, lamp)
+	var back: Array = d[3].filter(func(u): return not u.piece)
+	ok(d[2].size() == 2 and back.size() == 1 and back[0].name == d[1].name and not back[0].traits.has("splitting"), "the Widow's Lantern brings it back whole, and it doesn't split again")
+	d = fall.call({"summonOnDeath": 1})
+	ok(d[3].filter(func(u): return u.name == "Skeleton").size() == 1, "one Skeleton rises, as without the trait")
+	Sim.kill(d[0], d[2][0], null, {})
+	ok(d[0].units.filter(func(u): return u.name == "Skeleton").size() == 1, "and none from a small copy")
+	d = fall.call({"reassemble": true})
+	ok(d[0].rubble.size() == 1 and d[2].all(func(u): return not u.traits.has("reassemble")), "a Cobblekin leaves one heap of rubble")
+	# Ysolt's gold and what her tower gets come from her own dead only
+	var y: Dictionary = fight(own("h_earth", "splitting"))
+	var ys: Dictionary = y.st
+	ys.phase = "combat"; ys.units.clear()
+	ys.sides[0].cmd = GD.RUN.COMMANDERS.filter(func(c): return c.id == "ysolt")[0]
+	var gold: float = ys.sides[0].gold
+	Sim.kill(ys, Sim.makeUnit(ys, 0, y.spec, 48.0, y.b.uid, "Humans", "Earth", false, 0.0), null, {})
+	var once: float = ys.sides[0].gold - gold
+	for u in ys.units.filter(func(u): return u.piece): Sim.kill(ys, u, null, {})
+	ok(once > 0 and ys.sides[0].gold - gold == once, "Ysolt gets gold for the unit, not for its copies: %s, %s" % [once, ys.sides[0].gold - gold])

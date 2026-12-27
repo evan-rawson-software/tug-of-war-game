@@ -54,6 +54,18 @@ static func hook() -> Array:
 		out.append([Big.STEEL, _spike(b, Vector3(0, 0.02, 0), 0.14, 0.66), i % 2])
 	return out
 
+# the burst of a unit that splits, seen flat on, 1 from its middle to its longest points: drops flying out all round, long and short in turn
+static func pop() -> Array:
+	var out := []; var n := 10
+	for i in n:
+		var b := Basis(Vector3.BACK, TAU * (i + 0.5) / n); var long := i % 2 == 0
+		var at := b * Vector3(0, 0.62, 0); var r := 0.085 if long else 0.06; var f := []
+		for j in 4:      # a drop: a long point outward, a blunt one back
+			var p := at + b * Vector3(cos(j * TAU / 4) * r, 0, sin(j * TAU / 4) * r); var q := at + b * Vector3(cos((j + 1) * TAU / 4) * r, 0, sin((j + 1) * TAU / 4) * r)
+			f.append_array([[b * Vector3(0, 1.0 if long else 0.86, 0), p, q], [b * Vector3(0, 0.50, 0), p, q]])
+		out.append([Big.OWN if long else PALE, Big._solid(f, at)])
+	return out
+
 # one jaw of a snare, lying flat to the right of its hinge (the z axis) with its teeth up; radius 1
 static func jaw() -> Array:
 	var iron := PackedVector3Array(); var edge := PackedVector3Array(); var teeth := PackedVector3Array(); var n := 7

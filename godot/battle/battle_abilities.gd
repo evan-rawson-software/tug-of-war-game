@@ -9,12 +9,16 @@ extends RefCounted
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const Units := preload("res://godot/battle/battle_units.gd")
+const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
+const POP := 0.20          # how long the burst of a unit that splits shows
+const POPS := 6             # more of them at once than this, and each throws less about
 const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth": "#C9A66B", "shadow": "#B9A4E6", "light": "#F2E3A0",
 	"gold": "#ffd76a", "dust": "#c9b08a", "bone": "#efe6d2", "blood": "#ff3b2a", "heal": "#c8ffd0", "drain": "#8fe07a", "soul": "#5fe39a"}
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.9, "rise": 0.9, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
-	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9}
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5}
 const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap"]
 
 var fx                     # battle_fx.gd
@@ -114,6 +118,11 @@ func start(f: Dictionary, units) -> void:
 	else:
 		s.b = s.a
 	if name == "song" and actor != null: last_song = str(actor.u.se); s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
+	if name == "split":      # out of the middle of the one that fell, wherever the copies stand
+		var was = units.recs.get(int(f.id)); var top: float = units.top_of(was) if was != null else 2.0
+		if was != null: s.a.x = was.x; s.a.z = was.z; s.air = was.type == "flyer"
+		if was != null and s.air: top += was.kind.mid * was.kind.scale * 0.4
+		s.a.y = top * 0.52; s.r = clampf(0.6 + 0.45 * top * (0.7 if s.get("air", false) else 1.0), 1.2, 2.8); s.col = TraitMark.colour("splitting")
 	if name == "pierce" and actor != null: s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
@@ -394,6 +403,17 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 		"fling":
 			var rr := 0.3 + 1.4 * _ease(k)
 			_ring(A.x, A.z, rr, rr, _c("dust"), (1 - k) * 0.7)
+		"split":  # it swells first (battle_units.gd), then bursts
+			var age: float = s.t0 - float(f.t) - Units.SWELL
+			if age < 0.0: return
+			if not s.has("open"): s.open = true; _pop(f, s)
+			var q := age / POP
+			if q < 1.0:      # on the camera's side of whoever stands round it, or a crowd hides it
+				var eye: Basis = fx._eye()
+				fx.pops.add_xf(Transform3D((eye * Basis(Vector3.BACK, float(int(f.id) % 7))).scaled_local(Vector3.ONE * s.r * (0.8 + 0.6 * _ease(q))), A + eye.z * 3.5), s.col)
+			if not s.get("air", false):
+				var R: float = s.r * (0.5 + 0.9 * _ease(k))
+				_ring(A.x, A.z, R, R * 0.9, s.col, (1.0 - k) * 0.9)
 		"cinder":
 			var R := maxf(1.0, s.r)
 			_ring(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), _c("fire"), 1 - k)
@@ -456,6 +476,19 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 			_rubble(A, k, 18, 3.4, 1.6)
 			var k2 := maxf(0.0, (k - 0.22) / 0.78)
 			if k2 > 0: _ring(A.x, A.z, R * L.SX * 0.8 * _ease(k2), R * L.SZ * 0.75 * _ease(k2), _c("earth"), (1 - k2) * 0.8)
+
+# what a unit throws about as it bursts in two. One that explodes as well (Volatile) has its flash and smoke already
+func _pop(f: Dictionary, s: Dictionary) -> void:
+	var many := 0; var blast := false
+	for e in _st:
+		if e[0].a == "split": many += 1
+		elif e[0].a == "cinder" and e[0].get("id") == f.id: blast = true
+	var less := minf(1.0, float(POPS) / many)
+	var at: Vector3 = s.a + fx._eye().z * 1.5
+	fx.sparks(at, s.col, ceili(9 * less), 3.0 + s.r, 0.4, 0.10, -7.0, 1.0)
+	if blast: return
+	if not fx.calm and many <= POPS: fx.flash(at, s.col.lightened(0.2), s.r * 1.1, 0.12)
+	fx.puffs(at, s.col.lightened(0.72), ceili(4 * less * (0.5 if fx.calm else 1.0)), 0.34 * s.r, 0.45, 0.45 * s.r, 0.5, 0.8)
 
 # Chain hook: the hook flies out with the chain swinging behind it, bites, and the chain is hauled in with whoever is on it
 func _chain(f: Dictionary, s: Dictionary, units, sdt: float) -> void:

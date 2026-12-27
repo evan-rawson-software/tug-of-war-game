@@ -87,6 +87,7 @@ shape says "trait", and the glyph tells them apart without colour. The colours k
 | Volatile | a blast on yellow |
 | Freezing | a snowflake with branched arms on ice blue |
 | Vampiric | two fangs on rose |
+| Splitting | a ball in two halves on sea green |
 
 - **Cards:** the badge always, and the trait's word on a dark tag beside the roll's word. In a small window the tags close in, and a card with
   no room for both words keeps the badge alone.
@@ -186,6 +187,8 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
   stand the price and the gain side by side, as big as each other: "Health 73 → 40" in red, "+10% damage against all" in green (Evan,
   2026-12-24: "Yes, show the gain"; an aura hits nobody, so it has no gain there). Then comes the sheet of what it becomes, with every count that moves and the bonus that switches on. With a controller A on a card goes to the Transform button,
   since it can't be taken back.
+- **The Alchemist's Vat.** Your deck as at the Oath of Three, the two you press get a green tick. Every card and the sheet show the health it would lose, "96 → 81" in red
+  (`UpgradeView.dipped`). Then the two stand side by side with the trait's badge and its line, until Continue.
 - **Run history** never calls a run's main element Aether, and shows the sky behind the Aether buildings in its deck list.
 
 ## Refreshing in place

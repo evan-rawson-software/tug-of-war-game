@@ -1089,10 +1089,11 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		u = made.unit
 		var roll = b.def.get("roll")
 		if roll != null: u = u.merged({"hp": float(u.hp) * (1 + float(roll[0]) / 100), "dmg": float(u.dmg) * (1 + float(roll[1]) / 100)}, true)
+		if b.def.has("vat"): u = u.merged({"hp": float(u.hp) * float(b.def.vat)}, true)   # and what it gave to the Alchemist's Vat
 	var lvl = levelMult(u, L)
 	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
 		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "rad": u.get("rad", 0), "traits": u.traits.duplicate(), "sup": []}
-	if shares(side) or truthy(s.traits.get("chimera")): _spread(side, b, s.traits)
+	if shares(side) or truthy(s.traits.get("chimera")) or not is_same(made, b.def): _spread(side, b, s.traits)   # a Casting Floor's own trait too
 	if truthy(s.traits.get("volatile")): s.traits.volatile = s.traits.volatile.merged({"dmg": float(s.traits.volatile.dmg) * lvl}, true)   # it grows with the level, as health and damage do
 	if truthy(s.traits.get("shielded")): s.traits.shielded = float(s.traits.shielded) * lvl   # so does this
 	for n in auraTouch(side, b):
@@ -2199,9 +2200,10 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				if b != null: tgt.kin = {"def": madeAs(ts, b), "level": b.level, "path": b.path}
 				s.catches.append(tgt)
 		payKill(st, tgt, att == null and fl != null and fl.has("count") and is_same(fl.count, st.sides[1 - tgt.side].towerCount))
-	ts.deathsRound += 1
-	ts.deathsAll += 1
-	var toll := cmdV(ts, "toll") + num(tgt.traits.get("coins"))   # Ysolt: every one of hers that dies, whatever it was, and Burial coins
+	if not tgt.piece:
+		ts.deathsRound += 1
+		ts.deathsAll += 1
+	var toll := (0.0 if tgt.piece else cmdV(ts, "toll")) + num(tgt.traits.get("coins"))   # Ysolt: every one of hers that dies, whatever it was, and Burial coins
 	if toll:
 		ts.gold += toll
 		ts.tollRound += toll
@@ -2293,6 +2295,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	for e in st.bySide[1 - tgt.side]:
 		if not e.dead and e.strip == tgt.strip and truthy(e.traits.get("soulFeast")) and dist(e, tgt) <= C("pathR"):
 			healBy(st, e, e, e.maxHp * float(e.traits.soulFeast))
+	if truthy(TT.get("splitting")): split(st, tgt)
 	if not tgt.summon:
 		var sk = null
 		var lamp = ts.uniq.get("q_lantern")
@@ -2332,6 +2335,7 @@ static func comeBack(st: Dictionary, u: Unit, lamp: Building):
 	if st.units.size() > SAFETY_MAX_UNITS: return null
 	var tr: Dictionary = u.traits.duplicate()
 	tr.cloak = false
+	tr.erase("splitting")   # it has split already
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp, "dmg": u.dmg, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
 		u.pos, u.src, u.sf, u.se, true, u.lat, u.strip)
 	r.shield = 0.0
@@ -2343,6 +2347,30 @@ static func comeBack(st: Dictionary, u: Unit, lamp: Building):
 	ab(st, "relight", r, r, 0.6)
 	st.sides[u.owner].did("q_lantern", 1)
 	return r
+
+# Splitting: a fallen unit leaves SPLIT_N small copies of itself, each with this share of its health, its damage and what grows with them.
+# They don't split again, pay no bounty and count for nothing that Ysolt gains from her dead; else they are units like it
+const SPLIT_N := 2
+static func split(st: Dictionary, u: Unit) -> void:
+	if st.units.size() > SAFETY_MAX_UNITS: return
+	var part := float(u.traits.splitting)
+	var tr: Dictionary = u.traits.duplicate()
+	for x in ["splitting", "cloak", "coins", "reassemble", "summonOnDeath"]: tr.erase(x)
+	if truthy(tr.get("shielded")): tr.shielded = float(tr.shielded) * part
+	for x in ["volatile", "deathBurst"]:
+		if truthy(tr.get(x)): tr[x] = tr[x].merged({"dmg": float(tr[x].dmg) * part}, true)
+	var ids := []
+	for i in SPLIT_N:
+		var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * part, "dmg": u.dmg * part, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad * SPLIT_SIZE, "traits": tr, "sup": u.sup},
+			u.pos, u.src, u.sf, u.se, true, u.lat + u.rad * (i * 2 - 1) * 0.8, u.strip)
+		r.piece = true
+		r.champion = u.champion
+		r.nth = u.nth
+		r.growth = u.growth
+		r.tamed = u.tamed; r.kin = u.kin
+		ids.append(r.id)
+	ab(st, "split", u, u, 0.5, {"ids": ids})
+const SPLIT_SIZE := 0.7   # how big a copy is
 
 # Reassemble: a fallen Cobblekin leaves rubble; when a second falls near it in time, one rises between them at full health.
 # One that rose this way leaves no rubble.
@@ -2365,6 +2393,7 @@ static func reassemble(st: Dictionary, u: Unit) -> void:
 	var k = 1 + num(u.traits.get("bond"))
 	var tr: Dictionary = u.traits.duplicate()
 	tr.cloak = false
+	tr.erase("splitting")   # both have split already
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * k, "dmg": u.dmg * k, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
 		(u.pos + b.pos) / 2, u.src, u.sf, u.se, true, (u.lat + b.lat) / 2, u.strip)
 	r.reborn = true

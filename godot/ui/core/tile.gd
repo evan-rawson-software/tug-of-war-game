@@ -203,12 +203,16 @@ func _change(c: Dictionary, w: float) -> Control:
 	var px := Theme_.least(int(clampf(w / 8.5, 17, 24)))
 	var small_px := Theme_.least(int(clampf(w / 11.0, 14, 18)))
 	var arrow := func() -> Label: return _written("→", px, _ink)
+	if not c.has("to"): return _numbers(Kit.vbox(0), c.rows, w, px)   # its roll stays (the Alchemist's Vat)
 	var top := Kit.hbox(5, [_written("Lv %d" % c.level[0], px, _ink), arrow.call(), _written("Lv %d" % c.level[1], px, UpgradeView.ink(1))] if c.level != null
 		else [arrow.call(), RollMark.tag(c.to, small_px) if has_word(w) else RollMark.pips(c.to, clampf(w / 20.0, 6.0, 9.0))])
 	top.name = "To"
-	var box := Kit.vbox(0, [top])
-	for r in c.rows:   # an aura's "+18% → +19%" is "+18 → 19%" here: a small card has no room for more
-		var h := Kit.hbox(4, [Kit.icon(r.icon, int(px * 1.05)), _written(r.was.trim_suffix("%"), px, Color(_ink, 0.7)), arrow.call(), _written(r.now.trim_prefix("+"), px, UpgradeView.ink(r.way))])
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	return _numbers(Kit.vbox(0, [top]), c.rows, w, px)
+
+func _numbers(box: VBoxContainer, rows: Array, w: float, px: int) -> Control:
+	for r in rows:   # an aura's "+18% → +19%" is "+18 → 19%" here: a small card has no room for more
+		var h := Kit.hbox(4, [Kit.icon(r.icon, int(px * 1.05)), _written(r.was.trim_suffix("%"), px, Color(_ink, 0.7)), _written("→", px, _ink), _written(r.now.trim_prefix("+"), px, UpgradeView.ink(r.way))])
 		h.name = "Change"
 		var f: Font = Theme_.font("body_bold")
 		var words := h.get_children().slice(1)
@@ -225,7 +229,6 @@ func _change(c: Dictionary, w: float) -> Control:
 		h.set_anchors_preset(Control.PRESET_CENTER)
 		h.grow_horizontal = Control.GROW_DIRECTION_BOTH; h.grow_vertical = Control.GROW_DIRECTION_BOTH
 		box.add_child(room)
-	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	for n in [box] + box.find_children("*", "Control", true, false): n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return box
 

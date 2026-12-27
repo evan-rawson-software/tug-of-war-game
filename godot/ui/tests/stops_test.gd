@@ -22,7 +22,7 @@ func run() -> bool:
 	var s := Stage.new(); root.add_child(s)
 	var defs := GD.DEF.values().filter(func(d): return d.get("unit") != null).slice(0, 8)
 	var wares := defs.map(func(d): return {"kind": "building", "def": d, "id": d.id, "sold": false})
-	var all := {"anvil": {"defs": defs}, "market": {"items": wares}, "event": {"def": defs[0]}, "spoils": {"defs": defs.slice(0, 3)}, "camp": {}, "war": {"defs": defs.slice(0, 5), "enemy_factions": ["Orcs"]}, "end": {"won": true}}
+	var all := {"anvil": {"defs": defs}, "market": {"items": wares}, "event": {"def": defs[0]}, "vat": {"defs": defs.slice(0, 2)}, "spoils": {"defs": defs.slice(0, 3)}, "camp": {}, "war": {"defs": defs.slice(0, 5), "enemy_factions": ["Orcs"]}, "end": {"won": true}}
 	for n in all:
 		s.show_scene(n, all[n], "a")
 		ok(s._place != null and s._place.place == s.Stops.place_of(n, all[n]), n + " stands on its place")
@@ -32,7 +32,7 @@ func run() -> bool:
 			many += 1
 		ok(many > 6, "%s has its props (%d)" % [n, many])
 		var seen: int = s._root.get_children().filter(func(c): return c.has_meta("real")).size()
-		ok(seen == {"anvil": 7, "market": 8, "event": 1, "spoils": 3, "camp": 0, "war": 5, "end": 0}[n], "%s shows the buildings it is given (%d)" % [n, seen])
+		ok(seen == {"anvil": 7, "market": 8, "event": 1, "vat": 2, "spoils": 3, "camp": 0, "war": 5, "end": 0}[n], "%s shows the buildings it is given (%d)" % [n, seen])
 		ok(s.env.tonemap_mode == Environment.TONE_MAPPER_LINEAR, n + " has the ink's light")
 	# the same stop with something else on show keeps its ground; another one gets its own
 	s.show_scene("market", {"items": wares}, "b"); var was = s._place

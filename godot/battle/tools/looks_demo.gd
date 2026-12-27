@@ -8,6 +8,8 @@
 # gives the blue side's units rolls too, as likely as in a run (or --rolls top: one in three is a top roll).
 # traits: each unit plain and with each trait (RUN.TRAITS), at one --level (--roll 0 to 6; --turn the way it faces, in degrees). --mode brawl: a fight in the normal framing
 # with a trait on some squads (--tamed: and half of them tamed).
+# split: each unit with Splitting falls (--with volatile: and that trait too), a picture --every seconds (0.05) of it.
+# burst: a fight in the normal framing whose blue side has Splitting (--units, three: one of the first, two of each other); says when each splits
 # tamed: each unit with a tamed one's collar (unit_collar.gd) in the battle's own view, half turned, facing right and left (--side 1: the red side's;
 # --with <trait>: and that trait too; --anim attack --t 0.5: so far into that clip; --units all; --plain: without it). --row: all in one row (--real: as big as in a battle).
 # champion: each unit beside itself as a champion, at one --level.
@@ -161,13 +163,50 @@ func _traits() -> void:
 			var u = _put(s, 0, 50.0 + (i - (ids.size() - 1) / 2.0) * gap / L.SX, 0.0, level, null if level < 4 else "A", ROLLS[int(a["--roll"])] if a.has("--roll") else null)
 			u.cd = 5.0; _trait(u, ids[i])
 		var mid := Vector3(0, tall * 0.62 if b.unit.kind != "flying" else tall * 0.75, 0)
-		cam.position = mid + Vector3(0, sin(0.45), cos(0.45)) * gap * ids.size() * (1.05 if get_window().size.x < get_window().size.y * 3.2 else 0.78)
+		cam.position = mid + Vector3(0, sin(0.45), cos(0.45)) * gap * ids.size() * (1.42 if get_window().size.x < get_window().size.y * 3.2 else 1.0)
 		cam.look_at(mid)
 		for r in 30: view.units.update(st, 0.05, 1.0, false); view.draw(0.05)
 		for r in view.units.recs.values(): r.yaw = deg_to_rad(float(a.get("--turn", "28")))
 		view.fx.clear(); view.power.clear()
 		view.draw(0.0)
 		await _shot("traits_%s" % s)
+
+# each unit falls and splits, seen close: its pictures side by side in time (--every seconds)
+func _split() -> void:
+	var cam := Camera3D.new(); cam.fov = 24; add_child(cam); cam.current = true
+	var gap: float = float(a.get("--every", "0.05")); var level := int(a["--level"]) if a["--level"] != "10" else 1
+	for s in a["--units"].split(","):
+		st.units.clear(); st.bySide[0].clear(); st.fx.clear(); view.units.clear(); view.fx.clear(); view.power.clear()
+		var u = _put(s, 0, 50.0, 0.0, level, null if level < 4 else "A")
+		u.cd = 9.0; _trait(u, "splitting"); if a.has("--with"): _trait(u, a["--with"])
+		if a.has("--champion"): u.champion = true
+		var tall: float = view.units.kind(s).crown * view.units.kind(s).scale * (1.5 if a.has("--champion") else 1.0)
+		var mid := Vector3(0, tall * 0.5, 0)
+		cam.position = mid + Vector3(0, sin(0.55), cos(0.55)) * maxf(9.0, tall * 4.6); cam.look_at(mid)
+		st.phase = "combat"
+		for i in 12: st.t += 0.05; view.draw(0.05)
+		Sim.kill(st, u, null, null)
+		st.units = st.units.filter(func(x): return not x.dead)
+		for i in 14:
+			st.t += gap; view.draw(gap)
+			for f in st.fx: f.t -= gap
+			st.fx = st.fx.filter(func(f): return f.t > 0)
+			await _shot("split_%s_%02d" % [s, i])
+
+func _burst() -> void:
+	seed(int(a.get("--seed", "7")))
+	var lvl := int(a["--level"]) if a["--level"] != "10" else 1
+	var mine: Array = Array(a["--units"].split(","))
+	for i in mine.size():
+		for j in (1 if i == 0 else 2):
+			var u = _put(mine[i], 0, 45.5 - j * 1.6, [0.0, -6.4, 5.4][i] + (j % 2) * 1.4, lvl, "A" if lvl >= 4 else null, [0, 0])
+			u.src = 1000 + i; _trait(u, "splitting"); u.hp *= float(a.get("--big", "0.33")) if i == 0 else [0.4, 0.22][j]      # they fall one after another
+			if a.has("--with"): _trait(u, a["--with"])
+	for q in [["ironhide", 0.4, 1], ["wight", -6.0, 1], ["wight", 6.0, 1]]:
+		for j in q[2]: _put(q[0], 1, 53.5 + j * 1.4, q[1] + (j % 2) * 1.6, 3, null).dmg *= float(a.get("--hard", "1.6"))
+	view.fx.heard.connect(func(k, at): if k == "split": print("splits at %.2f s, %s" % [view._t, view.camera.unproject_position(at)]))
+	view._t = 0.0
+	await _film()
 
 func _slugs() -> Array:
 	if a["--units"] != "all": return Array(a["--units"].split(","))
@@ -381,17 +420,23 @@ func _fill(n: int) -> void:
 # the battle's own rules run the fight; the pictures come every clip frame, or a few stills
 func _film() -> void:
 	var secs := float(a["--clip"])
-	var dt := 1.0 / 24.0
-	var n := int((secs if secs > 0 else 6.0) * 24)
+	var fps := int(a.get("--fps", "24"))
+	var dt := 1.0 / fps
+	var n := int((secs if secs > 0 else float(a.get("--secs", "6"))) * fps)
 	var acc := 0.0
 	var stills: PackedStringArray = a.get("--at", "40,75,110,140").split(",")
 	if a.has("--zoom"): view.camera.zoom = float(a["--zoom"])
 	view.camera.centre_on(Vector3.ZERO); view.camera.snap()
+	var near_ := Vector3.ZERO
+	if a.has("--closer"): view.camera.zoom = 0.27; view.camera.centre_on(Vector3(-2.0, 0, -2.6)); near_ = view.camera.pan
 	for f in n:
 		acc += dt
 		while acc >= L.DT and st.phase == "combat":
 			Sim.tick(st, L.DT); acc -= L.DT
 		view.alpha = acc / L.DT
+		if a.has("--closer"):      # from the usual view to a close one, that many seconds in
+			var k := smoothstep(0.0, 1.5, f * dt - float(a["--closer"]))
+			view.camera.zoom = lerpf(1.0, 0.27, k); view.camera.pan = Vector3.ZERO.lerp(near_, k); view.camera.snap()
 		view.draw(dt)
 		if secs > 0: await _shot("f%04d" % f)
 		elif str(f) in stills: await _shot("%s_%d" % [a["--mode"], f])

@@ -1,6 +1,7 @@
 # How a unit shows the trait its building was found with (RUN.TRAITS): one simple part on its body, the same on every unit, and a thin
 # ring at its feet, both in the trait's colour (trait_mark.gd). Thorns: a band of spikes. Shielded: a clear bubble, while it has any
-# shield left. Volatile: three lit bombs. Freezing: ice on its shoulders. Vampiric: drops of blood that circle it. (docs/unit-looks.md)
+# shield left. Volatile: three lit bombs. Freezing: ice on its shoulders. Vampiric: drops of blood that circle it. Splitting: a jagged crack
+# round its middle, where it will come apart. (docs/unit-looks.md)
 # A trait is one mesh and one MultiMesh, however many units have it. The parts ride on the chest bone and take their size from the
 # model's own chest and shoulders (fit()), so nothing is set by hand per unit.
 extends Node3D
@@ -10,7 +11,7 @@ const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const FILL := preload("res://godot/battle/shaders/trait_fill.gdshader")
 const LINE := preload("res://godot/battle/shaders/trait_line.gdshader")
 const SHELL := preload("res://godot/battle/shaders/trait_shell.gdshader")
-const IDS := ["thorns", "shielded", "volatile", "freezing", "vampiric"]
+const IDS := ["thorns", "shielded", "volatile", "freezing", "vampiric", "splitting"]
 const CHEST := ["chest", "rchest", "torso", "body"]
 const GONE := 0.18                # seconds the parts take to go when their unit falls, and the bubble to pop
 
@@ -155,6 +156,18 @@ static func mesh(id: String) -> Mesh:
 				var o := d * 0.75
 				g.col = Color("#e3224f"); g.ball(o, 0.34, 2.6)
 				g.col = Color("#ffd3dc", 0.0); g.ball(o + Vector3(-0.13, 0.02, 0.24), 0.1, 0.0, 6, 4)
+		"splitting":  # a jagged band over its shoulders and under its chest: the crack it will break along
+			var n := 14
+			var at := func(i: int) -> Vector3:   # round the chest from side to side, squarer than a circle, so it clears the shoulders
+				var c := cos(TAU * i / n); var s := sin(TAU * i / n)
+				return Vector3(signf(c) * pow(absf(c), 0.7) * 1.06, signf(s) * pow(absf(s), 0.7) * 1.12, 0)
+			var ring := func(i: int) -> Array:
+				var d: Vector3 = at.call(i).normalized(); var z := 0.32 if i % 2 else -0.32
+				return [d * 0.30 + Vector3(0, 0, z), Vector3(0, 0, z + 0.30) + d * 0.08, d * -0.05 + Vector3(0, 0, z), Vector3(0, 0, z - 0.30) + d * 0.08]
+			g.col = hue
+			for i in n:
+				var A: Vector3 = at.call(i); var C: Vector3 = at.call(i + 1); var P: Array = ring.call(i); var Q: Array = ring.call(i + 1)
+				for j in 4: var m := (j + 1) % 4; g.tri(P[j], Q[j], P[m], A, C, A); g.tri(P[m], Q[j], Q[m], A, C, C)
 	_meshes[id] = g.mesh()
 	return _meshes[id]
 
@@ -214,7 +227,7 @@ func _lot(id: String) -> Lot:
 func mark(r, F: Fit, sdt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	var node: Transform3D = r.node.transform
-	var left: float = 1.0 - r.dying / GONE if r.dying >= 0 else 1.0
+	var left: float = 1.0 - r.dying / GONE if r.dying >= 0 and not r.splits else 1.0
 	if r.special == "shielded":
 		r.shell = move_toward(r.shell, 1.0 if r.dying < 0 and r.u.shield > 0 else 0.0, sdt / GONE)
 		if r.shell > 0.0:

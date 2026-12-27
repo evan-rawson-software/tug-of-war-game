@@ -39,6 +39,8 @@ Kept abilities (effect only, the unit plays its normal attack; but the Lancer, m
 - 'gdive'    Gargoyle starts its tower dive. pos/lat = Gargoyle. t 0.5
 - 'fling'    Doomflinger drops a goblin. pos/lat = landing point. t 0.5
 - 'cinder'   Cinder Ghoul (or anything with deathBurst or the Volatile trait) explodes on death. pos/lat = it, r. t 0.5
+- 'split'    a unit with Splitting fell and left two small copies. id = the one that fell, pos/lat = it, ids = the two (`Unit.piece`). t 0.5. The
+  fallen one swells and bursts, and the two hop out of it (battle_units.gd `SWELL`, `HOP`; docs/unit-looks.md)
 Summons (Evan, 2026-12-19: "Build both"; bodies marked * play their `ability` move):
 - 'feast'*   Bone Colossus Bone feast: a unit died within CFG.feastR and it healed. pos/lat = the fallen unit, b = the Colossus. t 0.5
 - 'stomp'*   Greater Demon Brimstone stomp. pos/lat = the Demon, r = CFG.stompR. t 0.5

@@ -70,6 +70,7 @@ unit and in every art set, and a thin ring at its feet in the trait's colour (`g
 | Volatile | three bombs with lit fuses, gone as it falls and the explosion shows |
 | Freezing | a cluster of ice on each shoulder |
 | Vampiric | four drops of blood that circle it |
+| Splitting | a jagged crack over its shoulders and under its chest, where it will break in two |
 
 - A unit with several traits (a Chimera, shared traits) wears only the first of them in the table's order (`of()` in `unit_traits.gd`).
 - One badge stands over each squad, pointing at one of its units; a unit that gets away from its squad has its own. One that would cover
@@ -80,8 +81,27 @@ unit and in every art set, and a thin ring at its feet in the trait's colour (`g
 - They change neither the paint nor the finish, so a trait and any roll show side by side. A cloaked unit's parts are see-through as it is.
 - Calm effects: the fuses and the drops hold still.
 - The building sheet's little stage and the battle's portrait show them too.
-- Cost: one mesh and one MultiMesh for each trait, 160 to 952 triangles a unit, at most 9 draw calls in all. About 4 microseconds of script a unit
+- Cost: one mesh and one MultiMesh for each trait, 112 to 952 triangles a unit, at most 11 draw calls in all. About 4 microseconds of script a unit
   each frame: 0.1 ms with 20 such units among 60, 0.8 ms with 200.
+
+### When a unit with Splitting falls
+
+Evan, 2026-12-26: "Build Splitting". The critic on its first version: "bombs read superbly; the split itself doesn't ... One change: a loud pop and
+tiny halves." So it doesn't lie down and sink like others:
+
+1. It swells for 0.1 s (`SWELL`), its crack still on it.
+2. It bursts: drops in the trait's colour with a pen line fly out all round (`Small.pop()`, drawn on the camera's side of the crowd, or neighbours hide
+   them), a ring on the ground, a flash, a few puffs, and a pop of its own (`pop` in `tools/sound`).
+3. The two small copies hop out of it over the heads of the others and come down with a squash 0.4 s later (`HOP`), one ahead and one behind (`APART`):
+   the rules set them side by side across the lane, where one would hide the other. They close up as they walk on.
+
+- A small copy (`Unit.piece`) is drawn 0.6 times as big as the unit it was (`PIECE`), with its shadow, rings and life bar to fit: a champion leaves small
+  champions, a Titan small Titans. It keeps its building's look and roll, but wears no crack, since it won't split again.
+- Only drawn: in the rules the copies stand and fight from the moment it falls. A small flyer flies as high as its kind.
+- With Volatile too, the explosion brings the flash and the smoke, and the split adds only its drops and its ring.
+- **Calm effects:** no flash, fewer puffs, and it swells less. **A crowd:** with more than 6 bursting at once each throws fewer sparks and puffs and none
+  flashes; every one keeps its drops, one draw call and its pen line for all of them. The sound plays twice at once at most.
+- Pictures: `looks_demo.tscn -- --art=ink --mode split --units grunt,earthshaker` (`--with volatile`, `--calm`, `--champion`), a fight `--mode burst`.
 
 ## Tamed units
 

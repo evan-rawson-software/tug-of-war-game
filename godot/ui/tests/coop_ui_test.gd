@@ -493,6 +493,10 @@ func _play() -> void:
 					if not yes: s._ok.pressed.emit()
 				elif run.event.kind == "upgrade" and s._shelf: s._shelf.activated.emit(0)
 				elif run.event.kind == "star": s._ok.pressed.emit()
+				elif run.event.kind == "vat" and not run.event.has("got"):
+					if s._sworn.is_empty(): for k in 2: s._shelf.select(k, true)
+					s._ok.pressed.emit()
+				elif run.event.has("got"): find_button(s, "Continue").pressed.emit()
 				else: find_button(s, "Leave").pressed.emit()
 				await _settle()
 			"anvil":

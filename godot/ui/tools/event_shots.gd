@@ -1,7 +1,7 @@
 # Screenshots of the dares met at events, on the map, in battle and in rewards (not a test).
 # Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
-#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part events, map, prizes, battle, relics, oath or proving]
+#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part events, map, prizes, battle, relics, oath, proving or vat]
 extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
@@ -37,6 +37,21 @@ func take() -> void:
 			for k in 3: main.screen._shelf.select(k, true)
 			await settle(0.3)
 		await shot("event_" + e.id)
+	# the Alchemist's Vat with a small, a full and a large deck: before, with two chosen, and what came out
+	const DECK := ["u_shadow", "u_frost", "h_fire", "o_shadow", "u_storm", "h_storm", "b_frost", "d_earth", "e_fire", "de_frost", "a_storm", "o_fire", "d_fire", "e_storm"]
+	for n in [3, 8, 12] if part in ["", "vat"] else []:
+		main.run = Run.newRun(77)
+		var v: Dictionary = main.run
+		v.pool = []; v.slots = 8
+		for id in DECK.slice(0, n + 1): Run.addToPool(v, id, Run.rollFor(v))   # one more, since the aura can't go in
+		Run.leave(v)
+		v.at = v.map.floors[7][0].id; v.visited = [v.at]
+		v.phase = "event"
+		v.event = Run.eventFor(v, {"kind": "vat", "title": Run.GD.RUN.VAT.name})
+		main.go(); await settle(); await shot("vat_%d_open" % n)
+		for k in 2: main.screen._shelf.select(k, true)
+		await settle(); await shot("vat_%d_chosen" % n)
+		main.screen._ok.pressed.emit(); await settle(); await shot("vat_%d_got" % n)
 	# the Challenge on a fresh map, its pop-up from afar and from next to it
 	if part in ["", "proving"]:
 		for sd in [3, 11]:

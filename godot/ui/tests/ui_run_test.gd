@@ -381,6 +381,14 @@ func play_run(r: int) -> void:
 					var key: String = s._keys[s._shelf.sel]
 					turn.pressed.emit(); await frames(2)
 					ok(main.run.phase == "map" and Run.entry(main.run, key).element == GD.AETHER, "the building turns to Aether")
+				elif ev.kind == "vat":
+					for k in 2: s._shelf.select(k, true)
+					var two: Array = s._keys.slice(0, 2)
+					ok(not s._ok.disabled, "two buildings can go into the Vat")
+					s._ok.pressed.emit(); await frames(2)
+					ok(main.run.phase == "event" and main.run.event.got == two and main.screen.find_child("Got", true, false).get_child_count() == 2, "what came out shows before you go on")
+					find_button(main.screen, "Continue").pressed.emit(); await frames(2)
+					ok(main.run.phase == "map", "and back to the map")
 				else:
 					var p = run.pool.filter(func(e): return e.id != "c_spire")[0]   # its element is the tower's
 					s._set_pick({"key": p.key, "axis": "element", "tag": null}); await frames(2)
@@ -1118,6 +1126,9 @@ func pad_screen(name: String) -> Control:
 			"tag": run.phase = "event"; run.event = {"id": "banner", "kind": "retag", "title": "Banner", "text": ""}
 			"oath": run.phase = "event"; run.event = {"kind": "bargain", "id": "oath", "title": "Oath"}
 			"star": run.phase = "event"; run.event = Run.eventFor(run, {"kind": "star", "title": "Star"})
+			"vat", "vat_out":
+				run.phase = "event"; run.event = Run.eventFor(run, {"kind": "vat", "title": "Vat"})
+				if name == "vat_out": Run.eventChoose(run, {"key": "yes", "keys": run.event.keys.slice(0, 2)})
 		main.go(); await frames(3)
 	return main.screen
 
@@ -1224,6 +1235,30 @@ func pad_picks() -> void:
 	ok(st._keys[st._shelf.sel] == tk and focus() == st._ok, "drawn again in place it keeps the card (%d) and the button (%s)" % [st._shelf.sel, focus()])
 	await pad(JOY_BUTTON_A); await frames(2)
 	ok(main.run.phase == "map" and main.run.pool.filter(func(e): return e.element == GD.AETHER).map(func(e): return e.key) == [tk], "pad: and that one turns")
+	# the Alchemist's Vat: A chooses and lets go again, a third is refused, and what came out waits for one more press
+	var vt := await pad_screen("vat")
+	ok(focus() == vt._shelf.tile(0) and vt._ok.disabled, "pad: the Vat starts on the first card")
+	await pad(JOY_BUTTON_START); await frames(1)
+	ok(not main.run.event.has("got"), "pad: nothing goes in before two are chosen")
+	await pad(JOY_BUTTON_A); await pad(JOY_BUTTON_DPAD_RIGHT); await pad(JOY_BUTTON_A); await pad(JOY_BUTTON_A)
+	ok(vt._sworn == [vt._keys[0]], "pad: A again lets go of it (%s)" % [vt._sworn])
+	await pad(JOY_BUTTON_A); await pad(JOY_BUTTON_DPAD_RIGHT); await pad(JOY_BUTTON_A); await frames(1)
+	ok(vt._sworn == vt._keys.slice(0, 2) and vt._count.text == "2 / 2" and not vt._ok.disabled, "pad: two and no more (%s)" % [vt._sworn])
+	var two: Array = vt._sworn.duplicate()
+	main.show_screen("event"); await frames(3); vt = main.screen
+	ok(vt._sworn == two and not vt._ok.disabled and focus() == vt._shelf.tile(2), "drawn again in place it keeps them (%s, %s)" % [vt._sworn, focus()])
+	var hp: Array = two.map(func(k): return Run.defFor(Run.entry(main.run, k)).unit.hp)
+	await pad(JOY_BUTTON_START); await frames(3)
+	ok(main.run.event.got == two and range(2).all(func(i): return is_equal_approx(Run.defFor(Run.entry(main.run, two[i])).unit.hp, hp[i] * 0.85)), "pad: Menu puts them in")
+	var out: Control = main.screen.find_child("Got", true, false)
+	for i in 2:
+		var e: Dictionary = Run.entry(main.run, two[i])
+		var card: Control = out.get_child(i)
+		ok(card.find_child("TraitBadge", true, false) != null and Run.TRAIT(e.trait).text in card.find_child("TraitLine", true, false).get_child(1).text, "its trait, with its badge and its line: " + e.trait)
+		ok(card.find_child("ChangeHealth", true, false).get_children().filter(func(c): return c is Label).map(func(l): return l.text) == [main.Kit.CT.hp(hp[i]), "→", main.Kit.CT.hp(hp[i] * 0.85)], "and the health it paid")
+	ok(focused() and focus().text == "Continue", "pad: the button has the focus (%s)" % focus())
+	await pad(JOY_BUTTON_A); await frames(2)
+	ok(main.run.phase == "map" and main.run.event == null, "pad: and on to the map")
 	# a ware, then down onto the deck: the sheet is about the card under the focus again
 	var s := await pad_screen("shop")
 	s.deck.tile(1).grab_focus(); await frames(1)
@@ -1236,7 +1271,7 @@ func pad_picks() -> void:
 
 # B goes back where a button wears its badge, and nowhere gives up what a stop offers
 func pad_back() -> void:
-	for name in ["title", "commander", "start_shop", "map", "offer", "prize", "shop", "anvil", "smith", "tag", "oath", "star", "history", "retune"]:
+	for name in ["title", "commander", "start_shop", "map", "offer", "prize", "shop", "anvil", "smith", "tag", "oath", "star", "vat", "vat_out", "history", "retune"]:
 		var s: Control
 		if name in ["history", "retune"]:
 			s = await pad_screen("title" if name == "history" else "shop")

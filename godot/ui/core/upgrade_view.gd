@@ -2,7 +2,7 @@
 # versions of the buildings so I can judge which one to pick"): its old and new roll, and the numbers that change, old → new, green when they
 # go up. An upgrade never lowers the building's own, but one whose roll gets too good for Rough Diamond loses that bonus (Evan, 2026-12-26:
 # "No, lose it"), so a number can fall: it is red. On the cards of the upgrade shelf (screen.gd) and on the chosen one's sheet. Run.upgraded() says what
-# it becomes, and that is exactly what it gets.
+# it becomes, and that is exactly what it gets. And what the Alchemist's Vat takes (dipped): the health alone, in red.
 extends RefCounted
 
 const Run := preload("res://godot/run/run.gd")
@@ -46,6 +46,11 @@ static func sent(run: Dictionary, def: Dictionary, level: int) -> Dictionary:
 # health and damage from the relics that add to every building they count, wherever it stands (as Sim.relicStats)
 static func relics(rules: Dictionary, def: Dictionary) -> float:
 	return 1.0 + Sim.C("nest") * Sim.num(rules.get("nest")) + (Sim.C("gem") if rules.get("gem") and Sim.rough(def) else 0.0)
+
+# before the Alchemist's Vat and after it. No "from" and "to": its roll stays
+static func dipped(run: Dictionary, e: Dictionary) -> Dictionary:
+	var hp := func(vat: bool) -> float: return sent(run, Run.defFor(e.merged({"vat": vat}, true)), 1 + Run.headOf(e) + Run.arriveUp(run)).hp
+	return {"level": null, "unit": true, "rows": [_row(Icons.heart(), hp.call(false), hp.call(true), CT.hp, "Health")]}
 
 static func _row(icon: Texture2D, was: float, now: float, write: Callable, tip: String) -> Dictionary:
 	var r := {"icon": icon, "was": write.call(was), "now": write.call(now), "tip": tip}

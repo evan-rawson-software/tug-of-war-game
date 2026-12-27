@@ -437,6 +437,7 @@ func _choose(v: Dictionary) -> Array:
 			var ev = v.event
 			if Coop._pact(v): return [] if ev.get("yes", false) else (["eventChoose", [{"key": "yes"}]] if rng.randf() < 0.85 else ["leave", []])
 			if ev.kind == "bargain": return ["eventChoose", [{"key": "yes", "keys": v.pool.slice(0, 3).map(func(e): return e.key)}]] if rng.randf() < 0.6 and v.pool.slice(0, 3).any(func(e): return Run.isSpawner(e.id)) else ["leave", []]
+			if ev.kind == "vat": return ["leave", []] if ev.has("got") or rng.randf() < 0.3 else ["eventChoose", [{"key": "yes", "keys": ev.keys.slice(-2)}]]
 			var key = ev.keys[rng.randi_range(0, ev.keys.size() - 1)]
 			if ev.kind == "star" and rng.randf() < 0.3: return ["leave", []]
 			if ev.kind == "retag":

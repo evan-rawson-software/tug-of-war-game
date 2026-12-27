@@ -514,7 +514,7 @@ func _ozrith() -> bool:
 	ok(Sim.traitsOn(you, bs[1]).has("thorns") and Sim.traitsOn(you, bs[3]).has("thorns"), "the ones round it have its")
 	ok(Sim.traitsOn(you, bs[2]) == ["vampiric"], "an aura only passes its own on")
 	ok(Sim.traitsIn(you) == ["thorns", "freezing", "vampiric"], "three in the base")
-	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 25 + 15, "his tower: -25 damage, +5 for each: %s" % Sim.towerPower(st, you))
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 35 + 15, "his tower: -35 damage, +5 for each: %s" % Sim.towerPower(st, you))
 	bs = _patch([["o_light", ""], ["o_earth", "thorns"]])
 	ok(Sim.traitsOn(you, bs[0]).is_empty() and not Sim.effectiveSpec(you, bs[0]).traits.has("thorns"), "never one a building may not have")
 	bs = _patch([["o_earth", "thorns"], ["d_fire", "freezing"]], "magra")

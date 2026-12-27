@@ -147,6 +147,13 @@ func run_screens() -> void:
 	main.screen._set_pick({"key": main.run.pool[1].key, "axis": "element", "tag": "Storm"}); await look("an event's pick")
 	main.run.event = Run.eventFor(main.run, {"kind": "star", "title": Run.GD.RUN.STAR.name})
 	main.go(); await look("the Hollow Star")
+	main.run.event = Run.eventFor(main.run, {"kind": "vat", "title": Run.GD.RUN.VAT.name})
+	main.go(); await frames(3)
+	for k in 2: main.screen._shelf.select(k, true)
+	await look("the Alchemist's Vat")
+	main.screen._ok.pressed.emit(); await look("what came out of it")
+	for k in main.run.event.got: for x in ["trait", "vat"]: Run.entry(main.run, k).erase(x)   # the next writing size does it again
+	main.run.eventsMet.clear()
 	main.run.phase = "upgrade"; main.go(); await look("the anvil")
 	main.run.pool[0].head = 2
 	main.show_pool(); await look("the deck")

@@ -28,7 +28,7 @@ func run() -> bool:
 	if real >= 3 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
 		for k in ["pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "crownsKept", "picks", "skips",
-				"rerolls", "shopBuys", "shopSells", "relicsBought", "slotBuys", "retags", "eventUps", "bargains", "stars", "upgradeNodes", "eliteRelics", "variantBattles",
+				"rerolls", "shopBuys", "shopSells", "relicsBought", "slotBuys", "retags", "eventUps", "bargains", "stars", "vats", "upgradeNodes", "eliteRelics", "variantBattles",
 				"relicBattles", "midbossFights", "midbossPrizes", "noRoom", "soldForRoom", "swaps"]:
 			ok(counts.has(k), "never exercised: " + k)
 	return _acts() and _lost_relic() and _spawner_first()
@@ -590,6 +590,12 @@ func _event(r: Dictionary, g: Value.Rand) -> void:
 			ok(Run.eventChoose(r, {"key": "yes", "keys": RunBot.any_three(r, g)}) and r.phase == "map", "strike a bargain: " + ev.id)
 			did("bargains")
 			did(ev.id)
+		return
+	if ev.kind == "vat":
+		var two := RunBot.any_two(r, g)
+		ok(Run.eventChoose(r, {"key": "yes", "keys": two}) and two.all(func(k): return Run.TRAIT(Run.entry(r, k).trait) != null) and r.phase == "event", "two buildings with a trait")
+		ok(Run.leave(r) and r.phase == "map", "and on")
+		did("vats")
 		return
 	var key: String = ev.keys[g.pick(ev.keys.size())]
 	if ev.kind == "star":
