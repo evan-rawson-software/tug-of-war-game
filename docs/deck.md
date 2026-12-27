@@ -51,7 +51,7 @@ From 8 to 10 (2026-12-27, on b182cafc, the same seeds with both sizes, played be
 | Builds tall, four buildings at most | 120 | 26% | 30% |
 | Builds wide, everything it owns | 120 | 30% | 42% |
 
-- Alone the gain is 6.7 points, within 4.5; the aim is 25% (Evan: "Keep it at 25%"). Two players is too few runs to be sure of a gain.
+- Alone the gain is 6.7 points, within 4.5; the aim was 25% then (Evan: "Keep it at 25%"). Two players is too few runs to be sure of a gain.
 - A run ends with 9.9 buildings (8.2), 6.9 offers come at a full deck (14.4), 1.2 buildings are sold for a better one (2.2), 0.24 places are bought (0.35).
   One building does half the damage in as many battles as before (75%).
 - To bring it back to 25%, the units of every enemy but the last boss are 8% stronger (Evan, 2026-12-27: "8% stronger"; `units` in `RUN_CFG`): 26.9% of
