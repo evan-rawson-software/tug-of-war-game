@@ -7,6 +7,7 @@ extends Control
 const BM := preload("res://godot/battle_ui/building_models.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
+const Collar := preload("res://godot/battle/unit_collar.gd")
 const Traits := preload("res://godot/battle/unit_traits.gd")
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
@@ -125,6 +126,7 @@ func show_unit(u, units) -> void:
 			var cr := Looks.crown(r.look.made, 0.55, 0.0); cr.position.y = kd.crown + 0.05
 			n.add_child(cr)
 	if special != "": Traits.wear(n.find_child("Skeleton3D", true, false), units.seat(kd), special)
+	if u.tamed: Collar.wear(n.find_child("Skeleton3D", true, false), units.neck(kd), u.side)
 	_ap = n.find_child("AnimationPlayer", true, false)
 	if _ap:
 		_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE

@@ -147,6 +147,8 @@ class Unit:
 	var dragA: float = 0.0
 	var dragB: float = 0.0
 	var dragged: int = 0
+	var tamed: bool = false    # Fenja: an enemy she paid for (comeTamed)
+	var kin = null             # tamed: the building it came from, for its look and its card: {"def", "level", "path"}, or null
 	var lord: bool = false     # the last boss himself, out of his tower (see gateBreaks), and the damage he has dealt
 	var dmgDone: float = 0.0
 	# for speed only: the unit's place in st.units this tick (see indexUnits()), and its position when the tick's
@@ -483,6 +485,10 @@ class SideState:
 	var towerCount := Building.new()   # what its tower has done, counted as a building's is (its def is empty)
 	var restCount := Building.new()    # what no building of its has done: storm bolts, a Bone Colossus, units whose building was sold
 	var champCount := Building.new()   # what the last boss himself, or the Headsman, has done
+	var tameCount := Building.new()    # what the enemies Fenja tamed have done
+	var catches: Array = []  # Fenja: the enemies killed this round that she could tame (Unit),
+	var cages: Array = []    # the ones on offer now, after the round (cagesOf),
+	var pet: int = -1        # and which of them she has paid for (tame)
 	var burnt = null         # the Building Ashfall took (see ashfall()), and with it its damage and kills for the report
 	var counts = {}
 	var levels = {}
@@ -869,6 +875,7 @@ static func snapshot(side: SideState) -> Dictionary:
 	if side.stored.size(): out.out = side.stored.map(func(b): return b.def.id)
 	if side.towerEl != "": out.towerEl = side.towerEl
 	if side.towerFa != "": out.towerFa = side.towerFa
+	if side.pet >= 0: out.pet = side.pet
 	return out
 
 static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
@@ -921,6 +928,7 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 	side.walls = side.towerLvl
 	st.gates[side.team] = maxi(st.gates[side.team], gatesPassed(side))   # as upgradeTower
 	side.mine = int(orf(snap.get("mine"), 0.0))
+	side.pet = mini(int(snap.get("pet", -1)), side.cages.size() - 1)   # Fenja's Echo tames one of your units, of those it killed
 
 static func echoBase(st: Dictionary) -> Dictionary:
 	var r: Array = st.echo.rounds
@@ -2120,6 +2128,71 @@ static func overclocked(st: Dictionary, side: SideState) -> Building:
 		if best == null or float(b.def.cost) * b.level > float(best.def.cost) * best.level: best = b
 	return best
 
+# ---------- Fenja: taming ----------
+# What she may tame after a round: the strongest enemies she killed in it, one of each kind, the strongest first. In co-op each player's own
+# kills, and those of the shared tower
+static func cagesOf(side: SideState) -> Array:
+	var out := []
+	for u in ssort(side.catches, func(p, q): return q.bounty - p.bounty if q.bounty != p.bounty else p.id - q.id):
+		if out.size() < int(cmdV(side, "tame")) and not out.any(func(o): return o.name == u.name): out.append(u)
+	return out
+
+static func tameCost(side: SideState, i: int) -> float:
+	return priced(side.cages[i].bounty * cmdV(side, "tamePrice"))
+
+# In the build phase: pays for the enemy in cage i, or gets the gold back when it is the one she has. She has one a round, so another gives its price back first
+static func tame(st: Dictionary, si: int, i: int) -> bool:
+	var side: SideState = st.sides[si]
+	if st.phase != "build" or i < 0 or i >= side.cages.size(): return false
+	var back := tameCost(side, side.pet) if side.pet >= 0 else 0.0
+	if i == side.pet:
+		side.pet = -1
+		side.gold += back
+	else:
+		if side.gold + back < tameCost(side, i): return false
+		side.gold += back - tameCost(side, i)
+		side.pet = i
+	logAct(st, si, ["tame", i])
+	return true
+
+static func tamedOf(st: Dictionary, side: SideState) -> Array:
+	return st.bySide[side.team].filter(func(u): return u.tamed and not u.dead and u.owner == side.idx)
+
+static func tamers(side: SideState) -> Array:
+	return side.placed.filter(func(b): return b.def.get("unit") != null and truthy(b.def.unit.traits.get("tamer")))
+
+# how many of the enemy she paid for come: hers (tameN), and one more for each Whistler's Pen (Twins: two)
+static func tamedCome(side: SideState) -> int:
+	return tamers(side).reduce(func(n, b): return n + _litter(b), int(cmdV(side, "tameN")))
+
+static func _litter(b: Building) -> int:
+	return int(pathVal(b)) if b.path == "A" else 1
+
+# as a round starts
+static func comeTamed(st: Dictionary, side: SideState) -> void:
+	if side.pet >= 0 and side.pet < side.cages.size():
+		var caught: Unit = side.cages[side.pet]
+		var k := 1.0
+		var pens := tamers(side)
+		for b in pens:
+			if b.path == "B": k += pathVal(b)
+		for n in int(cmdV(side, "tameN")): _sendTamed(st, side, caught, k, side.strip if side.strip >= 0 else caught.strip)
+		for b in pens:
+			for n in _litter(b): _sendTamed(st, side, caught, k, b.strip if b.strip >= 0 else side.strip)
+	side.pet = -1
+	side.cages = []
+
+# with the health, damage, abilities, faction and element it had. Nobody earns anything for it, and it can't be tamed again
+static func _sendTamed(st: Dictionary, side: SideState, was: Unit, k: float, strip: int) -> void:
+	if st.units.size() > SAFETY_MAX_UNITS: return
+	var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (st.laneLen - 2 - st.rng.next() * 4)
+	var u := makeUnit(st, side.idx, {"name": was.name, "kind": was.kind, "hp": was.maxHp * k * side.hpUp, "dmg": was.dmg * k * side.dmgUp, "ivl": was.ivl / side.haste,
+		"rng": was.rng, "spd": was.spd, "dt": was.dt, "at": was.at, "rad": was.rad, "traits": was.traits.duplicate()}, pos, 0, was.sf, was.se, false, null, strip)
+	u.tamed = true
+	u.kin = was.kin
+	u.champion = was.champion
+	u.nth = was.nth
+
 static func triggerSide(st: Dictionary, si: int) -> void:
 	var side: SideState = st.sides[si]
 	var tide := truthy(side.rules.get("conch"))
@@ -2193,7 +2266,7 @@ static func startRound(st: Dictionary) -> bool:
 		side.soldThisPhase = false
 		side.masterwork = side.lv("Dwarves") >= 6   # for the next build phase
 		side.spawnLog = {}
-		for b in owned(side) + [side.towerCount, side.restCount, side.champCount]: b.was = b.counts()
+		for b in owned(side) + [side.towerCount, side.restCount, side.champCount, side.tameCount]: b.was = b.counts()
 		for u in st.units:
 			if u.owner == si:
 				unhook(u)
@@ -2205,6 +2278,7 @@ static func startRound(st: Dictionary) -> bool:
 				if truthy(u.traits.get("livingStone")):
 					u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
 		triggerSide(st, si)
+		if cmdV(side, "tame"): comeTamed(st, side)
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
 			var front: float = 2.0 if tm == 0 else st.laneLen - 2
 			var lead = null   # Split Lane: it comes on the road of whoever is furthest ahead
@@ -2296,10 +2370,11 @@ static func healBy(st: Dictionary, by: Unit, u: Unit, x: float) -> void:
 	heal(u, x)
 	if u.hp > had: countOf(st.sides[by.owner], by).healed += u.hp - had
 
-# where what a unit does is counted: its building, or the side's champCount or restCount
+# where what a unit does is counted: its building, or the side's tameCount, champCount or restCount
 static func countOf(side: SideState, u: Unit) -> Building:
 	var b = byUid(side, u.src) if u.src else null
 	if b != null: return b
+	if u.tamed: return side.tameCount
 	return side.champCount if u.lord or (not u.src and u.name == GD.SUMMONS.headsman.name) else side.restCount
 
 static func applySlow(tgt: Unit, time: float, pct: float) -> void:
@@ -2602,7 +2677,13 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.4, "c": "#F28A3C"})
 			return
 	tgt.dead = true
-	if tgt.bounty: payKill(st, tgt, att == null and fl != null and fl.has("count") and is_same(fl.count, st.sides[1 - tgt.side].towerCount))
+	if tgt.bounty:
+		for s in st.sides:
+			if s.team != ts.team and cmdV(s, "tame") and (att == null or att.owner == s.idx):
+				var b = byUid(ts, tgt.src)
+				if b != null: tgt.kin = {"def": madeAs(ts, b), "level": b.level, "path": b.path}
+				s.catches.append(tgt)
+		payKill(st, tgt, att == null and fl != null and fl.has("count") and is_same(fl.count, st.sides[1 - tgt.side].towerCount))
 	ts.deathsRound += 1
 	ts.deathsAll += 1
 	var toll := cmdV(ts, "toll") + num(tgt.traits.get("coins"))   # Ysolt: every one of hers that dies, whatever it was, and Burial coins
@@ -2741,6 +2822,7 @@ static func comeBack(st: Dictionary, u: Unit, lamp: Building):
 	if lamp.path == "B": r.invT = pathVal(lamp)
 	r.champion = u.champion
 	r.nth = u.nth
+	r.tamed = u.tamed; r.kin = u.kin
 	ab(st, "relight", r, r, 0.6)
 	return r
 
@@ -2768,6 +2850,7 @@ static func reassemble(st: Dictionary, u: Unit) -> void:
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * k, "dmg": u.dmg * k, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
 		(u.pos + b.pos) / 2, u.src, u.sf, u.se, true, (u.lat + b.lat) / 2, u.strip)
 	r.reborn = true
+	r.tamed = u.tamed; r.kin = u.kin
 	ab(st, "reassemble", r, r, 0.6)
 	if truthy(u.traits.get("looseStones")):
 		for e in nearestN(st, 1 - u.side, r, 3, int(C("splashCap")), null): stun(e, float(u.traits.looseStones))
@@ -3949,6 +4032,7 @@ static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 static func towerPower(st: Dictionary, side: SideState) -> float:
 	var dmg: float = C("towerDmg") + side.towerDmgBonus
 	return dmg if st.players > 1 else (dmg + side.grow * (cmdV(side, "towerEach") * side.placed.size() + minf(cmdV(side, "towerDeadMax"), floorf(side.deathsAll / cmdV(side, "towerDead", 1.0)))
+		+ (cmdV(side, "towerTame") * tamedOf(st, side).size() if cmdV(side, "towerTame") else 0.0)
 		+ (cmdV(side, "towerTrait") * traitsIn(side).size() if cmdV(side, "towerTrait") else 0.0))) * cmdV(side, "towerPart", 1.0)
 
 # the last boss's tower is empty once he has come out (st.lord)
@@ -4186,6 +4270,8 @@ static func endRound(st: Dictionary) -> void:
 	st.fx.clear()
 	st.zones.clear()
 	for s in st.sides:
+		s.cages = cagesOf(s)
+		s.catches = []
 		s.dealUsed = false
 		setUnlocked(s, st.round)
 	for s in st.sides:

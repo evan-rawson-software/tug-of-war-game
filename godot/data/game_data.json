@@ -1090,6 +1090,16 @@
     "A": {"name": "Many skins", "text": "+8% health and damage per trait it has.", "v": 0.08, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Raw power", "text": "Its traits are twice as strong.", "v": 2, "fit": {"base": 1.1}, "grow": false}
    }
+  },
+  {
+   "id": "c_pen", "name": "Whistler's Pen", "faction": "Beastkin", "element": "Frost", "kind": "spawner", "rarity": "Bronze", "cost": 500, "commander": "fenja", "look": "o_frost",
+   "shape": ["#.#", "###"],
+   "unit": {"name": "Trapper", "look": "h_fire", "n": 2, "hp": 55, "dmg": 6, "ivl": 1.1, "rng": 13, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"tamer": true}},
+   "card": {"name": "Litter", "text": "Also spawns one more of the enemy you tamed."},
+   "paths": {
+    "A": {"name": "Twins", "text": "Spawns two more, not one.", "v": 2, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Good care", "text": "Tamed units have +25% health and damage.", "v": 0.25, "fit": {"base": 1.0}, "grow": true}
+   }
   }
  ],
  "UNIQUE_BUILDINGS": [
@@ -1400,7 +1410,13 @@
     "towerText": "−25 damage, but +5 for each different trait in your base.",
     "baseText": "A cross. Unlocks 4 tiles a round.",
     "v": {"traited": 1, "share": 1, "income": -200, "towerDmg": -25, "towerTrait": 5}, "per": 4,
-    "base": ["..5555..", "..2222..", ".000000.", "30000003", "30000003", ".000000.", "..4444..", "..6666.."]}
+    "base": ["..5555..", "..2222..", ".000000.", "30000003", "30000003", ".000000.", "..4444..", "..6666.."]},
+   {"id": "fenja", "name": "Fenja Wildwhistle", "motto": "Your monsters, my pets", "building": "c_pen", "crowns": 160,
+    "text": "Each round, tame an enemy you killed last round, for gold. Two of it fight for you until they die.",
+    "towerText": "−15 damage, but +5 for each tamed unit alive.",
+    "baseText": "A paw. Unlocks a toe each round.",
+    "v": {"tame": 3, "tameN": 2, "tamePrice": 7, "towerDmg": -15, "towerTame": 5}, "per": 4,
+    "base": ["..2233..", "..2233..", "11555544", "11000044", ".000000.", ".000000.", ".000000.", "..0000.."]}
   ],
   "NAMES": {
    "currency": "Crowns",

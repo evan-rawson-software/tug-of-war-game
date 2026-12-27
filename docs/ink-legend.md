@@ -80,7 +80,7 @@ the Cobblekin's, each with clips of its own (both hit on frame 10). Warband and 
 
 **Ozrith's own** (`c_chimera` Chimera Pit with the `chimera`) are only here in the same way. The Chimera moves on the Rimehorn's rig with clips of its own (both blows land on frame 13). The Pit takes its
 heads from `units/chimera.py`: after a change there, build both.
-**Fenja's own** (`c_pen` Whistler's Pen with the `trapper`) are only here too; her rules, and with them a `look` for the older sets, aren't in the data yet. The Trapper moves on the Cobblekin's rig with clips of its own (it hits on frame 10, its ability lands on frame 14).
+**Fenja's own** (`c_pen` Whistler's Pen with the `trapper`) are only here in the same way. The Trapper moves on the Cobblekin's rig with clips of its own (it hits on frame 10, its ability lands on frame 14).
 The Pen takes its collar, bell, whistle and trap from `units/trapper.py`: after a change there, build both. What a tamed unit wears is not a model file: see "Tamed units" in [unit-looks.md](unit-looks.md).
 
 ## The stops of a run
