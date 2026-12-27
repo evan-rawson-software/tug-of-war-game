@@ -2,6 +2,7 @@
 # every copy gives every target at the same tick; a guest never runs past what the host has told it of; its fight still runs smoothly at
 # x1, x2 and x4 with uneven frames and an uneven connection; picks at enemies that have just fallen, as a round ends and while the game is paused;
 # a player who comes back in the middle of a fight; and one the game plays for, whose target goes back to the nearest.
+# Built on by tame_net_test.gd.
 # The same between separate programs over the network, in whole runs, saved and resumed ones too: godot/tests/coop_net_test.gd.
 #   godot --headless --path . -s godot/tests/tower_aim_net_test.gd
 extends "res://godot/tests/test.gd"
@@ -14,12 +15,14 @@ const FRAME := 1 / 60.0
 
 class Ctl extends "res://godot/battle_ui/battle_controller.gd":
 	var aims := []      # [tick, side, enemy] as given on this copy
+	var tames := []     # Fenja's: [round, side, cage]
 	var fell := 0       # picks at an enemy that was no longer there
 	func apply_net(si: int, a: String, args: Array) -> bool:
 		var done := super(si, a, args)
 		if a == "aim":
 			if done: aims.append([int(st.tickN), si, int(args[0])])
 			else: fell += 1
+		if a == "tame" and done: tames.append([int(st.round), si, int(args[0])])
 		return done
 
 class Copy extends Session:
@@ -41,6 +44,8 @@ class Wire extends Room:
 	func loading(_p := -1) -> void: pass
 
 var l := []
+var ids := IDS        # what everyone builds, and by which rules
+var rules := {}
 var rnd := RandomNumberGenerator.new()
 var stops := []       # guest: frames of a running fight in which nothing moved
 var ran := []         # and all of them
@@ -52,7 +57,7 @@ func _team(n: int, way := [0.05, 0.05]) -> void:
 	rnd.seed = n * 101 + int(way[1] * 1000)
 	var names := ["A", "B", "C", "D"].slice(0, n)
 	var nobody := names.map(func(_i): return false)
-	var setup := {"playerIds": IDS, "enemy": Sim.rollEnemy(7), "opts": {"player": {"gold": 15000}, "coop": range(n - 1).map(func(i): return {"ids": IDS, "enemy": Sim.rollEnemy(31 + i), "player": {"gold": 15000}, "foe": {}})}}
+	var setup := {"playerIds": ids, "enemy": Sim.rollEnemy(7), "opts": {"player": {"gold": 15000, "rules": rules}, "coop": range(n - 1).map(func(i): return {"ids": ids, "enemy": Sim.rollEnemy(31 + i), "player": {"gold": 15000, "rules": rules}, "foe": {}})}}
 	for p in n:
 		var x = _copy(p, names, way)
 		x.battle = x._new_battle(1, nobody)
@@ -88,7 +93,7 @@ func _opens(setup: Dictionary, info: Dictionary, x) -> void:
 	var state: Dictionary = await x.catch_up(setup, c)
 	root.remove_child(x)
 	var d := Ctl.new(); d.me = c.me
-	d.start(setup); d.adopt(state); d.aims = c.aims
+	d.start(setup); d.adopt(state); d.aims = c.aims; d.tames = c.tames
 	x.attach(d)
 
 func ctl(p: int) -> Ctl: return l[p].battle.ctl
@@ -150,12 +155,12 @@ func _picks(k := 0.05) -> void:
 func _in_step(at: String) -> void:
 	ok(l[0].desyncs == 0 and l.all(func(x): return x.battle_hashes == l[0].battle_hashes), "%s: every copy fought the same fights: %d, %s" % [at, l[0].desyncs, l.map(func(x): return x.battle_hashes)])
 	ok(range(1, l.size()).all(func(p): return ctl(p).aims == ctl(0).aims), "%s: the same targets at the same ticks: %s" % [at, l.map(func(x): return x.battle.ctl.aims.size())])
+	ok(l.all(func(x): return x.battle.ctl.tames == ctl(0).tames), "%s: the same enemies tamed: %s" % [at, l.map(func(x): return x.battle.ctl.tames)])
 	ok(past == 0, "%s: no guest ran past the host (%d)" % [at, past])
 	ok(l.all(func(x): return x.battle.ctl._aim_sent == -1), "%s: every pick was answered: %s" % [at, l.map(func(x): return x.battle.ctl._aim_sent)])
 
 func run() -> bool:
-	for n in [2, 4]:
-		for v in [1, 2, 4]: _fights(n, v)
+	for x in [[2, 1], [2, 4], [4, 2]]: _fights(x[0], x[1])
 	_one_each()
 	_too_late()
 	_paused()

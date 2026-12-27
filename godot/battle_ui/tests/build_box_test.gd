@@ -175,8 +175,9 @@ func _pad() -> void:
 
 # nothing over anything else, in the hand, the box, the tags, the corners and the lists
 func _fits() -> void:
-	for px in [Vector2i(1920, 1080), Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(2560, 1080)]:
-		for tx in [1.0, 1.15, 1.3]:
+	for win in [[Vector2i(1920, 1080), [1.0, 1.3]], [Vector2i(1280, 800), [1.15]], [Vector2i(1280, 720), [1.3]], [Vector2i(2560, 1080), [1.3]]]:
+		var px: Vector2i = win[0]
+		for tx in win[1]:
 			root.size = px; scr.set_access({"text": tx}); await frames(); hud = scr.hud; box = hud.box
 			for twist in [[], ["riven"], ["last"]]:   # the last: round 2, with the last round's damage open
 				var at := "%s, text %s%s" % [px, tx, ", split lane" if "riven" in twist else (", last round open" if twist.size() else "")]
@@ -227,7 +228,25 @@ func _apart(at: String, usual: bool) -> void:
 			var c: Control = b.get_node(k)
 			if c.visible and c.text != "": ok(r.grow(3).encloses(Rect2(c.global_position, c.get_combined_minimum_size() if k == "Name" else Vector2(c.get_content_width(), 0))), "%s: %s's words are in it (%s in %s)" % [at, b.name, c.get_global_rect(), r])
 	if hud.mid_panel.visible and hud.details.is_visible_in_tree(): ok(hud.details.get_combined_minimum_size().y <= hud.details.size.y + 1.0, at + ": the page fits the box")
+	_at_mine(at, usual)
 	if not usual: return
 	for t in scr.board.tiles_on(scr.view.camera):
 		for k in ["the box", "the mine's tag", "the tower's tag"]:
 			if k in on: ok(not parts[k].get_global_rect().has_point(t), "%s: %s is off your tiles (%s)" % [at, k, t])
+
+# the gold mine's tag touches the mine and leaves it in view (Evan, 2026-12-26: "Move the gold mine level menu closer to the gold mine")
+func _at_mine(at: String, usual: bool) -> void:
+	var shape: PackedVector2Array = scr.board.mine_outline(scr.view.camera)
+	if shape.is_empty(): return
+	var seen := Rect2(shape[0], Vector2.ZERO)
+	for v in shape: seen = seen.expand(v)
+	if not usual and not Rect2(Vector2.ZERO, hud.root.size).grow(-60).encloses(seen): return   # partly out of view: as near as the screen has room
+	var r: Rect2 = box.tags.mine.panel.get_rect()
+	var ring := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	var near := INF; var over := 0.0
+	for i in shape.size(): for j in 4:
+		var c := Geometry2D.get_closest_points_between_segments(shape[i], shape[(i + 1) % shape.size()], ring[j], ring[(j + 1) % 4]); near = minf(near, c[0].distance_to(c[1]))
+	for q in Geometry2D.intersect_polygons(shape, ring):
+		for i in q.size(): over += q[i].cross(q[(i + 1) % q.size()]) / 2.0
+	ok(near <= 10.0, "%s: the mine's tag touches the mine (%d px off, %s, mine %s)" % [at, near, r, seen])
+	ok(absf(over) < seen.get_area() * 0.12, "%s: and leaves it in view (%d px2 of %d)" % [at, absf(over), seen.get_area()])

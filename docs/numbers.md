@@ -15,6 +15,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | Field | What it is |
 |---|---|
 | `id` | Never changes, even when the name does: saves, Echoes and models use it. |
+| `bounty` | What the other side earns for one of its units at level 1 with an average roll, an even number of gold (`Sim.bountyOf` adds `CFG.bountyStep` of it for each level, and more or less for the roll). Every building that sends units has its own; the tests want one. The rule behind the numbers is under Bounties in `docs/design-decisions.md`. A new building starts at 9% of its price, split over its units. |
 | `faction`, `element`, `rarity`, `cost` | Two of a faction or element turn its bonus on (`BONUS_INFO`); rarity sets how often it is offered and its price in markets. |
 | `kind` | `spawner` (has a `unit`) or `aura` (has an `aura`, which works on the spawners it touches: `traits` it lends their units, `dmgMult` and `hpMult`, and rules of their own such as `pride`, `retrigger` and `champion`). |
 | `shape` | The tiles it covers, one text for each row, back row first, `#` for a tile. |
@@ -35,7 +36,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. An empty lane ends the round sooner (`EMPTY_PAUSE` in `sim.gd`). |
 | `priceStep` | Prices come out in steps of this many gold. Gold is ten times finer than prices need, so that bounties can be tuned (Evan, 2026-12-26: "I suggest we multiply all gold values by 10 so that we can have more fine control over how much bounty a unit gives"). Gold in older documents and notes is ten times smaller. |
 | `startGold`, `baseIncome`, `incomeGrowth` | Gold at the start, the first round's income, and how much it grows each round. |
-| `bounty` | A unit's bounty: this share of its building's price, split over its units and grown by its level (`Sim.levelMult`) and its roll, to an even number of gold (Evan, 2026-12-25: "The better the unit, the more gold it is worth to the opponent when it dies"). The share is a placeholder. |
+| `bountyStep` | How much more of its bounty a unit pays for each level above the first. |
 | `towerKill` | The share of its bounty a unit pays when the tower kills it (Evan, 2026-12-26: "Tower kills should be worth 50% gold"). |
 | `gateMarks`, `gateGold` | The shares of a tower's health that pay the other team the first time it falls to them (Evan: "maybe 25% intervals"), and the gold for each (a placeholder). |
 | `lonelyMax` | The White Stag: the most its empty places can add. |
@@ -83,7 +84,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `sight` | How far up and down the lane a unit looks for an enemy to go for, unless it strikes further. It sees across the whole width. |
 | `sideStep` | Whom a unit goes for: a metre across the lane counts for this share of one along it, so an enemy level with it at the side comes before one further on. |
 | `siegeTime` | For how many seconds after a unit on the ground struck a tower the flyers of its army go for that tower too, and the other side's flyers come home. |
-| `flyBack` | How many metres a flyer turns back to a fight at its own front line. |
+| `flyBack` | How many metres a flyer turns back to a fight at its own front line. A flyer that is after an enemy when new units leave its base lets go of it once they are this near. |
 | `foeTime` | How many seconds a unit remembers who shot it from range. That long it goes for the shooter, however far off, when nothing in its reach can hurt it. |
 | `supportDmg`, `supportStep`, `supportCap` | What an aura adds to the damage of the spawners it touches, what each level adds, and the most all auras together give (Evan, fifth playtest: supports multiply the carry). |
 | `overtimeFrom`, `overtimePush` | Overtime: from this round on, every unit deals this much more damage each round (Evan, ninth playtest: "Earlier and smaller", round 8 and 10%). |
@@ -169,7 +170,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 
 `RUN.MAP_STRAIGHT`: how often a road goes straight up instead of across. `RUN.PROVING.on`: whether the map names one dare between the two bosses from the start (the Challenge). `RUN.DECK` is the deck's limit (`docs/deck.md`): `size` buildings when a run begins, and up to `most` more places, one for sale at each market at `price` plus `priceStep` for each one bought before.
 
-`RUN.TWISTS`: the battle twists of act two (`docs/run-layer.md`). `on` says whether new runs get one, `v` holds its numbers: `tight.start` the open square's side, `ley.rows` and `ley.dmg` the rows one is picked from for each battle (0 at the back) and the extra damage, `fog.range` the longest range, `scorch.half` and `scorch.hp` the strip's half width and the share of health lost a second, `strike.cost` the upgrade price's factor, `veins.gold` the extra gold, `restless.hp` and `restless.dmg` the skeleton, `banners.n` what each count gains, `crumble.life` the towers' share of life. `riven` is the mid-run boss's Split Lane, so it is not `on` for other battles: `lanes`, the `share` of his army he sends down the lane you guard least, every how many rounds he looks again (`hold`), and his extra gold a round (`income`).
+`RUN.TWISTS`: the battle twists of act two (`docs/run-layer.md`). `on` says whether new runs get one, `v` holds its numbers: `tight.start` the open square's side, `ley.rows` and `ley.dmg` the rows one is picked from for each battle (0 at the back) and the extra damage, `fog.range` the longest range, `scorch.half` and `scorch.hp` the strip's half width and the share of health lost a second, `strike.cost` the upgrade price's factor, `veins.gold` the extra gold, `restless.hp` and `restless.dmg` the skeleton, `banners.n` what each count gains, `crumble.life` the towers' share of life. `riven` is the mid-run boss's Split Lane, so it is not `on` for other battles: `lanes`, the `share` of his army he sends down the lane you guard least, every how many rounds he looks again (`hold`), and the gold a round that makes up for what he earns less than you, never more (`income`).
 
 `RUN_CFG.tierFoe` is what every difficulty tier adds to enemy units: `dmg` and `hp` for each tier, and `early`, the share of it that counts before the mid-run boss. `RUN.TIERS` are the difficulty tiers in order; tier 3 has the rules of the first three. `id` ties a tier to its rule in the code, `name` and `text` are what the player reads, and the rest is that rule's own: `relics` (Spoils of War: what an enemy may carry besides its factions' relics), `slots` (Dead Weight: how many fewer buildings the deck holds), `dig` (Watchful Foes: the enemy digs its mine while its army is worth at least this share of yours; without sight it is 1; with it, never while your mine is ahead of its own). To measure a tier: `sims.gd -- runs=400 tier=3`.
 

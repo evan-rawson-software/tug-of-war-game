@@ -146,12 +146,17 @@ func _opens(setup: Dictionary, info: Dictionary, s: Session, k: String) -> void:
 # everyone builds something, then is ready; the fights run as fast as they can, `ticks` a frame
 var _built := {}
 var speed := 2.0
+var _was := 0
 func _fight(h: Session) -> void:
+	# While somebody who came back plays the battle through, the others go on at the fastest speed there is, as they would. All the copies share
+	# this one process: at 2 seconds a frame the others left them no time, and on a busy computer they never caught up.
+	var now := Time.get_ticks_msec(); var dt := minf(speed, 4.0 * (now - _was) / 1000.0) if _catching() else speed
+	_was = now
 	for k in ctls.keys():
 		var s: Session = here.get(k)
 		var c = ctls[k]
 		if s == null or s.over or s.battle.is_empty() or c.net == null: ctls.erase(k); continue
-		c.advance(speed)
+		c.advance(dt)
 		if c.st.phase == "over":
 			s.battle_closed(); ctls.erase(k); continue
 		if s.held() or c.st.phase != "build" or s.battle_is_ready(): continue
@@ -164,6 +169,9 @@ func _fight(h: Session) -> void:
 				var at = spot(c.side(), GD.DEF[id])
 				if at != null: c.pick_card(id); c.rot = at[2]; c.place_at(Vector2i(at[0], at[1])); break
 		elif _built[key] > 12: c.start_round()
+
+func _catching() -> bool:
+	return here.keys().any(func(k): return not ctls.has(k) and not here[k].battle.is_empty() and here[k].battle.get("late", false) and here[k].battle.get("ctl") != null)
 
 # plays runs until enough went missing: how long one lasts changes with every rule
 func _enough(n: int, seed_v: int) -> void:

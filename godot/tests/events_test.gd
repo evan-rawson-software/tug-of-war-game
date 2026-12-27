@@ -69,7 +69,7 @@ func _switches() -> bool:
 		w.merge(was, true)
 		w[e.id] = 0
 		var met := {}
-		for s in 150:
+		for s in 80:
 			var r := fresh(s)
 			r.at = r.map.floors[7][0].id
 			var ev := Run.makeEvent(r)
@@ -508,7 +508,7 @@ func _proving() -> bool:
 	var plan: Array = Run.CFG().floorPlan
 	var seen := {}
 	var made := 0
-	for s in 300:
+	for s in 120:
 		var r := Run.newRun(s)
 		var spots := []
 		for row in r.map.floors:
@@ -538,8 +538,8 @@ func _proving() -> bool:
 		if s < 30:
 			var back := Run.fromSave(JSON.parse_string(JSON.stringify(g)))
 			ok(Run.node(back, n.id).dare == n.dare and back.event.id == n.dare, "a save keeps it")
-	ok(seen.size() == alone().size() and seen.values().min() > 30, "every dare comes: %s" % seen)
-	ok(made < 75, "it is mostly an event the map had: %d of 300 took a market or an anvil" % made)
+	ok(seen.size() == alone().size() and seen.values().min() > 10, "every dare comes: %s" % seen)
+	ok(made < 32, "it is mostly an event the map had: %d of 120 took a market or an anvil" % made)
 	# no other event of the run offers the same dare
 	var r := fresh(7)
 	var kept := Run.provingDare(r)

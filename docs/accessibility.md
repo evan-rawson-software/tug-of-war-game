@@ -35,7 +35,7 @@ colour blind players can't tell apart.
 | --- | --- | --- |
 | Battle interface: faces, minimap, army bar | #3d6fd6 / #cc4538 | #3A8DDE / #E69F00 |
 | Tower health bars at the top and on the minimap | #6FD08C / #E8B84A | #56B4E9 / #F0A500 |
-| Health bars over units and towers on the lane | #6FD08C / #E8B84A | the same: this option doesn't reach them yet (`BARC` in `godot/battle/battle_overlay.gd`), a bug |
+| Health bars over units and towers on the lane | #6FD08C / #E8B84A | #56B4E9 / #F0A500 |
 | 3D unit cloth (main / trim) | #3d6fd6, #263f7d / #cc4538, #7c2a22 | #2f7fd8, #18467e / #e39400, #7d5200 |
 
 Colour is never the only cue: on the minimap your units are round shields and the enemy's are spearheads, and in 3D the two armies
@@ -68,6 +68,6 @@ fainter, so you can still see what hit. The gold for a kill rises and fades
 as always, without its little bounce. High-level units attack without leaps and spins, and the light round them
 stays still or slows down (`docs/unit-looks.md`).
 
-Health bars keep their painted look; Colourblind-safe swaps the tower bars' gradient to blue and orange (`hp_grad` in `godot/battle_ui/ui_skin.gd`).
+Health bars keep their painted look; Colourblind-safe swaps their gradients to blue and orange, on the lane and at the top (`hp_grad` in `godot/battle_ui/ui_skin.gd`).
 
 Any new effect that flashes, shakes or pulses must check this option.

@@ -3,7 +3,6 @@
 # towers' bars are bigger, with quarter marks and a gold rim. Drawn in 2D over the 3D view, so they stay crisp.
 extends Control
 
-const BARC := [[Color("#b4efbf"), Color("#6FD08C"), Color("#2f7a46")], [Color("#ffe39a"), Color("#E8B84A"), Color("#a8601d")]]
 const INK := Color(0.137, 0.11, 0.149, 0.9)
 const TRACK := Color("#4a3f4e")
 const CREAM := Color("#f1e6cf")
@@ -11,6 +10,7 @@ const GOLD := Color("#d9a441")
 const GD := preload("res://godot/sim/game_data.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
+const UI := preload("res://godot/battle_ui/ui_skin.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 # a trait's badge stands over its unit: one for units of the same building standing together, and past BADGE_FULL of them on the screen one
 # for each building. None from so far off that a world unit is smaller than BADGE_FAR pixels, and none with more than BADGE_MOST: the
@@ -21,6 +21,7 @@ const BADGE_MOST := 10
 
 var view          # battle_view.gd
 var bar_scale := 1.0
+var safe := false    # the colourblind-safe colours (battle_view.gd set_access)
 var draw_usec := 0   # time spent drawing the bars last frame
 var max_bars := 140   # more units than this: no unit bars, the towers' bars stay
 
@@ -46,6 +47,8 @@ func _grad(pts: PackedVector2Array, y0: float, h: float, c: Array) -> PackedColo
 		out.append(c[0].lerp(c[1], k / 0.45) if k < 0.45 else c[1].lerp(c[2], (k - 0.45) / 0.55))
 	return out
 
+func bar_cols(side: int) -> Array: return UI.hp_grad(side, safe)
+
 # notch: where the last boss's gate bursts, on his tower's bar
 func bar(cx: float, by: float, w: float, h: float, f: float, chip: float, side: int, big: bool, notch := 0.0) -> void:
 	var x0 := roundf(cx - w / 2); var y0 := roundf(by - h); var o := 2.0 if big else 1.0
@@ -56,7 +59,7 @@ func bar(cx: float, by: float, w: float, h: float, f: float, chip: float, side: 
 	if f > 0:
 		var fw := maxf(minf(h, w), w * f)
 		var pts := pill(x0, y0, fw, h)
-		draw_polygon(pts, _grad(pts, y0, h, BARC[side]))
+		draw_polygon(pts, _grad(pts, y0, h, bar_cols(side)))
 		draw_rect(Rect2(x0 + h * 0.35, y0 + maxf(1, h * 0.15), maxf(0, fw - h * 0.7), maxf(1, h * 0.2)), Color(1, 0.99, 0.93, 0.5))
 	if big:
 		for q in range(1, 4): draw_rect(Rect2(roundf(x0 + w * q / 4.0), y0, 1, h), Color(0.137, 0.11, 0.149, 0.5))

@@ -2,7 +2,7 @@
 
 A roguelite deckbuilder, base builder, tug of war autobattler, made in Godot 4.7 for Steam (Windows, Linux and Steam Deck): the whole run in 3D, solo or in co-op.
 
-Status (2026-12-26): a whole run plays from start to finish, alone or in co-op, with seven commanders, six difficulty settings and an Endless mode. The browser demo that came first, and all its code, is gone (Evan, 2026-12-22: "Get rid of the browser demo and it's code"); git history keeps it. Godot is the only version, and its tests, practice battles and Echo maker run in Godot too.
+Status (2026-12-26): a whole run plays from start to finish, alone or in co-op, with eight commanders, six difficulty settings and an Endless mode. The browser demo that came first, and all its code, is gone (Evan, 2026-12-22: "Get rid of the browser demo and it's code"); git history keeps it. Godot is the only version, and its tests, practice battles and Echo maker run in Godot too.
 
 Evan decides the design; numbers he hasn't settled are placeholders. What is decided, and what is decided but not built yet, is in `docs/design-decisions.md`. New here? Read `HANDOFF.md`.
 
@@ -74,7 +74,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `battle/` | The 3D battlefield, units, effects and camera. `lands/ink/` holds the battlefield's sections. |
 | `net/` | Co-op: the room, Steam and local network connections, and lockstep battles. |
 | `steam/` | Steam and Echoes through Steam, with the check that keeps hacked ones out. See its `README.md`. |
-| `tests/`, `ui/tests/`, `battle_ui/tests/` | Headless tests. `tests/all.gd` runs them all; each file's header says what it checks. |
+| `tests/`, `ui/tests/`, `battle_ui/tests/` | Headless tests. `tests/all.gd` runs them all; each file's header says what it checks. `docs/tests.md`: which to run when, and which were cut down and why. |
 
 ## Checks
 
@@ -82,7 +82,9 @@ With Godot 4.7 on the path, from the project's folder:
 
 ```
 godot --headless --path . --import                            # once after a fresh clone
-godot --headless --path . -s godot/tests/all.gd               # every test, several at a time
+godot --headless --path . -s godot/tests/all.gd -- quick      # while you work: the tests of what you changed
+godot --headless --path . -s godot/tests/all.gd               # before a change goes in: every test, several at a time
+godot --headless --path . -s godot/tests/all.gd -- build      # before a build: their rare, slow parts too
 godot --headless --path . -s godot/tests/all.gd -- cards run  # only the tests with these words in their names
 ```
 

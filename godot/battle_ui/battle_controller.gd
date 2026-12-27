@@ -37,7 +37,7 @@ const TRAIT := {
 	"quake": "Quake", "howl": "Howl", "snare": "Trap", "spears": "Set spears", "challenge": "Taunt", "feast": "Bone feast", "stomp": "Brimstone stomp",
 	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Decoy", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
-	"graves": "Mass grave", "coins": "Burial coins", "recast": "Recast", "chimera": "Chimera", "plated": "Plating",
+	"graves": "Mass grave", "coins": "Burial coins", "recast": "Recast", "chimera": "Chimera", "tamer": "Litter", "plated": "Plating",
 	"thorns": "Thorns", "shielded": "Shielded", "volatile": "Volatile", "freezing": "Freezing", "vampiric": "Vampiric",   # found with the building (RUN.TRAITS)
 	"lonely": "Last of its kind",
 }
@@ -58,7 +58,7 @@ var sel_card := ""                   # the loadout card being placed, or the pla
 var sel_uid := 0:                    # the placed building selected
 	set(v): sel_uid = v; look = -1
 var look := -1                       # co-op: whose it is, by player number, when it is only to be read (read()); -1: yours, to build with
-var _tower_open := ""                # the tower's pick asked for: "element" or "faction" (picking_element and picking_faction say whether it shows)
+var _tower_open := ""                # the pick asked for: the tower's "element" or "faction", or Fenja's "tame" (picking_element, picking_faction and picking_tame say whether it shows)
 var sel_tower := false               # in a fight: your tower is selected, and picking an enemy has it shoot at that one
 var _aim_sent := -1                  # co-op: the pick on its way to the host (-1: none, 0: back to the nearest)
 var rot := 0                         # the card's quarter turns clockwise
@@ -117,7 +117,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	battle_n += 1
 	sel_card = side().loadout[0].id if side().loadout.size() else ""   # in co-op each player their own
 	lane = Sim.laneFor(side())
-	sel_tower = false; _aim_sent = -1
+	sel_tower = false; _aim_sent = -1; _tame_sent = false
 	sel_uid = 0; _tower_open = ""; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
 	fought = []
 	_last_phase = st.phase; at = -1
@@ -209,6 +209,7 @@ func _check_phase() -> void:
 		for u in st.units:
 			var b = Sim.byUid(st.sides[u.owner], u.src) if u.src and not _came_at.has(u.id) else null
 			if b != null: _came_at[u.id] = b.level
+		_tower_open = "tame" if can_tame() else ""; _tame_sent = false
 	if sel_unit >= 0 and _unit(sel_unit) == null: sel_unit = -1
 	if looking(): sel_uid = 0
 	if st.phase != "combat": sel_tower = false; _aim_sent = -1
@@ -325,7 +326,7 @@ func pick_twin(id: String) -> void:
 
 # whether something is up that Escape, B or a right click closes
 func has_selection() -> bool:
-	return sel_card != "" or sel_uid != 0 or sel_unit >= 0 or sel_tower or picking_element() or picking_faction()
+	return sel_card != "" or sel_uid != 0 or sel_unit >= 0 or sel_tower or picking()
 
 func deselect() -> void:
 	sel_unit = -1; sel_tower = false
@@ -698,6 +699,51 @@ func needs_faction() -> bool:
 func picking_faction() -> bool:
 	return _tower_open == "faction" and _nothing_up() and needs_faction()
 
+# whether a row of picks is up in the box
+func picking() -> bool:
+	return picking_element() or picking_faction() or picking_tame()
+
+# ---------- Fenja: the enemies she can tame (Sim.tame) ----------
+func can_tame() -> bool:
+	return is_build() and side().cages.size() > 0
+
+func picking_tame() -> bool:
+	return _tower_open == "tame" and _nothing_up() and can_tame()
+
+# i: which one; the one she has, to give it back
+var _tame_sent := false             # co-op: until the host answers, so that a second press doesn't undo the first
+func tame(i: int) -> bool:
+	if looking() or _tame_sent: return false
+	if net != null:
+		if tame_choices()[i].poor: _tamed(false); return false
+		_tame_sent = true
+		net.battle_request("tame", [i])
+		return false
+	var ok := Sim.tame(st, me, i)
+	_tamed(ok)
+	changed.emit()
+	return ok
+
+func _tamed(ok: bool) -> void:
+	acted.emit("tame" if ok else "refused", side().pet)
+	if ok and side().pet >= 0 and _tower_open == "tame": _tower_open = ""
+
+# [{unit, def: the building it came from, cost, on: she has it, poor, times: how many come, tip}]
+func tame_choices() -> Array:
+	var s = side()
+	var back: float = Sim.tameCost(s, s.pet) if s.pet >= 0 else 0.0
+	var n := Sim.tamedCome(s)
+	return range(s.cages.size()).map(func(i):
+		var u = s.cages[i]
+		var def: Dictionary = u.kin.def if u.kin != null else def_of_unit(u.name)
+		var c := Sim.tameCost(s, i)
+		var sh := card_text(def) if not def.is_empty() else {"a": "", "d": ""}
+		var tip := "[b][color=%s]%s[/color][/b]%s  %s %s\n%s" % [GOLD_T, u.name, "  " + lv(u.kin.level) if u.kin != null else "", Look.img("f_" + str(u.sf), 18) if u.sf != null else "", Look.img("e_" + Sim.elementOf(u), 18) if Sim.elementOf(u) != "" else "",
+			stat_line(u, CT.hp(roundi(u.maxHp)), u.dmg)]
+		if sh.a != "": tip += "\n[b]%s:[/b] %s" % [sh.a, sh.d]
+		if i == s.pet: tip += "\nPick again to undo."
+		return {"i": i, "unit": u, "def": def, "cost": c, "on": i == s.pet, "poor": c > s.gold + back, "times": n, "tip": tip})
+
 # Ilvane's tower comes with an element, and in round 1 a button of its own changes it
 func can_retune() -> bool:
 	return Sim.canRetune(st, tower_side())
@@ -790,7 +836,6 @@ func mates(count: Callable) -> Array:
 func mates_tip(ms: Array, bonus: String) -> String:
 	return "".join(ms.map(func(m): return "\n[color=%s]%s[/color]  %d → %d" % [Coop.hex(m.p), partner_name(m.p).replace("[", "[lb]"), m.from, m.to] + ("  [color=%s]%s[/color]" % [GOLD_T, bonus] if m.on else "")))
 
-
 # ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
 # true when args have the right shape for the action (they may come from another copy of the game)
 static func net_args_ok(a: String, args) -> bool:
@@ -798,7 +843,7 @@ static func net_args_ok(a: String, args) -> bool:
 	var isint := func(v): return typeof(v) == TYPE_INT
 	match a:
 		"place": return args.size() in [4, 5] and (args.size() == 4 or _is_lane(args[4])) and typeof(args[0]) == TYPE_STRING and isint.call(args[1]) and isint.call(args[2]) and (typeof(args[3]) == TYPE_BOOL or (isint.call(args[3]) and args[3] >= 0 and args[3] <= 3))
-		"sell", "lift", "aim": return args.size() == 1 and isint.call(args[0])
+		"sell", "lift", "aim", "tame": return args.size() == 1 and isint.call(args[0])
 		"put": return args.size() == 4 and args.all(isint) and args[3] >= 0 and args[3] <= 3
 		"upgrade": return args.size() == 2 and isint.call(args[0]) and (args[1] == null or args[1] in ["A", "B"])
 		"choosePath": return args.size() == 2 and isint.call(args[0]) and args[1] in ["A", "B"]
@@ -862,6 +907,10 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 		"chooseFaction":
 			ok = Sim.chooseFaction(st, si, args[0])
 			if ok: acted.emit("faction", 0)
+		"tame":
+			ok = Sim.tame(st, si, args[0])
+			if mine: _tame_sent = false
+			if mine and ok: _tamed(true)
 		"aim":
 			ok = Sim.aimTower(st, si, args[0])
 			if mine and args[0] == _aim_sent: _aim_sent = -1
@@ -895,7 +944,7 @@ func _stand_in(si: int) -> void:
 # the host refused one of this player's actions (it came too late, or someone else changed the team tower's price)
 func net_refused(a: String) -> void:
 	if a == "aim": _aim_sent = -1; changed.emit(); return
-	_sent = 0
+	_sent = 0; _tame_sent = false
 	hint = "The round has already started." if a == "late" else "That didn't go through: the host's battle had changed."
 	acted.emit("refused", 0)
 	changed.emit()
@@ -1446,6 +1495,7 @@ func unit_info() -> Dictionary:
 	var def := def_of_unit(u.name)
 	var sh := card_text(def) if not def.is_empty() else {"a": "", "d": ""}
 	var chips := []
+	if u.tamed: chips.append({"t": "Tamed", "tip": "", "warn": false})
 	if src != null: chips.append({"t": lv(_came_at.get(u.id, src.level)), "tip": "From %s" % src.def.name, "warn": false})
 	var own := trait_words(def.unit.get("traits", {})) if not def.is_empty() else []
 	var found := found_traits(u.traits)   # each has its own line, so it is no chip
@@ -1530,7 +1580,7 @@ func report() -> Dictionary:
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"bounty": [p.bounty, e.bounty], "rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
-		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)],
+		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)], "tamed": [_count_row(p.tameCount), _count_row(e.tameCount)],
 		"bonus": bonus_lines(p), "enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
 
 # in co-op the whole enemy team's buildings, so that every player reads the same reason: the rows of the base you faced, and the others'
@@ -1642,7 +1692,10 @@ func _tower_row(team: int) -> Dictionary:
 
 # what no building did: storm bolts, units that a bonus or a twist raised, units whose building was sold
 func _rest_row(s) -> Dictionary:
-	var c: Array = s.restCount.counts()
+	return _count_row(s.restCount)
+
+static func _count_row(count) -> Dictionary:
+	var c: Array = count.counts()
 	return {"dmg": c[0], "taken": c[1], "healed": c[2], "kills": c[3]}
 
 # ---------- small words ----------

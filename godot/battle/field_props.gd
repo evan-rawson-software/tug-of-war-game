@@ -1,5 +1,5 @@
-# Props built of the modelling kit's shapes (battle_kit.gd): what stands about in the run's scenes (ui/stage/stage.gd) and on the pictures of the
-# War Map (ui/tools/map_sprites.gd). Each one adds itself to the kit it is given; K.r rolls its small differences.
+# Props built of the modelling kit's shapes (battle_kit.gd): what stands about in the run's scenes in the older art sets (ui/stage/stage.gd).
+# Each one adds itself to the kit it is given; K.r rolls its small differences.
 extends RefCounted
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
@@ -133,17 +133,6 @@ static func battlefield(K) -> void:
 	K.add(Kit.dome(0.2, 8, 4), P.steelD, "metal", Vector3(-0.55, 0.02, 0.55), Vector3(0.5, 0, 0.6))
 	for i in 4: K.add(Kit.capsule(0.035, 0.3, 4), P.bone, "cloth", Vector3((r.call() - 0.5) * 1.4, 0.05, (r.call() - 0.5) * 1.2), Vector3(PI / 2, r.call() * 3, 0))
 	K.add(Kit.ball(0.13, 7, 5), P.bone, "cloth", Vector3(-0.5, 0.1, 0.4))
-
-# ---------- scenery pieces ----------
-static func rocks(K) -> void:
-	var r: Callable = K.r
-	var n := 2 + int(r.call() * 4)
-	for i in n:
-		var s: float = 0.3 + r.call() * 0.5
-		var p := Vector3((r.call() - 0.5) * 1.6, s * 0.35, (r.call() - 0.5) * 1.6)
-		K.add(K.lumpy(s, 0.24), P.stoneD if r.call() < 0.3 else P.rock, "stone", p, Vector3(r.call(), r.call() * 6, r.call()), Vector3(1, 0.55 + r.call() * 0.4, 0.8 + r.call() * 0.5))
-		if r.call() < 0.4:
-			K.add(K.lumpy(s * 0.7, 0.14, 1, true), P.moss, "leaf", p + Vector3(0, s * 0.4, 0), Vector3.ZERO, Vector3(1.1, 0.3, 1.1))
 
 static func pine(K) -> void:
 	var r: Callable = K.r

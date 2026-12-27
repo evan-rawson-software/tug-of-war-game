@@ -54,7 +54,7 @@ const CLIMB := 0.45          # how long a Skeleton takes to climb out of the gro
 const SOUL := Color("#5fe39a")                   # the ring and the light under it
 const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
-const LAUNCH := ["arrow", "load", "flash", "barrel", "tip"]
+const LAUNCH := ["arrow", "load", "flash", "barrel", "tip", "loop"]
 const BRUTES := ["The Ashen Warlord", "The Headsman", "Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem", "Stone Titan"]
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
 const FALLBACK := {"flying": "frostwing", "siege": "doomflinger", "caster": "flame_adept", "ranged": "ember_archer"}
@@ -137,6 +137,7 @@ class Rec:
 	var tall := 1.0               # a later Titan's, against the first one's
 	var abil_t := -1.0            # seconds into a play_ability, -1 when none
 	var abil_clip := ""
+	var from := Vector2.ZERO      # where it stood when that began
 	var look := Looks.Look.new()  # its rarity, level and path (unit_looks.gd)
 	var dress: MeshInstance3D     # the pieces that show them
 	var trail = null              # its weapon's streak while it swings (unit_power.gd)
@@ -256,7 +257,12 @@ func play_ability(id: int, clip := "ability") -> bool:
 	if r == null or r.dying >= 0: return false
 	r.abil_clip = clip if r.kind.clips.has(clip) else "attack"
 	r.abil_t = 0.0
+	r.from = Vector2(r.x, r.z)
 	return true
+
+# a Burrowback on its way under: its body still shows, where it dug in, while the rules already move it along below
+static func diving(r: Rec) -> bool:
+	return r.u.dugT > 0 and r.abil_t >= 0 and r.abil_clip == "dig"
 
 # a Skeleton gets up at this place. A skull shows it over the crowd (battle_overlay.gd), also when the Skeleton is down again at once
 var risen: Array = []             # [where, seconds ago]
@@ -742,8 +748,10 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	y += fl.x * s
 	var fxx := sin(r.yaw); var fzz := cos(r.yaw)
 	var back := 0.1 * h * s; var side := 0.22 * d2 * s
-	r.node.visible = dying or not (u.dugT > 0) # Tunnel: nothing to see but the earth it moves (battle_abilities.gd)
-	r.node.position = Vector3(r.x - fxx * back - fzz * side, y, r.z - fzz * back + fxx * side)
+	var dives := not dying and diving(r)
+	r.node.visible = dying or dives or not (u.dugT > 0) # Tunnel: once it is under, nothing to see but the earth it moves (battle_abilities.gd)
+	var at := r.from if dives else Vector2(r.x, r.z)
+	r.node.position = Vector3(at.x - fxx * back - fzz * side, y, at.y - fzz * back + fxx * side)
 	r.node.basis = Basis.from_euler(Vector3(-0.16 * h + fl.z, r.yaw + fl.y, 0.22 * d2 + fl.w), EULER_ORDER_YXZ).scaled(Vector3.ONE * s)
 	if fl.w: r.node.position += Vector3(0, k.mid * s, 0) - r.node.basis.orthonormalized() * Vector3(0, k.mid * s, 0)   # a flyer rolls about its body, not the ground
 	# struck flash, frozen tint, cloak, and a pulse on glowing parts as a blow lands

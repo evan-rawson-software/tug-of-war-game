@@ -119,7 +119,6 @@ func build_scenery(_seed_value: int) -> void:
 	_path_ink(B, r, paving)
 	for side in [-1, 1]: _cliffs(K, func(x): return side * brink(x, side), side, 10 + maxi(side, 0))
 	_ranks(F)
-	_flame_mesh = Kit.cone(0.28, 0.9, 6)
 	_keep(mesh_node(K.mesh(), _mat, true), "Rock")
 	_keep(mesh_node(F.mesh(), _far), "Peaks")
 	_plant(plants); _grasses(r); _air(r)

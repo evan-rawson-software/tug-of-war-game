@@ -42,7 +42,7 @@ func fresh() -> void:
 
 func put(spec: Dictionary, b, tamed := true, side := 0) -> Object:
 	var u = Sim.makeUnit(st, side, spec, 50.0, null, b.faction if b else "Undead", b.element if b else "Shadow", false, 0.0)
-	if tamed: Sim.setTraits(u, u.traits.merged({"tamed": 1}, true))
+	if tamed: u.tamed = true
 	return u
 
 func frame(dt := 0.05) -> void: view.units.update(st, dt, 1.0, false, dt)

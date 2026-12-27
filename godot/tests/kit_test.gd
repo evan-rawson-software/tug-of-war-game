@@ -27,7 +27,7 @@ func run() -> bool:
 		ok(worst > 0.99, "a ball squashed by %s has the normals of its surface (%.3f)" % [by, worst])
 	# the scenery's own pieces, each with the ones it stands beside
 	var all := Kit.new(7)
-	for what in ["round_tree", "pine", "birch", "rocks", "well", "hay", "cart", "battlefield", "rubble", "fire"]: Callable(Props, what).call(all)
+	for what in ["round_tree", "pine", "birch", "well", "hay", "cart", "battlefield", "rubble", "fire"]: Callable(Props, what).call(all)
 	var want := 0
 	for p in all.parts: want += _tris(p[0])
 	ok(_tris(all.bake()) == want, "bake() keeps every part of the scenery: %d of %d triangles" % [_tris(all.bake()), want])

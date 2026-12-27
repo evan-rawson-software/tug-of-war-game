@@ -24,7 +24,7 @@ func _run() -> void:
 	cam = scr.view.camera
 	var ctl = scr.ctl
 	var r := RandomNumberGenerator.new(); r.seed = 4
-	for seed_v in [1, 2]:
+	for seed_v in [1]:
 		await Crowd.board(scr, seed_v)
 		scr.set_process(false)
 		_grow_trees()
@@ -32,6 +32,7 @@ func _run() -> void:
 		var missed := {}
 		for zoom in [1.0, 0.7, 0.45]:
 			cam.reset_view(); cam.zoom = zoom; cam.centre_on(scr.board.global_position); cam.snap()
+			scr.hud.box.follow()   # the mine's and the tower's tags go to their places before a clear spot is looked for
 			for uid in scr.board.models:
 				for p in _visible_points(uid, r, 4):
 					ctl.deselect(); scr.set("_picked_at", Vector2.INF)

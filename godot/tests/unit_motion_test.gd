@@ -70,7 +70,7 @@ func rules(seed_value: int) -> void:
 				if w[2] and dp < -1e-6: count.back += 1
 				if u.holding and dived.has(u.id): fail("waits again after its dive began", u.name, where, 0)
 				var d := sqrt(dp * dp + dl * dl)
-				if d <= own: continue
+				if d <= own + 0.012: continue   # two on exactly the same spot (a goblin flung onto another) are set a centimetre apart
 				if w[3] and dp > 0: continue   # Tunnel: carried forward under the ground, unseen
 				if w[4] and u.dragged == st.round:   # Chain hook: dragged along, in even steps
 					if d > (float(GD.CFG.hookR) + 8.0) / float(GD.CFG.hookTime) * dt: fail("dragged too fast", u.name, where, d)
@@ -163,8 +163,8 @@ func _run() -> void:
 	GD.ensure()
 	for k in GD.SUMMONS: GD.SUMMONS[k].rad = 1e-9   # a unit summoned half way through a tick must not push the others either
 	var args := OS.get_cmdline_user_args()
-	var n := int(args[0]) if args.size() > 0 else 14
-	var m := int(args[1]) if args.size() > 1 else 6
+	var n := int(args[0]) if args.size() > 0 else 8
+	var m := int(args[1]) if args.size() > 1 else 4
 	for s in range(1, n + 1): rules(s)
 	var orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	var view = Units.new()

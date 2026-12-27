@@ -391,11 +391,15 @@ func _place_studs(r: float, y: float) -> void:
 
 const HALO := preload("res://godot/battle/shaders/ink_halo.gdshader")
 const GEM := preload("res://godot/battle/shaders/ink_gem.gdshader")
+# [mesh, material] of an ink flame, bands and all: the towers' and the camps' (lands/ink/field.gd)
+static func ink_flame() -> Array:
+	return [ink_bits().flame, _pen(Ink.material(ink_bits().src, 0, "Fire", 2, 0, 1.0, [Ink._dark(), Vector4(0, 1, 0, 5)]), 2.0)]
+
 func _ink_mat(part: String) -> Material:
 	var S: Ink.Source = ink_bits().src
 	match part:
 		"ring", "stud": return _pen(Ink.material(S, 0, "Light", 2, 0, 1.0), 2.4)
-		"flame": return _pen(Ink.material(S, 0, "Fire", 2, 0, 1.0, [Ink._dark(), Vector4(0, 1, 0, 5)]), 2.0)
+		"flame": return ink_flame()[1]
 	var m := ShaderMaterial.new(); m.shader = GEM; m.next_pass = ShaderMaterial.new(); m.next_pass.shader = Ink.LINE_B; _pen(m, 2.7)
 	if part == "stone": m.set_shader_parameter("own", 1.0)
 	return m

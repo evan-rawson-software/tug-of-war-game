@@ -382,10 +382,12 @@ func _section(p: Dictionary, K: Draw.Ink, F: Draw.Ink, B: Draw.Brush, plants: Ar
 
 func _fires(at: Array, r: Callable) -> void:
 	var lights := Node3D.new(); _keep(lights, "Flames"); add_child(lights)
+	if at.is_empty(): return
+	var flame := Tower.ink_flame()
 	for p in at:
 		var f := Node3D.new(); f.position = p + Vector3(0, 0.12, 0); lights.add_child(f)
 		for j in 3:
-			var c := MeshInstance3D.new(); c.mesh = _flame_mesh; c.material_override = _flame_mats[j % 2]; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var c := MeshInstance3D.new(); c.mesh = flame[0]; c.material_override = flame[1]; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			c.position = Vector3((j - 1) * 0.15, 0.35, (j % 2) * 0.1); c.scale = Vector3.ONE * (1.0 if j == 1 else 0.7); f.add_child(c)
 		flames.append(f); smokers.append({"pos": p + Vector3(0, 1.0, 0), "t": r.call()})
 

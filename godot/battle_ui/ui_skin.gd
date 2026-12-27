@@ -106,8 +106,8 @@ static func side_col(side: int) -> Color:
 	if colorblind: return Color("#3A8DDE") if side == 0 else Color("#E69F00")
 	return Color("#3d6fd6") if side == 0 else Color("#cc4538")
 
-static func hp_grad(side: int) -> Array:
-	if colorblind: return [[Color("#c8e8fb"), Color("#56B4E9"), Color("#1f5f8a")], [Color("#ffe1a0"), Color("#F0A500"), Color("#8a5a00")]][side]
+static func hp_grad(side: int, safe := colorblind) -> Array:
+	if safe: return [[Color("#c8e8fb"), Color("#56B4E9"), Color("#1f5f8a")], [Color("#ffe1a0"), Color("#F0A500"), Color("#8a5a00")]][side]
 	return [[Color("#b4efbf"), Color("#6FD08C"), Color("#2f7a46")], [Color("#ffe39a"), Color("#E8B84A"), Color("#a8601d")]][side]
 
 static func coin(n, size := 17.0) -> String:

@@ -374,7 +374,7 @@ func _on_changed() -> void:
 	for b in boards: b.sync()
 	hud.refresh()
 	# the tower's elements or factions came up: a controller's focus goes to them
-	var picking := "element" if ctl.picking_element() else ("faction" if ctl.picking_faction() else "")
+	var picking := "element" if ctl.picking_element() else ("faction" if ctl.picking_faction() else ("tame" if ctl.picking_tame() else ""))
 	if picking != "" and picking != _was_picking and hud.pad_mode: _focus_details()
 	_was_picking = picking
 
@@ -576,9 +576,9 @@ func _exit_tree() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 func _on_acted(what: String, uid: int) -> void:
-	if what in ["upgrade", "path", "element", "faction"] and hud.pad_mode and not ctl.looking(): _refocus_card.call_deferred()
+	if what in ["upgrade", "path", "element", "faction", "tame"] and hud.pad_mode and not ctl.looking(): _refocus_card.call_deferred()
 	var cam: Camera3D = view.camera
-	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "faction": "chime", "refused": "deny"}.get(what, "click"))
+	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "faction": "chime", "tame": "chime", "refused": "deny"}.get(what, "click"))
 	if ctl.looking(): return   # it happened at your own base
 	match what:
 		"lift":
@@ -594,6 +594,8 @@ func _on_acted(what: String, uid: int) -> void:
 			var b = ctl.building(uid)
 			var p: Vector2 = board.building_screen(cam, uid)
 			if b != null and p != Vector2.INF: hud.float_text(p - Vector2(0, UI.px(40)), ("Lv %d" % b.level) if what == "upgrade" else "Path %s" % b.path, Color("#ffe08a"))
+		"tame":   # its collar is measured on its model now, not in the middle of the fight
+			if uid >= 0: view.units.neck(view.units.kind(view.units.slug_of(ctl.side().cages[uid])))
 		"sell":
 			hud.float_text(hud.gold_pos() + Vector2(UI.px(60), 0), "Sold", Color("#ffe08a"))
 		"mine":
@@ -843,7 +845,7 @@ func _key(k: int, build: bool) -> bool:
 		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
 	var n := k - KEY_1
-	if (ctl.picking_element() or ctl.picking_faction()) and n >= 0 and n < 8:
+	if ctl.picking() and n >= 0 and n < 8:
 		var box: Button = hud.pick_box(n)
 		if box: box.pressed.emit()
 		return true
