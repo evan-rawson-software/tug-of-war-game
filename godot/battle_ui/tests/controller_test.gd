@@ -203,11 +203,11 @@ func beaten_line() -> int:
 		if not c.report().beat.ends_with(x[2]): print("FAIL: past the army ", x, ": ", c.report().beat); bad += 1
 	# two buildings of different types: the advice fits the one that hurt most, also when all the others together did more of another
 	# type (critic pass 17: it named Coldsteel Press, which is Piercing, and gave the advice against Siege)
-	for x in [[[900.0, 800.0], "Coldsteel Press did the most damage, mostly Piercing damage. Medium armor resists it."],
-			[[800.0, 900.0], "Frostbreaker Hall did the most damage, mostly Siege damage. Light armor resists it."]]:
+	for x in [[[900.0, 800.0], "Coldsteel Press hurt your tower most, mostly Piercing damage. Medium armor resists it."],
+			[[800.0, 900.0], "Frostbreaker Hall hurt your tower most, mostly Siege damage. Light armor resists it."]]:
 		var c = lost(["h_fire"], {}, "a_frost")
-		for b in c.foe().placed: b.dmgDone = 0.0; b.over = 0.0
-		c.foe().placed[0].dmgDone = x[0][0]
+		for b in c.foe().placed: b.dmgDone = 0.0; b.over = 0.0; b.gate = 0.0
+		c.foe().placed[0].dmgDone = x[0][0]; c.foe().placed[0].gate = x[0][0]
 		c.foe().gold = 10000.0
 		c.foe().loadout.append(load("res://godot/sim/game_data.gd").DEF.d_frost)
 		c.st.phase = "build"
@@ -215,13 +215,28 @@ func beaten_line() -> int:
 		for cell in c.foe().unlocked:
 			if other == null: other = load("res://godot/sim/sim.gd").place(c.st, 1, "d_frost", cell.x, cell.y)
 		if other == null: print("FAIL: no place for the second building"); bad += 1; continue
-		other.dmgDone = x[0][1]
+		other.dmgDone = x[0][1]; other.gate = x[0][1]
 		c.st.phase = "over"
 		c.side().resisted = {}
 		c.side().spawnLog = {}   # whatever armor they had
 		c.side().taken = {"Siege": 5000.0, "Piercing": 900.0}
 		if x[0][0] < x[0][1]: c.side().taken = {"Siege": 900.0, "Piercing": 5000.0}
 		if c.report().beat != x[1]: print("FAIL: what beat you, two types: ", c.report().beat); bad += 1
+	# the one that hurt your tower most, not the one that did most on the lane (critic pass 25); and when nothing touched the tower, the lane's
+	for x in [[[9000.0, 100.0], [800.0, 3000.0], "Frostbreaker Hall hurt your tower most, mostly Siege damage. Light armor resists it."],
+			[[9000.0, 0.0], [800.0, 0.0], "Coldsteel Press did the most damage, mostly Piercing damage. Medium armor resists it."]]:
+		var c = lost(["h_fire"], {}, "a_frost")
+		c.foe().gold = 10000.0
+		c.foe().loadout.append(load("res://godot/sim/game_data.gd").DEF.d_frost)
+		c.st.phase = "build"
+		var both := [c.foe().placed[0], null]
+		for cell in c.foe().unlocked:
+			if both[1] == null: both[1] = load("res://godot/sim/sim.gd").place(c.st, 1, "d_frost", cell.x, cell.y)
+		for b in c.foe().placed: b.dmgDone = 0.0; b.over = 0.0; b.gate = 0.0
+		for i in 2: both[i].dmgDone = x[i][0]; both[i].gate = x[i][1]
+		c.st.phase = "over"
+		c.side().resisted = {}; c.side().spawnLog = {}
+		if c.report().beat != x[2]: print("FAIL: who hurt the tower: ", c.report().beat); bad += 1
 	for x in [[1, "Few of your units could hit them."], [3, "Heavy armor resists it."]]:   # of about eight units
 		var c = lost(["o_earth"], {}, "e_frost")
 		c.side().sentAir = x[0]

@@ -26,7 +26,7 @@ func report() -> Dictionary:
 		var u = st.get(who)
 		if u != null:
 			var c = e.champCount
-			erows.append({"name": u.name, "level": 0, "path": null, "path_name": "", "dmg": maxf(0.0, u.dmgDone - c.over), "taken": c.taken, "healed": c.healed,
+			erows.append({"name": u.name, "level": 0, "path": null, "path_name": "", "dmg": maxf(0.0, u.dmgDone - c.over), "gate": c.gate, "taken": c.taken, "healed": c.healed,
 				"kills": u.kills, "aura": false, "sup": 0.0, "def": {}, "dt": u.dt, "who": who})
 	erows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	# the reason you lost, and the same in a few words for the end of the run
@@ -46,7 +46,8 @@ func _team_rows(erows: Array, faced) -> Array:
 	return out
 
 # what beat you, with one reason: flyers your army couldn't fight, armor that halved your damage, or else the damage type
-# that hurt most and what resists it (docs/ui-wording.md). [the report's line, the end screen's few words]
+# that hurt most and what resists it (docs/ui-wording.md). The buildings it names are those that hurt your tower most; those that did most
+# damage at all only when none of them touched it (critic pass 25: it blamed the Ember Range where a Gargoyle took the whole tower). [the report's line, the end screen's few words]
 const FEW_AIR := 0.15    # at most this share of your units could fight flyers
 const HALVED := 0.75    # at least this share of your damage hit armor that resists it
 func _what_beat(erows: Array) -> Array:
@@ -74,7 +75,9 @@ func _reason(erows: Array) -> Array:
 	for who in ["lord", "headsman"]:
 		if st.get(who) != null: deals[st[who].name] = st[who].dt
 	var top: Array = by.keys()
-	top.sort_custom(func(a, b): return by[a] > by[b])
+	var at_tower: bool = gate.values().any(func(x): return x > 0)
+	var did := gate if at_tower else by
+	top.sort_custom(func(a, b): return did[a] > did[b] if did[a] != did[b] else by[a] > by[b])
 	var sent := 0; var air := 0; var raw := 0.0; var res := {}   # your army's, with your partners' in co-op
 	for s in st.sides:
 		if s.team != ctl.side().team: continue
@@ -90,9 +93,9 @@ func _reason(erows: Array) -> Array:
 	if fly.size() and (fly[0] == top[0] or fly_dmg >= all / (2 if air else 3)) and air <= sent * FEW_AIR:
 		return ["%s %s flyers. %s of your units could hit them." % [" and ".join(fly.slice(0, 2)), "sends" if fly.size() == 1 else "send", "Few" if air else "None"],
 			"Beaten by flyers that %s of your units could hit" % ("few" if air else "none")]
-	var hurt: bool = top.size() > 0 and by[top[0]] > 0
-	top = top.slice(0, 2).filter(func(n): return by[n] > 0) if hurt else top.slice(0, 1)
-	var text := "Most of the damage came from " + " and ".join(top)
+	var hurt: bool = top.size() > 0 and did[top[0]] > 0
+	top = top.slice(0, 2).filter(func(n): return did[n] > 0) if hurt else top.slice(0, 1)
+	var text := ("Most damage to your tower came from " if at_tower else "Most of the damage came from ") + " and ".join(top)
 	var first := "" if st.timeUp else text + ". "   # after "Time ran out." the armor alone is the reason
 	for t in res:
 		if res[t] >= raw * HALVED:
@@ -110,7 +113,7 @@ func _reason(erows: Array) -> Array:
 	# the advice is about the one named first: with two of different types, only that one is named, with its own type
 	if hurt and deals.has(top[0]):
 		worst = deals[top[0]]
-		if top.size() > 1 and deals.get(top[1]) != worst: text = top[0] + " did the most damage"
+		if top.size() > 1 and deals.get(top[1]) != worst: text = top[0] + (" hurt your tower most" if at_tower else " did the most damage")
 	if st.twists.has("rust"): return [text + ", mostly %s damage." % worst, short]   # nobody has armor
 	var ah := _resists(worst)
 	if _wears(ah) >= 0.5: return [text + ", mostly %s damage." % worst, short]   # no advice to build what you had
