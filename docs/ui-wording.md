@@ -127,6 +127,7 @@ The battle report's line gives one reason, the first of these that fits (`_what_
 | At least three quarters of your units' damage hit armor that resists it | Most of the damage came from X and Y. Enemy Heavy armor halved your Slashing damage. (or "Unarmored enemies halved your Magic damage.") |
 | Any other loss, when X and Y deal the same type | Most of the damage came from X and Y, mostly Slashing damage. Heavy armor resists it. |
 | Any other loss, when their types differ (critic pass 17: the advice could be against Y's type, or a third one's) | X did the most damage, mostly Piercing damage. Medium armor resists it. |
+| The same two, when at least half of your units in the last round had that armor anyway (critic pass 25) | Most of the damage came from X and Y, mostly Piercing damage. |
 
 After the last round (critic pass 22) the line begins with "Time ran out." and gives the same reason, the armor one without its first sentence:
 "Time ran out. Enemy Heavy armor halved your Slashing damage." When no enemy building did damage: "Time ran out. The enemy tower had more health left."

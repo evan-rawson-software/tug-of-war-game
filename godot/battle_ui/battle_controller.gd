@@ -1115,8 +1115,7 @@ func info() -> Dictionary:
 	var L: int = b.level if b != null else 1 + head_start(def.id)
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
 	var twice := [] if b == null or b.held else _again(s, b)
-	var ebb: bool = b != null and Sim.ebb(st, s, b)   # what makes it spawn again still does while it waits
-	if wakes(def) and not (ebb and twice.size()): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
+	if wakes(def): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
 	if def.get("unit") != null:
 		var spec = _spec(s, b) if b != null else card_unit(def)
 		var n := int(spec.get("n", def.unit.n))
@@ -1124,7 +1123,7 @@ func info() -> Dictionary:
 		var who: String = "%d× %s" % [n, made]
 		if b != null and Sim.champions(s).has(b):   # one for the whole group
 			who = "Champion " + made
-			spec = spec.merged({"hp": spec.hp * n, "dmg": spec.dmg * n}, true)
+			Sim.asGiant(spec, n)
 		out.stats = "[b]%s[/b]   " % who + stat_line(spec, _roll_num(CT.hp(spec.hp), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
 		out.stats = "[hint=Bonus damage for units from adjacent buildings]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
@@ -1144,7 +1143,7 @@ func info() -> Dictionary:
 					tip.append("%s +%s" % [nb.def.name if nb != null else "?", _pct(1 + x[1])])
 				var cap_t := "" if Sim.supportTotal(sup) < Sim.C("supportCap") - 1e-6 else "\n[color=%s]Max[/color]" % MUTE_T
 				chip.call("%s +%s aura" % [Look.img("s_dmg", 15), _pct(1 + Sim.supportTotal(sup))], "\n".join(tip) + cap_t)
-			var times := twice.size() + (0 if ebb else 1)
+			var times := twice.size() + 1
 			var why := []
 			for x in twice: if not x in why: why.append(x)
 			if times > 1: chip.call("Spawns ×%d" % times, "\n".join(why))
@@ -1164,9 +1163,10 @@ func info() -> Dictionary:
 # why a building sends its units more than once this round, one reason for each time more
 func _again(s, b) -> Array:
 	var out := []
+	if Sim.ebb(st, s, b): return out
 	for x in Sim.retriggered(s): if is_same(x, b): out.append("From the Moonwell.")
 	if is_same(Sim.overclocked(st, s), b): out.append("Overclock, this round.")
-	if Sim.truthy(s.rules.get("conch")) and b.def.kind == "spawner" and not Sim.titan(b) and not Sim.ebb(st, s, b): out.append("%s, this round." % relic("r_conch").name)
+	if b.def.kind == "spawner" and Sim.waves(s, b): for i in out.size() + 1: out.append("%s, this round." % relic("r_conch").name)   # twice as many each time
 	return out
 
 # a placed building's units as they come out: Broodmother's Egg counts as they do (Sim.spawnBuilding)
@@ -1199,6 +1199,7 @@ func card_unit(def: Dictionary) -> Dictionary:
 	var s = side()
 	# the relics that work wherever it stands (Sim.relicStats)
 	var k: float = 1.0 + (Sim.C("keystone") * s.walls if s.rules.get("keystone") else 0.0) + Sim.C("nest") * Sim.num(s.rules.get("nest")) + (Sim.C("gem") if s.rules.get("gem") and Sim.rough(def) else 0.0)
+	if s.rules.get("scales") and s.placed.size() + 1 >= int(Sim.C("scalesMin")) and s.placed.all(func(b): return b.level == 1 + head_start(def.id)): k += Sim.C("scales")   # as Sim.evenLevels once it stands
 	if k != 1.0: u = u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
 	# an Endless run's boons
 	if s.hpUp != 1.0 or s.dmgUp != 1.0 or s.haste != 1.0: u = u.merged({"hp": u.hp * s.hpUp, "dmg": u.dmg * s.dmgUp, "ivl": u.ivl / s.haste}, true)
@@ -1220,7 +1221,7 @@ func stat_line(u, hp: String, dmg: float, dmg_as := "%s") -> String:
 			["Damage / time between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [dmg_as % _r1(dmg), MUTE_T, _n(u.ivl)]],
 			[CT.dmg_tip(str(u.dt)), "k_" + str(u.dt), str(u.dt)] if u.get("dt") != null else [],
 			["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
-		if x.size(): out.append("[hint=%s]%s\u00a0[b]%s[/b][/hint]" % [x[0], Look.img(x[1], 20), x[2]])
+		if x.size(): out.append("[hint=\"%s\"]%s\u00a0[b]%s[/b][/hint]" % [x[0], Look.img(x[1], 20), x[2]])
 	return "   ".join(out)
 
 # what the next level changes, for the Upgrade button
@@ -1228,11 +1229,18 @@ func next_level() -> String:
 	var b = building(sel_uid)
 	if b == null: return ""
 	if b.def.get("unit") != null:
-		var a = _spec(side(), b); var nx = _spec(side(), b, b.level + 1)
-		if Sim.champions(side()).has(b):   # one for the whole group, as in info()
-			a = a.merged({"hp": a.hp * a.n, "dmg": a.dmg * a.n}, true); nx = nx.merged({"hp": nx.hp * nx.n, "dmg": nx.dmg * nx.n}, true)
+		var a = as_sent(side(), b)
+		b.level += 1   # as if it were bought: what looks at the levels of the whole base (Balanced Scales, a Champion's Dais) counts it too
+		var nx = as_sent(side(), b)
+		b.level -= 1
 		return "%s %s → [b]%s[/b]   %s %s → [b]%s[/b]" % [Look.img("s_hp", 16), CT.hp(a.hp), CT.hp(nx.hp), Look.img("s_dmg", 16), _r1(a.dmg), _r1(nx.dmg)]
 	return "%s +%d%% → [b]+%d%%[/b]   %s +%s → [b]+%s[/b]" % [Look.img("s_hp", 16), 10 * (b.level - 1), 10 * b.level, Look.img("s_dmg", 16), CT.pct1((Sim.supportMult(b.level) - 1) * Sim.supRoll(b.def)), CT.pct1((Sim.supportMult(b.level + 1) - 1) * Sim.supRoll(b.def))]
+
+# a placed building's unit, one for the whole group if it is a champion, as in info()
+func as_sent(s, b) -> Dictionary:
+	var u := _spec(s, b)
+	if Sim.champions(s).has(b): Sim.asGiant(u, u.n)
+	return u
 
 # the tiles under a building: the card being placed as it is turned now, or a placed one
 func cells_of(def: Dictionary, b = null) -> Array:
@@ -1262,7 +1270,7 @@ func relic_marks(s) -> Dictionary:
 		if not by[b.uid].has(id): by[b.uid].append(id)
 	for b in s.placed:
 		var sp: bool = b.def.kind == "spawner"
-		if r.get("skyhook") and sp and b.def.get("unit") != null and b.def.unit.kind == "melee": add.call(b, "r_skyhook")
+		if r.get("skyhook") and sp and b.def.get("unit") != null and Sim.madeAs(s, b).unit.kind == "melee": add.call(b, "r_skyhook")
 		if r.get("lone") and sp and owned_in(s, b.def) == 1: add.call(b, "r_lone")
 		if Sim.hermit(s, b): add.call(b, "r_hermit")
 		if Sim.hasBoth(b, b.level): add.call(b, "r_both")
@@ -1570,10 +1578,10 @@ func report() -> Dictionary:
 	var title := "Victory" if w else ("You quit: counts as a loss" if st.get("quit", false) else "Defeat")
 	var rows := []
 	var mine_b: Array = Sim.owned(p) + ([p.burnt] if p.burnt != null else [])   # what Ashfall took fought too
-	for b in mine_b: rows.append(_credit_row(b))
+	for b in mine_b: rows.append(_credit_row(b, p))
 	rows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	var erows := []
-	for b in Sim.owned(e) + ([e.burnt] if e.burnt != null else []): erows.append(_credit_row(b))
+	for b in Sim.owned(e) + ([e.burnt] if e.burnt != null else []): erows.append(_credit_row(b, e))
 	for who in ["lord", "headsman"]:   # the last boss himself, and the Headsman's Purse's champion: no building sent them
 		var u = st.get(who)
 		if u != null:
@@ -1584,7 +1592,7 @@ func report() -> Dictionary:
 	# the reason you lost, and the same in a few words for the end of the run
 	var why := ["", ""] if w else ["", "You left the battle"] if st.get("quit", false) else _what_beat(_team_rows(erows, e)) if erows.size() or st.timeUp else ["", ""]
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
-		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
+		"boss": st.enemy.name if st.get("lord") != null else "", "you": [ceilf(maxf(0, T0.towerHp)), T0.towerMaxHp], "enemy": [ceilf(maxf(0, T1.towerHp)), T1.towerMaxHp],   # rounded up, as over the battle
 		"bounty": [p.bounty, e.bounty], "rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)], "tamed": [_count_row(p.tameCount), _count_row(e.tameCount)],
 		"bonus": bonus_lines(p), "enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
@@ -1594,7 +1602,7 @@ func _team_rows(erows: Array, faced) -> Array:
 	var out := erows.duplicate()
 	for s in st.sides:
 		if s.team == faced.team and not is_same(s, faced):
-			for b in Sim.owned(s) + ([s.burnt] if s.burnt != null else []): out.append(_credit_row(b))
+			for b in Sim.owned(s) + ([s.burnt] if s.burnt != null else []): out.append(_credit_row(b, s))
 	return out
 
 # what beat you, with one reason: flyers your army couldn't fight, armor that halved your damage, or else the damage type
@@ -1665,7 +1673,16 @@ func _reason(erows: Array) -> Array:
 		if top.size() > 1 and deals.get(top[1]) != worst: text = top[0] + " did the most damage"
 	if st.twists.has("rust"): return [text + ", mostly %s damage." % worst, short]   # nobody has armor
 	var ah := _resists(worst)
+	if _wears(ah) >= 0.5: return [text + ", mostly %s damage." % worst, short]   # no advice to build what you had
 	return [text + ", mostly %s damage. " % worst + ("Unarmored units resist it." if ah == "Unarmored" else "%s armor resists it." % ah), short]
+
+# the share of the units your team sent in the last round that had this armor
+func _wears(at: String) -> float:
+	var n := 0; var all := 0
+	for s in st.sides:
+		if s.team == side().team:
+			for u in s.spawnLog.values(): all += u.n; n += u.n if u.at == at else 0
+	return float(n) / maxi(1, all)
 
 static func _resists(dt: String) -> String:
 	for a in ARM:
@@ -1677,12 +1694,12 @@ func path_names(b) -> String:
 
 # one building in the report: what struck home (Building.counts(): no blow counts past what its target had left). An aura has no
 # damage of its own: sup is what it added to the spawners round it, which their rows count too
-func _credit_row(b) -> Dictionary:
+func _credit_row(b, s = null) -> Dictionary:
 	var c: Array = b.counts()
 	var aura: bool = b.def.kind == "aura"
 	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": path_names(b),
 		"dmg": 0.0 if aura else c[0], "gate": b.gate, "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def,
-		"dt": b.def.unit.dt if b.def.get("unit") != null else "", "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
+		"dt": (b.def if s == null else Sim.madeAs(s, b)).unit.dt if b.def.get("unit") != null else "", "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
 
 # a team's tower: its shots, and what the other team's units took off it. Partners share one
 func _tower_row(team: int) -> Dictionary:

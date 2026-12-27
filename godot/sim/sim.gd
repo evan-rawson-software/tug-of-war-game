@@ -840,9 +840,9 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		aiBuild(st)
 	return st
 
-# the faction most of these buildings are of, copies once; of equals, the first in the list
-static func topFaction(defs: Array) -> String:
-	var c := tagCounts(defs)
+# the faction most of these buildings are of, copies once (most: up to this many, Pell's); of equals, the first in the list
+static func topFaction(defs: Array, most := 1) -> String:
+	var c := tagCounts(defs, {COPIES: most})
 	return GD.FACTIONS.reduce(func(m, k): return k if c.get(k, 0) > c.get(m, 0) else m) if defs.size() else ""
 
 # the relic Allied Standard (teams only): the faction its owner brought most of counts 1 higher for the whole team
@@ -851,7 +851,7 @@ static func _allied(sides: Array) -> void:
 	for s: SideState in sides:
 		if not truthy(s.rules.get("allied")): continue
 		var t: Dictionary = more.get_or_add(s.team, {})
-		var top := topFaction(s.loadout)
+		var top := topFaction(s.loadout, int(cmdV(s, "copies", 1.0)))
 		if top != "": t[top] = t.get(top, 0) + int(C("allied"))
 	for s: SideState in sides:
 		if not more.has(s.team): continue
@@ -1663,7 +1663,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		var ck = 1 + bonusC(side, "Automata", "assembly") * copies(side, b).size()
 		s.hp *= ck
 		s.dmg *= ck
-	if b.harvest:
+	if b.harvest and truthy(s.traits.get("harvest")):   # for its Wraiths alone: a Casting Floor may spawn others by now
 		var k = 1 + minf(1.0, orf(s.traits.get("hungerStep"), 0.02) * b.harvest)
 		s.hp *= k
 		s.dmg *= k
@@ -1739,7 +1739,11 @@ static func traitsWith(side: SideState, def: Dictionary, near: Array, all: Array
 	return GD.RUN.TRAITS.filter(func(x): return has.has(x.id) and (x.id == str(def.get("trait", "")) or not x.never.has(base_id(def)))).map(func(x): return x.id)
 
 static func traitsOn(side: SideState, b: Building) -> Array:
-	return traitsWith(side, b.def, neighbors(side, b), traitsIn(side))
+	var on := traitsWith(side, b.def, neighbors(side, b), traitsIn(side))
+	var made := madeAs(side, b)
+	if is_same(made, b.def): return on
+	# a Casting Floor's units: with the trait of the building they are copied from, and none that one may never have
+	return GD.RUN.TRAITS.filter(func(x): return x.id == made.get("trait", "") or on.has(x.id) and not x.never.has(base_id(made))).map(func(x): return x.id)
 
 # the different traits in a base, in the order of RUN.TRAITS
 static func traitsIn(side: SideState) -> Array:
@@ -1914,7 +1918,7 @@ static func pennantKinds(side: SideState) -> int:
 	var k = {}
 	for p in side.placed:
 		if p.def.kind == "spawner" and p.def.get("unit") != null:
-			k[p.def.unit.kind] = true
+			k[madeAs(side, p).unit.kind] = true   # a Casting Floor's units are its neighbour's
 	return k.size()
 
 static func has(side: SideState, tag: String, u: Unit) -> bool:
@@ -2020,19 +2024,28 @@ static func champions(side: SideState) -> Dictionary:
 		for b in sp.slice(0, 2 if a.path == "A" else 1): out[b] = maxf(out.get(b, 0.0), pathVal(a) if a.path == "B" else 0.0)
 	return out
 
+# a champion's numbers: those of n units in one, the shields and blasts they have whatever their health included
+static func asGiant(spec: Dictionary, n: float) -> void:
+	spec.hp *= n
+	spec.dmg *= n
+	if truthy(spec.traits.get("shielded")): spec.traits.shielded = float(spec.traits.shielded) * n
+	for k in ["volatile", "deathBurst"]:
+		if truthy(spec.traits.get(k)): spec.traits[k] = spec.traits[k].merged({"dmg": float(spec.traits[k].dmg) * n}, true)
+
 # Slumber: a Titan wakes only every titanEvery-th round, and each is stronger than the one before
 const TITAN_EVERY := 3
 static func sleeps(st: Dictionary, b: Building) -> bool:
 	return b.def.get("unit") != null and truthy(b.def.unit.traits.get("titan")) and st.round % TITAN_EVERY != 0
 
-# free: one more time than its building was paid for (a relic, an aura, Overclock): its units carry no bounty. wave: the relic Tidecaller's Conch
-static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0, free := false, wave := false) -> void:
+# free: one more time than its building was paid for (a relic, an aura, Overclock): its units carry no bounty. wave: the relic Tidecaller's Conch. woken: a sleeping Titan comes too (Last Horn)
+static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0, free := false, wave := false, woken := false) -> void:
 	var side: SideState = st.sides[si]
 	var spec = effectiveSpec(side, b)
-	if spec == null or sleeps(st, b):
+	if spec == null or (sleeps(st, b) and not woken):
 		return
+	var nth := maxi(1, st.round / TITAN_EVERY)   # which Titan this is
 	if truthy(spec.traits.get("titan")):
-		var grown = 1 + float(spec.traits.titan) * (st.round / TITAN_EVERY - 1)
+		var grown = 1 + float(spec.traits.titan) * (nth - 1)
 		spec.hp *= grown
 		spec.dmg *= grown
 	if hpMult:
@@ -2067,8 +2080,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	if giant:
 		worth *= int(paid)   # one that is worth the whole group
 		paid = minf(paid, 1.0)
-		spec.hp *= spec.n
-		spec.dmg *= spec.n
+		asGiant(spec, spec.n)
 		spec.n = 1.0
 		spec.rad = maxf(1.6, num(spec.rad))
 	var i = 0
@@ -2077,7 +2089,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		var u = makeUnit(st, si, spec, pos, b.uid, made.faction, elementIn(side, made), false, null, b.strip)
 		if i < paid: u.bounty = worth
 		if truthy(spec.traits.get("titan")):
-			u.nth = st.round / TITAN_EVERY
+			u.nth = nth
 			ab(st, "wake", u, u, 0.9, {"n": u.nth})
 		if giant:
 			u.champion = true
@@ -2124,7 +2136,7 @@ static func overclocked(st: Dictionary, side: SideState) -> Building:
 	if side.lv("Automata") < 6 or st.round % int(C("overclockEvery")) != 0: return null
 	var best: Building = null
 	for b in side.placed:
-		if b.def.kind != "spawner" or sleeps(st, b): continue
+		if b.def.kind != "spawner" or sleeps(st, b) or ebb(st, side, b): continue
 		if best == null or float(b.def.cost) * b.level > float(best.def.cost) * best.level: best = b
 	return best
 
@@ -2195,19 +2207,21 @@ static func _sendTamed(st: Dictionary, side: SideState, was: Unit, k: float, str
 
 static func triggerSide(st: Dictionary, si: int) -> void:
 	var side: SideState = st.sides[si]
-	var tide := truthy(side.rules.get("conch"))
 	for b in side.placed.duplicate():
 		if b.def.kind == "spawner":
-			if tide and ebb(st, side, b): continue
-			var wave := tide and not titan(b)
-			spawnBuilding(st, si, b, 0.0, false, wave)
-			if truthy(side.rules.get("bell")) and b.placedRound == st.round and st.t == 0.0: spawnBuilding(st, si, b, 0.0, true, wave)   # the relic Homecoming Bell
+			if ebb(st, side, b): continue
+			spawnBuilding(st, si, b, 0.0, false, waves(side, b))
+			if truthy(side.rules.get("bell")) and b.placedRound == st.round and st.t == 0.0: spawnBuilding(st, si, b, 0.0, true, waves(side, b))   # the relic Homecoming Bell
 	for x in retrigList(side):
-		spawnBuilding(st, si, x[0], x[1], true)
+		if not ebb(st, side, x[0]): spawnBuilding(st, si, x[0], x[1], true, waves(side, x[0]))
 	var over := overclocked(st, side)
-	if over != null: spawnBuilding(st, si, over, 0.0, true)
+	if over != null: spawnBuilding(st, si, over, 0.0, true, waves(side, over))
 
-# Tidecaller's Conch: whether a building waits this round. A Titan keeps its own time. The waves begin again as the last boss comes out (gateBreaks): nobody faces him with an empty lane
+# Tidecaller's Conch: whether a building's units come in waves, twice as many each time it spawns, whatever makes it spawn
+static func waves(side: SideState, b: Building) -> bool:
+	return truthy(side.rules.get("conch")) and not titan(b)
+
+# Tidecaller's Conch: whether a building waits this round, for a Moonwell and Overclock too. A Titan keeps its own time. The waves begin again as the last boss comes out (gateBreaks): nobody faces him with an empty lane
 static func ebb(st: Dictionary, side: SideState, b: Building) -> bool:
 	return truthy(side.rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 and b.def.kind == "spawner" and not titan(b)
 
@@ -2863,7 +2877,7 @@ static func applyChill(st: Dictionary, att: Unit, tgt: Unit) -> void:
 		tgt.chill += 1
 		if tgt.chill >= int(C("shatterStacks")):
 			tgt.chill = 0
-			tgt.frozenT = C("shatterTime")
+			tgt.frozenT = maxf(tgt.frozenT, C("shatterTime"))   # it may be frozen for longer already
 
 static func setBurn(tgt: Unit, u: Unit, secs: float, dps: float) -> void:
 	if not (tgt.burnT > 0) or dps >= tgt.burnDps:
@@ -3094,6 +3108,7 @@ static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 	if u.weakT > 0: out.d *= 0.75
 	if u.melt: out.d *= C("meltDmg")
 	if truthy(T.get("liveShell")) and u.shield > 0: out.d *= 1 + float(T.liveShell)
+	if truthy(T.get("trophies")): out.d *= 1 + float(T.trophies) * st.sides[u.owner].trophies
 	out.d *= 1 + overtimePush(st.round)
 	out.d *= lastStand(st, st.sides[u.owner])
 	return out
@@ -3926,7 +3941,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		if side.hornAt == 0 and side.rules.has("horn") and T.towerHp > 0 and T.towerHp <= T.towerMaxHp * C("hornAt"):
 			side.hornAt = st.round
 			for b in side.placed.duplicate():
-				if b.def.kind == "spawner": spawnBuilding(st, side.idx, b, C("hornHp"), true)
+				if b.def.kind == "spawner": spawnBuilding(st, side.idx, b, C("hornHp"), true, false, true)
 			st.fx.append({"k": "horn", "s": side.team, "pos": 0.0 if side.team == 0 else L, "lat": 0.0, "t": 0.8})
 	var fx: Array = st.fx
 	var fi: int = fx.size() - 1
@@ -4240,7 +4255,9 @@ static func endRound(st: Dictionary) -> void:
 		if side.bountyRound: lines.append(["Bounties", side.bountyRound])   # it has those already (pay)
 		if side.tollRound: lines.append(["Fallen units", side.tollRound])   # and these (kill)
 		side.deathsLast = side.deathsRound
-		if cmdV(side, "mend") and st.players == 1: side.towerHp = minf(side.towerMaxHp, side.towerHp + cmdV(side, "mend") * side.grow)   # Pell
+		if cmdV(side, "mend") and st.players == 1:   # Pell. What the Burning Hourglass has burned stays burned, or it would never burn down
+			var whole: float = side.towerMaxHp if not truthy(side.rules.get("hourglass")) else (side.towerMaxHp - towerGained(side)) * (1 - float(side.rules.hourglass) * st.round)
+			side.towerHp = maxf(side.towerHp, minf(whole, side.towerHp + cmdV(side, "mend") * side.grow))
 		if side.rules.has("satchel"):   # Surgeon's Satchel
 			for u in st.units:
 				if u.owner == si and not u.dead and not u.lord:
@@ -4380,7 +4397,8 @@ static func seenBase(st: Dictionary):
 			t.dmg[u.dt] += w
 			t.armor[u.at] += w
 			t.kind[u.kind] = t.kind.get(u.kind, 0.0) + w
-			t.el[b.def.element] = t.el.get(b.def.element, 0.0) + w
+			var el := elementIn(s, madeAs(s, b))   # as its units will have it
+			t.el[el] = t.el.get(el, 0.0) + w
 			if u.kind == "flying": t.fly += w
 			t.n += w
 	return t if t.n > 0 else null

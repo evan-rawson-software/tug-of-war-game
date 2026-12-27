@@ -5,7 +5,6 @@ extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 
 var main: Node
 var out := "user://shots_out"
@@ -63,13 +62,9 @@ func _go() -> void:
 	var run: Dictionary = main.run
 	var clean: Dictionary = run.duplicate(true)
 	run.phase = "upgrade"
-	var falls := func(): return range(1, run.pool.size()).filter(func(i): return UpgradeView.of(run, run.pool[i]).rows.any(func(r): return r.way < 0))
-	for k in 30:   # a stop where one number goes down, to see that too
-		run.at = k
-		if not falls.call().is_empty(): break
 	main.go(); await settle()
 	await shot("1_anvil")
-	main.screen._shelf.select(falls.call()[0] - 1 if not falls.call().is_empty() else 2, true); await settle()
+	main.screen._shelf.select(4, true); await settle()
 	await shot("2_anvil_chosen")
 	main.run_act("upgradeNode", [run.pool[3].key]); await settle(); await create_timer(1.5).timeout
 	await shot("3_map_after")

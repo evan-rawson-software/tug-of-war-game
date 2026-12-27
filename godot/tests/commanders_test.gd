@@ -156,6 +156,17 @@ func _dais() -> bool:
 		var units: Array = st.units.filter(func(u): return u.side == 0 and u.src == c.keys()[0].uid)
 		ok(units.size() == 1 and units[0].champion and absf(units[0].maxHp - spec.hp * spec.n) < 1, "one giant with the health of all %d: %s, %s" % [spec.n, units.map(func(u): return u.maxHp), spec.hp * spec.n])
 		if path == "B": ok(units[0].shield >= units[0].maxHp * 0.3 - 1, "Unbroken: it comes with a shield")
+	# what each of the units had of its own, whatever its health, the giant has for all of them
+	for x in [["o_earth", "shielded"], ["o_earth", "volatile"], ["u_fire", ""]]:
+		var bs := _patch([["c_dais", ""], x], "odrane")
+		ok(Sim.champions(you).has(bs[1]), "a champion")
+		var one: Dictionary = Sim.effectiveSpec(you, bs[1])
+		Sim.startRound(st)
+		var big: Sim.Unit = st.units.filter(func(u): return u.src == bs[1].uid)[0]
+		if x[1] == "shielded": ok(big.shield == one.n * one.traits.shielded, "the shields of all %d: %s" % [one.n, big.shield])
+		else:
+			var blast := "volatile" if x[1] != "" else "deathBurst"
+			ok(big.traits[blast].dmg == one.n * one.traits[blast].dmg and big.traits[blast].r == one.traits[blast].r, "%s: the blasts of all %d: %s" % [blast, one.n, big.traits[blast]])
 	return true
 
 func _ilvane() -> bool:
@@ -178,6 +189,7 @@ func _spire() -> bool:
 	ok(Sim.elementIn(you, b.def) == "Fire" and you.counts.get("Fire") == 1, "the Spire is of the tower's element")
 	Sim.chooseElement(st, 0, "Storm")
 	ok(you.counts.get("Storm") == 1 and you.counts.get("Fire") == null, "and follows it")
+	ok(Sim.seenBase(st).el.keys() == ["Storm"], "an enemy that sees her base sees that element: %s" % [Sim.seenBase(st).el])
 	for path in ["", "A", "B"]:
 		battle("ilvane", ["c_spire", "h_fire", "o_fire"])
 		b = put("c_spire")
@@ -301,6 +313,20 @@ func _pell() -> bool:
 	for i in 3: Run.addToPool(plain, "o_fire")
 	ok(TagCounts.count(plain).eFire == 1, "but nobody else's do")
 	ok(TagCounts.brings(r, GD.DEF.o_fire) == {"Orcs": [4, 5], "Fire": [3, 4]}, "and a card says so")
+	# so relics that go by what you own count them too
+	r.slots = 4
+	Run.addToPool(r, "d_light"); Run.addToPool(r, "d_earth")
+	ok(Run.relicWeight(r, Run.RELIC("r_orcs")) == 4 and Run.relicWeight(plain, Run.RELIC("r_orcs")) == 2, "a relic for Orcs suits four Orc buildings")
+	for i in 3: Run.addToPool(r, "o_earth")
+	ok(TagCounts.count(r).fOrcs == 7 and Run.relicWeight(r, Run.RELIC("r_orcs")) == 0, "and none once the last bonus is on")
+	r.pool = r.pool.slice(0, 7)
+	ok(TagCounts.relic_brings(r, "r_allied") == {"Orcs": [4, 5]}, "the Allied Standard strengthens the faction the deck shows most of: %s" % TagCounts.relic_brings(r, "r_allied"))
+	var four := ["o_fire", "o_fire#-#Orcs#Fire##2", "o_fire#-#Orcs#Fire##3", "d_light", "d_earth"]
+	for d in four: Run.defForId(d)
+	for who in ["pell", "magra"]:
+		st = Sim.newBattle(four, Sim.rollEnemy(5), {"player": {"rules": {"commander": who, "allied": 1}}, "coop": [{"ids": ["h_fire"], "enemy": Sim.rollEnemy(6)}]})
+		ok(st.sides[2].counts == ({"Orcs": 1} if who == "pell" else {"Dwarves": 1}), "%s: and so for the whole team: %s" % [who, st.sides[2].counts])
+	r.pool = r.pool.slice(0, 5); r.slots = 0
 	var ids := Run.battleDefs(r.pool).map(func(d): return d.id)
 	battle("pell", ids)
 	Sim.setUnlocked(you, 99)
@@ -326,6 +352,16 @@ func _pell() -> bool:
 	while st.phase == "combat":
 		st.units.clear(); Sim.tick(st, 0.05)
 	ok(you.towerHp == you.towerMaxHp, "and never past its full health")
+	# the Burning Hourglass still burns it down in its twelve rounds: only what the enemy did is repaired
+	st = Sim.newBattle(["o_fire"], Sim.rollEnemy(5), {"player": {"rules": {"commander": "pell", "hourglass": 1.0 / 12}}})
+	you = st.sides[0]
+	var life: float = you.towerHp
+	for k in range(1, 13):
+		if k == 3: you.towerHp -= 150
+		st.phase = "combat"
+		Sim.endRound(st)
+		ok(absf(you.towerHp - life * (12 - k) / 12.0) < 0.01, "round %d of the Hourglass leaves %s" % [k, you.towerHp])
+	ok(st.phase == "over" and st.winner == 1 and st.round == 12, "and the twelfth is the last")
 	return true
 
 # a Casting Floor and these round it, wherever they fit beside it
@@ -370,6 +406,31 @@ func _casting() -> bool:
 		Sim.startRound(st)
 		var u: Sim.Unit = st.units.filter(func(x): return x.side == 0 and x.src == bs[0].uid)[0]
 		ok(near(u.shield, u.maxHp * 0.3 if path == "B" else 0.0), "path %s: a shield of %s" % [path, u.shield])
+	ok(Sim.seenBase(st).el.keys() == ["Earth"], "an enemy that sees the base reads the element of what it sends: %s" % [Sim.seenBase(st).el])
+	# relics that count unit types count what it sends, not the Blanks it would send alone
+	bs = _cast(["h_fire"])
+	ok(Sim.pennantKinds(you) == 1, "a base of archers only: %d type" % Sim.pennantKinds(you))
+	var slow: float = Sim.effectiveSpec(you, bs[1]).ivl
+	you.rules.drill = 1
+	ok(near(slow / Sim.effectiveSpec(you, bs[1]).ivl, 1.35), "so the Drillmaster's Whistle works")
+	var c = load("res://godot/battle_ui/battle_controller.gd").new()
+	c.st = st
+	ok(c._credit_row(bs[0], you).dt == GD.DEF.h_fire.unit.dt, "the battle report shows the damage type of what it sends")
+	Sim.sell(st, 0, bs[1].uid)
+	ok(Sim.pennantKinds(you) == 1 and Sim.recast(you, bs[0]) == null, "and its own Blanks count when it stands alone")
+	# what it reaped while it sent Wraiths is for Wraiths
+	bs = _cast(["u_shadow", "o_earth"])
+	var hp: float = Sim.effectiveSpec(you, bs[0]).hp
+	bs[0].harvest = 10
+	ok(near(Sim.effectiveSpec(you, bs[0]).hp, hp * 1.2), "its Wraiths harvest too")
+	Sim.sell(st, 0, bs[1].uid)
+	ok(near(Sim.effectiveSpec(you, bs[0]).hp, Sim.effectiveSpec(you, bs[2], 1).hp), "but no Grunt has a share in that")
+	# traits: its units' own, which its card shows (battle_hud.gd), and with the Weaver's Spindle never one they may not have
+	bs = _patch([["c_casting", ""], ["de_earth", "thorns"], ["o_fire", "freezing"]], "pell")
+	to_level(bs[1], 9)
+	ok(is_same(Sim.recast(you, bs[0]), bs[1]) and Sim.traitsOn(you, bs[0]) == ["thorns"], "a Gargoyle's trait comes with it: %s" % [Sim.traitsOn(you, bs[0])])
+	you.rules.thread = 1
+	ok(Sim.traitsOn(you, bs[0]) == ["thorns"] and not Sim.effectiveSpec(you, bs[0]).traits.has("freezing"), "Gargoyles never freeze: %s" % [Sim.traitsOn(you, bs[0])])
 	# rolls: the neighbour's units as they rolled there, with its own roll on top
 	bs = _cast(["o_earth"])
 	var plain: float = Sim.effectiveSpec(you, bs[0]).hp
@@ -564,6 +625,17 @@ func _offers() -> bool:
 			boss += int(Run.makeOffer(r, "midboss").buildings.all(func(id): return GD.DEF[id].rarity == "Gold"))
 		ok(with == 60 if who == "pell" else with < 45, "%s: %d of 60 rewards offer a copy" % [who, with])
 		ok(boss == 60, "the mid-run boss gives Gold ones only")
+	# a unique building hides in place of another one, never of the copy
+	var met := 0
+	for s in 120:
+		var r := Run.newRun(s, 0, "pell")
+		Run.addToPool(r, "h_fire")
+		var n: Dictionary = r.map.floors[2][0]
+		n.type = "elite"
+		r.at = n.id; r.phase = "loadout"
+		ok(Run.finishBattle(r, true) and r.offer.buildings.has("h_fire"), "seed %d: the reward still has the copy: %s" % [s, r.offer.buildings])
+		met += int(r.offer.buildings.any(Run.isUnique))
+	ok(met > 40, "with a unique one in %d of them" % met)
 	return true
 
 # two players, each led by their own: the passives and bases are each player's, the shared tower stays the usual one

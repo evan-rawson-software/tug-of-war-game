@@ -71,6 +71,19 @@ func _foes() -> bool:
 		var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
 		got.append([st.sides[1].hpUp, st.sides[1].dmgUp, st.sides[0].hpUp, st.sides[0].dmgUp])
 	ok(got[0] == [1.0, 1.0, 1.0, 1.0] and is_equal_approx(got[1][0], 1.25) and is_equal_approx(got[1][1], 1.5) and got[1][2] == 1.0 and got[1][3] == 1.0, "only the enemy's: %s" % [got])
+	# the Headsman too, who comes with a health of his own
+	var man := []
+	for tier in [0, 5]:
+		var h := Run.newRun(4, tier)
+		var hn: Dictionary = fights(h, "battle").filter(func(x): return x.floor > Run.planOf(h).find("midboss"))[0]
+		at_stop(h, hn, ["h_fire", "h_earth"])
+		h.dare = {"id": "headsman", "stops": [hn.id]}
+		var hs: Dictionary = Run.battleSetup(h, h.pool.map(func(e): return e.key))
+		var hst := Sim.newBattle(hs.playerIds, hs.enemy, hs.opts)
+		hst.round = int(Sim.C("headsmanRound"))
+		Sim.startRound(hst)
+		man.append([hst.headsman.maxHp, hst.headsman.dmg])
+	ok(is_equal_approx(man[1][0] / man[0][0], 1.25) and is_equal_approx(man[1][1] / man[0][1], 1.5), "the Headsman's health and damage: %s" % [man])
 	# the Glass Duel is a fight against your own deck: just as strong as yours
 	var d := Run.newRun(9, 5)
 	var f: Dictionary = fights(d, "battle")[0]

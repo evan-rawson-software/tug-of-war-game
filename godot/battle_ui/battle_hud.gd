@@ -973,7 +973,7 @@ func match_up(uid: int) -> Dictionary:
 	var b = (ctl.building(uid) if uid else ctl.shown()) if c == null else null
 	var def = null
 	if ctl.is_build(): def = c.def if c != null else (b.def if b != null else GD.DEF.get(ctl.sel_card))
-	scouting.compare(Match.of_def(ctl, def, b) if def != null else {}, def)
+	scouting.compare(Match.of_def(ctl, def, b) if def != null else {}, Sim.madeAs(ctl.shown_side(), b) if b != null else def)   # a Casting Floor's units are its neighbour's
 	var foe: Dictionary = scouting.pointed if scouting.is_visible_in_tree() else {}
 	if foe.is_empty() and ctl.sel_unit >= 0:
 		var u = ctl._unit(ctl.sel_unit)
@@ -1243,7 +1243,7 @@ func _details_refresh() -> void:
 # "Thorns: Melee attackers take 50% of their damage back." on a line of its own, with its icon; "" for a building without a trait
 func _trait_line(def: Dictionary, b = null) -> String:
 	var own := TraitMark.of(def)
-	var now = {} if own == "" or def.get("unit") == null else (Sim.effectiveSpec(ctl.shown_side(), b) if b != null else ctl.card_unit(def)).get("traits", {})
+	var now = {} if own == "" or def.get("unit") == null else (ctl.as_sent(ctl.shown_side(), b) if b != null else ctl.card_unit(def)).get("traits", {})
 	var out := "\n" + TraitMark.line_bb(own, _img_px(19), now) if own != "" else ""
 	var got: Array = Sim.traitsOn(ctl.shown_side(), b).filter(func(t): return t != own) if b != null else []   # from the buildings beside it
 	return out + ("\n+ " + TraitMark.names_bb(got, _img_px(17)) if got.size() else "")
@@ -1256,7 +1256,7 @@ func _tags(def: Dictionary, px: float) -> String:
 
 # an element's icon in a line of text, with its tooltip (element_tip.gd)
 func _element(e: String, px: float, top: Array) -> String:
-	return "[hint=%s]%s[/hint]" % [ElementTip.line(e, top), UI.img("e_" + e, px)]
+	return "[hint=\"%s\"]%s[/hint]" % [ElementTip.line(e, top), UI.img("e_" + e, px)]
 # a controller can't hover the icon: its chip can hold the focus instead
 func _element_chip(e: String, top: Array, foes := false) -> Dictionary:
 	return {"t": "%s %s" % [UI.img("e_" + e, 15), e], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [e, ElementTip.bb(e, 16.0, false, top, foes)]}
