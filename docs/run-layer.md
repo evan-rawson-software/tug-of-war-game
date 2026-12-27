@@ -36,7 +36,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
   - The health is taken after the roll (`vat: true` on the pool entry, `d.vat` = 0.85 in battle): the roll and its colour stay, so 15% is 15% for a Bad and a Perfect one alike, and an upgrade later raises the roll without giving the health back.
   - The event waits until you leave (`event.got`: the keys of the two), so you see what each got, and see it again if you quit there.
   - Whole Ozrith runs have it next to never, since everything he finds has a trait.
-  - Measured 2026-12-27 with 1,800 runs without battles, on a random way with 4 of 5 battles won: 8 in 100 runs meet it, 9 without Ozrith's (the Hollow Star: 10).
+  - Measured 2026-12-27 with 1,800 runs without battles, on a random way with 4 of 5 battles won: 8 in 100 runs meet it, and 12 when the player always goes for events (the Hollow Star: 10 and 15). At weight 4 it would be 14 and 20.
   - Its scene is a stand-in: `stops.gd` `_vat` stands a big barrel with green light on the event's ridge. A model of its own goes into the set `stops` (`tools/blender/ink/stage_stops.py`, `PROPS`) as `vat`, and `_vat` puts it in place of the barrel, the disc and the bubbles.
 - Dares (`RUN.EVENTS`): events with a harder next battle for a bigger prize, to accept or leave. The Thrown Gauntlet came first (Evan, 2026-12-23: "I like the thrown gauntlet but not the others"), then four more like it ("Yes, draft a few", then "All four"). Names by Claude; the prizes are first guesses.
   - The Thrown Gauntlet: that battle is an elite; win and take 2 of its 3 relics.

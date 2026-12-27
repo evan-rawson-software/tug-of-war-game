@@ -226,13 +226,10 @@ func _vat_scene(keys: Array) -> void:
 # what came out: the two side by side, each with its trait and the health it paid
 func _came_out(col: VBoxContainer, ev: Dictionary) -> void:
 	var got: Array = ev.got.map(func(k): return Run.entry(main.run, k)).filter(func(e): return e != null)
-	col.offset_right = -40   # no inspector here
-	col.offset_top = maxf(col.offset_top, under_strip())
-	var row := Kit.hbox(28)
+	var row := Kit.hbox(20)   # each under the building itself in the scene
 	row.name = "Got"
 	for e in got: row.add_child(_one_out(e))
 	col.add_child(centered(row))
-	col.add_child(Kit.spacer(0, 0, true))
 	var on := Kit.btn("Continue", "gold", func(): main.run_act("leave"), "main")
 	on.custom_minimum_size = Vector2(300, 76)
 	action_bar([on])
@@ -244,8 +241,12 @@ func _one_out(e: Dictionary) -> Control:
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var hp := Kit.changed(UpgradeView.dipped(main.run, e).rows[0])
 	hp.alignment = BoxContainer.ALIGNMENT_CENTER
-	var v := Kit.vbox(12, [pic, Kit.label(d.name, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), Kit.TraitMark.line(e.trait), hp])
-	v.custom_minimum_size.x = 400
+	var line := Kit.TraitMark.line(e.trait)   # what you came for, in large writing
+	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	line.get_child(0).custom_minimum_size = Vector2(44, 44)
+	for k in ["normal", "bold"]: line.get_child(1).add_theme_font_size_override(k + "_font_size", Kit.Theme_.least(26))
+	var v := Kit.vbox(12, [pic, Kit.label(d.name, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), line, hp])
+	v.custom_minimum_size.x = 430
 	return Kit.panel("Parchment", v)
 
 func _set_pick(np: Dictionary) -> void:
