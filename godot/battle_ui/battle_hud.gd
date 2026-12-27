@@ -42,6 +42,7 @@ const Lists := preload("res://godot/battle_ui/hud_lists.gd")
 const Face := preload("res://godot/battle_ui/face.gd")
 const DamageList := preload("res://godot/battle_ui/damage_list.gd")
 const Partners := preload("res://godot/battle_ui/partner_rows.gd")
+const Names := preload("res://godot/battle_ui/base_names.gd")
 const BuildBox := preload("res://godot/battle_ui/build_box.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
@@ -58,6 +59,7 @@ signal start_round_pressed
 signal card_pressed(id: String)
 signal place_pressed
 signal usual_view_pressed
+signal base_pressed(p: int)      # co-op: a teammate's button: the view goes close to their base
 
 const RCOL := {"Bronze": "#D29A63", "Silver": "#C9CDD6", "Gold": "#E8B84F", "Unique": "#E0AC4A"}
 # the console's sizes (design pixels, scaled by UI.k): the side wings stand taller than the middle, as RTS consoles do
@@ -144,7 +146,8 @@ var tip_txt: RichTextLabel
 var bonuses: Control      # hud_lists.gd, top left
 var scouting: Control     # hud_lists.gd, top right
 var partners: Control     # partner_rows.gd: co-op, between the gold and the scouting
-var whose: PanelContainer  # whose base is on show while you look at a partner's: their face and name over the console
+var whose: PanelContainer  # co-op: whose building you are reading, when it's a partner's: their face and name over the console
+var names: Control        # base_names.gd: co-op, whose base is whose
 var tower_pick: HBoxContainer   # the tower's elements, or its factions, while one is picked
 var unit_card: Control
 var mid_text: Control     # the console's middle beside the portrait: the selection's page, the unit's or the tower's elements
@@ -249,7 +252,8 @@ func _build() -> void:
 		var g := Glyph.new(); g.kind = k; return g)
 	root.add_child(scouting)
 	partners = Partners.new(); root.add_child(partners)
-	partners.picked.connect(func(p): ctl.look_at(p))   # Back is the way back
+	partners.picked.connect(func(p): base_pressed.emit(p))
+	names = Names.new(); names.name = "BaseNames"; names.hud = self; root.add_child(names); root.move_child(names, 0)
 	whose = Partners.plate(); root.add_child(whose)
 	for l in [bonuses, scouting, partners]:
 		l.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
@@ -298,6 +302,7 @@ func _build() -> void:
 	damage.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
 	damage.tip_over.connect(func(row): _hide_tip_for(row))
 	box = BuildBox.new(self, mh)
+	root.move_child(names, 0)   # under everything
 	# the map wing
 	map_panel = UI.panel("console", Vector4(24, 24, 24, 22)); map_panel.name = "MapPanel"
 	console.add_child(map_panel)
@@ -650,7 +655,6 @@ func _commands() -> Array:
 	var st: Dictionary = ctl.st
 	var phase: String = st.phase
 	if phase == "build": return _build_commands()
-	if ctl.looking(): return _look_commands(out)
 	if phase == "combat" and ctl.net != null:
 		_vote_cmds(out)
 		out[4] = _next_unit_cmd()
@@ -667,7 +671,7 @@ func _commands() -> Array:
 			"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]", "act": func(): ctl.next_unit()}
 	if phase == "combat":
 		out[5] = _target_cmd()
-		if ctl.sel_unit >= 0 or ctl.sel_tower:
+		if ctl.sel_unit >= 0 or ctl.sel_tower or ctl.sel_uid:
 			out[7] = {"btn": _named_cmd("CloseUnit"), "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.deselect()}
 	return out
@@ -686,11 +690,10 @@ func _build_commands() -> Array:
 	var out: Array = []
 	out.resize(8)
 	if DamageList.has_last(ctl): out.append(_last_cmd())
-	if ctl.looking(): return _look_commands(out)
 	var sp: Dictionary = ctl.strip()
 	var b = ctl.building(ctl.sel_uid)
 	var ids: Array = ctl.page_ids()
-	var picking: bool = ctl.picking_element() or ctl.picking_faction()   # the number keys are the boxes' meanwhile
+	var picking: bool = ctl.picking()   # the number keys are the boxes' meanwhile
 	var picked: Array = ctl.held().map(func(b): return b.def.id)
 	var n := 0
 	for id in ids:
@@ -728,8 +731,10 @@ func _build_commands() -> Array:
 	# the box's actions
 	if picking:
 		var keep: bool = ctl.picking_element() and ctl.can_retune()
-		out.append({"btn": _named_cmd("Deselect"), "at": "box", "key": "Esc", "glyph": "cancel", "cap": "Keep" if keep else "Later", "enabled": true,
-			"tip": "[b][color=#f0cf85]" + ("Keep it" if keep else "Pick later") + "[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()})
+		out.append({"btn": _named_cmd("Deselect"), "at": "box", "key": "Esc", "glyph": "cancel", "cap": "Keep" if keep else ("Close" if ctl.picking_tame() else "Later"), "enabled": true,
+			"tip": "[b][color=#f0cf85]" + ("Keep it" if keep else ("Close" if ctl.picking_tame() else "Pick later")) + "[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()})
+	elif ctl.looking() and b != null:   # a teammate's: to read
+		out.append({"btn": _named_cmd("Deselect"), "at": "close", "glyph": "cancel", "enabled": true, "tip": "[b][color=#f0cf85]Close[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()})
 	elif sp.mode == "building" and b != null:
 		var def: Dictionary = b.def
 		if sp.pending or sp.at_pick:
@@ -783,6 +788,12 @@ func _build_commands() -> Array:
 		out.append({"btn": _named_cmd("TowerElement"), "at": "tower", "key": Keys.label("TowerElement"), "pic": "e_" + el, "cap": "Element", "enabled": true, "sel": ctl.picking_element(),
 			"tip": "[b][color=#f0cf85]Tower's element[/color][/b]  [color=#ffe08a](%s)[/color]\nChange it before round 1 starts." % Keys.label("TowerElement"),
 			"act": func(): ctl.deselect() if ctl.picking_element() else ctl.open_tower("element")})
+	if ctl.can_tame():   # Fenja's, beside her tower too
+		var pet: int = s.pet
+		var some: bool = pet < 0 and range(s.cages.size()).any(func(i): return Sim.tameCost(s, i) <= s.gold)
+		out.append({"btn": _named_cmd("Tame"), "at": "tower", "key": Keys.label("Tame"), "pic": "f_Beastkin", "cap": "Tame" if pet < 0 else "[color=#9fe0a0]Tamed[/color]", "enabled": true, "kind": "gold" if some else "cmd", "sel": ctl.picking_tame(),
+			"tip": "[b][color=#f0cf85]Tame[/color][/b]  [color=#ffe08a](%s)[/color]\n%s" % [Keys.label("Tame"), "Pick an enemy you killed. It fights for you until it dies." if pet < 0 else "%s joins you next round." % s.cages[pet].name],
+			"act": func(): ctl.deselect() if ctl.picking_tame() else ctl.open_tower("tame")})
 	if not st.units.is_empty(): out.append(_next_unit_cmd().merged({"at": "unit"}))
 	out.append(_ready_cmd() if ctl.net != null else {"btn": start_btn, "at": "fight", "key": "F", "glyph": "start", "cap": "Fight", "enabled": true, "kind": "gold",
 		"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]" % st.round})
@@ -849,24 +860,6 @@ func _last_cmd() -> Dictionary:
 func _next_unit_cmd() -> Dictionary:
 	return {"btn": _named_cmd("NextUnit"), "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not ctl.st.units.is_empty(),
 		"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]", "act": func(): ctl.next_unit()}
-
-# while you look at a teammate's base there is nothing to build or sell: only the way back, and what the phase always has
-func _look_commands(out: Array) -> Array:
-	var picked: bool = ctl.sel_uid != 0 or ctl.sel_unit >= 0
-	var close := {"btn": _named_cmd("LookClose"), "at": "close", "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Close[/color][/b]  [color=#ffe08a](Esc)[/color]",
-		"act": func(): ctl.deselect()}
-	var back := {"btn": _named_cmd("LookBack"), "at": "back", "key": "Esc", "glyph": "back", "cap": "Back to your base" if ctl.is_build() else "Back", "enabled": true,
-		"tip": "" if ctl.is_build() else "[b][color=#f0cf85]Back to your base[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.look_at(-1)}
-	if ctl.is_build():
-		out.append(back)
-		if picked: out.append(close)
-		if not ctl.st.units.is_empty(): out.append(_next_unit_cmd().merged({"at": "unit"}))
-		if ctl.net != null: out.append(_ready_cmd())
-	else:
-		out[7] = close if picked else back.merged({"glyph": "cancel"}, true)
-		if ctl.net != null: _vote_cmds(out)
-		out[4] = _next_unit_cmd()
-	return out
 
 func _turn_cmd() -> Dictionary:
 	return {"btn": _named_cmd("Turn"), "at": "box", "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
@@ -996,7 +989,7 @@ var tags_h := 0.0   # how far the tags stand over the cards
 var against := {}   # card -> {sig, tag: its tag or null}; they stand in the hand, over their cards, since a button cuts off what sticks out
 func tag_cards() -> void:
 	tags_h = maxf(UI.px(28), UI.font("bold").get_height(UI.fs(14.5, "bold")) + UI.px(5))
-	var foes: Array = [] if not building() or ctl.looking() else ctl.seen_lines()
+	var foes: Array = [] if not building() else ctl.seen_lines()
 	foes.sort_custom(func(a, b): return a.last > b.last)
 	var held := {}
 	for e in _cmds:
@@ -1134,7 +1127,7 @@ func _mid_refresh() -> void:
 	var st: Dictionary = ctl.st
 	var def = ctl.info_def() if st.phase == "build" or ctl.looking() else null
 	var u: Dictionary = ctl.unit_info() if st.phase != "over" else {}
-	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() or ctl.picking_faction() else ("damage" if st.phase == "combat" else "none")))
+	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking() else ("damage" if st.phase == "combat" else "none")))
 	_shown = mode
 	mid_text.visible = mode != "damage"
 	_damage_refresh()
@@ -1158,6 +1151,7 @@ func _damage_refresh() -> void:
 
 # the tower's pick, of an element or a faction, as its boxes show it: each choice with its name, icon and act
 func tower_picks() -> Array:
+	if ctl.picking_tame(): return ctl.tame_choices().map(func(x): return x.merged({"name": x.unit.name, "act": func(): ctl.tame(x.i)}))
 	if ctl.picking_faction(): return ctl.faction_choices().map(func(x): return x.merged({"name": x.fa, "pic": "f_" + x.fa, "act": func(): ctl.choose_faction(x.fa)}))
 	return ctl.element_choices().map(func(x): return x.merged({"name": x.el, "pic": "e_" + x.el, "act": func(): ctl.choose_element(x.el)}))
 
@@ -1165,7 +1159,7 @@ func tower_picks() -> Array:
 var _boxes := []
 func _tower_refresh() -> void:
 	var picks: Array = tower_picks()
-	var names := picks.map(func(x): return x.name)
+	var names := picks.map(func(x): return [x.name, x.get("def", {}).get("id")])   # (two rounds' cages may hold the same name with another face)
 	if _boxes != names:
 		_boxes = names
 		for c in tower_pick.get_children(): tower_pick.remove_child(c); c.queue_free()
@@ -1188,16 +1182,22 @@ func _tower_refresh() -> void:
 			t.offset_left = UI.px(10); t.offset_right = -UI.px(10); t.offset_top = UI.px(8); t.offset_bottom = -UI.px(6)
 			t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.add_child(t); tower_pick.add_child(b)
+			if x.has("unit"):   # Fenja's: the enemy's face beside its words
+				var face := Face.make(x.def, 1, shots, UI.px(84)); face.name = "Face"; b.add_child(face)
+				face.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT); face.offset_left = UI.px(_face_x()); face.offset_right = face.offset_left + UI.px(84); face.offset_top = -UI.px(42); face.offset_bottom = UI.px(42)
 			if x.get("mates", []).size():   # co-op: what it brings each partner to, under your own
 				var m := Partners.mates_row(); b.add_child(m)
 				t.offset_bottom = -UI.px(30)
 	for i in picks.size():
 		var b: Button = tower_pick.get_child(i)
 		(b.get_node("Key") as Label).text = "" if pad_mode or UI.small() else str(i + 1)   # (small boxes have no free corner)
-		b.add_theme_stylebox_override("normal", UI.box("chip", "sel" if picks[i].on and picks[i].has("brought") else "", Vector4(8, 8, 8, 8)))   # Ilvane's: the one it has now
+		b.add_theme_stylebox_override("normal", UI.box("chip", "sel" if picks[i].on and (picks[i].has("brought") or picks[i].has("unit")) else "", Vector4(8, 8, 8, 8)))   # Ilvane's: the one it has now
 	_box_short = false
 	_box_texts(picks)
 	(func(): _fit_boxes.call_deferred(picks)).call_deferred()   # once the boxes have their size, still before they are drawn
+
+# where a cage's face begins: right of its number key where that shows
+func _face_x() -> float: return 12.0 if UI.small() else 32.0
 
 # many choices, or large writing in a small window: every box only names the bonus, and the rest is on hover
 var _box_short := false
@@ -1211,6 +1211,11 @@ func _box_texts(picks: Array) -> void:
 		var x: Dictionary = picks[i]
 		var t: RichTextLabel = tower_pick.get_child(i).get_node("Text")
 		t.offset_left = UI.px(3 if _box_short else 10); t.offset_right = -t.offset_left
+		if x.has("unit"):
+			t.offset_left = UI.px(_face_x() + 96); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			t.text = "[font_size=%d][b]%s[/b]%s\n%s\u00a0%s   %s\u00a0%s\n%s[/font_size]" % [UI.fs(18), x.name, "\u00a0\u00a0[color=#9fe0a0]×%d[/color]" % x.times if x.times > 1 else "", UI.img("s_hp", 18), CT.hp(roundi(x.unit.maxHp)), UI.img("s_dmg", 17), ctl._n(roundi(x.unit.dmg)),
+				"[b][color=#9fe0a0]Tamed[/color][/b]" if x.on else ("[color=#ff8a70]%s[/color]" if x.poor else "%s") % UI.coin(x.cost, 18)]
+			continue
 		t.text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img(x.pic, 20), x.name,
 			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if x.has("short") and (_box_short or not x.on) else x.text]   # a choice that unlocks nothing yet only names what it is on the way to
 		var mr := tower_pick.get_child(i).get_node_or_null("Mates")
@@ -1375,6 +1380,7 @@ func refresh(_force := false) -> void:
 		hint_txt.text = h
 		hint_txt.visible = h != ""
 	strip_panel.visible = build and not ctl.looking() and (strip_txt.visible or hint_txt.visible)
+	names.refresh()
 	Partners.name_plate(whose, ctl)
 	_cmd_refresh()
 	_mid_refresh()
@@ -1444,10 +1450,10 @@ func _prompts_refresh() -> void:
 	var st: Dictionary = ctl.st
 	var mates: String = "" if ctl.players() < 2 else "   [b]R3[/b] teammate's base"
 	var go := "fight" if ctl.net == null else "ready"   # as its button says
-	if ctl.looking() and st.phase != "over":
-		prompt_lbl.text = ("[b]LB/RB[/b] next teammate   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   %s[b]B[/b] back" % ("[b]Y[/b] next unit   " if st.phase == "build" and not st.units.is_empty() else "") + ("   [b]☰[/b] ready" if st.phase == "build" else "")
-	elif ctl.picking_element() or ctl.picking_faction():
-		prompt_lbl.text = "[b]A[/b] pick   [b]B[/b] %s   [b]☰[/b] %s" % ["keep" if ctl.can_retune() and ctl.picking_element() else "later", go]
+	if ctl.at >= 0 and 2 * ctl.at != ctl.me and st.phase != "over":   # the view is at a teammate's base
+		prompt_lbl.text = "[b]D-pad[/b] tile   [b]A[/b] select   [b]B[/b] %s" % ("close" if ctl.has_selection() else "back") + ("   [b]R3[/b] " + ("next base" if ctl.players() > 2 else "back"))
+	elif ctl.picking():
+		prompt_lbl.text = "[b]A[/b] pick   [b]B[/b] %s   [b]☰[/b] %s" % ["close" if ctl.picking_tame() else ("keep" if ctl.can_retune() and ctl.picking_element() else "later"), go]
 	elif st.phase == "build":
 		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] pick up   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] %s" % [("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit"), go] + ("   [b]RT[/b] switch lane" if ctl.can_road() else "") + mates
 	elif st.phase == "combat":
@@ -1493,6 +1499,7 @@ func frame(dt: float) -> void:
 		pl.rotation = sin(Time.get_ticks_msec() * 0.06 + i) * 0.012 * _shake[i] * 4.0
 		pl.modulate = Color(1, 1 - j * 0.02, 1 - j * 0.02)
 	_turn_road_icons()
+	names.follow()
 	box.follow()
 	if st.phase == "combat":
 		_round_refresh()
@@ -1521,7 +1528,7 @@ func frame(dt: float) -> void:
 func _turn_road_icons() -> void:
 	if roads == null or view == null or view.camera == null: return
 	var up: Vector3 = view.camera.global_basis.orthonormalized().inverse() * Vector3(0, 0, -1)
-	var a := atan2(up.x, up.y) if absf(view.camera._turn) > 0.03 else 0.0
+	var a := atan2(up.x, up.y) if absf(view.camera._turn) > 0.03 or view.camera.row and ctl.is_build() else 0.0
 	var pics := range(2).map(func(l): return roads.get_node("Road%d/Row/Icon" % l))
 	if _named.has("Road") and is_instance_valid(_named.Road): pics.append(_named.Road.get_node("Pic"))
 	for p in pics: p.pivot_offset = p.size / 2.0; p.rotation = a
@@ -1579,7 +1586,9 @@ func free_rect() -> Rect2:
 	var vs := get_viewport().get_visible_rect().size
 	var y0 := UI.px(70)
 	var y1 := console_top() - UI.px(40)
-	return Rect2(UI.px(10), y0, vs.x - UI.px(20), maxf(UI.px(150), y1 - y0))
+	var x0 := float(UI.px(10))
+	if building() and box.last_pop.visible and ctl.players() > 2: x0 = box.last_pop.position.x + box.last_pop.size.x + UI.px(6)   # it would stand on the first of so wide a row of bases
+	return Rect2(x0, y0, vs.x - UI.px(10) - x0, maxf(UI.px(150), y1 - y0))
 
 # where words about your tower start: they rise 60 and end just under its bar, so its health stays readable
 func under_tower() -> Vector2:

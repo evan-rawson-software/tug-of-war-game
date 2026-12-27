@@ -31,6 +31,7 @@ const GROUPS := [
 		["Last round's damage", "{LastRound}", ""],
 		["Gold mine, tower", "{GoldMine}, {TowerUpgrade}", ""],
 		["Tower's element (Ilvane)", "{TowerElement}", ""],
+		["Tame (Fenja)", "{Tame}", ""],
 		["Fight", "{StartRound}", "Menu ☰"],
 	]],
 	["Fight", [

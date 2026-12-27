@@ -34,6 +34,7 @@ var _state_tex: ImageTexture
 var _border: MeshInstance3D
 var _wild: MeshInstance3D
 var _key := ""
+var _row := false                # co-op: it stands in a row of bases (base_board.gd stand)
 
 func build(w: int, h: int, y: float, team_hex: String) -> void:
 	gw = w; gh = h; top = y
@@ -65,7 +66,24 @@ func _dress(team_hex: String) -> void:
 	var ink := inked()
 	_floor.material_override = _ink_mat if ink else _mat
 	_border.material_override = _ink_for(team_hex, true) if ink else null
-	_border.mesh = Ink.mesh_of(Ink.source(INK), "base", func(g): return g == "base") if ink else Parts.mesh(DIR + "base_%s.glb" % LOOK, "all", func(_b): return true, team_hex, GLOW)
+	_border.mesh = _ink_border(_row) if ink else Parts.mesh(DIR + "base_%s.glb" % LOOK, "all", func(_b): return true, team_hex, GLOW)
+
+# in a row the next base stands where the mason's bench lies
+func set_row(on: bool) -> void:
+	if on == _row: return
+	_row = on
+	if inked(): _border.mesh = _ink_border(on)
+
+static func _ink_border(row: bool) -> ArrayMesh:
+	var S := Ink.source(INK); var name_ := "base_row" if row else "base"
+	if not S.groups.has(name_):
+		var g: Array = S.groups.base.duplicate(); var v: PackedVector3Array = g[Mesh.ARRAY_VERTEX]; var ix := PackedInt32Array(); var all: PackedInt32Array = g[Mesh.ARRAY_INDEX]
+		for i in range(0, all.size(), 3):
+			var c := (v[all[i]] + v[all[i + 1]] + v[all[i + 2]]) / 3.0
+			if c.x > -BENCH or absf(c.z) > 4.0: ix.append_array(all.slice(i, i + 3))
+		g[Mesh.ARRAY_INDEX] = ix; S.groups[name_] = g
+	return Ink.mesh_of(S, name_, func(n): return n == name_)
+const BENCH := 4.72              # from the base's middle: what lies further out on that side is his
 
 # the ink material of the border (with the shadows it throws on itself) or of loose pieces, in the colour the art set gives this side
 static func _ink_for(team_hex: String, border: bool) -> ShaderMaterial:

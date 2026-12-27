@@ -118,7 +118,7 @@ func start(f: Dictionary, units) -> void:
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
 	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown", "song", "snare", "wake", "hook"]:
-		units.play_ability(int(f.id))
+		units.play_ability(int(f.id), "dig" if name == "dig" else "ability")
 	if f.get("id") != null and name != "snap": fx.ability_used.emit(int(f.id))
 	if f.get("up") != null: units.rise(int(f.up), s.a)
 	fx.heard.emit(name, s.a)

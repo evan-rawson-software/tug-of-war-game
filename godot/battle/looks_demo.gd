@@ -195,8 +195,7 @@ func _tamed() -> void:
 				for y in ([turn] if a.has("--row") else [28, 90, -90]):
 					var u = _put(s, side, 50.0, 0.0, level, null if level < 4 else "A")
 					u.cd = 5.0; x += w; at[u.id] = x; x += w; yaw[u.id] = y
-					var t := {"tamed": 1} if not a.has("--plain") else {}
-					Sim.setTraits(u, u.traits.merged(t, true))
+					u.tamed = not a.has("--plain")
 					if a.has("--with"): _trait(u, a["--with"])
 			for i in 30: view.units.update(st, 0.05, 1.0, false); view.draw(0.05)
 			for r in view.units.recs.values():
@@ -224,7 +223,7 @@ func _brawl() -> void:
 		for j in mine[i][2]:
 			var u = _put(mine[i][0], 0, (39.0 if mine[i][0] == "ember_archer" else 45.5) - j * 1.1, (i - 2.5) * 2.7 + (j % 2) * 1.2, lvl, "A" if lvl >= 4 else null, [0, 0])
 			u.src = 1000 + i; u.maxHp *= 1.5; u.hp = u.maxHp; _trait(u, mine[i][1])
-			if a.has("--tamed") and i % 2 == 1: Sim.setTraits(u, u.traits.merged({"tamed": 1}, true))
+			if a.has("--tamed") and i % 2 == 1: u.tamed = true
 	for i in theirs.size():
 		for j in theirs[i][1]: _put(theirs[i][0], 1, 55.0 + j * 1.2 + (6 if theirs[i][0] == "rimefiend" else 0), (i - 2.5) * 2.7 + (j % 2) * 1.2, 1, null)
 	await _film()

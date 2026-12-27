@@ -1,151 +1,95 @@
 #!/usr/bin/env python3
-"""Paints the run map, the War Map (Evan, 2026-12-21, picked from three prototypes), into godot/ui/map/: the inked parchment
-sheet, the two bosses' keeps, and the small trees and rocks that godot/ui/core/war_map.gd scatters where no road runs.
-First render the game's own models flat:  godot/ui/tools/map_sprites.gd -- --out DIR
-Then:                                     python3 godot/ui/tools/paint_map.py DIR
-Everything comes from noise, drawn shapes and the game's own models. The sheet is WIDE x 1080 on a 1080p screen (Evan,
-2026-12-23: "make it wider and have it scroll from left to right"; WIDE and PASS are SHEET.x and PASS in war_map.gd). It is painted at
-twice that size (K) and saved at one and a half, so it stays sharp on big monitors."""
+"""Paints the run map in Ink Legend into godot/ui/map/: the sheet, and the small trees, rocks, hills and the banner that godot/ui/core/war_map.gd scatters.
+First render the pieces from the battlefield's own models:  godot/ui/tools/map_sprites.gd -- --out DIR
+Then:                                                       python3 godot/ui/tools/paint_map.py DIR
+The land, its shores, the pass and every size are the painted map's of 2026-12-21, which this replaced (Evan, 2026-12-26), so war_map.gd places everything as
+before: warm paper with a few flat washes that dry to a crisp edge, one ink, the battlefield's stone for the mountains and its pines."""
 import os, sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 from scipy import ndimage as ndi
-
-SP = os.path.join(sys.argv[1], '')
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'map', '')
-K = 2
-WIDE, PASS = 2720, 1150   # how wide the sheet is, and where the mountain pass with the mid-run boss stands
-def hexc(h): h=h.lstrip('#'); return np.array([int(h[i:i+2],16) for i in (0,2,4)],np.float32)/255
-def noise(w,h,scale,seed,octv=5,stretch=(1,1)):
-    scale*=K; r=np.random.default_rng(seed); out=np.zeros((h,w),np.float32); amp=1; tot=0
+SP = os.path.join(sys.argv[1], ''); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'map', ''); K = 2
+WIDE, PASS = 2720, 1150   # war_map.gd SHEET.x and PASS
+def hexc(h): h = h.lstrip('#'); return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255
+def noise(w, h, scale, seed, octv=5, stretch=(1, 1)):
+    scale *= K; r = np.random.default_rng(seed); out = np.zeros((h, w), np.float32); amp = 1; tot = 0
     for o in range(octv):
-        cw=max(2,int(w/scale*2**o/stretch[0])+3); ch=max(2,int(h/scale*2**o/stretch[1])+3)
-        g=r.random((ch,cw)).astype(np.float32)
-        out+=np.asarray(Image.fromarray(g).resize((w,h),Image.BICUBIC))*amp; tot+=amp; amp*=.52
-    return out/tot
-def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
-def mix(a,b,t): return a+(b-a)*t[...,None]
-def save(n,rgb,a=None,q=0):
-    im=(np.clip(rgb,0,1)*255).astype(np.uint8)
-    if a is not None: im=np.dstack([im,(np.clip(a,0,1)*255).astype(np.uint8)])
-    Image.fromarray(im).save(OUT+n,**(dict(quality=q,alpha_quality=95,method=6) if q else {})); print(n,im.shape)
-def load(n):
-    return np.asarray(Image.open(SP+n+'.png').convert('RGBA'),np.float32)/255
-def trim(a,pad=6):
-    ys,xs=np.where(a[...,3]>.02); y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1
-    b=a[y0:y1,x0:x1]; return np.pad(b,((pad,pad),(pad,pad),(0,0)))
-def resize(a,h):
-    p=a.copy(); p[...,:3]*=p[...,3:]; w=int(round(a.shape[1]*h/a.shape[0]))
-    o=np.dstack([np.asarray(Image.fromarray(p[...,i]).resize((w,h),Image.LANCZOS)) for i in range(4)])
-    o=np.clip(o,0,1); o[...,:3]/=np.maximum(o[...,3:],1e-4); return np.clip(o,0,1)
-def lum(rgb): return rgb@np.array([.3,.59,.11],np.float32)
-# a sprite as a hand-inked, watercoloured drawing: ink outline, ink inner lines, soft washed colour
-def inked(name,h,wash=.62,paper='#e6d3a5',ink='#3a2414',sat=.8,dark=None,ow=1.6,fn=None):
-    a=resize(trim(load(name),10),h); 
-    rgb=a[...,:3]; al=a[...,3]
-    if fn: rgb=fn(rgb)
-    L=lum(rgb); g=np.repeat(L[...,None],3,2); rgb=g+(rgb-g)*sat
-    if dark is not None: rgb=rgb*dark
-    pap=hexc(paper); rgb=rgb*(wash)+pap*(1-wash)*(.35+.75*L[...,None])
-    e=np.hypot(ndi.sobel(ndi.gaussian_filter(L,1),0),ndi.sobel(ndi.gaussian_filter(L,1),1)); inner=ss(.35,1.3,e)*.75
-    pad=np.pad(al,8); d=ndi.distance_transform_edt(pad<.5); line=np.clip(ow+.5-d,0,1)*(1)
-    rgb=np.pad(rgb,((8,8),(8,8),(0,0))); inner=np.pad(inner,8); ik=hexc(ink)
-    body=np.clip(pad*1.3,0,1)
-    ede=ndi.distance_transform_edt(pad>=.5); line=np.maximum(line*(pad<.5),np.clip(1.6-ede,0,1)*(pad>=.5))
-    out=mix(rgb,ik,np.clip(inner*body+line,0,1)); A=np.maximum(body,line)
-    return np.dstack([out,A])
-def boss_fn(rgb): # the blue keep becomes the Ashen Warlord's: blood red roofs, soot dark stone
-    b=np.clip((rgb[...,2]-np.maximum(rgb[...,0],rgb[...,1]*.85))*4,0,1); L=lum(rgb)
-    red=np.dstack([L*1.55+.1,L*.28,L*.22]); st=np.dstack([L*.62+.03,L*.52+.01,L*.53+.02])
-    r=np.clip((rgb[...,0]-np.maximum(rgb[...,1],rgb[...,2]))*4,0,1); base=mix(st,rgb,r)
-    return np.clip(mix(base,red,b),0,1)
-def put(dst,spr,cx,by,al=1.0): # paste with bottom centre at cx,by
-    h,w=spr.shape[:2]; x=int(round(cx-w/2)); y=int(round(by-h)); H,W=dst.shape[:2]
-    x0,y0,x1,y1=max(0,x),max(0,y),min(W,x+w),min(H,y+h)
-    if x1<=x0 or y1<=y0: return
-    s=spr[y0-y:y1-y,x0-x:x1-x]; a=s[...,3:]*al; dst[y0:y1,x0:x1]=dst[y0:y1,x0:x1]*(1-a)+s[...,:3]*a
-def put_a(dst,spr,cx,by): # the same onto an empty picture
-    h,w=spr.shape[:2]; x=int(round(cx-w/2)); y=int(round(by-h)); y0=max(0,-y); d=dst[y+y0:y+h,x:x+w]; s=spr[y0:]
-    a=s[...,3:]; b=d[...,3:]; A=a+b*(1-a); d[...,:3]=(s[...,:3]*a+d[...,:3]*b*(1-a))/np.maximum(A,1e-4); d[...,3:]=A
-W,H=WIDE*K,1080*K
-rng=np.random.default_rng(3)
-# --- ink mountains ---
-def mountain(w,h,seed,face='#d9c08e',shade='#8f7350',ink='#3a2414',snow=None):
-    r=np.random.default_rng(seed); k=2; im=Image.new('RGBA',(int(w*k*K)+40,int(h*k*K)+40)); d=ImageDraw.Draw(im); ox,oy=20,20; w*=k*K; h*=k*K
-    px=w*(.45+r.random()*.12)
-    def edge(x0,y0,x1,y1,n,j):
-        p=[]; 
-        for i in range(n+1):
-            t=i/n; p.append((ox+x0+(x1-x0)*t+(r.random()-.5)*j*(0<i<n),oy+y0+(y1-y0)*t+(r.random()-.5)*j*(0<i<n)))
-        return p
-    L=edge(0,h,px,0,7,w*.06); R=edge(px,0,w,h,7,w*.06); M=edge(px,0,px+w*.06,h,6,w*.11)
-    tc=lambda c:tuple(int(x*255) for x in hexc(c))+(255,)
-    d.polygon(L+R[1:]+[(ox+w*.5,oy+h*1.02)],fill=tc(face)); d.polygon(M+list(reversed(R)),fill=tc(shade))
-    if snow:
-        n=3; sl=[L[-1],L[-2],L[-3]]; sm=M[:3]
-        d.polygon([L[-1],L[-2],((L[-3][0]+M[1][0])/2,M[2][1]*.8+L[-3][1]*.2),M[1]],fill=tc(snow))
-    for i in range(9): # hatching on the shaded side
-        t=.12+i*.095; a=M[min(len(M)-1,int(t*len(M)))]; bx=ox+px+(w-px)*t; by=oy+h*t
-        d.line([(bx-2,by),(bx-(bx-a[0])*(.35+.4*r.random()),by+h*.13)],fill=tc(ink)[:3]+(150,),width=5)
-    d.line(L+R[1:],fill=tc(ink),width=9,joint='curve'); d.line(M[:4],fill=tc(ink)[:3]+(210,),width=6,joint='curve')
-    a=np.asarray(im,np.float32).copy()/255; n=a.shape[0]; a[...,3]*=(1-ss(.72,.97,np.arange(n)/n))[:,None]; return resize(a,int(n/k))
-yy,xx=np.mgrid[0:H,0:W].astype(np.float32)/K; W1,H1=WIDE,1080 # screen units
-# --- the land and its coast ---
-cx,cy=W1/2,(104+H1)/2+4
-ex=np.maximum(np.abs(xx-cx)-(W1/2-960),0) # the ends are shaped as on a sheet one screen wide; the shores between run straight
-rr=((ex/890)**7+(np.abs(yy-cy)/((H1-104)/2-58))**7)**(1/7)
-coast=rr+(noise(W,H,260,11,5)-.5)*.13+(noise(W,H,60,12,3)-.5)*.045
-land=coast<1.0
-dist=(ndi.distance_transform_edt(~land)-ndi.distance_transform_edt(land)).astype(np.float32)/K
-# paper
-P=mix(np.broadcast_to(hexc('#d9c190'),(H,W,3)).copy(),hexc('#efdfb6'),ss(.3,.7,noise(W,H,420,1,6)))
-P*= (0.93+.14*noise(W,H,5,2,2,(3,1)))[...,None]; P*=(.95+.1*noise(W,H,40,8,4))[...,None]
-# washes
-u=(xx-60)/(W1-120)+(noise(W,H,300,21,4)-.5)*.08
-def wash(P,col,m,seed,k=.6):
-    m=m*(.62+.55*noise(W,H,150,seed,5)); return P*(1-m[...,None]*k)+P*hexc(col)*1.25*m[...,None]*k
-pas=(PASS+35-60)/(W1-120) # the meadows end just past the mountains
-g=1-ss(pas-.035,pas+.035,u); au=ss(pas-.015,pas+.055,u)*(1-ss(.70,.80,u)); ash=ss(.70,.80,u); lm=ss(2,-10,dist)
-P=wash(P,'#96ab68',g*lm,31,.66); P=wash(P,'#cf9a58',au*lm,32,.6); P=wash(P,'#8c6f66',ash*lm,33,.85)
-P=wash(P,'#a8503a',ss(.86,1.0,u)*lm,34,.5)
-# watercolour rims where one land meets the next
-for b in (pas,.75): P*= (1-.10*np.exp(-((u-b)/.006)**2)*lm)[...,None]
-# sea
-sea=ss(-1,3,dist); P=mix(P,P*hexc('#7fa6a8')*1.15,sea*.85)
-P*= (1-.30*np.exp(-np.maximum(dist,0)/16)*sea)[...,None]
-ik=hexc('#3a2414')
-for k,(d0,al) in enumerate([(9,.5),(19,.34),(31,.2),(45,.11)]):
-    ln=np.clip(1.5-np.abs(dist-d0-(noise(W,H,40,50+k,2)-.5)*5),0,1)*al*(noise(W,H,70,60+k,2)>.42); P=mix(P,hexc('#27454a'),ln)
-P=mix(P,ik,np.clip(2.1-np.abs(dist),0,1)*.95)
-P*= (1-.22*np.exp(np.minimum(dist,0)/14)*(dist<0))[...,None]
-# mountains: a range that shuts the land in two with one pass at the middle (the mid-run boss), peaks round the boss
-items=[]
-def rng_col(x0,x1,ys,n,face,shade,snow,big):
-    for i in range(n):
-        x=x0+(x1-x0)*rng.random(); y=ys[0]+(ys[1]-ys[0])*rng.random(); s=big*(.7+.6*rng.random()); items.append((y,x,'m',s,s*(.85+.3*rng.random()),face,shade,snow,int(rng.random()*1e6)))
-MX=PASS; CY=580 # the mid-run boss's pass (war_map.gd: its stop stands here)
-rng_col(MX-150,MX+45,(240,CY-150),30,'#cdb78a','#86704f','#f4ead0',104)
-rng_col(MX-150,MX+45,(CY+215,1000),25,'#cdb78a','#86704f','#f4ead0',104)
-rng_col(W1-440,W1-110,(250,CY-165),26,'#8d7468','#4b3834',None,88); rng_col(W1-440,W1-110,(CY+235,985),24,'#8d7468','#4b3834',None,88)
-for it in sorted(items):
-    y,x,_,w,h,f,s_,sn,sd=it; yi,xi=int(min(H-1,y*K)),int(x*K)
-    if dist[yi,min(W-1,xi)]>-26: continue
-    m=mountain(w,h,sd,f,s_,'#3a2414',sn); put(P,m,x*K,y*K)
-# edges of the sheet: worn, on a dark table
-edge=np.minimum(np.minimum(xx-14,W1-14-xx),np.minimum(yy-102,H1-12-yy))+(noise(W,H,50,70,5)-.5)*22
-sheet=ss(-1,1.5,edge); burn=np.exp(-np.maximum(edge,0)/26); P=P*(1-.45*burn[...,None])+hexc('#5a3a1c')*.12*burn[...,None]
-vg=((ex/1920)**2*1.1+(yy/H1-.55)**2*1.2); P*= (1-.35*ss(.25,.62,vg))[...,None]
-SH=ndi.gaussian_filter(sheet,10*K); SH=np.roll(SH,6*K,0) # its shadow on the table
-A=sheet+(1-sheet)*SH*.6; P=P*(sheet/np.maximum(A,1e-4))[...,None]
-small=lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((W*3//4,H*3//4),Image.LANCZOS))
-save('sheet.webp',np.dstack([small(P[...,i]) for i in range(3)]),small(A),92)
-def out(n,s): save(n+'.png',s[...,:3],s[...,3])
-out('midboss',inked('b_o_light',160*K,.8,sat=.9)); out('boss',inked('b_h_frost',245*K,.86,sat=.95,fn=boss_fn)); out('banner',inked('banner_blue',94*K,.85,sat=.95,ow=1.6))
-for n,h in (('pine0',44),('oak0',46),('oak1',46),('autumn0',46),('autumn1',46),('autumn2',46),('dead0',46),('dead1',46),('rocks0',30),('rocks1',28)):
-    out(n,inked(n,h*K,.72,sat=.75,ow=1.1*K))
-# hills, one pair for each land, to stand among the trees
-for n,f,sh in (('hill',  '#b4bd78','#828c4e'),('dune','#dcae6c','#a8763f'),('crag','#94796c','#53403a')):
-    for i,(w,h) in enumerate(((104,50),(78,44))):
-        g=np.zeros((int(66*K),int(150*K),4),np.float32); r=np.random.default_rng(40+i)
-        for dx,k in ((-24,.72),(22,.8),(0,1)): put_a(g,mountain(w*k,h*k,int(r.random()*1e6),f,sh),75*K+dx*K,64*K-(0 if k==1 else 7*K))
-        out('%s%d'%(n,i),trim(g,4))
+        cw = max(2, int(w / scale * 2 ** o / stretch[0]) + 3); ch = max(2, int(h / scale * 2 ** o / stretch[1]) + 3); g = r.random((ch, cw)).astype(np.float32)
+        out += np.asarray(Image.fromarray(g).resize((w, h), Image.BICUBIC)) * amp; tot += amp; amp *= .52
+    return out / tot
+def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def mix(a, b, t): return a + (b - a) * t[..., None]
+def save(n, rgb, a=None, q=0):
+    im = (np.clip(rgb, 0, 1) * 255).astype(np.uint8)
+    if a is not None: im = np.dstack([im, (np.clip(a, 0, 1) * 255).astype(np.uint8)])
+    Image.fromarray(im).save(OUT + n, **(dict(quality=q, alpha_quality=95, method=6) if q else {})); print(n, im.shape)
+def load(n): return np.asarray(Image.open(SP + n + '.png').convert('RGBA'), np.float32) / 255
+def trim(a, pad=4):
+    ys, xs = np.where(a[..., 3] > .03); b = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; return np.pad(b, ((pad, pad), (pad, pad), (0, 0)))
+def resize(a, h=None, size=None):
+    p = a.copy(); p[..., :3] *= p[..., 3:]; w, h = size or (int(round(a.shape[1] * h / a.shape[0])), h)
+    o = np.clip(np.dstack([np.asarray(Image.fromarray(p[..., i]).resize((w, h), Image.LANCZOS)) for i in range(4)]), 0, 1); o[..., :3] /= np.maximum(o[..., 3:], 1e-4); return np.clip(o, 0, 1)
+def foot(a, part): n = a.shape[0]; b = a.copy(); b[..., 3] *= (1 - ss(1 - part, 1 - part * .15, np.arange(n) / n))[:, None]; return b       # it stands in the paper: its foot runs out
+def put(dst, spr, cx, by):
+    h, w = spr.shape[:2]; x = int(round(cx - w / 2)); y = int(round(by - h)); H, W = dst.shape[:2]; x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+    if x1 <= x0 or y1 <= y0: return
+    s = spr[y0 - y:y1 - y, x0 - x:x1 - x]; a = s[..., 3:]; dst[y0:y1, x0:x1] = dst[y0:y1, x0:x1] * (1 - a) + s[..., :3] * a
+W, H = WIDE * K, 1080 * K; W1, H1 = WIDE, 1080; rng = np.random.default_rng(3)
+yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) / K
+# --- the land and its shore ---
+cx, cy = W1 / 2, (104 + H1) / 2 + 4; ex = np.maximum(np.abs(xx - cx) - (W1 / 2 - 960), 0)
+rr = ((ex / 890) ** 7 + (np.abs(yy - cy) / ((H1 - 104) / 2 - 58)) ** 7) ** (1 / 7)
+land = rr + (noise(W, H, 260, 11, 5) - .5) * .13 + (noise(W, H, 60, 12, 3) - .5) * .045 < 1.
+dist = (ndi.distance_transform_edt(~land) - ndi.distance_transform_edt(land)).astype(np.float32) / K
+u = (xx - 60) / (W1 - 120) + (noise(W, H, 300, 21, 4) - .5) * .08; pas = (PASS + 35 - 60) / (W1 - 120)
+INK = hexc('#17151d')
+# --- three lands, each one paper and two flat washes with a crisp drying edge ---
+grain = noise(W, H, 5, 2, 2, (6, 1)); bristle = noise(W, H, 7, 9, 3, (14, .5))
+def crisp(n, at, e=.006): return ss(at - e, at + e, n)
+def paper(c0, c1, c2, seed):
+    a, b = noise(W, H, 300, seed, 4), noise(W, H, 170, seed + 1, 4, (2.2, 1)); P = np.broadcast_to(hexc(c0), (H, W, 3)).copy()
+    P = mix(P, hexc(c1), crisp(a, .54) * .55); P = mix(P, hexc(c1), crisp(b, .60) * .5); return mix(P, hexc(c2), crisp(a + .25 * b, .76) * .5)
+g = crisp(u, pas + .01, .0012); ash = crisp(u, .75, .0012)
+P = paper('#c3c79c', '#b1b98a', '#9fab7d', 31); P = mix(P, paper('#e0c08a', '#d2ab72', '#c0945c', 41), g); P = mix(P, paper('#a89a92', '#978880', '#83736e', 51), ash)
+for b in (pas + .01, .75):      # where one land's wash dries against the next, a darker rim, and a few dry strokes of it over the border
+    P = mix(P, INK, np.exp(-np.abs(u - b) / .0011) * .30 * (bristle > .40)); P = mix(P, INK, ss(.0, .012, u - b) * (1 - ss(.012, .030, u - b)) * crisp(bristle, .62, .02) * .16)
+P *= (.975 + .05 * grain)[..., None]
+# --- the sea: a darker wash close in, long brushed swells further out ---
+sea = ss(-.6, .6, dist); S = np.broadcast_to(hexc('#b9c7bd'), (H, W, 3)).copy(); sn = noise(W, H, 200, 61, 4, (3, 1))
+S = mix(S, hexc('#a2b7b1'), crisp(sn, .5) * .6); S = mix(S, hexc('#86a19f'), (1 - crisp(dist + (noise(W, H, 60, 62, 3) - .5) * 26, 17, .7)) * .75); P = mix(P, S, sea)
+for k, (d0, w, al) in enumerate(((8, 1.7, .85), (19, 1.3, .6), (32, 1.0, .45), (46, .8, .32))):
+    ln = np.clip(w + .5 - np.abs(dist - d0 - (noise(W, H, 40, 70 + k, 2) - .5) * 6) * 1.5, 0, 1) * crisp(noise(W, H, 80, 80 + k, 2, (2, 1)), .50, .05); P = mix(P, hexc('#27454a'), ln * al)
+# the shore: a brush pressed hard and let go
+pr = noise(W, H, 90, 91, 2); P = mix(P, INK, np.clip(1.1 + 3.4 * ss(.35, .72, pr) - np.abs(dist - .8), 0, 1) * (1 - .8 * crisp(bristle, .66, .03) * ss(.35, .5, pr)))
+P = mix(P, INK, (np.clip(1.0 - np.abs(dist + 7 + 5 * pr), 0, 1)) * crisp(noise(W, H, 60, 92, 2), .55, .05) * .55)
+# --- the mountains: the battlefield's peaks. A range that shuts the land in two with one pass at the middle, and dark ones round the boss ---
+PK = [foot(trim(load('peak%d' % i)), .20) for i in range(7)]; AK = []
+for i in range(5):
+    a = foot(trim(load('ash%d' % i)), .20); L = a[..., :3] @ np.array([.3, .59, .11], np.float32); a[..., :3] = mix(np.broadcast_to(INK, a[..., :3].shape), hexc('#8d7c7a'), np.clip(L * 1.25, 0, 1)); AK.append(a)
+items = []
+def ridge(x0, x1, ys, n, kind, big):
+    for i in range(n): items.append((ys[0] + (ys[1] - ys[0]) * rng.random(), x0 + (x1 - x0) * rng.random(), kind, big * (.75 + .6 * rng.random()), int(rng.integers(0, 99))))
+CY = 580
+ridge(PASS - 150, PASS + 45, (250, CY - 150), 21, PK, 128); ridge(PASS - 150, PASS + 45, (CY + 225, 1000), 18, PK, 128)
+ridge(W1 - 440, W1 - 110, (262, CY - 165), 21, AK, 112); ridge(W1 - 440, W1 - 110, (CY + 245, 985), 19, AK, 112)
+for y, x, kind, h, i in sorted(items, key=lambda q: q[0]):
+    if dist[int(min(H - 1, y * K)), int(min(W - 1, x * K))] > -26: continue
+    m = resize(kind[i % len(kind)], int(h * K)); put(P, m, x * K, y * K)
+# --- the sheet's worn edge on a dark table ---
+edge = np.minimum(np.minimum(xx - 14, W1 - 14 - xx), np.minimum(yy - 102, H1 - 12 - yy)) + (noise(W, H, 50, 70, 5) - .5) * 22
+sheet = ss(-1, 1.5, edge); P = mix(P, INK, np.exp(-np.maximum(edge, 0) / 5.) * .55); P = mix(P, hexc('#4a3a2b'), np.exp(-np.maximum(edge, 0) / 30.) * .30)
+vg = (ex / 1920) ** 2 * 1.1 + (yy / H1 - .55) ** 2 * 1.2; P *= (1 - .22 * ss(.25, .62, vg))[..., None]
+SH = np.roll(ndi.gaussian_filter(sheet, 10 * K), 6 * K, 0); A = sheet + (1 - sheet) * SH * .6; P = P * (sheet / np.maximum(A, 1e-4))[..., None]
+small = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((W * 3 // 4, H * 3 // 4), Image.LANCZOS))
+save('sheet.webp', np.dstack([small(P[..., i]) for i in range(3)]), small(A), 92)
+# --- the small pieces, at the heights the painted ones had ---
+def out(n, s): save(n + '.png', s[..., :3], s[..., 3])
+def lift(a, k, tint=None):      # leaves lighter than on the battlefield: the map is small, and its stops and roads have to stand out
+    b = a.copy(); L = b[..., :3].max(-1); leaf = ss(.13, .30, L); c = np.clip(b[..., :3] ** .82 * k, 0, 1)
+    if tint is not None: c = mix(c, np.clip(L[..., None] ** .82 * k * hexc(tint) * 1.25, 0, 1), np.full(L.shape, .5, np.float32))
+    b[..., :3] = mix(b[..., :3], c, leaf); return b
+for n, h, k, t in (('pine0', 108, 1.35, '#6f9a86'), ('oak0', 98, 1.35, '#7fa48c'), ('oak1', 102, 1.35, '#7fa48c'), ('autumn0', 98, 1.2, '#e0953c'), ('autumn1', 102, 1.2, None), ('autumn2', 106, 1.2, '#d9753a')): out(n, lift(resize(trim(load(n)), h), k, t))
+for n, h in (('dead0', 100), ('dead1', 100), ('rocks0', 58), ('rocks1', 54)): out(n, resize(trim(load(n)), h))
+for n in ('hill', 'dune', 'crag'):
+    for i, h in enumerate((106, 94)): out('%s%d' % (n, i), foot(resize(trim(load('%s%d' % (n, i))), h), .16))
+b = resize(trim(load('banner'), 2), 204); out('banner', b)

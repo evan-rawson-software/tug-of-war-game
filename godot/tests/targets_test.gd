@@ -6,6 +6,8 @@
 # - front first: one level with it at the side comes before one further on ("I see things pass by if they're far enough apart");
 # - nobody walks past an enemy: units see across the whole lane, co-op's wider one too, and a Rimehorn at the tower strikes it.
 # Every check runs from both ends of the lane, and with the lane full enough for the position index too.
+# - once only flyers are left on the lane they catch whoever walks past them (2026-12-26: "Lets make flyers have slightly higher movement
+#   speed so they can catch up with fleeing units").
 #   godot --headless --path . -s godot/tests/targets_test.gd
 extends "res://godot/tests/test.gd"
 
@@ -32,6 +34,7 @@ func run() -> bool:
 			_flyer_and_army()
 			_flyers_alone()
 			_keeps_up()
+			_army_fell()
 			_rimehorn()
 	_forgets()
 	return true
@@ -216,6 +219,38 @@ func _keeps_up() -> void:
 	var g := foe("o_earth", 46)
 	play(8)
 	ok(g.hp < 1e5 and absf(far(f) - far(g)) < 14.0, said("a Wyvern Rider of an army of only flyers keeps up with a Grunt (%.0f, %.0f)" % [far(f), far(g)]))
+
+# its army had units on the ground, and they fell
+func _army_fell() -> void:
+	if crowd: return   # (the crowd is on foot)
+	for id in FLYERS:
+		for quick in [false, true]:   # a Pauper is the quickest of the ordinary walkers, 7.5 m a second
+			battle()
+			mine("o_earth", 60).dead = true
+			var f := mine(id, 80)
+			f.dived = true
+			var e := foe("o_earth", 70, 0, {"spd": 7.5 if quick else 6.5, "dmg": 0.0})
+			play(4.5 if not quick else 5.5)
+			ok(e.hp < 1e5 and Sim.dist(f, e) <= f.reachOf(e) + 1.0, said("%s catches a unit 10 m past it at %.1f m a second (%.0f, %.0f)" % [f.name, e.spd, far(f), far(e)]))
+	battle()   # further back than it looks
+	mine("o_earth", 60).dead = true
+	var w := mine("u_shadow", 90)
+	var g := foe("o_earth", 40, 0, {"spd": 0.0})
+	play(7)
+	ok(g.hp < 1e5, said("a flyer goes back for an enemy 50 m past it (%.0f)" % far(w)))
+	battle()   # the next of its army walk out behind the one it is after
+	mine("o_earth", 60).dead = true
+	w = mine("u_shadow", 80)
+	g = foe("o_earth", 74)
+	play(1)
+	mine("o_earth", 3)
+	play(3)
+	ok(w.tg == g and Sim.dist(w, g) <= w.reachOf(g) + 1.0, said("it stays after its enemy when new units leave the base (%.0f, %.0f)" % [far(w), far(g)]))
+	battle()   # and the round ends early with only flyers that wait
+	mine("o_earth", 60).dead = true
+	w = mine("u_shadow", 60)
+	play(0.5)
+	ok(Sim.stillLane(st), said("a flyer left with nobody to strike waits"))
 
 func _rimehorn() -> void:
 	battle()

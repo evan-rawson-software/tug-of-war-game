@@ -28,6 +28,7 @@ const DEFAULTS := {
 	"force": "",        # a building it starts with, never sells and builds around
 	"ban": "",          # a building it never takes
 	"upgrade_to": "",   # a building that gets every upgrade it can
+	"blind": false,     # it picks an upgrade without looking at what each building would become, as before 2026-12-26
 	"anvil": 3.0,       # how much it wants an anvil on its road (way: a market it has crowns for is 2.5, an event 2, a battle 1)
 	"camp_shop": 0,     # with this many crowns it trades at a rest site rather than upgrade (0: never)
 	"relics": [],       # relics it starts with
@@ -269,7 +270,7 @@ func note_cards(rec: Dictionary, ids: Array) -> void:
 	rec.cards[0] += ids.size()
 	if Run.deckFull(run): rec.cards[1] += ids.size()
 
-# which of these pool entries to upgrade: the one a new roll does most for. The spawner it builds around does about half its damage
+# which of these pool entries to upgrade: the one its new roll, which the screen shows, does most for. The spawner it builds around does about half its damage
 func upgrade_for(keys: Array) -> Variant:
 	var es := keys.map(func(k): return Run.entry(run, k)).filter(func(e): return Run.canUpgrade(e) or Run.levelsUp(run, e))
 	if es.is_empty(): return null
@@ -277,8 +278,12 @@ func upgrade_for(keys: Array) -> Variant:
 		if e.id == o.upgrade_to: return e.key
 	var val := func(e): return bot.carry_val(Run.defFor(e))
 	var main: Dictionary = Sim.ssort(run.pool.filter(func(e): return Run.isSpawner(e.id)), func(a, b): return val.call(b) - val.call(a))[0]
-	var does := func(e): return (1.0 if is_same(e, main) else 0.4 + 0.2 * val.call(e) if Run.isSpawner(e.id) else 0.3) * gain(e)
+	var does := func(e): return (1.0 if is_same(e, main) else 0.4 + 0.2 * val.call(e) if Run.isSpawner(e.id) else 0.3) * (gain(e) if o.blind else shown_gain(e))
 	return Sim.ssort(es, func(a, b): return does.call(b) - does.call(a))[0].key
+# how much stronger the upgrade on offer makes this building
+func shown_gain(e: Dictionary) -> float:
+	if not Run.canUpgrade(e): return gain(e)
+	return strong(Run.upgraded(run, e).roll) / strong(e.roll if Run.hasRoll(e.get("roll")) else [0, 0]) - 1
 # how much stronger an upgrade makes a building with this roll, on average
 static var _gains := {}
 static func strong(roll) -> float:
@@ -686,4 +691,4 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 	return {"floor": int(node.floor), "loop": Run.loopOf(run), "grow": snappedf(float(node.enemy.adv.get("grow", 1.0)), 0.01), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
 		"towers": [roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)], "tower_max": [st.sides[0].towerMaxHp, st.sides[1].towerMaxHp], "gold_left": p.gold, "bounty": [p.bounty, e.bounty], "mine": [p.mine, e.mine], "tower_lvl": st.sides[0].towerLvl, "tower_el": p.towerEl, "tower_fa": p.towerFa,
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
-		"brought": brought, "ranks": run.pool.map(func(x): return Run.rollRank(x.get("roll"))), "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el, "deaths": p.deathsAll}
+		"brought": brought, "ranks": run.pool.map(func(x): return Run.rollRank(x.get("roll"))), "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el, "deaths": p.deathsAll, "tamed": p.tameCount.dmgDone}

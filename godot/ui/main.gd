@@ -55,6 +55,7 @@ const Pause := preload("res://godot/ui/screens/pause.gd")
 const Modal := preload("res://godot/ui/core/modal.gd")
 const HoldPanel := preload("res://godot/ui/core/hold_panel.gd")
 const DeckWindow := preload("res://godot/ui/core/deck_window.gd")
+const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 const RerollWindow := preload("res://godot/ui/core/reroll_window.gd")
 const LoopBanner := preload("res://godot/ui/core/loop_banner.gd")
 const UniqueReveal := preload("res://godot/ui/core/unique_reveal.gd")
@@ -468,10 +469,12 @@ func relic_sheet(id: String, brings := {}) -> Control:
 		v.add_child(l)
 	return v
 
-# a deck building where an upgrade is on offer: its sheet, with the least colour its new roll will have; in an Endless run one with a Perfect
-# roll as it will be, a level higher from the start of each battle
-func upgrade_sheet(p: Dictionary) -> Control:
+# a deck building where an upgrade is on offer: its sheet. seen: where you pick the one building (the Forge, the Camp, the smith), with its old
+# roll and numbers beside those it gets (UpgradeView.of). For the Oath of Three, with the least colour its new roll will have; in an Endless
+# run one with a Perfect roll as it will be, a level higher from the start of each battle
+func upgrade_sheet(p: Dictionary, seen := false) -> Control:
 	var d = Run.defFor(p)
+	if seen: return Kit.sheet(d, {"picture": pictures.picture(d), "level": starts_at(p), "change": UpgradeView.of(run, p)})
 	if Run.levelsUp(run, p):
 		var lv := starts_at(p) + 1
 		return Kit.sheet(d, {"picture": pictures.picture(d), "level": lv, "title": "[color=#8a5a14][b]Starts battles at Lv %d[/b][/color]" % lv})
@@ -479,7 +482,7 @@ func upgrade_sheet(p: Dictionary) -> Control:
 	return Kit.sheet(d, {"picture": pictures.picture(d), "level": starts_at(p), "title": pool_title(p) if not Run.canUpgrade(p) else
 		"[color=#%s][b]Rerolls to %s%s[/b][/color]" % [RollMark.INK[to].to_html(false), Run.CFG().rollRanks[to].name, " or better" if to < RollMark.HOLO else ""]})
 
-# how the last upgrade came out: once, over the screen that follows it
+# how the last upgrade nobody saw beforehand came out (the Oath of Three): once, over the screen that follows it
 var _rerolls_seen := 0
 func _show_rerolled() -> void:
 	if run.is_empty() or battle_node != null or screen_name not in ["map", "offer"] or run.get("rerolled") == null or int(run.rerolled.n) == _rerolls_seen: return
