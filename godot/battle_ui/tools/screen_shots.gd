@@ -468,7 +468,7 @@ func _type_shots(pre: String) -> void:
 	scr.hud.hide_banner()
 	await _shot(pre + "types_3_unit")
 
-const TRAITS := [["h_frost", "thorns"], ["d_frost", "shielded"], ["h_storm", "volatile"], ["o_shadow", "freezing"], ["d_fire", "vampiric"], ["h_shadow", ""]]
+const TRAITS := [["h_frost", "thorns"], ["d_frost", "shielded"], ["h_storm", "volatile"], ["o_shadow", "freezing"], ["d_fire", "vampiric"], ["h_shadow", "splitting"]]
 func _trait_shots(pre: String) -> void:
 	var Run := load("res://godot/run/run.gd")
 	var defs := TRAITS.map(func(x): return Run.offerDef(x[0], [0, 5, 0] + ([x[1]] if x[1] != "" else [])))
@@ -644,7 +644,7 @@ func _roll_shots(pre: String) -> void:
 	await _shot(pre + "rolls_4_unit")
 
 # [building, its trait, x, y, turn]
-const FOUND := [["h_earth", "shielded"], ["d_earth", "thorns"], ["o_earth", "volatile"], ["h_fire", "freezing"], ["e_frost", "vampiric"], ["h_light", ""], ["e_light", ""]]
+const FOUND := [["h_earth", "shielded"], ["d_earth", "thorns"], ["o_earth", "volatile"], ["h_fire", "freezing"], ["e_frost", "vampiric"], ["h_light", "splitting"], ["e_light", ""]]
 func _trait_fight(pre: String, args: Array) -> void:
 	var Run := load("res://godot/run/run.gd")
 	if "--safe" in args or "--calm" in args: scr.set_access({"colorblind": "--safe" in args, "calm": "--calm" in args}); pre += "safe_"
@@ -677,7 +677,12 @@ func _trait_fight(pre: String, args: Array) -> void:
 		await _shot(pre + "traits_%ss" % t)
 	for u in ctl.st.units:
 		if u.side == 0 and not u.dead and u.traits.has(_arg(args, "--pick", "thorns")):
-			ctl.select_unit(u.id); await _wait(0.4); await _shot(pre + "traits_picked"); break
+			ctl.select_unit(u.id); await _wait(0.4); await _shot(pre + "traits_picked")
+			if _arg(args, "--pick", "") == "splitting":      # and one of the two it leaves
+				Sim.kill(ctl.st, u, null, null); await _wait(1.2)
+				var small = ctl.st.units.filter(func(q): return q.piece)
+				if small.size(): ctl.select_unit(small[-1].id); await _wait(0.4); await _shot(pre + "traits_piece")
+			break
 	print("units ", ctl.st.units.size())
 
 func _base_shots(pre: String, args: Array) -> void:

@@ -87,6 +87,7 @@ shape says "trait", and the glyph tells them apart without colour. The colours k
 | Volatile | a blast on yellow |
 | Freezing | a snowflake with branched arms on ice blue |
 | Vampiric | two fangs on rose |
+| Splitting | a ball in two halves on sea green |
 
 - **Cards:** the badge always, and the trait's word on a dark tag beside the roll's word. In a small window the tags close in, and a card with
   no room for both words keeps the badge alone.
