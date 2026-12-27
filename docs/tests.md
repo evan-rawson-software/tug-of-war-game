@@ -5,7 +5,7 @@
 | When | Command | Runs |
 |---|---|---|
 | While you work | `-- quick` (1 to 2 minutes) | The tests of the areas you changed (`AREAS` in `all.gd`) and four that always run |
-| Before a change goes in | nothing (11 minutes) | Every test, without the rare parts of the areas you didn't touch |
+| Before a change goes in | nothing (10 minutes) | Every test, without the rare parts of the areas you didn't touch |
 | Before a build | `-- build` (about 20 minutes) | Everything |
 | Looking into one thing | `-- words` | The tests with these words in their names, whole |
 
