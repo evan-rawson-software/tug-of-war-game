@@ -19,6 +19,7 @@ const RunSave := preload("res://godot/run/run_save.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
+const CT := preload("res://godot/ui/core/card_text.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
 
@@ -732,7 +733,23 @@ func deck_checks() -> void:
 			var st: Node = deck.inspector.find_child("Stats", true, false)
 			ok(st != null and find_text(st, forge.rows[0].was) and st.get_child(3).get_child(1).text == forge.rows[1].was, "%s: %s has the Forge's numbers, %s" % [at, main.run.pool[i].id, forge.rows.map(func(r): return r.was)])
 			ok(find_text(deck.inspector, "%d× " % (int(Run.defFor(main.run.pool[i]).unit.n) + int(GD.CFG.eggN))), "and the Egg's unit more")
-	main.run.relics = []; main.run.shop = null; main.run.phase = "map"
+	# so does one on offer, in a market, a reward and a dare's prize: what it would have once it's yours (Evan, 2026-12-27: "Yes, show that")
+	var says := func(d: Dictionary, at: String) -> void:
+		var u: Dictionary = UpgradeView.sent(main.run, d, main.starts_at())
+		var st: Node = main.screen.find_child("Stats", true, false)
+		ok(u.hp != d.unit.hp and st != null and find_text(st, CT.hp(u.hp)) and st.get_child(3).get_child(1).text == CT.num(u.dmg), "%s: %s on offer shows %s health" % [at, d.id, CT.hp(u.hp)])
+	main.run.shop.items[0] = main.run.shop.items[0].merged({"kind": "building", "id": "h_earth", "roll": [0, 0], "sold": false}, true)
+	main.go(); await frames(3)
+	main.screen._shelf.select(main.screen._order.find(0), true); await frames(2)
+	says.call(Run.offerDef("h_earth", [0, 0]), "market")
+	main.run.shop = null; main.run.phase = "reward"
+	main.run.offer = Run.makeOffer(main.run, "win"); main.run.offer.relics = null; main.run.offer.buildings = ["h_earth"]; main.run.offer.rolls = [[0, 0]]
+	main.go(); await frames(3)
+	says.call(Run.offerDef("h_earth", [0, 0]), "reward")
+	main.run.offer.merge({"dare": "duel", "prize": [main.run.pool[0].duplicate(true)]}, true)
+	main.go(); await frames(3)
+	says.call(Run.defFor(main.run.pool[0]), "prize")
+	main.run.relics = []; main.run.offer = null; main.run.phase = "map"
 	main.go(); await frames(2)
 	main.show_pool(); await frames(3)
 	w = main.deck_window()
@@ -763,6 +780,10 @@ func deck_checks() -> void:
 	find_button(main.screen, "Swap one out").pressed.emit(); await frames(3)
 	w = main.deck_window()
 	ok(w != null and w._swap.disabled and w._new.selected and find_button(w, "Skip") != null and find_button(w, "Sell") == null, "the one on offer stands beside the deck; Swap waits for a choice")
+	main.run.relics = ["r_gem"]
+	w.deck.select(0, false); await frames(1); w.deck.select(-1, false); await frames(2)
+	ok(find_text(w.find_child("Stats", true, false), CT.hp(UpgradeView.sent(main.run, w.take.def, main.starts_at()).hp)), "with your relics counted")
+	main.run.relics = []
 	w.close(); await frames(2)
 	ok(main.run.phase == "reward" and main.run.pool.size() == size, "closing it changes nothing")
 	main.screen._take_building(0); await frames(3); w = main.deck_window()

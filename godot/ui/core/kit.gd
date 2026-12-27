@@ -336,7 +336,7 @@ static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := fals
 	return vbox(12, [icon(tex, int((150 if coop else 220) / pow(_gs().text_scale(), 2))), label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
 
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
-# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), mine (the run, for a building you own: its numbers count your relics and boons, UpgradeView.sent), still (true: the unit
+# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), mine (the run, for a building you own or are offered: its numbers count your relics and boons, UpgradeView.sent), still (true: the unit
 # only moves while the pointer or the controller is on this sheet, for lists of many)}
 static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	GD.ensure()
