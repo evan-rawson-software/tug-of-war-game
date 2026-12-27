@@ -1035,8 +1035,8 @@ func big_room_line(d) -> String:
 	return " No room left for %s." % names
 
 # ---------- the gold plaque ----------
-func income() -> float:
-	return Sim.incomePreview(side(), st.round)
+func income(of = side()) -> float:
+	return Sim.incomePreview(of, st.round)
 
 # where the last round's gold came from, for the gold plaque's tooltip
 func income_line() -> String:
