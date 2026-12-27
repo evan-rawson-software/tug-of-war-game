@@ -251,7 +251,7 @@ var asked := 0
 var _enemies := []
 func _aim() -> void:
 	var st: Dictionary = ctl.st
-	if st.phase != "combat": return
+	if st.phase != "combat" or session.held(): return   # held: the fight stands still behind a window, and thousands of orders would choke the one who catches up
 	var last: bool = st.t > Sim.C("roundTime") - 3.0
 	if eyes.randf() > (0.8 if last else 0.25): return
 	var now: Array = st.bySide[1].filter(func(e): return not e.dead).map(func(e): return e.id)
