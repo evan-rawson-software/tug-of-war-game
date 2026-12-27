@@ -429,6 +429,7 @@ func _vat() -> bool:
 	r.dare = null
 	dare(r, "duel")
 	Run.finishBattle(r, true)
+	if r.offer.get("relics") != null: ok(Run.pick(r, "relic", 0), "its relic first, from an elite")
 	ok(Run.pick(r, "prize", 0) and Run.defFor(r.pool[-1]).id == Run.defFor(r.pool[0]).id, "the Glass Duel copies it as it is")
 	# leaving costs nothing, and it doesn't come back
 	r = star_deck(36)
