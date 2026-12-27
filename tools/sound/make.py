@@ -245,6 +245,16 @@ def blast(r):
     b=noise(r,1.3,lambda t,f: np.clip(t/.05,0,1)*np.exp(-t/.25)*(hump(f,240-90*t,1.3)+.6*hump(f,900*np.exp(-t),1.3)+.12*hump(f,3500,1.)))*slow(r,1.3,15,.4)*slow(r,1.3,42,.22); add(y,b/np.abs(b).max(),0,1.)
     add(y,crackle(r,1.2,70,lambda t: min(1,t/.1)*np.exp(-t/.4),700,6000),.05,.18)
     return air(sat(y,1.9),.18,.8,2600)
+def pop(r):
+    # a unit that splits: it swells with a squeak, pops like a cork, and two small ones hop out of it, the second a little higher
+    s=.42; y=np.zeros(n_(s)); a=r.u(.082,.094); t=T(a); q=curve(a,[(0,r.u(170,200)),(a,r.u(400,470))],True); ph=2*np.pi*np.cumsum(q)/SR
+    add(y,(np.sin(ph)+.45*np.sin(2*ph)+.2*np.sin(3*ph))*(t/a)**1.6*np.clip((a-t)/.004,0,1),0,.24)
+    t=T(.14); f=r.u(330,390); k=np.sin(2*np.pi*np.cumsum(f+r.u(700,850)*(1-np.exp(-t/.016)))/SR)*ad(.14,.0012,.10); add(y,k,a,1.)          # the hollow of it, sliding up as a bubble's does
+    add(y,burst(r,.05,700,5200,.0008,.022),a,.55); add(y,click(r,1.,1800,9000),a,.4); add(y,thump(r,.12,210,105,.02,.08,420,.8),a,.55)
+    at=a+r.u(.085,.1); g=r.u(560,640)
+    for m,l in [(1,.34),(1.26,.30)]:
+        t=T(.09); add(y,np.sin(2*np.pi*np.cumsum(g*m*(1+.75*(1-np.exp(-t/.022))))/SR)*ad(.09,.003,.075),at,l); at+=r.u(.062,.075)
+    return air(sat(y,1.3),.07,.25,5000)
 def bones(r):
     # bones clattering together as something stands up
     s=.9; y=np.zeros(n_(s)); at=0.
@@ -348,12 +358,12 @@ def ui_unique(r):
     sh=noise(r,1.4,lambda t,q: np.clip(t/.1,0,1)*np.exp(-t/.4)*hump(q,6500,.8))*slow(r,1.4,24,.5); add(y,sh/np.abs(sh).max(),.55,.07); return air(y,.34,1.3,5000)
 ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow':(bow,5),'arrowhit':(arrowhit,5),'heavy':(heavy,5),'fire':(fire,5),'fall':(fall,5),'bolt':(bolt,5),'ui_click':(ui_click,3),'ui_coin':(ui_coin,3),'ui_place':(ui_place,3),'horn':(horn,2),
  'launch':(launch,3),'crash':(crash,4),'cannon':(cannon,3),'gun':(gun,3),'crossbow':(crossbow,5),'rock':(rock,5),'frost':(frost,4),'storm':(storm,5),'shadow':(shadow,4),'light':(light,4),
- 'howl':(howl,3),'quake':(quake,3),'shield':(shield,3),'bless':(bless,2),'charge':(charge,3),'chain':(chain,3),'snap':(snap,4),'blast':(blast,3),'bones':(bones,3),'dive':(dive,3),'thunder':(thunder,3),'tower_hit':(tower_hit,4),'tower_fall':(tower_fall,1),
+ 'howl':(howl,3),'quake':(quake,3),'shield':(shield,3),'bless':(bless,2),'charge':(charge,3),'chain':(chain,3),'snap':(snap,4),'pop':(pop,4),'blast':(blast,3),'bones':(bones,3),'dive':(dive,3),'thunder':(thunder,3),'tower_hit':(tower_hit,4),'tower_fall':(tower_fall,1),
  'win':(win,1),'loss':(loss,1),'ui_hover':(ui_hover,3),'ui_confirm':(ui_confirm,2),'ui_back':(ui_back,2),'ui_page':(ui_page,3),'ui_whoosh':(ui_whoosh,2),'ui_deny':(ui_deny,2),'ui_chime':(ui_chime,1),'ui_upgrade':(ui_upgrade,3),'ui_unique':(ui_unique,1)}
 # how loud each sits beside the others, in decibels (a sword hit is 0), by the loudest tenth of a second as the ear weighs it
 BASE=.11
 LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-4,'zap':-4,'gun':-3,'launch':1,'cannon':4,'crash':4,
- 'fall':-4,'howl':-3,'quake':1,'shield':0,'bless':-5,'charge':3,'chain':1,'snap':1,'blast':4,'bones':-2,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
+ 'fall':-4,'howl':-3,'quake':1,'shield':0,'bless':-5,'charge':3,'chain':1,'snap':1,'pop':0,'blast':4,'bones':-2,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
  'ui_hover':-12,'ui_click':0,'ui_confirm':2,'ui_back':-1,'ui_coin':1,'ui_page':-3,'ui_whoosh':-3,'ui_deny':1,'ui_chime':2,'ui_upgrade':3,'ui_place':5,'ui_unique':4}
 TUNED={}
 try:
