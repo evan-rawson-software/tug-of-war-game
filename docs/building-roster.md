@@ -384,7 +384,7 @@ Each comes with its commander and is never on offer.
 - Path B, Raw power: Its traits are twice as strong. Does not grow.
 
 **Whistler's Pen** (Beastkin Frost, Fenja Wildwhistle, spawner, Bronze, 5 tiles, 500 gold)
-- Unit: 2 x Trapper, ranged, Piercing damage, Light armor. Health 55, damage 6 every 1.1s, range 13, speed 6.5.
+- Unit: 2 x Trapper, ranged, Piercing damage, Light armor. Health 55, damage 6 every 1.1s, range 13, speed 6.5. Bounty 18 gold.
 - Ability: Litter: Also spawns one more of the enemy you tamed.
 - Path A, Twins: Spawns two more, not one. Does not grow.
 - Path B, Good care: Tamed units have +25% health and damage. Grows 25% of 0.25 per level after 4.
