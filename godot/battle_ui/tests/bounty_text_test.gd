@@ -58,6 +58,13 @@ func run() -> bool:
 	st.golds.append({"n": 25, "team": 0, "pos": 120.0, "lat": 0.0, "gate": true}); st.golds.append(gold(1))
 	b.step(st, 0.05)
 	ok(b.font_size(b.live[0]) > 1.4 * b.font_size(b.live[1]), "the tower's is bigger")
+	# the room a number is given holds all of it, its coin too
+	ok(b._coin != null, "the coin's picture is there")
+	for n in [5, 18, 118, 250]:
+		var x := {"n": n, "gate": false}
+		var fs: int = b.font_size(x)
+		var w: float = fs * (Bounty.COIN + Bounty.GAP) + Bounty.UI.font("bold").get_string_size("+%d" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		ok(b.box(x).x >= w and b.box(x).x < w + fs, "+%d and its coin fit their room: %d of %d" % [n, w, b.box(x).x])
 	b.step({"golds": []}, 0.05)
 	b.begin({"golds": []})
 	ok(b.live.is_empty(), "a new battle begins with none")

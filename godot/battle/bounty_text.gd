@@ -1,5 +1,6 @@
-# The gold your team earns, where it was earned: "+3" floats up from a fallen enemy (or one of Ysolt's own) and fades (Evan, 2026-12-25: "show "+N" in gold text
-# floating where they died. It should float up slightly over a few seconds and then fade away"). The enemy tower's marks (Sim.gateBounty)
+# The gold your team earns, where it was earned: a coin and "+3" float up from a fallen enemy (or one of Ysolt's own) and fade (Evan, 2026-12-25: "show "+N" in gold text
+# floating where they died. It should float up slightly over a few seconds and then fade away"; 2026-12-27: "make them slightly smaller and add the
+# gold coin icon so it matches the gold displayed elsewhere"). The enemy tower's marks (Sim.gateBounty)
 # show theirs bigger, at the tower. What the enemy earns isn't drawn: the battle report has it.
 # It reads st.golds, which only grows, and draws in 2D over the 3D view, so the figures keep one readable size however far out the
 # camera is. Many at once move apart; where there is no room left, or MOST are up, a new one joins one that has just come, so what
@@ -16,8 +17,11 @@ const POP := 0.16       # seconds a new one takes to settle to its size (never w
 const FRESH := 0.9      # up to this age one can still take more gold in
 const MOST := 28
 const BACKLOG := 60     # more than this at once is a battle caught up with, not watched: only the last ones show
-const SIZE := [[100, 31.0], [50, 27.0], [0, 24.0]]   # gold from, design size: a better unit's bounty is a little bigger
-const GATE_SIZE := 46.0
+const SIZE := [[100, 26.0], [50, 23.0], [0, 20.5]]   # gold from, design size: a better unit's bounty is a little bigger
+const GATE_SIZE := 39.0
+const COIN := 0.96       # the coin beside it, in letter heights, about as on the gold plates (gold_line.gd)
+const GAP := 0.0         # and the room between: the picture has its own on that side. Close, so a crowd's coins stay with their numbers
+const RIMS := [[15.6 / 24, 8.2 / 24, 7.6 / 24], [9.2 / 24, 14.4 / 24, 8.8 / 24]]   # its two coins, x, y and radius: a dark edge behind them, as the figures have
 const GOLD := Color("#ffd34d")
 const EDGE := Color(0.13, 0.07, 0.03, 0.95)
 const UP := 1.9         # metres over the ground it starts, and over a flyer's
@@ -30,12 +34,14 @@ var me := 0             # whose own gold it shows beside the team's: what Ysolt'
 var calm := false
 var live: Array = []    # {n, at: the place in the world, off: moved aside by (pixels), age, bump, gate}
 var _seen := 0
+var _coin: Texture2D = UI.icon_tex("coin")
 var _from := Transform3D()   # where the camera was last frame
 var usec := 0           # what the last frame took
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # the coin is drawn far smaller than its picture
 
 # a battle begins, or is taken up again: what was earned before isn't shown again
 func begin(st: Dictionary) -> void:
@@ -133,11 +139,11 @@ func _spread() -> void:
 static func font_size(x: Dictionary) -> int:
 	if x.gate: return UI.fs(GATE_SIZE, "bold")
 	for s in SIZE: if x.n >= s[0]: return UI.fs(s[1], "bold")
-	return UI.fs(24.0, "bold")
+	return UI.fs(SIZE[-1][1], "bold")
 
 func box(x: Dictionary) -> Vector2:
 	var fs := font_size(x)
-	return Vector2(fs * (0.95 + 0.5 * str(x.n).length()), fs * 0.95)
+	return Vector2(fs * (0.95 + COIN + GAP + 0.5 * str(x.n).length()), fs * 0.95)
 
 # where its middle is on the screen now, or Vector2.INF when that is behind the camera
 func place(x: Dictionary) -> Vector2:
@@ -156,14 +162,20 @@ func _draw() -> void:
 	var sz := get_viewport_rect().size
 	for x in live:
 		var p := place(x)
-		if p.x < -60 or p.x > sz.x + 60 or p.y < -40 or p.y > sz.y + 60 or p == Vector2.INF: continue
+		if p.x < -90 or p.x > sz.x + 90 or p.y < -40 or p.y > sz.y + 60 or p == Vector2.INF: continue
 		var fs := font_size(x)
 		var text := "+" + UI.CT.whole(x.n)
 		var a := clampf((LIFE - x.age) / FADE, 0.0, 1.0)
-		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var c := roundf(fs * COIN)
+		var lead := c + roundf(fs * GAP)
+		var w := lead + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var k: float = 1.0 if calm or x.bump <= 0.0 else 1.0 + 0.45 * x.bump / POP
-		var to := Vector2(-w / 2, fs * 0.33).round()
+		var to := Vector2(lead - w / 2, fs * 0.33).round()
 		draw_set_transform(p.round(), 0.0, Vector2(k, k))
+		var at := Vector2(to.x - lead, roundf(-c / 2))
+		var e := maxf(1.5, fs * 0.07)
+		for o in RIMS: draw_circle(at + Vector2(o[0], o[1]) * c, o[2] * c + e / 2 - 0.5, Color(EDGE, EDGE.a * a), false, e + 1.0, true)   # rings: a full disc would show through the fading coin
+		draw_texture_rect(_coin, Rect2(at, Vector2(c, c)), false, Color(1, 1, 1, a))
 		draw_string_outline(font, to, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(4, roundi(fs * 0.3)), Color(EDGE, EDGE.a * a))
 		draw_string(font, to, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(GOLD, a))
 	draw_set_transform(Vector2.ZERO)
