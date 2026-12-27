@@ -998,7 +998,7 @@ func settle_battle(won: bool) -> void:
 static func battle_hash(st: Dictionary) -> String:
 	var parts := PackedStringArray([str(st.round), str(st.phase), "-" if st.winner == null else str(st.winner)])
 	for s in st.sides:
-		parts.append("%s,%s,%s,%d,%d" % [_hx(s.towerHp), _hx(s.towerMaxHp), _hx(s.gold), s.placed.size(), s.towerLvl] + s.towerEl + s.towerFa + ",%d,%s" % [s.aim, _hx(s.towerCd)])
+		parts.append("%s,%s,%s,%d,%d" % [_hx(s.towerHp), _hx(s.towerMaxHp), _hx(s.gold), s.placed.size(), s.towerLvl] + s.towerEl + s.towerFa + ",%d,%s,%d" % [s.aim, _hx(s.towerCd), s.pet])
 		for b in s.placed:
 			parts.append("%s:%d:%s:%d,%d" % [b.def.id, b.level, b.path if b.path != null else "-", b.x, b.y] + ("/%d" % b.strip if b.strip >= 0 else ""))
 		for b in s.stored: parts.append("%s:%d in hand" % [b.def.id, b.level])

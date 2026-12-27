@@ -34,14 +34,15 @@ func _worth() -> void:
 	ok(w.call("c_cradle") > w.call("b_frost"), "a Titan, who comes every third round, is worth the most")
 	var was: int = w.call("h_light")
 	for i in 3: Sim.upgrade(st, 0, of.h_light.uid, "A")
-	ok(w.call("h_light") == 2 * int(Sim.jround(GD.CFG.bounty * 750 * Sim.levelMult(of.h_light.def.unit, 4) / 2)) and w.call("h_light") > was * 2, "levels count as they do for its strength")
+	ok(w.call("h_light") == 2 * int(Sim.jround(was * (1 + 3 * GD.CFG.bountyStep) / 2)) and w.call("h_light") > was, "and more with each level")
 	var lo := Sim.Building.new(); lo.def = GD.DEF.b_frost.merged({"roll": [-25, -25]}, true); lo.level = 4
 	var hi := Sim.Building.new(); hi.def = GD.DEF.b_frost.merged({"roll": [25, 25]}, true); hi.level = 4
 	ok(Sim.bountyOf(lo) < Sim.bountyOf(hi), "a better roll is worth more")
-	for d in GD.BUILDINGS:
-		if d.kind != "spawner": continue
+	for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
+		ok(d.has("bounty") == d.has("unit"), d.id + ": whatever sends units says what one of them pays")
+		if not d.has("unit"): continue
 		var b := Sim.Building.new(); b.def = d
-		ok(Sim.bountyOf(b) >= 2 and Sim.bountyOf(b) % 2 == 0, d.id + ": its bounty can be halved")
+		ok(Sim.bountyOf(b) == int(d.bounty) and int(d.bounty) >= 2 and int(d.bounty) % 2 == 0, d.id + ": at level 1 it pays what the data says, and that can be halved")
 
 # a unit of the enemy's falls: what each side has more
 func _fall(st: Dictionary, u, by_tower: bool, att = null) -> Array:

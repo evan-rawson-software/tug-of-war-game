@@ -125,7 +125,7 @@ func set_access(calm: bool, safe: bool) -> void:
 	fx.calm = calm; power.set_calm(calm); bounty.calm = calm
 	field.set_calm(calm)
 	BM.TEAM = ["#2f7fd8", "#e39400"] if safe else ["#3d6fd6", "#cc4538"]
-	units.set_safe(safe)
+	units.set_safe(safe); overlay.safe = safe
 	field.set_teams(BM.TEAM)
 
 # a new battle (or the same one again after a reload): forget everything drawn for the old one

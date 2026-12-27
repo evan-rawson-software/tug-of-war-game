@@ -70,7 +70,7 @@ func rules(seed_value: int) -> void:
 				if w[2] and dp < -1e-6: count.back += 1
 				if u.holding and dived.has(u.id): fail("waits again after its dive began", u.name, where, 0)
 				var d := sqrt(dp * dp + dl * dl)
-				if d <= own: continue
+				if d <= own + 0.012: continue   # two on exactly the same spot (a goblin flung onto another) are set a centimetre apart
 				if w[3] and dp > 0: continue   # Tunnel: carried forward under the ground, unseen
 				if w[4] and u.dragged == st.round:   # Chain hook: dragged along, in even steps
 					if d > (float(GD.CFG.hookR) + 8.0) / float(GD.CFG.hookTime) * dt: fail("dragged too fast", u.name, where, d)

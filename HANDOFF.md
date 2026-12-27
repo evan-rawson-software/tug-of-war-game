@@ -35,7 +35,7 @@ A roguelite deckbuilder, base builder, tug of war autobattler for Steam. You pla
 - **Levels:** no cap. A building's 4th level in a battle picks upgrade path A or B. The tower has levels too, and picks an element and a faction. Gold comes from base income, the gold mine and bounties.
 - **Combat:** four damage types against four armor types, one ability per unit, and overtime from round 8.
 - **Enemy:** plays by the same rules from its own pool and counters what it has seen.
-- **A run:** one of seven commanders, a starting shop, then the War Map, 13 floors in two acts with 7 to 9 battles: elites, markets, events, the Forge, camps, a mid-run boss, a last boss with a second phase, and three lives. Many battles have a twist that changes a rule.
+- **A run:** one of eight commanders, a starting shop, then the War Map, 13 floors in two acts with 7 to 9 battles: elites, markets, events, the Forge, camps, a mid-run boss, a last boss with a second phase, and three lives. Many battles have a twist that changes a rule.
 - **Modes:** solo (Normal, five harder tiers, or Endless) and co-op for 2 to 4 players (Normal or Endless). Echoes (other players' recorded bases) are built but hidden for now.
 
 ## Where everything is
@@ -66,7 +66,7 @@ Repo: https://github.com/evan-rawson-software/tug-of-war-game. The README lists 
 
 A whole run plays, and all of this is on `main`:
 
-- Seven commanders (Magra, Ser Odrane, Ilvane, Hadrum, Ysolt, Pell, Ozrith), each with their own building, tower, base shape and climb through the difficulty tiers. Fenja, the eighth and last, is being built.
+- Eight commanders (Magra, Ser Odrane, Ilvane, Hadrum, Ysolt, Pell, Ozrith, Fenja), each with their own building, tower, base shape and climb through the difficulty tiers. Fenja, the eighth and last, is being built.
 - Ink Legend models, and battlefields put together from sections, another one every battle.
 - Every copy you own can be placed once per battle, the whole deck comes along, and each copy has its own rolled health and damage with a colour for how good the roll is.
 - Your deck is a plain set of buildings with a size limit; all of it comes to every battle, and a full one means selling or skipping (`docs/deck.md`).

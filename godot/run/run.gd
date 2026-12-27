@@ -244,17 +244,16 @@ static func rollFor(run: Dictionary, id = null):
 	for k in 2:
 		out.append(rollAt(ri(run, 2 * n + 1) - n))
 	# drawn from where the run's own numbers stand without moving them on, so a seed's run is otherwise the one it was before Aether
-	if Sim.Rng.new(to_i32(int(run.rng)) ^ 0x41E7).next() < float(C.aetherChance):
-		out.append(1)
-		return null if isUnique(id) else out
+	var aether: bool = Sim.Rng.new(to_i32(int(run.rng)) ^ 0x41E7).next() < float(C.aetherChance)
 	# the same way, so a seed's run is otherwise the one it was before traits
 	var can := traitsFor(id) if id != null else []
-	var traited: bool = commander(run) != null and Sim.truthy(commander(run).v.get("traited"))   # Ozrith: always one, whatever it rolled, and on auras too
+	var traited: bool = commander(run) != null and Sim.truthy(commander(run).v.get("traited"))   # Ozrith: always one, whatever it rolled, also as Aether, and on auras too
 	if traited and id != null: can = TRAITS().filter(func(t): return canCarry(id, t.id))
 	var g := Sim.Rng.new(to_i32(int(run.rng)) ^ 0x7A17)
-	if can.size() and (g.next() < float(C.traitChance) or traited):
+	if can.size() and (not aether and g.next() < float(C.traitChance) or traited):
 		var t: Dictionary = can[int(g.next() * can.size())]
-		out = (out if traited else capRoll(out, int(C.traitRank))) + [0, t.id]
+		out = (out if traited else capRoll(out, int(C.traitRank))) + [int(aether), t.id]
+	elif aether: out.append(1)
 	return null if isUnique(id) else out
 
 # the least rank an upgrade between battles gives this roll
@@ -1346,7 +1345,7 @@ static func settleReload(run: Dictionary) -> bool:
 	if run.get("inBattle") == null or run.phase != "loadout" or run.at == null or int(run.inBattle) != int(run.at):
 		run.inBattle = null
 		return false
-	log_(run, "The page was reloaded during a battle, so it counts as a loss.")
+	log_(run, "You left the game during a battle, so it counts as a loss.")
 	return finishBattle(run, false)
 
 # mine: your side when the battle ended (st.sides[0]), for the tier Weary Champions; null when there was no battle to read
