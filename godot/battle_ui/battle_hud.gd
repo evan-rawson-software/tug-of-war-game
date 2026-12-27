@@ -190,7 +190,19 @@ func _build() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	# --- along the top: towers either side of the round, gold at the right, Menu at the left ---
+	_build_top()
+	_build_lists()
+	_build_console()
+	_build_over()
+	if ctl: minimap.ctl = ctl
+	if view: minimap.view = view
+	# a panel of wrapping text only knows its height once its width has reached the text: until then it asks for a
+	# column two thousand pixels tall, so it is laid out again whenever what it asks for changes
+	for p in [strip_panel, tip, mid_panel, details, unit_card]: p.minimum_size_changed.connect(_relayout)
+	_layout()
+
+# along the top: towers either side of the round, gold at the right, Menu at the left
+func _build_top() -> void:
 	tower_you = _tower_plaque(0); tower_you.name = "TowerYou"; root.add_child(tower_you)
 	tower_foe = _tower_plaque(1); tower_foe.name = "TowerFoe"; root.add_child(tower_foe)
 	var rp := UI.panel("slab", Vector4(34, 8, 34, 10)); rp.name = "RoundPlaque"
@@ -229,7 +241,9 @@ func _build() -> void:
 	quit_btn.pressed.connect(func(): if quit_router.is_valid(): quit_router.call() else: open_quit())
 	quit_btn.tooltip_text = "Menu (Esc)"
 	root.add_child(quit_btn)
-	# --- the floating lists ---
+
+# the lists that float over the battlefield
+func _build_lists() -> void:
 	bonuses = Lists.make("bonuses"); root.add_child(bonuses)
 	scouting = Lists.make("scouting", func(k: String) -> Control:
 		var g := Widgets.Glyph.new(); g.kind = k; return g)
@@ -242,7 +256,9 @@ func _build() -> void:
 		l.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
 		l.tip_over.connect(func(row): _hide_tip_for(row))
 		if l != partners: l.resized_list.connect(_relayout)
-	# --- the console: the middle first, the taller wings over its ends ---
+
+# the console: the middle first, the taller wings over its ends
+func _build_console() -> void:
 	console = Control.new(); console.name = "Console"; console.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(console)
 	mid_panel = UI.panel("console_mid", Vector4(36, 24, 36, 18)); mid_panel.name = "CenterPanel"
@@ -286,7 +302,11 @@ func _build() -> void:
 	damage.tip_over.connect(func(row): _hide_tip_for(row))
 	box = BuildBox.new(self, mh)
 	root.move_child(names, 0)   # under everything
-	# the map wing
+	_build_map()
+	_build_card()
+
+# the map wing
+func _build_map() -> void:
 	map_panel = UI.panel("console", Vector4(24, 24, 24, 22)); map_panel.name = "MapPanel"
 	console.add_child(map_panel)
 	var mframe := Control.new(); mframe.mouse_filter = Control.MOUSE_FILTER_IGNORE; map_panel.add_child(mframe)
@@ -298,7 +318,9 @@ func _build() -> void:
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE; ring.draw_center = false
 	mframe.add_child(ring)
 	minimap.usual_pressed.connect(func(): usual_view_pressed.emit())
-	# the command card
+
+# the command card
+func _build_card() -> void:
 	cmd_panel = UI.panel("console", Vector4(22, 24, 22, 22)); cmd_panel.name = "CommandCard"
 	console.add_child(cmd_panel)
 	shelf = cmd_panel
@@ -311,6 +333,14 @@ func _build() -> void:
 		s.custom_minimum_size = Vector2(UI.px(CELL), UI.px(CELL))
 		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		grid.add_child(s); slots.append(s)
+	# the always-there commands (moved onto the card as it changes)
+	start_btn = _cmd_button("StartRound", "gold"); start_btn.pressed.connect(func(): start_round_pressed.emit())
+	speed_btn = _cmd_button("Speed", "cmd"); speed_btn.pressed.connect(func(): ctl.cycle_speed(); _speed_refresh())
+	mine_btn = _cmd_button("GoldMine", "cmd"); mine_btn.pressed.connect(func(): ctl.upgrade_mine())
+	tower_btn = _cmd_button("TowerUpgrade", "cmd"); tower_btn.pressed.connect(func(): ctl.upgrade_tower())
+
+# what stands over the console: its status line, the tooltip, a big banner, the prompts
+func _build_over() -> void:
 	# the status line over the console's middle
 	strip_panel = UI.panel("slab", Vector4(26, 5, 26, 6)); strip_panel.name = "Strip"; strip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sv := VBoxContainer.new(); sv.add_theme_constant_override("separation", 0); strip_panel.add_child(sv)
@@ -321,11 +351,6 @@ func _build() -> void:
 	tip = UI.panel("slab", Vector4(18, 11, 18, 13)); tip.name = "CmdTip"; tip.mouse_filter = Control.MOUSE_FILTER_IGNORE; tip.visible = false
 	tip_txt = UI.rich(14.5, P.TEXT, 2); tip_txt.custom_minimum_size.x = UI.px(300); tip.add_child(tip_txt)
 	root.add_child(tip)
-	# the always-there commands (moved onto the card as it changes)
-	start_btn = _cmd_button("StartRound", "gold"); start_btn.pressed.connect(func(): start_round_pressed.emit())
-	speed_btn = _cmd_button("Speed", "cmd"); speed_btn.pressed.connect(func(): ctl.cycle_speed(); _speed_refresh())
-	mine_btn = _cmd_button("GoldMine", "cmd"); mine_btn.pressed.connect(func(): ctl.upgrade_mine())
-	tower_btn = _cmd_button("TowerUpgrade", "cmd"); tower_btn.pressed.connect(func(): ctl.upgrade_tower())
 	# --- a big banner for round starts and the end ---
 	banner = Control.new(); banner.name = "Banner"; banner.mouse_filter = Control.MOUSE_FILTER_IGNORE; banner.visible = false
 	banner.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -342,12 +367,6 @@ func _build() -> void:
 	place_btn.visible = false; place_btn.focus_mode = Control.FOCUS_NONE
 	place_btn.pressed.connect(func(): place_pressed.emit())
 	root.add_child(place_btn)
-	if ctl: minimap.ctl = ctl
-	if view: minimap.view = view
-	# a panel of wrapping text only knows its height once its width has reached the text: until then it asks for a
-	# column two thousand pixels tall, so it is laid out again whenever what it asks for changes
-	for p in [strip_panel, tip, mid_panel, details, unit_card]: p.minimum_size_changed.connect(_relayout)
-	_layout()
 
 var _relayout_due := false
 func _relayout() -> void:
