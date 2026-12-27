@@ -106,7 +106,7 @@ func _plays() -> void:
 	for i in 60: Sim.tick(ctl.st, Sim.C("dt"))
 	hud.refresh(); await frames()
 	ctl.st.phase = "build"; ctl.select_unit(ctl.st.units[0].id); await frames()
-	ok(hud.unit_card.is_visible_in_tree() and cards().size() == 6 and hud.command("CloseUnit") != null and hud.command("NextUnit") != null, "a unit in the box, and the cards")
+	ok(hud.unit_card.is_visible_in_tree() and cards().size() == 6 and hud.command("CloseUnit") != null, "a unit in the box, and the cards")
 	# maxed, closed and too dear
 	ctl.deselect(); ctl.side().gold = 0.0; hud.refresh(); await frames()
 	ok(hud.command("GoldMine").disabled and hud.command("TowerUpgrade").disabled and not hud.command("StartRound").disabled, "without gold neither can be bought")

@@ -5,7 +5,7 @@
 #               the actions with their names. At the pick of a path the two paths stand there, each with its own Upgrade button
 #   the tags    the gold mine's and the tower's level and price, on the field at them, wherever the camera goes
 #   the corners the map with Last round over it, which opens that round's damage (damage_list.gd) in a list at the left edge, and Fight or
-#               Ready with Next unit over it
+#               Ready
 # Sizes are design pixels, scaled by UI.k; writing that has its least size in a small window gets the room it needs.
 extends RefCounted
 
@@ -24,7 +24,7 @@ const TEXT_W := 500.0        # the page's width in the box, for a building
 const EDGE := 10.0
 const BOX_ROOM := Vector2(1080, 140)   # where the box comes up over the hand, but for its widest pages
 # where an entry goes -> how its button looks
-const STYLE := {"hand": "card", "box": "act", "pathA": "wide", "pathB": "wide", "mine": "tag", "tower": "tag", "fight": "fight", "unit": "wide", "last": "wide", "close": "close", "back": "back"}
+const STYLE := {"hand": "card", "box": "act", "pathA": "wide", "pathB": "wide", "mine": "tag", "tower": "tag", "fight": "fight", "last": "wide", "close": "close", "back": "back"}
 
 var hud
 var hand: Control            # named Hand for the Guide
@@ -35,7 +35,7 @@ var gain_lv: RichTextLabel
 var path_row: HBoxContainer
 var paths := []              # the two path boxes: {box, name, text, host}
 var tags := {}               # "mine", "tower" -> {panel, lv, host, name}
-var corner: Control          # Fight and Next unit
+var corner: Control          # Fight or Ready
 var closer: Control          # the box's X
 var over_map: Control        # Last round
 var last_pop: PanelContainer # and the list it opens
@@ -93,7 +93,7 @@ func place_for(at: String) -> Control:
 		"pathB": return paths[1].host
 		"box": return acts
 		"mine", "tower": return tags[at].host
-		"fight", "unit": return corner
+		"fight": return corner
 		"last": return over_map
 		"close": return closer
 	return hand
@@ -181,8 +181,6 @@ func arrange(cmds: Array) -> void:
 	var n := 0
 	for e in cmds: if e != null and e.at == "box": acts.move_child(e.btn, n); e.btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER; n += 1
 	acts.visible = n > 0
-	for e in cmds: if e != null and e.at == "unit": corner.move_child(e.btn, 0)
-	for e in cmds: if e != null and e.at == "unit": e.btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var s = hud.ctl.side()
 	tags.tower.panel.visible = true
 	tags.mine.panel.visible = hud.ctl.at < 0 or 2 * hud.ctl.at == hud.ctl.me   # close to a teammate's base it would read as theirs
@@ -198,14 +196,14 @@ func arrange(cmds: Array) -> void:
 func _ways(cmds: Array) -> void:
 	var at := func(k: String) -> Array: return cmds.filter(func(e): return e != null and e.at == k and e.btn.is_inside_tree()).map(func(e): return e.btn)
 	var cards: Array = at.call("hand") + at.call("back")
-	var unit: Array = at.call("unit"); var fight: Array = at.call("fight"); var mine: Array = at.call("mine"); var was: Array = at.call("last"); var tower: Array = at.call("tower")
+	var fight: Array = at.call("fight"); var mine: Array = at.call("mine"); var was: Array = at.call("last"); var tower: Array = at.call("tower")
 	for e in cmds: if e != null: for s in 4: e.btn.set_focus_neighbor(s, NodePath())
 	var go := func(a: Array, i: int, side: int, b: Array, j: int): if a.size() and b.size(): a[i].set_focus_neighbor(side, a[i].get_path_to(b[j]))
 	go.call(cards, 0, SIDE_LEFT, mine, 0); go.call(mine, 0, SIDE_RIGHT, cards, 0); go.call(mine, 0, SIDE_BOTTOM, cards, 0)
 	go.call(mine if mine.size() else cards, 0, SIDE_LEFT, was, 0); go.call(was, 0, SIDE_RIGHT, mine if mine.size() else cards, 0); go.call(was, 0, SIDE_BOTTOM, cards, 0)
 	go.call(cards, -1, SIDE_RIGHT, fight, 0); go.call(fight, 0, SIDE_LEFT, cards, -1)
-	go.call(fight, 0, SIDE_TOP, unit if unit.size() else tower, 0); go.call(unit, 0, SIDE_BOTTOM, fight, 0); go.call(unit, 0, SIDE_TOP, tower, 0); go.call(unit, 0, SIDE_LEFT, cards, -1)
-	for i in tower.size(): go.call(tower, i, SIDE_BOTTOM, unit if unit.size() else fight, 0)
+	go.call(fight, 0, SIDE_TOP, tower, 0)
+	for i in tower.size(): go.call(tower, i, SIDE_BOTTOM, fight, 0)
 	var live := actions(cmds)
 	for i in live.size(): go.call(live, i, SIDE_BOTTOM, cards, mini(cards.size() - 1, cards.size() / 2 + i))
 
@@ -342,7 +340,7 @@ func follow() -> void:
 	if cam.global_position.y < 1.0: return   # not placed yet
 	var vs: Vector2 = hud.root.size
 	var solid := [Rect2(vs.x / 2.0 - UI.px(BOX_ROOM.x / 2.0), _hand_top - UI.px(BOX_ROOM.y), UI.px(BOX_ROOM.x), UI.px(BOX_ROOM.y))]   # so that they don't jump as it does
-	for c in [hud.map_panel, hud.mid_panel, corner, over_map.get_child(0) if over_map.get_child_count() else over_map, last_pop, hud.gold_panel, hud.partners, hud.scouting, hud.bonuses, hud.tower_you, hud.tower_foe, hud.quit_btn, hud.root.get_node("RoundPlaque"), hud.twist_chips, hud.strip_panel, hud.prompt_lbl]:
+	for c in [hud.map_panel, hud.mid_panel, corner, over_map.get_child(0) if over_map.get_child_count() else over_map, last_pop, hud.gold_panel, hud.partners, hud.scouting, hud.bonuses, hud.tower_you, hud.tower_foe, hud.foe_gold, hud.quit_btn, hud.root.get_node("RoundPlaque"), hud.twist_chips, hud.strip_panel, hud.prompt_lbl]:
 		if c.is_visible_in_tree() and c.size.x > 1: solid.append(c.get_global_rect())
 	solid.append(Rect2(hand.position.x, _hand_top, hand.size.x, vs.y))
 	solid.append_array(hud.names.places())

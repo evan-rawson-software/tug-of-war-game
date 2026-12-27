@@ -162,9 +162,3 @@ class Glyph extends Control:
 					_line(arc, 2.6 * u, col, ink)
 					var e: Vector2 = arc[-1]; var d := (e - c).normalized(); var q := Vector2(-d.y, d.x)
 					_poly(PackedVector2Array([e + q * 5.5 * u, e + d * 4 * u, e - d * 4 * u]), col, ink)
-			"next":
-				draw_arc(c, 8 * u, 0, TAU, 24, ink, 4.0 * u); draw_arc(c, 8 * u, 0, TAU, 24, col, 2.2 * u)
-				draw_circle(c, 2.6 * u, col)
-				for a in 4:
-					var d := Vector2.from_angle(a * PI / 2)
-					_line(PackedVector2Array([c + d * 5 * u, c + d * 11 * u]), 2.0 * u, col, ink)
