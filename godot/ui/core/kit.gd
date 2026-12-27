@@ -362,6 +362,12 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		if change.level == null: tv.add_child(hbox(8, [RollMark.tag(change.from, Theme_.least(22)), label("→", "InkBold"), RollMark.tag(change.to, Theme_.least(22))]))
 		else: tv.add_child(rich("Starts battles at Lv %d → [b][color=#%s]Lv %d[/color][/b]" % [change.level[0], UpgradeView.ink(1).to_html(false), change.level[1]], "InkRich"))
 		tv.get_child(-1).name = "To"
+		if change.loses != "":   # why its numbers fall, or rise by less than its roll
+			var gone := label("Loses %s bonus" % Run.RELIC(change.loses).name, "InkBold", true)
+			gone.add_theme_color_override("font_color", UpgradeView.ink(-1))
+			gone.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tv.add_child(hbox(8, [icon(Icons.relic(change.loses, 96), 30), gone]))
+			tv.get_child(-1).name = "Loses"
 		rw.visible = change.level != null
 	bd.add_child(rw); bd.move_child(rw, 0)
 	bd.add_child(spacer(4)); bd.move_child(bd.get_child(-1), 1)

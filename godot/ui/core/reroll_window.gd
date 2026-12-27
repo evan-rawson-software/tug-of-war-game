@@ -10,6 +10,7 @@ const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const Run := preload("res://godot/run/run.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 const STEP := 0.16         # seconds on each colour on the way up
 
 var main: Node
@@ -70,10 +71,11 @@ func _one(e: Dictionary, from: Array, to: Array, climb: Array, level := 0) -> Co
 		v.add_child(_pair(null, lvs[0], lvs[1], ""))
 	else: v.add_child(_pair(null, RollMark.tag(a, 24), RollMark.tag(b, 24), ""))
 	if now.get("unit") != null:
-		var u0 := Sim.arrivalUnit(was.unit, L0)
-		var u1 := Sim.arrivalUnit(now.unit, L)
-		v.add_child(_pair(Icons.heart(), _number(CT.hp(u0.hp), Run.statRank(from[0])), _number(CT.hp(u1.hp), Run.statRank(to[0])), "Health"))
-		v.add_child(_pair(Icons.sword(), _number(CT.num(u0.dmg), Run.statRank(from[1])), _number(CT.num(u1.dmg), Run.statRank(to[1])), "Damage"))
+		var u0 := UpgradeView.sent(main.run, was, L0)
+		var u1 := UpgradeView.sent(main.run, now, L)
+		var ranks := [Run.statRank(to[0]) if u1.hp >= u0.hp else 0, Run.statRank(to[1]) if u1.dmg >= u0.dmg else 0]   # red when it falls: Rough Diamond's bonus is gone
+		v.add_child(_pair(Icons.heart(), _number(CT.hp(u0.hp), Run.statRank(from[0])), _number(CT.hp(u1.hp), ranks[0]), "Health"))
+		v.add_child(_pair(Icons.sword(), _number(CT.num(u0.dmg), Run.statRank(from[1])), _number(CT.num(u1.dmg), ranks[1]), "Damage"))
 	else:   # an aura's two rolls make one number: the damage it gives the spawners it touches
 		var gives := func(d, lv): return "+" + CT.pct1((Sim.supportMult(lv) - 1) * float(d.get("supRoll", 1.0)))
 		v.add_child(_pair(Icons.sword(), _number(gives.call(was, L0), mini(5, a)), _number(gives.call(now, L), mini(5, b)), "Damage for units from adjacent buildings"))

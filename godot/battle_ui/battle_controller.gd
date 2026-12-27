@@ -17,6 +17,7 @@ const CT := preload("res://godot/ui/core/card_text.gd")
 const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const Uniques := preload("res://godot/ui/core/uniques.gd")
+const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 
@@ -1198,7 +1199,7 @@ func card_unit(def: Dictionary) -> Dictionary:
 	if lone != 1.0: u = u.merged({"hp": u.hp * lone, "dmg": u.dmg * lone}, true)
 	var s = side()
 	# the relics that work wherever it stands (Sim.relicStats)
-	var k: float = 1.0 + (Sim.C("keystone") * s.walls if s.rules.get("keystone") else 0.0) + Sim.C("nest") * Sim.num(s.rules.get("nest")) + (Sim.C("gem") if s.rules.get("gem") and Sim.rough(def) else 0.0)
+	var k: float = UpgradeView.relics(s.rules, def) + (Sim.C("keystone") * s.walls if s.rules.get("keystone") else 0.0)
 	if s.rules.get("scales") and s.placed.size() + 1 >= int(Sim.C("scalesMin")) and s.placed.all(func(b): return b.level == 1 + head_start(def.id)): k += Sim.C("scales")   # as Sim.evenLevels once it stands
 	if k != 1.0: u = u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
 	# an Endless run's boons

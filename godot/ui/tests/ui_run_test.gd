@@ -441,7 +441,30 @@ func reroll_checks() -> void:
 		for x in [s._shelf.tile(i), s.find_child("Inspector", true, false)]:
 			ok(x.find_children("Change*", "HBoxContainer", true, false).size() == (c.rows.size() if c.unit or x != s.find_child("Inspector", true, false) else 0) and find_text(x, RollMark.word(c.to)), "%s: its new roll and numbers on %s" % [s._keys[i], x.name])
 			for r in c.rows: ok(find_text(x, r.was.trim_suffix("%")) and find_text(x, r.now.trim_prefix("+")), "%s: %s → %s" % [s._keys[i], r.was, r.now])
-		if c.unit: ok(c.rows[0].now == str(roundi(Run.defFor(shown[i]).unit.hp)), "the health it will have")
+		if c.unit and main.run.relics.is_empty(): ok(c.rows[0].now == str(roundi(Run.defFor(shown[i]).unit.hp)), "the health it will have")
+	# Rough Diamond: a building whose roll gets too good for it loses the bonus, and its sheet says so, with what falls in red
+	var had: Array = main.run.relics.duplicate()
+	var pool: Array = main.run.pool
+	main.run.pool = pool.duplicate(true)
+	main.run.relics = ["r_gem"]
+	for p in main.run.pool: p.roll = [3, 3]
+	main.go(); await frames(3)
+	var fell := 0
+	for i in main.screen._keys.size():
+		var c: Dictionary = UpgradeView.of(main.run, Run.entry(main.run, main.screen._keys[i]))
+		main.screen._shelf.select(i, false); await frames(2)
+		var ins: Node = main.screen.find_child("Inspector", true, false)
+		ok(find_text(ins, "Loses Rough Diamond bonus") == c.unit, "%s: its sheet says the bonus goes" % main.screen._keys[i])
+		for r in c.rows:
+			if r.way >= 0: continue
+			fell += 1
+			for x in [main.screen._shelf.tile(i), ins]:
+				ok(x.find_children("*", "Label", true, false).any(func(l): return l.text.trim_suffix("s").begins_with(r.now) and l.get_theme_color("font_color") == RollMark.INK[0]), "%s: %s → %s is red on %s" % [main.screen._keys[i], r.was, r.now, x.name])
+	ok(fell > 0, "some number falls")
+	main.run.relics = had
+	main.run.pool = pool
+	main.go(); await frames(3)
+	s = main.screen
 	s._shelf.select(0, false)
 	main.go(); await frames(3)
 	ok(main.screen._keys.map(func(k): return Run.upgraded(main.run, Run.entry(main.run, k))) == shown, "opened again, it shows the same")

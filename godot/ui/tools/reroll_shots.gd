@@ -68,6 +68,11 @@ func _go() -> void:
 	await shot("2_anvil_chosen")
 	main.run_act("upgradeNode", [run.pool[3].key]); await settle(); await create_timer(1.5).timeout
 	await shot("3_map_after")
+	main.run = clean.duplicate(true); main._rerolls_known()   # with Rough Diamond, which an upgraded building loses
+	main.run.relics = ["r_gem"]; main.run.pool[3].roll = [0, 0]; main.run.pool[5].roll = [4, -2]; main.run.phase = "upgrade"
+	main.go(); await settle()
+	main.screen._shelf.select(4, true); await settle()
+	await shot("4_anvil_gem")
 	main.run = clean.duplicate(true); main._rerolls_known()
 	main.run.phase = "camp"; main.run.lives = 2
 	main.go(); await settle()
