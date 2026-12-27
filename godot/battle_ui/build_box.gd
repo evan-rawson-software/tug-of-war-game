@@ -234,7 +234,7 @@ func show_page(mode: String) -> void:
 		var ps: Array = CT.path_lines(hud.ctl.info_def())
 		for i in 2: paths[i].name.text = "[b]%s[/b]" % ps[i][1]; paths[i].text.text = ps[i][2]
 
-# the last round's damage, both sides: open or closed until the button is pressed again
+# the last round's damage, both sides: open from the start, and open or closed until the button is pressed again
 func toggle_last() -> void:
 	hud.ctl.last_open = not hud.ctl.last_open
 	hud.ctl.save_prefs()

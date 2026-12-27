@@ -218,11 +218,11 @@ Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawin
 | Armor | A **shield** with a bar for each step, so it reads without color, tooltip says weak to and resists | Unarmored: hollow, struck through. Light: one bar, tan. Medium: two, teal. Heavy: three, blue with a gold rim |
 | Rarity | A gem in the rarity colour | Bronze, Silver, Gold |
 | Footprint | Gold tiles in one dark outline, in the building's real shape | |
-| Stats | Painted pictures with a dark edge, the same on parchment and dark panels: `Icons.heart()`, `sword()`, `target()`, `gust()` | Health: a filled red heart. Damage: one sword. Range: an archery target with an arrow. Speed: a gust of wind |
+| Stats | Painted pictures with a dark edge, the same on parchment and dark panels: `Icons.heart()`, `sword()`, `stopwatch()`, `target()`, `gust()` | Health: a filled red heart. Damage: one sword. Attack speed: a stopwatch, with the seconds between attacks. Range: an archery target with an arrow. Speed: a gust of wind |
 | Trait | A six-sided badge (The trait mark, above) | |
 | Market | A relic's own picture (`docs/relic-icons.md`); a deck of cards for Bigger deck; the element ring for New element | |
 
-The stat pictures are the files `godot/battle_ui/icons/s_hp.svg`, `s_dmg.svg`, `s_range.svg` and `s_speed.svg`; the
+The stat pictures are the files `godot/battle_ui/icons/s_hp.svg`, `s_dmg.svg`, `s_haste.svg`, `s_range.svg` and `s_speed.svg`; the
 battle's rich text names the same files (`ui_skin.gd` `img("s_hp")`).
 
 The damage and armor icons are the files `godot/battle_ui/icons/k_*.svg`, drawn by `godot/battle_ui/tools/type_icons.py`, on every screen

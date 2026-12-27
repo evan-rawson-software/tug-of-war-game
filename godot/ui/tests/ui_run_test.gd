@@ -731,7 +731,7 @@ func deck_checks() -> void:
 			var forge: Dictionary = UpgradeView.of(main.run, main.run.pool[i])
 			deck.select(i, true); await frames(2)
 			var st: Node = deck.inspector.find_child("Stats", true, false)
-			ok(st != null and find_text(st, forge.rows[0].was) and find_text(st, forge.rows[1].was + "/"), "%s: %s has the Forge's numbers, %s" % [at, main.run.pool[i].id, forge.rows.map(func(r): return r.was)])
+			ok(st != null and find_text(st, forge.rows[0].was) and st.get_child(3).get_child(1).text == forge.rows[1].was, "%s: %s has the Forge's numbers, %s" % [at, main.run.pool[i].id, forge.rows.map(func(r): return r.was)])
 			ok(find_text(deck.inspector, "%d× " % (int(Run.defFor(main.run.pool[i]).unit.n) + int(GD.CFG.eggN))), "and the Egg's unit more")
 	# so does one on offer, in a market, a reward and a dare's prize: what it would have once it's yours (Evan, 2026-12-27: "Yes, show that")
 	var says := func(d: Dictionary, at: String) -> void:
