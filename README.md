@@ -95,7 +95,7 @@ godot --headless --path . -s godot/bots/sims.gd -- runs=400                     
 godot --headless --path . -s godot/bots/sims.gd -- runs=400 'patch={"h_fire": {"cost": 60}}'   # the same with a number changed, the file left alone
 ```
 
-The bot plays an ordinary game. The aim is that it wins about 17.5% of solo runs on Normal and 12.5% with two players (Evan, 2026-12-27: "Leave it harder"; 25% before that). `strong=true` plays better, and `force=ID upgrade_to=ID` builds around one building. 400 runs take about 16 minutes on 4 cores.
+The bot plays an ordinary game. The aim is that it wins 25% of solo runs on Normal, and about as many in co-op (Evan, 2026-12-27: "Target 25% but don't give lives back"). `strong=true` plays better, and `force=ID upgrade_to=ID` builds around one building. 400 runs take about 16 minutes on 4 cores.
 
 After changing a rule or a number, run these in order (the first only when the change is more than words):
 

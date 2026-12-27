@@ -73,7 +73,7 @@ A whole run plays, and all of this is on `main`:
 - Upgrade paths, unit abilities, upgrades between battles that reroll a building's stats at a better colour, two acts, 14 tag relics and 26 rule relics, dares, battle twists, bounties and tower targets (`docs/design-decisions.md` has them all).
 - Co-op by Steam lobby or local network, with runs that can be saved and resumed, and the AI in a missing player's place when the others agree. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
 
-The ordinary test bot won 17.5% of 405 solo runs on Normal (`godot/bots/sims.gd`, 2026-12-27, on the single path and with the Camps gone; 28% before). That is the aim now: Evan was offered a way back to about 25% and said "Leave it harder". For two players it is 12.5% of 96. That pass and what came after it are in `docs/design-decisions.md`.
+The ordinary test bot won 26% of 405 solo runs on Normal (`godot/bots/sims.gd`, 2026-12-27, on the single path, without Camps and with enemies eased for it) and 28% of 96 with two players; the aim is 25% (Evan: "Target 25% but don't give lives back"). That pass and what came after it are in `docs/design-decisions.md`.
 
 What Evan has picked and isn't built yet is near the top of `docs/design-decisions.md`.
 
