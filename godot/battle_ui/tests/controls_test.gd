@@ -261,6 +261,7 @@ func _run() -> void:
 		await frames(2)
 		ok(tw.towerFa == "Elves" and not ctl.picking_faction(), "Elves picked by its " + how)
 	ok(hud.tower_you.find_child("Faction", true, false).visible and not hud.tower_foe.find_child("Faction", true, false).visible, "its sign stands beside your tower's name")
+	await _taming()
 	# moving a building: X lifts the one under the cursor (or the selected one), the D-pad takes it along, A puts it down, B puts it back
 	ctl.deselect()
 	b = ctl.side().placed[0]
@@ -289,6 +290,39 @@ func _run() -> void:
 	await process_frame
 	print("controls test: ", "OK" if fails == 0 else "%d failures" % fails)
 	quit(1 if fails else 0)
+
+# Fenja: after a round the enemies to tame come up with a controller's focus on the first, A tames, B closes, and her button beside the tower's
+# opens them again
+func _taming() -> void:
+	var Sim = scr.Sim; var s = ctl.side(); var was = s.cmd
+	ctl.deselect()
+	s.cmd = Sim.GD.commander("fenja")
+	for id in ["o_earth", "h_fire", "b_storm"]:
+		var def: Dictionary = Sim.GD.DEF[id]
+		var u = Sim.makeUnit(ctl.st, 1, def.unit.merged({"at": "Light"}), 40.0, 0, def.faction, def.element, false)
+		ctl.st.units.erase(u); u.bounty = 30; s.cages.append(u)
+	Sim.indexUnits(ctl.st)
+	root.get_node("GameSettings").set("pad_mode", true); hud.pad_mode = true
+	s.gold = 500.0; ctl._last_phase = "combat"; ctl._check_phase(); ctl.changed.emit(); await frames(4)
+	var focus := func(): return root.gui_get_focus_owner()
+	ok(ctl.picking_tame() and focus.call() == hud.pick_box(0), "after the round the focus is on the first enemy to tame (%s)" % focus.call())
+	ok(hud.prompt_lbl.text.contains("[b]B[/b] close"), "and the prompt says what B does: %s" % hud.prompt_lbl.text)
+	pad(JOY_BUTTON_B); await frames(4)
+	ok(not ctl.picking_tame() and s.pet == -1, "B closes them")
+	hud.command("StartRound").grab_focus(); await frames(1)   # the way there: up from Fight to the tower, and right
+	pad(JOY_BUTTON_DPAD_UP); await frames(1)
+	if focus.call() != hud.command("TowerUpgrade"): pad(JOY_BUTTON_DPAD_UP); await frames(1)   # over Next unit
+	pad(JOY_BUTTON_DPAD_RIGHT); await frames(1)
+	ok(focus.call() == hud.command("Tame"), "right of the tower's upgrade: Tame (%s)" % focus.call())
+	pad(JOY_BUTTON_A); await frames(4)
+	ok(ctl.picking_tame() and focus.call() == hud.pick_box(0), "A brings them back, the focus on the first")
+	pad(JOY_BUTTON_DPAD_RIGHT); await frames(1); pad(JOY_BUTTON_A); await frames(4)
+	ok(s.pet == 1 and not ctl.picking_tame() and (focus.call() != null or scr.board.cursor.x >= 0), "right and A tame the second")
+	tap(KEY_K); await frames(4); tap(KEY_2); await frames(2)
+	ok(s.pet == -1 and s.gold == 500.0 and ctl.picking_tame(), "K opens them too, and 2 gives it back")
+	tap(KEY_K); await frames(2)
+	ok(not ctl.picking_tame(), "K closes them")
+	s.cages = []; s.cmd = was; ctl.changed.emit(); await frames(2)
 
 # picking up with the mouse and the keyboard
 func _picking_up(b) -> void:
