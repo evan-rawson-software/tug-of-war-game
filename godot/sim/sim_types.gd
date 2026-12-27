@@ -74,6 +74,7 @@ class Unit:
 	var nh: int = 0
 	# set later in the battle
 	var champion: bool = false   # one for a whole group (Champion's Dais): drawn bigger
+	var piece: bool = false      # a small copy of one with Splitting (split): drawn small
 	var nth: int = 0             # which of the Cradle's Titans it is, from 1: each is drawn a little bigger
 	var kills: int = 0
 	var tg = null      # current target (a Unit) or null
