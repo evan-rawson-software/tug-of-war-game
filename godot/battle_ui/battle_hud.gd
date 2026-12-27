@@ -46,6 +46,7 @@ const Partners := preload("res://godot/battle_ui/partner_rows.gd")
 const FoeGold := preload("res://godot/battle_ui/foe_gold.gd")
 const Names := preload("res://godot/battle_ui/base_names.gd")
 const Widgets := preload("res://godot/battle_ui/hud_widgets.gd")
+const Signs := preload("res://godot/battle_ui/bonus_signs.gd")
 const BuildBox := preload("res://godot/battle_ui/build_box.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
@@ -63,6 +64,7 @@ signal card_pressed(id: String)
 signal place_pressed
 signal usual_view_pressed
 signal base_pressed(p: int)      # co-op: a teammate's button: the view goes close to their base
+signal bonus_struck(sign: Dictionary)   # a big bonus went off (bonus_signs.gd)
 
 const RCOL := {"Bronze": "#D29A63", "Silver": "#C9CDD6", "Gold": "#E8B84F", "Unique": "#E0AC4A"}
 # the console's sizes (design pixels, scaled by UI.k): the side wings stand taller than the middle, as RTS consoles do
@@ -134,6 +136,7 @@ var partners: Control     # partner_rows.gd: co-op, between the gold and the sco
 var foe_gold: Control     # foe_gold.gd: the enemy's gold and income, under its tower's plaque
 var whose: PanelContainer  # co-op: whose building you are reading, when it's a partner's: their face and name over the console
 var names: Control        # base_names.gd: co-op, whose base is whose
+var signs                 # bonus_signs.gd: the big bonuses as they go off
 var tower_pick: HBoxContainer   # the tower's elements, or its factions, while one is picked
 var unit_card: Control
 var mid_text: Control     # the console's middle beside the portrait: the selection's page, the unit's or the tower's elements
@@ -260,6 +263,8 @@ func _build_lists() -> void:
 		l.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
 		l.tip_over.connect(func(row): _hide_tip_for(row))
 		if l is Lists: l.resized_list.connect(_relayout)
+	signs = Signs.new(); signs.hud = self; root.add_child(signs)
+	signs.struck.connect(_on_struck)
 
 # the console: the middle first, the taller wings over its ends
 func _build_console() -> void:
@@ -1551,6 +1556,7 @@ func frame(dt: float) -> void:
 	_turn_road_icons()
 	names.follow()
 	box.follow()
+	signs.step(dt)
 	if st.phase == "combat":
 		_round_refresh()
 		_unit_t -= dt
@@ -1587,6 +1593,10 @@ func _turn_road_icons() -> void:
 # the selected unit used its ability (battle_screen.gd passes on the 'ab' events)
 func unit_ability(id: int) -> void:
 	if ctl and id == ctl.sel_unit and portrait: portrait.ability()
+
+func _on_struck(x: Dictionary) -> void:
+	if not x.foe: minimap.strike(ctl.st.sides[x.side], x.uids, x.col)
+	bonus_struck.emit(x)
 
 func show_banner(title: String, sub := "", col: Color = Color(P.GOLD_LIGHT), ribbon := 0, life := 2.0) -> void:
 	banner_lbl.text = title; banner_sub.text = sub

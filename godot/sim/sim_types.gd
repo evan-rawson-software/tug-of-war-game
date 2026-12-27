@@ -492,6 +492,9 @@ class SideState:
 	var bountyRound: float = 0.0  # and since this round of combat began
 	var thunderT: float = 0.0
 	var thunderDmg: float = 0.0
+	# Only for the screen (battle_ui/bonus_signs.gd), nothing here reads it: what its big bonuses did since this round of combat began. A faction's
+	# or element's bonus at 6, or a building's id -> units it sent, how often it struck, or its damage up to what its targets had left
+	var big := {}
 	var colossus: int = 0
 	var nextUid: int = 1
 	var towerDmgBonus: float = 0.0
@@ -523,3 +526,6 @@ class SideState:
 
 	func lv(tag: String) -> int:
 		return levels.get(tag, 0)
+
+	func did(k: String, n: float) -> void:
+		if n > 0: big[k] = big.get(k, 0.0) + n

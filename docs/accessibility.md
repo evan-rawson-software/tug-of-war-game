@@ -65,7 +65,7 @@ Online co-op ignores this option: every player must see the same moment, so the 
 On: units don't flash white or flinch when hit, new units appear at full size without a bounce, nothing on the
 interface pulses or animates, and any shake (screen or tower) is skipped. Spell and impact glows stay, but smaller and
 fainter, so you can still see what hit. The gold for a kill rises and fades
-as always, without its little bounce. High-level units attack without leaps and spins, and the light round them
+as always, without its little bounce. A big bonus that goes off shows its icon and number without the jump, and its buildings don't glow. High-level units attack without leaps and spins, and the light round them
 stays still or slows down (`docs/unit-looks.md`).
 
 Health bars keep their painted look; Colourblind-safe swaps their gradients to blue and orange, on the lane and at the top (`hp_grad` in `godot/battle_ui/ui_skin.gd`).
