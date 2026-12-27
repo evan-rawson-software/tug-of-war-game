@@ -1,6 +1,6 @@
 # Echoes from other players (godot/steam/echo_proof.gd): the ones honest runs make are proved and come out the same, whoever leads them and on
 # every difficulty, saved and loaded on the way, and hacked files are refused: quickly, and without an error.
-# args: "honest K N" plays part K (from 0) of N of the honest runs, "hacks", "junk" (random changes), "steam" (through a stand-in for Steam's
+# args: "honest K N" plays part K (from 0) of N of the honest runs, "hacks" ("vat": only its part about the Alchemist's Vat), "junk" (random changes), "steam" (through a stand-in for Steam's
 # boards); nothing: all of it
 extends "res://godot/tests/test.gd"
 
@@ -17,6 +17,7 @@ func run() -> bool:
 		var part := int(args[1]) if args.size() > 2 else 0
 		var of := int(args[2]) if args.size() > 2 else 1
 		for i in range(part, 1 + Run.COMMANDERS().size(), of): _honest(i)   # each a commander (or none) and a difficulty of its own
+	if what in ["", "hacks", "vat"]: _vat()
 	if what == "" or what == "hacks": _hacks()
 	if what == "" or what == "junk": _junk()
 	if what == "" or what == "steam": await _steam()
@@ -52,6 +53,30 @@ func _honest(i: int) -> void:
 		for k in ["id", "strength", "floor", "playerIds", "factions", "elements", "tagBonus", "rules", "tower", "rounds", "result"]:
 			ok(Echo.same(p.echo[k], rec[k]), "run %d, floor %d: its %s came out different" % [i, rec.floor, k])
 		ok(Echo.for_node(p.echo).rules.get("commander") == who, "run %d: the map knows who led it" % i)
+
+# a run that met the Alchemist's Vat: the proof gives the same buildings the same traits, and no others
+func _vat() -> void:
+	var was: float = GD.RUN.VAT.weight
+	GD.RUN.VAT.weight = 1000
+	var dips := func(rec): return rec.file.steps.filter(func(s): return s[0] == "eventChoose" and s[1].has("keys") and s[1].keys.size() == 2)
+	var rec = null
+	for s in range(60, 120):   # it comes first of all events, so the way there is short
+		var with := echoes(s, 0, null, [], 2).filter(func(x): return dips.call(x).size() and x.playerIds.any(func(id): return id.ends_with("#v")))
+		if with.size():
+			rec = with[-1]
+			break
+	ok(rec != null, "a run that took it")
+	if rec != null:
+		var p = Proof.prove(through(rec), claims(rec))
+		ok(p.echo != null and Echo.same(p.echo.playerIds, rec.playerIds) and p.echo.playerIds.filter(func(id): return id.ends_with("#v")).size() == 2, "proved with its two buildings: %s %s" % [p.why, rec.playerIds])
+		var f: Dictionary = through(rec)
+		dips.call({"file": f})[0][1].keys = ["k1", "k99"]
+		refused(f, "puts a building it doesn't own into the Vat")
+		f = through(rec)
+		var i: int = f.steps.find(dips.call({"file": f})[0])
+		f.steps.insert(i + 1, f.steps[i].duplicate(true))
+		refused(f, "goes into the Vat twice")
+	GD.RUN.VAT.weight = was
 
 func refused(file, what: String, claim := {}) -> void:
 	var t := Time.get_ticks_msec()

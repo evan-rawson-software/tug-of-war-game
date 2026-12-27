@@ -144,4 +144,4 @@ static func _event(r: Dictionary) -> bool:
 				if not int(c.get(tag, 0)) + 1 in STEPS or tag in [e.faction, e.element] or e.element == GD.AETHER: continue
 				var turned: Array = r.pool.map(func(x): return x if not is_same(x, e) else x.merged({("faction" if tag in GD.FACTIONS else "element"): tag}, true))
 				if n.call(turned) > now and Run.eventChoose(r, {"key": e.key, "tag": tag}): return true
-	return Run.leave(r)   # a dare and the Hollow Star cost something for good or risk a life: theirs to choose
+	return Run.leave(r)   # a dare, the Hollow Star and the Alchemist's Vat cost something for good or risk a life: theirs to choose

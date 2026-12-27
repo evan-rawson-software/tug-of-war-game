@@ -36,6 +36,8 @@ const DEFAULTS := {
 	"any_relic": false, # it spends spare crowns at markets on any relic; else only on one that completes a bonus
 	"deals": "",        # "all": it takes every dare it meets, "none": it leaves them, "lives": only with every life left; else it weighs them (dare_worth)
 	"star": "",         # "all": it takes the Hollow Star, "none": it leaves it; else it weighs it (star_worth)
+	"vat": "",          # the same for the Alchemist's Vat (vat_worth), and vat_at as star_at
+	"vat_at": [],
 	"thin": false,      # it would thin out any deck for the White Stag
 	"star_at": [],      # it meets the Hollow Star after one of these floors, whichever its seed says, on top of the events of the map
 	"dare": "",         # this dare (RUN.EVENTS) lies on the battles of the floors in dare_on, met or not
@@ -106,6 +108,9 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 				if ev.kind == "bargain":
 					if r.next() < 0.3 or not act(run, "eventChoose", [{"key": "yes", "keys": any_three(run, r)}]): act(run, "leave")
 					continue
+				if ev.kind == "vat":
+					if ev.has("got") or r.next() < 0.3 or not act(run, "eventChoose", [{"key": "yes", "keys": any_two(run, r)}]): act(run, "leave")
+					continue
 				var key = ev.keys[r.pick(ev.keys.size())]
 				if ev.kind == "retag":
 					var e: Dictionary = Run.entry(run, key)
@@ -145,6 +150,13 @@ static func any_three(run: Dictionary, r: Value.Rand) -> Array:
 	while out.size() < mini(int(Run.CFG().oathKeep), can.size()):
 		var k: String = can[r.pick(can.size())].key
 		if not out.has(k): out.append(k)
+	return out
+
+# as many as the Alchemist's Vat takes
+static func any_two(run: Dictionary, r: Value.Rand) -> Array:
+	var can := Run.vatCan(run).map(func(e): return e.key)
+	var out := []
+	while can.size() and out.size() < int(GD.RUN.VAT.count): out.append(can.pop_at(r.pick(can.size())))
 	return out
 
 # the battle stops you can reach next each get an Echo when one matches, once (main.gd assign_echoes without Steam)
@@ -463,6 +475,24 @@ func star(rec: Dictionary) -> void:
 		return
 	act(run, "eventChoose", [{"key": p[1]}])
 
+# ----- the Alchemist's Vat -----
+# what it is worth to this building: traits do most for several units and for those that fight up close (docs/design-decisions.md "Traits"),
+# the right one about as much as a Great roll; against the health
+func vat_worth(e: Dictionary) -> float:
+	var u: Dictionary = Run.BASE(e.id).unit
+	var suits := 0.5 * int(u.n >= 3) + 0.5 * int(u.kind == "melee")
+	return (0.04 + 0.11 * suits + (0.08 if run.relics.has("r_thread") else 0.0) - (1 - sqrt(Run.vatLeft()))) * maxf(0.1, 1 + worth_of(e))
+
+func vat(rec: Dictionary) -> void:
+	var can := Sim.ssort(Run.vatCan(run), func(a, b): return vat_worth(b) - vat_worth(a)).slice(0, int(GD.RUN.VAT.count))
+	var v: float = can.reduce(func(s, e): return s + vat_worth(e), 0.0)
+	var yes: bool = o.vat == "all" or o.vat != "none" and v > 0
+	rec.vat = {"floor": int(Run.node(run, run.at).floor), "lives": int(run.lives), "worth": snappedf(v, 0.01), "taken": yes, "pool": run.pool.size()}
+	rec.events.append(["vat", yes])
+	if yes and act(run, "eventChoose", [{"key": "yes", "keys": can.map(func(e): return e.key)}]):
+		rec.vat.got = can.map(func(e): return [e.id, e.trait])
+	act(run, "leave")
+
 func bargain(rec: Dictionary) -> void:
 	var yes := dare_worth(run.event.id) > 0
 	rec.events.append([run.event.id, yes])
@@ -562,6 +592,10 @@ func play(seed_value: int) -> Dictionary:
 					run.phase = "event"
 					run.event = Run.eventFor(run, {"kind": "star", "title": GD.RUN.STAR.name})
 					continue
+				if o.vat_at.size() and not rec.has("vat") and run.at != null and int(Run.node(run, run.at).floor) >= int(o.vat_at[seed_value % o.vat_at.size()]) and Run.vatOpen(run):
+					run.phase = "event"
+					run.event = Run.eventFor(run, {"kind": "vat", "title": GD.RUN.VAT.name})
+					continue
 				if o.echoes: assign(run, Echo.training())
 				travel(run, way())
 			"loadout": battle(rec)
@@ -605,6 +639,9 @@ func at_stop(rec: Dictionary) -> bool:
 				return true
 			if ev.kind == "star":
 				star(rec)
+				return true
+			if ev.kind == "vat":
+				vat(rec)
 				return true
 			rec.events.append([ev.kind, true])
 			if ev.kind == "upgrade": act(run, "eventChoose", [{"key": upgrade_for(ev.keys)}])

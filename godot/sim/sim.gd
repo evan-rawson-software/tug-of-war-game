@@ -1089,10 +1089,11 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		u = made.unit
 		var roll = b.def.get("roll")
 		if roll != null: u = u.merged({"hp": float(u.hp) * (1 + float(roll[0]) / 100), "dmg": float(u.dmg) * (1 + float(roll[1]) / 100)}, true)
+		if b.def.has("vat"): u = u.merged({"hp": float(u.hp) * float(b.def.vat)}, true)   # and what it gave to the Alchemist's Vat
 	var lvl = levelMult(u, L)
 	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
 		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "rad": u.get("rad", 0), "traits": u.traits.duplicate(), "sup": []}
-	if shares(side) or truthy(s.traits.get("chimera")): _spread(side, b, s.traits)
+	if shares(side) or truthy(s.traits.get("chimera")) or not is_same(made, b.def): _spread(side, b, s.traits)   # a Casting Floor's own trait too
 	if truthy(s.traits.get("volatile")): s.traits.volatile = s.traits.volatile.merged({"dmg": float(s.traits.volatile.dmg) * lvl}, true)   # it grows with the level, as health and damage do
 	if truthy(s.traits.get("shielded")): s.traits.shielded = float(s.traits.shielded) * lvl   # so does this
 	for n in auraTouch(side, b):
