@@ -65,7 +65,7 @@ func _run() -> void:
 		for k in GD.SUMMONS[id].traits: ok(Ctl.TRAIT.has(k), "%s's %s has a name" % [id, k])
 
 	# e) and f) no idle hint, no income line
-	ctl.deselect(); await frames()
+	ok(not ctl.has_selection() and hud.command("CancelPlacing") == null, "a battle opens with nothing in hand")
 	var t := all_text(hud.root)
 	for gone in ["Pick a building", "Last round", "Base income", "rises"]: ok(not t.contains(gone), "no '%s' on the screen" % gone)
 	ok(not hud.strip_panel.visible and not hud.mid_panel.visible, "nothing selected: no status line, no empty console")

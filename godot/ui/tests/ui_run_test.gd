@@ -1541,7 +1541,7 @@ func guide_check(scr, ctl) -> void:
 	for ch in steps.CHAPTERS:
 		if ch.screen in ["build"]:
 			for st in ch.steps:
-				if st.has("target") and st.target != "placed" and st.target != "startRound":
+				if st.has("target") and not st.target in ["placed", "startRound", "bonuses"]:   # (the bonuses come with the first building)
 					ok(g._present(st.target), "the Guide finds %s on the battle screen" % st.target)
 	gs.guide.done = false
 	gs.guide.seen = ["welcome", "startShop", "map"]
@@ -1550,12 +1550,26 @@ func guide_check(scr, ctl) -> void:
 	await frames(4)
 	ok(g.active() and g.chapter.id == "build", "the Guide's build chapter starts in battle")
 	var guard := 0
+	var dropped := false
 	while g.active() and guard < 30:
 		guard += 1
 		var st: Dictionary = g.chapter.steps[g.step]
-		if st.get("until", "") == "placed":
+		if st.get("until", "") == "picked":   # nothing is in hand at the start: it waits for you to pick one, and a controller is on the first
+			ok(ctl.sel_card == "" and not g._next.visible, "the Guide waits until a building is picked")
+			var was: bool = gs.pad_mode
+			gs.pad_mode = true; scr.hud.pad_mode = true; main.focus_default(); await frames(1)
+			var first: Button = scr.hud.cards[ctl.page_ids()[0]].button
+			ok(focus() == first, "pad: the first building has the focus (%s)" % focus())
+			await pad(JOY_BUTTON_A); await frames(3)
+			ok(ctl.sel_card == ctl.page_ids()[0] and g.chapter.steps[g.step].get("until", "") == "placed", "pad: A picks it, and the Guide goes on to the base")
+			ok(scr.board.cursor.x >= 0 and focus() == null, "pad: with the cursor there (%s)" % focus())
+			gs.pad_mode = was; scr.hud.pad_mode = was
+		elif st.get("until", "") == "placed" and not dropped:
+			dropped = true
+			ctl.deselect(); await frames(45)
+			ok(g.chapter.steps[g.step].get("until", "") == "picked", "put back, the Guide asks for one again")
+		elif st.get("until", "") == "placed":
 			var cells: Array = ctl.ok_cells().keys()
-			if ctl.sel_card == "" and not ctl.loadout_ids().is_empty(): ctl.pick_card(ctl.loadout_ids()[0]); cells = ctl.ok_cells().keys()
 			if cells.size(): ctl.cell_tap(cells[0].x, cells[0].y)
 			await frames(3)
 		elif st.get("advance", "") == "tap":

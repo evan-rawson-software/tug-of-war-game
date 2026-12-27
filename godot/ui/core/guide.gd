@@ -8,6 +8,7 @@ extends Control
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Steps := preload("res://godot/ui/core/guide_steps.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
+const NEEDS_WAIT := 0.5           # in co-op a building placed is out of the hand a moment before it stands
 
 var main: Node
 var chapter = null
@@ -20,6 +21,7 @@ var _card: PanelContainer
 var _next: Button
 var _skip: Button
 var _waiting_tap := false
+var _missing := 0.0               # how long what the step needs has been gone
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -96,6 +98,7 @@ func skip_all() -> void:
 func _advance() -> void:
 	if chapter == null: return
 	_waiting_tap = false
+	_missing = 0.0
 	step += 1
 	var steps: Array = chapter.steps
 	while step < steps.size():
@@ -218,7 +221,9 @@ func _open_target(on: bool) -> void:
 		_target.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_ENABLED if on else Control.FOCUS_BEHAVIOR_INHERITED
 
 func take_focus() -> void:
-	if _target_pressed(): _target.grab_focus()
+	if _target_pressed():   # one of several things to press: the first
+		var c: Control = _target if _target.focus_mode == Control.FOCUS_ALL else main._first_focusable(_target)
+		if c: c.grab_focus()
 	else: _next.grab_focus()
 
 func _layout() -> void:
@@ -250,12 +255,15 @@ func _layout() -> void:
 			p.y = clampf(p.y, 100, vp.y - cs.y - 20)
 		_card.position = p
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if not active(): return
 	_layout()
 	var s: Dictionary = chapter.steps[step] if step >= 0 and step < chapter.steps.size() else {}
+	_missing = _missing + dt if s.has("needs") and not _present(s.needs) else 0.0
 	if s.has("until") and _present(s.until):
 		_advance()
+	elif _missing > NEEDS_WAIT:
+		step -= 2; _advance()
 	elif _waiting_tap and (_target == null or not is_instance_valid(_target)):
 		_advance()
 
