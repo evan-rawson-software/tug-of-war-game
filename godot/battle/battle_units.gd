@@ -55,8 +55,8 @@ const HOP := 0.40
 const PIECE := 0.6
 # The rules set them down side by side across the lane, where one hides the other: so they come down this far apart along it too (each way, for
 # a unit of the usual size) and close up as they walk on
-const APART := 0.6
-const JOIN := 0.7
+const APART := 0.95
+const JOIN := 0.9
 const EVERY := [0, 0, 4, 3, 2]                   # by power stage: one blow in this many is a flourish
 const GROW := [0.0, 0.0, 0.03, 0.07, 0.12]       # and how much bigger the body is drawn
 const SLIDE := 14.0          # how fast a jump slides off (per battle second: most of it gone in 0.15 s)

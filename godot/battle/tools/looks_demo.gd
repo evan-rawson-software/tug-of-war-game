@@ -199,11 +199,11 @@ func _burst() -> void:
 	var mine: Array = Array(a["--units"].split(","))
 	for i in mine.size():
 		for j in (1 if i == 0 else 2):
-			var u = _put(mine[i], 0, 45.5 - j * 1.6, [0.0, -4.8, 4.2][i] + (j % 2) * 1.6, lvl, "A" if lvl >= 4 else null, [0, 0])
-			u.src = 1000 + i; _trait(u, "splitting"); u.hp *= 0.33 if i == 0 else [0.4, 0.22][j]      # they fall one after another
+			var u = _put(mine[i], 0, 45.5 - j * 1.6, [0.0, -6.4, 5.4][i] + (j % 2) * 1.4, lvl, "A" if lvl >= 4 else null, [0, 0])
+			u.src = 1000 + i; _trait(u, "splitting"); u.hp *= float(a.get("--big", "0.33")) if i == 0 else [0.4, 0.22][j]      # they fall one after another
 			if a.has("--with"): _trait(u, a["--with"])
-	for q in [["ironhide", 0.4, 1], ["wight", -4.4, 2], ["wight", 4.6, 2]]:
-		for j in q[2]: _put(q[0], 1, 53.5 + j * 1.4, q[1] + (j % 2) * 1.6, 3, null).dmg *= 1.6
+	for q in [["ironhide", 0.4, 1], ["wight", -6.0, 1], ["wight", 6.0, 1]]:
+		for j in q[2]: _put(q[0], 1, 53.5 + j * 1.4, q[1] + (j % 2) * 1.6, 3, null).dmg *= float(a.get("--hard", "1.6"))
 	view.fx.heard.connect(func(k, at): if k == "split": print("splits at %.2f s, %s" % [view._t, view.camera.unproject_position(at)]))
 	view._t = 0.0
 	await _film()
@@ -422,16 +422,21 @@ func _film() -> void:
 	var secs := float(a["--clip"])
 	var fps := int(a.get("--fps", "24"))
 	var dt := 1.0 / fps
-	var n := int((secs if secs > 0 else 6.0) * fps)
+	var n := int((secs if secs > 0 else float(a.get("--secs", "6"))) * fps)
 	var acc := 0.0
 	var stills: PackedStringArray = a.get("--at", "40,75,110,140").split(",")
 	if a.has("--zoom"): view.camera.zoom = float(a["--zoom"])
 	view.camera.centre_on(Vector3.ZERO); view.camera.snap()
+	var near_ := Vector3.ZERO
+	if a.has("--closer"): view.camera.zoom = 0.27; view.camera.centre_on(Vector3(-2.0, 0, -2.6)); near_ = view.camera.pan
 	for f in n:
 		acc += dt
 		while acc >= L.DT and st.phase == "combat":
 			Sim.tick(st, L.DT); acc -= L.DT
 		view.alpha = acc / L.DT
+		if a.has("--closer"):      # from the usual view to a close one, that many seconds in
+			var k := smoothstep(0.0, 1.5, f * dt - float(a["--closer"]))
+			view.camera.zoom = lerpf(1.0, 0.27, k); view.camera.pan = Vector3.ZERO.lerp(near_, k); view.camera.snap()
 		view.draw(dt)
 		if secs > 0: await _shot("f%04d" % f)
 		elif str(f) in stills: await _shot("%s_%d" % [a["--mode"], f])

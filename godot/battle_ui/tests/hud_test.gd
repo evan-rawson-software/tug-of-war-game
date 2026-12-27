@@ -275,6 +275,9 @@ func _run() -> void:
 	ok(over.call(false).size() == 4 and hud.details_ability.text.contains("Thorns") and hud.details_ability.text.contains("Freezing"), "the picked one's panel has its neighbour's trait too: %s" % hud.details_ability.text)
 	for l in [hud.details_ability, hud.details_stats, hud.details_head]: ok(not l.get_parsed_text().contains("[") and not l.get_parsed_text().contains("hint"), "in words, not in code: %s" % l.get_parsed_text())
 	ok(not hud.details_chips.get_children().any(func(c): return all_text(c).contains("Freezing")), "and no chip says it again")
+	ctl.side().placed[0].def = GD.DEF[found.call("h_earth", "splitting")]; ctl.deselect(); ctl.select_building(ctl.side().placed[2].uid); await frames(1)
+	ok(hud.details_ability.text.contains("Freezing") and hud.details_ability.text.contains("Splitting"), "Splitting is shared like the others: %s" % hud.details_ability.text)
+	ok(Sim.effectiveSpec(ctl.side(), ctl.side().placed[2]).traits.has("splitting"), "and its units have it")
 
 	led.call("fenja", ["c_pen", "h_fire"]); ctl.side().gold = 9000.0; await frames()
 	ok(hud.command("Tame") == null, "Fenja: nobody to tame before the first fight")
