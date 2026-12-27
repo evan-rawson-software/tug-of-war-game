@@ -80,7 +80,7 @@ the Cobblekin's, each with clips of its own (both hit on frame 10). Warband and 
 
 **Ozrith's own** (`c_chimera` Chimera Pit with the `chimera`) are only here in the same way. The Chimera moves on the Rimehorn's rig with clips of its own (both blows land on frame 13). The Pit takes its
 heads from `units/chimera.py`: after a change there, build both.
-**Fenja's own** (`c_pen` Whistler's Pen with the `trapper`) are only here too; her rules, and with them a `look` for the older sets, aren't in the data yet. The Trapper moves on the Cobblekin's rig with clips of its own (it hits on frame 10, its ability lands on frame 14).
+**Fenja's own** (`c_pen` Whistler's Pen with the `trapper`) are only here in the same way. The Trapper moves on the Cobblekin's rig with clips of its own (it hits on frame 10, its ability lands on frame 14).
 The Pen takes its collar, bell, whistle and trap from `units/trapper.py`: after a change there, build both. What a tamed unit wears is not a model file: see "Tamed units" in [unit-looks.md](unit-looks.md).
 
 ## The stops of a run
@@ -92,6 +92,15 @@ The scenes behind the menus and at a run's stops (Evan, 2026-12-26: "do a pass o
 - `godot/ui/stage/props.gd` puts a prop in a scene. The props are `assets/ink/stage/<set>.glb`, a group each, made by `tools/blender/ink/stage_ink.py` from `stage_common.py`, `stage_forge.py`, `stage_market.py` and `stage_stops.py`. Relics and boons stand on their pedestals as their own pictures.
 - `stage.gd` shows them. A place stays while scenes of the same stop follow each other. The older art sets keep their painted scenes. `godot/ui/tests/stops_test.gd` checks all of it.
 - Without a graphics card, 2000x1200: about 0.8 s a frame, against 1.06 for the menu's battle and 0.5 for the old scenes. The first takes 0.2 s to put up, the next about 0.1.
+
+## The run map, and the small things in a fight
+
+- The run map (`godot/ui/map/`) is made of the battlefield's own pines and rock: `godot/ui/tools/map_sprites.gd` renders them, `godot/ui/tools/paint_map.py` paints the
+  land, the sea and the mountains and scales the pieces to the sizes `war_map.gd` has always had. Leaves are lighter than in battle, so that the stops and roads stand out.
+- `godot/battle/small_shots.gd` has the shapes of the archers' arrow, a siege engine's stone, the Chain hook's links and hook and the parts of a snare, in the towers'
+  arrow's flat colours and pen line. Smoke and dust are `puff_ink.png` (`godot/battle/tools/paint_ink_fx.py`). The marks big attacks leave are the painted sheets
+  drawn in three flat tones by `scar_ink.gdshader`. Warband and Classic keep the older ones (`battle_fx.gd`, `drawn`).
+- The training dummy (`stage_dummy.gd`) and the ground of a unit's stage (`unit_stage_ground.gd`) are drawn in ink too.
 
 ## Tools
 
@@ -120,7 +129,7 @@ graphics card or a Steam Deck.**
 
 - Light copies: a unit up to 5,600 triangles at level 1 and 7,200 at level 10 in its own element (the Ashen Warlord 12,000), a building 6,000 and 8,000. Each is drawn twice.
 - Near the ground a building's body stays on its tiles (5 cm at most); what an element grows may stand out 16 cm, and so may eaves.
-- The picture of the map and the training dummy still have their older look.
+- The commanders' portraits still have their older look (`docs/art-sets.md`).
 
 ## Pictures kept as files
 The title picture (`godot/ui/theme/textures/splash_art.jpg`) and the two bosses' keeps on the run map (`godot/ui/map/boss.png`, `midboss.png`) are taken of

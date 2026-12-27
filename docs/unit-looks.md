@@ -89,7 +89,7 @@ A unit that Fenja Wildwhistle has tamed fights on her side with its own model in
 and in every art set (`godot/battle/unit_collar.gd`): a broad band in the team's colour with gold rims, pale paw prints and one big round gold
 bell in front. It sits on the neck, so it shows together with a trait's part on the chest.
 
-- **The hook:** the battle draws it on every unit whose `traits` has `"tamed"` (any value), and on no other: `Collar.of(u)`. The rules set nothing else.
+- **The hook:** the battle draws it on every unit with `Unit.tamed`, and on no other: `Collar.of(u)`.
 - **Where it goes** is measured once for each model from slices through it (`fit()`, about 10 ms), so a new unit needs nothing:
 
 | `how` | For | Where |

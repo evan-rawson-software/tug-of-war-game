@@ -78,7 +78,7 @@ without the clip plays its attack. The rules never wait on it: a battle plays ou
 High-level shooters, casters and siege engines also use it as their flourish: see `docs/unit-looks.md`.
 
 `play_ability(unit id, clip)` plays another one-off clip instead. The Burrowback has one, `dig` (0.5 s: it dives under), beside
-its `ability` (it bursts out of the ground), but nothing plays it yet: the `dig` event starts `ability` too. What the ten Beastkin and Automata units' `ability` clips show, with the key frame
+its `ability` (it bursts out of the ground): the `dig` event plays it where the unit dug in, and `surface` plays `ability`. What the ten Beastkin and Automata units' `ability` clips show, with the key frame
 at 24 a second: Cinderfox spins and sweeps its burning tail (14), Burrowback surfaces (5), Duskpanther pounces (14), Stormcrow
 caws and flares its wings (13), Rimehorn rears and stamps (13), Coldsteel Sentry kneels for a heavy shot (17), Cobblekin
 puts itself back together from a pile (10), Spark Drone throws a bigger spark (14), Decoy raises and flashes its mirrors (9),

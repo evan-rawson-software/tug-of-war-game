@@ -10,8 +10,8 @@ const Ink := preload("res://godot/ink/ink.gd")
 const FILL := preload("res://godot/battle/shaders/collar_fill.gdshader")
 const LINE := preload("res://godot/battle/shaders/collar_line.gdshader")
 
-# whether a unit is somebody's tamed beast: the rules put "tamed" among its traits
-static func of(u) -> bool: return u.traits.has("tamed")
+# whether a unit is somebody's tamed beast (Sim.comeTamed)
+static func of(u) -> bool: return u.tamed
 
 # ---------- where it goes on a model ----------
 class Fit:

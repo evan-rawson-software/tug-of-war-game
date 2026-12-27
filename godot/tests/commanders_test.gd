@@ -1,4 +1,4 @@
-# The seven commanders (RUN.COMMANDERS): each one's passive, tower, base and building with both its paths, how they meet the battle
+# The eight commanders (RUN.COMMANDERS): each one's passive, tower, base and building with both its paths, how they meet the battle
 # twists, the dares, markets, co-op and the enemy, and that a run saved without one still plays.
 extends "res://godot/tests/test.gd"
 
@@ -11,7 +11,7 @@ var st: Dictionary
 var you: Sim.SideState
 
 func run() -> bool:
-	return _data() and _bases() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _ozrith() and _chimera() and _team() and _runs() and _markets() and _counts()
+	return _data() and _bases() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _ozrith() and _chimera() and _fenja() and _pen() and _team() and _runs() and _markets() and _counts()
 
 func battle(who, ids: Array, opts := {}) -> void:
 	st = Sim.newBattle(ids, Sim.rollEnemy(5), opts.merged({"player": {"rules": {"commander": who} if who != null else {}}}))
@@ -40,7 +40,7 @@ func dummy(side: int, pos: float, hp := 1e6) -> Sim.Unit:
 	return Sim.makeUnit(st, side, {"name": "Dummy", "kind": "melee", "hp": hp, "dmg": 0.0, "ivl": 1.0, "rng": 2.5, "spd": 0.0, "dt": "Slashing", "at": "Light", "traits": {}}, pos, 0, null, null, false, 0.0)
 
 func _data() -> bool:
-	ok(GD.RUN.COMMANDERS.map(func(c): return c.id) == ["magra", "odrane", "ilvane", "hadrum", "ysolt", "pell", "ozrith"], "seven commanders")
+	ok(GD.RUN.COMMANDERS.map(func(c): return c.id) == ["magra", "odrane", "ilvane", "hadrum", "ysolt", "pell", "ozrith", "fenja"], "eight commanders")
 	for c in GD.RUN.COMMANDERS:
 		var d: Dictionary = GD.DEF[c.building]
 		ok(d.commander == c.id and not GD.BUILDINGS.any(func(b): return b.id == d.id), d.name + " is hers or his, and in no other list")
@@ -411,11 +411,20 @@ func _ozrith() -> bool:
 		for id in ["o_fire", "de_fire", "u_fire"]:
 			var roll = Run.rollFor(r, id)
 			Run.ri(r, 7)
-			if Run.isAether(roll): continue
 			ok(Run.traitOf(roll) != "" and Run.canCarry(id, Run.traitOf(roll)), "%s has a trait: %s" % [id, roll])
 			top = maxi(top, Run.rollRank(roll))
 	ok(top > int(GD.RUN.RUN_CFG.traitRank), "a high roll keeps it: %d" % top)
 	ok(Run.rollFor(r, "q_stag") == null, "a unique has none")
+	var usual: float = GD.RUN.RUN_CFG.aetherChance
+	GD.RUN.RUN_CFG.aetherChance = 1.0
+	for id in ["o_fire", "de_fire"]:
+		var roll = Run.rollFor(r, id)
+		var d: Dictionary = Run.offerDef(id, roll)
+		ok(d.element == GD.AETHER and d.get("trait", "") != "" and Run.addToPool(r, id, roll).get("trait") == d.trait and r.pool[-1].element == GD.AETHER, "Aether, and a trait too: %s" % [roll])
+	ok(Run.rollFor(r, "q_stag") == null, "a unique has none then either")
+	var other := Run.newRun(11, 0, "magra")
+	ok(range(60).all(func(_i): return Run.isAether(Run.rollFor(other, "o_fire")) and Run.traitOf(Run.rollFor(other, "o_fire")) == ""), "nobody else's Aether building has one")
+	GD.RUN.RUN_CFG.aetherChance = usual
 	var aura := _found("de_fire", "thorns")
 	ok(aura.trait == "thorns" and Run.defForId(aura.id) == aura, "an aura with one is a building like any other: " + aura.id)
 	ok(Run.defForId("o_light##Orcs#Light###thorns") == null, "but not one it may never have")
@@ -459,6 +468,82 @@ func _chimera() -> bool:
 	var b: Dictionary = Sim.effectiveSpec(you, bs[2])
 	ok(b.traits.thorns == 1.0 and b.traits.freezing == 6.0 and near(b.traits.shielded, 2 * plain.traits.shielded) and near(b.traits.volatile.dmg, 2 * plain.traits.volatile.dmg) and near(b.hp, plain.hp), "Raw power: twice as strong: %s" % b.traits)
 	ok(GD.RUN.TRAITS.all(func(x): return not x.gives[x.id] is Dictionary or x.gives[x.id].dmg == 22), "and only there")
+	return true
+
+# Fenja: an enemy unit worth this much, killed by one of hers, or by blow
+func _kill(name_: String, bounty: int, att = null, si := 1, blow := {}) -> Sim.Unit:
+	var u := dummy(si, 40.0, 100.0)
+	u.name = name_; u.bounty = bounty; u.sf = "Orcs"; u.se = "Fire"; u.dmg = 12.0; u.spd = 5.0
+	Sim.indexUnits(st); Sim.kill(st, u, att, blow)
+	return u
+
+func _end_round() -> void:
+	while st.phase == "combat":
+		Sim.tick(st, 0.05)
+		for s in st.sides: s.towerHp = s.towerMaxHp
+
+func _fenja() -> bool:
+	var v: Dictionary = GD.commander("fenja").v
+	battle("fenja", ["h_earth", "c_pen"])
+	st.sides[1].gold = 0.0; st.sides[1].loadout = []; st.sides[1].placed = []
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") + int(v.towerDmg), "a weak tower")
+	ok(you.cages.is_empty() and not Sim.tame(st, 0, 0), "nobody to tame in round 1")
+	Sim.startRound(st)
+	var hers := dummy(0, 30.0)
+	_kill("Weak", 4, hers); _kill("Mid", 30, hers); _kill("Mid", 36, hers); _kill("Big", 86, hers); _kill("Shot", 50)
+	var none := dummy(1, 40.0, 10.0); Sim.indexUnits(st); Sim.kill(st, none, hers, {})   # nobody paid for it
+	_end_round()
+	ok(you.cages.map(func(u): return [u.name, u.bounty]) == [["Big", 86], ["Shot", 50], ["Mid", 36]], "the three strongest kinds she killed: %s" % [you.cages.map(func(u): return [u.name, u.bounty])])
+	var cost := func(w: float) -> float: return Sim.priced(w * float(v.tamePrice))
+	ok(Sim.tameCost(you, 0) == cost.call(86) and Sim.tameCost(you, 2) == cost.call(36), "each for its worth")
+	you.gold = 1000.0
+	ok(Sim.tame(st, 0, 2) and you.gold == 1000.0 - cost.call(36) and you.pet == 2, "she pays for one")
+	ok(Sim.tame(st, 0, 0) and you.gold == 1000.0 - cost.call(86) and you.pet == 0, "another in its place gives the first one's gold back")
+	ok(Sim.tame(st, 0, 0) and you.gold == 1000.0 and you.pet == -1, "and the same again gives it up")
+	you.gold = cost.call(50)
+	ok(not Sim.tame(st, 0, 0) and Sim.tame(st, 0, 1) and not Sim.tame(st, 0, 0) and you.pet == 1, "only what she can pay for")
+	ok(not Sim.tame(st, 0, 3) and not Sim.tame(st, 0, -1), "and only what is there")
+	Sim.startRound(st)
+	var mine: Array = Sim.tamedOf(st, you)
+	ok(mine.size() == int(v.tameN) and mine[0].name == "Shot" and mine[0].maxHp == 100.0 and mine[0].dmg == 12.0 and mine[0].sf == "Orcs" and mine[0].se == "Fire" and mine[0].bounty == 0, "it comes as it was")
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") + int(v.towerDmg) + int(v.towerTame) * mine.size(), "and helps her tower")
+	ok(not Sim.tame(st, 0, 0) and you.cages.is_empty(), "none are tamed in a fight")
+	var foe := dummy(1, 60.0, 50.0); Sim.indexUnits(st)
+	Sim.dealDamage(st, mine[0], foe, 20.0, "Slashing", {})
+	ok(you.tameCount.dmgDone > 0 and you.restCount.dmgDone == 0, "what it does counts as the tamed units'")
+	for u in mine: u.spd = 0.0
+	_end_round()
+	ok(Sim.tamedOf(st, you).size() == mine.size() and you.cages.is_empty(), "it stays while it lives")
+	Sim.startRound(st)
+	var gold: float = st.sides[1].gold
+	for u in mine: Sim.kill(st, u, foe, {})
+	ok(st.sides[1].gold == gold and Sim.towerPower(st, you) == Sim.C("towerDmg") + int(v.towerDmg), "and pays the enemy nothing when it falls")
+	battle("magra", ["h_earth"])
+	Sim.startRound(st); _kill("Big", 80, dummy(0, 30.0)); _end_round()
+	ok(you.cages.is_empty(), "nobody else tames")
+	# co-op: her own kills and the shared tower's, not a partner's
+	st = Sim.newBattle(["h_fire"], Sim.rollEnemy(5), {"player": {"rules": {"commander": "fenja"}}, "coop": [{"ids": ["d_frost"], "enemy": Sim.rollEnemy(6), "player": {"rules": {"commander": "fenja"}}}]})
+	Sim.startRound(st)
+	_kill("Hers", 50, dummy(0, 30.0)); _kill("Theirs", 60, dummy(2, 30.0)); _kill("Shot", 70, null, 3, {"count": st.sides[0].towerCount})
+	_end_round()
+	ok(st.sides[0].cages.map(func(u): return u.name).slice(0, 2) == ["Shot", "Hers"] and st.sides[2].cages.map(func(u): return u.name).slice(0, 2) == ["Shot", "Theirs"], "in co-op each has their own kills and the tower's")
+	return true
+
+func _pen() -> bool:
+	for path in ["", "A", "B"]:
+		battle("fenja", ["c_pen"])
+		var b := put("c_pen")
+		if path != "": to_level(b, int(Sim.C("pathLevel")), path)
+		Sim.startRound(st)
+		ok(Sim.tamedOf(st, you).is_empty(), "with nobody tamed the Pen spawns only Trappers")
+		_kill("Big", 90, dummy(0, 30.0)); _end_round()
+		you.gold = 1e6
+		Sim.tame(st, 0, you.cages.map(func(u): return u.name).find("Big"))
+		Sim.startRound(st)
+		var got: Array = Sim.tamedOf(st, you)
+		var up: float = 1 + (Sim.pathVal(b) if path == "B" else 0.0)
+		ok(got.size() == int(GD.commander("fenja").v.tameN) + (2 if path == "A" else 1), "path '%s': %d of it" % [path, got.size()])
+		ok(got.all(func(u): return absf(u.maxHp - 100.0 * up) < 0.01 and absf(u.dmg - 12.0 * up) < 0.01), "path '%s': each at %s times its health and damage" % [path, up])
 	return true
 
 func _offers() -> bool:

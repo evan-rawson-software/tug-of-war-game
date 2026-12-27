@@ -8,6 +8,7 @@ extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const SHADER := preload("res://godot/battle/shaders/scar.gdshader")
+const SHADER_INK := preload("res://godot/battle/shaders/scar_ink.gdshader")   # the same marks in Ink Legend
 const DIR := "res://godot/battle/textures/scars/"
 
 const BIG := 20.0           # seconds of battle a big mark lasts: as long as a round
@@ -40,6 +41,7 @@ class Scar:
 	var out := 1.0          # 1, then down to 0 when it has to make room
 
 var list: Array[Scar] = []
+var drawn := false          # in ink: battle_fx.gd says so before it adds this
 var calm := false
 var usec := 0
 var _mm := MultiMesh.new()
@@ -49,7 +51,7 @@ var _frozen := {}           # units that were frozen last frame
 var _swings := {}           # the giants' blows so far, by unit id
 
 func _ready() -> void:
-	var m := ShaderMaterial.new(); m.shader = SHADER
+	var m := ShaderMaterial.new(); m.shader = SHADER_INK if drawn else SHADER
 	m.set_shader_parameter("paint", load(DIR + "scars.png")); m.set_shader_parameter("relief", load(DIR + "relief.png"))
 	m.render_priority = -8      # over the road and the yards, under the Scorched Ground strip and all shadows
 	var q := PlaneMesh.new(); q.size = Vector2(2, 2)
