@@ -221,11 +221,11 @@ static func rolled(chip_: Control, rank: int) -> Control:
 	return chip_
 
 # a number an upgrade changes, on a stat sheet: old → new (UpgradeView.of)
-static func changed(row: Dictionary, unit := "") -> HBoxContainer:
+static func changed(row: Dictionary) -> HBoxContainer:
 	var h := chip(row.icon, row.was, "InkBold", 30, row.tip)
 	h.name = "Change" + str(row.tip).get_slice(" ", 0)
 	(h.get_child(1) as Label).modulate.a = 0.7
-	var now := label(row.now + unit, "InkBold")
+	var now := label(row.now, "InkBold")
 	now.add_theme_color_override("font_color", UpgradeView.ink(row.way))
 	h.add_child(label("→", "InkBold")); h.add_child(now)
 	return h
@@ -412,7 +412,8 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	var tight: bool = o.get("tight", false) or on.size() > (0 if titled else 1)   # the fullest cards, and co-op under the team's strip (o.tight): the rest stands closer, so the sheet shows without scrolling
 	var tighter: bool = trait_id != "" and (tight or on.size() > 0 or titled)   # and the trait's line is one more
 	tight = tight or tighter or trait_id != "" and str(o.get("extra", "")) != ""
-	if tight: v.add_theme_constant_override("separation", 3 if tighter else 6)
+	var tightest: bool = tighter and o.get("tight", false)
+	if tight: v.add_theme_constant_override("separation", 1 if tightest else 3 if tighter else 6)
 	var bb := CT.ability_bb(def)
 	var stage: UnitStage = null
 	var grown := 1.0
@@ -430,7 +431,8 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
-		if tight: stage.custom_minimum_size *= 0.5 if (o.get("tight", false) or trait_id != "") and on.size() > 1 or o.get("tight", false) and tighter else 0.7
+		if tight: stage.custom_minimum_size *= 0.5 if (o.get("tight", false) or trait_id != "") and on.size() > 1 or tightest else 0.55 if tighter else 0.6
+		elif trait_id != "": stage.custom_minimum_size *= 0.75   # the trait's line takes its room
 		row.add_child(stage)
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -444,19 +446,20 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		who.add_child(rich(bb, "InkRich"))
 		row.add_child(who)
 		v.add_child(row)
-		# health, its armor and range over damage, its type and speed
+		# health, its armor and range over damage, its type and speed, and attack speed on a line of its own (Evan, 2026-12-27)
 		var st := GridContainer.new()
 		st.name = "Stats"
 		st.columns = 3
-		st.add_theme_constant_override("h_separation", 20); st.add_theme_constant_override("v_separation", 6)
+		st.add_theme_constant_override("h_separation", 20); st.add_theme_constant_override("v_separation", 0 if tightest else 3)
 		st.mouse_filter = Control.MOUSE_FILTER_PASS
 		var rl = def.get("roll")
 		st.add_child(changed(change.rows[0]) if change != null else rolled(chip(Icons.heart(), CT.hp(u.hp * grown), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.at), u.at, "InkBold", 30, CT.arm_tip(u.at)))
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
-		st.add_child(changed(change.rows[1], "/%ss" % CT.num(u.ivl)) if change != null else rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg * grown), CT.num(u.ivl)], "InkBold", 30, "Damage, every %ss" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
+		st.add_child(changed(change.rows[1]) if change != null else rolled(chip(Icons.sword(), CT.num(u.dmg * grown), "InkBold", 30, "Damage"), Run.statRank(rl[1] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt)))
 		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
+		st.add_child(chip(Icons.stopwatch(), CT.num(u.ivl) + "s", "InkBold", 30, CT.haste_tip(CT.num(u.ivl))))
 		v.add_child(st)
 	else:
 		if def.kind == "aura":
