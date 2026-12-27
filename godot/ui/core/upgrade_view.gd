@@ -33,8 +33,8 @@ static func of(run: Dictionary, e: Dictionary) -> Dictionary:
 	return out
 
 # the unit a building of yours sends at this level, with what your run gives it wherever the building stands: its relics and an Endless run's
-# boons. The same numbers as on its card in battle (battle_controller.gd card_unit). Every screen that shows a building you own asks this
-# (Kit.sheet's "mine"), so they all say the same (Evan, 2026-12-27, asked whether the deck screen should count relics too: "Yes, include them")
+# boons. The same numbers as on its card in battle (battle_controller.gd card_unit). Every screen of a run that shows a building you own
+# or are offered asks this (Kit.sheet's "mine"), so they all say the same (Evan, 2026-12-27, about the deck: "Yes, include them"; about offers: "Yes, show that")
 static func sent(run: Dictionary, def: Dictionary, level: int) -> Dictionary:
 	var u := Sim.arrivalUnit(def.unit, level)
 	var rules := Run.relicRules(run)
