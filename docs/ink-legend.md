@@ -102,6 +102,13 @@ The scenes behind the menus and at a run's stops (Evan, 2026-12-26: "do a pass o
   drawn in three flat tones by `scar_ink.gdshader`. Warband and Classic keep the older ones (`battle_fx.gd`, `drawn`).
 - The training dummy (`stage_dummy.gd`) and the ground of a unit's stage (`unit_stage_ground.gd`) are drawn in ink too.
 
+## The commanders' portraits
+
+`tools/blender/ink/portrait_ink.py <id>` draws a commander in ink from the same Blender script that made the painted one (`tools/blender/v2/commanders/<id>.py`, docs/art-sets.md), and
+writes `godot/ui/commanders/<id>.webp`. It takes flat pictures of the person (bare colours, how clay takes the light, which way each surface looks, what belongs together) and draws from them: three
+steps of light with dry-brushed borders, a coloured rim, pen lines, and in hair the gaps between the locks. Eyes and flames keep their colour in any shade. `--try` writes only to `--out`, and `--redraw`
+draws again from the pictures already taken there (15 seconds instead of 6 minutes). A new commander needs a row in `RIM` and `FACE`. A run of the old script by itself writes the painted look.
+
 ## Tools
 
 - `godot/ink/tools/ink_sheet.tscn`: pictures of one model straight from its file; its header lists the sheets (`review`, `elements`, `moves`, `battle`, `safe` ...).
@@ -129,7 +136,6 @@ graphics card or a Steam Deck.**
 
 - Light copies: a unit up to 5,600 triangles at level 1 and 7,200 at level 10 in its own element (the Ashen Warlord 12,000), a building 6,000 and 8,000. Each is drawn twice.
 - Near the ground a building's body stays on its tiles (5 cm at most); what an element grows may stand out 16 cm, and so may eaves.
-- The commanders' portraits still have their older look (`docs/art-sets.md`).
 
 ## Pictures kept as files
 The title picture (`godot/ui/theme/textures/splash_art.jpg`) and the two bosses' keeps on the run map (`godot/ui/map/boss.png`, `midboss.png`) are taken of
