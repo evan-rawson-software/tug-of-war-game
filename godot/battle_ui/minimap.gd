@@ -274,7 +274,7 @@ func _draw_marks() -> void:
 	var headsman = st.get("headsman")
 	for u in st.units:
 		if u.dead: continue
-		if u.lord or u.champion or is_same(u, headsman): crowned.append(u); continue
+		if u.lord or u.champion and not u.piece or is_same(u, headsman): crowned.append(u); continue
 		if u.flying: air.append(u); continue
 		_put(int(u.side), _at(u), dot * _bulk(u) * AS_BIG[int(u.side)], cols[int(u.side)])
 	for u in air:

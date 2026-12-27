@@ -227,7 +227,7 @@ func _lot(id: String) -> Lot:
 func mark(r, F: Fit, sdt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	var node: Transform3D = r.node.transform
-	var left: float = 1.0 - r.dying / GONE if r.dying >= 0 else 1.0
+	var left: float = 1.0 - r.dying / GONE if r.dying >= 0 and not r.splits else 1.0
 	if r.special == "shielded":
 		r.shell = move_toward(r.shell, 1.0 if r.dying < 0 and r.u.shield > 0 else 0.0, sdt / GONE)
 		if r.shell > 0.0:

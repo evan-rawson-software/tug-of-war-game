@@ -8,6 +8,8 @@
 # gives the blue side's units rolls too, as likely as in a run (or --rolls top: one in three is a top roll).
 # traits: each unit plain and with each trait (RUN.TRAITS), at one --level (--roll 0 to 6; --turn the way it faces, in degrees). --mode brawl: a fight in the normal framing
 # with a trait on some squads (--tamed: and half of them tamed).
+# split: each unit with Splitting falls (--with volatile: and that trait too), a picture --every seconds (0.05) of it.
+# --mode burst: a fight in which those of the blue side with Splitting (--units, the big ones first) fall and split, in the normal framing
 # tamed: each unit with a tamed one's collar (unit_collar.gd) in the battle's own view, half turned, facing right and left (--side 1: the red side's;
 # --with <trait>: and that trait too; --anim attack --t 0.5: so far into that clip; --units all; --plain: without it). --row: all in one row (--real: as big as in a battle).
 # champion: each unit beside itself as a champion, at one --level.
@@ -168,6 +170,42 @@ func _traits() -> void:
 		view.fx.clear(); view.power.clear()
 		view.draw(0.0)
 		await _shot("traits_%s" % s)
+
+# each unit falls and splits, seen close: its pictures side by side in time (--every seconds)
+func _split() -> void:
+	var cam := Camera3D.new(); cam.fov = 24; add_child(cam); cam.current = true
+	var gap: float = float(a.get("--every", "0.05")); var level := int(a["--level"]) if a["--level"] != "10" else 1
+	for s in a["--units"].split(","):
+		st.units.clear(); st.bySide[0].clear(); st.fx.clear(); view.units.clear(); view.fx.clear(); view.power.clear()
+		var u = _put(s, 0, 50.0, 0.0, level, null if level < 4 else "A")
+		u.cd = 9.0; _trait(u, "splitting"); if a.has("--with"): _trait(u, a["--with"])
+		if a.has("--champion"): u.champion = true
+		var tall: float = view.units.kind(s).crown * view.units.kind(s).scale * (1.5 if a.has("--champion") else 1.0)
+		var mid := Vector3(0, tall * 0.5, 0)
+		cam.position = mid + Vector3(0, sin(0.55), cos(0.55)) * maxf(9.0, tall * 4.6); cam.look_at(mid)
+		st.phase = "combat"
+		for i in 12: st.t += 0.05; view.draw(0.05)
+		Sim.kill(st, u, null, null)
+		st.units = st.units.filter(func(x): return not x.dead)
+		for i in 14:
+			st.t += gap; view.draw(gap)
+			for f in st.fx: f.t -= gap
+			st.fx = st.fx.filter(func(f): return f.t > 0)
+			await _shot("split_%s_%02d" % [s, i])
+
+func _burst() -> void:
+	seed(int(a.get("--seed", "7")))
+	var lvl := int(a["--level"]) if a["--level"] != "10" else 1
+	var mine: Array = Array(a["--units"].split(",")); var row := 0
+	for i in mine.size():
+		var n := 1 if i == 0 else 4
+		for j in n:
+			var u = _put(mine[i], 0, 45.0 - j * 1.3, (i - (mine.size() - 1) / 2.0) * 3.4 + (j % 2) * 1.3, lvl, "A" if lvl >= 4 else null, [0, 0])
+			u.src = 1000 + i; _trait(u, "splitting")
+	for q in [["ironhide", 3], ["wight", 4], ["nightblade", 4], ["rimefiend", 3]]:
+		for j in q[1]: _put(q[0], 1, 55.0 + j * 1.2 + (6 if q[0] == "rimefiend" else 0), (row - 1.5) * 3.2 + (j % 2) * 1.2, 2, null)
+		row += 1
+	await _film()
 
 func _slugs() -> Array:
 	if a["--units"] != "all": return Array(a["--units"].split(","))

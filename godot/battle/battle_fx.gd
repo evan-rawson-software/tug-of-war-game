@@ -89,6 +89,7 @@ var tower_kinds: Array = []   # how each player's shots look (TowerShot.kinds)
 var stones: Batch
 var links: Batch      # a Chain hook's chain, and the hook at its end
 var hooks: Batch
+var pops: Batch       # the burst of a unit that splits
 var _glows: Array = []
 var _puffs: Array = []
 var _shots: Array = []
@@ -135,6 +136,7 @@ func _ready() -> void:
 	im.next_pass = edge
 	links = Batch.new(self, Big.mesh(Small.link()) if drawn else _link_mesh(), ink if drawn else im, 32, false)
 	hooks = Batch.new(self, Big.mesh(Small.hook()) if drawn else _hook_mesh(), ink if drawn else im, 4, false)
+	pops = Batch.new(self, Big.mesh(Small.pop()), ink, 8, false)
 	shadows.mmi.material_override.render_priority = -5
 	patches.mmi.material_override.render_priority = -4
 	rings.mmi.material_override.render_priority = -3
@@ -509,7 +511,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			if fire: puffs(Vector3(x, 0.5, z), Color("#5b4e4a"), 4, 0.6, 0.9, 0.5, 1.2, 0.45)
 
 func begin_frame() -> void:
-	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); shells.begin(); bangs.begin(); stars.begin(); casts.begin(); stones.begin(); links.begin(); hooks.begin()
+	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); shells.begin(); bangs.begin(); stars.begin(); casts.begin(); stones.begin(); links.begin(); hooks.begin(); pops.begin()
 
 # st: the battle; sdt battle seconds this frame; rdt real seconds; t: real clock (for crackle)
 func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Array) -> void:
@@ -561,4 +563,4 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	fx_usec = Time.get_ticks_usec() - t0
 
 func end_frame() -> void:
-	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); shells.end(); bangs.end(); stars.end(); casts.end(); stones.end(); links.end(); hooks.end()
+	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); shells.end(); bangs.end(); stars.end(); casts.end(); stones.end(); links.end(); hooks.end(); pops.end()

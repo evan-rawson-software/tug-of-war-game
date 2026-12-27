@@ -18,6 +18,7 @@ signal fell(at: Vector3)   # a unit has just died
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
 const Lent := preload("res://godot/battle/lent.gd")           # whose model a unique without one wears
 const Warlord := preload("res://godot/battle/warlord.gd")   # what only the last boss does
@@ -47,6 +48,15 @@ const TALL := 4.6
 # the Cradle's Titans: each is drawn this much bigger than the one before, up to TITAN_MOST
 const TITAN_STEP := 0.05
 const TITAN_MOST := 1.2
+# Splitting: the fallen one swells for a blink (SWELL) and bursts, and its two small copies hop out of it to where the rules have them.
+# They are drawn PIECE as big as it was. All by the battle's clock, and only drawn: in the rules they stand and fight at once
+const SWELL := 0.10
+const HOP := 0.36
+const PIECE := 0.6
+# The rules set them down side by side across the lane, where one hides the other: so they come down this far apart along it too (each way, for
+# a unit of the usual size) and close up as they walk on
+const APART := 0.6
+const JOIN := 0.7
 const EVERY := [0, 0, 4, 3, 2]                   # by power stage: one blow in this many is a flourish
 const GROW := [0.0, 0.0, 0.03, 0.07, 0.12]       # and how much bigger the body is drawn
 const SLIDE := 14.0          # how fast a jump slides off (per battle second: most of it gone in 0.15 s)
@@ -149,6 +159,11 @@ class Rec:
 	var boss: Warlord = null      # the last boss himself: what only he does
 	var special := ""             # its building's trait (unit_traits.gd)
 	var shell := 0.0              # how much of a Shielded unit's bubble shows
+	var lift := 0.0               # how much higher a small flyer hangs, so that it flies where its kind does
+	var splits := false           # it fell and split: it swells and is gone
+	var hop := -1.0               # a small copy's way out of the one it was: seconds since that fell, -1 when it has landed
+	var away := 0.0               # and how far up or down the lane it comes down first
+	var out := Vector3.ZERO       # from its own place back to where that one fell
 	var raised := false           # a fallen unit that got up as a Skeleton: it climbs out of the ground, and a green ring marks it
 
 var full_models := false          # true: the full models instead of the light copies
@@ -441,6 +456,12 @@ func _acquire(u) -> Rec:
 	r.tall = clampf(1.0 + TITAN_STEP * (u.nth - 1), 1.0, TITAN_MOST)
 	r.size *= r.tall
 	if r.big > 1.0: r.size = r.big * 1.1
+	r.lift = 0.0; r.splits = false; r.hop = -1.0; r.out = Vector3.ZERO
+	if u.piece:
+		if r.big == 1.0: r.size = pow(maxf(0.8, u.rad / Sim.SPLIT_SIZE) / 0.8, 0.8) * r.tall
+		r.size *= PIECE; r.tall *= PIECE
+		if r.type == "flyer": r.lift = r.kind.mid * r.kind.scale * r.big * (1.0 - PIECE)
+		_leap(r)
 	add_child(r.node)
 	r.node.visible = true
 	var tc := team_col(u.side)
@@ -501,12 +522,16 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 		if r == null:
 			r = _acquire(u); recs[u.id] = r
 			if r.boss and _lordless: r.boss.emerge()   # the gate has just burst before our eyes
-			elif power and sdt > 0: power.arrive(r)
+			elif power and sdt > 0 and not u.piece: power.arrive(r)
 		r.seen = true; r.u = u
 		if ticked:
 			_moved(r, u, n)
 		r.ox *= slide; r.oz *= slide
 		var nx := lerpf(r.px, r.cx, alpha) + r.ox; var nz := lerpf(r.pz, r.cz, alpha) + r.oz
+		if r.hop >= 0.0:
+			r.hop += fall
+			var left := 1.0 - _hopped(r)
+			nx += r.out.x * left + r.away * _apart(r); nz += r.out.z * left
 		var mv := Vector2(nx - r.x, nz - r.z).length()
 		r.x = nx; r.z = nz
 		var own := r.boss.clock(st, sdt, rdt) if r.boss else sdt
@@ -518,13 +543,18 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 		if r.seen: continue
 		if r.dying < 0:
 			r.dying = 0.0
-			r.ap.play("die", 0.15)
-			r.anim = "die"
+			r.splits = _split_of(r.id, "id") != null
+			if not r.splits:
+				r.ap.play("die", 0.15)
+				r.anim = "die"
 			r.fx = Vector4(-1, -1, -1, -1)
-			if power: power.drop(r); power.fall(r, top_of(r))
+			if power:
+				power.drop(r)
+				if not r.splits: power.fall(r, top_of(r))
 			if r.boss: r.boss.fall()
-			fell.emit(Vector3(r.x, 0.5, r.z))
+			if not r.splits: fell.emit(Vector3(r.x, 0.5, r.z))   # (the pop is heard instead)
 		r.dying += fall
+		if r.hop >= 0.0: r.hop += fall
 		if r.dying > death_of(r):
 			recs.erase(r.id); _release(r)
 			continue
@@ -566,7 +596,37 @@ func _aim(r: Rec, u) -> void:
 
 # how long its death lasts on the lane. The last boss takes his time
 const LORD_DEATH := 3.2
-func death_of(r: Rec) -> float: return LORD_DEATH if r.boss else float(DEATH[r.type])
+func death_of(r: Rec) -> float: return LORD_DEATH if r.boss else (SWELL if r.splits else float(DEATH[r.type]))
+
+# ---------- Splitting ----------
+# the split that unit fell in (key "id"), or came out of ("ids"), while its event lives; null if none
+func _split_of(id: int, key: String):
+	for f in _st.fx:
+		if f.get("k") == "ab" and f.a == "split" and (f.id == id if key == "id" else id in f.ids): return f
+	return null
+
+# a small copy that has just come out: it starts inside the one that fell, facing as that did
+func _leap(r: Rec) -> void:
+	var f = _split_of(r.id, "ids")
+	if f == null: return
+	var was: Rec = recs.get(f.id)
+	r.hop = 0.0
+	r.out = (Vector3(was.x, 0, was.z) if was != null else way.at(f.pos, f.lat)) - Vector3(r.x, 0, r.z)
+	r.out.y = 0.0
+	r.away = APART * r.size / PIECE * (1.0 if f.ids[0] == r.id else -1.0)
+	if was != null: r.yaw = was.yaw
+
+# still inside the one it comes out of
+static func inside(r: Rec) -> bool: return r.hop >= 0.0 and r.hop < SWELL
+
+static func _apart(r: Rec) -> float:
+	var q := (r.hop - SWELL) / HOP
+	return smoothstep(0.0, 0.8, q) * (1.0 - smoothstep(1.0, 1.0 + JOIN / HOP, q))
+
+# how far along its hop it is, 0 to 1 (over the ground: fast out of the burst, slower as it comes down)
+func _hopped(r: Rec) -> float:
+	var k := clampf((r.hop - SWELL) / HOP, 0.0, 1.0)
+	return 1.0 - (1.0 - k) * (1.0 - k)
 
 # with Ink Legend the marks round the units are cut from paper too: hard shadows, drawn rings and motes
 var _inked := false
@@ -674,7 +734,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	var k := r.kind
 	var s := k.scale
 	if r.boss and r.boss.coming(): s *= r.boss.size()
-	elif r.age < 0.3 and not r.raised:
+	elif r.age < 0.3 and not r.raised and r.hop < 0.0:
 		var q := r.age / 0.3 - 1.0
 		s *= maxf(0.05, 1.0 + 2.2 * q * q * q + 1.2 * q * q)
 	var dying := r.dying >= 0
@@ -685,7 +745,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	if r.abil_t >= abil_len: r.abil_t = -1.0
 	if dying:
 		var D := death_of(r)
-		ap.advance(sdt * maxf(1.0, k.die_len / maxf(0.8, D - 0.5)))
+		if not r.splits: ap.advance(sdt * maxf(1.0, k.die_len / maxf(0.8, D - 0.5)))
 	else:
 		var frozen: bool = u.frozenT > 0 or u.stunT > 0 or u.dragOn   # on a hook its feet don't walk
 		var ca := _swing(r, u)
@@ -734,7 +794,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		if r.hit_t < 0.5 and r.boss == null: h = r.hit_t / 0.05 if r.hit_t < 0.05 else exp(-9.0 * (r.hit_t - 0.05)) * cos(18.0 * (r.hit_t - 0.05))
 		if r.dodge_t < 0.45: d2 = sin(minf(1.0, r.dodge_t / 0.45) * PI)
 		if r.raised and r.age < CLIMB: y = -k.top * s * pow(1.0 - r.age / CLIMB, 2.0)
-	else:
+	elif not r.splits:
 		var D := death_of(r)
 		var kk := clampf((r.dying - (D - 0.6)) / 0.6, 0.0, 1.0)
 		y = -kk * kk * maxf(0.8, 0.45 * k.top) * s
@@ -744,15 +804,23 @@ func _pose(r: Rec, u, sdt: float) -> void:
 			var gone := clampf((r.dying - (D - 1.15)) / 1.0, 0.0, 1.0)
 			Looks.show(r.mi, r.dress, r.look, gone, r.faint)
 	s *= (1.0 + GROW[r.look.stage]) * r.big * r.tall
+	var wide := 1.0      # squash and stretch: against its height
+	if r.splits: s *= 1.0 + (0.12 if power != null and power.calm else 0.30) * minf(1.0, r.dying / SWELL); wide = 1.12
+	if r.hop >= 0.0:
+		var q := (r.hop - SWELL) / HOP
+		if q >= 1.0 + JOIN / HOP: r.hop = -1.0
+		elif q < 1.0: y += (0.9 + 0.35 * r.size) * 4.0 * maxf(0.0, q) * (1.0 - q); s *= lerpf(0.6, 1.0, minf(1.0, maxf(0.0, q) * 2.5)); wide = 0.88
+		elif q < 1.3: wide = 1.0 + 0.28 * sin(PI * (q - 1.0) / 0.3)      # it lands
+	y += r.lift
 	var fl := Vector4.ZERO if dying or not r.grand or r.abil_t >= 0 else _flourish(r)
 	y += fl.x * s
 	var fxx := sin(r.yaw); var fzz := cos(r.yaw)
 	var back := 0.1 * h * s; var side := 0.22 * d2 * s
 	var dives := not dying and diving(r)
-	r.node.visible = dying or dives or not (u.dugT > 0) # Tunnel: once it is under, nothing to see but the earth it moves (battle_abilities.gd)
+	r.node.visible = (dying or dives or not (u.dugT > 0)) and not (r.splits and r.dying >= SWELL) and not inside(r) # Tunnel: once it is under, nothing to see but the earth it moves (battle_abilities.gd)
 	var at := r.from if dives else Vector2(r.x, r.z)
 	r.node.position = Vector3(at.x - fxx * back - fzz * side, y, at.y - fzz * back + fxx * side)
-	r.node.basis = Basis.from_euler(Vector3(-0.16 * h + fl.z, r.yaw + fl.y, 0.22 * d2 + fl.w), EULER_ORDER_YXZ).scaled(Vector3.ONE * s)
+	r.node.basis = Basis.from_euler(Vector3(-0.16 * h + fl.z, r.yaw + fl.y, 0.22 * d2 + fl.w), EULER_ORDER_YXZ).scaled_local(Vector3(wide, 1.0 / wide, wide) * s)
 	if fl.w: r.node.position += Vector3(0, k.mid * s, 0) - r.node.basis.orthonormalized() * Vector3(0, k.mid * s, 0)   # a flyer rolls about its body, not the ground
 	# struck flash, frozen tint, cloak, and a pulse on glowing parts as a blow lands
 	var f := Vector4.ZERO
@@ -777,8 +845,9 @@ func _marks() -> void:
 	if shadows == null: return
 	traits.begin(); collars.begin()
 	for r in recs.values():
+		if inside(r): continue
 		var D := death_of(r)
-		var fade := 1.0 - clampf((r.dying - (D - 0.8)) / 0.8, 0.0, 1.0) if r.dying >= 0 else 1.0
+		var fade := 1.0 - clampf((r.dying - (D - 0.8)) / 0.8, 0.0, 1.0) if r.dying >= 0 and not r.splits else 1.0
 		var base := {"brute": 1.9, "siege": 2.1, "flyer": 1.3}.get(r.type, 1.5) as float
 		var ss: float = base * r.size * fade
 		var here := Vector3(r.x, 0.035, r.z)
@@ -839,7 +908,7 @@ func neck(k: Kind) -> Collar.Fit:
 static func _flies(slug: String) -> bool: return str(_rarity(slug)[2].kind) == "flying"
 
 func top_of(r: Rec) -> float:
-	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage]) * r.big * r.tall
+	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage]) * r.big * r.tall + r.lift
 
 # how much bigger a champion of this kind is drawn
 static func grown(k: Kind) -> float:
