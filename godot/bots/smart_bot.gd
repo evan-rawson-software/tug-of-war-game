@@ -330,7 +330,7 @@ var _least := 0.0
 func tame_best(st: Dictionary, than: float) -> bool:
 	var side: Sim.SideState = st.sides[me]
 	if not o.tame or side.pet >= 0: return false
-	var n := Sim.tamedCome(side)
+	var n: float = Sim.tamers(side).reduce(func(x, b): return x + Sim._litter(b) * float(b.def.unit.traits.tamer), Sim.cmdV(side, "tameN"))   # a Pen's comes weaker
 	var best := -1
 	var most := 0.0
 	for i in side.cages.size():
