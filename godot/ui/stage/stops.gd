@@ -90,20 +90,21 @@ static func _event(s, d: Dictionary) -> void:
 		s.put("common", "brazier", Vector3(x, 0, -2.0)); s.lamp(Vector3(x, 1.9, -1.7), 0.55, 6.0)
 	s.set_view({"t": Vector3(4.2, -0.2, 0.0), "dist": 15.5, "el": 20.0, "az": 0.0, "sway": 0.0, "fitw": 1.6})
 
-# the Alchemist's Vat, boiling over on its hot stones among his goods, and the buildings that go in, or came out, on a pedestal at either side
+# the Alchemist's Vat, boiling over on its hot stones, and the buildings that go in, or came out, on pedestals. The screen's panel lies over the middle
+# until it is done: the vat stands to the right of it, the buildings to the left, his goods between
 static func _vat(s, d: Dictionary) -> void:
-	var at := Vector3(0, 0, -1.9)
-	s.put("stops", "vat", at, 0.12, 1.12, {"el": "Fire"})
-	for b in [[Vector3(-0.55, 2.95, 0.1), 0.8], [Vector3(0.35, 3.25, 0.0), 1.1], [Vector3(-0.1, 3.75, 0.1), 0.55]]: s.bob(s.put("stops", "bubble", at + b[0], 0.0, b[1], {"shadow": false}), false)
-	s.lamp(at + Vector3(0.2, 0.7, 1.9), 0.7, 5.0)
+	var at := Vector3(5.35, 0, -2.0)
+	s.put("stops", "vat", at, -0.30, 1.12, {"el": "Fire"})
+	for b in [[Vector3(-0.75, 2.75, 0.1), 0.8], [Vector3(-1.25, 3.25, 0.0), 1.1], [Vector3(0.55, 3.05, 0.1), 0.55]]: s.bob(s.put("stops", "bubble", at + b[0], 0.0, b[1], {"shadow": false}), false)
+	s.lamp(at + Vector3(-0.2, 0.7, 1.9), 0.7, 5.0)
 	var defs: Array = d.get("defs", [])
 	for i in 2:
-		var x := -3.1 if i == 0 else 3.1
-		s.put("stops", "pedestal", Vector3(x, 0, -1.3), i * 0.7, 1.05)
-		if i < defs.size(): s.mini(defs[i], Vector3(x, 0.88, -1.3), 0.45, 1.0)
-	s.put("market", "goods", Vector3(-5.6, 0, -3.2), 0.4, 1.1); s.put("common", "crate", Vector3(4.9, 0, -3.6), 0.3); s.put("common", "sacks", Vector3(6.3, 0, -3.0), -0.2)
+		var p := Vector3(-4.75 + i * 2.35, 0, -1.7 + i * 0.35)
+		s.put("stops", "pedestal", p, i * 0.7, 0.80)
+		if i < defs.size(): s.mini(defs[i], p + Vector3(0, 0.67, 0), 0.45, 0.76)
+	s.put("market", "goods", Vector3(0.1, 0, -2.4), 0.3, 1.1); s.put("common", "crate", Vector3(1.9, 0, -3.4), 0.3); s.put("common", "sacks", Vector3(2.7, 0, -2.4), -0.2); s.put("common", "barrel", Vector3(0.9, 0, -3.7))
 	for i in 5: s.put("stops", ["stone_a", "stone_b", "stone_c"][i % 3], Vector3((i - 2) * 2.7, 0, -5.4 + absi(i - 2) * 0.4), i, 1.1, {"el": GD.ELEMENTS[i]})
-	for x in [-6.9, 6.7]:
+	for x in [-6.9, 8.4]:
 		s.put("common", "brazier", Vector3(x, 0, -1.6)); s.lamp(Vector3(x, 1.9, -1.3), 0.55, 6.0)
 	s.set_view({"t": Vector3(4.2, -0.2, 0.0), "dist": 15.5, "el": 20.0, "az": 0.0, "sway": 0.0, "fitw": 1.6})
 
