@@ -124,13 +124,17 @@ The battle report's line gives one reason, the first of these that fits (`_what_
 | When | The line |
 |---|---|
 | Flyers did the most damage, or a big part of it, and none or few (at most 15%) of your units could fight flyers | Frostwing Aerie sends flyers. None of your units could hit them. (or "Few of") |
-| At least three quarters of your units' damage hit armor that resists it | Most of the damage came from X and Y. Enemy Heavy armor halved your Slashing damage. (or "Unarmored enemies halved your Magic damage.") |
-| Any other loss, when X and Y deal the same type | Most of the damage came from X and Y, mostly Slashing damage. Heavy armor resists it. |
-| Any other loss, when their types differ (critic pass 17: the advice could be against Y's type, or a third one's) | X did the most damage, mostly Piercing damage. Medium armor resists it. |
-| The same two, when at least half of your units in the last round had that armor anyway (critic pass 25) | Most of the damage came from X and Y, mostly Piercing damage. |
+| At least three quarters of your units' damage hit armor that resists it | Most damage to your tower came from X and Y. Enemy Heavy armor halved your Slashing damage. (or "Unarmored enemies halved your Magic damage.") |
+| Any other loss, when X and Y deal the same type | Most damage to your tower came from X and Y, mostly Slashing damage. Heavy armor resists it. |
+| Any other loss, when their types differ (critic pass 17: the advice could be against Y's type, or a third one's) | X hurt your tower most, mostly Piercing damage. Medium armor resists it. |
+| The same two, when at least half of your units in the last round had that armor anyway (critic pass 25) | Most damage to your tower came from X and Y, mostly Piercing damage. |
 
 After the last round (critic pass 22) the line begins with "Time ran out." and gives the same reason, the armor one without its first sentence:
 "Time ran out. Enemy Heavy armor halved your Slashing damage." When no enemy building did damage: "Time ran out. The enemy tower had more health left."
+
+X and Y are the buildings that took most of your tower's health, in co-op of all the enemy's bases (critic pass 25: the line counted all damage, and
+blamed the Ember Range where a Gargoyle took the whole tower). Only when none of them touched the tower are they those that did most damage at all:
+"Most of the damage came from X and Y", "X did the most damage".
 
 A Gargoyle doesn't count as able to fight flyers, since it only attacks the tower. "A big part" is half the damage, or a third
 when none of your units could hit them. In co-op your partners' units count too. The words are Claude's.
@@ -144,7 +148,7 @@ One line under "Run won" or "Run lost": the difficulty's mark and name and, afte
 | ... sends flyers. None (or Few) of your units could hit them. | Beaten by flyers that none (or few) of your units could hit |
 | Enemy Heavy armor halved your Slashing damage. | Beaten by Heavy armor that halved your Slashing damage |
 | Unarmored enemies halved your Magic damage. | Beaten by unarmored enemies that halved your Magic damage |
-| Most of the damage came from X and Y, mostly ... | Beaten by X and Y |
+| Most damage to your tower came from X and Y, mostly ... | Beaten by X and Y |
 | Your tower burned down before you won. | Your tower burned down |
 | Time ran out. (and any reason above) | "Out of time against" in place of "Beaten by": Out of time against Heavy armor that halved your Slashing damage |
 | Time ran out. The enemy tower had more health left. | Time ran out |
