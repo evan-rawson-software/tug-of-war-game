@@ -79,6 +79,7 @@ func _run() -> void:
 		ok(scr.board.get("_lit") == null, "no building lights up while the mouse is over the HUD")
 	# placing: the click places where the ghost stands, also through the round's banner
 	scr.start(ctl.setup, {"record": {}})
+	ctl.pick_card(ctl.loadout_ids()[0])
 	await process_frame
 	cam.snap()
 	var free: Array = ctl.ok_cells().keys()

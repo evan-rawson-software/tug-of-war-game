@@ -29,7 +29,7 @@ func as_spawned() -> int:
 		var s: Dictionary = Ctl.sample_setup(5)
 		s.playerIds = ["h_fire"]
 		s.opts.player = {"rules": {} if rule == "" else {rule: 3 if rule == "nest" else true}}
-		var c = Ctl.new(); c.start(s)
+		var c = Ctl.new(); c.start(s); c.pick_card("h_fire")
 		var card: String = c.info().stats
 		c.cell_tap(3, 3); c.select_building(c.side().placed[0].uid)
 		var placed: String = c.info().stats
@@ -83,7 +83,8 @@ func forge_numbers() -> int:
 					if got[i] != [CT.hp(u.hp), CT.num(u.dmg)]: print("FAIL: %s with %s, %s: the Forge says %s, its card in battle %s" % [e.id, relics, ["before", "after"][i], got[i], [CT.hp(u.hp), CT.num(u.dmg)]]); fails += 1
 	return fails
 
-# a co-op battle opens with a building of your own in hand, whichever player you are
+# a battle opens with nothing in hand, so that you pick the first building (Evan, 2026-12-27), and in co-op you place your own, whichever
+# player you are
 func own_hand() -> int:
 	var fails := 0
 	var s: Dictionary = Ctl.sample_setup(5)
@@ -92,7 +93,11 @@ func own_hand() -> int:
 		var c = Ctl.new()
 		c.me = me
 		c.start(s)
-		if c.sel_card != ["h_fire", "", "o_fire"][me]: print("FAIL: player %d opens the battle holding %s" % [me / 2 + 1, c.sel_card]); fails += 1
+		if c.has_selection(): print("FAIL: player %d opens the battle holding %s" % [me / 2 + 1, c.sel_card]); fails += 1
+		c.cell_tap(3, 3)
+		if c.side().placed.size() or c.has_selection(): print("FAIL: player %d places before picking" % [me / 2 + 1]); fails += 1
+		c.step_card(1)
+		if c.sel_card != ["h_fire", "", "o_fire"][me]: print("FAIL: player %d steps to %s" % [me / 2 + 1, c.sel_card]); fails += 1
 		c.cell_tap(3, 3)
 		if c.side().placed.size() != 1: print("FAIL: player %d can't place it" % [me / 2 + 1]); fails += 1
 	return fails

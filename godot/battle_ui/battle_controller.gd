@@ -117,7 +117,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	st = Sim.newBattle(s.playerIds, s.enemy, o)
 	_sold.clear(); _came_at.clear(); _sent = 0
 	battle_n += 1
-	sel_card = side().loadout[0].id if side().loadout.size() else ""   # in co-op each player their own
+	sel_card = ""   # the player picks the first building too (Evan, 2026-12-27)
 	lane = Sim.laneFor(side())
 	sel_tower = false; _aim_sent = -1; _tame_sent = false
 	sel_uid = 0; _tower_open = ""; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
@@ -133,7 +133,7 @@ func adopt(st0: Dictionary) -> void:
 	fought = st.sides.map(func(s): return Sim.owned(s).filter(func(b): return b.placedRound < st.round or not is_build()))
 	sel_card = ""
 	for id in loadout_ids():
-		if is_build() and sel_card == "": sel_card = id
+		if is_build() and st.round > 1 and sel_card == "": sel_card = id
 	for u in st.units:
 		var b = Sim.byUid(st.sides[u.owner], u.src) if u.src else null
 		if b != null: _came_at[u.id] = b.level
