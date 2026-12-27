@@ -1,31 +1,10 @@
 # Screenshots of the deck (docs/deck.md), for looking it over (not a test). Run like godot/ui/tools/shots.gd:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/deck_shots.gd -- --instant --out /some/dir [--only name] [--deck]
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-
-var main: Node
-var out := "user://shots_out"
-var only := ""
-var deck := false
-
-func _init() -> void:
-	_go.call_deferred()
-
-func settle() -> void:
-	for i in 400:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 20: break
-	await create_timer(0.7).timeout
-
-func shot(name: String) -> void:
-	if only != "" and not name.contains(only): return
-	await RenderingServer.frame_post_draw
-	var path := out.path_join(name + (".deck" if deck else "") + ".png")
-	root.get_texture().get_image().save_png(path)
-	print("shot ", path)
 
 # rolls of all seven ranks
 const ROLLS := [[25, 25], [13, 18], [-20, -18], [-3, 3], [23, 18], [-10, -8], [8, 10]]
@@ -38,24 +17,11 @@ func own(ids: Array, heads := {}) -> void:
 		if e == null: print("full before ", id)
 		elif heads.has(id): e.head = heads[id]
 
-func _go() -> void:
-	var args := OS.get_cmdline_user_args()
-	if "--out" in args: out = args[args.find("--out") + 1]
-	if "--only" in args: only = args[args.find("--only") + 1]
-	deck = "--deck" in args
-	DirAccess.make_dir_recursive_absolute(out)
-	GD.ensure()
-	if deck:
-		DisplayServer.window_set_size(Vector2i(1280, 800))
-		await create_timer(0.5).timeout
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://shots/save"; steam.local_dir = "user://shots/steam"
-	steam.delete_file("run")
-	root.get_node("GameSettings").guide.done = true
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://shots/chronicle.json"
-	root.add_child(main)
-	await create_timer(0.5).timeout
+func take() -> void:
+	by_part = true; least = 20; rest = 0.7
+	if "--deck" in args: tail = ".deck"
+	await open("user://shots")
+	await wait(0.5)
 	var five := ["h_storm", "d_frost", "e_shadow", "u_fire", "d_storm"]
 	main.run = Run.newRun(424242)
 	main.run.crowns = 140.0
@@ -112,4 +78,3 @@ func _go() -> void:
 	for i in 2: Run.shopBuy(main.run, i)
 	main.go(); await settle()
 	await shot("9_start_shop")
-	quit()

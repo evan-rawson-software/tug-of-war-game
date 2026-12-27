@@ -2,28 +2,9 @@
 # Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part events, map, prizes, battle, relics, oath or proving]
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
-
-var main: Node
-var out := "user://shots_out"
-var only := ""
-
-func _init() -> void:
-	_go.call_deferred()
-
-func settle(sec := 0.9) -> void:
-	for i in 300:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 20: break
-	await create_timer(sec).timeout
-
-func shot(name: String) -> void:
-	if only != "" and not name.contains(only): return
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(out.path_join(name + ".png"))
-	print("shot ", name)
 
 func bargain(id: String) -> void:
 	var ev := {"kind": "bargain", "id": id, "title": Run.EVENT(id).name}
@@ -32,21 +13,10 @@ func bargain(id: String) -> void:
 	main.go()
 	await settle()
 
-func _go() -> void:
-	var args := OS.get_cmdline_user_args()
-	if "--out" in args: out = args[args.find("--out") + 1]
-	if "--only" in args: only = args[args.find("--only") + 1]
-	DirAccess.make_dir_recursive_absolute(out)
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://shots/save"
-	steam.local_dir = "user://shots/steam"
-	steam.delete_file("run")
-	root.get_node("GameSettings").guide.done = true
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://shots/chronicle.json"
-	root.add_child(main)
-	main.echo_store.own_dir = "user://shots/echoes"
-	await create_timer(0.5).timeout
+func take() -> void:
+	by_part = true; least = 20; rest = 0.9
+	await open("user://shots")
+	await wait(0.5)
 	main.run = Run.newRun(424242)
 	main.chronicle.start_run(main.run)
 	var run: Dictionary = main.run
@@ -60,7 +30,7 @@ func _go() -> void:
 	run.visited = [run.at]
 	run.phase = "map"
 	main.go(); await settle()
-	var part: String = args[args.find("--part") + 1] if "--part" in args else ""
+	var part: String = opt("--part")
 	for e in Run.GD.RUN.EVENTS if part in ["", "events"] else []:
 		await bargain(e.id)
 		if e.id == "oath":
@@ -127,12 +97,11 @@ func _go() -> void:
 		await shot("battle_" + id)
 		main.battle_node.queue_free(); main.battle_node = null; main._battle_layers(false)
 		await settle(0.2)
-	quit()
 
 # plays the battle into its third round, with the Headsman well up the lane
 func fight() -> void:
 	main.go()
-	await create_timer(2.5).timeout
+	await wait(2.5)
 	var scr = main.battle_node
 	scr.hud.hide_banner()
 	for k in 3:

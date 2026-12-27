@@ -3,32 +3,10 @@
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/team_shots.gd -- --instant --out /some/dir [--n 2] [--only shop] [--text xlarge] [--much]
 # --much: decks of eight, as many different factions and elements as they hold
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 const Coop := preload("res://godot/run/coop.gd")
-
-var main: Node
-var out := "user://team_shots"
-
-func _init() -> void:
-	_go.call_deferred()
-
-func arg(name: String, dflt: String) -> String:
-	var a := OS.get_cmdline_user_args()
-	return a[a.find(name) + 1] if name in a else dflt
-
-func shot(name: String) -> void:
-	if arg("--only", "") != "" and not name.contains(arg("--only", "")): return
-	for i in 200:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 20: break
-	await create_timer(1.0).timeout
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
-	var path := out.path_join("%s_%s_%dp%s.png" % [img.get_width(), name, main.run.coop.n, "_" + arg("--text", "") if arg("--text", "") != "" else ""])
-	img.save_png(path)
-	print("shot ", path)
 
 const DECKS := [["h_fire", "o_earth", "h_storm", "d_fire"], ["e_storm", "e_light", "d_fire", "h_fire", "o_fire"], ["u_shadow", "de_shadow", "u_frost"], ["d_frost", "e_storm", "o_frost", "e_frost", "u_frost", "d_fire"]]
 
@@ -41,21 +19,19 @@ static func team(n: int, much := false) -> Dictionary:
 		c.runs[k].crowns = 140.0
 	return c
 
-func _go() -> void:
-	out = arg("--out", out)
-	DirAccess.make_dir_recursive_absolute(out)
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://team_shots/save"; steam.local_dir = "user://team_shots/steam"
-	var gs: Node = root.get_node("GameSettings")
-	gs.guide.done = true
-	if arg("--text", "") != "": gs.access.text = arg("--text", "")
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://team_shots/chronicle.json"
-	root.add_child(main)
+func shot(name: String) -> void:
+	if not want(name): return
+	await settle()
+	await super("%d_%s_%dp" % [root.get_texture().get_width(), name, main.run.coop.n])
+
+func take() -> void:
+	out = "user://team_shots"; by_part = true; least = 20; rest = 1.0
+	if "--text" in args: tail = "_" + opt("--text")
+	await open("user://team_shots")
 	await process_frame
-	for n in ([2, 3, 4] if arg("--n", "") == "" else [int(arg("--n", "2"))]):
+	for n in ([2, 3, 4] if opt("--n") == "" else [int(opt("--n"))]):
 		main.coop_open()
-		var c := team(n, "--much" in OS.get_cmdline_user_args())
+		var c := team(n, "--much" in args)
 		for r in c.runs: r.phase = "map"
 		c.at = c.map.floors[0][0].id; Coop.link(c)
 		var me: Dictionary = c.runs[0]
@@ -69,7 +45,6 @@ func _go() -> void:
 			await see(c); await shot("offer" if kind == "battle" else "relics")
 		main.coop_leave()
 		await process_frame
-	quit()
 
 func see(c: Dictionary) -> void:
 	main._coop_view(Coop.view(c, 0))

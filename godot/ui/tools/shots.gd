@@ -2,59 +2,21 @@
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/shots.gd -- --instant --out /some/dir [--only name,name] [--deck] [--sizes]
 # Saves go to user://shots/ so the player's own saves are untouched.
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Small := preload("res://godot/ui/tools/small_text.gd")
 
-var main: Node
-var out := "user://shots_out"
-var only := ""
-var deck := false
+func save(name: String, img: Image) -> void:
+	super(name, img)
+	if "--sizes" in args:   # every text on it, where it is and how tall (small_text.gd)
+		FileAccess.open(out.path_join(name + tail + ".json"), FileAccess.WRITE).store_string(JSON.stringify(Small.walk(root).map(func(t): t.rect = str(t.rect); return t), "", false))
 
-func _init() -> void:
-	_go.call_deferred()
-
-func wait(sec: float) -> void:
-	await create_timer(sec).timeout
-
-func settle() -> void:
-	# let pictures render and tweens finish
-	for i in 300:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 20: break
-	await wait(0.9)
-
-func shot(name: String) -> void:
-	if only != "" and not Array(only.split(",")).any(func(q): return name.contains(q)): return
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
-	var path := out.path_join(name + (".deck" if deck else "") + ".png")
-	img.save_png(path)
-	print("shot ", path, " ", img.get_size())
-	if "--sizes" in OS.get_cmdline_user_args():   # every text on it, where it is and how tall (small_text.gd)
-		FileAccess.open(path.get_basename() + ".json", FileAccess.WRITE).store_string(JSON.stringify(Small.walk(root).map(func(t): t.rect = str(t.rect); return t), "", false))
-
-func _go() -> void:
-	var args := OS.get_cmdline_user_args()
-	if "--out" in args: out = args[args.find("--out") + 1]
-	if "--only" in args: only = args[args.find("--only") + 1]
-	deck = "--deck" in args
-	var from := "" if not ("--from" in args) else args[args.find("--from") + 1]   # "run": skip to the first battle
-	DirAccess.make_dir_recursive_absolute(out)
-	if deck:
-		DisplayServer.window_set_size(Vector2i(1280, 800))
-		await wait(0.5)
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://shots/save"
-	steam.local_dir = "user://shots/steam"
-	steam.delete_file("run")
-	root.get_node("GameSettings").guide.done = true
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://shots/chronicle.json"
-	root.add_child(main)
-	main.echo_store.own_dir = "user://shots/echoes"
+func take() -> void:
+	by_part = true; least = 20; rest = 0.9
+	if "--deck" in args: tail = ".deck"
+	await open("user://shots")
 	await wait(0.5)
 	# the Muster screen
 	main.show_screen("muster", {}, true)
@@ -106,7 +68,6 @@ func _go() -> void:
 	ctl.pick_card(ctl.loadout_ids()[1])
 	await settle()
 	await shot("09_battle_build")
-	var gs: Node = root.get_node("GameSettings")
 	gs.guide = {"v": 1, "done": false, "seen": ["welcome", "startShop", "map"]}
 	main.instant = false
 	main.guide.on_screen("build")
@@ -226,9 +187,8 @@ func _go() -> void:
 	main.screen.on_tab(1); await settle()
 	await shot("26_history_totals")
 	# the Guide on the title screen
-	root.get_node("GameSettings").guide = {"v": 1, "done": false, "seen": []}
+	gs.guide = {"v": 1, "done": false, "seen": []}
 	main.instant = false
 	main.show_screen("title", {}, true); await settle()
 	await wait(0.6)
 	await shot("27_guide")
-	quit()

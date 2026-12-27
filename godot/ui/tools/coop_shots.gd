@@ -5,34 +5,12 @@
 # Shots: the title's Co-op entry, host and join, the room (waiting, players in, everyone ready), the starting shop with the
 # team strip, the map's vote, the waiting screen, a co-op battle (build with Ready, combat with every player's rings),
 # and the co-op pause menu.
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 const Coop := preload("res://godot/run/coop.gd")
 
-var main: Node
-var out := "user://coop_shots"
-var port := 24900
 var pids := []
-
-func _init() -> void:
-	_go.call_deferred()
-
-func wait(sec: float) -> void:
-	await create_timer(sec).timeout
-
-func settle(extra := 0.6) -> void:
-	for i in 300:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 20: break
-	await wait(extra)
-
-func shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
-	var path := out.path_join(name + ".png")
-	img.save_png(path)
-	print("shot ", path, " ", img.get_size())
 
 func find_button(nd: Node, prefix: String) -> Button:
 	for c in nd.get_children():
@@ -49,22 +27,12 @@ func until(cond: Callable, sec := 60.0) -> bool:
 		await process_frame
 	return false
 
-func _go() -> void:
-	var args := OS.get_cmdline_user_args()
-	if "--out" in args: out = args[args.find("--out") + 1]
-	if "--port" in args: port = int(args[args.find("--port") + 1])
-	DirAccess.make_dir_recursive_absolute(out)
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://coop_shots/save"
-	steam.local_dir = "user://coop_shots/steam"
-	var gs: Node = root.get_node("GameSettings")
-	gs.guide.done = true
+func take() -> void:
+	out = "user://coop_shots"; least = 20
 	gs.coop.name = "Evan"
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://coop_shots/chronicle.json"
+	await open("user://coop_shots")
+	var port := int(opt("--port", "24900"))
 	main.coop_port = port
-	root.add_child(main)
-	main.echo_store.own_dir = "user://coop_shots/echoes"
 	await wait(0.5)
 	main.show_screen("title", {}, true)
 	await settle(1.2)
@@ -194,7 +162,6 @@ func _go() -> void:
 				find_button(main.screen, "Leave").pressed.emit(); await wait(0.6)
 	for pid in pids:
 		if OS.is_process_running(pid): OS.kill(pid)
-	quit()
 
 func _battle() -> void:
 	var scr = main.battle_node

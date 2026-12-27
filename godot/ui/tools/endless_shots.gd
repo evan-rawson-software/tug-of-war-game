@@ -3,33 +3,11 @@
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/endless_shots.gd -- --instant --out /some/dir [--deck] [--text large|xlarge] [--only word,word]
 # Saves go to user://endless_shots/ so the player's own saves are untouched.
-extends SceneTree
+extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-
-var main: Node
-var out := "user://endless_shots"
-var tail := ""
-var only := []
-
-func _init() -> void:
-	_go.call_deferred()
-
-func wants(name: String) -> bool: return only.is_empty() or only.any(func(w): return w in name)
-
-func settle(sec := 0.6) -> void:
-	for i in 400:
-		await process_frame
-		if main.pictures.pending() == 0 and i > 6: break
-	await create_timer(sec).timeout
-
-func shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
-	var path := out.path_join("%s%s.png" % [name, tail])
-	root.get_texture().get_image().save_png(path)
-	print("shot ", path)
 
 # a run in its `loop`-th map with a deck, relics and boons
 static func a_run(loop: int, relics: int, boons := {}) -> Dictionary:
@@ -58,7 +36,7 @@ static func stand(run: Dictionary, type: String) -> Dictionary:
 	return {}
 
 func screen(name: String, run: Dictionary) -> void:
-	if not wants(name): return
+	if not want(name): return
 	main.run = run
 	main._loop_seen = Run.loopOf(run)
 	main.sel_node = null
@@ -73,28 +51,12 @@ static func boss_offer(run: Dictionary) -> void:
 	Run.battleSetup(run, run.pool.map(func(e): return e.key))
 	Run.finishBattle(run, true)
 
-func _go() -> void:
-	var args := OS.get_cmdline_user_args()
-	if "--out" in args: out = args[args.find("--out") + 1]
-	if "--only" in args: only = args[args.find("--only") + 1].split(",")
-	DirAccess.make_dir_recursive_absolute(out)
-	if "--deck" in args:
-		tail = "-deck"
-		DisplayServer.window_set_size(Vector2i(1280, 800))
-		await create_timer(0.5).timeout
-	var steam: Node = root.get_node("SteamService")
-	steam.save_dir = "user://endless_shots/save"
-	steam.local_dir = "user://endless_shots/steam"
-	steam.delete_file("run")
-	var gs: Node = root.get_node("GameSettings")
-	gs.guide.done = true
-	if "--text" in args:
-		gs.access.text = args[args.find("--text") + 1]
-		tail += "-" + gs.access.text
-	main = load("res://godot/ui/main.tscn").instantiate()
-	main.chronicle.path = "user://endless_shots/chronicle.json"
-	root.add_child(main)
-	await create_timer(0.3).timeout
+func take() -> void:
+	out = "user://endless_shots"; by_part = true
+	if "--deck" in args: tail = "-deck"
+	if "--text" in args: tail += "-" + opt("--text")
+	await open("user://endless_shots")
+	await wait(0.3)
 	var some := {"vigor": 2, "chest": 1}
 	var many := {"vigor": 12, "might": 9, "haste": 4, "chest": 3, "tribute": 10}
 	# the last boss's reward: a boon, then a relic, then a building
@@ -107,7 +69,7 @@ func _go() -> void:
 	await screen("reward_building", r)
 	# markets: a relic or two and a boon; no relics left; Ilvane's, which has one more ware
 	for x in [["market", 4, some, "magra"], ["market_no_relics", 99, many, "magra"], ["market_full", 4, {}, "ilvane"]]:
-		if not wants(x[0]): continue
+		if not want(x[0]): continue
 		r = a_run(3, x[1], x[2])
 		r.commander = x[3]
 		stand(r, "shop")
@@ -125,14 +87,14 @@ func _go() -> void:
 	r = a_run(7, 99, many)
 	stand(r, "midboss")
 	r.phase = "map"
-	if wants("bar"):
+	if want("bar"):
 		await screen("bar", r)
 		main.hud._boons.get_child(1).mouse_entered.emit()
 		await settle(0.3)
 		await shot("bar_tip")
 	# a new loop's banner over its map, with its rule and after the last of them; and the stops' pop-ups
 	for x in [["loop", 2, "banner"], ["loop_late", 7, "banner"], ["stop_boss", 6, "boss"], ["stop_boss_no_relics", 4, "boss"], ["stop_elite_no_relics", 3, "elite"]]:
-		if not wants(x[0]): continue
+		if not want(x[0]): continue
 		r = a_run(x[1], 99 if "no_relics" in x[0] else 4, some)
 		main.run = r
 		main.sel_node = null
@@ -157,14 +119,14 @@ func _go() -> void:
 	r.pool[2].head = 2
 	r.phase = "camp"
 	await screen("camp", r)
-	if wants("levels"):
+	if want("levels"):
 		for k in [r.pool[2].key, r.pool.filter(func(e): return Run.BASE(e.id).kind == "aura")[0].key]:
 			r.phase = "upgrade"
 			Run.upgradeNode(r, k)
 			await screen("levels%d" % r.rerolled.n, r)
 			main.top_overlay().close()
 			await settle(0.3)
-	if wants("coop_loop"):
+	if want("coop_loop"):
 		var c := Coop.newCoop(77, ["Evan", "Sam", "Kim"], ["magra", "ilvane", "odrane"], true)
 		main.run = Coop.view(c, 0)
 		for p in 3:
@@ -181,9 +143,8 @@ func _go() -> void:
 		main.go()
 		await settle()
 		await shot("coop_loop")
-	if wants("battle"): await battle(a_run(8, 6, many))
+	if want("battle"): await battle(a_run(8, 6, many))
 	if "real" in only: await late(a_run(4, 6, {"vigor": 4, "might": 5, "haste": 2, "tribute": 2}))
-	quit()
 
 # a battle whose units and towers are 30 times as strong: a building picked, a fight with a unit picked, and the report
 func battle(r: Dictionary) -> void:
@@ -226,18 +187,18 @@ func battle(r: Dictionary) -> void:
 			if ctl.st.round == 1:
 				for i in 3: ctl.advance(2.0)
 				if not ctl.st.units.is_empty(): ctl.select_unit(ctl.st.units[0].id)
-				await create_timer(1.5).timeout
+				await wait(1.5)
 				scr.hud.hide_banner()
 				await shot("battle_fight")
 				ctl.select_unit(-1)
 				for d in 4: ctl.advance(2.0)
-				await create_timer(1.5).timeout
+				await wait(1.5)
 				await shot("battle_damage")
 				ctl.st.sides[0].towerHp = 47123.0
 		ctl.advance(2.0)
 	if scr.report == null: scr._open_report()
 	print("over after round ", ctl.st.round)
-	await create_timer(1.5).timeout
+	await wait(1.5)
 	await shot("battle_report")
 
 # a real battle of loop 4, built up by the test player for some rounds
@@ -266,7 +227,7 @@ func late(r: Dictionary) -> void:
 			ctl.start_round()
 			if ctl.st.round == 5:
 				for i in 5: ctl.advance(2.0)
-				await create_timer(1.5).timeout
+				await wait(1.5)
 				scr.hud.hide_banner()
 				await shot("real_fight")
 				print("units ", ctl.st.units.size(), " towers ", ctl.st.sides[0].towerHp, " ", ctl.st.sides[1].towerHp)
