@@ -41,8 +41,8 @@ test): a dodge, a second out of sight, or a tunnel.
 ## The numbers behind it
 
 - **Nobody who fights from behind is built to last.** A ranged, caster or siege unit falls to its own damage within 10 seconds and brings less
-  than 115 health for 500 gold (a Fighter: 13 to 20 seconds is usual, 200 to 310 health).
+  than 92 health for 500 gold (a Fighter: 13 to 20 seconds is usual, 160 to 250 health).
 - **A frail melee unit has a way out.** One that would fall to its own damage within 7.5 seconds needs Shadowstep, Pounce's second or
   Tunnel. Swarms are the exception: there are four of them.
-- **A tank** lasts over 25 seconds against its own damage and brings over 300 health for 500 gold.
+- **A tank** lasts over 25 seconds against its own damage and brings over 240 health for 500 gold.
 - **Paths keep to the role.** A path may bend it (Shieldwall on a Pikeman), but none makes a back line unit tougher.

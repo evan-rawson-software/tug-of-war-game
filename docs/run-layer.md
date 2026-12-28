@@ -133,7 +133,7 @@ Every battle and elite between the mid-run boss and the last boss is fought unde
 | Masons' Strike | Building upgrades cost half as much again (twice as much until 2026-12-26) | A wide deck and good rolls, not one carry |
 | Empty Veins | Gold mines are closed; both sides start with 1,500 more gold (3,000 until 2026-12-26) | A strong opening |
 | Rust Moon | Every unit counts as Unarmored | Slashing; Magic is at its worst |
-| Restless Dead | Every unit that falls rises as a skeleton (110 health, 11 damage) for the other side | Few strong units, not swarms |
+| Restless Dead | Every unit that falls rises as a skeleton (88 health, 8.8 damage) for the other side | Few strong units, not swarms |
 | Gathered Banners | Every faction and element in a base counts 1 higher | Placing the building that reaches 2, 4 or 6 |
 
 A tenth, Crumbling Walls (both towers start with 50% of their life), is built but off: it changed fights the least, and Evan left it out (2026-12-22).

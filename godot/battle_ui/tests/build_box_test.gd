@@ -121,7 +121,7 @@ func _numbers() -> void:
 	ctl.select_building(b.uid); await frames()
 	var strip_: Callable = func(t: String) -> String: return RegEx.create_from_string("\\[[^\\]]*\\]").sub(t, "", true)
 	var up: Callable = func() -> int: return int(strip_.call(ctl.next_level()).get_slice("→", 1).strip_edges().get_slice(" ", 0))
-	var now: Callable = func() -> int: return roundi(Sim.effectiveSpec(ctl.side(), b).hp) * (int(Sim.effectiveSpec(ctl.side(), b).n) if Sim.champions(ctl.side()).has(b) else 1)
+	var now: Callable = func() -> int: return roundi(Sim.effectiveSpec(ctl.side(), b).hp * (Sim.effectiveSpec(ctl.side(), b).n if Sim.champions(ctl.side()).has(b) else 1.0))
 	var said: int = up.call()
 	ctl.upgrade(); await frames()
 	ok(said == now.call(), "the next level's health: %d, %d" % [said, now.call()])

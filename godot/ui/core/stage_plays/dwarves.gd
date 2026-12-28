@@ -27,7 +27,7 @@ const PLAYS := {
 
 	# two enemies strike two pikemen as hard as each other, until the rune lands on one
 	"d_shadow": {"secs": 3.5, "shows": [[1, "weakT"], [4, "dead"]], "cast": [{"who": "me", "x": -4.0, "z": -1.8}, {"who": "skeleton", "foe": true, "x": 2.4, "z": -2.0, "dmg": 0.7, "life": 6.0, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}}, {"who": "skeleton", "foe": true, "x": 2.4, "z": 2.0, "dmg": 0.7, "life": 6.0, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}},
-		{"who": "h_earth", "x": 0.0, "z": -2.0, "life": 5.0}, {"who": "h_earth", "x": 0.0, "z": 2.0, "life": 5.0}]},
+		{"who": "h_earth", "x": 0.0, "z": -2.0, "life": 4.9}, {"who": "h_earth", "x": 0.0, "z": 2.0, "life": 4.9}]},
 	# a race: the one with the rune falls behind
 	"d_shadowA": {"secs": 3.2, "shows": [[1, "slowT"]], "cast": [{"who": "me", "x": -4.4, "z": 0.0, "still": true}, {"who": "skeleton", "foe": true, "x": 3.2, "z": -1.7, "dmg": 0.1, "life": 4.0, "spec": {"spd": 3.2}}, {"who": "skeleton", "foe": true, "x": 3.2, "z": 1.9, "dmg": 0.1, "life": 4.0, "spec": {"spd": 3.2}}]},
 	"d_shadowB": {"secs": 3.2, "shows": [[1, "weakT"], [2, "weakT"], [3, "weakT"]], "cast": [{"who": "me", "x": -4.0, "z": -0.4}, {"who": "skeleton", "foe": true, "x": 2.0, "z": 0.2, "dmg": 0.2, "life": 6.0, "still": true}, {"who": "skeleton", "foe": true, "x": 2.4, "z": -2.2, "dmg": 0.2, "life": 6.0, "still": true},

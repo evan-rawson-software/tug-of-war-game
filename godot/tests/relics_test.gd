@@ -136,7 +136,7 @@ func _gold() -> void:
 	level(q, int(C.hammerFrom) - 1)
 	ok(near(price.call(s.rules), price.call({})), "the first levels cost the same")
 	level(q, int(C.hammerFrom))
-	ok(absf(price.call(s.rules) - price.call({}) * C.hammerCost) <= 1, "the later ones less")
+	ok(absf(price.call(s.rules) - price.call({}) * C.hammerCost) <= C.priceStep / 2, "the later ones less")
 
 	s = Sim.newBattle(["h_fire"], Sim.rollEnemy(3), {"player": {"rules": {"loan": 1}}}).sides[0]
 	ok(near(s.gold, C.startGold + C.loanGold) and near(Sim.incomePreview(s, 1), C.baseIncome - C.loanBack), "a loan: more now, less each round")

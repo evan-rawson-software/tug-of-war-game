@@ -418,5 +418,5 @@ func _traits(s: Node, Ctl, Sim) -> void:
 		Sim.kill(ctl.st, whole, null, {})
 		var small = ctl.st.units.filter(func(u): return u.piece)[0]
 		ctl.select_unit(small.id); hud.refresh(); await frames()
-		ok(ctl.unit_info().stats.contains("%d/%d" % [ceili(small.hp), roundi(small.maxHp)]) and small.maxHp < whole.maxHp * 0.5 and not hud.unit_does.text.contains(t.name), "a small copy: its own numbers, and no more splitting: %s" % ctl.unit_info().stats)
+		ok(ctl.unit_info().stats.contains("%d/%d" % [mini(ceili(small.hp), roundi(small.maxHp)), roundi(small.maxHp)]) and small.maxHp < whole.maxHp * 0.5 and not hud.unit_does.text.contains(t.name), "a small copy: its own numbers, and no more splitting: %s" % ctl.unit_info().stats)
 		ok(ctl.unit_info().rolled and ctl.unit_info().name == whole.name, "and the same name and roll")

@@ -35,10 +35,10 @@ func _numbers() -> void:
 		var bite: float = dps * float(u.n) * 500.0 / float(b.cost)
 		if "list" in args: print("%-10s %-19s %-7s %-12s lasts %5.1f  health %5.0f and damage %4.1f a second for 500 gold" % [b.id, u.name, u.kind, role, lasts, bulk, bite])
 		if u.kind in BACK:
-			ok(role != "Tank" and lasts < 10 and bulk < 115, "%s fights from behind, so it isn't built to last: %.1f s, %.0f health for 500 gold" % [u.name, lasts, bulk])
+			ok(role != "Tank" and lasts < 10 and bulk < 92, "%s fights from behind, so it isn't built to last: %.1f s, %.0f health for 500 gold" % [u.name, lasts, bulk])
 		if u.kind == "melee" and lasts < 7.5 and u.n < 4:
 			ok(WAY_OUT.any(func(t): return u.traits.has(t)), "%s is a frail melee unit (%.1f s) and needs a way out of a blow" % [u.name, lasts])
-		if role == "Tank": ok(u.kind == "melee" and lasts > 25 and bulk > 300, "%s is a tank: %.1f s, %.0f health for 500 gold" % [u.name, lasts, bulk])
+		if role == "Tank": ok(u.kind == "melee" and lasts > 25 and bulk > 240, "%s is a tank: %.1f s, %.0f health for 500 gold" % [u.name, lasts, bulk])
 		if role in ["Glass cannon", "Assassin"]: ok(lasts < 8, "%s hits hard for its health: %.1f s" % [u.name, lasts])
 	for r in CT.ROLES: ok(seen.has(r), r + ": somebody has it")
 

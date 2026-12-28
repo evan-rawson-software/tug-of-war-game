@@ -5,7 +5,7 @@
   "roundTime": 26,
   "dt": 0.05,
   "milestoneEvery": 3,
-  "levelUnitWorth": 0.3333333333333333,
+  "levelUnitWorth": 0.25,
   "lonelyMax": 0.6,
   "graveDeep": 3,
   "lanternHp": 0.5,
@@ -55,8 +55,8 @@
   "gridStart": 6,
   "unlockPerRound": 3,
   "upBase": 0.6,
-  "upStep": 0.3,
-  "upgradeStat": 0.4,
+  "upStep": 0.25,
+  "upgradeStat": 0.3,
   "sellLater": 0.5,
   "loadout": 6,
   "aetherDmg": 1.1,
@@ -104,9 +104,9 @@
   "shatterStacks": 5,
   "shatterTime": 1.5,
   "thunderEvery": 3,
-  "thunderDmg": 60,
+  "thunderDmg": 48,
   "thunderPct": 0.15,
-  "radiant": 30,
+  "radiant": 24,
   "splashCap": 3,
   "meetGap": 4,
   "sight": 9,
@@ -215,7 +215,7 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.2, 0.2, 0.12], "chasmHalf": 1.2, "sunderFoe": 0.08},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.18, 0.12, 0.1], "chasmHalf": 1.2, "sunderFoe": 0.08},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
@@ -252,7 +252,7 @@
    "cost": 500,
    "bounty": 22, "role": "Support",
    "shape": ["#.", "#.", "#.", "##"],
-   "unit": {"name": "Ember Archer", "n": 2, "hp": 42, "dmg": 9, "ivl": 1.2, "rng": 16, "spd": 6, "kind": "ranged", "dt": "Piercing", "at": "Medium", "traits": {"mark": true}},
+   "unit": {"name": "Ember Archer", "n": 2, "hp": 34, "dmg": 7.2, "ivl": 1.2, "rng": 16, "spd": 6, "kind": "ranged", "dt": "Piercing", "at": "Medium", "traits": {"mark": true}},
    "card": {"name": "Mark", "text": "Enemies hit take +30% damage from melee units for 3s."},
    "paths": {
     "A": {"name": "Opening volley", "text": "Each round starts with a shot at up to 3 enemies in range.", "v": 1, "fit": {"base": 1, "melee": 1}, "grow": true},
@@ -269,7 +269,7 @@
    "cost": 1100,
    "bounty": 50, "role": "Tank",
    "shape": [".##.", "####"],
-   "unit": {"name": "Winterguard Knight", "n": 2, "hp": 700, "dmg": 18, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"challenge": true}},
+   "unit": {"name": "Winterguard Knight", "n": 2, "hp": 560, "dmg": 14.4, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"challenge": true}},
    "card": {"name": "Taunt", "text": "Every 6s, up to 3 nearby enemies must attack it for 3s."},
    "paths": {
     "A": {"name": "Frozen last stand", "text": "On death, freezes up to 3 nearby enemies for 2s.", "v": 2, "fit": {"base": 1, "melee": 1}, "grow": true},
@@ -286,7 +286,7 @@
    "cost": 500,
    "bounty": 44, "role": "Control",
    "shape": ["#.#", "###"],
-   "unit": {"name": "Thunder Rider", "n": 1, "hp": 212, "dmg": 23, "ivl": 1.2, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"charge": 1}},
+   "unit": {"name": "Thunder Rider", "n": 1, "hp": 170, "dmg": 18.4, "ivl": 1.2, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"charge": 1}},
    "card": {"name": "Thunder charge", "text": "First hit stuns for 1s."},
    "paths": {
     "A": {"name": "Thunderclap", "text": "The stun hits up to 3 enemies.", "v": 1, "fit": {"base": 1, "melee": 0.8}, "grow": true},
@@ -303,7 +303,7 @@
    "cost": 500,
    "bounty": 22, "role": "Fighter",
    "shape": ["###"],
-   "unit": {"name": "Pikeman", "n": 2, "hp": 100, "dmg": 9, "ivl": 1.1, "rng": 3.5, "spd": 5.5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"reach": true, "spears": 2}},
+   "unit": {"name": "Pikeman", "n": 2, "hp": 80, "dmg": 7.2, "ivl": 1.1, "rng": 3.5, "spd": 5.5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"reach": true, "spears": 2}},
    "card": {"name": "Set spears", "text": "The first enemy to reach it takes ×2 damage and is knocked back. Can hit flyers."},
    "paths": {
     "A": {"name": "Bristling line", "text": "Set spears is ready again every 5s.", "v": 5, "fit": {"base": 0.5, "melee": 2}, "grow": true},
@@ -336,7 +336,7 @@
    "cost": 750,
    "bounty": 68, "role": "Support",
    "shape": [".#", "##", ".#", ".#"],
-   "unit": {"name": "Paladin", "n": 1, "hp": 490, "dmg": 16, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"consecrate": 0.3}},
+   "unit": {"name": "Paladin", "n": 1, "hp": 392, "dmg": 12.8, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"consecrate": 0.3}},
    "card": {"name": "Consecrate", "text": "Every 8s, nearby allies take 30% less damage for 3s."},
    "paths": {
     "A": {"name": "Holy ground", "text": "Also heals them for 10% of their health.", "v": 0.1, "fit": {"base": 1.2}, "grow": true},
@@ -353,7 +353,7 @@
    "cost": 750,
    "bounty": 68, "role": "Splash",
    "shape": ["#...", "####"],
-   "unit": {"name": "Firebrand", "n": 1, "hp": 164, "dmg": 33, "ivl": 1, "rng": 6, "spd": 4.5, "kind": "caster", "dt": "Magic", "at": "Heavy", "traits": {"spray": true}},
+   "unit": {"name": "Firebrand", "n": 1, "hp": 131, "dmg": 26, "ivl": 1, "rng": 6, "spd": 4.5, "kind": "caster", "dt": "Magic", "at": "Heavy", "traits": {"spray": true}},
    "card": {"name": "Flame spray", "text": "Attacks hit up to 3 enemies in front."},
    "paths": {
     "A": {"name": "Molten ground", "text": "Attacks leave burning ground for 3s.", "v": 3, "fit": {"base": 1, "melee": 0.8}, "grow": true},
@@ -370,7 +370,7 @@
    "cost": 500,
    "bounty": 44, "role": "Fighter",
    "shape": ["###", ".#.", ".#."],
-   "unit": {"name": "Frostbreaker", "n": 1, "hp": 244, "dmg": 33, "ivl": 1.8, "rng": 2.5, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"shred": true}},
+   "unit": {"name": "Frostbreaker", "n": 1, "hp": 195, "dmg": 26, "ivl": 1.8, "rng": 2.5, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"shred": true}},
    "card": {"name": "Vulnerable", "text": "Enemies hit take +25% damage for 3s."},
    "paths": {
     "A": {"name": "Shatterstrike", "text": "Hits up to 2 more enemies beside the target for 50% damage.", "v": 0.5, "fit": {"base": 1, "melee": 0.8}, "grow": true},
@@ -403,7 +403,7 @@
    "cost": 1100,
    "bounty": 98, "role": "Control",
    "shape": ["..##", "####"],
-   "unit": {"name": "Earthshaker", "n": 1, "hp": 870, "dmg": 54, "ivl": 1.7, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"quake": 2}},
+   "unit": {"name": "Earthshaker", "n": 1, "hp": 696, "dmg": 43, "ivl": 1.7, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"quake": 2}},
    "card": {"name": "Quake", "text": "Hits slow the enemies around the target for 2s."},
    "paths": {
     "A": {"name": "Aftershock", "text": "Every 3rd hit stuns up to 3 enemies for 1s.", "v": 1, "fit": {"base": 1, "melee": 0.8}, "grow": true},
@@ -420,7 +420,7 @@
    "cost": 500,
    "bounty": 44, "role": "Support",
    "shape": [".#", ".#", "##"],
-   "unit": {"name": "Runecaster", "n": 1, "hp": 92, "dmg": 32, "ivl": 2, "rng": 15, "spd": 4.5, "kind": "caster", "dt": "Magic", "at": "Medium", "traits": {"weaken": true}},
+   "unit": {"name": "Runecaster", "n": 1, "hp": 74, "dmg": 26, "ivl": 2, "rng": 15, "spd": 4.5, "kind": "caster", "dt": "Magic", "at": "Medium", "traits": {"weaken": true}},
    "card": {"name": "Weaken", "text": "Enemies hit deal 25% less damage for 3s."},
    "paths": {
     "A": {"name": "Rune of Binding", "text": "Hits also slow by 30%.", "v": 0.3, "fit": {"base": 1, "melee": 0.6}, "grow": true},
@@ -437,7 +437,7 @@
    "cost": 950,
    "bounty": 86, "role": "Siege",
    "shape": ["##.", "###"],
-   "unit": {"name": "Dawn Cannon", "n": 1, "hp": 190, "dmg": 152, "ivl": 4.5, "rng": 24, "spd": 3.5, "kind": "siege", "dt": "Siege", "at": "Heavy", "traits": {"splash": {"r": 3, "pct": 0.6}, "breach": 3}},
+   "unit": {"name": "Dawn Cannon", "n": 1, "hp": 152, "dmg": 122, "ivl": 4.5, "rng": 24, "spd": 3.5, "kind": "siege", "dt": "Siege", "at": "Heavy", "traits": {"splash": {"r": 3, "pct": 0.6}, "breach": 3}},
    "card": {"name": "Breach shot", "text": "60% splash damage to 2 more enemies. Every 3rd tower shot: ×3 damage. Can't hit flyers."},
    "paths": {
     "A": {"name": "Siege shells", "text": "Every 2nd tower shot deals ×3 damage.", "v": 2, "fit": {"base": 1.1}, "grow": false},
@@ -454,7 +454,7 @@
    "cost": 500,
    "bounty": 22, "role": "Glass cannon",
    "shape": [".##", "##."],
-   "unit": {"name": "Flame Adept", "n": 2, "hp": 34, "dmg": 12, "ivl": 1.2, "rng": 14, "spd": 7, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"burn": true}},
+   "unit": {"name": "Flame Adept", "n": 2, "hp": 27, "dmg": 9.6, "ivl": 1.2, "rng": 14, "spd": 7, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"burn": true}},
    "card": {"name": "Burn", "text": "Enemies hit burn for 3s."},
    "paths": {
     "A": {"name": "Wildfire", "text": "Also burns 1 enemy beside the target.", "v": 1, "fit": {"base": 1.1}, "grow": true},
@@ -471,7 +471,7 @@
    "cost": 500,
    "bounty": 14, "role": "Assassin",
    "shape": ["#..", "##.", ".##"],
-   "unit": {"name": "Frostwing", "n": 3, "hp": 28, "dmg": 7, "ivl": 0.8, "rng": 3, "spd": 11, "kind": "flying", "dt": "Slashing", "at": "Light", "traits": {"backline": true}},
+   "unit": {"name": "Frostwing", "n": 3, "hp": 22, "dmg": 5.6, "ivl": 0.8, "rng": 3, "spd": 11, "kind": "flying", "dt": "Slashing", "at": "Light", "traits": {"backline": true}},
    "card": {"name": "Dive", "text": "Once the front lines meet, flies over them to attack the back line."},
    "paths": {
     "A": {"name": "Frostbite", "text": "First hit freezes for 1s.", "v": 1, "fit": {"base": 1, "ranged": 0.6}, "grow": true},
@@ -488,7 +488,7 @@
    "cost": 750,
    "bounty": 22, "role": "Glass cannon",
    "shape": [".#..", "####"],
-   "unit": {"name": "Stormbow", "n": 3, "hp": 27, "dmg": 7, "ivl": 0.9, "rng": 18, "spd": 7, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"pierce": true}},
+   "unit": {"name": "Stormbow", "n": 3, "hp": 22, "dmg": 5.6, "ivl": 0.9, "rng": 18, "spd": 7, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"pierce": true}},
    "card": {"name": "Pierce", "text": "Arrows also hit the enemy behind the target for 60% damage."},
    "paths": {
     "A": {"name": "Storm arrows", "text": "Arrows hit 2 enemies behind the target.", "v": 0.6, "fit": {"base": 1.1}, "grow": true},
@@ -521,7 +521,7 @@
    "cost": 500,
    "bounty": 46, "role": "Assassin",
    "shape": ["#.", "##"],
-   "unit": {"name": "Nightblade", "n": 1, "hp": 46, "dmg": 25, "ivl": 0.7, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"sneak": true, "blink": 5}},
+   "unit": {"name": "Nightblade", "n": 1, "hp": 37, "dmg": 20, "ivl": 0.7, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"sneak": true, "blink": 5}},
    "card": {"name": "Shadowstep", "text": "Teleports to the enemy back line. Dodges a hit every 5s."},
    "paths": {
     "A": {"name": "Execute", "text": "×2 damage to enemies below 30% health.", "v": 1, "fit": {"base": 1}, "grow": true},
@@ -554,7 +554,7 @@
    "cost": 1100,
    "bounty": 100, "role": "Siege",
    "shape": ["###", "###"],
-   "unit": {"name": "Doomflinger", "n": 1, "hp": 124, "dmg": 107, "ivl": 3, "rng": 22, "spd": 4, "kind": "siege", "dt": "Siege", "at": "Unarmored", "traits": {"splash": {"r": 3, "pct": 0.6}, "launch": true}},
+   "unit": {"name": "Doomflinger", "n": 1, "hp": 99, "dmg": 86, "ivl": 3, "rng": 22, "spd": 4, "kind": "siege", "dt": "Siege", "at": "Unarmored", "traits": {"splash": {"r": 3, "pct": 0.6}, "launch": true}},
    "card": {"name": "Goblin toss", "text": "60% splash damage to 2 more enemies. Every 2nd shot spawns a goblin. Can't hit flyers."},
    "paths": {
     "A": {"name": "Big goblins", "text": "Goblins have ×2 health and damage.", "v": 1, "fit": {"base": 1.1}, "grow": true},
@@ -571,7 +571,7 @@
    "cost": 500,
    "bounty": 22, "role": "Fighter",
    "shape": ["..#", "###"],
-   "unit": {"name": "Frost Wolf", "n": 2, "hp": 140, "dmg": 14, "ivl": 0.9, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"howl": 0.3}},
+   "unit": {"name": "Frost Wolf", "n": 2, "hp": 112, "dmg": 11.2, "ivl": 0.9, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"howl": 0.3}},
    "card": {"name": "Howl", "text": "Every 6s, nearby wolves deal +30% damage for 3s."},
    "paths": {
     "A": {"name": "Pack hunt", "text": "Howl affects all nearby allies.", "v": null, "fit": {"base": 1.2}, "grow": false},
@@ -588,7 +588,7 @@
    "cost": 750,
    "bounty": 34, "role": "Anti-air",
    "shape": ["#...", "####"],
-   "unit": {"name": "Wyvern Rider", "n": 2, "hp": 74, "dmg": 16, "ivl": 1, "rng": 10, "spd": 9, "kind": "flying", "dt": "Piercing", "at": "Light", "traits": {"harpoon": 3}},
+   "unit": {"name": "Wyvern Rider", "n": 2, "hp": 59, "dmg": 12.8, "ivl": 1, "rng": 10, "spd": 9, "kind": "flying", "dt": "Piercing", "at": "Light", "traits": {"harpoon": 3}},
    "card": {"name": "Harpoon", "text": "Every 3rd attack on a flyer deals ×3 damage."},
    "paths": {
     "A": {"name": "Dive bomb", "text": "Each rider's first attack deals ×3 damage.", "v": 2, "fit": {"base": 1}, "grow": true},
@@ -605,7 +605,7 @@
    "cost": 500,
    "bounty": 12, "role": "Swarm",
    "shape": [".###", "##.."],
-   "unit": {"name": "Grunt", "n": 4, "hp": 70, "dmg": 9, "ivl": 1, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"growOnKill": true}},
+   "unit": {"name": "Grunt", "n": 4, "hp": 56, "dmg": 7.2, "ivl": 1, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"growOnKill": true}},
    "card": {"name": "Bloodlust", "text": "+15% damage per kill (max +150%)."},
    "paths": {
     "A": {"name": "Blood frenzy", "text": "Max +300% instead of +150%.", "v": 3, "fit": {"base": 1}, "grow": true},
@@ -622,7 +622,7 @@
    "cost": 750,
    "bounty": 22, "role": "Glass cannon",
    "shape": ["..#.", "####"],
-   "unit": {"name": "Headhunter", "n": 3, "hp": 32, "dmg": 13, "ivl": 1.1, "rng": 15, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"backline": true}},
+   "unit": {"name": "Headhunter", "n": 3, "hp": 26, "dmg": 10.4, "ivl": 1.1, "rng": 15, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"backline": true}},
    "card": {"name": "Snipe", "text": "Attacks the back line first."},
    "paths": {
     "A": {"name": "Trophies", "text": "Each kill gives all Headhunters +5% damage this battle.", "v": 0.05, "fit": {"base": 1.1}, "grow": true},
@@ -639,7 +639,7 @@
    "cost": 500,
    "bounty": 16, "role": "Tank",
    "shape": ["##.", "###"],
-   "unit": {"name": "Ironhide", "n": 3, "hp": 126, "dmg": 3, "ivl": 1.2, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"bristle": 0.6}},
+   "unit": {"name": "Ironhide", "n": 3, "hp": 101, "dmg": 2.4, "ivl": 1.2, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"bristle": 0.6}},
    "card": {"name": "Thorns", "text": "For 2s of every 5s, melee attackers take 60% of their damage back."},
    "paths": {
     "A": {"name": "Barbed hide", "text": "Attackers take 120% back.", "v": 1.2, "fit": {"base": 0.5, "melee": 1.5}, "grow": true},
@@ -656,7 +656,7 @@
    "cost": 500,
    "bounty": 22, "role": "Splash",
    "shape": ["##.", ".##"],
-   "unit": {"name": "Cinder Ghoul", "n": 2, "hp": 114, "dmg": 6, "ivl": 1.2, "rng": 2.5, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"deathBurst": {"r": 3, "dmg": 85}}},
+   "unit": {"name": "Cinder Ghoul", "n": 2, "hp": 91, "dmg": 4.8, "ivl": 1.2, "rng": 2.5, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"deathBurst": {"r": 3, "dmg": 68}}},
    "card": {"name": "Cinderburst", "text": "Explodes on death, hitting up to 3 enemies."},
    "paths": {
     "A": {"name": "Bigger blast", "text": "The explosion is 50% bigger and deals +50% damage.", "v": 0.5, "fit": {"base": 1.1}, "grow": true},
@@ -689,7 +689,7 @@
    "cost": 500,
    "bounty": 22, "role": "Fighter",
    "shape": ["####"],
-   "unit": {"name": "Wight", "n": 2, "hp": 124, "dmg": 16, "ivl": 1.1, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"lifesteal": 0.3}},
+   "unit": {"name": "Wight", "n": 2, "hp": 99, "dmg": 12.8, "ivl": 1.1, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"lifesteal": 0.3}},
    "card": {"name": "Lifesteal", "text": "Heals for 30% of the damage it deals."},
    "paths": {
     "A": {"name": "Soul siphon", "text": "Heals for 60%.", "v": 0.6, "fit": {"base": 1.1}, "grow": true},
@@ -709,8 +709,8 @@
    "unit": {
     "name": "Bonehurler",
     "n": 1,
-    "hp": 120,
-    "dmg": 67,
+    "hp": 96,
+    "dmg": 54,
     "ivl": 3.4,
     "rng": 22,
     "spd": 3.5,
@@ -735,7 +735,7 @@
    "cost": 1100,
    "bounty": 50, "role": "Scaling",
    "shape": ["#..", "#..", "###"],
-   "unit": {"name": "Wraith", "n": 2, "hp": 106, "dmg": 17, "ivl": 1.2, "rng": 8, "spd": 8.5, "kind": "flying", "dt": "Magic", "at": "Unarmored", "traits": {"harvest": true}},
+   "unit": {"name": "Wraith", "n": 2, "hp": 85, "dmg": 13.6, "ivl": 1.2, "rng": 8, "spd": 8.5, "kind": "flying", "dt": "Magic", "at": "Unarmored", "traits": {"harvest": true}},
    "card": {"name": "Soul harvest", "text": "Each kill gives Wraiths you spawn later +2% health and damage (max +100%)."},
    "paths": {
     "A": {"name": "Endless hunger", "text": "+4% per kill.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
@@ -752,7 +752,7 @@
    "cost": 500,
    "bounty": 44, "role": "Support",
    "shape": [".##", "##.", ".#."],
-   "unit": {"name": "Pale Priest", "n": 1, "hp": 88, "dmg": 21, "ivl": 1.6, "rng": 14, "spd": 5, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"heal": true}},
+   "unit": {"name": "Pale Priest", "n": 1, "hp": 70, "dmg": 16.8, "ivl": 1.6, "rng": 14, "spd": 5, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"heal": true}},
    "card": {"name": "Mend", "text": "Each attack also heals the most hurt ally nearby."},
    "paths": {
     "A": {"name": "Mass mend", "text": "Also heals 2 more allies for 50%.", "v": 0.5, "fit": {"base": 1.1}, "grow": true},
@@ -785,7 +785,7 @@
    "cost": 750,
    "bounty": 68, "role": "Control",
    "shape": ["#####"],
-   "unit": {"name": "Rimefiend", "n": 1, "hp": 102, "dmg": 36, "ivl": 1.5, "rng": 17, "spd": 6, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"slow": true}},
+   "unit": {"name": "Rimefiend", "n": 1, "hp": 82, "dmg": 29, "ivl": 1.5, "rng": 17, "spd": 6, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"slow": true}},
    "card": {"name": "Ice spikes", "text": "Hits slow by 30%."},
    "paths": {
     "A": {"name": "Frozen solid", "text": "Every 4th hit freezes for 1.5s.", "v": 1.5, "fit": {"base": 1}, "grow": true},
@@ -802,7 +802,7 @@
    "cost": 1100,
    "bounty": 100, "role": "Splash",
    "shape": ["##..", "####"],
-   "unit": {"name": "Storm Tyrant", "n": 1, "hp": 168, "dmg": 68, "ivl": 2.2, "rng": 16, "spd": 5, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"splash": {"r": 3.5, "pct": 1}, "ramp": true}},
+   "unit": {"name": "Storm Tyrant", "n": 1, "hp": 134, "dmg": 54, "ivl": 2.2, "rng": 16, "spd": 5, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"splash": {"r": 3.5, "pct": 1}, "ramp": true}},
    "card": {"name": "Tempest", "text": "100% splash damage to 2 more enemies. +10% damage per attack, resets each round."},
    "paths": {
     "A": {"name": "Eye of the storm", "text": "The bonus damage no longer resets each round.", "v": null, "fit": {"base": 1.2}, "grow": false},
@@ -819,7 +819,7 @@
    "cost": 500,
    "bounty": 44, "role": "Siege",
    "shape": ["#"],
-   "unit": {"name": "Gargoyle", "n": 1, "hp": 236, "dmg": 34, "ivl": 1.8, "rng": 3, "spd": 8, "kind": "flying", "dt": "Siege", "at": "Heavy", "traits": {"towerDive": true}},
+   "unit": {"name": "Gargoyle", "n": 1, "hp": 189, "dmg": 27, "ivl": 1.8, "rng": 3, "spd": 8, "kind": "flying", "dt": "Siege", "at": "Heavy", "traits": {"towerDive": true}},
    "card": {"name": "Tower dive", "text": "Once your front line reaches the enemy tower, flies straight at it."},
    "paths": {
     "A": {"name": "Stone form", "text": "Takes 50% less damage until it dives.", "v": 0.5, "fit": {"base": 1, "fly": 0.5}, "grow": true},
@@ -836,7 +836,7 @@
    "cost": 500,
    "bounty": 16, "role": "Control",
    "shape": ["##.", ".#.", ".##"],
-   "unit": {"name": "Shade Imp", "n": 3, "hp": 93, "dmg": 8, "ivl": 0.8, "rng": 2.5, "spd": 8.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"snare": 1.5}},
+   "unit": {"name": "Shade Imp", "n": 3, "hp": 74, "dmg": 6.4, "ivl": 0.8, "rng": 2.5, "spd": 8.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"snare": 1.5}},
    "card": {"name": "Trap", "text": "Each round, each Imp lays a trap (max 6): damages and stuns a ground enemy for 1.5s."},
    "paths": {
     "A": {"name": "Wide snares", "text": "Traps hit up to 3 enemies.", "v": null, "fit": {"base": 1, "melee": 0.8}, "grow": false},
@@ -853,7 +853,7 @@
    "cost": 600,
    "bounty": 54, "role": "Control",
    "shape": ["#..", "#..", "###"],
-   "unit": {"name": "Fallen Lancer", "n": 1, "hp": 250, "dmg": 22, "ivl": 1.4, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"hook": true}},
+   "unit": {"name": "Fallen Lancer", "n": 1, "hp": 200, "dmg": 17.6, "ivl": 1.4, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"hook": true}},
    "card": {"name": "Chain hook", "text": "Once a round, pulls the strongest back-line enemy to it."},
    "paths": {
     "A": {"name": "Second throw", "text": "Hooks every 8s.", "v": 8, "fit": {"base": 0.8, "ranged": 1.2}, "grow": true},
@@ -870,7 +870,7 @@
    "cost": 500,
    "bounty": 14, "role": "Splash",
    "shape": ["#.", "##"],
-   "unit": {"name": "Cinderfox", "n": 3, "hp": 82, "dmg": 8, "ivl": 0.9, "rng": 2.5, "spd": 8, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"trail": true}},
+   "unit": {"name": "Cinderfox", "n": 3, "hp": 66, "dmg": 6.4, "ivl": 0.9, "rng": 2.5, "spd": 8, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"trail": true}},
    "card": {"name": "Ember trail", "text": "Leaves burning ground behind it when near enemies."},
    "paths": {
     "A": {"name": "Lingering embers", "text": "The fire burns 2s longer.", "v": 2, "fit": {"base": 1, "melee": 0.8}, "grow": true},
@@ -887,7 +887,7 @@
    "cost": 1100,
    "bounty": 100, "role": "Tank",
    "shape": ["###.", "####"],
-   "unit": {"name": "Rimehorn", "n": 1, "hp": 1490, "dmg": 39, "ivl": 1.7, "rng": 3, "spd": 5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"trample": true}, "rad": 1.7},
+   "unit": {"name": "Rimehorn", "n": 1, "hp": 1192, "dmg": 31, "ivl": 1.7, "rng": 3, "spd": 5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"trample": true}, "rad": 1.7},
    "card": {"name": "Trample", "text": "Walks over enemies that have under a third of its own health, slowing them for 2s."},
    "paths": {
     "A": {"name": "Frozen hooves", "text": "The first trample on each enemy freezes it for 1s.", "v": 1, "fit": {"base": 1, "melee": 1}, "grow": true},
@@ -904,7 +904,7 @@
    "cost": 750,
    "bounty": 18, "role": "Swarm",
    "shape": ["###", ".#.", ".#."],
-   "unit": {"name": "Stormcrow", "n": 4, "hp": 34, "dmg": 7, "ivl": 0.8, "rng": 3, "spd": 10.5, "kind": "flying", "dt": "Piercing", "at": "Unarmored", "traits": {"mob": 0.1}},
+   "unit": {"name": "Stormcrow", "n": 4, "hp": 27, "dmg": 5.6, "ivl": 0.8, "rng": 3, "spd": 10.5, "kind": "flying", "dt": "Piercing", "at": "Unarmored", "traits": {"mob": 0.1}},
    "card": {"name": "Mob", "text": "+10% damage per other Stormcrow on the same target (max +80%)."},
    "paths": {
     "A": {"name": "Murder of crows", "text": "+18% per Stormcrow.", "v": 0.18, "fit": {"base": 1.1}, "grow": true},
@@ -921,7 +921,7 @@
    "cost": 500,
    "bounty": 44, "role": "Assassin",
    "shape": ["##", "##"],
-   "unit": {"name": "Burrowback", "n": 1, "hp": 154, "dmg": 31, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"tunnel": true}},
+   "unit": {"name": "Burrowback", "n": 1, "hp": 123, "dmg": 25, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"tunnel": true}},
    "card": {"name": "Tunnel", "text": "Once, digs under the enemy front line and comes up behind it."},
    "paths": {
     "A": {"name": "Cave-in", "text": "Coming up stuns up to 3 enemies for 1.5s.", "v": 1.5, "fit": {"base": 1, "ranged": 0.8}, "grow": true},
@@ -938,7 +938,7 @@
    "cost": 500,
    "bounty": 44, "role": "Assassin",
    "shape": ["##.", ".##"],
-   "unit": {"name": "Duskpanther", "n": 1, "hp": 97, "dmg": 33, "ivl": 1, "rng": 2.5, "spd": 8.5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"pounce": 2, "slip": 1}},
+   "unit": {"name": "Duskpanther", "n": 1, "hp": 78, "dmg": 26, "ivl": 1, "rng": 2.5, "spd": 8.5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"pounce": 2, "slip": 1}},
    "card": {"name": "Pounce", "text": "First hit on each enemy deals ×2 damage. Can't be targeted for 1s after it."},
    "paths": {
     "A": {"name": "Long leap", "text": "Leaps at new enemies from up to 7 range.", "v": 7, "fit": {"base": 1, "ranged": 0.8}, "grow": false},
@@ -971,11 +971,11 @@
    "cost": 1100,
    "bounty": 100, "role": "Fighter",
    "shape": ["#..", "###", "###"],
-   "unit": {"name": "Furnace Golem", "n": 1, "hp": 790, "dmg": 71, "ivl": 1.8, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"meltdown": true}, "rad": 1.6},
+   "unit": {"name": "Furnace Golem", "n": 1, "hp": 632, "dmg": 57, "ivl": 1.8, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"meltdown": true}, "rad": 1.6},
    "card": {"name": "Meltdown", "text": "Below 30% health, deals ×2 damage but burns itself."},
    "paths": {
     "A": {"name": "Overheat", "text": "Meltdown starts below 50% health.", "v": 0.5, "fit": {"base": 1.1}, "grow": false},
-    "B": {"name": "Core blast", "text": "Explodes on death for 150 damage, hitting up to 3 enemies.", "v": 150, "fit": {"base": 1, "melee": 0.6}, "grow": true}
+    "B": {"name": "Core blast", "text": "Explodes on death for 120 damage, hitting up to 3 enemies.", "v": 120, "fit": {"base": 1, "melee": 0.6}, "grow": true}
    }
   },
   {
@@ -988,7 +988,7 @@
    "cost": 500,
    "bounty": 22, "role": "Glass cannon",
    "shape": ["###", ".#."],
-   "unit": {"name": "Coldsteel Sentry", "n": 2, "hp": 47, "dmg": 9, "ivl": 1.1, "rng": 15, "spd": 5, "kind": "ranged", "dt": "Piercing", "at": "Medium", "traits": {"lock": true}},
+   "unit": {"name": "Coldsteel Sentry", "n": 2, "hp": 38, "dmg": 7.2, "ivl": 1.1, "rng": 15, "spd": 5, "kind": "ranged", "dt": "Piercing", "at": "Medium", "traits": {"lock": true}},
    "card": {"name": "Lock on", "text": "+10% damage per shot in a row at the same enemy (max +100%)."},
    "paths": {
     "A": {"name": "Frost rounds", "text": "Every 5th shot in a row at the same enemy freezes it for 1s.", "v": 1, "fit": {"base": 1, "melee": 0.6}, "grow": true},
@@ -1005,7 +1005,7 @@
    "cost": 750,
    "bounty": 34, "role": "Splash",
    "shape": ["###", ".#.", ".#."],
-   "unit": {"name": "Spark Drone", "n": 2, "hp": 53, "dmg": 14, "ivl": 1.2, "rng": 9, "spd": 8.5, "kind": "flying", "dt": "Magic", "at": "Light", "traits": {"relay": 0.5}},
+   "unit": {"name": "Spark Drone", "n": 2, "hp": 42, "dmg": 11.2, "ivl": 1.2, "rng": 9, "spd": 8.5, "kind": "flying", "dt": "Magic", "at": "Light", "traits": {"relay": 0.5}},
    "card": {"name": "Relay", "text": "Hits chain to 1 enemy per nearby drone (max 2 enemies) for 50% damage."},
    "paths": {
     "A": {"name": "Strong relay", "text": "Chained hits deal 80% damage.", "v": 0.8, "fit": {"base": 1.1}, "grow": true},
@@ -1022,7 +1022,7 @@
    "cost": 500,
    "bounty": 16, "role": "Tank",
    "shape": ["###"],
-   "unit": {"name": "Cobblekin", "n": 3, "hp": 106, "dmg": 3, "ivl": 1.2, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"reassemble": true}},
+   "unit": {"name": "Cobblekin", "n": 3, "hp": 85, "dmg": 2.4, "ivl": 1.2, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"reassemble": true}},
    "card": {"name": "Reassemble", "text": "Each time 2 Cobblekin die close together, 1 revives."},
    "paths": {
     "A": {"name": "Solid bond", "text": "The revived one has +60% health and damage.", "v": 0.6, "fit": {"base": 1.1}, "grow": true},
@@ -1039,7 +1039,7 @@
    "cost": 750,
    "bounty": 68, "role": "Tank",
    "shape": ["###", "##."],
-   "unit": {"name": "Decoy", "n": 1, "hp": 600, "dmg": 11, "ivl": 1.3, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"lure": true}},
+   "unit": {"name": "Decoy", "n": 1, "hp": 480, "dmg": 8.8, "ivl": 1.3, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"lure": true}},
    "card": {"name": "Decoy", "text": "Ranged attackers must target it first."},
    "paths": {
     "A": {"name": "Mirror shards", "text": "Ranged attackers take 30% of their damage back.", "v": 0.3, "fit": {"base": 0.5, "ranged": 2}, "grow": true},
@@ -1077,7 +1077,7 @@
   {
    "id": "c_muster", "name": "Mustering Field", "faction": "Orcs", "element": "Storm", "kind": "spawner", "rarity": "Bronze", "cost": 500, "bounty": 14, "role": "Swarm", "commander": "magra",
    "shape": ["####", "#..."],
-   "unit": {"name": "Clansman", "n": 1, "like": 3, "hp": 95, "dmg": 12, "ivl": 1, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"muster": 5}},
+   "unit": {"name": "Clansman", "n": 1, "like": 3, "hp": 76, "dmg": 9.6, "ivl": 1, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"muster": 5}},
    "card": {"name": "Muster", "text": "Spawns 1 Clansman per 2 buildings in your base (max 5)."},
    "paths": {
     "A": {"name": "War songs", "text": "+3% damage per different building in your base.", "v": 0.03, "fit": {"base": 1.1}, "grow": true},
@@ -1087,7 +1087,7 @@
   {
    "id": "c_spire", "name": "Singing Spire", "faction": "Elves", "element": "Light", "kind": "spawner", "rarity": "Bronze", "cost": 700, "bounty": 32, "role": "Support", "commander": "ilvane",
    "shape": [".#.", "###"],
-   "unit": {"name": "Spiresinger", "n": 2, "hp": 40, "dmg": 9, "ivl": 1.2, "rng": 14, "spd": 7, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"song": 8}},
+   "unit": {"name": "Spiresinger", "n": 2, "hp": 32, "dmg": 7.2, "ivl": 1.2, "rng": 14, "spd": 7, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"song": 8}},
    "card": {"name": "Tower song", "text": "Every 8th hit, your tower also shoots the target, at any range. Has your tower's element."},
    "paths": {
     "A": {"name": "Chorus", "text": "Every 5th hit.", "v": 5, "fit": {"base": 1.1}, "grow": false},
@@ -1097,7 +1097,7 @@
   {
    "id": "c_cradle", "name": "Titan's Cradle", "faction": "Dwarves", "element": "Earth", "kind": "spawner", "rarity": "Silver", "cost": 900, "bounty": 180, "role": "Scaling", "commander": "hadrum",
    "shape": ["###", "###", "#.."],
-   "unit": {"name": "Stone Titan", "n": 1, "hp": 1000, "dmg": 50, "ivl": 1.8, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "rad": 1.8, "traits": {"titan": 0.3}},
+   "unit": {"name": "Stone Titan", "n": 1, "hp": 800, "dmg": 40, "ivl": 1.8, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "rad": 1.8, "traits": {"titan": 0.3}},
    "card": {"name": "Slumber", "text": "Every 3rd round, spawns a Titan (+30% health and damage each time)."},
    "paths": {
     "A": {"name": "Last tremor", "text": "On death, stuns up to 3 nearby enemies for 2s.", "v": 2, "fit": {"base": 1}, "grow": true},
@@ -1107,7 +1107,7 @@
   {
    "id": "c_grave", "name": "Paupers' Grave", "faction": "Undead", "element": "Shadow", "kind": "spawner", "rarity": "Bronze", "cost": 500, "bounty": 10, "role": "Swarm", "commander": "ysolt", "look": "b_earth",
    "shape": ["##", "##"],
-   "unit": {"name": "Pauper", "look": "u_fire", "n": 3, "hp": 60, "dmg": 7, "ivl": 1, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"graves": {"per": 4, "max": 5}}},
+   "unit": {"name": "Pauper", "look": "u_fire", "n": 3, "hp": 48, "dmg": 5.6, "ivl": 1, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"graves": {"per": 4, "max": 5}}},
    "card": {"name": "Mass grave", "text": "Spawns 1 more per 4 of your units that died last round (max +5)."},
    "paths": {
     "A": {"name": "Deep grave", "text": "1 more per 3 units that died (max +8).", "v": 8, "fit": {"base": 1.1}, "grow": false},
@@ -1117,7 +1117,7 @@
   {
    "id": "c_casting", "name": "Casting Floor", "faction": "Automata", "element": "Storm", "kind": "spawner", "rarity": "Silver", "cost": 750, "bounty": 14, "role": "Fighter", "commander": "pell", "look": "a_light",
    "shape": ["##", "#."],
-   "unit": {"name": "Blank", "look": "a_frost", "n": 2, "hp": 95, "dmg": 10, "ivl": 1.2, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"recast": true}},
+   "unit": {"name": "Blank", "look": "a_frost", "n": 2, "hp": 76, "dmg": 8, "ivl": 1.2, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"recast": true}},
    "card": {"name": "Recast", "text": "Spawns the same units as the strongest adjacent building."},
    "paths": {
     "A": {"name": "Finer mold", "text": "+15% health and damage.", "v": 0.15, "fit": {"base": 1.1}, "grow": true},
@@ -1127,7 +1127,7 @@
   {
    "id": "c_chimera", "name": "Chimera Pit", "faction": "Demons", "element": "Fire", "kind": "spawner", "rarity": "Silver", "cost": 750, "bounty": 70, "role": "Fighter", "commander": "ozrith", "look": "b_shadow",
    "shape": ["##.", ".##"],
-   "unit": {"name": "Chimera", "look": "b_shadow", "n": 1, "hp": 320, "dmg": 22, "ivl": 1.2, "rng": 2.5, "spd": 7, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"chimera": true}},
+   "unit": {"name": "Chimera", "look": "b_shadow", "n": 1, "hp": 256, "dmg": 17.6, "ivl": 1.2, "rng": 2.5, "spd": 7, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"chimera": true}},
    "card": {"name": "Chimera", "text": "Has every trait in your base."},
    "paths": {
     "A": {"name": "Many skins", "text": "+8% health and damage per trait it has.", "v": 0.08, "fit": {"base": 1.1}, "grow": true},
@@ -1137,7 +1137,7 @@
   {
    "id": "c_pen", "name": "Whistler's Pen", "faction": "Beastkin", "element": "Frost", "kind": "spawner", "rarity": "Bronze", "cost": 500, "bounty": 18, "role": "Support", "commander": "fenja", "look": "o_frost",
    "shape": ["#.#", "###"],
-   "unit": {"name": "Trapper", "look": "h_fire", "n": 2, "hp": 38, "dmg": 6, "ivl": 1.1, "rng": 13, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"tamer": 0.5}},
+   "unit": {"name": "Trapper", "look": "h_fire", "n": 2, "hp": 30, "dmg": 4.8, "ivl": 1.1, "rng": 13, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"tamer": 0.5}},
    "card": {"name": "Litter", "text": "Also spawns one more of the enemy you tamed, at half health and damage."},
    "paths": {
     "A": {"name": "Twins", "text": "Spawns two more, not one.", "v": 2, "fit": {"base": 1.1}, "grow": false},
@@ -1149,7 +1149,7 @@
   {
    "id": "q_stag", "name": "The White Stag", "faction": "Beastkin", "element": "Frost", "kind": "spawner", "rarity": "Unique", "cost": 500, "bounty": 46, "role": "Fighter", "unique": true, "look": "b_earth",
    "shape": ["##", "##"],
-   "unit": {"name": "White Stag", "look": "b_frost", "n": 1, "hp": 295, "dmg": 20, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"lonely": 0.2}},
+   "unit": {"name": "White Stag", "look": "b_frost", "n": 1, "hp": 236, "dmg": 16, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"lonely": 0.2}},
    "card": {"name": "Last of its kind", "text": "+20% health and damage per empty place in your deck (max +60%)."},
    "paths": {
     "A": {"name": "Great antlers", "text": "Hits up to 2 more enemies beside the target for 50% damage.", "v": 0.5, "fit": {"base": 1.1}, "grow": true},
@@ -1188,7 +1188,7 @@
   }
  ],
  "SUMMONS": {
-  "headsman": {"name": "The Headsman", "rad": 1.6, "hp": 700, "dmg": 55, "ivl": 1.6, "rng": 3, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"splash": {"r": 2.5, "pct": 0.6}, "unstoppable": true}},
+  "headsman": {"name": "The Headsman", "rad": 1.6, "hp": 560, "dmg": 44, "ivl": 1.6, "rng": 3, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"splash": {"r": 2.5, "pct": 0.6}, "unstoppable": true}},
   "warlord": {
    "name": "The Ashen Warlord",
    "rad": 1.7,
@@ -1202,13 +1202,13 @@
    "at": "Heavy",
    "traits": {"splash": {"r": 3, "pct": 1}, "reach": true, "unstoppable": true}
   },
-  "skeleton": {"name": "Skeleton", "hp": 60, "dmg": 8, "ivl": 1.1, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {}},
-  "gobling": {"name": "Flung Goblin", "hp": 30, "dmg": 5, "ivl": 1, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {}},
+  "skeleton": {"name": "Skeleton", "hp": 48, "dmg": 6.4, "ivl": 1.1, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {}},
+  "gobling": {"name": "Flung Goblin", "hp": 24, "dmg": 4, "ivl": 1, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {}},
   "colossus": {
    "name": "Bone Colossus",
    "rad": 1.7,
-   "hp": 900,
-   "dmg": 45,
+   "hp": 720,
+   "dmg": 36,
    "ivl": 1.6,
    "rng": 3,
    "spd": 4.5,
@@ -1217,7 +1217,7 @@
    "at": "Heavy",
    "traits": {"splash": {"r": 3, "pct": 0.5}, "feast": 0.05}
   },
-  "greaterDemon": {"name": "Greater Demon", "rad": 1.5, "hp": 1100, "dmg": 75, "ivl": 1.5, "rng": 3, "spd": 6, "kind": "melee", "dt": "Magic", "at": "Heavy", "traits": {"stomp": 3}}
+  "greaterDemon": {"name": "Greater Demon", "rad": 1.5, "hp": 880, "dmg": 60, "ivl": 1.5, "rng": 3, "spd": 6, "kind": "melee", "dt": "Magic", "at": "Heavy", "traits": {"stomp": 3}}
  },
  "RUN": {
   "RUN_CFG": {
@@ -1235,12 +1235,12 @@
    "stages": [
     {"toFloor": 0, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1, "units": 0.078},
     {"toFloor": 3, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1, "units": 0.33},
-    {"toFloor": 7, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1, "units": 0.285},
-    {"toFloor": 99, "tier": "late", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.2}, "startLevel": 1, "units": 0.339}
+    {"toFloor": 7, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1, "units": 0.349},
+    {"toFloor": 99, "tier": "late", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.2}, "startLevel": 1, "units": 0.406}
    ],
-   "elite": {"early": {"poolSize": 6, "units": 0.123}, "tier": "elite", "poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "extraSteps": 2, "maxElements": 4, "peakOpens": true, "units": 0.123},
-   "boss": {"tier": "boss", "poolSize": 8, "ai": {"delay": 1, "mistake": 0}, "extraSteps": 3, "startLevel": 1},
-   "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3, "modifier": "riven", "peak": 1, "peakOpens": true, "units": 0.258},
+   "elite": {"early": {"poolSize": 6, "units": 0.123}, "tier": "elite", "poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "extraSteps": 2, "maxElements": 4, "peakOpens": true, "units": 0.179},
+   "boss": {"tier": "boss", "poolSize": 8, "ai": {"delay": 1, "mistake": 0}, "extraSteps": 3, "startLevel": 1, "units": 0.12},
+   "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3, "modifier": "riven", "peak": 1, "peakOpens": true, "units": 0.384},
    "peakEvery": 9,
    "peakFrom": 5,
    "secondHalfPeak": 0,
@@ -1290,8 +1290,8 @@
    "eventWeights": {"old": 5, "gauntlet": 1, "oath": 1, "duel": 1, "headsman": 1, "hourglass": 1, "sundered": 1},
    "gauntletRelics": 2,
    "oathKeep": 3,
-   "headsmanHp": 700,
-   "headsmanGrow": 90,
+   "headsmanHp": 560,
+   "headsmanGrow": 72,
    "hourglassRounds": 12,
    "hourglassCrowns": 120,
    "relicTagMax": 1, "relicLean": {"win": 2, "shop": 1, "first": 1},
@@ -1300,8 +1300,8 @@
   "DECK": {"size": 10, "most": 4, "price": 60, "priceStep": 30},
   "TRAITS": [
    {"id": "thorns", "name": "Thorns", "text": "Melee attackers take 50% of their damage back.", "gives": {"thorns": 0.5}, "never": ["o_light"]},
-   {"id": "shielded", "name": "Shielded", "text": "Spawns with a 40 shield. Grows with level.", "gives": {"shielded": 40}, "never": []},
-   {"id": "volatile", "name": "Volatile", "text": "On death, 22 damage to up to 3 enemies.", "gives": {"volatile": {"r": 3, "dmg": 22}}, "never": ["u_fire"]},
+   {"id": "shielded", "name": "Shielded", "text": "Spawns with a 32 shield. Grows with level.", "gives": {"shielded": 32}, "never": []},
+   {"id": "volatile", "name": "Volatile", "text": "On death, 18 damage to up to 3 enemies.", "gives": {"volatile": {"r": 3, "dmg": 18}}, "never": ["u_fire"]},
    {"id": "freezing", "name": "Freezing", "text": "A unit's first hit freezes for 3s.", "gives": {"freezing": 3}, "never": ["de_frost", "e_frost", "de_earth"]},
    {"id": "vampiric", "name": "Vampiric", "text": "Heals for 45% of the damage it deals.", "gives": {"vampiric": 0.45}, "never": ["u_storm", "de_earth"]},
    {"id": "splitting", "name": "Splitting", "text": "On death, splits into 2 small copies.", "gives": {"splitting": 0.3}, "never": []}
@@ -1402,7 +1402,7 @@
    {"id": "strike", "name": "Masons' Strike", "text": "building upgrades cost ×1.5 gold.", "on": true, "v": {"cost": 1.5}},
    {"id": "veins", "name": "Empty Veins", "text": "no gold mines. Both sides start with +1,500 gold.", "on": true, "v": {"gold": 1500}},
    {"id": "rust", "name": "Rust Moon", "text": "all units are Unarmored.", "on": true, "v": {}},
-   {"id": "restless", "name": "Restless Dead", "text": "units that die come back as Skeletons for the other side.", "on": true, "v": {"hp": 110, "dmg": 11}},
+   {"id": "restless", "name": "Restless Dead", "text": "units that die come back as Skeletons for the other side.", "on": true, "v": {"hp": 88, "dmg": 8.8}},
    {"id": "banners", "name": "Gathered Banners", "text": "every faction and element bonus counts 1 more building.", "on": true, "v": {"n": 1}},
    {"id": "crumble", "name": "Crumbling Walls", "text": "both towers start at 50% health.", "on": false, "v": {"life": 0.5}},
    {"id": "riven", "name": "Split Lane", "text": "2 separate lanes. Pick one for each building.", "on": false, "v": {"lanes": 2, "share": 0.67, "hold": 2, "income": 50}}

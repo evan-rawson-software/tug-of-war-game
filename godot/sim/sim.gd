@@ -1427,7 +1427,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 		u.lat = inStrip(st, u.strip, float(lat) if lat != null else stripMid(st, u.strip) + (st.rng.next() * 2 - 1) * (st.laneHalf / st.strips - 1))
 	else: u.lat = float(lat) if lat != null else (st.rng.next() * 2 - 1) * (st.laneHalf - 1)
 	var rad = spec.get("rad")
-	u.rad = float(rad) if truthy(rad) else (1.2 if spec.kind == "siege" else (1.0 if float(spec.hp) >= 200 else 0.8))
+	u.rad = float(rad) if truthy(rad) else (1.2 if spec.kind == "siege" else (1.0 if float(spec.hp) >= 160 else 0.8))
 	u.name = spec.name
 	u.kind = spec.kind
 	u.flying = spec.kind == "flying"
