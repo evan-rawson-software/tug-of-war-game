@@ -1233,14 +1233,14 @@
    "mixedBattleChance": 0.5,
    "otherWeights": {"shop": 4, "event": 3, "upgrade": 3},
    "stages": [
-    {"toFloor": 0, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1, "units": 0.127},
-    {"toFloor": 3, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1, "units": 0.39},
-    {"toFloor": 7, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1, "units": 0.343},
-    {"toFloor": 99, "tier": "late", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.2}, "startLevel": 1, "units": 0.399}
+    {"toFloor": 0, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1, "units": 0.078},
+    {"toFloor": 3, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1, "units": 0.33},
+    {"toFloor": 7, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1, "units": 0.285},
+    {"toFloor": 99, "tier": "late", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.2}, "startLevel": 1, "units": 0.339}
    ],
-   "elite": {"early": {"poolSize": 6, "units": 0.174}, "tier": "elite", "poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "extraSteps": 2, "maxElements": 4, "peakOpens": true, "units": 0.174},
+   "elite": {"early": {"poolSize": 6, "units": 0.123}, "tier": "elite", "poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "extraSteps": 2, "maxElements": 4, "peakOpens": true, "units": 0.123},
    "boss": {"tier": "boss", "poolSize": 8, "ai": {"delay": 1, "mistake": 0}, "extraSteps": 3, "startLevel": 1},
-   "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3, "modifier": "riven", "peak": 1, "peakOpens": true, "units": 0.315},
+   "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3, "modifier": "riven", "peak": 1, "peakOpens": true, "units": 0.258},
    "peakEvery": 9,
    "peakFrom": 5,
    "secondHalfPeak": 0,

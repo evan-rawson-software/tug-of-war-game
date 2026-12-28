@@ -2791,6 +2791,7 @@ static func foeOf(u: Unit) -> Unit:
 	return u.foeBy if u.foeT > 0 and not u.foeBy.dead and aimable(u.foeBy, canHitAir(u)) else null
 
 static func pickTarget(st: Dictionary, u: Unit, met: bool):
+	u.wait = null
 	if u.trTowerDive:
 		return null
 	# Challenge: a taunted unit goes for the Knight that challenged it while it lives and can be aimed at
@@ -2821,6 +2822,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var ranged: bool = urng > 4   # Lure: whoever attacks from range shoots it first
 	var back = null; var kd := 1e9
 	var seek = null; var sd := 1e9
+	var hid = null; var hd := 1e9   # the one it would go for if it could be aimed at: out of sight after a Shadowstep or a Pounce, or in a tunnel (see Unit.wait)
 	var fly = null; var fd := 1e9
 	# the enemies to look at: all of them in st.units order, or in a big fight only those the position index says may be
 	# in reach (in another order, so a tie on distance goes to the unit earlier in st.units, as the full scan gives)
@@ -2833,13 +2835,17 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		var dx: float = e.pos - upos
 		if absf(dx) > acq or e.strip != strip:
 			continue
-		if e.cloaked or e.vanishT > 0 or e.dugT > 0 or (e.flying and not air and not (e.pinT > 0)):
+		if e.cloaked or (e.flying and not air and not (e.pinT > 0)):
 			continue
 		var dy: float = e.lat - ulat
 		var d: float = sqrt(dx * dx + dy * dy)
 		if d > acq and absf(dx) > u.sight:   # it sees across the whole lane: nobody walks past an enemy
 			continue
 		var c: float = absf(dx) + side_step * absf(dy)   # front first: one level with it at the side, before one straight ahead that is further on
+		if e.vanishT > 0 or e.dugT > 0:
+			if (c < hd or (c == hd and e.ix < hid.ix)) and not (picky and u.letsGo(e)) and not (u.trTrample and small(u, e)):
+				hd = c; hid = e
+			continue
 		if (c < sd or (c == sd and e.ix < seek.ix)) and not (picky and u.letsGo(e)):
 			sd = c; seek = e
 		if d <= urng:
@@ -2866,6 +2872,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		if best != null: return foe if picky and u.safeFrom(best) and not u.safeFrom(foe) else best
 		return foe if seek == null or (picky and u.safeFrom(seek)) or absf(foe.pos - upos) + side_step * absf(foe.lat - ulat) < sd else seek
 	if best != null: return best
+	if seek == null: u.wait = hid
 	return seek
 
 # Where a flyer goes with nobody to fight. It fights with its army and doesn't go for the enemy tower alone (Evan, 2026-12-25: "The flyers in
@@ -2930,7 +2937,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 # nobody on the lane, or only flyers that wait for their army (flyerGoal) with nobody in sight: nothing more can happen this round
 static func stillLane(st: Dictionary) -> bool:
 	for u in st.units:
-		if not u.dead and (not u.flying or u.trTowerDive or not (st.sides[u.side].onFoot >> u.strip & 1) or u.tg != null or u.pos != u.goal): return false
+		if not u.dead and (not u.flying or u.trTowerDive or not (st.sides[u.side].onFoot >> u.strip & 1) or u.tg != null or u.wait != null or u.pos != u.goal): return false
 	return true
 
 static func step(st: Dictionary, dt: float) -> void:
@@ -3085,7 +3092,9 @@ static func step(st: Dictionary, dt: float) -> void:
 			if u.cd <= 0 and (hits or there):   # at the tower's edge it strikes the tower while the small ones keep out of its reach
 				attack(st, u, tgt if hits else null)
 				u.cd = u.ivl
-			if not there: u.pos += dir * u.spd * f * C("trampleSpd") * dt
+			if not there:
+				u.walks = true
+				u.pos += dir * u.spd * f * C("trampleSpd") * dt
 		elif tgt != null:
 			var d: float = hyp(tgt.pos - u.pos, tgt.lat - u.lat)   # dist(tgt, u)
 			if u.trBeast and d > u.rng and u.cd <= 0 and truthy(u.traits.get("leap")) and d <= float(u.traits.leap) and not u.met.has(tgt.id):
@@ -3103,6 +3112,7 @@ static func step(st: Dictionary, dt: float) -> void:
 				u.onward(u.spd * f * dt)
 			else:
 				var k = u.spd * f * dt / d
+				u.walks = true
 				u.pos += (tgt.pos - u.pos) * k
 				u.lat += (tgt.lat - u.lat) * k
 		elif absf(tp - u.pos) <= u.rng:
@@ -3201,7 +3211,8 @@ static func wearOff(list: Array, dt: float) -> void:
 		list[i].t -= dt
 		if list[i].t <= 0: list.remove_at(i)
 
-# units take up space: bodies on the same layer push each other apart. Returns how many live
+# units take up space: bodies on the same layer push each other apart. Whoever walks up from behind never shoves a fight along the lane
+# (Evan, 2026-12-28: "They should not be moving like that toward the tower"): eight on one used to carry it 18 m in 7 seconds. Returns how many live
 static func pushApart(st: Dictionary, px: PosIndex, units: Array) -> int:
 	var L: float = px.laneLen
 	var W: float = st.laneHalf
@@ -3231,12 +3242,13 @@ static func pushApart(st: Dictionary, px: PosIndex, units: Array) -> int:
 	var R := PackedFloat64Array()
 	var F := PackedByteArray()
 	var I := PackedInt64Array()
-	P.resize(n); Q.resize(n); R.resize(n); F.resize(n); I.resize(n)
+	var M := PackedByteArray()
+	P.resize(n); Q.resize(n); R.resize(n); F.resize(n); I.resize(n); M.resize(n)
 	var odd := false   # a tunnelling, trampling or dragged unit is about: check who may pass through whom
 	for k in n:
 		var u: Unit = at[ps[k]] if keys.is_empty() else units[keys[k][1]]
 		arr[k] = u
-		P[k] = u.pos; Q[k] = u.lat; R[k] = u.rad; F[k] = 1 if u.flying else 0; I[k] = u.id
+		P[k] = u.pos; Q[k] = u.lat; R[k] = u.rad; F[k] = 1 if u.flying else 0; I[k] = u.id; M[k] = 1 if u.walks else 0
 		if u.trTrample or u.dugT > 0 or u.dragOn: odd = true
 	for ai in n:
 		# unit a's values in locals while it is compared with the units after it (only this loop changes them)
@@ -3245,6 +3257,7 @@ static func pushApart(st: Dictionary, px: PosIndex, units: Array) -> int:
 		var ar: float = R[ai]
 		var af: int = F[ai]
 		var aid: int = I[ai]
+		var am: int = M[ai]
 		for bj in range(ai + 1, n):
 			var bp: float = P[bj]
 			if bp - ap > 3.4: break
@@ -3263,7 +3276,16 @@ static func pushApart(st: Dictionary, px: PosIndex, units: Array) -> int:
 			var push: float = (need - d) / 2
 			var ux: float = dx / d
 			var uy: float = dy / d
-			ap -= ux * push; aq -= uy * push; P[bj] = bp + ux * push; Q[bj] += uy * push
+			if am == M[bj]:
+				ap -= ux * push; aq -= uy * push; P[bj] = bp + ux * push; Q[bj] += uy * push
+			else:
+				# one of them walks into the other, which stands and fights: that one makes some room to the side, but isn't moved up or down
+				# the lane. Whoever walks goes round it, also when it came up straight behind it
+				var by := 0.0 if absf(uy) > 0.15 else (push if uy > 0 or (uy == 0 and aid < I[bj]) else -push)
+				if am:
+					ap -= ux * push * 2; aq -= uy * push * 1.5 + by; Q[bj] += uy * push * 0.5
+				else:
+					P[bj] = bp + ux * push * 2; Q[bj] += uy * push * 1.5 + by; aq -= uy * push * 0.5
 		P[ai] = ap
 		Q[ai] = aq
 	var lo0 := 1e9; var hi0 := -1e9; var fr0 := -1e9   # for the next tick: see front above

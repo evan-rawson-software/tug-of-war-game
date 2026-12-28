@@ -42,7 +42,7 @@ const PLAYS := {
 		{"who": "me", "x": -3.4, "z": 0.2, "at": 2.0}, {"who": "me", "x": -3.6, "z": -1.2, "at": 2.0}, {"who": "me", "x": -3.6, "z": 1.6, "at": 2.0}, {"who": "me", "x": -4.6, "z": -0.5, "at": 2.0},
 		{"who": "me", "x": -4.6, "z": 0.9, "at": 2.0}, {"who": "me", "x": -4.8, "z": -1.9, "at": 2.0}, {"who": "me", "x": -4.8, "z": 2.3, "at": 2.0}]},
 	# Deep grave: ten come, against two brutes
-	"c_graveA": {"secs": 3.8, "view": [{"x": -5.8, "z": 0.0}], "shows": [[8, "atk"], [9, "atk"]],
+	"c_graveA": {"secs": 3.8, "view": [{"x": -5.8, "z": 0.0}], "shows": [[10, "atk"], [11, "atk"]],
 		"do": [{"at": 0.7, "who": 0, "kill": true, "by": 3}, {"at": 0.95, "who": 1, "kill": true, "by": 3}, {"at": 1.2, "who": 2, "kill": true, "by": 4}], "cast": [
 		{"who": "me", "still": true, "x": -0.2, "z": 0.2}, {"who": "me", "still": true, "x": 0.1, "z": -1.4}, {"who": "me", "still": true, "x": 0.1, "z": 1.8},
 		{"who": "brute", "foe": true, "still": true, "x": 2.0, "z": -0.8, "dmg": 0.1, "life": 18.0}, {"who": "brute", "foe": true, "still": true, "x": 2.0, "z": 1.4, "dmg": 0.1, "life": 18.0},

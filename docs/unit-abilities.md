@@ -89,6 +89,7 @@ Since 2026-12-23 a shot does nothing until it strikes, and events that come with
 - u.vulnT > 0     Frostbreaker Sunder: a pale ice glow on the unit
 - u.weakT > 0     Runecaster Rune of Weakness: a purple light over its head
 - u.vanishT > 0   can't be targeted (after a Shadowstep or a Pounce): drawn see-through
+- u.wait          whom a unit stays with that can't be targeted for a moment, when it has nobody else to fight (tg is null then)
 - u.blinkCd       seconds until a Nightblade can dodge again: nothing shows it
 - u.sneakOn       whether its step to the back line is still to come this round: nothing shows it
 - u.slowT > 0     slowed (Rimefiend Ice spikes, Quake, etc.): frost crust / pale blue tint

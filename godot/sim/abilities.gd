@@ -157,6 +157,7 @@ static func tunnel(st: Dictionary, u: Sim.Unit, front: Array, met: bool, dt: flo
 		u.pos = u.digA + (u.digB - u.digA) * maxf(0, k)
 		if u.dugT > 0: return true
 		u.dugT = 0; u.tg = null; u.tt = 0
+		u.sight = maxf(u.sight, Sim.C("sight") + 2 * Sim.C("digPast"))   # two that dig in at once come up further apart than they look: each turns back for the other
 		Sim.ab(st, "surface", u, u, 0.5)
 		if Sim.truthy(u.traits.get("packed")): u.shield = maxf(u.shield, u.maxHp * float(u.traits.packed))
 		if Sim.truthy(u.traits.get("caveIn")):

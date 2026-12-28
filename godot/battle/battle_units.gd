@@ -580,11 +580,11 @@ func _moved(r: Rec, u, n: int) -> void:
 # faces the target (else down the lane); in reach means the next blow lands when the cooldown ends
 func _aim(r: Rec, u) -> void:
 	var want := PI / 2 if u.side == 0 else -PI / 2
-	var tg = u.tg
+	var tg = u.tg if u.tg != null else u.wait   # it keeps its eyes on one that can't be aimed at for a moment
 	if tg != null and not tg.dead:
 		var dx: float = L.wx(tg.pos) - r.x; var dz: float = way.z(tg.pos, tg.lat) - r.z
 		if dx * dx + dz * dz > 0.01: want = atan2(dx, dz)
-		r.in_r = Vector2(tg.pos - u.pos, tg.lat - u.lat).length() <= u.rng + 0.05
+		r.in_r = Vector2(tg.pos - u.pos, tg.lat - u.lat).length() <= u.rng + 0.05 and u.tg != null
 		r.tg_pos = spot(Vector3(tg.pos, tg.lat, 1 if tg.flying else 0), u.side)
 	else:
 		if way.gap: want = atan2(signf(want), signf(want) * way.slope(r.x) * way.side(way.lane(u.lat)))   # down its own lane, which bends

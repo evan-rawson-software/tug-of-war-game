@@ -159,7 +159,8 @@ func run() -> bool:
 	fight(ctl.st); up(ctl.st); signs.step(0.05)
 	ok(seen.is_empty(), "nor what went off in the last round")
 	watch(1, 1)
-	ok(seen.size() and seen[0][2].key == "Storm", "and the next round's shows from its first bolt (%s)" % [seen.map(func(x): return x[2].text)])
+	var bolts := seen.filter(func(x): return x[2].mine)   # (the enemy's Bone Colossus may rise first)
+	ok(bolts.size() and bolts[0][2].key == "Storm", "and the next round's shows from its first bolt (%s)" % [seen.map(func(x): return x[2].text)])
 	ctl.st.phase = "over"; signs.step(0.05); ok(signs.live.is_empty() and not signs.visible, "none over the ending")
 	# the glow, and out again; with Calm effects none
 	var b = s.board

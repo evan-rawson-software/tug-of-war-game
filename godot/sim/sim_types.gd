@@ -79,6 +79,9 @@ class Unit:
 	var kills: int = 0
 	var tg = null      # current target (a Unit) or null
 	var tt: float = 0.0
+	# with nobody to fight: the enemy near it that can't be aimed at for a moment (vanishT, dugT). It stays with that one instead of marching on
+	var wait: Unit = null
+	var walks: bool = false      # whether it took a step this tick. One that stands and fights isn't shoved along by who walks into it (pushApart)
 	var foeBy: Unit = null       # who last shot it from range, and how many seconds more it remembers (see answer())
 	var foeT: float = 0.0
 	var struck := Vector3.ZERO   # where its last attack went, for what draws the battle: (pos, lat, 0 on the ground, 1 a flyer or 2 the tower)
@@ -164,6 +167,7 @@ class Unit:
 	# The countdowns every tick runs, as a method because a method reads and writes its own unit's fields much faster
 	# than u.field does from outside. Same order and arithmetic as the code it replaced in tick().
 	func countDown(dt: float) -> void:
+		walks = false
 		if foeT > 0: foeT -= dt
 		if hit > 0: hit -= dt
 		elif hit < 0: hit = minf(0, hit + dt)
@@ -217,7 +221,7 @@ class Unit:
 			var acq := maxf(rng + 10 if trExt else rng, sight)
 			if (pos + acq >= lo and pos - acq <= hi) or tauntT > 0 or foeT > 0:
 				return 4
-			tg = null
+			tg = null; wait = null
 			tt = 0.15
 		return act(dt, elves, swift, L)
 
@@ -238,9 +242,21 @@ class Unit:
 	func letsGo(e: Unit) -> bool:
 		return tauntT <= 0 and (e.pos < pos if side == 0 else e.pos > pos) and safeFrom(e) and not (trBackline and e.kind != "melee") and not (flying and (alone or (line >= 0 and absf(e.pos - line) <= 5)))
 
-	# a step with nobody to fight: on to the enemy tower, or to where a flyer waits
+	# a step with nobody to fight: up to an enemy that is out of sight for a moment, till it could strike it, and there it stands (Evan,
+	# 2026-12-28: "the units were attacking each other but also moving towards the enemy tower"). Else on to the enemy tower, or to where
+	# a flyer waits
 	func onward(step: float) -> void:
-		if not flying or trTowerDive: pos += step if side == 0 else -step
+		walks = true
+		if wait != null and not wait.dead:
+			var dx: float = wait.pos - pos
+			var dy: float = wait.lat - lat
+			var d := sqrt(dx * dx + dy * dy)
+			var k := minf(step, d - reachOf(wait)) / maxf(d, 1e-6)
+			walks = k > 0
+			if walks:
+				pos += dx * k
+				lat += dy * k
+		elif not flying or trTowerDive: pos += step if side == 0 else -step
 		else: pos = move_toward(pos, goal, step)
 
 	func act(dt: float, elves: int, swift: float, L: float) -> int:
@@ -258,6 +274,7 @@ class Unit:
 				onward(spd * f * dt)
 			else:
 				var k := spd * f * dt / d
+				walks = true
 				pos += dx * k
 				lat += dy * k
 		elif absf((L if side == 0 else 0.0) - pos) <= rng:
