@@ -441,6 +441,8 @@ func _sizes() -> void:
 		ok(st.sides[1].towerMaxHp == st.sides[1].towerBase + 300, "%d players: the enemy's tower with %s" % [n, st.sides[1].towerMaxHp])
 		var more: float = 1 + float(GD.COOP_CFG.foeStats[n - 1])
 		ok(range(st.sides.size()).all(func(i): return st.sides[i].edge == (more if i % 2 else 1.0)), "%d players: only the enemy's units are %s times as strong" % [n, more])
+		var last := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": extra, "enemy": {"rules": {"warlord": true}}})
+		ok(range(last.sides.size()).all(func(i): return is_equal_approx(last.sides[i].edge, 1.0 + (GD.COOP_CFG.bossStats[n - 1] if i % 2 else 0.0))), "%d players: the last boss has his own share" % n)
 		var other := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": extra})   # its own battle: these units would be in the way below
 		for i in 2:
 			var one = Sim.summon(solo, i, "skeleton", 50.0)

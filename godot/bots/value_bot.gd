@@ -25,17 +25,20 @@ static func spot(side: Sim.SideState, def: Dictionary) -> Variant:
 				if Sim.canPlace(side, def, x, y, t): return [x, y, t]
 	return null
 
+# health times damage a second, on the scale that the bots' other weights were set for: units have a fifth less of both since 2026-12-28
+static func might(hp: float, dmg: float, ivl: float) -> float: return 1.25 * sqrt(hp * dmg / ivl)
+
 # a spawner's strength at a level
 static var pen_k := 1.0   # what a Fenja who tames expects of her Pen: its Trappers, and one more of each catch
 static func power(def: Dictionary, level: int) -> float:
 	var u: Dictionary = def.unit
-	if u.traits.has("titan"): return 0.45 * Sim.levelMult(level) * sqrt(u.hp * u.dmg / u.ivl)   # it comes every third round
-	if u.traits.has("muster"): return 2.5 * Sim.levelMult(level) * sqrt(u.hp * u.dmg / u.ivl)   # as many as a middling base sends
+	if u.traits.has("titan"): return 0.45 * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # it comes every third round
+	if u.traits.has("muster"): return 2.5 * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # as many as a middling base sends
 	if u.traits.has("recast"): return 150.0 * Sim.levelMult(level)   # its neighbour's units: a good building's
-	if u.traits.has("graves"): return 1.6 * u.n * Sim.levelMult(level) * sqrt(u.hp * u.dmg / u.ivl)   # as many as after a middling round
-	if u.traits.has("tamer"): return pen_k * u.n * Sim.levelMult(level) * sqrt(u.hp * u.dmg / u.ivl)
-	if u.traits.has("chimera"): return 1.5 * Sim.levelMult(level) * sqrt(u.hp * u.dmg / u.ivl)   # with about three traits
-	return u.n * Sim.levelMult(level) * sqrt(u.hp * u.dmg / u.ivl)
+	if u.traits.has("graves"): return 1.6 * u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # as many as after a middling round
+	if u.traits.has("tamer"): return pen_k * u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)
+	if u.traits.has("chimera"): return 1.5 * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # with about three traits
+	return u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)
 
 # places a building and, when a head start brings it in that high, picks its upgrade path
 static func put(st: Dictionary, id: String, at: Array, path := Callable(), si := 0) -> Variant:

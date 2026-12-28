@@ -543,7 +543,7 @@ func _chimera() -> bool:
 	bs[2].path = "B"
 	var b: Dictionary = Sim.effectiveSpec(you, bs[2])
 	ok(b.traits.thorns == 1.0 and b.traits.freezing == 6.0 and near(b.traits.shielded, 2 * plain.traits.shielded) and near(b.traits.volatile.dmg, 2 * plain.traits.volatile.dmg) and near(b.hp, plain.hp), "Raw power: twice as strong: %s" % b.traits)
-	ok(GD.RUN.TRAITS.all(func(x): return not x.gives[x.id] is Dictionary or x.gives[x.id].dmg == 22), "and only there")
+	ok(GD.RUN.TRAITS.all(func(x): return not x.gives[x.id] is Dictionary or x.gives[x.id].dmg == 18), "and only there")
 	return true
 
 # Fenja: an enemy unit worth this much, killed by one of hers, or by blow

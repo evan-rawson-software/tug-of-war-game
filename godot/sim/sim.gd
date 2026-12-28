@@ -302,7 +302,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 			if cmdV(s, "towerEl"): s.towerEl = mostElement(s.loadout, s.tagBonus)
 	for s in sides:
 		s.twists = st.twists
-		if s.idx % 2: s.edge += float(GD.COOP_CFG.foeStats[n - 1])   # stronger enemies for bigger teams (Evan, 2026-12-23)
+		if s.idx % 2: s.edge += teamFoe(n, truthy(sides[1].rules.get("warlord")))   # stronger enemies for bigger teams (Evan, 2026-12-23)
 		if n > 1 and truthy(opts.get("sunder")):
 			s.strip = s.idx >> 1
 			if s.idx % 2: s.edge += float(GD.COOP_CFG.sunderFoe)
@@ -1067,6 +1067,9 @@ static func owed(side: SideState) -> float:
 static func levelMult(L: int) -> float:
 	return (1 + C("upgradeStat") * (L - 1)) * (1 + C("levelUnitWorth") * (L - 1))
 
+# how much more health and damage the enemy's units have against a team of n, as a share; the last boss has his own
+static func teamFoe(n: int, boss := false) -> float: return float((GD.COOP_CFG.bossStats if boss else GD.COOP_CFG.foeStats)[n - 1])
+
 # a unit's numbers as its building arrives at level L, before anything in the base changes them (for cards)
 static func arrivalUnit(u: Dictionary, L: int) -> Dictionary:
 	return u if L <= 1 else u.merged({"hp": u.hp * levelMult(L), "dmg": u.dmg * levelMult(L)}, true)
@@ -1427,7 +1430,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 		u.lat = inStrip(st, u.strip, float(lat) if lat != null else stripMid(st, u.strip) + (st.rng.next() * 2 - 1) * (st.laneHalf / st.strips - 1))
 	else: u.lat = float(lat) if lat != null else (st.rng.next() * 2 - 1) * (st.laneHalf - 1)
 	var rad = spec.get("rad")
-	u.rad = float(rad) if truthy(rad) else (1.2 if spec.kind == "siege" else (1.0 if float(spec.hp) >= 200 else 0.8))
+	u.rad = float(rad) if truthy(rad) else (1.2 if spec.kind == "siege" else (1.0 if float(spec.hp) >= 160 else 0.8))
 	u.name = spec.name
 	u.kind = spec.kind
 	u.flying = spec.kind == "flying"

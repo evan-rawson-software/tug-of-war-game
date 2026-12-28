@@ -107,9 +107,9 @@ func _maps(first: int, n: int, branching: bool) -> bool:
 				else: ok(Run.BASE(e.opening[0]).unit.kind == "melee" or not e.pool.any(func(id): return Run.isSpawner(id) and Run.BASE(id).unit.kind == "melee"), "any other enemy opens with a melee spawner" + at)
 				# a little less gold up to the mid-run boss (Evan, 2026-12-23: "Weaken enemies")
 				ok(e.adv.income == (C.firstHalfIncome if x.floor <= mid.floor else 0.0), "the gold it earns a round, floor %d%s" % [x.floor + 1, at])
-				# stronger units everywhere but at the last boss, and more so after the mid-run boss (Evan, 2026-12-24: "The run was too easy"; 2026-12-25: "Yes, 20% stronger")
+				# stronger units everywhere (at the last boss just enough to keep him as hard as before battles got longer, 2026-12-28), and more so after the mid-run boss (Evan, 2026-12-24: "The run was too easy"; 2026-12-25: "Yes, 20% stronger")
 				var late: bool = x.floor > mid.floor
-				ok(e.adv.units == (0.0 if x.type == "boss" else C.midboss.units if x.type == "midboss" else (C.elite.units if late else C.elite.early.units) if x.type == "elite" else Run._stage_for(Run.climb(Run.planOf(r), int(x.floor))).units), "its units' strength, floor %d%s" % [x.floor + 1, at])
+				ok(e.adv.units == (C.boss.units if x.type == "boss" else C.midboss.units if x.type == "midboss" else (C.elite.units if late else C.elite.early.units) if x.type == "elite" else Run._stage_for(Run.climb(Run.planOf(r), int(x.floor))).units), "its units' strength, floor %d%s" % [x.floor + 1, at])
 				ok(e.pool.size() == e.poolSize, "an enemy with %d buildings, not %d" % [e.pool.size(), e.poolSize])
 				ok(e.poolSize in (C.stages.map(func(t): return int(t.poolSize)) if x.type == "battle" else [int((C.midboss if x.type == "midboss" else C.boss if x.type == "boss" else C.elite.early if x.floor < mid.floor else C.elite).poolSize)]), "pool size of a stop of type " + x.type + at)
 				ok(e.pool.filter(Run.isSpawner).size() >= 2, "an enemy has at least 2 spawners" + at)

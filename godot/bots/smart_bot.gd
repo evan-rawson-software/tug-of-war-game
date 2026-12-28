@@ -336,7 +336,7 @@ func tame_best(st: Dictionary, than: float) -> bool:
 	for i in side.cages.size():
 		var c := Sim.tameCost(side, i)
 		var u: Sim.Unit = side.cages[i]
-		var w: float = sqrt(u.maxHp * u.dmg / u.ivl) * n - c * than * maxf(3.0, 11.0 - st.round)
+		var w: float = Value.might(u.maxHp, u.dmg, u.ivl) * n - c * than * maxf(3.0, 11.0 - st.round)
 		if c <= side.gold and w > most: most = w; best = i
 	return best >= 0 and Sim.tame(st, me, best)
 
