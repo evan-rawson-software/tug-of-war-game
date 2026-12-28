@@ -1,0 +1,39 @@
+# Unit roles
+
+Evan, 2026-12-27: "Do a balance pass on all of the buildings. I want them to be balanced but I dont want them all to have the same stats.
+Some buildings should have units that are all around good, some are defensive and have high health but low damage, some are glass cannons
+that have high damage and low health. Just make sure that no ranged units gets too defensive since they are back line units and a defensive
+back line unit would never get picked. Also if a front line melee unit is a glass cannon, they should get some kind of damage mitigation
+ability such as automatically teleports when hit once per 5 seconds or is untargetable for some reason. This would fit well with the elves
+faction probably. Basically I want units to fill roles so players have a reason to select a building other than its quality and its damage
+and armor types"
+
+What is his: that units have roles, the three kinds he names, no defensive ranged units, and a way out of a blow for frail melee units. The
+list of roles, who has which, the names and all numbers are Claude's: placeholders to change after a playtest.
+
+Each building that spawns units has a `role` in `godot/data/game_data.json`. It is one word beside the unit's name on the building's sheet, in
+the battle's details panel and in a build card's tooltip (`ROLES` in `godot/ui/core/card_text.gd` has the words and their tooltips). It does
+nothing by itself. `godot/tests/roles_test.gd` holds the rules below; `-- list` prints every unit's numbers.
+
+| Role | Stands for | Who |
+|---|---|---|
+| Fighter | even health and damage | Pikeman, Frostbreaker, Frost Wolf, Wight, Furnace Golem; Blank, Chimera, White Stag |
+| Tank | the most health for its price and the least damage | Winterguard Knight, Rimehorn, Ironhide, Cobblekin, Decoy |
+| Assassin | a lot of damage, little health, and a way to stay alive or to reach the back line | Nightblade (Shadowstep), Duskpanther (Pounce), Burrowback (Tunnel), Frostwing (flies, dives) |
+| Glass cannon | the most damage from behind, the least health | Stormbow, Flame Adept, Headhunter, Coldsteel Sentry |
+| Splash | hits groups | Firebrand, Storm Tyrant, Spark Drone, Cinder Ghoul (when it dies), Cinderfox (burning ground) |
+| Siege | made to break towers | Dawn Cannon, Doomflinger, Bonehurler, Gargoyle |
+| Swarm | many cheap bodies | Grunt, Stormcrow; Clansman, Pauper |
+| Support | makes the rest of the army better | Ember Archer (Mark), Paladin (Consecrate), Runecaster (Weak), Pale Priest (heals); Spiresinger, Trapper |
+| Control | stuns, slows, drags | Thunder Rider, Earthshaker, Rimefiend, Shade Imp, Fallen Lancer |
+| Anti-air | best against flyers | Wyvern Rider |
+| Scaling | stronger the longer a battle goes | Wraith; Stone Titan |
+
+## The numbers behind it
+
+- **Nobody who fights from behind is built to last.** A ranged, caster or siege unit falls to its own damage within 10 seconds and brings less
+  than 115 health for 500 gold (a Fighter: 13 to 20 seconds is usual, 200 to 310 health).
+- **A frail melee unit has a way out.** One that would fall to its own damage within 7.5 seconds needs Shadowstep, Pounce's second or
+  Tunnel. Swarms are the exception: there are four of them.
+- **A tank** lasts over 25 seconds against its own damage and brings over 300 health for 500 gold.
+- **Paths keep to the role.** A path may bend it (Shieldwall on a Pikeman), but none makes a back line unit tougher.

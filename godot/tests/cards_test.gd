@@ -75,7 +75,7 @@ func _numbers() -> void:
 		"e_frost": [[], [v.call("e_frost", "A")], [1 + v.call("e_frost", "B")]],
 		"e_storm": [[S.pierce], [S.pierceN], [pc(v.call("e_storm", "B"))]],
 		"e_earth": [[S.regen], [pc(v.call("e_earth", "A"))], [pc(v.call("e_earth", "B"))]],
-		"e_shadow": [[S.fin, S.finAt], [v.call("e_shadow", "A")], [pc(v.call("e_shadow", "B")), S.dotT]],
+		"e_shadow": [[tr.call("e_shadow").blink], [S.fin, S.finAt], [pc(v.call("e_shadow", "B")), S.dotT]],
 		"e_light": [[], [pc(v.call("e_light", "A"))], [2]],
 		"o_fire": [[share.call("o_fire"), cap - 1, S.fling], [1 + v.call("o_fire", "A")], [v.call("o_fire", "B")]],
 		"o_frost": [[G.howlEvery, pc(tr.call("o_frost").howl), G.howlTime], [], [pc(v.call("o_frost", "B"))]],
@@ -91,7 +91,7 @@ func _numbers() -> void:
 		"u_light": [[], [S.mendN, pc(v.call("u_light", "A"))], [pc(v.call("u_light", "B")), S.riteT]],
 		"de_fire": [[pc(au.call("de_fire").dmgMult - 1), pc(1 - au.call("de_fire").hpMult)], [pc(v.call("de_fire", "A"))], [pc(v.call("de_fire", "B"))]],
 		"de_frost": [[chill], [S.solid, v.call("de_frost", "A")], [pc(v.call("de_frost", "B"))]],
-		"de_storm": [[share.call("de_storm"), cap - 1, S.ramp], [], [pc(v.call("de_storm", "B")), S.built]],
+		"de_storm": [[share.call("de_storm"), cap - 1, S.ramp], [], [4, v.call("de_storm", "B")]],
 		"de_earth": [[], [pc(v.call("de_earth", "A"))], [1 + v.call("de_earth", "B")]],
 		"de_shadow": [[G.snareHold, G.snareMax], [cap], [pc(v.call("de_shadow", "B"))]],
 		"de_light": [[], [v.call("de_light", "A")], [v.call("de_light", "B")]],
@@ -99,7 +99,7 @@ func _numbers() -> void:
 		"b_frost": [[roundf(1 / G.trampleSmall), G.trampleSlow], [v.call("b_frost", "A")], [pc(v.call("b_frost", "B"))]],
 		"b_storm": [[pc(tr.call("b_storm").mob), pc(tr.call("b_storm").mob * G.mobCap)], [pc(v.call("b_storm", "A"))], [pc(v.call("b_storm", "B")), S.ashT]],
 		"b_earth": [[], [cap, v.call("b_earth", "A")], [pc(v.call("b_earth", "B"))]],
-		"b_shadow": [[tr.call("b_shadow").pounce], [v.call("b_shadow", "A")], [tr.call("b_shadow").pounce + v.call("b_shadow", "B")]],
+		"b_shadow": [[tr.call("b_shadow").pounce, tr.call("b_shadow").slip], [v.call("b_shadow", "A")], [tr.call("b_shadow").pounce + v.call("b_shadow", "B")]],
 		"b_light": [[pc(au.call("b_light").pride)], [pc(v.call("b_light", "A"))], [pc(v.call("b_light", "B"))]],
 		"a_fire": [[pc(G.meltAt), G.meltDmg], [pc(v.call("a_fire", "A"))], [v.call("a_fire", "B"), cap]],
 		"a_frost": [[pc(G.lockStep), pc(G.lockStep * G.lockMax)], [5, v.call("a_frost", "A")], [pc(v.call("a_frost", "B"))]],
@@ -244,8 +244,8 @@ func _measure() -> Dictionary:
 	p = after.call({"ramp": true})
 	p[0].ramp = 1
 	S.ramp = pc(hit(p[0], p[1]) - 1)
-	# Finisher: the first tenth of a percent of health at which it no longer strikes harder
-	p = after.call({"execute": true})
+	# Execute: the first tenth of a percent of health at which it no longer strikes harder
+	p = after.call(path_traits("e_shadowA"))
 	p[1].hp = p[1].maxHp / 100
 	S.fin = hit(p[0], p[1])
 	S.finAt = NAN
@@ -253,14 +253,6 @@ func _measure() -> Dictionary:
 		p[1].hp = p[1].maxHp * i / 1000.0
 		if hit(p[0], p[1]) < S.fin - 1e-6:
 			S.finAt = i / 10.0
-			break
-	# Static shield: the attacks made before it holds
-	p = after.call({"staticShield": 0.5})
-	S.built = NAN
-	for i in 20:
-		p[0].ramp = i
-		if hit(p[1], p[0]) < 1 - 1e-6:
-			S.built = float(i)
 			break
 	# blows that do something every so often
 	S.after = first({"aftershock": 1.0}, func(b): return b.stunT > 0)

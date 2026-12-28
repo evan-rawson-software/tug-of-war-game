@@ -52,12 +52,12 @@ var ran := []         # and all of them
 var fastest := 0.0
 var past := 0         # guest: ticks run beyond the host's
 
-func _team(n: int, way := [0.05, 0.05]) -> void:
+func _team(n: int, way := [0.05, 0.05], foe := 7) -> void:
 	l = []
 	rnd.seed = n * 101 + int(way[1] * 1000)
 	var names := ["A", "B", "C", "D"].slice(0, n)
 	var nobody := names.map(func(_i): return false)
-	var setup := {"playerIds": ids, "enemy": Sim.rollEnemy(7), "opts": {"player": {"gold": 15000, "rules": rules}, "coop": range(n - 1).map(func(i): return {"ids": ids, "enemy": Sim.rollEnemy(31 + i), "player": {"gold": 15000, "rules": rules}, "foe": {}})}}
+	var setup := {"playerIds": ids, "enemy": Sim.rollEnemy(foe), "opts": {"player": {"gold": 15000, "rules": rules}, "coop": range(n - 1).map(func(i): return {"ids": ids, "enemy": Sim.rollEnemy(31 + i), "player": {"gold": 15000, "rules": rules}, "foe": {}})}}
 	for p in n:
 		var x = _copy(p, names, way)
 		x.battle = x._new_battle(1, nobody)
@@ -204,7 +204,7 @@ func _one_each() -> void:
 
 # the round ends, or the enemy falls, while the pick is on its way
 func _too_late() -> void:
-	_team(2, [0.15, 0.1])
+	_team(2, [0.15, 0.1], 11)   # an enemy who still has units when the time is up
 	_build(); _start()
 	var e = ctl(0).st.bySide[1].filter(func(u): return Sim.towerSees(u))[0]
 	ctl(1).aim_at(e.id)

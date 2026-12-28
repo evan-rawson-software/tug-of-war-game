@@ -16,6 +16,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 |---|---|
 | `id` | Never changes, even when the name does: saves, Echoes and models use it. |
 | `bounty` | What the other side earns for one of its units at level 1 with an average roll, an even number of gold (`Sim.bountyOf` adds `CFG.bountyStep` of it for each level, and more or less for the roll). Every building that sends units has its own; the tests want one. The rule behind the numbers is under Bounties in `docs/design-decisions.md`. A new building starts at 9% of its price, split over its units. |
+| `role` | What its unit is for, one of `ROLES` in `godot/ui/core/card_text.gd`: a word on its card, no rule of its own. `docs/roles.md` has the numbers a role stands for; `godot/tests/roles_test.gd` checks them. An aura has none. |
 | `faction`, `element`, `rarity`, `cost` | Two of a faction or element turn its bonus on (`BONUS_INFO`); rarity sets how often it is offered and its price in markets. |
 | `kind` | `spawner` (has a `unit`) or `aura` (has an `aura`, which works on the spawners it touches: `traits` it lends their units, `dmgMult` and `hpMult`, and rules of their own such as `pride`, `retrigger` and `champion`). |
 | `shape` | The tiles it covers, one text for each row, back row first, `#` for a tile. |
@@ -110,6 +111,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `feastR`, `stompR`, `stompEvery` | The Bone Colossus's feast and the Greater Demon's stomp: reach, and the stomp's wait. |
 | `trailGap`, `trailR`, `trailTime`, `trailDps` | Ember trail: metres between patches, their reach, seconds and damage a second. |
 | `hookR`, `hookMin`, `hookAir`, `hookTime`, `hookHold` | Chain hook: how far the Fallen Lancer throws it and how near is too near, seconds until it bites, seconds to drag its catch in, and how long he goes for that one whoever is nearer. |
+| `blinkHide`, `blinkHold` | Shadowstep: seconds nobody can aim at a unit after it, and how long it keeps to the enemy it came out behind. How often is the unit's `blink` trait, in seconds. |
 | `digNear`, `digTime`, `digPast` | Tunnel: how near the enemy front it digs in, seconds underground, how far behind it comes up. |
 | `mobCap`, `lockStep`, `lockMax` | Mob counts at most this many other crows; Lock on's damage for each shot in a row, and the most shots that count. |
 | `trampleSmall`, `trampleSpd`, `trampleSlow` | Trample: the share of the Rimehorn's health below which an enemy is small, its speed meanwhile, seconds slowed. |

@@ -6,6 +6,8 @@ extends SceneTree
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 
+const SEEN := 15   # no battle takes a building to a higher level, so a card needn't say what stops growing after it
+
 var fails := 0
 func ok(c: bool, m: String) -> void:
 	if not c: fails += 1; printerr("FAIL: ", m)
@@ -36,7 +38,7 @@ func _init() -> void:
 				ok(r <= most, "%s, path %s at level %d reaches %s" % [def.name, p, lv, r])
 				if lv > top and r > reach(side, b, p, lv - 1): top = lv
 			if reach(side, b, p, int(GD.CFG.pathLevel)) > reach(side, b, p, int(GD.CFG.pathLevel) - 1):
-				ok(int(def.paths[p].get("growTo", 0)) == top, "%s: the range stops growing at level %d" % [def.paths[p].name, top])
+				ok(int(def.paths[p].get("growTo", 0)) == (top if top <= SEEN else 0), "%s: the range stops growing at level %d" % [def.paths[p].name, top])
 	# level 12 archers with Longbow, on the lane
 	var bt := Sim.newBattle(["e_storm"], Sim.rollEnemy(3))
 	bt.sides[0].gold = 1e9

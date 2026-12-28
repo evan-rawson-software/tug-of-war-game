@@ -827,7 +827,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	if not dying:
 		f.x = clampf(u.hit / 0.15, 0.0, 1.0) * (0.45 if r.boss else 1.0)   # he is always being struck
 		f.y = 1.0 if u.frozenT > 0 else 0.0
-		f.z = 1.0 if u.cloaked or absf(r.ox) > BLINK else 0.0   # a blink across the lane is a shadow while it slides
+		f.z = 1.0 if u.cloaked or u.vanishT > 0 or absf(r.ox) > BLINK else 0.0   # a blink across the lane is a shadow while it slides
 		if r.aw > 0 and (r.anim == "attack" or r.anim == "grand"):
 			f.w = maxf(0.0, 1.0 - absf(ap.current_animation_position - (k.hit if r.anim == "attack" else k.ability_hit)) / 0.3) * r.aw
 	if not f.is_equal_approx(r.fx):

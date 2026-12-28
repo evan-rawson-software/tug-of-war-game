@@ -111,6 +111,7 @@ class Unit:
 	var digB: float = 0.0
 	var dug: bool = false
 	var met: Dictionary = {}   # unit id -> true
+	var blinkCd: float = 0.0   # Shadowstep: seconds until it can dodge a hit again
 	var trampT: float = 0.0
 	var lureT: float = 0.0
 	var lockId: int = 0
@@ -154,6 +155,7 @@ class Unit:
 	var trExt: bool = false          # may look further than its range for a target (see pickTarget)
 	var trLure: bool = false
 	var trTrample: bool = false
+	var trBlink: bool = false
 	var trBeast: bool = false        # tunnel, trail, trample, leap or meltdown: the tick's extra steps for Beastkin and Automata
 
 	# The countdowns every tick runs, as a method because a method reads and writes its own unit's fields much faster
@@ -185,6 +187,7 @@ class Unit:
 		if stompCd > 0: stompCd -= dt
 		if trampT > 0: trampT -= dt
 		if lureT > 0: lureT -= dt
+		if blinkCd > 0: blinkCd -= dt
 		if spearT > 0:
 			spearT -= dt
 			if spearT <= 0: spearOn = true

@@ -4,7 +4,7 @@ extends RefCounted
 const PLAYS := {
 	# two pikemen strike as hard as each other; the marked dummy falls first
 	"h_fire": {"secs": 3.4, "shows": [[1, "markT"], [1, "dead"]], "cast": [{"who": "me", "x": -3.7, "z": -2.0}, {"who": "dummy", "x": 3.4, "z": -2.0}, {"who": "dummy", "x": 3.4, "z": 2.0},
-		{"who": "h_earth", "x": 0.6, "z": -1.7, "dmg": 0.32, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}}, {"who": "h_earth", "x": 0.6, "z": 2.1, "dmg": 0.32, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}}]},
+		{"who": "h_earth", "x": 0.6, "z": -1.7, "dmg": 0.43, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}}, {"who": "h_earth", "x": 0.6, "z": 2.1, "dmg": 0.43, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}}]},
 	"h_fireA": {"secs": 2.8, "shows": [[2, "hit"], [3, "hit"], [4, "hit"]], "do": [{"at": 0.8, "volley": true}],
 		"cast": [{"who": "me", "x": -3.4, "z": -1.3, "set": {"cd": 0.8}}, {"who": "me", "x": -3.4, "z": 1.3, "set": {"cd": 0.8}},
 		{"who": "dummy", "x": 3.0, "z": -2.3, "life": 3.0}, {"who": "dummy", "x": 3.5, "z": 0.0, "life": 3.0}, {"who": "dummy", "x": 3.0, "z": 2.3, "life": 3.0}]},
@@ -23,8 +23,8 @@ const PLAYS := {
 		{"who": "archer", "foe": true, "x": 3.6, "z": -2.0, "dmg": 0.21, "spec": {"ivl": 0.55}, "set": {"cd": 0.4}}, {"who": "archer", "foe": true, "x": 3.6, "z": 2.0, "dmg": 0.21, "spec": {"ivl": 0.55}, "set": {"cd": 0.4}}]},
 
 	"h_storm": {"secs": 2.8, "shows": ["charge", [1, "stunT"]], "cast": [{"who": "me", "x": -4.2, "z": -0.9}, {"who": "brute", "foe": true, "x": 1.8, "z": 1.0, "still": true, "dmg": 0.12, "life": 5.0}]},
-	"h_stormA": {"secs": 2.8, "shows": ["charge", [1, "stunT"], [2, "stunT"], [3, "stunT"]], "cast": [{"who": "me", "x": -4.2, "z": -1.6}, {"who": "skeleton", "foe": true, "x": 1.2, "z": 0.3, "still": true, "dmg": 0.06, "life": 2.6},
-		{"who": "skeleton", "foe": true, "x": 2.6, "z": -0.7, "still": true, "dmg": 0.06, "life": 2.6}, {"who": "skeleton", "foe": true, "x": 1.6, "z": 1.95, "still": true, "dmg": 0.06, "life": 2.6}]},
+	"h_stormA": {"secs": 2.8, "shows": ["charge", [1, "stunT"], [2, "stunT"], [3, "stunT"]], "cast": [{"who": "me", "x": -4.2, "z": -1.6}, {"who": "skeleton", "foe": true, "x": 1.2, "z": 0.3, "still": true, "dmg": 0.06, "life": 2.2},
+		{"who": "skeleton", "foe": true, "x": 2.4, "z": -0.6, "still": true, "dmg": 0.06, "life": 2.2}, {"who": "skeleton", "foe": true, "x": 1.6, "z": 1.95, "still": true, "dmg": 0.06, "life": 2.2}]},
 	"h_stormB": {"secs": 3.4, "shows": ["charge", [2, "hit"]], "cast": [{"who": "me", "x": -4.6, "z": -0.2}, {"who": "skeleton", "foe": true, "x": -1.0, "z": 1.0, "still": true, "dmg": 0.06, "life": 6.0},
 		{"who": "archer", "foe": true, "x": 4.6, "z": 0.4, "still": true, "dmg": 0.06, "life": 1.0}]},
 

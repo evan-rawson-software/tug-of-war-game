@@ -10,8 +10,8 @@ const PLAYS := {
 	"de_storm": {"secs": 4.2, "shows": [[0, "ramp"], [2, "hit"]], "cast": [{"who": "me", "x": -3.7, "z": -0.4, "still": true, "spec": {"ivl": 0.9}}, {"who": "dummy", "x": 3.0, "z": 0.2, "life": 9.1}, {"who": "dummy", "x": 3.6, "z": 2.8, "life": 9.1}, {"who": "dummy", "x": 3.2, "z": -2.4, "life": 9.1}]},
 	# it comes in with last round's build-up: one blow is enough
 	"de_stormA": {"secs": 2.6, "shows": [[0, "ramp"], [2, "hit"]], "cast": [{"who": "me", "x": -3.7, "z": -0.4, "still": true, "set": {"ramp": 10}}, {"who": "dummy", "x": 3.0, "z": 0.2, "life": 4}, {"who": "dummy", "x": 3.6, "z": 2.8, "life": 4}, {"who": "dummy", "x": 3.2, "z": -2.4, "life": 4}]},
-	# two of them under the same fire, one of them built up
-	"de_stormB": {"secs": 3.6, "shows": [[2, "atk"], [0, "hit"]], "view": [{"x": -2.8, "z": -2.3, "y": 3.4}], "cast": [{"who": "me", "x": -2.4, "z": 2.3, "set": {"ramp": 10}}, {"who": "me", "x": -2.8, "z": -2.3}, {"who": "archer", "x": 3.4, "z": 2.0, "foe": true, "still": true, "dmg": 0.25, "life": 40}, {"who": "archer", "x": 3.0, "z": -2.0, "foe": true, "still": true, "dmg": 0.25, "life": 40}]},
+	# the 4th hit stuns
+	"de_stormB": {"secs": 3.2, "shows": [[1, "stunT"]], "cast": [{"who": "me", "x": -3.7, "z": -0.4, "still": true, "set": {"nh": 3, "cd": 0.9}}, {"who": "brute", "foe": true, "x": 4.4, "z": 0.4, "life": 6.0, "dmg": 0.1, "spec": {"spd": 2.0}}]},
 	# everybody in a picture with the tower is within its reach, so the Gargoyle is held back by hand for a moment
 	"de_earth": {"secs": 3.6, "siege": true, "shows": ["gdive", [0, "towerHit"]], "do": [{"at": 0.9, "who": 0, "set": {"spd": 8.0, "trTowerDive": true}}], "cast": [{"who": "me", "x": -3.6, "z": -1.2, "spec": {"spd": 0}, "set": {"trTowerDive": false}},
 		{"who": "skeleton", "x": -0.6, "z": 1.2, "still": true, "dmg": 0.05}, {"who": "dummy", "x": 1.6, "z": 1.6}, {"who": "dummy", "x": 2.2, "z": -1.2}]},

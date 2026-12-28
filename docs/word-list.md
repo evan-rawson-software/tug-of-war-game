@@ -55,6 +55,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | small copy | what a unit with Splitting leaves two of when it dies | half, clone, piece, spawnling |
 | teammate | the other players in co-op | partner, ally (allies are units) |
 | allies, enemies | units | friends, foes |
+| Fighter, Tank, Assassin, Glass cannon, Splash, Siege, Swarm, Support, Control, Anti-air, Scaling | what a unit is good for: one word beside its name (`docs/roles.md`) | bruiser, bulwark, nuker, AoE |
 | front line, back line | back line = ranged, caster and siege units | |
 
 ## Keywords
@@ -72,6 +73,7 @@ Use the word everybody knows, then the number. The same word on the card, the st
 | Weak | deals less damage | Weakness, Terror's effect |
 | Strong vs, Weak vs, Even vs, Can't hit | how one unit does against another: one word, no percentage | −40%, +60% |
 | Blind | misses some attacks | |
+| Teleport | stands somewhere else at once | blink, warp, Shadowstep (only as an ability's name) |
 | Taunt | enemies must attack it | Challenge, Lure, bangs its shield |
 | Stealth | can't be targeted until it attacks | Cloak |
 | Thorns | attackers take part of their damage back | Bristle, spikes |
@@ -84,7 +86,7 @@ Use the word everybody knows, then the number. The same word on the card, the st
 | Execute | more damage to enemies on low health | Finisher |
 | Revive | comes back after dying | rise, reassemble |
 | Knockback | pushes back | |
-| Dodge | an attack misses it | evade |
+| Dodge | an attack does nothing to it | evade, miss |
 | Aura | an effect on units from adjacent buildings | |
 
 ## Bonuses at 2, 4 and 6

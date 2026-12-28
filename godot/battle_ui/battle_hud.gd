@@ -722,7 +722,7 @@ func _build_commands() -> Array:
 		var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s   %s   %s\n" % [def.name, key, RollMark.word_bb(RollMark.of(def)) + "   ", _tags(def, 18),
 			Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 		var ct: Dictionary = ctl.card_text(def)
-		if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
+		if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  %s\n" % [CT.unit_lead(def), CT.role(def)]
 		tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + _trait_line(def) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
 		if def.get("unit") != null: # its damage and armor by name; what they are good and bad against shows beside the enemies met
 			var u: Dictionary = ctl.card_unit(def)

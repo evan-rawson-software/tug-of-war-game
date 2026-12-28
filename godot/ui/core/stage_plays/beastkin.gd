@@ -38,7 +38,7 @@ const PLAYS := {
 	"b_earthB": {"secs": 4.0, "shows": ["surface", [0, "shield"]], "cast": [{"who": "me", "x": -4.2, "z": 0.2, "hp": 0.6},
 		{"who": "dummy", "x": -0.2, "z": 0.2}, {"who": "skeleton", "foe": true, "still": true, "x": 5.0, "z": -1.4, "life": 4, "dmg": 0.14}, {"who": "skeleton", "foe": true, "still": true, "x": 4.4, "z": 2.0, "life": 4, "dmg": 0.14}]},
 	# the pounce takes two thirds of each one's health, the blow after it a third
-	"b_shadow": {"secs": 3.7, "shows": ["pounce"], "cast": [{"who": "me", "x": -2.8, "z": -0.6}, {"who": "dummy", "x": 0.2, "z": 0.9, "life": 3}, {"who": "dummy", "x": 3.2, "z": -0.8, "life": 3}]},
+	"b_shadow": {"secs": 3.7, "shows": ["pounce", [0, "vanishT"]], "cast": [{"who": "me", "x": -2.8, "z": -0.6}, {"who": "dummy", "x": 0.2, "z": 0.9, "life": 3}, {"who": "dummy", "x": 3.2, "z": -0.8, "life": 3}]},
 	# it doesn't walk here: what brings it there is the leap
 	"b_shadowA": {"secs": 2.4, "shows": ["pounce"], "cast": [{"who": "me", "still": true, "x": -4.0, "z": 0.0, "set": {"cd": 0.7}}, {"who": "dummy", "x": 1.4, "z": 1.2, "life": 2}, {"who": "dummy", "x": 4.6, "z": -1.2, "life": 2}]},
 	"b_shadowB": {"secs": 2.1, "shows": ["pounce"], "cast": [{"who": "me", "x": -2.8, "z": -0.6}, {"who": "dummy", "x": 0.2, "z": 0.9, "life": 3}, {"who": "dummy", "x": 3.2, "z": -0.8, "life": 3}]},

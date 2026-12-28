@@ -18,7 +18,7 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.9, "rise": 0.9, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
-	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5}
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35}
 const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap"]
 
 var fx                     # battle_fx.gd
@@ -231,6 +231,10 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(Vector3(A.x, 0.5, A.z), Color("#e8d3a6"), 1.8, 0.16)
 		"pounce":
 			fx.flash(B, Color("#c9b5f0"), 1.7, 0.14); fx.sparks(B, Color("#efe6ff"), 9, 5, 0.3, 0.09, -8, 0.8); fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 2, 0.4, 0.4, 0.4, 0.3, 0.45)
+		"blink":  # Shadowstep: dark smoke where it stood, and a cut of violet light where it comes out
+			A = fx.way.at(float(f.pos), float(f.lat))
+			fx.puffs(Vector3(A.x, 0.5, A.z), Color("#3a3050"), 8, 0.6, 0.7, 0.8, 0.7, 0.75); fx.sparks(Vector3(A.x, 0.9, A.z), _c("shadow"), 8, 3, 0.4, 0.09, -2, 0.8)
+			fx.flash(B, Color("#d9c8ff"), 1.9, 0.16); fx.sparks(B, Color("#efe6ff"), 10, 5, 0.35, 0.09, -5, 0.8); fx.puffs(Vector3(B.x, 0.4, B.z), Color("#3a3050"), 4, 0.5, 0.5, 0.6, 0.5, 0.5)
 		"mob":
 			fx.sparks(A + Vector3(0, 0.2, 0), Color("#3a3448"), mini(6, 1 + int(f.get("n", 1))), 2.5, 0.4, 0.09, -3, 0.8)
 		"trample":

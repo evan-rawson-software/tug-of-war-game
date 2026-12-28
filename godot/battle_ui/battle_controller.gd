@@ -41,7 +41,7 @@ const TRAIT := {
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
 	"graves": "Mass grave", "coins": "Burial coins", "recast": "Recast", "chimera": "Chimera", "tamer": "Litter", "plated": "Plating",
 	"thorns": "Thorns", "shielded": "Shielded", "volatile": "Volatile", "freezing": "Freezing", "vampiric": "Vampiric", "splitting": "Splitting",   # found with the building (RUN.TRAITS)
-	"lonely": "Last of its kind",
+	"lonely": "Last of its kind", "blink": "Shadowstep", "slip": "Can't be targeted after a pounce",
 }
 const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
@@ -1132,7 +1132,7 @@ func info() -> Dictionary:
 		if b != null and Sim.champions(s).has(b):   # one for the whole group
 			who = "Champion " + made
 			Sim.asGiant(spec, n)
-		out.stats = "[b]%s[/b]   " % who + stat_line(spec, _roll_num(CT.hp(spec.hp), def, 0), spec.dmg, _roll_num("%s", def, 1))
+		out.stats = "[b]%s[/b]   " % who + ("[hint=%s][color=%s]%s[/color][/hint]   " % [CT.role_tip(def), GOLD_T, CT.role(def)] if CT.role(def) != "" else "") + stat_line(spec, _roll_num(CT.hp(spec.hp), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
 		out.stats = "[hint=Bonus damage for units from adjacent buildings]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
 		if L > 1: out.stats += "   [hint=Bonus health for units from adjacent buildings]%s [b]+%d%%[/b][/hint]" % [Look.img("s_hp", 20), 10 * (L - 1)]

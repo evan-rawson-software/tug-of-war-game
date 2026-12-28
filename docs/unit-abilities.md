@@ -25,7 +25,9 @@ Kept abilities (effect only, the unit plays its normal attack; but the Lancer, m
 - 'spray'    Firebrand flame burst. pos/lat = Firebrand, b = main target, r = its range. t 0.3
 - 'quake'    Earthshaker hit. pos/lat = target, r = quake radius. t 0.5
 - 'pierce'   Stormbow/any piercing shot passing through. pos/lat = first target, b = enemy behind. t 0.2
-- 'execute'  Nightblade hit on a target below 30%. pos/lat = target. t 0.3
+- 'execute'  Nightblade (path Execute) hit on a target below 30%. pos/lat = target. t 0.3
+- 'blink'    Nightblade dodges a hit (Shadowstep). pos/lat = where it stood, b = where it stands now (the same place when no enemy is near). t 0.35.
+  Dark smoke where it stood, a cut of violet light where it comes out
 - 'drain'    Wight life drain. pos/lat = target, b = Wight. t 0.4
 - 'mend'     Pale Priest heal. pos/lat = Priest, b = healed ally. t 0.35
 - 'grave'    Bonehurler kill rising as a skeleton. pos/lat = where it rises, up = the Skeleton's id. t 0.9
@@ -47,7 +49,7 @@ Summons (Evan, 2026-12-19: "Build both"; bodies marked * play their `ability` mo
 Beastkin and Automata (Evan, 2026-12-22: "Both now"; bodies marked * play their `ability` move):
 - 'embertrail' a Cinderfox's burning ground (or a dead one's Last spark). pos/lat = the fire, r = its reach, t = how long it burns
 - 'dig'* / 'surface'* a Burrowback goes under and comes up. pos/lat = it. t 0.4 / 0.5
-- 'pounce'*    Duskpanther's first hit on an enemy. pos/lat = panther, b = target. t 0.35
+- 'pounce'*    Duskpanther's first hit on an enemy; nobody can aim at it for the `slip` seconds after. pos/lat = panther, b = target. t 0.35
 - 'mob'        a Stormcrow hit with others on the same target. pos/lat = target, n = how many others. t 0.25
 - 'trample'*   Rimehorn walking over small enemies. pos/lat = it, r. t 0.5
 - 'lockon'     a Coldsteel Sentry's shot at the same enemy again. pos/lat = target, n = shots in a row (0 to 10). t 0.25
@@ -86,6 +88,8 @@ Since 2026-12-23 a shot does nothing until it strikes, and events that come with
 - u.markT > 0     Ember Archer Mark: an amber light over its head
 - u.vulnT > 0     Frostbreaker Sunder: a pale ice glow on the unit
 - u.weakT > 0     Runecaster Rune of Weakness: a purple light over its head
+- u.vanishT > 0   can't be targeted (after a Shadowstep or a Pounce): drawn see-through
+- u.blinkCd       seconds until a Nightblade can dodge again: nothing shows it
 - u.slowT > 0     slowed (Rimefiend Ice spikes, Quake, etc.): frost crust / pale blue tint
 - u.dragT > 0    a Fallen Lancer's chain (u.dragBy) is after it; u.dragOn: it is on the hook and being dragged, and can do nothing
 - u.dugT > 0      a Burrowback underground: no body, only moving earth; nothing can hit or aim at it

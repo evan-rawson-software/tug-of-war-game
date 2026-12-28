@@ -443,7 +443,19 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		lead.tooltip_text = CT.ROLE_TIP.get(u.kind, "")
 		lead.mouse_filter = Control.MOUSE_FILTER_PASS
 		lead.name = "UnitLead"
-		who.add_child(lead)
+		if CT.role(def) == "": who.add_child(lead)
+		else:   # what it is good for, in a word beside its name, or under it where there is no room
+			var line := HFlowContainer.new()
+			line.mouse_filter = Control.MOUSE_FILTER_PASS
+			line.add_theme_constant_override("h_separation", 12); line.add_theme_constant_override("v_separation", 0)
+			lead.autowrap_mode = TextServer.AUTOWRAP_OFF
+			line.add_child(lead)
+			who.add_child(line)
+			var what := label(CT.role(def), "InkBold")
+			what.name = "Role"
+			what.tooltip_text = CT.role_tip(def)
+			what.mouse_filter = Control.MOUSE_FILTER_PASS
+			line.add_child(what)
 		who.add_child(rich(bb, "InkRich"))
 		row.add_child(who)
 		v.add_child(row)

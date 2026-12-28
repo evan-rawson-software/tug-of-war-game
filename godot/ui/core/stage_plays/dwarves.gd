@@ -7,8 +7,7 @@ const PLAYS := {
 	"d_fireA": {"secs": 4.2, "shows": ["burst", [1, "dead"]], "cast": [{"who": "me", "x": -2.4, "z": 0.0, "spec": {"ivl": 9.0}},
 		{"who": "dummy", "x": 2.4, "z": 0.1, "life": 2.8}, {"who": "dummy", "x": 2.2, "z": -1.7, "life": 2.8}, {"who": "dummy", "x": 2.2, "z": 1.8, "life": 2.8}]},
 	# the same blows on another as tough, who falls
-	"d_fireB": {"secs": 3.2, "shows": [[0, "hit"], [1, "dead"]], "cast": [{"who": "me", "x": -1.2, "z": -2.0}, {"who": "d_frost", "x": -1.0, "z": 2.0, "life": 14.0},
-		{"who": "skeleton", "foe": true, "x": 1.2, "z": -2.0, "dmg": 0.52, "life": 9.0, "spec": {"ivl": 0.6}, "set": {"cd": 0.4}}, {"who": "skeleton", "foe": true, "x": 1.4, "z": 2.0, "dmg": 0.52, "life": 9.0, "spec": {"ivl": 0.6}, "set": {"cd": 0.4}}]},
+	"d_fireB": {"secs": 3.2, "shows": ["spray", [1, "hit"], [2, "hit"]], "cast": [{"who": "me", "x": -4.2, "z": 0.0}, {"who": "dummy", "x": 4.4, "z": 0.1, "life": 6.0}, {"who": "dummy", "x": 3.6, "z": -1.7, "life": 6.0}]},
 
 	# two archers shoot as hard as each other; the dummy with the cracked armor falls first
 	"d_frost": {"secs": 3.2, "shows": [[1, "vulnT"], [1, "dead"]], "cast": [{"who": "me", "x": -0.4, "z": -1.3}, {"who": "dummy", "x": 1.8, "z": -1.3, "life": 10.0}, {"who": "dummy", "x": 1.8, "z": 1.5, "life": 10.0},
@@ -27,7 +26,7 @@ const PLAYS := {
 		{"who": "skeleton", "foe": true, "x": 1.4, "z": -1.6, "dmg": 0.18, "life": 8.0, "spec": {"ivl": 0.6}}, {"who": "skeleton", "foe": true, "x": 1.4, "z": 2.0, "dmg": 0.18, "life": 8.0, "spec": {"ivl": 0.6}}]},
 
 	# two enemies strike two pikemen as hard as each other, until the rune lands on one
-	"d_shadow": {"secs": 3.5, "shows": [[1, "weakT"], [4, "dead"]], "cast": [{"who": "me", "x": -4.0, "z": -1.8}, {"who": "skeleton", "foe": true, "x": 2.4, "z": -2.0, "dmg": 0.52, "life": 6.0, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}}, {"who": "skeleton", "foe": true, "x": 2.4, "z": 2.0, "dmg": 0.52, "life": 6.0, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}},
+	"d_shadow": {"secs": 3.5, "shows": [[1, "weakT"], [4, "dead"]], "cast": [{"who": "me", "x": -4.0, "z": -1.8}, {"who": "skeleton", "foe": true, "x": 2.4, "z": -2.0, "dmg": 0.7, "life": 6.0, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}}, {"who": "skeleton", "foe": true, "x": 2.4, "z": 2.0, "dmg": 0.7, "life": 6.0, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}},
 		{"who": "h_earth", "x": 0.0, "z": -2.0, "life": 5.0}, {"who": "h_earth", "x": 0.0, "z": 2.0, "life": 5.0}]},
 	# a race: the one with the rune falls behind
 	"d_shadowA": {"secs": 3.2, "shows": [[1, "slowT"]], "cast": [{"who": "me", "x": -4.4, "z": 0.0, "still": true}, {"who": "skeleton", "foe": true, "x": 3.2, "z": -1.7, "dmg": 0.1, "life": 4.0, "spec": {"spd": 3.2}}, {"who": "skeleton", "foe": true, "x": 3.2, "z": 1.9, "dmg": 0.1, "life": 4.0, "spec": {"spd": 3.2}}]},

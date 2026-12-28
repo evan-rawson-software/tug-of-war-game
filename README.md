@@ -44,6 +44,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `docs/chronicle.md` | Run history (first called the Chronicle): past runs and lifetime stats, and its save format. |
 | `docs/splash-and-loading.md` | The splash, the logo and the Muster loading screen. |
 | `docs/unit-abilities.md` | Each unit's ability as the battle code shows it to whatever draws it. |
+| `docs/roles.md` | What each unit is good for: the roles, who has which, and the rules their numbers follow. |
 | `docs/building-models.md` | The building models: forms, shapes, plinths and level pieces. |
 | `docs/ink-legend.md` | Ink Legend, the game's look: files, how looks are put together, colours, adding a unit or building. |
 | `docs/relic-icons.md` | The relic pictures: how they are drawn and how to add one. |

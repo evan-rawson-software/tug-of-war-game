@@ -104,6 +104,31 @@ static func springSnares(st: Dictionary, lo: Array, hi: Array) -> void:
 			Sim.ab(st, "snap", s.by, e, Sim.C("snareHold") if held else 0.35, {"on": e.id, "b": Sim.pt(s)})
 			Sim.dealDamage(st, s.by, e, s.dmg, s.by.dt, {})
 
+# Shadowstep: the hit does nothing, and the unit stands behind whoever struck it, or, when that was the tower or somebody it can't strike,
+# behind the nearest enemy near it. For a moment nobody can aim at it. Not while it can't move. False when it stays where it is and is hit
+static func blink(st: Dictionary, u: Sim.Unit, by) -> bool:
+	if u.stunT > 0 or u.frozenT > 0 or u.dragT > 0: return false
+	var air := Sim.canHitAir(u)
+	var to: Sim.Unit = by if by != null and not by.dead and by.side != u.side and by.strip == u.strip and Sim.aimable(by, air) else null
+	if to == null:
+		var bd := Sim.C("sight")
+		for e: Sim.Unit in st.bySide[1 - u.side]:
+			if e.dead or e.strip != u.strip or not Sim.aimable(e, air): continue
+			var d := Sim.dist(e, u)
+			if d < bd: bd = d; to = e
+	var from := Sim.pt(u)
+	if to != null:
+		var dir := 1 if u.side == 0 else -1
+		u.pos = clampf(to.pos + dir * minf(u.rng, u.rad + to.rad) * 0.9, 0, st.laneLen)
+		u.lat = to.lat
+		u.tg = to; u.tt = Sim.C("blinkHold")
+		var px = st.get("posIndex")
+		if px != null: px.moved(u)
+	u.blinkCd = float(u.traits.blink)
+	u.vanishT = maxf(u.vanishT, Sim.C("blinkHide"))
+	Sim.ab(st, "blink", u, from, 0.35, {"b": Sim.pt(u)})
+	return true
+
 # Tunnel: near the enemy front line, once the lines have met, a Burrowback digs in and comes up behind it. True while it is underground.
 static func tunnel(st: Dictionary, u: Sim.Unit, front: Array, met: bool, dt: float) -> bool:
 	var dir = 1 if u.side == 0 else -1

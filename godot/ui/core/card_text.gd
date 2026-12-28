@@ -7,6 +7,20 @@ const GD := preload("res://godot/sim/game_data.gd")
 const AURA_TIP := "Aura: affects units from adjacent buildings"
 const ROLE_TIP := {"melee": "Melee: fights up close", "ranged": "Ranged: attacks from a distance", "caster": "Caster: magic attacks from a distance",
 	"siege": "Siege: longest range, +50% damage to towers, can't hit flyers", "flying": "Flying: most melee units can't hit it"}
+# what a unit is good for, in a word (each building's "role" in godot/data/game_data.json; docs/roles.md), and its tooltip
+const ROLES := {
+	"Fighter": "Even health and damage",
+	"Tank": "Lots of health, little damage",
+	"Assassin": "High damage, low health. Hard to hit or gets behind the front line",
+	"Glass cannon": "High damage from far away, very low health",
+	"Splash": "Hits several enemies at once",
+	"Siege": "Best against towers",
+	"Swarm": "Many weak units",
+	"Support": "Makes your other units better",
+	"Control": "Slows, stuns or moves enemies",
+	"Anti-air": "Best against flyers",
+	"Scaling": "Gets stronger as the battle goes on",
+}
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
 const DMG := ["Slashing", "Piercing", "Magic", "Siege"]
 
@@ -127,6 +141,9 @@ static func tower_shot(el: String) -> String:
 # "2× Pikeman": what a spawner sends out each round, or "" for an aura
 static func unit_lead(def: Dictionary) -> String:
 	return "%d× %s" % [int(def.unit.n), def.unit.name] if def.get("unit") != null else ""
+
+static func role(def: Dictionary) -> String: return str(def.get("role", ""))
+static func role_tip(def: Dictionary) -> String: return "%s: %s" % [role(def), ROLES.get(role(def), "")] if role(def) != "" else ""
 
 # the ability, as a BBCode line for a RichTextLabel
 static func ability_bb(def: Dictionary) -> String:

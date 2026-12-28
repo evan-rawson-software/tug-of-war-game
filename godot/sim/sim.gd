@@ -1308,7 +1308,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"h_lightA": t.holy = v
 		"h_lightB": t.avenger = v
 		"d_fireA": t.molten = v
-		"d_fireB": t.blastShield = minf(0.75, v)
+		"d_fireB": s.rng *= 1 + v
 		"d_frostA": t.shatter = v
 		"d_frostB": t.unstoppable = true; s.spd *= 1 + v
 		"d_earthA": t.aftershock = v
@@ -1323,7 +1323,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"e_frostB": t.skyScreen = v
 		"e_stormA": t.pierceN = 2; t.piercePct = v
 		"e_stormB": s.rng *= 1 + v
-		"e_shadowA": t.vanish = v
+		"e_shadowA": t.execute = v
 		"e_shadowB": t.bleed = v
 		"o_fireA": t.bigGob = v
 		"o_fireB": t.pitch = v
@@ -1354,7 +1354,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"de_frostA": t.frozenSolid = v
 		"de_frostB": t.pierce = true; t.piercePct = v
 		"de_stormA": t.eye = true
-		"de_stormB": t.staticShield = minf(0.75, v)
+		"de_stormB": t.shortCircuit = v
 		"de_earthA": t.stoneForm = minf(0.8, v)
 		"de_earthB": t.crushDive = v
 		"de_shadowA": t.wide = true
@@ -1490,6 +1490,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trFightsAir = fightsAir(u)
 	u.trLure = truthy(t.get("lure"))
 	u.trTrample = truthy(t.get("trample"))
+	u.trBlink = truthy(t.get("blink"))
 	u.trBeast = u.trTrample or truthy(t.get("tunnel")) or truthy(t.get("trail")) or truthy(t.get("leap")) or truthy(t.get("meltdown"))
 	u.trSlow = u.trUnstoppable or u.trTowerDive or (u.trBackline and u.kind == "flying") or u.trBeast
 	u.trExt = u.trBackline or u.trRideThrough
@@ -2105,6 +2106,9 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if fl.get("direct", false) and truthy(T.get("phase")) and phys and st.rng.next() < float(T.phase):
 		tgt.hit = -0.25
 		return 0.0
+	if tgt.trBlink and tgt.blinkCd <= 0 and not fl.get("tick", false) and Abilities.blink(st, tgt, att):
+		tgt.hit = -0.25
+		return 0.0
 	var m: float = float(GD.TYPE_TABLE[dtype][tgt.at]) if truthy(dtype) else 1.0
 	if not st.has("evenRing"): m *= matchup(fl.el if fl.has("el") else (elementOf(att) if att != null else null), elementOf(tgt))
 	if tgt.vulnT > 0: m *= 1.25
@@ -2112,7 +2116,6 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if has(ts, "Humans", tgt): m *= bonusC(ts, "Humans", "discipline")
 	if truthy(T.get("magicWard")) and dtype == "Magic": m *= 1 - float(T.magicWard)
 	if truthy(T.get("bark")) and phys: m *= 1 - float(T.bark)
-	if truthy(T.get("staticShield")) and tgt.ramp >= 5: m *= 1 - float(T.staticShield)
 	if truthy(T.get("stoneForm")) and not tgt.dived: m *= 1 - float(T.stoneForm)
 	if tgt.consT > 0:
 		m *= 1 - tgt.consP
@@ -2122,7 +2125,6 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		if att.weakT > 0: m *= 0.75
 		m *= terror(st, att)
 		if truthy(T.get("shieldWall")) and (att.kind == "ranged" or att.kind == "caster"): m *= 1 - float(T.shieldWall)
-		if truthy(T.get("blastShield")) and (att.pos - tgt.pos) * (1 if tgt.side == 0 else -1) >= 0: m *= 1 - float(T.blastShield)
 	var dmg = amount * m
 	var total = dmg
 	if tgt.shield > 0:
@@ -2234,8 +2236,6 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			ab(st, "harvest", att, tgt, 0.6)
 		if truthy(T.get("trophies")):
 			as_.trophies += 1
-		if truthy(T.get("vanish")):
-			att.vanishT = float(T.vanish)
 		if truthy(T.get("warCry")):
 			near(st, att.side, att, C("pathR"), func(a): if a.name == att.name: healBy(st, att, a, a.maxHp * float(T.warCry)))
 		if truthy(T.get("summonOnKill")):
@@ -2446,6 +2446,7 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	if truthy(T.get("pounce")) and not u.met.has(tgt.id):
 		u.met[tgt.id] = true
 		m *= float(T.pounce)
+		u.vanishT = maxf(u.vanishT, num(T.get("slip")))
 		ab(st, "pounce", u, u, 0.35, {"b": pt(tgt)})
 	if truthy(T.get("mob")):
 		# Mob: every other Stormcrow on this target
@@ -2491,7 +2492,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 	var T: Dictionary = u.traits
 	var m = b.m
 	if truthy(T.get("execute")) and tgt.hp < tgt.maxHp * 0.3:
-		m *= 2
+		m *= 1 + num(T.execute)
 		ab(st, "execute", u, tgt, 0.3)
 	var melee = u.rng <= 4
 	if melee and tgt.markT > 0: m *= 1.3
