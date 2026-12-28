@@ -112,6 +112,8 @@ class Unit:
 	var dug: bool = false
 	var met: Dictionary = {}   # unit id -> true
 	var blinkCd: float = 0.0   # Shadowstep: seconds until it can dodge a hit again
+	var sneakOn: bool = true   # whether this round's step to the enemy back line is still to come
+	var behind: bool = false   # it is there now
 	var trampT: float = 0.0
 	var lureT: float = 0.0
 	var lockId: int = 0
@@ -156,6 +158,7 @@ class Unit:
 	var trLure: bool = false
 	var trTrample: bool = false
 	var trBlink: bool = false
+	var trSneak: bool = false
 	var trBeast: bool = false        # tunnel, trail, trample, leap or meltdown: the tick's extra steps for Beastkin and Automata
 
 	# The countdowns every tick runs, as a method because a method reads and writes its own unit's fields much faster
@@ -202,7 +205,7 @@ class Unit:
 	# tower, 4 pick a target and then call act(), 5 call abilities() and then aim().
 	func quick(dt: float, near: float, elves: int, swift: float, lo: float, hi: float, L: float) -> int:
 		countDown(dt)
-		if trSlow or dragT > 0 or (trHook and (hookOn or pull != null)) or burnT > 0 or dotT > 0 or frozenT > 0 or stunT > 0 or (trRegen and hp < maxHp):
+		if trSlow or dragT > 0 or (trHook and (hookOn or pull != null)) or (trSneak and sneakOn) or burnT > 0 or dotT > 0 or frozenT > 0 or stunT > 0 or (trRegen and hp < maxHp):
 			return 0
 		if trAbility and pos + (rng + near) >= lo and pos - (rng + near) <= hi:
 			return 5

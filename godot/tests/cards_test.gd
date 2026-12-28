@@ -440,7 +440,7 @@ func _sheets() -> void:
 		var high: Control = Kit.sheet(b, {"level": 3})
 		var texts := _nodes(high).map(func(n): return n.text if n is Label or n is RichTextLabel else "")
 		if b.get("unit") != null:
-			var up := Sim.levelMult(b.unit, 3)
+			var up := Sim.levelMult(3)
 			ok(up > 1.0 and str(roundi(b.unit.hp * up)) in texts and CT.num(b.unit.dmg * up) in texts, b.id + ": the sheet at level 3 shows level 1 numbers")
 			ok(CT.num(b.unit.ivl) + "s" in texts, b.id + ": attack speed has no line of its own")
 		else:

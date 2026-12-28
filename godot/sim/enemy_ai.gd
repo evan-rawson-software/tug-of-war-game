@@ -241,7 +241,7 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 			Sim.sell(st, ei, worst[1].uid)
 	if saving:
 		return
-	var strength = func(b, L): return float(b.def.unit.n) * Sim.levelMult(b.def.unit, L)
+	var strength = func(b, L): return float(b.def.unit.n) * Sim.levelMult(L)
 	var upGain = func(b): return (strength.call(b, b.level + 1) - strength.call(b, b.level)) / strength.call(b, 1)
 	for guard in 18:
 		var ups = []

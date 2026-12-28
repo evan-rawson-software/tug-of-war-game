@@ -4,7 +4,7 @@ extends RefCounted
 const PLAYS := {
 	# two pikemen strike as hard as each other; the marked dummy falls first
 	"h_fire": {"secs": 3.4, "shows": [[1, "markT"], [1, "dead"]], "cast": [{"who": "me", "x": -3.7, "z": -2.0}, {"who": "dummy", "x": 3.4, "z": -2.0}, {"who": "dummy", "x": 3.4, "z": 2.0},
-		{"who": "h_earth", "x": 0.6, "z": -1.7, "dmg": 0.43, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}}, {"who": "h_earth", "x": 0.6, "z": 2.1, "dmg": 0.43, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}}]},
+		{"who": "h_earth", "x": 0.6, "z": -1.7, "dmg": 0.6, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}}, {"who": "h_earth", "x": 0.6, "z": 2.1, "dmg": 0.6, "spec": {"ivl": 0.6}, "set": {"cd": 0.9}}]},
 	"h_fireA": {"secs": 2.8, "shows": [[2, "hit"], [3, "hit"], [4, "hit"]], "do": [{"at": 0.8, "volley": true}],
 		"cast": [{"who": "me", "x": -3.4, "z": -1.3, "set": {"cd": 0.8}}, {"who": "me", "x": -3.4, "z": 1.3, "set": {"cd": 0.8}},
 		{"who": "dummy", "x": 3.0, "z": -2.3, "life": 3.0}, {"who": "dummy", "x": 3.5, "z": 0.0, "life": 3.0}, {"who": "dummy", "x": 3.0, "z": 2.3, "life": 3.0}]},

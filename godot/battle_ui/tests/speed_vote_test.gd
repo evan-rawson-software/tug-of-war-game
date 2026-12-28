@@ -65,7 +65,7 @@ func _copies(n: int) -> void:
 		var w := Wire.new(); w.copies = l; w.from = p; x.room = w
 		x.battle = x._new_battle(1, names.map(func(_i): return false))
 		var c = Ctl.new(); c.me = 2 * p
-		c.start({"playerIds": ["h_fire", "o_earth"], "enemy": Sim.rollEnemy(7), "opts": opts.duplicate(true)})
+		c.start({"playerIds": ["h_fire", "o_earth"], "enemy": Sim.rollEnemy(8), "opts": opts.duplicate(true)})
 		x.attach(c); l.append(x)
 	var on := func(v: int) -> bool: return l.all(func(x): return x.team_speed == v)
 	var last: int = n - 1
@@ -143,7 +143,7 @@ func _empty_lane(n: int) -> void:
 		var w := Wire.new(); w.copies = l; w.from = p; x.room = w
 		x.battle = x._new_battle(1, names.map(func(_i): return false))
 		var c = Ctl.new(); c.me = 2 * p
-		c.start({"playerIds": ["h_fire", "o_earth"], "enemy": Sim.rollEnemy(7), "opts": opts.duplicate(true)})
+		c.start({"playerIds": ["h_fire", "o_earth"], "enemy": Sim.rollEnemy(8), "opts": opts.duplicate(true)})
 		c.st.laneLen = 80.0   # a short walk to them
 		for i in 2: c.st.sides[i].towerDmgBonus += 1e5
 		x.attach(c); l.append(x)

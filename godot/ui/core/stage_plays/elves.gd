@@ -27,9 +27,10 @@ const PLAYS := {
 	# an archer walks up and falls before it is near enough to shoot back
 	"e_stormB": {"secs": 3.4, "shows": [[1, "hit"]], "cast": [
 		{"who": "me", "still": true, "x": -4.2, "z": -0.6}, {"who": "archer", "foe": true, "x": 4.6, "z": 0.6, "dmg": 0.2, "life": 5.5, "spec": {"rng": 5.0, "spd": 1.4, "at": "Light"}}]},
-	# struck, it is gone, and comes out behind the one that struck
-	"e_shadow": {"secs": 3.4, "shows": ["blink", [0, "vanishT"]], "cast": [
-		{"who": "me", "x": -3.4, "z": -0.6, "set": {"cd": 1.0}}, {"who": "brute", "foe": true, "still": true, "x": 1.2, "z": 0.5, "dmg": 0.4, "life": 9.0, "set": {"cd": 0.3}}]},
+	# past the one in front to the archer behind him, whose arrow it dodges
+	"e_shadow": {"secs": 3.6, "shows": ["blink", [0, "vanishT"], [0, "blinkCd"], [2, "hit"]], "cast": [
+		{"who": "me", "x": -4.0, "z": -0.6}, {"who": "brute", "foe": true, "still": true, "x": 0.4, "z": 0.9, "dmg": 0.1, "life": 9.0},
+		{"who": "archer", "foe": true, "still": true, "x": 4.0, "z": -0.4, "dmg": 0.3, "life": 6.0, "set": {"cd": 1.6}}]},
 	# two plain cuts, then the bar drops twice as far
 	"e_shadowA": {"secs": 3.2, "shows": ["execute"], "cast": [
 		{"who": "me", "still": true, "x": -1.1, "z": -0.6}, {"who": "dummy", "x": 1.0, "z": 0.5, "life": 10.0, "hp": 0.48}]},

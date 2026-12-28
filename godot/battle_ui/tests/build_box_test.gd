@@ -147,7 +147,7 @@ func _numbers() -> void:
 	var big: Dictionary = Sim.effectiveSpec(ctl.side(), other)
 	ok(Sim.champions(ctl.side()).has(other) and said == roundi(big.hp * big.n), "its upgrade makes it one: %d said, %d after" % [said, big.hp * big.n])
 	other.def = other.def.merged({"trait": "shielded", "unit": other.def.unit.merged({"traits": other.def.unit.traits.merged({"shielded": 40})}, true)}, true)
-	ok(hud._trait_line(other.def, other).contains(" %d shield" % roundi(40 * Sim.levelMult(other.def.unit, other.level) * big.n)), "and its shield is all of theirs: " + hud._trait_line(other.def, other))
+	ok(hud._trait_line(other.def, other).contains(" %d shield" % roundi(40 * Sim.levelMult(other.level) * big.n)), "and its shield is all of theirs: " + hud._trait_line(other.def, other))
 	var s = ctl.side()
 	for x in s.placed.duplicate(): Sim.sell(ctl.st, 0, x.uid)
 	s.rules["scales"] = 1

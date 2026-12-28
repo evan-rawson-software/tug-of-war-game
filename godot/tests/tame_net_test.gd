@@ -47,9 +47,12 @@ func _rounds(n: int) -> void:
 				ok(c.side().pet == least[-1].i and not c.picking_tame(), "%s: tamed, though player %d pressed twice" % [at, p])
 		_cages("%s, tamed in round %d" % [at, r + 2])
 		_start()
-		var there: Array = l.map(func(x): return range(n).map(func(p): return Sim.tamedOf(x.battle.ctl.st, side_of(x, p)).size()))
-		ok(there.all(func(y): return y == there[0]), "%s: as many tamed units on every copy: %s" % [at, there])
-		fought += there[0].reduce(func(a, b): return a + b, 0)
+		# the host is a moment ahead, so an enemy left at the gate may have killed one of its units already
+		var ids_: Array = l.map(func(x): return range(n).map(func(p): return Sim.tamedOf(x.battle.ctl.st, side_of(x, p)).map(func(u): return u.id)))
+		var there: Array = ids_.map(func(y): return y.map(func(z): return z.size()))
+		ok(ids_.all(func(y): return y == ids_[-1] or y == ids_[0] and range(n).all(func(p): return y[p].all(func(i): return i in ids_[-1][p]))),
+			"%s: the same tamed units on every copy: %s" % [at, there])
+		fought += there[-1].reduce(func(a, b): return a + b, 0)
 		_until(func(st): return st.phase == "build", 40.0); _go(0.5)
 	_in_step(at)
 	ok(fought >= 2 * n and ctl(0).tames.size() > 5 * n, "%s: %d tamed units fought, %d times paid or given back" % [at, fought, ctl(0).tames.size()])

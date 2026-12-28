@@ -116,6 +116,12 @@ static func blink(st: Dictionary, u: Sim.Unit, by) -> bool:
 			if e.dead or e.strip != u.strip or not Sim.aimable(e, air): continue
 			var d := Sim.dist(e, u)
 			if d < bd: bd = d; to = e
+	u.blinkCd = float(u.traits.blink)
+	step_behind(st, u, to)
+	return true
+
+# stands behind this enemy, whom it strikes next, and nobody can aim at it for a moment
+static func step_behind(st: Dictionary, u: Sim.Unit, to: Sim.Unit) -> void:
 	var from := Sim.pt(u)
 	if to != null:
 		var dir := 1 if u.side == 0 else -1
@@ -124,10 +130,23 @@ static func blink(st: Dictionary, u: Sim.Unit, by) -> bool:
 		u.tg = to; u.tt = Sim.C("blinkHold")
 		var px = st.get("posIndex")
 		if px != null: px.moved(u)
-	u.blinkCd = float(u.traits.blink)
 	u.vanishT = maxf(u.vanishT, Sim.C("blinkHide"))
 	Sim.ab(st, "blink", u, from, 0.35, {"b": Sim.pt(u)})
-	return true
+
+# Shadowstep, once a round: as soon as the lines have met, behind the nearest enemy that fights from the back line, one that no other
+# Nightblade is on if there is one. It keeps the step until there is somebody to go for, and fights on like any other until then
+static func sneak(st: Dictionary, u: Sim.Unit) -> void:
+	var best: Sim.Unit = null
+	var bd := INF
+	for e: Sim.Unit in st.bySide[1 - u.side]:
+		if e.dead or e.strip != u.strip or not e.kind in ["ranged", "caster", "siege"] or not Sim.aimable(e, false): continue
+		var d := Sim.dist(e, u)
+		if d > Sim.C("sneakR"): continue
+		if st.bySide[u.side].any(func(o): return o != u and o.trSneak and not o.dead and o.tg == e): d += Sim.C("sneakR")
+		if d < bd: bd = d; best = e
+	if best == null: return
+	u.sneakOn = false; u.behind = true
+	step_behind(st, u, best)
 
 # Tunnel: near the enemy front line, once the lines have met, a Burrowback digs in and comes up behind it. True while it is underground.
 static func tunnel(st: Dictionary, u: Sim.Unit, front: Array, met: bool, dt: float) -> bool:

@@ -41,7 +41,7 @@ const TRAIT := {
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
 	"graves": "Mass grave", "coins": "Burial coins", "recast": "Recast", "chimera": "Chimera", "tamer": "Litter", "plated": "Plating",
 	"thorns": "Thorns", "shielded": "Shielded", "volatile": "Volatile", "freezing": "Freezing", "vampiric": "Vampiric", "splitting": "Splitting",   # found with the building (RUN.TRAITS)
-	"lonely": "Last of its kind", "blink": "Shadowstep", "slip": "Can't be targeted after a pounce",
+	"lonely": "Last of its kind", "blink": "Shadowstep", "sneak": "Teleports to the back line", "slip": "Can't be targeted after a pounce",
 }
 const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"

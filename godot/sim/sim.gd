@@ -1064,12 +1064,12 @@ static func owed(side: SideState) -> float:
 	return C("loanBack") if truthy(side.rules.get("loan")) else 0.0
 
 # ---------- spawning ----------
-static func levelMult(u: Dictionary, L: int) -> float:
-	return (1 + C("upgradeStat") * (L - 1)) * (1 + C("levelUnitWorth") * (L - 1) / float(u.get("like", u.n)))
+static func levelMult(L: int) -> float:
+	return (1 + C("upgradeStat") * (L - 1)) * (1 + C("levelUnitWorth") * (L - 1))
 
 # a unit's numbers as its building arrives at level L, before anything in the base changes them (for cards)
 static func arrivalUnit(u: Dictionary, L: int) -> Dictionary:
-	return u if L <= 1 else u.merged({"hp": u.hp * levelMult(u, L), "dmg": u.dmg * levelMult(u, L)}, true)
+	return u if L <= 1 else u.merged({"hp": u.hp * levelMult(L), "dmg": u.dmg * levelMult(L)}, true)
 
 static func _apply(s: Dictionary, m: Dictionary) -> void:
 	if m.has("traits"):
@@ -1090,7 +1090,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		var roll = b.def.get("roll")
 		if roll != null: u = u.merged({"hp": float(u.hp) * (1 + float(roll[0]) / 100), "dmg": float(u.dmg) * (1 + float(roll[1]) / 100)}, true)
 		if b.def.has("vat"): u = u.merged({"hp": float(u.hp) * float(b.def.vat)}, true)   # and what it gave to the Alchemist's Vat
-	var lvl = levelMult(u, L)
+	var lvl = levelMult(L)
 	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
 		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "rad": u.get("rad", 0), "traits": u.traits.duplicate(), "sup": []}
 	if shares(side) or truthy(s.traits.get("chimera")) or not is_same(made, b.def): _spread(side, b, s.traits)   # a Casting Floor's own trait too
@@ -1491,6 +1491,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trLure = truthy(t.get("lure"))
 	u.trTrample = truthy(t.get("trample"))
 	u.trBlink = truthy(t.get("blink"))
+	u.trSneak = truthy(t.get("sneak"))
 	u.trBeast = u.trTrample or truthy(t.get("tunnel")) or truthy(t.get("trail")) or truthy(t.get("leap")) or truthy(t.get("meltdown"))
 	u.trSlow = u.trUnstoppable or u.trTowerDive or (u.trBackline and u.kind == "flying") or u.trBeast
 	u.trExt = u.trBackline or u.trRideThrough
@@ -1784,6 +1785,7 @@ static func startRound(st: Dictionary) -> bool:
 			if u.owner == si:
 				Abilities.unhook(u)
 				u.hookOn = true; u.hookCd = 0.0; u.pull = null
+				u.sneakOn = true; u.behind = false
 				if not truthy(u.traits.get("eye")):
 					u.ramp = 0
 				if side.lv("Earth") >= 6 and not u.lord:
@@ -2797,7 +2799,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var backline: bool = u.trBackline
 	var rideThrough: bool = u.trRideThrough
 	var skyScreen: bool = u.trSkyScreen
-	var past: bool = u.dug   # a Burrowback behind the enemy front line
+	var past: bool = u.dug or u.behind   # a Burrowback or a Nightblade behind the enemy front line
 	var backPref = backline or (rideThrough and not u.first) or past
 	var air = canHitAir(u)
 	var ext = 10.0 if (backline and u.flying and (met or u.dived)) or (met and ((rideThrough and not u.first) or past)) else 0.0
@@ -3037,6 +3039,7 @@ static func step(st: Dictionary, dt: float) -> void:
 				u.pull = null
 			if u.hookOn and u.pull == null and met: Abilities.hook(st, u)
 			if u.pull != null: continue   # he stands and pulls
+		if u.trSneak and u.sneakOn and met: Abilities.sneak(st, u)
 		if u.trAbility:
 			Abilities.abilities(st, u)
 		if u.trBeast and truthy(u.traits.get("tunnel")):

@@ -19,7 +19,7 @@ nothing by itself. `godot/tests/roles_test.gd` holds the rules below; `-- list` 
 |---|---|---|
 | Fighter | even health and damage | Pikeman, Frostbreaker, Frost Wolf, Wight, Furnace Golem; Blank, Chimera, White Stag |
 | Tank | the most health for its price and the least damage | Winterguard Knight, Rimehorn, Ironhide, Cobblekin, Decoy |
-| Assassin | a lot of damage, little health, and a way to stay alive or to reach the back line | Nightblade (Shadowstep), Duskpanther (Pounce), Burrowback (Tunnel), Frostwing (flies, dives) |
+| Assassin | a lot of damage, little health, and a way to stay alive or to reach the back line | Nightblade (Shadowstep: teleports to the back line, dodges), Duskpanther (Pounce), Burrowback (Tunnel), Frostwing (flies, dives) |
 | Glass cannon | the most damage from behind, the least health | Stormbow, Flame Adept, Headhunter, Coldsteel Sentry |
 | Splash | hits groups | Firebrand, Storm Tyrant, Spark Drone, Cinder Ghoul (when it dies), Cinderfox (burning ground) |
 | Siege | made to break towers | Dawn Cannon, Doomflinger, Bonehurler, Gargoyle |
@@ -28,6 +28,15 @@ nothing by itself. `godot/tests/roles_test.gd` holds the rules below; `-- list` 
 | Control | stuns, slows, drags | Thunder Rider, Earthshaker, Rimefiend, Shade Imp, Fallen Lancer |
 | Anti-air | best against flyers | Wyvern Rider |
 | Scaling | stronger the longer a battle goes | Wraith; Stone Titan |
+
+## For new buildings: assassins
+
+Evan, 2026-12-28: "Possible archetype for some buildings moving forward: assassin, these are glass cannon melee units that teleport to the
+enemy back line to try to kill their squishy ranged units". The Nightblade does it since then ("Yes, Nightblade too"): once the front lines
+have met it stands behind the nearest ranged, caster or siege enemy on its lane, another one than the other Nightblade's, and strikes the
+back line first from there on. It does so once a round, waits when the enemy has nobody back there, and keeps its dodge. The rule is the
+trait `sneak` (`Abilities.sneak`), so a new building only needs the trait. A new assassin needs a way to live there too (`WAY_OUT` in the
+test): a dodge, a second out of sight, or a tunnel.
 
 ## The numbers behind it
 

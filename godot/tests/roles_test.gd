@@ -5,6 +5,7 @@
 extends "res://godot/tests/test.gd"
 
 const CT := preload("res://godot/ui/core/card_text.gd")
+const Abilities := preload("res://godot/sim/abilities.gd")
 const BACK := ["ranged", "caster", "siege"]
 const WAY_OUT := ["blink", "slip", "tunnel"]   # Shadowstep, Pounce, Tunnel
 var st: Dictionary
@@ -13,6 +14,7 @@ func run() -> bool:
 	_numbers()
 	for side in 2:
 		_shadowstep(side)
+		_back_line(side)
 		_pounce(side)
 	return true
 
@@ -96,6 +98,55 @@ func _shadowstep(side: int) -> void:
 		Sim.hitUnit(st, bow, u)
 		ok(u.hp < hp and u.blinkCd <= 0, "not with %s" % what)
 		u.set(what, 0.0)
+
+# once the lines have met, a Nightblade stands behind an enemy that fights from the back line
+func _back_line(side: int) -> void:
+	var T: Dictionary = GD.DEF.e_shadow.unit.traits
+	var fwd := 1.0 if side == 0 else -1.0
+	var wall := func(p: float, o := {}) -> Sim.Unit: return put(1 - side, at(side, p), {}, o.get("kind", "melee"), o.get("lat", 0.0))
+	battle()
+	var a := put(side, at(side, 40), T, "melee", 1.0)
+	var b := put(side, at(side, 40), T, "melee", -1.0)
+	wall.call(60)
+	var bow: Sim.Unit = wall.call(66, {"kind": "ranged", "lat": 1.5})
+	var mage: Sim.Unit = wall.call(70, {"kind": "caster", "lat": -1.5})
+	Sim.tick(st, 0.05)
+	ok(a.sneakOn and b.sneakOn and a.pos == at(side, 40), "the lines haven't met: it waits")
+	var front := put(side, at(side, 58))
+	Sim.tick(st, 0.05)
+	ok(front.pos == at(side, 58) and not a.sneakOn and not b.sneakOn, "they have")
+	ok([a.tg, b.tg].has(bow) and [a.tg, b.tg].has(mage), "each behind another one")
+	for u in [a, b]: ok((u.pos - u.tg.pos) * fwd > 0 and absf(u.pos - u.tg.pos) <= u.rng + 0.2 and u.vanishT > 0 and u.blinkCd <= 0, "behind it and out of sight, the dodge still to come")
+	bow.hp = 0.0; bow.dead = true
+	for u in [a, b]: u.vanishT = 0.0
+	(a if a.tg == bow else b).tg = null
+	Sim.tick(st, 0.05)
+	ok(a.tg == mage and b.tg == mage, "then the next one in the back line, not the wall in front")
+	# nobody in the back line: it fights the front, and goes as soon as there is somebody
+	battle()
+	a = put(side, at(side, 58), T)
+	var foe: Sim.Unit = wall.call(60)
+	wall.call(64, {"kind": "flying"})
+	for i in 10: Sim.tick(st, 0.05)
+	ok(a.sneakOn and a.pos == at(side, 58) and a.tg == foe, "nobody fights from behind: it fights in front")
+	bow = wall.call(68, {"kind": "siege"})
+	Sim.tick(st, 0.05)
+	ok(not a.sneakOn and a.tg == bow, "until somebody does")
+	# not to the other lane of a Split Lane, not while it can't move, not too far, and again in the next round
+	battle()
+	a = put(side, at(side, 58), T); wall.call(60)
+	bow = wall.call(66, {"kind": "ranged"}); bow.strip = 1
+	Abilities.sneak(st, a)
+	ok(a.sneakOn, "the other lane's back line is out of its way")
+	bow.strip = 0; a.stunT = 0.2
+	Sim.tick(st, 0.05)
+	ok(a.sneakOn, "not while it is stunned")
+	a.stunT = 0.0
+	Sim.tick(st, 0.05)
+	ok(not a.sneakOn and a.behind, "but after")
+	st.round += 1; st.phase = "build"
+	Sim.startRound(st)
+	ok(a.sneakOn and not a.behind, "again next round")
 
 func _pounce(side: int) -> void:
 	var T: Dictionary = GD.DEF.b_shadow.unit.traits

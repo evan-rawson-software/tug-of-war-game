@@ -61,7 +61,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `elementEdge`, `aetherDmg`, `aiElements` | How much more damage a unit deals to the element it beats, and less to the one that beats it (Evan: "plus or minus 20 percent"); Aether's damage against each of the six (Evan: +10%); how much the enemy AI cares about elements beside armor when it picks a building (1 is as much as it matters, 0 not at all). |
 | `gridW`, `gridH`, `gridStart`, `unlockPerRound` | The base: its size, the open square in the middle at the start, the tiles that open each round (a commander has their own: `base` and `per` below) (Evan: "Make the bases bigger", then "Have more of the grid open from the start", then "1 extra row and 1 extra column"). The border's models (`tools/blender/ink/base_ink.py`) and the gold mine's place are made for this size. |
 | `upBase`, `upStep`, `upgradeStat` | A level's price as a share of the building's, what each level adds to that (Evan: "Climb slower"), and the health and damage a level gives. |
-| `levelUnitWorth` | Levels add no units (Evan, 2026-12-18), so each one also gives this share of one unit's worth of strength, spread over the spawner's units. |
+| `levelUnitWorth` | Levels add no units (Evan, 2026-12-18), so each one also makes its units this share stronger, on top of `upgradeStat`: at level 2 health and damage are ×1.87, at 3 ×3, at 4 ×4.4, at 5 ×6.1, at 6 ×8. The same for every building since 2026-12-28; before, a building that spawns three units shared one unit's worth between them, and gained much less from an upgrade than one with a single unit. |
 | `milestoneEvery`, `loadout` | Not used any more. |
 | `sellLater` | The share of gold back for a building placed in an earlier round. |
 | `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; about a third stronger again since 2026-12-24: "Yes, do both"; the sizes are placeholders). |
@@ -111,6 +111,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `feastR`, `stompR`, `stompEvery` | The Bone Colossus's feast and the Greater Demon's stomp: reach, and the stomp's wait. |
 | `trailGap`, `trailR`, `trailTime`, `trailDps` | Ember trail: metres between patches, their reach, seconds and damage a second. |
 | `hookR`, `hookMin`, `hookAir`, `hookTime`, `hookHold` | Chain hook: how far the Fallen Lancer throws it and how near is too near, seconds until it bites, seconds to drag its catch in, and how long he goes for that one whoever is nearer. |
+| `sneakR` | Shadowstep: how far off, in metres, the back line enemy may stand that a Nightblade teleports behind once the lines meet. |
 | `blinkHide`, `blinkHold` | Shadowstep: seconds nobody can aim at a unit after it, and how long it keeps to the enemy it came out behind. How often is the unit's `blink` trait, in seconds. |
 | `digNear`, `digTime`, `digPast` | Tunnel: how near the enemy front it digs in, seconds underground, how far behind it comes up. |
 | `mobCap`, `lockStep`, `lockMax` | Mob counts at most this many other crows; Lock on's damage for each shot in a row, and the most shots that count. |
