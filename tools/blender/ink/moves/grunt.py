@@ -62,7 +62,7 @@ def act_die(u):
     hit = body(-.06, 0, .2, (-.4, -1.2, 0), hips=R(-.25, 0, 0), spine=R(-.42, 0, .15), chest=R(-.4, 0, .2), head=R(-.7, .2, .4), jaw=R(.7), arm_L=R(-1.1, -1.2, 0), fore_L=R(-.3))
     totter = body(.2, .03, .34, (.9, -1.1, 0), hips=R(.1), spine=R(.1, .1, -.1), chest=R(.05, .1, -.1), head=R(.25, .15, -.2), jaw=R(.4), arm_L=R(.3, -.7, 0), fore_L=R(-.5))
     kneel = body(.62, .02, .1, (1.9, -.9, 0), hips=R(.25), spine=R(.3), chest=R(.35), head=R(.4, 0, .2), jaw=R(.4), arm_L=R(-.3, -.55, 0), fore_L=R(-.3))
-    flat = body(.74, 0, -.25, (1.62, -1.1, .3), cape=R(-.12), hips=R(1.45, 0, .1), spine=R(.04), chest=R(.06), head=R(-.45, 0, .8), jaw=R(.35), arm_L=R(-2.4, -.7, 0), fore_L=R(-.4))
+    flat = body(.74, 0, -.25, (1.62, -1.1, .3), cape={'l': (0, .12, .04), 'r': (.1, 0, 0)}, hips=R(1.45, 0, .1), spine=R(.04), chest=R(.06), head=R(-.45, 0, .8), jaw=R(.35), arm_L=R(-2.4, -.7, 0), fore_L=R(-.4))
     def drop(f, P):        # the cleaver slips out of the fist as he goes down, and lies where it fell
         if f >= 26: P['aims'] = {'cleaver': (1.62, line(f, (26, -1.1), (31, -.15)), .3)}
         return P

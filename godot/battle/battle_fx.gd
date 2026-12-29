@@ -316,6 +316,7 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 			s.hh = far * 0.12 if r.type == "archer" else far * 0.1 if ball else maxf(2.0, far * 0.3)
 			if r.type == "siege": s.col = Color(units.BALL.get(r.kind.slug, "#8a8178"))
 			if f.shot.goblin: s.rider = units.thrown(r.u); s.riders = units
+		elif r.type == "flyer": s.from = units.spit(r, s.from)
 	_shots.append(s)
 
 func _land(s: Dictionary) -> void:

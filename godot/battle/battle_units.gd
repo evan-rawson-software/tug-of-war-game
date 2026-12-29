@@ -72,6 +72,8 @@ const SOUL := Color("#5fe39a")                   # the ring and the light under 
 const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip", "loop"]
+# flyers that shoot: the bone each of their two blows shoots from, whose far end the shot leaves (`spit`)
+const SPITS := {"wyvern_rider": ["jaw", "tip"], "spark_drone": ["tip", "tip"], "wraith": ["hand_R", "hand_R"]}
 const BRUTES := ["The Ashen Warlord", "The Headsman", "Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem", "Stone Titan"]
 const SWINGS := ["attack", "attack2", "grand"]    # Rec.anim while it strikes
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
@@ -91,6 +93,7 @@ class Kind:
 	var top := 2.0
 	var mid := 1.0                # how high its body is, for a flyer that rolls
 	var launch := -1
+	var spits := []               # SPITS: [bone, the place on it] for its blow and its other blow
 	var scale := METRE
 	var art := "classic"          # the set its file came from (a Warband unit may fall back to Classic)
 	var ability_len := 0.0        # the `ability` clip's length, 0 if the model has none
@@ -361,6 +364,7 @@ func kind(slug: String) -> Kind:
 	for b in LAUNCH:
 		var i := sk.find_bone(b)
 		if i >= 0: k.launch = i; break
+	if k.ink: for b in SPITS.get(slug, []): k.spits.append([sk.find_bone(b), Warlord.far_end(mi, sk, b)])
 	k.biped = sk.find_bone("thigh_L") >= 0 or (sk.find_bone("leg_L") >= 0 and sk.find_bone("arm_L") >= 0)
 	var aabb := k.ink.box if k.ink else mi.get_aabb()
 	var head := sk.find_bone("head")
@@ -924,6 +928,12 @@ func _pose(r: Rec, u, sdt: float) -> void:
 func muzzle(r: Rec) -> Vector3:
 	if r.kind.launch < 0: return Vector3(r.x, 1.4, r.z)
 	return r.node.global_transform * r.skel.get_bone_global_pose(r.kind.launch).origin
+
+# where a flyer's shot leaves from: its mouth or its weapon, as its blow has it; `was` for one with neither
+func spit(r: Rec, was: Vector3) -> Vector3:
+	if r.kind.spits.is_empty(): return was
+	var b: Array = r.kind.spits[1 if r.anim == "attack2" else 0]
+	return r.node.global_transform * r.skel.get_bone_global_pose(b[0]) * b[1] if b[0] >= 0 else was
 
 # blob shadows under every unit, and the rings: shields, invulnerable, the selected unit, co-op players
 func _marks() -> void:
