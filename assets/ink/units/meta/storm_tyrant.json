@@ -1,13 +1,14 @@
 {
  "slug": "storm_tyrant",
- "hit": 10,
+ "hit": 14,
  "abilityHit": 16,
  "actions": {
-  "idle": 60,
-  "walk": 24,
-  "attack": 26,
-  "ability": 38,
-  "die": 56
+  "idle": 96,
+  "walk": 26,
+  "attack": 36,
+  "attack2": 36,
+  "ability": 40,
+  "die": 50
  },
  "tier": 2,
  "element": "Storm",
@@ -69,5 +70,7 @@
    "#382040",
    "#180d20"
   ]
- }
+ },
+ "hit2": 14,
+ "stride": 2.257
 }

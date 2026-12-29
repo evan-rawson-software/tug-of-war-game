@@ -43,7 +43,6 @@ def act_attack(u):
 
 def act_attack2(u):
     # the axe: a crouch, one beat of the wings takes him off the ground with the blade straight up in both fists, and he comes down behind it, all of him; he leans on it, and wrenches it out
-    two = dict(wl=1.); lh = lambda P: P
     low = pose(.42, .10, lean=.55, head=-.1, R_=(-.55, -.95, 1.15), sw=(1.60, -.25, .8), L_=(.10, -1.0, 1.08), w=(.55, .75, .5, .4, .5))
     up = pose(-.30, .02, lean=-.75, head=.05, jaw=.5, R_=(-.42, -.45, 3.55), sw=(-.55, 0, 1.45), L_=(.02, -.40, 3.42), fR=(0, .18, .26, .8), fL=(0, .04, .34, .6), w=(.7, .85, .6, .5, .4), tail=R(.35))
     over = pose(-.18, -.34, lean=.05, jaw=.6, R_=(-.38, -1.10, 3.05), sw=(.75, 0, 1.5), L_=(.02, -1.02, 2.92), fR=(0, -.02, .26, .5), fL=(0, -.45, .20, 0), w=(.4, -.2, .3, .1, -.2), tail=R(.2))

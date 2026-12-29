@@ -1,12 +1,12 @@
 """Rimefiend: a poacher with cold blood. It is either perfectly still or already somewhere else: it lopes along stretched out flat, tail straight behind, bow trailed like a wing; draws with its whole back and lets go as if the string had bitten it; and ice grows in its claw when it thinks."""
-_h = os.path.dirname(__file__); G0 = G; [exec(open(os.path.join(_h, q)).read(), globals()) for q in ('_ik.py', '_undead.py', '_demon.py')]
+_h = os.path.dirname(__file__); [exec(open(os.path.join(_h, q)).read(), globals()) for q in ('_ik.py', '_undead.py', '_demon.py')]
 B = Body({'R': tuple(GRIP), 'L': tuple(GRIP)}, elbows={'R': (-.8, .5, -.6), 'L': (.8, .6, -.4)}); DRAW = {'L': (.55, 1., .35)}
 SP = {**SPRINGS, 'tail': dict(w=.5, z=.5, g=.6, kv=(1.5, 0, 0)), 'tail2': dict(w=.45, z=.42, kv=(1, 0, 0)), 'tail3': dict(w=.4, z=.36)}
 def eul(q): return Euler(q, 'XYZ').to_matrix()
 def pose(drop=.10, y=.02, x=0., lean=0., tw=0., roll=0., head=0., look=0., cock=0., jaw=0., R_=(-.42, -.30, .92), bow=(1.15, 0, .15), L_=(.34, -.30, 1.12), claw=.2, ice=.01, arrow=(1.6, 0, 0), wl=1., fR=(0, -.10, 0), fL=(0, .10, 0), eL=(.8, .6, -.4), **kw):
     """lean: bowed forward; tw: turned to its left; bow: its aim (lean from upright, cant, swing); ice: the splinters in the claw; arrow: where the arrow in the claw points."""
     return merge(HIDE, {'hips': {'l': (x, y, -drop), 'r': (.10 + .34 * lean, roll, .45 * tw)}, 'spine': R(.06 + .30 * lean, 0, .28 * tw), 'chest': R(.02 + .30 * lean, -.6 * roll, .27 * tw), 'head': R(-.14 - .85 * lean + head, cock, -.92 * tw + look), 'jaw': R(-jaw), 'hand_L': R(claw), 'hand_R': R(.1),
-        'tail': R(.08), 'tail2': R(.05), 'tail3': R(-.1), 'tab_F': R(.04), 'tab_B': R(.06), 'mR': mark(*R_), 'mL': mark(*L_, wl), 'eL': Lo(*eL), 'fR': foot(*fR), 'fL': foot(*fL), 'aims': {'bow': bow, 'arrow': arrow}, 'shards': {'s': (ice - .01,) * 3 if 0 else (1, 1, 1)}}, kw) | {'shards': {'s': (ice,) * 3}}
+        'tail': R(.08), 'tail2': R(.05), 'tail3': R(-.1), 'tab_F': R(.04), 'tab_B': R(.06), 'mR': mark(*R_), 'mL': mark(*L_, wl), 'eL': Lo(*eL), 'fR': foot(*fR), 'fL': foot(*fL), 'aims': {'bow': bow, 'arrow': arrow}}, kw) | {'shards': {'s': (ice,) * 3}}
 def nock(R_, bow, back=0.): return tuple(V(R_) + eul(bow) @ V((0, BRACE + back, -.01)))
 S0 = pose()
 
