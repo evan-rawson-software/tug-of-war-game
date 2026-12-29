@@ -95,8 +95,8 @@ void fragment() {
 	ALBEDO = wash(ALBEDO, vec3(0.5, 0.75, 0.95), fx.y * 0.55);
 	e = wash(e, vec3(0.25, 0.45, 0.6), fx.y * 0.5);
 	// a short warm flash when struck: kept light, since a unit under steady fire is struck many times a second
-	ALBEDO *= 1.0 - fx.x * 0.3;
-	EMISSION = wash(e, vec3(1.0, 0.9, 0.8), fx.x * 0.26);
+	ALBEDO *= 1.0 - abs(fx.x) * 0.3;
+	EMISSION = wash(e, fx.x < 0.0 ? team_col : vec3(1.0, 0.9, 0.8), fx.x < 0.0 ? -fx.x * 0.85 : fx.x * 0.26);   // struck, or new on the lane (entrances.gd)
 	if (look.x > 0.0) { // burning away into its element
 		float n = vn(UV * 46.0) * 0.6 + vn(UV * 120.0) * 0.4;
 		float k = look.x * 1.15 - 0.05;

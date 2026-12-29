@@ -57,6 +57,7 @@ class Unit:
 	var ambush: bool = false
 	var cloaked: bool = false
 	var summon: bool = false
+	var extra: bool = false    # one more than its building sends by itself: a bonus, a relic, an aura or a unique building sent it too. Only the drawing asks
 	var bounty: int = 0        # the gold the other team earns when it falls (bountyOf). 0: nobody paid for it (a Skeleton, a free spawn)
 	var ramp: int = 0
 	var dead: bool = false

@@ -937,6 +937,11 @@ func building_screen(cam: Camera3D, uid: int) -> Vector2:
 	if r == null: return Vector2.INF
 	return cam.unproject_position(global_transform * heart(r.b.def, r.b.rot, r.b.x, r.b.y, TOP + minf(0.55, BM.top_of(r.b.def) * 0.6)))
 
+# where its units come out of building uid, in the world, or null (godot/battle/entrances.gd)
+func door(uid: int):
+	var r = models.get(uid)
+	return null if r == null else global_transform * heart(r.b.def, r.b.rot, r.b.x, r.b.y, TOP + BM.top_of(r.b.def) * 0.55)
+
 # the middles of your tiles on the screen, and what the gold mine and your tower's foot cover there (the build phase's price tags)
 func tiles_on(cam: Camera3D) -> Array:
 	return ctl.side().unlocked.keys().map(func(c): return cell_screen(cam, c))

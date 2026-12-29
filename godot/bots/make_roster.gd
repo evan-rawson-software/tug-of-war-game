@@ -29,7 +29,7 @@ func _initialize() -> void:
 		"- Building levels: no cap. Each level adds %s of base unit health and damage, times a quarter more, the same for every unit; upgrades add no units. Level cost is %s of base price, rising by %s per level. Auras give affected units +10%% health and damage per level." % [pct(C.upgradeStat), pct(C.upBase), pct(C.upStep)],
 		"- Upgrade paths: level %s (or arriving at it) picks path A or B for the battle. After the pick each level also adds %s of the path's number (placeholder); paths marked \"does not grow\" have no number to scale. Splash, chain and area effects stay within the %s-enemy splash cap." % [n(C.pathLevel), pct(C.pathGrow), n(C.splashCap)],
 		"- Every building arrives at level 1, but for Ser Odrane's and, in Endless, a Perfect one that was upgraded. An upgrade between battles rolls its health and damage again, at least %s better (run layer)." % ("a colour" if int(Run.CFG().upgradeRanks) == 1 else "%s colours" % n(Run.CFG().upgradeRanks)),
-		"- Copy cost: +%s of base price for each copy already in the base. Selling refunds in full in the phase placed, %s later." % [pct(C.copyStep), pct(C.sellLater)],
+		"- Copies cost the same as the first. Selling refunds in full in the phase placed, %s later." % pct(C.sellLater),
 		"- You bring your whole deck, each building to be placed once.", "",
 		"## Count bonuses and level-6 perks"]
 	for k in GD.BONUS_INFO: o.append("- %s, %s. At 2: %s. At 4: %s. At 6, %s." % ([k] + GD.BONUS_INFO[k]))

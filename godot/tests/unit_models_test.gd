@@ -4,8 +4,8 @@
 # every unit at its own attack speed. The seven Classic units whose abilities have a body move have a fifth clip, 'ability', short,
 # with finite poses and no foot through the ground. The same checks run on every Warband model in assets/units/v2/ (the second art
 # set; see docs/art-sets.md), with its meta json, its optional fifth action (ability) and its own hit frame.
-# Ink Legend (docs/ink-legend.md): every unit has its full and its light model there too, with the clips, their lengths and the key frames of
-# its Warband one, a body, and what each element grows on it at each level; a look is one mesh for all who wear it; and each thing a look
+# Ink Legend (docs/ink-legend.md): every unit has its full and its light model there too, with moves of its own (docs/unit-moves.md):
+# blows inside their clips, loops that close, feet that keep up; a body, and what each element grows on it at each level; a look is one mesh for all who wear it; and each thing a look
 # shows (element, level, finish, rarity, side) changes something in it.
 # Arguments: -- list     prints a line for each model
 # TOW_UNITS_DIR in the environment: check another copy of assets/units (a scratch tree, while models are being made)
@@ -363,21 +363,27 @@ func _ink_unit(who: String, slug: String, k: BU.Kind) -> void:
 	for i in 2:
 		var n: int = Ink.mesh(L, own, tier, i * 2, 1).surface_get_array_index_len(0) / 3
 		ok(n <= (BOSS_LIGHT[0] if slug == BOSS else INK_LIGHT[i]), "%s: light model has %d triangles at level %d" % [who, n, i * 9 + 1])
-	# it moves as its Warband model does: the same clips, as long, its blows on the same frames; the full and the light copy alike. (A unique's unit has none:
-	# then only the two copies are held against each other)
-	var there := ResourceLoader.exists(dir + "/v2/lod/%s.glb" % slug)
-	var old: Node = (load(dir + "/v2/lod/%s.glb" % slug if there else Ink.unit_path(slug, false)) as PackedScene).instantiate(); var o: AnimationPlayer = old.find_child("AnimationPlayer", true, false)
-	var was = JSON.parse_string(FileAccess.get_file_as_string(dir + "/v2/meta/%s.json" % slug)) if there else J
-	for a in ["idle", "walk", "attack", "ability", "die"]: ok(there or o.has_animation(a), "%s: no %s clip" % [who, a])
-	ok(there or (J.get("hit") != null and J.get("abilityHit") != null), who + ": its meta json doesn't say when its blows land")
-	for q in ["hit", "abilityHit", "slam", "roar"]: ok(J.get(q) == was.get(q), "%s: %s is on frame %s, not %s" % [who, q, J.get(q), was.get(q)])
+	# it has moves of its own (docs/unit-moves.md): every clip the game plays, the same in the full and the light copy, blows inside them and quick enough for how
+	# often it strikes, loops that close, and a walk whose feet keep up with it
 	var fn: Node = Ink.unit_scene(Ink.unit_path(slug, true))[0].instantiate(); var ln: Node = k.scene.instantiate()
 	var fa: AnimationPlayer = fn.find_child("AnimationPlayer", true, false); var la: AnimationPlayer = ln.find_child("AnimationPlayer", true, false)
-	for a in o.get_animation_list():
-		for ap in [fa, la]:
-			ok(ap.has_animation(a), "%s: no %s clip" % [who, a])
-			if ap.has_animation(a): ok(absf(ap.get_animation(a).length - o.get_animation(a).length) < 0.02, "%s: its %s clip runs %.2f s, not %.2f" % [who, a, ap.get_animation(a).length, o.get_animation(a).length])
-		if fa.has_animation(a) and la.has_animation(a): ok(_same_clip(fa.get_animation(a), la.get_animation(a)), "%s: the light copy's %s clip is not the full one's" % [who, a])
+	var acts: Dictionary = J.get("actions", {}); var u: Dictionary = units[slug]
+	for a in ["idle", "walk", "attack", "die"]: ok(fa.has_animation(a), "%s: no %s clip" % [who, a])
+	ok(fa.has_animation("ability") or slug in ["skeleton", "flung_goblin"], who + ": no ability clip")
+	for q in {"burrowback": ["dig"], "the_ashen_warlord": ["emerge"]}.get(slug, []): ok(fa.has_animation(q), "%s: no %s clip" % [who, q])
+	ok(fa.get_animation_list().size() == la.get_animation_list().size() and fa.get_animation_list().size() == acts.size(), who + ": its two copies and its meta json don't have the same clips")
+	for a in fa.get_animation_list():
+		if la.has_animation(a): ok(_same_clip(fa.get_animation(a), la.get_animation(a)), "%s: the light copy's %s clip is not the full one's" % [who, a])
+		ok(absf(fa.get_animation(a).length * BU.FPS - float(acts.get(String(a), -9))) < 1.5, "%s: its %s clip runs %.1f frames, the meta says %s" % [who, a, fa.get_animation(a).length * BU.FPS, acts.get(String(a))])
+	ok(J.get("hit") != null and J.hit > 0 and J.hit < acts.attack, who + ": its blow lands outside its attack")
+	ok(J.has("hit2") == acts.has("attack2") and (not acts.has("attack2") or J.hit2 > 0 and J.hit2 < acts.attack2), who + ": its second blow lands outside its clip")
+	ok(not acts.has("ability") or J.get("abilityHit") != null and J.abilityHit >= 0 and J.abilityHit < acts.ability, who + ": its ability's moment is outside its clip")
+	for a in ["attack", "attack2"]: if acts.has(a) and u.get("ivl"): ok(acts[a] / BU.FPS <= maxf(1.0, float(u.ivl)) * 1.2, "%s: its %s clip runs %.2f s, but it strikes every %.2f" % [who, a, acts[a] / BU.FPS, u.ivl])
+	if slug == BOSS: for q in [["slam", 40], ["roar", 52]]: ok(J.get(q[0]) == q[1], "%s: %s is on frame %s, not %d" % [who, q[0], J.get(q[0]), q[1]])
+	if u.kind != "flying" and u.kind != "siege" and J.get("stride") != null:
+		var rate: float = float(u.spd) * 0.5 / k.scale / float(J.stride) * acts.walk / BU.FPS
+		ok(rate > 0.8 and rate < 1.3, "%s: its feet slide: the walk plays %.2f times as fast as it was made" % [who, rate])
+	for a in ["idle", "walk"]: ok(_open(fa.get_animation(a)) < 0.03, "%s: its %s clip does not close" % [who, a])
 	var fs: Skeleton3D = fn.find_child("Skeleton3D", true, false); var ls: Skeleton3D = ln.find_child("Skeleton3D", true, false)
 	ok(range(fs.get_bone_count()).all(func(b): return ls.find_bone(fs.get_bone_name(b)) >= 0), who + ": the light copy lacks a bone")
 	_beats(who, units[slug], k)
@@ -390,8 +396,18 @@ func _ink_unit(who: String, slug: String, k: BU.Kind) -> void:
 	var held := range(skin.get_bind_count()).map(func(b): return HELD.any(func(h): return String(skin.get_bind_name(b)).begins_with(h)))
 	for i in at.size(): if at[i].y > -3.0 and not held[bones[i * per]]: low = minf(low, at[i].y)
 	ok(units[slug].kind == "flying" or absf(low) <= 0.15, "%s does not stand on the ground (%.2f m)" % [who, low])
-	for n in [old, fn, ln]: n.free()
+	for n in [fn, ln]: n.free()
 	ink_looks(who, L, func(mi, team, el, t, lev, finish): Ink.wear(mi, L, team, el, t, lev, finish))
+
+# how far a loop's last pose is from its first (metres, or a turn's distance)
+static func _open(a: Animation) -> float:
+	var far := 0.0
+	for i in a.get_track_count():
+		var n := a.track_get_key_count(i)
+		if n < 2: continue
+		var x = a.track_get_key_value(i, 0); var y = a.track_get_key_value(i, n - 1)
+		far = maxf(far, minf((x - y).length(), (x + y).length()) if x is Quaternion else x.distance_to(y))
+	return far
 
 static func _same_clip(a: Animation, b: Animation) -> bool:
 	if a.get_track_count() != b.get_track_count(): return false

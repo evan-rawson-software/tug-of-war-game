@@ -4,7 +4,7 @@
 extends "res://godot/tests/test.gd"
 
 const Value := preload("res://godot/bots/value_bot.gd")
-const Units := preload("res://godot/battle/battle_units.gd")
+const View := preload("res://godot/battle/battle_view.tscn")
 const Abilities := preload("res://godot/battle/battle_abilities.gd")
 const Sounds := preload("res://godot/ui/core/sound_map.gd")
 var st: Dictionary
@@ -168,21 +168,24 @@ func _seen() -> void:
 	ok(Abilities.T0.has("rise") and Sounds.ABILITY.has("rise"), "an effect and a sound")
 	battle()
 	var r := fell([put("h_earth")].map(func(b): obelisk(b); return b)[0])
-	var view = Units.new()
-	root.add_child(view)
+	var v = View.instantiate(); root.add_child(v); v.auto_draw = false
 	await process_frame
-	view.update(st, 0.05, 1.0, true)
+	v.overlay.visible = false
+	v.show_battle(st)
+	var view = v.units
+	view._fresh = false      # they get up before our eyes
+	view.update(st, 0.0, 1.0, true)
 	var u: Sim.Unit = r[1][0]
 	var rec = view.recs[u.id]
 	view.rise(u.id, Vector3(rec.x, 1.0, rec.z))
 	ok(rec.kind.slug == "skeleton" and rec.raised and view.risen.size() == 1, "marked as risen")
-	view.update(st, 0.0, 1.0, false)
+	view.update(st, 0.01, 1.0, false)
 	ok(rec.node.visible and rec.node.position.y < -0.5, "it starts under the ground")
-	for i in 12: view.update(st, 0.05, 1.0, false)
+	for i in 24: view.update(st, 0.05, 1.0, false)
 	ok(is_equal_approx(rec.node.position.y, 0.0), "and stands on it soon after")
 	view.rise(-5, Vector3.ZERO)
 	ok(view.risen.size() == 2, "a skull also for one that is down again already")
 	view.clear()
 	ok(view.risen.is_empty(), "none left for the next battle")
-	view.free()
+	v.free()
 	await process_frame

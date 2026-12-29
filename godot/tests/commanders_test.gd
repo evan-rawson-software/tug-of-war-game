@@ -338,17 +338,16 @@ func _pell() -> bool:
 		ok(at != null and Sim.place(st, 0, d.id, at[0], at[1], at[2]) != null, "and stands")
 		n += 1
 	ok(n == 3 and you.counts.get("Orcs") == 3 and you.counts.get("Fire") == 3 and you.lv("Fire") == 2, "copies count in the base: %s" % you.counts)
-	# Twin Seal: his copies cost half, everybody else's the usual quarter, a teammate's too (Evan, 2026-12-27: "Yes, make it half")
-	ok(Run.relicRule("r_twin", "pell").contains(" 50% less") and Run.relicRule("r_twin", "magra").contains(" 75% less") and Run.relicRule("r_twin") == Run.relicRule("r_twin", "magra"), "and its text says so: " + Run.relicRule("r_twin", "pell"))
+	# Twin Seal: a copy costs half, his and everybody else's (until 2026-12-29 copies cost others more, and with the relic less than his)
 	st = Sim.newBattle(four, Sim.rollEnemy(5), {"player": {"rules": {"commander": "pell", "twin": 1}}, "coop": [{"ids": four, "enemy": Sim.rollEnemy(6), "player": {"rules": {"commander": "odrane", "twin": 1}}}]})
-	for pair in [[0, 0.5, 0.0], [2, GD.CFG.twinCost, GD.CFG.copyStep]]:
-		var s = st.sides[pair[0]]
+	for si in [0, 2]:
+		var s = st.sides[si]
 		Sim.setUnlocked(s, 99)
 		s.gold = 1e6
 		for i in 3:
-			ok(Sim.cost(s, GD.DEF[four[i]]) == Sim.priced(GD.DEF.o_fire.cost * ((1 + pair[2] * i) * pair[1] if i else 1.0)), "side %d, copy %d with Twin Seal: %s" % [pair[0], i + 1, Sim.cost(s, GD.DEF[four[i]])])
+			ok(Sim.cost(s, GD.DEF[four[i]]) == Sim.priced(GD.DEF.o_fire.cost * (0.5 if i else 1.0)), "side %d, copy %d with Twin Seal: %s" % [si, i + 1, Sim.cost(s, GD.DEF[four[i]])])
 			var at = spot(s, GD.DEF[four[i]])
-			ok(at != null and Sim.place(st, pair[0], four[i], at[0], at[1], at[2]) != null, "and stands")
+			ok(at != null and Sim.place(st, si, four[i], at[0], at[1], at[2]) != null, "and stands")
 	battle("pell", ids); Sim.setUnlocked(you, 99)
 	for d in you.loadout:
 		if Sim.base_id(d) == "o_fire":

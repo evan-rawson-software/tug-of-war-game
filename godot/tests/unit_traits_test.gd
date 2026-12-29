@@ -157,6 +157,7 @@ func _badges() -> void:
 	for i in 3: a.append(put(GD.DEF.h_earth, "thorns", 49.0 + i * 0.6, 0 if i == 0 else a[0].src))
 	var draw := func() -> int:
 		for i in 6: frame()
+		while view.units.recs.values().any(func(r): return r.come != null): frame()   # their badges show once they have landed
 		view.camera.centre_on(Vector3.ZERO); view.camera.snap(); view.camera.force_update_transform()
 		view.overlay.queue_redraw()
 		for i in 2: await process_frame

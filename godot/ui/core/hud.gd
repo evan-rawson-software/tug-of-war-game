@@ -250,7 +250,7 @@ func _show_tip(id: String, at: Control) -> void:
 	_hide_tip()
 	var r = Run.RELIC(id)
 	var nm: String = r.name if r else id
-	var said := "[b]%s[/b]\n%s" % [nm, Run.relicRule(id, _run.get("commander", ""))]
+	var said := "[b]%s[/b]\n%s" % [nm, Run.relicRule(id)]
 	if r and r.get("tag"): said += "\n" + TagCounts.bonus_now(r.tag, TagCounts.relic_brings(_run, id)[r.tag][0])
 	var t := Kit.rich(said, "InkRich")
 	t.custom_minimum_size.x = 400

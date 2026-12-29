@@ -262,6 +262,40 @@ def bones(r):
         f=np.exp(r.u(np.log(620),np.log(1900))); add(y,wood(r,.14,f,r.u(.035,.07),9,1.1),at,r.u(.35,1.)*(1-.035*k)); add(y,click(r,.6,2500,10000),at,.12); at+=r.u(.012,.075)
     d=noise(r,.6,lambda t,f: np.sin(np.pi*np.clip(t/.6,0,1))*hump(f,600,1.4))*slow(r,.6,50,.5); add(y,d/np.abs(d).max(),0,.22); add(y,thump(r,.2,110,65,.03,.15,260,1.2),.02,.35)
     return air(y,.15,.5,4000)
+def muster(r):
+    # a wave leaping out of its buildings: a few rushes of air one after another, then feet coming down all over the place, a little gear shaking
+    s=1.5; y=np.zeros(n_(s)); at=0.
+    for k in range(5): add(y,swish(r,r.u(.26,.34),r.u(260,420),r.j(1500+140*k,.15),.45,.95),at,.42-.03*k); at+=r.u(.055,.08)
+    for k in range(15):
+        a=.36+.62*r.random()**.85; g=r.u(.4,1.)
+        add(y,thump(r,.16,r.j(150,.2),r.j(76,.15),.025,.11,420,1.3),a,.55*g); add(y,flesh(r,.1,.7),a,.16*g)
+        if r.random()<.4: add(y,metal(r,.14,r.u(2200,3600),6,.07,.8,9000),a+.01,.035*g)
+        elif r.random()<.5: add(y,wood(r,.12,r.u(380,700),.05,7,.7),a+.01,.10*g)
+    add(y,grit(r,.8,26,0,.7,500,1900,'stone',.015),.4,.10)
+    return air(sat(y,1.3),.13,.45,3600)
+def land(r):
+    # one of them landing on its feet
+    s=.5; y=np.zeros(n_(s)); add(y,swish(r,.13,300,r.j(1200,.2),.7,.9),0,.22); a=.09
+    add(y,thump(r,.24,r.j(165,.12),74,.03,.16,420,1.2),a,.9); add(y,flesh(r,.14,.8),a,.42); add(y,click(r,1.4,900,5000),a,.12); add(y,grit(r,.28,9,0,.2,520,1900,'stone',.015),a+.01,.2)
+    return air(sat(y,1.3),.12,.4,3400)
+def colossus(r):
+    # the giant of bones: the ground groans open, bones heave themselves up and lock together, and it stands
+    s=1.7; y=np.zeros(n_(s)); add(y,thump(r,.7,95,38,.08,.5,170,1.6),0,.75)
+    b=noise(r,1.2,lambda t,f: np.clip(t/.12,0,1)*np.clip((1.2-t)/.4,0,1)*(hump(f,100+60*t,1.1)+.5*hump(f,420,1.2)))*slow(r,1.2,13,.5)*slow(r,1.2,38,.4); add(y,b/np.abs(b).max(),.02,.62)
+    at=.1
+    for k in range(20):
+        f=np.exp(r.u(np.log(330),np.log(1100))); add(y,wood(r,.2,f,r.u(.06,.11),9,1.05),at,r.u(.3,.8)); add(y,click(r,.8,1600,8000),at,.07); at+=r.u(.018,.06)
+    for k,a in enumerate([.86,.95]): add(y,wood(r,.3,[240,300][k],.13,9,.9),a,.75); add(y,thump(r,.45,[105,92][k],42,.05,.32,190,1.3),a,.8)
+    add(y,grit(r,1.,34,0,.9,240,1000,'stone',.018),.1,.2)
+    return air(sat(y,1.6),.2,.9,2800)
+def hellgate(r):
+    # a ring of fire bursts open in the road, something huge breathes out as it climbs through
+    s=1.9; y=np.zeros(n_(s)); w=noise(r,.5,lambda t,f: np.clip(t/.09,0,1)*np.exp(-np.clip(t-.09,0,1)/.13)*(hump(f,300+900*np.clip(t/.12,0,1),1.3)+.25*hump(f,3200,1.2)))*slow(r,.5,40,.3); add(y,w/np.abs(w).max(),0,.9)
+    add(y,thump(r,.8,90,33,.07,.55,150,1.7),.07,.95)
+    f=noise(r,1.6,lambda t,q: np.clip(t/.1,0,1)*np.exp(-t/.5)*(hump(q,190,1.2)+.5*hump(q,760,1.2)+.08*hump(q,3600,1.)))*slow(r,1.6,15,.4); add(y,f/np.abs(f).max(),.08,.55); add(y,crackle(r,1.5,80,lambda t: min(1,t/.1)*np.exp(-t/.5),800,6500),.1,.2)
+    t=T(1.1); g=62*(1+.35*np.sin(np.pi*np.clip(t/1.1,0,1)))*slow(r,1.1,24,.14); ph=np.cumsum(g)/SR; v=np.exp(-(ph%1)*5)*slow(r,1.1,60,.5)+.35*r.standard_normal(len(t))*np.exp(-(ph%1)*3)
+    v=bp(v,150,420,1)+.7*bp(v,480,900,1)+.25*bp(v,1500,2600,1); v*=np.sin(np.pi*np.clip(t/1.1,0,1))**.8; add(y,sat(v/np.abs(v).max(),1.8),.3,.55)
+    return air(sat(y,1.7),.2,1.1,2600)
 def dive(r):
     # a flyer folding its wings and dropping
     s=.8; y=np.zeros(n_(s)); add(y,swish(r,.62,300,r.j(1900,.12),.62,.85),0,1.); add(y,swish(r,.62,140,520,.55,1.),0,.55)
@@ -358,12 +392,12 @@ def ui_unique(r):
     sh=noise(r,1.4,lambda t,q: np.clip(t/.1,0,1)*np.exp(-t/.4)*hump(q,6500,.8))*slow(r,1.4,24,.5); add(y,sh/np.abs(sh).max(),.55,.07); return air(y,.34,1.3,5000)
 ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow':(bow,5),'arrowhit':(arrowhit,5),'heavy':(heavy,5),'fire':(fire,5),'fall':(fall,5),'bolt':(bolt,5),'ui_click':(ui_click,3),'ui_coin':(ui_coin,3),'ui_place':(ui_place,3),'horn':(horn,2),
  'launch':(launch,3),'crash':(crash,4),'cannon':(cannon,3),'gun':(gun,3),'crossbow':(crossbow,5),'rock':(rock,5),'frost':(frost,4),'storm':(storm,5),'shadow':(shadow,4),'light':(light,4),
- 'howl':(howl,3),'quake':(quake,3),'shield':(shield,3),'bless':(bless,2),'charge':(charge,3),'chain':(chain,3),'snap':(snap,4),'pop':(pop,4),'blast':(blast,3),'bones':(bones,3),'dive':(dive,3),'thunder':(thunder,3),'tower_hit':(tower_hit,4),'tower_fall':(tower_fall,1),
+ 'howl':(howl,3),'quake':(quake,3),'shield':(shield,3),'bless':(bless,2),'charge':(charge,3),'chain':(chain,3),'snap':(snap,4),'pop':(pop,4),'blast':(blast,3),'bones':(bones,3),'muster':(muster,3),'land':(land,4),'colossus':(colossus,2),'hellgate':(hellgate,2),'dive':(dive,3),'thunder':(thunder,3),'tower_hit':(tower_hit,4),'tower_fall':(tower_fall,1),
  'win':(win,1),'loss':(loss,1),'ui_hover':(ui_hover,3),'ui_confirm':(ui_confirm,2),'ui_back':(ui_back,2),'ui_page':(ui_page,3),'ui_whoosh':(ui_whoosh,2),'ui_deny':(ui_deny,2),'ui_chime':(ui_chime,1),'ui_upgrade':(ui_upgrade,3),'ui_unique':(ui_unique,1)}
 # how loud each sits beside the others, in decibels (a sword hit is 0), by the loudest tenth of a second as the ear weighs it
 BASE=.11
 LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-4,'zap':-4,'gun':-3,'launch':1,'cannon':4,'crash':4,
- 'fall':-4,'howl':-3,'quake':1,'shield':0,'bless':-5,'charge':3,'chain':1,'snap':1,'pop':0,'blast':4,'bones':-2,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
+ 'fall':-4,'howl':-3,'quake':1,'shield':0,'bless':-5,'charge':3,'chain':1,'snap':1,'pop':0,'blast':4,'bones':-2,'muster':-2,'land':-3,'colossus':3,'hellgate':3,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
  'ui_hover':-12,'ui_click':0,'ui_confirm':2,'ui_back':-1,'ui_coin':1,'ui_page':-3,'ui_whoosh':-3,'ui_deny':1,'ui_chime':2,'ui_upgrade':3,'ui_place':5,'ui_unique':4}
 TUNED={}
 try:
