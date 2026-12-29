@@ -55,3 +55,8 @@ def round_(u, n, at, bone=None, grip=None, cloth=(), lelbow=None):
     """loop() for such a weapon."""
     loop(u, n, lambda f: led(u, at(f), bone, grip, lelbow=lelbow) if bone else at(f))
     if cloth: follow(u, cloth, n, loop=True)
+
+def put(u, f, bone, loc, rot):
+    """place(), on the frame it is meant for."""
+    import bpy
+    bpy.context.scene.frame_set(f); place(u, f, bone, loc, rot)

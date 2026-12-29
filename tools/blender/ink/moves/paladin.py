@@ -86,8 +86,8 @@ def act_die(u):
     up = V((-.30, -.80, .0)); X = (1, 0, 0)
     toss(u, n, [('hammer', 2, 16, tuple(up + V((0, 0, 1.14))), (PI, 0, 0), .55, (X, 0), 0)], hop=4)
     for f in range(17, n + 1):       # it stands on its head, thinks about it, and falls to the camera's side
-        a = 1.38 * ease_in(clamp((f - 21) / 9), 2.2) - .10 * bump(f, 30, 35) + .04 * math.sin(f * 1.6) * bump(f, 16, 22); place(u, f, 'hammer', up + V((-1.02 * math.sin(a), 0, .12 + 1.02 * math.cos(a))), Euler((0, a, 0)).to_matrix().to_4x4().__matmul__(Euler((PI, 0, 0)).to_matrix().to_4x4()).to_euler())
+        a = 1.38 * ease_in(clamp((f - 21) / 9), 2.2) - .10 * bump(f, 30, 35) + .04 * math.sin(f * 1.6) * bump(f, 16, 22); put(u, f, 'hammer', up + V((-1.02 * math.sin(a), 0, .12 + 1.02 * math.cos(a))), Euler((0, a, 0)).to_matrix().to_4x4().__matmul__(Euler((PI, 0, 0)).to_matrix().to_4x4()).to_euler())
     c = V((-.78, .42, 0)); r0 = .30
     toss(u, n, [('halo', 2, 15, (c.x, c.y, r0), (0, 0, .2), .70, (X, 1), .14)], hop=5)
     for f in range(21, n + 1):       # and the halo spins down like a coin
-        s = clamp((f - 21) / 19); tilt = PI / 2 * smooth(0, 1, s) if s < 1 else PI / 2; place(u, f, 'halo', c + V((0, 0, .03 + r0 * math.cos(tilt))), (tilt, 0, .2 + 14 * s))
+        s = clamp((f - 21) / 19); tilt = PI / 2 * smooth(0, 1, s) if s < 1 else PI / 2; put(u, f, 'halo', c + V((0, 0, .03 + r0 * math.cos(tilt))), (tilt, 0, .2 + 14 * s))
