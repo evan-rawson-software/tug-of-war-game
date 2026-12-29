@@ -69,6 +69,13 @@ The Shade Imp's (Evan, 2026-12-23: "The hook and imp snares"; bodies marked * pl
 - 'snare'*    an Imp lays a snare where it stands. pos/lat = the Imp. t 0.35
 - 'snap'      a snare shuts on an enemy, one entry for each it catches. pos/lat = the enemy, on = its id, b = where the snare lay, id = the Imp
   that laid it (it may be dead). t = how long it holds (0.35 for one it hurts but can't hold)
+A hero's (the one unit of a hero building, u.hero; Evan, 2026-12-29: "that unit has abilities that unlock each level"). Every hero is drawn 25% bigger
+(battle_units.gd `HERO`), on a gold ring with four points. Bodies marked * play their `ability` move:
+- 'clap4'*    Brunna's Thunderclap. pos/lat = her, r = its reach, big = Thunderstorm: bolts come down on her too. t 0.6
+- 'hammer'*   Brunna's Hammer throw. pos/lat = her, b = target, fly, air = seconds until it lands. t 0.5. The hammer is drawn from its Shot (the one with a
+  `stun`), leaves her hand (battle_units.gd `arm`) and flies back to it
+- 'renew'     a hero who still stands is healed as the round begins. pos/lat = it, up = it is stronger than before. t 0.6
+A hero's 'zap' has hero = true: it leaps over the heads between them, in a stronger bolt.
 'harpoon' and 'breach' also have air = how long that shot flies.
 The other fx kinds: 'shot', 'tshot', 'zap', 'bolt', 'burst', 'horn' (the relic Last Horn).
 

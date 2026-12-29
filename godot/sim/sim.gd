@@ -2612,7 +2612,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 		for e in nearestN(st, tside, u, float(c4.r), int(c4.n), null):
 			if truthy(c4.dmg):
 				dealDamage(st, u, e, base * float(c4.dmg), u.dt, {})
-				st.fx.append({"k": "zap", "a": pt(u), "b": pt(e), "t": 0.25})
+				st.fx.append({"k": "zap", "a": pt(u), "b": pt(e), "t": 0.35, "hero": true})
 			if not e.dead: stun(e, float(c4.t))
 		ab(st, "clap4", u, u, 0.6, {"r": float(c4.r), "big": truthy(c4.dmg)})
 	if truthy(T.get("burn")): setBurn(tgt, u, 3.0 if typeof(T.burn) == TYPE_BOOL else float(T.burn), u.dmg * 0.15)
@@ -2673,7 +2673,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 		for o in others.call(mini(n, splashCap - 1)):
 			if dist(o, tp) <= 10:
 				dealDamage(st, u, o, base * orf(T.get("chainPct"), 0.4), u.dt, {})
-				st.fx.append({"k": "zap", "a": tp, "b": {"pos": o.pos, "lat": o.lat}, "t": 0.2})
+				st.fx.append({"k": "zap", "a": tp, "b": {"pos": o.pos, "lat": o.lat}, "t": 0.35 if u.hero else 0.2, "hero": u.hero})
 	if truthy(T.get("relay")):
 		# Relay: one more jump for every other drone nearby, up to the splash cap
 		var rn = 0

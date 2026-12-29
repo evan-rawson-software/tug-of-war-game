@@ -94,7 +94,7 @@ func _ready() -> void:
 	units.full_models = true   # seen close: the light copies lose their thin parts (shafts, poles, chains)
 	power = Power.new(); vp.add_child(power)
 	power.fx = fx; fx.power = power; units.power = power
-	units.shadows = fx.shadows; units.rings = fx.rings; units.light = fx.patches
+	units.shadows = fx.shadows; units.rings = fx.rings; units.light = fx.patches; units.crests = fx.crests
 	cam = Camera3D.new(); vp.add_child(cam); cam.current = true
 	Ink.grade(w[0], cam)
 	camera = cam

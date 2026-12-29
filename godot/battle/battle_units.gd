@@ -51,6 +51,8 @@ const HIT := {
 const CHAMPION := 1.55
 const CHAMP_COL := Color("#ffd36a")
 const TALL := 4.6
+# a hero (a hero building's one unit) is drawn this much bigger, on a gold ring with four points
+const HERO := 1.25
 # the Cradle's Titans: each is drawn this much bigger than the one before, up to TITAN_MOST
 const TITAN_STEP := 0.05
 const TITAN_MOST := 1.2
@@ -193,6 +195,7 @@ static var _fits := {}             # model path -> its pieces (unit_looks.gd), k
 var shadows                       # sprite batches (battle_fx.gd)
 var rings
 var light                         # soft light on the ground (battle_fx.gd): under a champion's feet
+var crests                        # the gold rings under heroes (battle_fx.gd)
 var selected := -1
 var pointed := -1                 # the unit under the mouse, where a click would take it
 var player_cols := false          # co-op: each player's units in their own colour, and a ring in it at their feet
@@ -496,6 +499,7 @@ func _acquire(u) -> Rec:
 	r.big = grown(r.kind) if u.champion else 1.0
 	r.tall = clampf(1.0 + TITAN_STEP * (u.nth - 1), 1.0, TITAN_MOST)
 	r.size *= r.tall
+	if u.hero and r.big == 1.0: r.tall = HERO      # (its `rad` makes it wider already)
 	if r.big > 1.0: r.size = r.big * 1.1
 	r.lift = 0.0; r.part = 1.0; r.splits = false; r.hop = -1.0; r.out = Vector3.ZERO; r.come = null
 	if u.piece:
@@ -525,7 +529,7 @@ func _acquire(u) -> Rec:
 func _release(r: Rec) -> void:
 	if power: power.drop(r)
 	remove_child(r.node)
-	r.ap.stop()
+	r.ap.stop(); arm(r, true)
 	r.kind.pool.append(r.node)
 
 # a goblin on its way through the air with a Doomflinger's stone: [its kind, its model], for battle_fx.gd to move about and give back
@@ -929,6 +933,15 @@ func muzzle(r: Rec) -> Vector3:
 	if r.kind.launch < 0: return Vector3(r.x, 1.4, r.z)
 	return r.node.global_transform * r.skel.get_bone_global_pose(r.kind.launch).origin
 
+# a hero who throws its hammer stands without it until it is back
+func hand(r: Rec) -> Vector3:
+	var b := r.skel.find_bone("hammer")
+	return r.node.global_transform * r.skel.get_bone_global_pose(b).origin if b >= 0 else Vector3(r.x, top_of(r) * 0.6, r.z)
+
+func arm(r: Rec, on: bool) -> void:
+	var b := r.skel.find_bone("hammer")
+	if b >= 0: r.skel.set_bone_pose_scale(b, Vector3.ONE if on else Vector3.ONE * 0.001)
+
 # where a flyer's shot leaves from: its mouth or its weapon, as its blow has it; `was` for one with neither
 func spit(r: Rec, was: Vector3) -> Vector3:
 	if r.kind.spits.is_empty(): return was
@@ -967,6 +980,7 @@ func _marks() -> void:
 			var up := clampf(r.age / 0.4, 0.0, 1.0)
 			if light: light.add(Vector3(r.x, 0.047, r.z), rr * 3.6 * up, Color(CHAMP_COL, 0.34))
 			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.08 * 2 * up, Color(CHAMP_COL, 0.95)); rings.add(Vector3(r.x, 0.051, r.z), rr * 0.93 * 2 * up, Color(CHAMP_COL, 0.5))
+		if u.hero and crests: crests.add_xf(Transform3D(Basis.from_scale(Vector3.ONE * rr * 1.2 * clampf(r.age / 0.4, 0.01, 1.0)), Vector3(r.x, 0.05, r.z)), Color.WHITE)
 		if u.id == pointed and u.id != selected: rings.add(Vector3(r.x, 0.055, r.z), rr * 1.25 * 2, Color(1.0, 0.92, 0.7, 0.6))
 		if u.id == selected: rings.add(Vector3(r.x, 0.056, r.z), rr * 1.25 * 2, Color("#D9A441"))
 	traits.end(); collars.end()

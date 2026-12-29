@@ -18,9 +18,9 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.9, "rise": 0.9, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
-	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35}
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35, "clap4": 0.6, "hammer": 0.5, "renew": 0.6}
 # moves whose key moment (the throw, the stamp) must come this soon after the event, in seconds, because what they do is seen at once: they skip the rest of their wind-up
-const SOON := {"harpoon": 0.04, "breach": 0.04, "pounce": 0.2, "blink": 0.2, "spears": 0.25, "consecrate": 0.3, "stomp": 0.3, "trample": 0.3, "challenge": 0.4}
+const SOON := {"harpoon": 0.04, "breach": 0.04, "pounce": 0.2, "blink": 0.2, "spears": 0.25, "consecrate": 0.3, "stomp": 0.3, "trample": 0.3, "challenge": 0.4, "clap4": 0.06, "hammer": 0.04}
 const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap"]
 
 var fx                     # battle_fx.gd
@@ -128,7 +128,7 @@ func start(f: Dictionary, units) -> void:
 	if name == "pierce" and actor != null: s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
-	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown", "song", "snare", "wake", "hook"]:
+	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown", "song", "snare", "wake", "hook", "clap4", "hammer"]:
 		units.play_ability(int(f.id), "dig" if name == "dig" else "ability", maxf(0.0, actor.kind.ability_hit - SOON[name]) if actor != null and SOON.has(name) else 0.0)
 	if name == "blink" and actor != null: units.play_ability(int(f.id), "ability", maxf(0.0, actor.kind.ability_hit - SOON.blink))      # it bursts out of its shadow where it comes out
 	if f.get("id") != null and name != "snap": fx.ability_used.emit(int(f.id))
@@ -282,6 +282,17 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 				var a := i / 12.0 * TAU
 				_puff(Vector3(A.x + cos(a) * 0.8, 0.2, A.z + sin(a) * 0.8), Vector3(cos(a) * 3.2, 0.6, sin(a) * 3.0), 1.1 + randf() * 0.3, 0.9, 2.0, Color("#e9dcc0"), 0.9)
 			fx.shake(0.3)
+		# heroes (Evan, 2026-12-29)
+		"clap4":  # Thunderclap: the ground bursts under her; Thunderstorm: the sky comes down on her as well
+			var big: bool = f.get("big", false); var rx: float = s.r * L.SX; var rz: float = s.r * L.SZ
+			fx.flash(Vector3(A.x, 0.6, A.z), Color("#efe6ff"), 3.0 if big else 2.4, 0.2); fx.sparks(Vector3(A.x, 0.4, A.z), Color("#e6f3ff"), 22 if big else 12, 7, 0.45, 0.11, -9, 1)
+			for i in 14:
+				var a := i / 14.0 * TAU
+				_puff(Vector3(A.x + cos(a) * rx * 0.55, 0.15, A.z + sin(a) * rz * 0.55), Vector3(cos(a) * rx * 1.5, 0.6, sin(a) * rz * 1.5), 0.8 + randf() * 0.3, 0.4, 1.0, _c("dust"), 0.75)
+			if big: fx.scars.thunder(A.x, A.z); fx.shake(0.14)
+		"hammer": fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 3, 0.5, 0.5, 0.5, 0.3, 0.45)   # (its flight: hammer_flies)
+		"renew":
+			fx.sparks(Vector3(A.x, 0.3, A.z), _c("gold"), 7, 1.4, 0.7, 0.08, 2.5, 1.4)
 		_:
 			var u = _live(units, f.get("id"))
 			var c := Color("#ffffff")
@@ -289,7 +300,8 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(A, c, 1.4, 0.2)
 
 # ---------- every frame while each event lives ----------
-func frame(fxl: Array, units, sdt: float, t: float) -> void:
+# fly: the same, but a battle or round that ends lets what is in the air finish its way
+func frame(fxl: Array, units, sdt: float, t: float, fly: float) -> void:
 	for f in fxl:
 		if f.get("k") != "ab": continue
 		var s = _state_of(f)
@@ -302,7 +314,7 @@ func frame(fxl: Array, units, sdt: float, t: float) -> void:
 		for f in fxl:
 			if is_same(f, e[0]): keep.append(e); break
 	_st = keep
-	_step_flying(sdt)
+	_step_flying(fly)
 
 func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt: float, t: float, units) -> void:
 	var A: Vector3 = s.a; var B: Vector3 = s.b
@@ -471,6 +483,22 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 					_glow(p, 0.62, s.col, na); _glow(p, 0.26, Color.WHITE, na); _beam(p + Vector3(0.09, 0, 0), p + Vector3(0.09, 0.42, 0), 0.045, s.col.lightened(0.4), na); _beam(p + Vector3(0.09, 0.42, 0), p + Vector3(0.26, 0.3, 0), 0.05, s.col.lightened(0.4), na)
 			var c := minf(1.0, k * 2.6)
 			if k < 0.55: _ring(B.x, B.z, 1.5 - 0.9 * _ease(c), 1.5 - 0.9 * _ease(c), s.col, 0.9 * c, 0.08); _glow_ground(B.x, B.z, 0.9, 0.9, s.col, 0.5 * c)
+		"clap4":
+			var big: bool = f.get("big", false); var q := _ease(minf(1.0, k * 2.4)); var rx: float = s.r * L.SX * q; var rz: float = s.r * L.SZ * q
+			_ring(A.x, A.z, rx, rz, Color("#6a58d8"), (1 - k) * 1.2, 0.07); _ring(A.x, A.z, rx * 0.8, rz * 0.8, Color("#e6dcff"), (1 - k) * 0.8, 0.065); _glow_ground(A.x, A.z, rx, rz, Color("#8f7cff"), (1 - k) * (0.75 if big else 0.5))
+			var h := (2.3 if big else 1.6) * sin(PI * minf(1.0, k * 1.25 + 0.14))      # the bolts shoot up out of the ring, then sink back
+			if k < 0.55: fx.shocks.add_xf(Transform3D(Basis.from_scale(Vector3(rx, h, rz)) * Basis(Vector3.UP, fx._eye().get_euler().y), Vector3(A.x, 0.05, A.z)), BOLT)
+			var sd := int(floor(t * 16)) * 11
+			for i in 7:      # and lightning runs round it
+				var a := (i + sd * 0.13) / 7.0 * TAU; var b := a + 0.75
+				fx._lightning(Vector3(A.x + cos(a) * rx * 0.8, 0.25, A.z + sin(a) * rz * 0.8), Vector3(A.x + cos(b) * rx * 0.95, 0.3, A.z + sin(b) * rz * 0.95), BOLT, 0.05, al, sd + i, true)
+			if big and k < 0.55:
+				for i in 3:      # out of the sky, with a kink on the way
+					var to := Vector3(A.x + (i - 1) * 0.5, A.y * (1.6 if i == 1 else 0.2), A.z + (0.0 if i == 1 else 0.5)); var mid := to + Vector3((i - 1) * 1.6 + 0.7 * sin(sd + i * 2.0), 4.2, -0.6); var w := 0.11 if i == 1 else 0.075
+					fx._lightning(Vector3(A.x + (i - 1) * 1.2, 13, A.z - 1.5), mid, BOLT, w, 1 - k / 0.55, sd + i * 31, true); fx._lightning(mid, to, BOLT, w, 1 - k / 0.55, sd + i * 17, true)
+		"renew":
+			var r = _live(units, f.get("id")); var x: float = r.x if r != null else A.x; var z: float = r.z if r != null else A.z
+			_glow_ground(x, z, 1.2, 1.2, _c("gold"), (1 - k) * 0.6); _glow(Vector3(x, A.y * (0.5 + k), z), 1.6, Color("#ffe9a8"), sin(PI * k) * 0.5)
 		"wake":
 			var R := (2.6 + 0.3 * minf(5.0, float(f.get("n", 1)))) * _ease(k)
 			_ring(A.x, A.z, R, R * 0.9, _c("earth"), (1 - k) * 0.95); _glow_ground(A.x, A.z, R, R * 0.9, Color("#c8f07a"), (1 - k) * 0.4)
@@ -536,8 +564,12 @@ func _step_flying(sdt: float) -> void:
 		sh.t += sdt
 		var k: float = sh.t / sh.dur
 		var a: Vector3 = sh.from; var b: Vector3 = sh.to
+		if sh.kind == "hammer":      # back to her hand, wherever she has gone since
+			if sh.r.dying >= 0: continue
+			b = sh.units.hand(sh.r)
 		if k >= 1.0:
 			match sh.kind:
+				"hammer": sh.units.arm(sh.r, true)
 				"harpoon":
 					fx.flash(b, Color.WHITE, 2.0, 0.12); fx.sparks(b, Color("#f4e2c0"), 10, 5, 0.3, 0.09, -10, 0.6)
 				"breach":
@@ -549,6 +581,7 @@ func _step_flying(sdt: float) -> void:
 		keep.append(sh)
 		if k < 0: continue
 		match sh.kind:
+			"hammer": hammer_flies(a.lerp(b, k) + Vector3(0, sin(k * PI) * 1.2, 0), a - b, 1.0 - k, sh.units.team_col(sh.units.whose(sh.r.u)))
 			"harpoon":
 				var h := a.lerp(b, k)
 				var dir := (b - a).normalized()
@@ -564,6 +597,20 @@ func _step_flying(sdt: float) -> void:
 				var h := a.lerp(b, k); var t0 := a.lerp(b, maxf(0.0, k - 0.45))
 				_beam(t0, h, 0.07, Color("#fff0d0"), 0.9)
 	_flying = keep
+
+# Hammer throw: a hero's hammer turning over as it flies (battle_fx.gd has its way out, _step_flying its way back), and where it lands
+const HAMMER := 1.7
+const BOLT := Color("#8a74ff")
+func hammer_flies(p: Vector3, dir: Vector3, t: float, cloth: Color) -> void:
+	var y := Basis(Vector3.UP, atan2(dir.x, dir.z)) * Basis(Vector3.RIGHT, t * (9.0 if fx.calm else 20.0)) * Basis(Vector3.UP, PI / 2)
+	fx.hammers.add_xf(Transform3D(y.scaled_local(Vector3.ONE * HAMMER), p), cloth)
+	_glow(p, 1.1, BOLT, 0.6)
+
+func hammer_lands(at: Vector3, r, units) -> void:
+	fx.flash(at, Color("#efe6ff"), 3.0, 0.2); fx.sparks(at, Color("#e6f3ff"), 16, 7, 0.45, 0.12, -9, 1); fx.puffs(Vector3(at.x, 0.2, at.z), _c("dust"), 6, 0.7, 0.7, 0.9, 0.5, 0.6)
+	if at.y < 2.0: fx.scars.thunder(at.x, at.z)
+	fx.heard.emit("bolt", at)
+	_flying.append({"kind": "hammer", "from": at, "to": at, "r": r, "units": units, "t": 0.0, "dur": 0.55})
 
 # somewhere on the side of unit r's body that faces the camera, from lo to hi of its middle's height
 func _on(r, mid: float, size: float, near: Vector3, lo: float, hi: float) -> Vector3:

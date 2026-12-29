@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Big := preload("res://godot/battle/tower_arrow.gd")
+const GOLD := 5
 const PALE := 4      # nearly white, a breath of the shot's own colour in it
 
 # about 1.2 long, its middle at the origin, flying along +y; fatter than a real one, so its pen line leaves some wood to see
@@ -17,6 +18,29 @@ static func arrow() -> Array:
 		var b := Basis(Vector3.UP, i * TAU / 3.0)
 		out.append([PALE, _slab(b, [Vector3(0, -0.22, 0.03), Vector3(0, -0.32, 0.17), Vector3(0, -0.62, 0.19), Vector3(0, -0.52, 0.03)], 0.012)])
 	return out
+
+# a war hammer, 1 long along +y, its head at the top, its cheeks in the side's colour: what a hero throws (Hammer throw)
+static func hammer() -> Array:
+	return [[Big.WOOD, Big._rod(0.045, -0.42, 0.44)], [Big.BIND, Big._rod(0.06, -0.50, -0.38)], [Big.OWN, _box(Vector3(0, 0.36, 0), Vector3(0.13, 0.15, 0.15))],
+		[GOLD, _box(Vector3(0.15, 0.36, 0), Vector3(0.025, 0.17, 0.17))], [Big.STEEL, _box(Vector3(0.27, 0.36, 0), Vector3(0.10, 0.19, 0.19)), 1], [Big.STEEL, _spike(Basis(Vector3.BACK, 1.75), Vector3(-0.12, 0.38, 0), 0.13, 0.36)]]
+
+# lightning bolts standing round a circle of 1, a long and a short one in turn, all facing +z (battle_abilities.gd turns that to the camera): Thunderclap's shock
+static func shock() -> Array:
+	var out := []; var n := 13; var zig := [[0.0, 0.0, 0.035], [0.075, 0.36, 0.05], [-0.03, 0.44, 0.045], [0.03, 1.0, 0.0]]      # [to the side, up, half as wide]
+	for i in n:
+		var a := TAU * i / n; var h := 1.0 if i % 2 == 0 else 0.6; var way := 1.0 if cos(a) > 0 else -1.0
+		for k in 3:
+			var p: Array = zig[k]; var q: Array = zig[k + 1]
+			out.append([Big.OWN if i % 2 == 0 else PALE, _slab(Basis(), [Vector3(p[0] * way - p[2], p[1] * h, 0), Vector3(p[0] * way + p[2], p[1] * h, 0), Vector3(q[0] * way + q[2], q[1] * h, 0), Vector3(q[0] * way - q[2] - 0.001, q[1] * h, 0)], 0.012, Vector3.BACK, Vector3(cos(a), 0, sin(a)) * 0.95)])
+	return out
+
+# the gold ring under a hero's feet, flat, 1 from its middle to its rim, with four points
+static func crest() -> Array:
+	var ring := PackedVector3Array(); var points := PackedVector3Array(); var n := 24
+	for i in n: ring.append_array(_arc(TAU * i / n, TAU * (i + 1) / n, 0.93, 1.0, 0.0, 0.02))
+	for i in 4:
+		points.append_array(_slab(Basis(Vector3.UP, PI / 4 + i * PI / 2), [Vector3(0.86, 0, 0), Vector3(1.0, 0, -0.11), Vector3(1.24, 0, 0), Vector3(1.0, 0, 0.11)], 0.02, Vector3.UP, Vector3(0, 0.02, 0)))
+	return [[GOLD, ring], [GOLD, points]]
 
 # a boulder with a few flat faces, 1 from middle to rim
 static func stone() -> Array:
@@ -90,6 +114,10 @@ static func _slab(b: Basis, p: Array, thick: float, across := Vector3.RIGHT, at 
 		var k := (j + 1) % 4
 		f.append([at + b * (p[j] + w), at + b * (p[j] - w), at + b * (p[k] - w)]); f.append([at + b * (p[j] + w), at + b * (p[k] - w), at + b * (p[k] + w)])
 	return Big._solid(f)
+
+# a box round `at`, this far to each side of it
+static func _box(at: Vector3, r: Vector3) -> PackedVector3Array:
+	return _slab(Basis(), [Vector3(0, -r.y, -r.z), Vector3(0, r.y, -r.z), Vector3(0, r.y, r.z), Vector3(0, -r.y, r.z)], r.x, Vector3.RIGHT, at)
 
 # four-sided, its foot at `at`, along b's y
 static func _spike(b: Basis, at: Vector3, r: float, long: float) -> PackedVector3Array:

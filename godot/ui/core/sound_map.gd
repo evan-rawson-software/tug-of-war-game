@@ -7,7 +7,7 @@ const UNIT := {
 	"Grunt": "sword", "Clansman": "sword", "Skeleton": "sword", "Pauper": "sword", "Flung Goblin": "sword",
 	"Pikeman": "spear", "Thunder Rider": "spear", "Fallen Lancer": "spear", "Wyvern Rider": "spear", "Rimehorn": "spear", "White Stag": "spear",
 	"Frost Wolf": "bite", "Cinderfox": "bite", "Duskpanther": "bite", "Burrowback": "bite", "Cinder Ghoul": "bite", "Shade Imp": "bite", "Chimera": "bite",
-	"The Ashen Warlord": "heavy", "The Headsman": "heavy", "Frostbreaker": "heavy", "Earthshaker": "heavy", "Furnace Golem": "heavy", "Bone Colossus": "heavy", "Blank": "heavy", "Greater Demon": "heavy",
+	"The Ashen Warlord": "heavy", "The Headsman": "heavy", "Frostbreaker": "heavy", "Brunna Thunderhand": "heavy", "Earthshaker": "heavy", "Furnace Golem": "heavy", "Bone Colossus": "heavy", "Blank": "heavy", "Greater Demon": "heavy",
 	"Cobblekin": "rock", "Gargoyle": "rock", "Stone Titan": "rock",
 	"Wraith": "shadow", "Spark Drone": "storm",
 	"Coldsteel Sentry": "crossbow", "Rimefiend": "frost", "Dawn Cannon": "cannon",
@@ -23,7 +23,7 @@ const ABILITY := {
 	"howl": ["howl", 1.0], "quake": ["quake", 0.7], "trample": ["quake", 0.7], "stomp": ["quake", 1.0], "dig": ["quake", 0.5], "surface": ["quake", 0.8],
 	"challenge": ["shield", 1.0], "bristle": ["shield", 0.6], "lure": ["shield", 0.8], "consecrate": ["bless", 1.0], "charged": ["bless", 0.6],
 	"snap": ["snap", 1.0], "split": ["pop", 1.0], "charge": ["charge", 1.0], "hook": ["chain", 1.0], "cinder": ["blast", 0.9], "meltdown": ["blast", 1.0],
-	"wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5], "relight": ["bless", 0.6],
+	"clap4": ["thunder", 0.6], "hammer": ["launch", 0.8], "wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5], "relight": ["bless", 0.6],
 	"grave": ["bones", 0.9], "rise": ["bones", 0.9], "reassemble": ["bones", 1.0], "dive": ["dive", 1.0], "blink": ["shadow", 0.7], "gdive": ["dive", 1.0],
 }
 # new units coming onto the lane, by how (godot/battle/entrances.gd): a wave leaping out of its buildings is one sound. Skeletons, a Cobblekin put
