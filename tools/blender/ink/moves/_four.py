@@ -56,7 +56,8 @@ def play4(u, n, keys, sec=(), about=None, after=None):
                 for f in range(a[0] + 1, b[0]): g = got[f].setdefault('ik:' + ft, {'l': (0, 0, 0), 'r': (0, 0, 0)}); w = math.sin(PI * (f - a[0]) / (b[0] - a[0])) ** .7; g['l'] = (g['l'][0], g['l'][1], g['l'][2] + min(.24, .06 + .35 * d) * w); g['r'] = (g['r'][0] + min(.5, d) * w, *g['r'][1:])
     _write(u, n, lambda f: got[f], sec, about, after, False)
 def lay(u, P, bone, at, turn, k=1., s=None):
-    """Puts a bone at a place of the unit's frame with a turn (Euler, or a 3x3) of its own, whatever its parent does; k: how far from where the pose has it (0) to there (1)."""
+    """Puts a bone at a place of the unit's frame with a turn (Euler, or a 3x3) of its own, whatever its parent does; k: how far from where the pose has it, its aim included (0), to there (1); take the aim away afterwards."""
     r = rig4(u); A = {b: v for b, v in P.items() if b != 'aims'}; M0 = r.fk(A, bone); par = u.BONES[bone][0]; base = r.fk(A, par) @ Matrix.Translation(u.H[bone] - u.H[par])
-    T_ = turn if hasattr(turn, 'to_quaternion') else Euler(turn, 'XYZ'); q = M0.to_3x3().normalized().to_quaternion().slerp(T_.to_quaternion(), k); M = base.inverted() @ (Matrix.Translation(M0.to_translation().lerp(Vector(at), k)) @ q.to_matrix().to_4x4())
+    T_ = turn if hasattr(turn, 'to_quaternion') else Euler(turn, 'XYZ'); aim = P.get('aims', {}).get(bone)
+    was_ = Matrix.Rotation(aim[2], 3, 'Z') @ Matrix.Rotation(aim[1], 3, 'Y') @ Matrix.Rotation(aim[0], 3, 'X') if aim else M0.to_3x3().normalized(); q = was_.to_quaternion().slerp(T_.to_quaternion(), k); M = base.inverted() @ (Matrix.Translation(M0.to_translation().lerp(Vector(at), k)) @ q.to_matrix().to_4x4())
     P[bone] = {**P.get(bone, {}), 'l': tuple(M.to_translation()), 'r': tuple(M.to_euler('XYZ'))}; return P
