@@ -262,6 +262,9 @@ func _draw_marks() -> void:
 	var e := size.y / 172.0
 	var cols := [UI.side_col(0).lightened(0.12), UI.side_col(1).lightened(0.12)]
 	if _front_a > 0.0: _draw_front(st, cols, e)
+	# co-op: your team's units each in their player's colour
+	var team: Array = range(ctl.players()).map(func(p): return Color(L.player_col(p)).lightened(0.12)) if ctl.players() > 1 else []
+	var col := func(u) -> Color: return cols[1] if u.side else (cols[0] if team.is_empty() else team[u.owner >> 1])
 	# the towers' life, under their feet
 	for i in 2:
 		var sd = st.sides[i]
@@ -280,17 +283,17 @@ func _draw_marks() -> void:
 		if u.dead: continue
 		if u.lord or u.champion and not u.piece or is_same(u, headsman): crowned.append(u); continue
 		if u.flying: air.append(u); continue
-		_put(int(u.side), _at(u), dot * _bulk(u) * AS_BIG[int(u.side)], cols[int(u.side)])
+		_put(int(u.side), _at(u), dot * _bulk(u) * AS_BIG[int(u.side)], col.call(u))
 	for u in air:
 		var p := _at(u)
 		_put(MARK.shadow, p + Vector2(0, 2) * e, dot * 1.1)
-		_put(MARK.wing + int(u.side), p - Vector2(0, 3) * e, dot * 1.62 * _bulk(u), cols[int(u.side)])
+		_put(MARK.wing + int(u.side), p - Vector2(0, 3) * e, dot * 1.62 * _bulk(u), col.call(u))
 	for u in crowned:
 		var p := _at(u)
 		var s := dot * (2.5 if u.lord else (1.5 if u.champion else 1.9))
 		var body := (MARK.wing if u.flying else MARK.foot) + int(u.side)
 		if u.lord: _put(MARK.glow, p, s * 2.2, Color(1.0, 0.45, 0.12, 0.8))
-		_put(body, p, s * (1.4 if u.flying else 1.0), cols[int(u.side)])
+		_put(body, p, s * (1.4 if u.flying else 1.0), col.call(u))
 		_put(MARK.crown, p - Vector2(0, s * 0.55), s * 0.8)
 	# the unit you picked
 	if ctl.sel_unit >= 0:

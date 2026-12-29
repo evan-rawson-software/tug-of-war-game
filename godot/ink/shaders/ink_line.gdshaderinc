@@ -5,7 +5,7 @@ uniform float mn = 0.0035;
 uniform float mx = 0.022;
 
 void vertex() {
-	float t = ink_time(TIME); vP = CUSTOM0.xyz; vC = COLOR; vPl = floor(UV.x * 32.0) + 0.5;
+	float t = ink_time(TIME); vP = CUSTOM0.xyz; vC = COLOR; vPl = ink_plain(ink_slot(UV.x));
 #ifdef BUILDING
 	vP = VERTEX;
 #endif

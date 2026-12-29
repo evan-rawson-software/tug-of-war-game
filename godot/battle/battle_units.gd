@@ -17,6 +17,7 @@ signal attacked(type: String, element, from: Vector3, to: Vector3, name: String)
 signal fell(at: Vector3)   # a unit has just died
 
 const L := preload("res://godot/battle/battle_lane.gd")
+const Players := preload("res://godot/run/player_colors.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
@@ -175,7 +176,7 @@ var rings
 var light                         # soft light on the ground (battle_fx.gd): under a champion's feet
 var selected := -1
 var pointed := -1                 # the unit under the mouse, where a click would take it
-var player_cols := false          # co-op: a ring in each player's colour
+var player_cols := false          # co-op: each player's units in their own colour, and a ring in it at their feet
 var power                         # unit_power.gd: the rings, motes, trails and bursts of high-level units
 var traits: Traits                # the parts that show the units' traits
 var collars: Collar               # what tamed units wear
@@ -193,15 +194,19 @@ func _ready() -> void:
 # the two sides' cloth: standard, or the colourblind-safe pair (docs/accessibility.md)
 static var safe_teams := false
 static func team_col(side: int) -> Color:
+	if side >= Players.FIRST: return Color(Players.cloth(side)[0])
 	return Color(["#2f7fd8", "#e39400"][side]) if safe_teams else Color(L.TEAMS[side].main)
+
+# whose colour a unit wears: its side's, or in co-op its player's (player_colors.gd)
+func whose(u) -> int: return Players.FIRST + (int(u.owner) >> 1) if player_cols and u.side == 0 else int(u.side)
 
 # the setting changed: the units on the lane change their cloth
 func set_safe(on: bool) -> void:
 	safe_teams = on; Looks.safe = on; Collar.set_safe(on)
 	for r in recs.values():
-		var tc := team_col(r.side)
+		var tc := team_col(whose(r.u))
 		r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
-		if r.kind.ink: r.mi.set_meta("team", Ink.team_no(r.side, on))
+		if r.kind.ink: r.mi.set_meta("team", Ink.team_no(whose(r.u), on))
 		if r.dying < 0: Looks.show(r.mi, r.dress, r.look, 0.0, r.faint)      # its roll's colours, and Calm effects
 	if power: power.set_teams(team_col(0), team_col(1))
 
@@ -464,11 +469,11 @@ func _acquire(u) -> Rec:
 		_leap(r)
 	add_child(r.node)
 	r.node.visible = true
-	var tc := team_col(u.side)
+	var tc := team_col(whose(u))
 	r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
 	var ec := Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8")))
 	r.mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
-	if r.kind.ink: r.mi.set_meta("team", Ink.team_no(u.side, safe_teams))
+	if r.kind.ink: r.mi.set_meta("team", Ink.team_no(whose(u), safe_teams))
 	r.dress = r.mi.get_parent().get_node_or_null("Look")
 	r.look = look_of.call(u) if look_of.is_valid() else Looks.of(_st, u)
 	Looks.show(r.mi, r.dress, r.look)
@@ -855,7 +860,7 @@ func _marks() -> void:
 		shadows.add(here, ss, Color(1, 1, 1, 0.9 if r.type != "flyer" else 0.6))
 		if power and not (r.boss and r.boss.coming() and not r.boss.stands()): power.mark(r, ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size, top_of(r), fade if r.dying < 0 else clampf(1.0 - r.dying, 0.0, 1.0))
 		if r.special != "" and r.node.visible: traits.mark(r, seat(r.kind), _sdt if _st.phase == "combat" else _rdt)
-		if r.node.visible and Collar.of(r.u): collars.mark(r, neck(r.kind))
+		if r.node.visible and Collar.of(r.u): collars.mark(r, neck(r.kind), whose(r.u))
 		if r.dying >= 0: continue
 		var u = r.u
 		if u.dugT > 0: continue

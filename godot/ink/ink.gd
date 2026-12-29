@@ -19,6 +19,12 @@ const EINK := {"Fire": "#4d0b0a", "Frost": "#0d3557", "Storm": "#241257", "Earth
 const METAL := [["#c07238", "#6d3320", "#f2b583"], ["#aebfd2", "#566479", "#ffffff"], ["#ffc22a", "#a8590f", "#fff3b4"]]   # flat, shade, highlight
 # each side's cloth, and its shade and shadow: blue, red, and the enemy's orange with colourblind-safe colours
 const TEAMS := [["#2f72ea", "#1d3f9f", "#101d50"], ["#e03a2c", "#94182a", "#4a0c20"], ["#f39a12", "#a95a0c", "#4c260c"]]
+const Players := preload("res://godot/run/player_colors.gd")
+# a team's three colours. After TEAMS come co-op's players (player_colors.gd)
+static func cloth(team: int) -> Array: return TEAMS[team] if team < TEAMS.size() else Players.COLOURS[(team - TEAMS.size()) % 4].cloth
+# a building's roofs, light, shade and shadow: its faction's colour (the interface's, palette.gd FCOL, in this look's steps; the Humans' greyer than the blue side)
+const FACTIONS := {"Humans": ["#5a78a8", "#374a75", "#181d38"], "Dwarves": ["#c98f36", "#825828", "#33211a"], "Elves": ["#3da468", "#206649", "#0f2c2b"], "Orcs": ["#ad6038", "#6f3829", "#2c1618"],
+	"Undead": ["#826db8", "#4c3f7c", "#201a3c"], "Demons": ["#b23540", "#6d1c33", "#2c0d1d"], "Beastkin": ["#a7b03c", "#68722d", "#2a2e1c"], "Automata": ["#389da3", "#1f626a", "#102b36"]}
 # palette slots 16 to 31 (strokes.py PAL): light, middle, dark. A model's meta json may give its own under "palette"
 const PAL := {"skin": ["#e9b48c", "#a8644e", "#4a2430"], "skinD": ["#b97a56", "#74402f", "#331a22"], "hide": ["#b98a5a", "#7a5136", "#33201f"], "bone": ["#f3e8c9", "#b9a68c", "#594a55"],
 	"wood": ["#a86f42", "#6d4129", "#2a1920"], "stone": ["#b9b2bd", "#7d7689", "#3a3447"], "iron": ["#6f7488", "#444659", "#1f1d2c"], "cloth": ["#8a6a9c", "#553d6d", "#251a38"], "clothD": ["#4c4260", "#2f2743", "#17131f"],
@@ -142,7 +148,7 @@ static func unit_scene(path: String) -> Array:
 	var ps := PackedScene.new(); ps.pack(n); n.free()
 	_scenes[path] = [ps, S]
 	return _scenes[path]
-# makes a unit's mesh instance one that show() dresses. team: TEAMS
+# makes a unit's mesh instance one that show() dresses. team: cloth()
 static func dress(mi: MeshInstance3D, S: Source, team: int) -> void:
 	mi.set_meta("ink", S); mi.set_meta("team", team)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -153,18 +159,21 @@ static func show(mi: MeshInstance3D, el: String, tier: int, stage: int, made: in
 	wear(mi, S, int(mi.get_meta("team")), el if el != "" else str(S.meta.get("element", "Light")), tier, lev_of(stage), finish_of(made))
 	mi.set_instance_shader_parameter("look", Vector4(gone, 0, 0, 0))
 
-# which of TEAMS a side's colour is
-static func team_no(side: int, safe: bool) -> int: return 0 if side <= 0 else (2 if safe else 1)
+# which cloth() a side wears: 0 yours, 1 the enemy's, 2 and up a co-op player's (player_colors.gd)
+static func team_no(side: int, safe: bool) -> int: return 0 if side <= 0 else (TEAMS.size() + side - Players.FIRST if side >= Players.FIRST else (2 if safe else 1))
 # finish: 0 worn, 1 good, 1.5 a top roll, 2 flawless. sun: a building's shadow picture and its box, else null
-static func material(S: Source, team: int, el: String, tier: int, lev: int, finish: float, sun = null, turn := 0) -> ShaderMaterial:
-	var key := "%d %s %d %s %d %d %.1f" % [turn, S.path if not S.meta.get("palette", {}).is_empty() or sun != null else "", team, el, tier, lev, finish]
+static func material(S: Source, team: int, el: String, tier: int, lev: int, finish: float, sun = null, turn := 0, fa := "") -> ShaderMaterial:
+	var key := "%s %d %s %d %s %d %d %.1f" % [fa, turn, S.path if not S.meta.get("palette", {}).is_empty() or sun != null else "", team, el, tier, lev, finish]
 	if _mats.has(key): return _mats[key]
 	var b := sun != null
 	var top: ShaderMaterial = null; var last: ShaderMaterial = null
 	for sh in [FILL_B if b else FILL, LINE_B if b else LINE] + ([FOIL] if finish > 1.2 else []):
 		var m := ShaderMaterial.new(); m.shader = sh
-		var t: Array = TEAMS[team]; var e := el if ECOL.has(el) else "Light"
+		var t: Array = cloth(team); var e := el if ECOL.has(el) else "Light"
 		for q in [["team", t[0]], ["teamD", t[1]], ["teamK", t[2]], ["met", METAL[tier][0]], ["metD", METAL[tier][1]], ["metH", METAL[tier][2]], ["el", ECOL[e]], ["elD", EDEEP[e]], ["elH", EHOT[e]], ["elI", EINK[e]]]: m.set_shader_parameter(q[0], _v(q[1]))
+		var f: Array = FACTIONS.get(fa, t)
+		for i in 3: m.set_shader_parameter(["fac", "facD", "facK"][i], _v(f[i]))
+		m.set_shader_parameter("team_cloth", 1.0 if fa == "" or has_banner(S) else 0.0)
 		m.set_shader_parameter("pal", S.pal); m.set_shader_parameter("eid", float(ELEMENTS.find(e))); m.set_shader_parameter("rar", float(tier)); m.set_shader_parameter("lev", float(lev)); m.set_shader_parameter("rol", finish)
 		m.set_shader_parameter("motion", 0.0 if _calm else 1.0)
 		if b and sh == FILL_B: m.set_shader_parameter("shd", sun[0]); m.set_shader_parameter("sun_box", sun[1]); m.set_shader_parameter("turn", turn)
@@ -207,6 +216,7 @@ static func wear(mi: MeshInstance3D, S: Source, team: int, el: String, tier: int
 	if mi.mesh != m: mi.mesh = m
 	mi.material_override = material(S, team, el, tier, lev, finish)
 
+# fa: its faction, whose colour its roofs take; "": the side's all over (the mine, the towers, the walls)
 # a building has a shadow picture beside its model (meta json: sun = [x, up, z, width] of the box it holds). turn: quarter turns clockwise
 static func sun_of(S: Source) -> Array:
 	if S.has_meta("sun"): return S.get_meta("sun")
@@ -220,8 +230,20 @@ static var _none: Texture2D
 static func _dark() -> Texture2D:
 	if _none == null: var i := Image.create(4, 4, false, Image.FORMAT_L8); _none = ImageTexture.create_from_image(i)
 	return _none
-static func wear_building(mi: MeshInstance3D, S: Source, team: int, el: String, tier: int, lev: int, finish: float, turn := 0) -> void:
-	mi.mesh = mesh(S, el, tier, lev, roll_of(finish)); mi.material_override = material(S, team, el, tier, lev, finish, sun_of(S), turn)
+static func wear_building(mi: MeshInstance3D, S: Source, team: int, el: String, tier: int, lev: int, finish: float, turn := 0, fa := "") -> void:
+	mi.mesh = mesh(S, el, tier, lev, roll_of(finish)); mi.material_override = material(S, team, el, tier, lev, finish, sun_of(S), turn, fa)
+
+# whether a building's own cloth is about one banner's worth, which then wears the side's colour. One with none, or draped all over, gets a banner beside it
+# (building_trim.gd) and its cloth is its faction's. Its light copy says it for both
+const BANNER := [0.09, 1.4]
+static func has_banner(S: Source) -> bool:
+	if not S.has_meta("banner"):
+		var q := source(DIR + "buildings/lod/" + S.path.get_file()); var b: Array = q.groups.get("base", []); var area := 0.0
+		if b.size():
+			var v: PackedVector3Array = b[Mesh.ARRAY_VERTEX]; var uv: PackedVector2Array = b[Mesh.ARRAY_TEX_UV]; var ix: PackedInt32Array = b[Mesh.ARRAY_INDEX]
+			for i in range(0, ix.size(), 3): if int(uv[ix[i]].x * 32.0) in [3, 4]: area += (v[ix[i + 1]] - v[ix[i]]).cross(v[ix[i + 2]] - v[ix[i]]).length() / 2
+		S.set_meta("banner", area > BANNER[0] and area < BANNER[1])
+	return S.get_meta("banner")
 
 # the mesh of the groups of a model that want(name) picks (the gold mine's levels: gold_mine.gd); key names that choice
 static func mesh_of(S: Source, key: String, want: Callable) -> ArrayMesh:

@@ -123,7 +123,14 @@ func _ink_one(def: Dictionary) -> void:
 	ok(on.call({"team": 1})[1] != a[1] and on.call({"team": 1})[0] == a[0], who + ": the enemy's has other colours, not another mesh")
 	ok(on.call({"team": 0, "lv": 10})[0] != a[0], who + ": level 10 looks like level 1")
 	ok(on.call({"team": 0, "roll": [25, 25]})[1] != a[1], who + ": a flawless one looks like a good one")
-	ok(a[4] == null and Trim.ink(sh, 0, 2, "") != null and on.call({"team": 0, "lv": 2})[4] != on.call({"team": 0, "lv": 3})[4] and on.call({"team": 0, "lv": 4, "path": "A"})[4] != on.call({"team": 0, "lv": 4, "path": "B"})[4], who + ": its trim doesn't count its levels or show its path")
+	# the side's colour is on the plinth's edge and one banner: the model's own, or one beside it until the path's standard stands there. Its roofs have its faction's
+	var own := Ink.has_banner(L)
+	ok((a[4] == null) == own and Ink.has_banner(F) == own and a[1].get_shader_parameter("team_cloth") == (1.0 if own else 0.0), who + ": one banner in the side's colour")
+	ok(Ink.FACTIONS.has(def.faction) and a[1].get_shader_parameter("fac") == Ink._v(Ink.FACTIONS[def.faction][0]) and a[1].get_shader_parameter("team") == Ink._v(Ink.TEAMS[0][0]), who + ": its roofs in its faction's colour")
+	ok(on.call({"team": 1})[1].get_shader_parameter("fac") == a[1].get_shader_parameter("fac"), who + ": the same roofs on the enemy's")
+	var co: Array = on.call({"team": 3})
+	ok(co[1].get_shader_parameter("fac") == co[1].get_shader_parameter("team") and co[1].get_shader_parameter("team") == Ink._v(Ink.Players.cloth(3)[0]) and co[4] == null, who + ": in co-op its player's colour all over")
+	ok(Trim.ink(sh, 0, 2, "") != null and on.call({"team": 0, "lv": 2})[4] != on.call({"team": 0, "lv": 3})[4] and on.call({"team": 0, "lv": 4, "path": "A"})[4] != on.call({"team": 0, "lv": 4, "path": "B"})[4], who + ": its trim doesn't count its levels or show its path")
 	for r in 4:
 		var q: Array = on.call({"team": 0, "rot": r})
 		ok(q[0] == a[0] and q[1].get_shader_parameter("turn") == r and is_equal_approx(q[6], -r * PI / 2), "%s: turned %d quarters, its shadows are not" % [who, r])

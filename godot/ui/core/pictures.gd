@@ -39,15 +39,22 @@ func _ready() -> void:
 	_cam = Camera3D.new(); _cam.fov = 30; _vp.add_child(_cam)
 	_holder = Node3D.new(); _vp.add_child(_holder)
 
-func picture(def: Dictionary, foe := false) -> Texture2D:
-	var k: String = Minis.look_key(def) + ("|foe " + Minis.BM.TEAM[1] if foe else "")   # the colour itself: the Team colours setting changes it
+# your own number among the sides (player_colors.gd): in a co-op run your player's, so that a card has the colour its building will have
+func mine() -> int:
+	var r = get_parent().get("run") if is_inside_tree() else null
+	return Minis.BM.Ink.Players.of(int(r.coop.me), int(r.coop.n)) if r is Dictionary and r.get("coop") is Dictionary else 0
+
+# whose: whose colours it wears, yours unless you say
+func picture(def: Dictionary, foe := false, whose := -1) -> Texture2D:
+	if whose < 0: whose = mine()
+	var k: String = Minis.look_key(def) + ("|foe " + Minis.BM.TEAM[1] if foe else ("|%d" % whose if whose else ""))   # the colour itself: the Team colours setting changes it
 	if _cache.has(k):
 		return _cache[k]
 	var img := Image.create(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8)
 	var t := ImageTexture.create_from_image(img)
 	_cache[k] = t
 	if not headless:
-		_queue.append([k, def, foe])
+		_queue.append([k, def, 1 if foe else whose])
 		if not _busy:
 			_run.call_deferred()
 	return t
@@ -66,7 +73,7 @@ func _run() -> void:
 		var job: Array = _queue.pop_front()
 		for c in _holder.get_children():
 			c.queue_free()
-		var m := Minis.model(job[1], {"no_guard": true}.merged({"team": 1} if job[2] else {}))   # the cards leave out the unit at the door
+		var m := Minis.model(job[1], {"no_guard": true}.merged({"team": job[2]} if job[2] else {}))   # the cards leave out the unit at the door
 		_holder.add_child(m)
 		Minis.BM.Ink.grade(_env, _cam, Minis.BM.art() == "ink")
 		var w := float(job[1].get("w", 1)); var h := float(job[1].get("h", 1))

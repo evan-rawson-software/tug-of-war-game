@@ -3,7 +3,7 @@
 # cut to the building's shape (building_shape.gd); a model made for a plain box before there were shapes is fitted on it.
 #
 # model(def, o) returns a new Node3D: the building on its plinth, the middle of its shape's box at the origin, one tile =
-# one unit, the front facing +z. o: {lv, team (0, 1 or -1 for none), rot (quarter turns clockwise), path, full (the
+# one unit, the front facing +z. o: {lv, team (0, 1, a co-op player's number or -1 for none), rot (quarter turns clockwise), path, full (the
 # full Warband model instead of its light copy, for close-ups), no_guard (leave out the unit at the door), classic,
 # roll (show a top roll as its units do, with a bright edge, gems and a light over it: unit_looks.gd; the light's height)}.
 # Meshes are cached per look, so many copies cost one mesh each. animate(node, t) moves the flames, orbs and halos.
@@ -37,6 +37,11 @@ const EGLOW := {"Fire": "#ffa040", "Frost": "#bdf0ff", "Storm": "#e4d6ff", "Eart
 const NIGHT := 0.78           # how far an Aether building's own paint is turned to night sky; the unit at its door is all night
 static var TEAM := ["#3d6fd6", "#cc4538"]   # the plinth edge and pennants; Colourblind-safe: ["#2f7fd8", "#e39400"]
 const SAFE_FOE := "#e39400"
+# a side's colour, and the side whose it is: 0 yours, 1 the enemy's, 2 and up a co-op player's (player_colors.gd)
+static func hex_of(side: int) -> String: return TEAM[maxi(side, 0)] if side < Ink.Players.FIRST else Ink.Players.cloth(side)[0]
+static func side_of(hex: String) -> int:
+	var p := Ink.Players.of_hex(hex)
+	return p if p >= 0 else (0 if hex == TEAM[0] else 1)
 const GOLD := "#e3b24f"
 const WOOD_D := "#6a4428"
 
@@ -125,7 +130,7 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	root.set_meta("tops", c.tops)
 	root.set_meta("crest", c.crest)               # where the level crown floats over, unturned
 	root.set_meta("trim_h", Trim.height(lv))      # how much the crown stands over "top"
-	var trim := Trim.node(Shape.shape_of(def), int(o.get("rot", 0)), lv, path, TEAM[maxi(team, 0)], str(def.element), float(c.top), c.crest, c.mesh)
+	var trim := Trim.node(Shape.shape_of(def), int(o.get("rot", 0)), lv, path, hex_of(team), str(def.element), float(c.top), c.crest, c.mesh)
 	if trim != null: root.add_child(trim)
 	var made := Looks.made_of(def.get("roll")) if o.has("roll") else 0
 	if made >= Looks.MASTER:
@@ -192,7 +197,7 @@ static func _build(id: String, def: Dictionary, team: int, wb := {}, guard := ""
 		var c1: Vector3 = fit * Vector3(cr[0], cr[1], cr[2])
 		s = {"top": Y0 + (float(s.top) - Y0) * float(ft.sy), "crest": [c1.x, c1.y, c1.z]}
 		Shape.yard(still, sh, ft.empty, def.faction, EGLOW.get(def.element, "#ffffff"), _dodeca(0.4))
-	var tcol: String = TEAM[maxi(team, 0)]
+	var tcol: String = hex_of(team)
 	var gcol: String = EGLOW.get(def.element, "#ffffff")
 	if not wb.is_empty():
 		var M: Dictionary = wb.M
@@ -213,7 +218,7 @@ static func _build(id: String, def: Dictionary, team: int, wb := {}, guard := ""
 			_wb_parts(still, U, at, tcol, gcol, 1.0 if aether else 0.0)
 	var tk := "%s|%s|%s" % [id, wb.M.path if not wb.is_empty() else "", guard]
 	if not _tall.has(tk): _tall[tk] = _tops(sh, _bake(still))
-	if team >= 0: still.append([Shape.slab(sh, 0.025, 0.0, 0.05), Transform3D(), _p(TEAM[team], "cloth")])
+	if team >= 0: still.append([Shape.slab(sh, 0.025, 0.0, 0.05), Transform3D(), _p(hex_of(team), "cloth")])
 	if aether: groups.append(_stars(s))
 	var moving := []
 	for gr in groups:
@@ -275,7 +280,8 @@ static func _ink_model(id: String, def: Dictionary, lv: int, team: int, path: St
 	root.set_meta("art", "ink")
 	var g := Node3D.new(); g.name = "Model"; g.rotation.y = -rot * PI / 2; root.add_child(g)
 	var mi := MeshInstance3D.new(); mi.name = "Still"; mi.position.y = Y0; g.add_child(mi)
-	Ink.wear_building(mi, S, side, el, tier, lev, finish, rot)
+	var fa := str(def.get("faction", "")) if team < Ink.Players.FIRST else ""      # in co-op the roofs say whose it is (Evan, 2026-12-28: "color coded by player")
+	Ink.wear_building(mi, S, side, el, tier, lev, finish, rot, fa)
 	var tops := _ink_tops(S, sh)
 	if def.get("unit") != null and not o.get("no_guard", false):
 		var gd := _ink_guard(_slug(str(def.unit.name)), side, el, tier, lev, finish)
@@ -289,7 +295,7 @@ static func _ink_model(id: String, def: Dictionary, lv: int, team: int, path: St
 	root.set_meta("tops", tops)
 	root.set_meta("crest", Vector3(cr[0], Y0 + cr[1], cr[2]))
 	root.set_meta("trim_h", 0.0)
-	var trim := Trim.ink(sh, rot, lv, path)
+	var trim := Trim.ink(sh, rot, lv, path, fa != "" and not Ink.has_banner(S))
 	if trim != null:
 		var tr := MeshInstance3D.new(); tr.name = "Trim"; tr.mesh = trim; tr.material_override = mi.material_override; tr.position.y = Y0
 		g.add_child(tr)

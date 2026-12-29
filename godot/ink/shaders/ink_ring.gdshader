@@ -4,8 +4,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 #include "res://godot/ink/shaders/ink_tone.gdshaderinc"
 uniform float motion = 1.0;
-uniform vec3 team0 : source_color = vec3(0.24, 0.44, 0.84);
-uniform vec3 team1 : source_color = vec3(0.8, 0.27, 0.22);
+uniform vec4 teams[6] : source_color;   // the two sides, then co-op's players (COLOR.a: which, in eighths)
 varying flat vec4 cu;
 varying flat vec4 el;
 
@@ -25,7 +24,7 @@ void fragment() {
 	float line = 0.030;
 	float on = smoothstep(aa, -aa, d - line); float in_ = smoothstep(aa, -aa, d);
 	float disc = smoothstep(aa, -aa, r - 0.60) * 0.40;
-	vec3 t = to_srgb(el.a < 0.5 ? team0 : team1);
+	vec3 t = to_srgb(teams[int(el.a * 8.0 + 0.5)].rgb);
 	vec3 c = mix(mix(t * 0.8, INK, on), el.rgb, in_);
 	ALBEDO = ink_out(c, OUTPUT_IS_SRGB);
 	ALPHA = max(disc, on * 0.95) * cu.z;

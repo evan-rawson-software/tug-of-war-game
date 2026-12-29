@@ -113,7 +113,7 @@ func snap(f: Dictionary) -> void:
 
 # in co-op each player's own colour on your side, as the units' rings have it
 static func _col(units, side: int, owner_of: int) -> Color:
-	return Color(L.player_col(owner_of >> 1)) if units.player_cols and side == 0 else units.team_col(side)
+	return units.team_col(L.Players.FIRST + (owner_of >> 1) if units.player_cols and side == 0 else side)
 
 var way := L.Way.new()          # where the lanes lie (battle_view.gd sets it)
 func _place(s: Dictionary) -> Vector3:

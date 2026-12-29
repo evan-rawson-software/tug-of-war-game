@@ -5,6 +5,7 @@
 extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
+const Players := preload("res://godot/run/player_colors.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
 const Traits := preload("res://godot/battle/unit_traits.gd")
 const Collar := preload("res://godot/battle/unit_collar.gd")
@@ -54,6 +55,7 @@ var beams: Cloud
 var _tops := 0                             # how many of them stand on the lane
 const MANY := 7.0                          # more than this many, and each one's light is fainter
 var fx                                     # battle_fx.gd
+var units                                  # battle_units.gd
 var calm := false
 var thin := 1.0                            # how much of it shows: 1 on an open lane, down to 0.35 on a packed one
 var usec := 0
@@ -66,6 +68,7 @@ var _bursts := 0
 
 func _ready() -> void:
 	_ring_mat = ShaderMaterial.new(); _ring_mat.shader = RING; _ring_mat.render_priority = -4
+	set_teams(Color(L.TEAMS[0].main), Color(L.TEAMS[1].main))
 	_mote_mat = ShaderMaterial.new(); _mote_mat.shader = MOTES; _mote_mat.render_priority = 3
 	var q := QuadMesh.new(); q.size = Vector2.ONE; q.orientation = PlaneMesh.FACE_Y
 	rings = Cloud.new(self, q, _ring_mat, 32)
@@ -103,7 +106,7 @@ func set_ink(on: bool) -> void:
 	_ring_mat.shader = INK_RING if on else RING; _mote_mat.shader = INK_MOTES if on else MOTES
 
 func set_teams(a: Color, b: Color) -> void:
-	_ring_mat.set_shader_parameter("team0", a); _ring_mat.set_shader_parameter("team1", b)
+	_ring_mat.set_shader_parameter("teams", PackedColorArray([a, b] + range(4).map(Players.color)))   # by whose number (battle_units.gd whose())
 
 # ---------- every frame ----------
 func begin(recs: Dictionary) -> void:
@@ -140,7 +143,7 @@ func mark(r, rr: float, top: float, fade: float) -> void:
 		Looks.show(r.mi, r.dress, k, 0.0, step)
 	fade *= 1.0 - 0.72 * r.crowd
 	var grow := minf(1.0, r.age / 0.35)
-	rings.add(Vector3(r.x, 0.045, r.z), rr * 3.1 * grow, 1.0, k.col, float(r.side), k.stage, 1.0 if k.path == "A" else (2.0 if k.path == "B" else 0.0), fade * lerpf(0.7, 1.0, thin), float(r.id % 63) * 0.1)
+	rings.add(Vector3(r.x, 0.045, r.z), rr * 3.1 * grow, 1.0, k.col, float(units.whose(r.u) if units else r.side) / 8.0, k.stage, 1.0 if k.path == "A" else (2.0 if k.path == "B" else 0.0), fade * lerpf(0.7, 1.0, thin), float(r.id % 63) * 0.1)
 	var many: float = COUNT[k.stage] * (0.4 if calm else thin * (1.0 - 0.7 * r.crowd))
 	if many >= 1.0 and not r.kind.own:   # (the last boss throws his own embers)
 		motes.add(Vector3(r.x, 0.05 + (0.8 if r.type == "flyer" else 0.0), r.z), rr * 1.25, top * 1.05, k.col, 1.0, float(r.id % 101) / 101.0, k.el, floorf(many), fade * (0.55 if calm else 0.9))

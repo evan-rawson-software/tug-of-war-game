@@ -45,18 +45,24 @@ class Bar extends Control:
 # one lane's: a small one with the numbers in it, a side without units has none
 class ArmyBar extends Control:
 	var army := [0.0, 0.0]
+	var parts := []
 	var _share := -1.0
 
 	# two armies' health against each other: yours from the left, theirs from the right, even at the mark in the middle. k is your part of it,
-	# grip how far the edge between them stands out. With nobody alive it stays empty
-	static func paint(c: CanvasItem, r: Rect2, army: Array, k: float, grip: float) -> void:
+	# grip how far the edge between them stands out. With nobody alive it stays empty. parts: in co-op whose yours is, [[life, colour]]
+	static func paint(c: CanvasItem, r: Rect2, army: Array, k: float, grip: float, parts := []) -> void:
 		c.draw_rect(r.grow(3), Color("#0d0a10")); c.draw_rect(r.grow(2), Color("#b98a3a")); c.draw_rect(r, Color("#241d2c"))
 		if army[0] + army[1] <= 0.0: return
 		var x := r.size.x * (clampf(k, 0.02, 0.98) if army[0] > 0.0 and army[1] > 0.0 else k)   # a last unit still shows
-		for q in [[r.position.x, x, UI.side_col(0)], [r.position.x + x, r.size.x - x, UI.side_col(1)]]:
+		var bits := [[r.position.x, x, UI.side_col(0)], [r.position.x + x, r.size.x - x, UI.side_col(1)]]
+		if parts.size() and army[0] > 0.0:
+			bits.pop_front(); var from := r.position.x
+			for q in parts: var w: float = x * q[0] / army[0]; bits.append([from, w, q[1]]); from += w
+		for q in bits:
 			if q[1] <= 0.0: continue
 			c.draw_rect(Rect2(q[0], r.position.y, q[1], r.size.y), q[2].darkened(0.1))
 			c.draw_rect(Rect2(q[0], r.position.y, q[1], r.size.y * 0.45), q[2].lightened(0.18))
+			if parts.size() and q[0] > r.position.x: c.draw_rect(Rect2(q[0] - 1, r.position.y, 2, r.size.y), Color("#0d0a10"))
 		c.draw_rect(Rect2(r.get_center().x - 1, r.position.y, 2, r.size.y), Color(0, 0, 0, 0.45))   # even
 		c.draw_rect(Rect2(r.position.x + x - UI.px(2), r.position.y - grip, UI.px(4), r.size.y + grip * 2.0), Color("#fff4d0"))
 
@@ -73,8 +79,9 @@ class ArmyBar extends Control:
 		var f := UI.font("bold")
 		custom_minimum_size = Vector2(f.get_string_size("99,999", HORIZONTAL_ALIGNMENT_LEFT, -1, _px()).x * 2.0 + UI.px(20), f.get_height(_px()) + 6)
 	func _px() -> int: return UI.fs(14.0, "bold")
-	func put(a: Array) -> void:
-		if a == army: return
+	func put(a: Array, whose := []) -> void:
+		if a == army and whose == parts: return
+		parts = whose
 		if army[0] + army[1] <= 0.0: _share = -1.0   # the lane was empty
 		army = a
 		queue_redraw()
@@ -85,7 +92,7 @@ class ArmyBar extends Control:
 		queue_redraw()
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size).grow(-3)
-		paint(self, r, army, part(army) if _share < 0.0 else _share, 0.0)
+		paint(self, r, army, part(army) if _share < 0.0 else _share, 0.0, parts)
 		var f := UI.font("bold")
 		var y := r.get_center().y + (f.get_ascent(_px()) - f.get_descent(_px())) / 2.0
 		for i in 2:

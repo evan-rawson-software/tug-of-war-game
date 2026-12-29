@@ -114,7 +114,7 @@ func show_unit(u, units) -> void:
 	if _holder == null or units == null: return
 	_free_model()
 	var kd = units.kind(units.slug_of(u))
-	var n := unit_model(units, kd, int(u.side), Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8"))))
+	var n := unit_model(units, kd, units.whose(u), Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8"))))
 	_holder.add_child(n)
 	_model = n
 	_turns = false
@@ -126,7 +126,7 @@ func show_unit(u, units) -> void:
 			var cr := Looks.crown(r.look.made, 0.55, 0.0); cr.position.y = kd.crown + 0.05
 			n.add_child(cr)
 	if special != "": Traits.wear(n.find_child("Skeleton3D", true, false), units.seat(kd), special)
-	if u.tamed: Collar.wear(n.find_child("Skeleton3D", true, false), units.neck(kd), u.side)
+	if u.tamed: Collar.wear(n.find_child("Skeleton3D", true, false), units.neck(kd), units.whose(u))
 	_ap = n.find_child("AnimationPlayer", true, false)
 	if _ap:
 		_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
@@ -136,7 +136,7 @@ func show_unit(u, units) -> void:
 	var f := unit_frame(n, kd, u.kind == "flying")
 	_frame(f[0], f[1], deg_to_rad(8.0))
 
-# a unit's model in its side's colours, for a picture (here, and model_shots.gd's for the damage list)
+# a unit's model in its side's colours (battle_units.gd whose()), for a picture (here, and model_shots.gd's for the damage list)
 static func unit_model(units, kd, side: int, ec: Color) -> Node3D:
 	var n: Node3D = units._make(kd)
 	n.scale = Vector3.ONE

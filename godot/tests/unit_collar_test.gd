@@ -100,10 +100,10 @@ func _sides() -> void:
 	var b: Dictionary = GD.DEF.h_earth
 	put(b.unit, b, true, 1)
 	for i in 3: frame()
-	ok(int(first()[1].w) % 2 == 1, "the right side's colours")
+	ok(int(first()[1].w) % 8 == 1, "the right side's colours")
 	view.units.recs.values()[0].u.cloaked = true
 	frame()
-	ok(int(first()[1].w) / 2 % 2 == 1, "see-through on a cloaked unit")
+	ok(int(first()[1].w) % 16 == 9, "see-through on a cloaked unit, still in its colours")
 	var red: Vector3 = Collar.material().get_shader_parameter("team")[3]
 	view.units.set_safe(true)
 	ok(not red.is_equal_approx(Collar.material().get_shader_parameter("team")[3]), "colourblind-safe colours reach it")

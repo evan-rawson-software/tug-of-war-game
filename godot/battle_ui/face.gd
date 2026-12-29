@@ -25,10 +25,10 @@ func _ready() -> void:
 func _draw() -> void:
 	paint(self, Rect2(Vector2.ZERO, size), picture(shots, def, side) if def != null else icon, UI.side_col(side), false, def == null)
 
-# a building's unit, or the building itself when it sends none (an aura)
+# a building's unit, or the building itself when it sends none (an aura). team: whose colours it wears (player_colors.gd)
 static func picture(sh, d, team: int) -> Texture2D:
 	if sh == null or d == null: return null
-	return sh.get_tex(d) if d.get("unit") == null else sh.get_unit(d, team)
+	return sh.get_unit(d, team) if d.get("unit") != null else sh.get_tex(d, maxi(team, 0) if team != 1 else 0)
 
 # whole: all of the picture shows, not only its middle
 static func paint(c: CanvasItem, r: Rect2, tex: Texture2D, col: Color, gone := false, whole := false) -> void:

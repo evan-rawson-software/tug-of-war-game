@@ -401,6 +401,7 @@ func _clear_mates() -> void:
 func _lay_bases() -> void:
 	boards = []
 	var n: int = ctl.players(); var row := []
+	shots.mine = ctl.whose(ctl.side())
 	for p in n:
 		var b = board
 		if 2 * p != ctl.me:

@@ -23,6 +23,7 @@ const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 const Match := preload("res://godot/battle_ui/matchups.gd")
 const Face := preload("res://godot/battle_ui/face.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Players := preload("res://godot/run/player_colors.gd")
 const MUTE := "#b8ad99"
 const MAX_ROWS := 9   # units on the scouting list
 const FAR_ROWS := 4   # as many of them are your partners' enemies in co-op, when both have more than fits
@@ -128,7 +129,7 @@ func _draw() -> void:
 	var y := _box.position.y + top.position.y + top.size.y / 2.0
 	if my_def != null and my_def.get("unit") != null:
 		var px := minf(top.size.y, UI.px(26))
-		Face.paint(self, Rect2(x, y - px / 2.0, px, px), Face.picture(shots, my_def, 0), UI.side_col(0))
+		Face.paint(self, Rect2(x, y - px / 2.0, px, px), Face.picture(shots, my_def, shots.mine if shots else 0), UI.side_col(shots.mine if shots else 0))
 		_write(my_def.unit.name, Vector2(x + px + UI.px(6), y), _name_size(), Color(P.GOLD_LIGHT))
 	for r in _foes():
 		var v := fares(r.get_meta("foe"))
@@ -210,7 +211,7 @@ func _far_head(ctl) -> Dictionary:
 	var k: Array = ctl.far_foes()
 	if k.size() > 1: return {"head": true, "name": "Facing your team", "end": "", "on": true, "tip": "Enemies facing your partners"}
 	var side = ctl.st.sides[k[0]]
-	return {"head": true, "glyph": "mine", "name": "Facing " + str(ctl.partner_name(k[0] / 2)), "end": "Lv %d" % side.mine, "on": side.mine > 0,
+	return {"head": true, "glyph": "mine", "name": "Facing " + str(ctl.partner_name(k[0] / 2)), "end": "Lv %d" % side.mine, "on": side.mine > 0, "col": Players.text(k[0] / 2),
 		"tip": "[b][color=#f0cf85]Enemy facing %s[/color][/b]\nGold mine level %d" % [_who(ctl, k[0]), side.mine]}
 
 static func _who(ctl, k: int) -> String: return str(ctl.partner_name(k / 2)).replace("[", "[lb]")
@@ -259,7 +260,7 @@ func _row(r: Dictionary) -> Control:
 	elif r.has("icon"): h.add_child(_icon(UI.icon_tex(r.icon), 22))
 	if r.has("foe"): h.add_child(Face.make(r.face, 1, shots, UI.px(_face), Icons.badge("boss", 96)))
 	if r.get("road", -1) >= 0: h.add_child(_icon(UI.icon_tex("road_%d" % r.road), 20))
-	var n := UI.label(str(r.name), 15, P.TEXT if r.on else Color(MUTE), "bold", 3)
+	var n := UI.label(str(r.name), 15, r.get("col", P.TEXT if r.on else Color(MUTE)), "bold", 3)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if r.has("head"): n.name = "Far"; n.clip_text = true; n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # a partner's name can be long
 	h.add_child(n)

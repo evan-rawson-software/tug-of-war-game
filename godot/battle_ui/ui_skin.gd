@@ -8,6 +8,7 @@
 extends RefCounted
 
 const CT := preload("res://godot/ui/core/card_text.gd")
+const Players := preload("res://godot/run/player_colors.gd")
 const P := preload("res://godot/ui/theme/palette.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
 const ICONS := "res://godot/battle_ui/icons/"
@@ -103,6 +104,7 @@ static func img(name: String, size := 18.0) -> String:
 
 # the two sides' colours (Team colours: Standard or Colourblind-safe, docs/accessibility.md)
 static func side_col(side: int) -> Color:
+	if side >= Players.FIRST: return Color(Players.cloth(side)[0])   # a co-op player's
 	if colorblind: return Color("#3A8DDE") if side == 0 else Color("#E69F00")
 	return Color("#3d6fd6") if side == 0 else Color("#cc4538")
 

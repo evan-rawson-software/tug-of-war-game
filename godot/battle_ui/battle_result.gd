@@ -16,10 +16,7 @@ func report() -> Dictionary:
 	var T0 = st.sides[0]; var T1 = st.sides[1]
 	var w: bool = ctl.won()
 	var title := "Victory" if w else ("You quit: counts as a loss" if st.get("quit", false) else "Defeat")
-	var rows := []
-	var mine_b: Array = Sim.owned(p) + ([p.burnt] if p.burnt != null else [])   # what Ashfall took fought too
-	for b in mine_b: rows.append(_credit_row(b, p))
-	rows.sort_custom(func(a, b): return a.dmg > b.dmg)
+	var rows := _rows_of(p)
 	var erows := []
 	for b in Sim.owned(e) + ([e.burnt] if e.burnt != null else []): erows.append(_credit_row(b, e))
 	for who in ["lord", "headsman"]:   # the last boss himself, and the Headsman's Purse's champion: no building sent them
@@ -36,6 +33,18 @@ func report() -> Dictionary:
 		"bounty": [p.bounty, e.bounty], "rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)], "tamed": [_count_row(p.tameCount), _count_row(e.tameCount)],
 		"bonus": ctl.bonus_lines(p), "enemy_bonus": ctl.bonus_lines(e), "beat": why[0], "beat_short": why[1]}
+
+# a side's buildings, the most damage first; what Ashfall took fought too
+func _rows_of(s) -> Array:
+	var rows := []
+	for b in Sim.owned(s) + ([s.burnt] if s.burnt != null else []): rows.append(_credit_row(b, s))
+	rows.sort_custom(func(a, b): return a.dmg > b.dmg)
+	return rows
+
+# co-op: what of the report is one player's own
+func part_of(s) -> Dictionary:
+	var e = ctl.foe()
+	return {"rows": _rows_of(s), "rest": [_rest_row(s), _rest_row(e)], "tamed": [_count_row(s.tameCount), _count_row(e.tameCount)], "bonus": ctl.bonus_lines(s), "bounty": [s.bounty, e.bounty]}
 
 # in co-op the whole enemy team's buildings, so that every player reads the same reason: the rows of the base you faced, and the others'
 func _team_rows(erows: Array, faced) -> Array:

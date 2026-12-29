@@ -7,8 +7,7 @@ uniform float motion = 1.0;
 varying flat vec4 cu;
 varying flat vec4 el;
 varying flat vec3 team;
-uniform vec3 team0 : source_color = vec3(0.24, 0.44, 0.84);
-uniform vec3 team1 : source_color = vec3(0.8, 0.27, 0.22);
+uniform vec4 teams[6] : source_color;   // the two sides, then co-op's players (COLOR.a: which, in eighths)
 
 #include "res://godot/battle/shaders/colour.gdshaderinc"
 #define lin(c) (OUTPUT_IS_SRGB ? (c) : to_linear(c))
@@ -16,7 +15,7 @@ uniform vec3 team1 : source_color = vec3(0.8, 0.27, 0.22);
 
 void vertex() {
 	cu = INSTANCE_CUSTOM; el = COLOR;
-	team = COLOR.a < 0.5 ? team0 : team1;
+	team = teams[int(COLOR.a * 8.0 + 0.5)].rgb;
 }
 
 float band(float r, float at, float w, float aa) { return smoothstep(w + aa, w - aa, abs(r - at)); }

@@ -328,23 +328,25 @@ class Parts:
 
 # ---------- Ink Legend ----------
 # the trim of an ink building as a mesh for its own material (Ink.material): the same flat colours, pen line and cast shadow. In the model's space,
-# y 0 the plinth's top, made for the way the building is turned, so that the standard faces the front. null when there is nothing to show
-static func ink(sh: Dictionary, rot: int, lv: int, path: String) -> ArrayMesh:
-	if lv < 2 and path == "": return null
+# y 0 the plinth's top, made for the way the building is turned, so that the standard faces the front. null when there is nothing to show. banner: the model
+# has none of its own in the side's colour, so one stands where the path's standard will (with a rag of that colour)
+static func ink(sh: Dictionary, rot: int, lv: int, path: String, banner := false) -> ArrayMesh:
+	banner = banner and path == ""
+	if lv < 2 and path == "" and not banner: return null
 	rot = posmod(rot, 4)
-	var key := "ink %s|%d|%d|%s" % [sh.key, rot, mini(lv, 9), path]
-	if not _cache.has(key): _cache[key] = _ink_build(sh, rot, mini(lv, 9), path)
+	var key := "ink %s|%d|%d|%s|%s" % [sh.key, rot, mini(lv, 9), path, banner]
+	if not _cache.has(key): _cache[key] = _ink_build(sh, rot, mini(lv, 9), path, banner)
 	return _cache[key]
 
-# palette slots (tools/blender/ink/strokes.py PAL; 32: gold, whatever the building's rarity)
-const S_CLOTH := 3
-const S_FIELD := 13
+# palette slots (tools/blender/ink/strokes.py PAL; 32: gold, whatever the building's rarity; 33 and 34: cloth and field in the side's colour)
+const S_CLOTH := 33
+const S_FIELD := 34
 const S_GLOW := 8
 const S_WOOD := 20
 const S_GOLD := 32
 const RIM := 0.497            # the plinth's edge, from a tile's middle
 
-static func _ink_build(sh: Dictionary, rot: int, lv: int, path: String) -> ArrayMesh:
+static func _ink_build(sh: Dictionary, rot: int, lv: int, path: String, banner: bool) -> ArrayMesh:
 	var s := turned(sh, rot); var all := corners(s)
 	var P := Pen.new(); P.back = Basis(Vector3.UP, rot * PI / 2)
 	if lv >= 2:
@@ -372,11 +374,23 @@ static func _ink_build(sh: Dictionary, rot: int, lv: int, path: String) -> Array
 				if lv >= 8:
 					for d in [Vector3(o.x, 0, 0), Vector3(0, 0, o.z)]: _crystal(P, foot + Vector3(0, 0.05, 0) - d * 0.12, o - d * 1.6, k * 0.6, 0.045)
 	if path != "": _ink_standard(P, s, all, rot, path)
+	if banner: _ink_banner(P, s, all, rot)
 	return P.mesh()
 
 # a splinter of the element, leaning out
 static func _crystal(P: Pen, at: Vector3, out: Vector3, tall: float, wide: float) -> void:
 	P.spike(at, Vector3.UP + out * 0.22, wide, tall * 0.34, tall, S_GLOW, 1.0)
+
+# a small banner with two tails on a leaning pole
+static func _ink_banner(P: Pen, s: Dictionary, all: Array, rot: int) -> void:
+	var side := -1 if rot == 3 else 1
+	var at := Shape.at(s, _far(s, all, Vector2i(side, 1))) + Vector3(0.40 * side, 0, 0.40)
+	P.spike(at + Vector3(0, -0.02, 0), Vector3.UP, 0.028, 0.024, 0.80, S_WOOD, 1.1, 5)
+	var b := Basis(Vector3.RIGHT, -0.45); var c := at + Vector3(0, 0.70, 0.03)
+	var X := func(x: float, y: float, z := 0.0) -> Vector3: return c + b * Vector3(x, y, z)
+	P.plate([X.call(0.17, 0.02), X.call(0.17, -0.025), X.call(-0.17, -0.025), X.call(-0.17, 0.02)], b.z, 0.035, S_GOLD, 0.9)
+	for q in [[-0.15, 0.0, -0.44], [0.0, 0.15, -0.40]]:
+		P.cloth([X.call(q[0], -0.02, 0.03), X.call(q[1], -0.02, 0.03)], [X.call(q[0], -0.26, 0.05), X.call(q[1], -0.26, 0.05)], X.call((q[0] + q[1]) * 0.7, q[2], 0.05), b.z)
 
 # the path's standard, bigger than life: a spear head for A, a round shield for B, over a rag in the team's colour
 static func _ink_standard(P: Pen, s: Dictionary, all: Array, rot: int, path: String) -> void:
