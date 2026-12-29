@@ -5,17 +5,23 @@ from mathutils import Vector as V, Matrix, Euler, Quaternion
 def held(P):
     P = dict(P); P['aims'] = {b: fwd(*a) for b, a in P.get('aims', {}).items()}; return P
 
-def strike(u, n, keys, cloth=None, after=None, **kw):
-    """play() with such aims. after(f, P) still sees them as written. cloth: a function of (u, n) that swings the soft parts."""
+def second(u, P, shaft, grip):
+    """The left hand on a weapon's shaft (bone, point), in a pose whose aims are finished. P['free'] = Lo(mark) and P['off'] = Lo(0..1, 0, 0) take it off to a mark of its own."""
+    to = on(u, P, *shaft); k = clamp(P.pop('off', {'l': (0, 0, 0)})['l'][0]); free = P.pop('free', None)
+    if free: to = to.lerp(V(free['l']), k)
+    return grab(u, P, '_L', to, grip)
+
+def strike(u, n, keys, cloth=None, after=None, shaft=None, lhold=(0, 0, 0), **kw):
+    """play() with such aims. after(f, P) still sees them as written. cloth: a function of (u, n) that swings the soft parts. shaft: see second()."""
     def last(f, P):
         if after: P = after(f, P) or P
-        return held(P)
+        P = held(P); return second(u, P, shaft, lhold) if shaft else P
     play(u, n, [(k[0], k[1], {**(k[2] if len(k) > 2 else {}), 'grip': GRIP, **kw}) for k in keys], (), last)
     if cloth: cloth(u, n)
 
-def round_(u, n, at, cloth=None):
+def round_(u, n, at, cloth=None, shaft=None, lhold=(0, 0, 0)):
     """loop() with such aims"""
-    loop(u, n, lambda f: held(at(f)))
+    loop(u, n, lambda f: second(u, held(at(f)), shaft, lhold) if shaft else held(at(f)))
     if cloth: cloth(u, n)
 
 def toss(u, n, items, hop=5):
