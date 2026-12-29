@@ -1,13 +1,13 @@
 {
  "slug": "dawn_cannon",
- "hit": 9,
- "abilityHit": 20,
+ "hit": 14,
+ "abilityHit": 24,
  "actions": {
-  "idle": 48,
-  "walk": 24,
-  "attack": 24,
-  "ability": 40,
-  "die": 48
+  "idle": 72,
+  "walk": 153,
+  "attack": 60,
+  "ability": 74,
+  "die": 46
  },
  "tier": 1,
  "element": "Light",
@@ -84,5 +84,6 @@
    "#40435a",
    "#1a1828"
   ]
- }
+ },
+ "stride": 9.299
 }
