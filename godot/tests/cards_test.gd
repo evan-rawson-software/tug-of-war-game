@@ -67,7 +67,7 @@ func _numbers() -> void:
 		"h_light": [[G.consEvery, pc(tr.call("h_light").consecrate), G.consTime], [pc(v.call("h_light", "A"))], [S.avenge, v.call("h_light", "B")]],
 		"d_fire": [[cap], [v.call("d_fire", "A")], [pc(v.call("d_fire", "B"))]],
 		"d_frost": [[S.sunder, S.sunderT], [cap - 1, pc(v.call("d_frost", "A"))], [pc(v.call("d_frost", "B"))]],
-		"d_storm": [[S.arcs, pc(au.call("d_storm").traits.chainPct)], [S.chainN, S.arcs], [pc(v.call("d_storm", "B"))]],
+		"d_storm": [[S.arcs, pc(au.call("d_storm").traits.chainPct)], [S.chainN, S.arcs], [v.call("d_storm", "B")]],
 		"d_earth": [[tr.call("d_earth").quake], [S.after, cap, v.call("d_earth", "A")], [pc(v.call("d_earth", "B"))]],
 		"d_shadow": [[S.weak, S.weakT], [pc(v.call("d_shadow", "A"))], [cap - 1]],
 		"d_light": [[share.call("d_light"), cap - 1, G.breachEvery, tr.call("d_light").breach], [v.call("d_light", "A"), tr.call("d_light").breach], []],
@@ -257,6 +257,12 @@ func _measure() -> Dictionary:
 	# blows that do something every so often
 	S.after = first({"aftershock": 1.0}, func(b): return b.stunT > 0)
 	S.solid = first({"frozenSolid": 1.0}, func(b): return b.frozenT > 0)
+	# Static shock: only a unit's first hit stuns
+	field()
+	var rod := unit(0, path_traits("d_stormB"))
+	var hitby := [unit(1), unit(1)]
+	for x in hitby: hit(rod, x)
+	ok(is_equal_approx(hitby[0].stunT, GD.DEF.d_storm.paths.B.v) and hitby[1].stunT <= 0, "Static shock stuns with the first hit alone")
 	# Frost rounds: every 5th shot in a row freezes, also once Lock on's bonus is at its most
 	field()
 	var gun := unit(0, {"lock": true, "frostRound": 1.0})

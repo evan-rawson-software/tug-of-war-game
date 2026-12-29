@@ -1273,7 +1273,7 @@ static func auraPath(s: Dictionary, ak: String, v: float) -> void:
 	var t: Dictionary = s.traits
 	match ak:
 		"d_stormA": t.chainN = 2; t.chainPct = v
-		"d_stormB": t.magicWard = maxf(num(t.get("magicWard")), minf(0.75, v))
+		"d_stormB": t.shock = maxf(num(t.get("shock")), v)
 		"e_earthA": t.regenRate = maxf(num(t.get("regenRate")), v)
 		"e_earthB": t.bark = maxf(num(t.get("bark")), minf(0.75, v))
 		"u_frostA": t.boneArmy = maxf(num(t.get("boneArmy")), v)
@@ -2108,7 +2108,6 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if tgt.vulnT > 0: m *= 1.25
 	if tgt.frozenT > 0: m *= 2
 	if has(ts, "Humans", tgt): m *= bonusC(ts, "Humans", "discipline")
-	if truthy(T.get("magicWard")) and dtype == "Magic": m *= 1 - float(T.magicWard)
 	if truthy(T.get("bark")) and phys: m *= 1 - float(T.bark)
 	if truthy(T.get("stoneForm")) and not tgt.dived: m *= 1 - float(T.stoneForm)
 	if tgt.consT > 0:
@@ -2543,6 +2542,9 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 		ab(st, "charge", u, u, 0.3, {"b": tp})
 		if truthy(T.get("clap")):
 			for e in nearestN(st, tside, tp, 2, splashCap - 1, tgt): stun(e, float(T.clap))
+	if landed and truthy(T.get("shock")):   # Static shock, lent by a Lightning Rod: seen as a Thunder charge, a bolt on whoever is stunned
+		stun(tgt, float(T.shock))
+		if not truthy(T.get("charge")): ab(st, "charge", u, u, 0.3, {"b": tp})
 	if landed and truthy(T.get("frostbite")): freeze(tgt, float(T.frostbite))
 	if truthy(T.get("frozenSolid")) and u.nh % 4 == 0: freeze(tgt, float(T.frozenSolid))
 	if landed and truthy(T.get("freezing")): freeze(tgt, float(T.freezing))
