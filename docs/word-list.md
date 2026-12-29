@@ -50,7 +50,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | 12.3k, 1.23m | a unit's health and damage from 10,000 up; a total from 1,000,000 up | |
 | damage dealt, damage taken, healing, kills | the battle report's four numbers. A tower's "damage taken" is "health lost" | healed, life healed |
 | bonus damage | what an aura added to other buildings' units | support |
-| bonus | what 2, 4 or 6 different buildings of a faction or element give | tag |
+| bonus | what 2, 4 or 6 different buildings of a faction or element give (Automata copies count for theirs) | tag |
 | trait | the one special a building can be found with, or get from The Alchemist's Vat: Thorns, Shielded, Volatile, Freezing, Vampiric, Splitting. Its name is enough on a card | quirk, affix, modifier |
 | small copy | what a unit with Splitting leaves two of when it dies | half, clone, piece, spawnling |
 | teammate | the other players in co-op | partner, ally (allies are units) |
