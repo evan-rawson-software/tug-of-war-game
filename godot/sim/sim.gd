@@ -1324,7 +1324,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"o_frostB": t.hamstring = minf(0.6, v)
 		"o_stormA": t.diveBomb = v
 		"o_stormB": t.net = v
-		"o_earthA": t.growCap = v
+		"o_earthA": t.frenzy = v
 		"o_earthB": t.warCry = v
 		"o_shadowA": t.trophies = v
 		"o_shadowB": t.poison = v
@@ -2225,7 +2225,10 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		countOf(as_, att).kills += 1
 		var T: Dictionary = att.traits
 		if truthy(T.get("growOnKill")):
-			att.growth = minf(orf(T.get("growCap"), 1.5), att.growth + 0.15)
+			att.growth = minf(1.5, att.growth + 0.15)
+			if truthy(T.get("frenzy")):   # Blood frenzy: every other Grunt this player has gains too, wherever it stands and whichever building sent it
+				for a in st.bySide[att.side]:
+					if a != att and not a.dead and a.owner == att.owner and truthy(a.traits.get("growOnKill")): a.growth = minf(1.5, a.growth + float(T.frenzy))
 		if truthy(T.get("harvest")) and b != null:
 			b.harvest += 1
 			ab(st, "harvest", att, tgt, 0.6)

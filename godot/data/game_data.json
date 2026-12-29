@@ -607,7 +607,7 @@
    "unit": {"name": "Grunt", "n": 4, "hp": 56, "dmg": 7.2, "ivl": 1, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"growOnKill": true}},
    "card": {"name": "Bloodlust", "text": "+15% damage per kill (max +150%)."},
    "paths": {
-    "A": {"name": "Blood frenzy", "text": "Max +300% instead of +150%.", "v": 3, "fit": {"base": 1}, "grow": true},
+    "A": {"name": "Blood frenzy", "text": "Its Grunts' kills also give your other Grunts +10% damage.", "v": 0.1, "fit": {"base": 1}, "grow": true},
     "B": {"name": "War cry", "text": "Its Grunts' kills heal all nearby Grunts for 10% health.", "v": 0.1, "fit": {"base": 1}, "grow": true}
    }
   },

@@ -80,7 +80,7 @@ func _numbers() -> void:
 		"o_fire": [[share.call("o_fire"), cap - 1, S.fling], [1 + v.call("o_fire", "A")], [v.call("o_fire", "B")]],
 		"o_frost": [[G.howlEvery, pc(tr.call("o_frost").howl), G.howlTime], [], [pc(v.call("o_frost", "B"))]],
 		"o_storm": [[G.harpoonEvery, tr.call("o_storm").harpoon], [1 + v.call("o_storm", "A")], [v.call("o_storm", "B")]],
-		"o_earth": [[S.kill, S.killMax], [S.killMax, pc(v.call("o_earth", "A"))], [pc(v.call("o_earth", "B"))]],
+		"o_earth": [[S.kill, S.killMax], [pc(v.call("o_earth", "A"))], [pc(v.call("o_earth", "B"))]],
 		"o_shadow": [[], [pc(v.call("o_shadow", "A"))], [pc(v.call("o_shadow", "B")), S.dotT]],
 		"o_light": [[G.bristleEvery, G.bristleTime, pc(tr.call("o_light").bristle)], [pc(v.call("o_light", "A"))], []],
 		"u_fire": [[cap], [pc(v.call("u_fire", "A")), pc(v.call("u_fire", "A"))], [cap, pc(v.call("u_fire", "B")), S.ashT]],
@@ -277,6 +277,19 @@ func _measure() -> Dictionary:
 	S.kill = pc(a.growth)
 	for i in 100: Sim.kill(st, unit(1), a, {})
 	S.killMax = pc(a.growth)
+	# Blood frenzy: one Grunt's kill counts for all of that player's, near or far, and for nobody else
+	field()
+	a = unit(0, {"growOnKill": true}.merged(path_traits("o_earthA")))
+	var mate := unit(0, {"growOnKill": true}, 30.0)
+	var other := unit(0)
+	var theirs := unit(1, {"growOnKill": true})
+	Sim.kill(st, unit(1), mate, {})
+	ok(a.growth == 0 and pc(mate.growth) == S.kill, "a Grunt without Blood frenzy keeps its kill to itself")
+	Sim.kill(st, unit(1), a, {})
+	ok(pc(a.growth) == S.kill and pc(mate.growth) == S.kill + pc(GD.DEF.o_earth.paths.A.v), "Blood frenzy: +%s%% for the killer as ever, +%s%% for a Grunt far off" % [pc(a.growth), pc(mate.growth) - S.kill])
+	ok(other.growth == 0 and theirs.growth == 0, "and nothing for other units or the enemy's Grunts")
+	for i in 100: Sim.kill(st, unit(1), a, {})
+	ok(pc(mate.growth) == S.killMax and pc(a.growth) == S.killMax, "never more than Bloodlust's most")
 	field()
 	a = unit(0)
 	Sim.kill(st, unit(1, {"deathBurst": {"r": 3.0, "dmg": 1.0}, "ashCloud": 0.5}), a, {})
