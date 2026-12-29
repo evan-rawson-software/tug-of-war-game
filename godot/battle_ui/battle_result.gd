@@ -18,7 +18,7 @@ func report() -> Dictionary:
 	var title := "Victory" if w else ("You quit: counts as a loss" if st.get("quit", false) else "Defeat")
 	var rows := _rows_of(p)
 	var erows := []
-	for b in Sim.owned(e) + ([e.burnt] if e.burnt != null else []): erows.append(_credit_row(b, e))
+	for b in Sim.owned(e): erows.append(_credit_row(b, e))
 	for who in ["lord", "headsman"]:   # the last boss himself, and the Headsman's Purse's champion: no building sent them
 		var u = st.get(who)
 		if u != null:
@@ -34,10 +34,10 @@ func report() -> Dictionary:
 		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)], "tamed": [_count_row(p.tameCount), _count_row(e.tameCount)],
 		"bonus": ctl.bonus_lines(p), "enemy_bonus": ctl.bonus_lines(e), "beat": why[0], "beat_short": why[1]}
 
-# a side's buildings, the most damage first; what Ashfall took fought too
+# a side's buildings, the most damage first
 func _rows_of(s) -> Array:
 	var rows := []
-	for b in Sim.owned(s) + ([s.burnt] if s.burnt != null else []): rows.append(_credit_row(b, s))
+	for b in Sim.owned(s): rows.append(_credit_row(b, s))
 	rows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	return rows
 
@@ -51,7 +51,7 @@ func _team_rows(erows: Array, faced) -> Array:
 	var out := erows.duplicate()
 	for s in st.sides:
 		if s.team == faced.team and not is_same(s, faced):
-			for b in Sim.owned(s) + ([s.burnt] if s.burnt != null else []): out.append(_credit_row(b, s))
+			for b in Sim.owned(s): out.append(_credit_row(b, s))
 	return out
 
 # what beat you, with one reason: flyers your army couldn't fight, armor that halved your damage, or else the damage type
@@ -148,7 +148,7 @@ func _credit_row(b, s = null) -> Dictionary:
 	var aura: bool = b.def.kind == "aura"
 	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": ctl.path_names(b),
 		"dmg": 0.0 if aura else c[0], "gate": b.gate, "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def,
-		"dt": (b.def if s == null else Sim.madeAs(s, b)).unit.dt if b.def.get("unit") != null else "", "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
+		"dt": (b.def if s == null else Sim.madeAs(s, b)).unit.dt if b.def.get("unit") != null else ""}
 
 # a team's tower: its shots, and what the other team's units took off it. Partners share one
 func _tower_row(team: int) -> Dictionary:

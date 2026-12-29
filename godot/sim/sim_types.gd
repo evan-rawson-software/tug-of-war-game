@@ -500,7 +500,6 @@ class SideState:
 	var catches: Array = []  # Fenja: the enemies killed this round that she could tame (Unit),
 	var cages: Array = []    # the ones on offer now, after the round (cagesOf),
 	var pet: int = -1        # and which of them she has paid for (tame)
-	var burnt = null         # the Building Ashfall took (see ashfall()), and with it its damage and kills for the report
 	var counts = {}
 	var levels = {}
 	var stored: Array = []   # its buildings back in the inventory (lift): paid for, but not in the base
