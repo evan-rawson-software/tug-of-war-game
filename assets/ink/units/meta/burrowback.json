@@ -4,11 +4,12 @@
  "abilityHit": 5,
  "actions": {
   "idle": 72,
-  "walk": 24,
-  "attack": 28,
+  "walk": 17,
+  "attack": 27,
+  "attack2": 27,
   "ability": 22,
-  "die": 50,
-  "dig": 12
+  "dig": 12,
+  "die": 46
  },
  "tier": 0,
  "element": "Earth",
@@ -85,5 +86,7 @@
    "#4f7a3a",
    "#20382a"
   ]
- }
+ },
+ "hit2": 11,
+ "stride": 1.623
 }
