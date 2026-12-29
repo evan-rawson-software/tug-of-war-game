@@ -1640,7 +1640,16 @@ static func cagesOf(side: SideState) -> Array:
 	return out
 
 static func tameCost(side: SideState, i: int) -> float:
-	return priced(side.cages[i].bounty * cmdV(side, "tamePrice"))
+	return priced(side.cages[i].bounty * cmdV(side, "tamePrice") * tameFactor(side, i))
+
+# the kind she tamed for the last round costs more, so that the strongest isn't always the one to take, and one from a level 1 building
+# less (Evan, 2026-12-29: "Build it")
+static func tameFactor(side: SideState, i: int) -> float:
+	return (1 + cmdV(side, "tameAgain") if tameAgain(side, i) else 1.0) * (1 - cmdV(side, "tameSmall") if tameSmall(side, i) else 1.0)
+static func tameAgain(side: SideState, i: int) -> bool:
+	return side.cages[i].name == side.petWas
+static func tameSmall(side: SideState, i: int) -> bool:
+	return side.cages[i].kin != null and side.cages[i].kin.level == 1
 
 # In the build phase: pays for the enemy in cage i, or gets the gold back when it is the one she has. She has one a round, so another gives its price back first
 static func tame(st: Dictionary, si: int, i: int) -> bool:
@@ -1672,8 +1681,10 @@ static func _litter(b: Building) -> int:
 
 # as a round starts
 static func comeTamed(st: Dictionary, side: SideState) -> void:
+	side.petWas = ""
 	if side.pet >= 0 and side.pet < side.cages.size():
 		var caught: Unit = side.cages[side.pet]
+		side.petWas = caught.name
 		var k := 1.0
 		var pens := tamers(side)
 		for b in pens:
