@@ -16,6 +16,7 @@ Being built now, from his notes of 2026-12-26:
 
 Waiting:
 - Ideas for "fun wacky builds" (critic pass 25, `docs/critic-pass-25-report.md`), asked one at a time on 2026-12-26. Built: Splitting, the signs of big bonuses, The Alchemist's Vat. Saved for later: a Bone Colossus that grows with more deaths instead of a second one joining it ("Not yet"). Dropped, so later passes don't bring them up again: Cloud Harbor, The Gilded Idol, The Jester's Crown, Siren Bell and The Hungry Banner ("No, skip it" to each).
+- Ideas of critic pass 26 (`docs/critic-pass-26-report.md`), asked one at a time from 2026-12-28. Saved for later: buildings pick a path at level 3 and pick again at level 6 (Evan: "Not yet"). Don't build or raise it without his word.
 - Echoes are built but hidden ("Hide echos for now. We will bring them in later.", 2026-12-22): one switch, `ON` in `godot/steam/echo_store.gd`. Co-op Echoes are only planned ("Not yet, but document it", 2026-12-26): `docs/coop-echoes.md`.
 - The daily run, account experience and building unlocks wait for the Steam version ("Wait for Steam", 2026-12-18; see Platform and presentation).
 

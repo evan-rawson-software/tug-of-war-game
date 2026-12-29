@@ -13,7 +13,8 @@ compare at a glance:
 | Part | What it shows |
 |---|---|
 | Rarity strip | The tile's top edge in the rarity colour (Bronze, Silver, Gold) |
-| Picture | The building's 3D model, so its shape and footprint show (see Pictures below) |
+| Picture | The building's 3D model (see Pictures below) |
+| Shape | The tiles it takes on the base, in the picture's top right corner (`Tile._plan`), on every card of a building: shops, rewards, events, the Forge, the deck (Evan, 2026-12-28: "You should see a buildings shape in the card in the shop / draft so you dont have to click on it to see the shape") |
 | Name | Cinzel, two lines at most |
 | Badges | Faction, element and rarity, and the aura mark on auras (icons, below) |
 | Footer | Price in crowns (red when you can't afford it); a Deal, Full price or Sold note stands over the card |
@@ -49,7 +50,7 @@ the inspector): the card under the mouse, or the one the arrow keys or the contr
 stays it when the mouse goes on. The way to the button leads over other cards: they show as they are crossed, and at the inspector the last card
 the mouse stopped on (0.15 s) or clicked is back. Elsewhere a hovered card only shows while the mouse is on it. A tap chooses, as everywhere.
 
-Your deck is a shelf too, with each building's footprint in the corner of its picture and an empty place for each one it could still
+Your deck is a shelf too, with an empty place for each one it could still
 hold (`docs/deck.md`).
 
 **The roll mark** (`godot/ui/core/roll_mark.gd`; Evan, 2026-12-22: "a rarity indicator that tells you at a glance how close to the

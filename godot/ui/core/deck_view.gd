@@ -43,7 +43,7 @@ func _even() -> void:
 func _card(e: Dictionary, sell: bool) -> Dictionary:
 	var d: Dictionary = Run.defFor(e)
 	var lv: int = main.starts_at(e)
-	var it := {"def": d, "plan": true, "foot": "Lv %d" % lv if lv > 1 else "",
+	var it := {"def": d, "foot": "Lv %d" % lv if lv > 1 else "",
 		"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(e), "level": lv, "mine": main.run})}
 	if sell and Run.canSell(main.run, e.key): it.actions = func(): return [_sell_btn(e.key)]
 	return it

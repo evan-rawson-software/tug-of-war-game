@@ -48,7 +48,7 @@ func _small_name(nm: Label, w: float) -> void:
 	nm.add_theme_font_override("font", f)
 	nm.add_theme_font_size_override("font_size", px)
 
-# o: {def | name+icon+rarity_col, height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it) or to_level (the level it starts battles at then), change (UpgradeView.of: in place of both, exactly what an upgrade makes of it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
+# o: {def | name+icon+rarity_col, height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it) or to_level (the level it starts battles at then), change (UpgradeView.of: in place of both, exactly what an upgrade makes of it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
@@ -93,13 +93,7 @@ func setup(o: Dictionary) -> Button:
 		if aether: AetherSky.behind(_pic, {"zoom": w / 170.0})
 		_pic.add_child(RollMark.new().setup(def, {"pip": clampf(w / 22.0, 6.0, 10.0)}))
 		TraitMark.on(_pic, def, int(clampf(w * 0.27, 32, 54)))
-		if o.get("plan", false):
-			var fp := Kit.footprint(def, int(clampf(w / 15.0, 8, 12)))
-			fp.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-			fp.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-			fp.offset_right = -8; fp.offset_top = 8
-			fp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_pic.add_child(fp)
+		_pic.add_child(_plan(w))
 	else:
 		_pic.texture = o.get("icon"); _pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # drawn larger than it shows
 	v.add_child(_pic)
@@ -185,17 +179,33 @@ func setup(o: Dictionary) -> Button:
 	if str(o.get("badge", "")) != "":
 		var bl := Kit.label(o.badge, "Glyph")
 		var bp := Kit.panel("StoneHi", bl)
-		bp.position = Vector2(w * 0.5 - 50, -16)
-		if TraitMark.of(def) != "" and w < 180:   # on a small card, out of the trait's corner
-			bp.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-			bp.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-			bp.offset_left = 6; bp.offset_right = 6; bp.offset_top = -16
+		bp.position = Vector2(w * 0.5 - 50, -16 if w >= 180 else -28)   # on a small card higher, clear of the trait's and the shape's corners
 		bp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bl.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 		add_child(bp)
 	Kit.juice(self, 1.05)
 	pressed.connect(func(): Kit.sfx("page"))
 	return self
+
+# its shape on the base, in the picture's free corner of every card (Evan, 2026-12-28: "so you dont have to click on it to see the shape"): tiles of
+# one size on a shelf, so two shapes compare at a glance, and only the longest are drawn a little smaller. The dark behind it is the tags'
+func _plan(w: float) -> Control:
+	var full: Vector2 = Icons.footprint_size(Kit.CT.cells_of(def), 10) / 10.0   # in tiles
+	var fp := Kit.footprint(def, int(minf(clampf(w / 13.0, 8, 15), minf(w * 0.38 / full.x, w * 0.32 / full.y))))
+	fp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.09, 0.06, 0.05, 0.85)
+	box.set_corner_radius_all(5)
+	box.set_content_margin_all(2)
+	var p := PanelContainer.new()
+	p.name = "Plan"
+	p.add_theme_stylebox_override("panel", box)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(fp)
+	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	p.offset_left = -5; p.offset_right = -5; p.offset_top = 5   # just inside the roll's frame
+	return p
 
 # what an upgrade makes of it: its new roll, or its new starting level, and the numbers that change, old → new
 func _change(c: Dictionary, w: float) -> Control:
@@ -304,7 +314,7 @@ func set_added(on: bool) -> void:
 	if not on: return
 	var c := Kit.icon(Icons.from_svg("added", "<svg viewBox=\"0 0 32 32\"><circle cx=\"16\" cy=\"16\" r=\"14\" fill=\"#3d8a46\" stroke=\"#f0e6d0\" stroke-width=\"2\"/><path d=\"M9 16.5l5 5 9-11\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", 96), 44)
 	c.name = "Added"
-	c.position = Vector2(custom_minimum_size.x - 34, -12)
+	c.position = Vector2(custom_minimum_size.x - 27, -14)   # clear of the shape
 	add_child(c)
 
 # it sits out the next battle (difficulty tier Weary Champions): dimmed, with the tier's moon on it
