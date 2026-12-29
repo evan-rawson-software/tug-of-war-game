@@ -25,9 +25,10 @@ const PLAYS := {
 		{"who": "me", "x": -3.1, "z": -1.2}, {"who": "flyer", "foe": true, "still": true, "x": 3.0, "z": 0.2, "life": 10.0}, {"who": "brute", "x": 0.9, "z": 1.2, "dmg": 0.1, "still": true}]},
 	"o_earth": {"secs": 3.4, "shows": [[0, "growth"]], "cast": [
 		{"who": "me", "still": true, "x": -0.8, "z": 0.2, "set": {"growth": 0.3}}, {"who": "dummy", "x": 1.0, "z": -1.2, "life": 0.9}, {"who": "dummy", "x": 1.4, "z": 0.6, "life": 0.9}, {"who": "dummy", "x": 0.1, "z": 2.3, "life": 0.9}]},
-	"o_earthA": {"secs": 3.4, "shows": [[0, "growth"]], "cast": [
-		{"who": "me", "still": true, "x": -1.0, "z": -2.3, "set": {"growth": 3.0}}, {"who": "dummy", "x": 1.1, "z": -1.8, "life": 11.8},
-		{"who": "me", "still": true, "x": -1.0, "z": 2.3, "set": {"growth": 1.5, "cd": 0.4}}, {"who": "dummy", "x": 1.1, "z": 2.8, "life": 11.8}]},
+	# the first one makes the kills, and all three glow
+	"o_earthA": {"secs": 3.4, "shows": [[0, "growth"], [1, "growth"], [2, "growth"]], "cast": [
+		{"who": "me", "still": true, "x": 0.4, "z": 0.0, "set": {"growth": 0.3}}, {"who": "me", "still": true, "x": -2.4, "z": -1.7, "set": {"growth": 0.3}}, {"who": "me", "still": true, "x": -2.4, "z": 1.9, "set": {"growth": 0.3}},
+		{"who": "dummy", "x": 2.0, "z": -1.4, "life": 0.9}, {"who": "dummy", "x": 2.6, "z": 0.4, "life": 0.9}, {"who": "dummy", "x": 1.2, "z": 2.1, "life": 0.9}]},
 	"o_earthB": {"secs": 3.4, "shows": [[0, "kills"]], "cast": [
 		{"who": "me", "still": true, "x": 0.0, "z": -0.2, "hp": 0.3}, {"who": "me", "still": true, "x": -2.6, "z": 0.8, "hp": 0.3},
 		{"who": "dummy", "x": 1.6, "z": -1.6, "life": 0.9}, {"who": "dummy", "x": 2.2, "z": 0.5, "life": 0.9}, {"who": "dummy", "x": 0.7, "z": 2.0, "life": 0.9}]},
