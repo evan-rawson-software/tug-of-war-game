@@ -3,11 +3,12 @@
  "hit": 9,
  "abilityHit": 20,
  "actions": {
-  "idle": 48,
-  "walk": 20,
-  "attack": 22,
-  "ability": 32,
-  "die": 46
+  "idle": 60,
+  "walk": 14,
+  "attack": 23,
+  "attack2": 24,
+  "ability": 36,
+  "die": 48
  },
  "tier": 0,
  "element": "Storm",
@@ -74,5 +75,7 @@
    "#443b3e",
    "#1f1a1f"
   ]
- }
+ },
+ "hit2": 9,
+ "stride": 1.823
 }
