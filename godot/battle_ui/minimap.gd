@@ -201,7 +201,7 @@ func _look_at_base() -> void:
 	var now := "%d|%d|%s" % [view.field.get_instance_id(), view.field._seed, view.field.teams]
 	for p in ctl.players():
 		var s = ctl.st.sides[2 * p] if ctl.players() > 1 else ctl.side()
-		now += "|%d|%s|%s" % [s.unlocked.size(), s.mine, s.burnt != null]
+		now += "|%d|%s" % [s.unlocked.size(), s.mine]
 		for b in s.placed: now += "|%d.%d.%s.%d.%d.%d" % [b.uid, b.level, b.path, b.x, b.y, b.rot]
 	if now != _seen:
 		_due = STILL if _seen != "" else 0.1

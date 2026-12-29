@@ -14,9 +14,7 @@ func run() -> bool:
 	_empty_tower()
 	for rule in ["laststand", "swarm laststand"]: _last_stand(rule)
 	_the_report()
-	_ashfall()
-	_ashfall_co_op()
-	_test_player_builds_on()
+	_the_bases_stand()
 	return true
 
 func battle(phase: String, rule := "") -> void:
@@ -111,7 +109,6 @@ func _last_stand(rule: String) -> void:
 	Sim.tick(st, GD.CFG.dt)
 	ok(Sim.lastStand(st, foe) == GD.CFG.lastStandDmg, "and comes when he is down to it")
 
-# Ashfall: with the gate, each base loses the building that did the most damage and gets back all its gold
 func put(si: int, ids: Array) -> Array:
 	var s = st.sides[si]
 	s.gold = 50000.0
@@ -123,68 +120,17 @@ func put(si: int, ids: Array) -> Array:
 	ok(s.placed.size() >= ids.size(), "they stand")
 	return s.placed.slice(-ids.size())
 
-func _ashfall() -> void:
-	ok(GD.RUN.ASHFALL.on, "Ashfall is on")
-	for on in [true, false]:
-		st = Sim.newBattle(["h_fire", "o_earth", "a_light"], Sim.rollEnemy(5), {"enemy": {"rules": {"warlord": true}}})
-		you = st.sides[0]; foe = st.sides[1]
-		var bs := put(0, ["h_fire", "o_earth", "a_light"])
-		Sim.upgrade(st, 0, bs[0].uid)
-		var spent: float = bs[0].spent
-		ok(spent > GD.DEF["h_fire"].cost, "an upgrade counts as spent")
-		bs[0].dmgDone = 900.0; bs[1].dmgDone = 1300.0; bs[2].dmgDone = 5000.0
-		bs[1].over = 1000.0   # past what its targets had left: the damage list shows 300, and Ashfall goes by the list (critic pass 20)
-		var theirs: Array = foe.placed.filter(func(b): return b.def.kind == "spawner")
-		theirs[0].dmgDone = 700.0
-		var n: int = foe.placed.size()
-		GD.RUN.ASHFALL.on = on
-		you.gold = 0.0
-		break_gate()
-		GD.RUN.ASHFALL.on = true
-		var pay := 0.0
-		for l in you.lastIncome: pay += l[1]
-		if not on:
-			ok(near(you.gold, pay) and you.placed.size() == 3 and you.burnt == null and foe.placed.size() == n, "switched off, both bases stand")
-			continue
-		ok(is_same(you.burnt, bs[0]) and you.placed.size() == 2 and not you.placed.has(bs[0]), "the unit building with the most damage burns, not an aura")
-		ok(near(you.gold, spent + pay), "all the gold spent on it is back, beside the round's income")
-		ok(not you.cells.values().has(bs[0].uid), "its tiles are free")
-		ok(you.counts.get("Humans", 0) == 0, "it no longer counts for bonuses")
-		var at: Vector2i = you.unlocked.keys().filter(func(c): return Sim.canPlace(you, GD.DEF["h_fire"], c.x, c.y))[0]
-		ok(Sim.place(st, 0, "h_fire", at.x, at.y) == null, "and it can't be built again in this battle")
-		ok(is_same(foe.burnt, theirs[0]) and foe.placed.size() >= n - 1 and not foe.placed.has(theirs[0]), "his base loses its best too")
-	# your only unit building, or one that did nothing, is spared
-	st = Sim.newBattle(["h_fire", "a_light"], Sim.rollEnemy(5), {"enemy": {"rules": {"warlord": true}}})
+# the gate takes nobody's buildings (Evan, 2026-12-29: "I don't like the building being destroyed in the last boss fight"), alone or in co-op
+func _the_bases_stand() -> void:
+	st = Sim.newBattle(["h_fire", "o_earth", "a_light"], Sim.rollEnemy(5), {"enemy": {"rules": {"warlord": true}}, "coop": [{"ids": ["d_frost", "e_storm"], "enemy": Sim.rollEnemy(6), "player": {}, "foe": {}}]})
 	you = st.sides[0]; foe = st.sides[1]
-	put(0, ["h_fire"])[0].dmgDone = 900.0
+	put(0, ["h_fire", "o_earth", "a_light"]); put(2, ["d_frost", "e_storm"])
+	var was: Array = st.sides.map(func(s): return s.placed.duplicate())
+	for s in st.sides:
+		for b in s.placed: b.dmgDone = 900.0
 	break_gate()
-	ok(you.burnt == null and you.placed.size() == 1, "nobody faces him without units")
-	ok(foe.burnt == null, "a base that did no damage loses nothing")
-
-# the test player builds around another building once Ashfall took the one it led with (it used to stop building, and lost)
-func _test_player_builds_on() -> void:
-	var bot = load("res://godot/bots/smart_bot.gd").new()
-	var ids := ["h_fire", "o_earth", "e_storm"]
-	st = Sim.newBattle(ids, Sim.rollEnemy(5), {"enemy": {"rules": {"warlord": true}}})
-	you = st.sides[0]; foe = st.sides[1]
-	put(0, ids)
-	var lead: Sim.Building = you.placed.filter(func(b): return is_same(b.def, bot.carry_def(ids)))[0]
-	lead.dmgDone = 900.0
-	break_gate()
-	you.gold = 5000.0
-	bot.build(st, ids)
-	ok(is_same(you.burnt, lead) and you.gold < 3000.0, "the test player builds on without the building that burned (%d of 5,000 gold left)" % you.gold)
-
-# in co-op every player's base has its own fire
-func _ashfall_co_op() -> void:
-	st = Sim.newBattle(["h_fire", "o_earth"], Sim.rollEnemy(5), {"enemy": {"rules": {"warlord": true}}, "coop": [{"ids": ["d_frost", "e_storm"], "enemy": Sim.rollEnemy(6), "player": {}, "foe": {}}]})
-	you = st.sides[0]; foe = st.sides[1]
-	var a := put(0, ["h_fire", "o_earth"]); var b := put(2, ["d_frost", "e_storm"])
-	a[1].dmgDone = 500.0; b[0].dmgDone = 200.0
-	st.sides[2].gold = 0.0
-	break_gate()
-	ok(is_same(you.burnt, a[1]) and is_same(st.sides[2].burnt, b[0]), "each player loses their own best building")
-	ok(st.sides[2].gold >= b[0].spent, "and gets their own gold back")
+	ok(st.lord != null and range(st.sides.size()).all(func(i): return was[i].size() > 0 and was[i].all(func(b): return st.sides[i].placed.has(b))), "every base stands when he comes out")
+	ok(you.loadout.size() == 3 and st.sides[2].loadout.size() == 2, "and every card can still be built")
 
 # the battle report lists him among his buildings, by damage
 func _the_report() -> void:
@@ -202,13 +148,7 @@ func _the_report() -> void:
 	for i in 100: if st.phase == "combat": Sim.tick(st, GD.CFG.dt)
 	st.phase = "over"; st.winner = 1
 	var rows: Array = c.report().erows
-	ok(rows.size() == foe.placed.size() + 1 + int(foe.burnt != null) and rows[0].name == st.lord.name, "the last boss heads the list")
+	ok(rows.size() == foe.placed.size() + 1 and rows[0].name == st.lord.name, "the last boss heads the list")
 	ok(rows[0].dmg > 40.0 and near(rows[0].dmg, foe.champCount.counts()[0]) and rows[0].kills == 1, "with his own damage and kills")
 	ok(range(1, rows.size()).all(func(i): return rows[i].dmg <= rows[i - 1].dmg), "by damage")
 	ok(c.report().beat.begins_with(st.lord.name + " did the most damage") and c.report().beat.count(st.lord.name) == 1, "what beat you counts him once: " + c.report().beat)
-	# what Ashfall took keeps its row, with a flame
-	st.phase = "build"
-	put(0, [st.sides[0].loadout.filter(func(d): return d.kind == "spawner")[0].id])[0].dmgDone = 77.0
-	Sim.ashfall(st)
-	var mine: Array = c.report().rows
-	ok(mine.filter(func(r): return r.burnt).size() == 1 and mine[0].burnt and near(mine[0].dmg, 77.0), "the burnt building keeps its row")

@@ -269,7 +269,6 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | Hadrum the Patient, tower | 1,000 more life, but a third less damage. | +1,000 health. −15 damage. |
 | Hadrum the Patient, base | Two halls with rock between. | Two halves. Unlocks 3 tiles a round. |
 | Out of the Ashes | at half life, fire takes both armies and he comes out to fight. Kill him to win. | at 50% tower health, all units vanish and the boss comes out to fight. Kill him to win. |
-| Ashfall | the fire also burns the best building of each base and pays back its gold. | when he comes out, each side loses the building that did the most damage and gets its gold back. |
 
 ## Names
 
