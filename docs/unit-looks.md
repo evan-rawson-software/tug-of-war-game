@@ -51,6 +51,10 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 - A powerful unit arrives with sparks and burns away into its element when it falls.
 - Summons come from no building, so their look is set in `SUMMONS` in `unit_looks.gd`: Bone Colossus and Greater Demon are
   Gold at the look of level 4, The Headsman (a Grunt's model, much bigger) is Gold at the highest, the rest plain.
+- **How big the called up ones are** (Evan, 2026-12-29: "Check the size of other spawned units like skeletons and goblins"). Measured by the pixels each covers in the normal
+  framing at 1600 x 900, where the units buildings send cover 600 (Shade Imp) to 6,500 (Stone Titan): the Flung Goblin covered 365 and is drawn 40% bigger (694), the Skeleton 669 and is
+  drawn 15% bigger (890), both in `SIZE` in `battle_units.gd`. The Greater Demon, Bone Colossus, Headsman and Ashen Warlord cover 7,300 and more and stay. The small copies of
+  Splitting covered 222 to 2,300 and cover 446 to 3,100 now.
 - **The Ashen Warlord** (the last boss himself) wears none of these pieces: his model carries his own fire, crown and
   shoulders. He keeps the rune ring, the trail behind the blow, the size and the burning away of the highest step, and
   `godot/battle/warlord.gd` adds what only he has: he comes out of the burst gate once, his sweep and his slam take turns,
@@ -95,7 +99,8 @@ tiny halves." So it doesn't lie down and sink like others:
 3. The two small copies hop out of it over the heads of the others and come down with a squash 0.4 s later (`HOP`), one ahead and one behind (`APART`):
    the rules set them side by side across the lane, where one would hide the other. They close up as they walk on.
 
-- A small copy (`Unit.piece`) is drawn 0.6 times as big as the unit it was (`PIECE`), with its shadow, rings and life bar to fit: a champion leaves small
+- A small copy (`Unit.piece`) is drawn at 70 to 85% of the size of the unit it was (`part_of()`: 80% of a Grunt, 85% of a Shade Imp, 70% of a Stone Titan), so that a short unit's
+  copy doesn't get lost and a big one's is still clearly the smaller. It was 60% for all until Evan, 2026-12-29: "When units split they are too small and hard to see". Its shadow, rings and life bar fit: a champion leaves small
   champions, a Titan small Titans. It keeps its building's look and roll, but wears no crack, since it won't split again.
 - Only drawn: in the rules the copies stand and fight from the moment it falls. A small flyer flies as high as its kind.
 - With Volatile too, the explosion brings the flash and the smoke, and the split adds only its drops and its ring.
