@@ -6,7 +6,7 @@ def pose(drop=.10, y=0., x=0., lean=0., tw=0., roll=0., head=0., look=0., jaw=0.
     """lean: how far he is bowed (0: his usual stoop); tw: turned to his left, hips to shoulders; R_ and sw: the fist and the blade (lean from upright, swing, roll); w: wings(open, up, mid, tip, midup)."""
     return merge(HIDE, {'hips': {'l': (x, y, -drop), 'r': (.10 + .30 * lean, roll, .35 * tw)}, 'spine': R(.06 + .30 * lean, 0, .30 * tw), 'chest': R(.04 + .32 * lean, -.6 * roll, .35 * tw), 'head': R(-.18 - .62 * lean + head, 0, -.75 * tw + look), 'jaw': R(-jaw), 'hand_L': R(.1), 'hand_R': R(),
         'wing_R': R(0, .08, -.5), 'wing_L': R(0, -.08, .5), 'wmid_R': R(0, -.1, -.45), 'wmid_L': R(0, .1, .45), 'wtip_R': R(0, -.15, -.3), 'wtip_L': R(0, .15, .3), 'tail': R(.1), 'tail2': R(.05), 'tail3': R(-.1), 'flap': R(.04), 'flapB': R(.06),
-        'mR': mark(*R_), 'mL': mark(*L_, wl), 'aim:sword': Lo(*sw), 'fR': foot(*(fR if len(fR) > 3 else (0, *fR))), 'fL': foot(*(fL if len(fL) > 3 else (0, *fL)))}, wings(*w), kw)
+        'mR': mark(*R_), 'mL': mark(*L_, wl), 'aim:sword': Lo(*sw), 'fR': foot(*fR), 'fL': foot(*fL)}, wings(*w), kw)
 S0 = pose()
 
 def act_idle(u):
@@ -15,7 +15,7 @@ def act_idle(u):
     def at(f):
         t = TAU * f / n; b = math.sin(2 * t); dn = smooth(36, 43, f) * (1 - smooth(60, 65, f)); toss = bump(f, 60, 72); q = (f - 42) / 9; rake = q % 1 if 0 <= q < 2 else 0; fy = line(rake, (0, 0), (.45, -.34), (.95, .20), (1, 0)) if 0 <= q < 2 else 0; fz = .20 * bump(rake, 0, .5) if 0 <= q < 2 else 0; sh = math.sin(TAU * f / 5) * bump(f, 62, 76)
         return pose(.12 + .055 * b + .10 * dn - .08 * toss, .03 * math.cos(t) - .05 * dn, .06 * math.sin(t), lean=-.10 * b + .50 * dn - .45 * toss, tw=.16 * math.sin(t - .5) * (1 - dn), head=.35 * dn - .35 * toss, look=.30 * math.sin(t) * (1 - dn), jaw=.08 + .10 * max(0, b) + .45 * toss,
-            R_=(-1.28, -.62 + .06 * b, 1.36 - .05 * b + .12 * toss), sw=(1.80 + .10 * b - .25 * toss, -.45 + .10 * math.sin(t), 0), L_=(1.15 + .12 * toss, -.50 - .06 * b, 1.55 + .06 * b + .20 * toss), fR=(.14 + fy, fz, .5 * bump(rake, .4, 1) if 0 <= q < 2 else 0),
+            R_=(-1.28, -.62 + .06 * b, 1.36 - .05 * b + .12 * toss), sw=(1.80 + .10 * b - .25 * toss, -.45 + .10 * math.sin(t), 0), L_=(1.15 + .12 * toss, -.50 - .06 * b, 1.55 + .06 * b + .20 * toss), fR=(0, .14 + fy, fz, .5 * bump(rake, .4, 1) if 0 <= q < 2 else 0),
             w=(.12 * b + .55 * toss - .15 * dn, .10 * b + .45 * toss + .10 * sh, .16 * b + .4 * toss, .1 * b + .3 * toss, .10 * sh), tail=R(.05 * b, 0, .28 * math.sin(t)), tail2=R(0, 0, .34 * math.sin(t - .8)), tail3=R(0, 0, .4 * math.sin(t - 1.6)))
     bake(u, n, at, B, SP, True)
 
