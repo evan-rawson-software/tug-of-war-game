@@ -48,9 +48,10 @@ void vertex() {
 				vec2 s = (VIEW_MATRIX * vec4(v, 0.0)).xy; turn = big ? atan(s.x, s.y) : h4 * 6.28 + k * 5.0; sz = (big ? vec2(0.42) : vec2(0.18)) * die * (0.8 + 0.4 * h4); }
 		} else if (e == 2) {        // storm: a spark, and forks that jump to another place a few times
 			float st = calm ? 0.0 : floor(k * 7.0); float j = h(sd + st * 7.3); float j2 = h(sd + st * 3.1 + 5.0);
+			pen = vec3(0.20, 0.10, 0.62);      // a violet line: from far off that is what tells it from Light
 			if (i < 0.5) { cell = 10.0; sz = vec2(0.80 * (0.6 + 0.4 * pop) * (0.8 + 0.4 * j)); turn = j * 1.5; burn = smoothstep(0.20, 0.65, k) * 0.9; line = 0.05; }
 			else if (i > 5.5) { cell = 11.0; vec2 v = vec2(cos(h1 * 6.283), sin(h1 * 6.283)); flat_ = v * (0.5 + (0.6 + 0.5 * h2) * q) - vec2(0.0, 0.3 * k * k); turn = atan(v.x, v.y) + (j - 0.5); sz = vec2(0.24) * die * (0.8 + 0.5 * h3); line = 0.05; }
-			else { cell = j2 < 0.4 ? 8.0 : (j2 < 0.8 ? 9.0 : 11.0); float a = (i + 0.55 * j) * 1.2566; turn = a; float L = (0.48 + 0.22 * h2) * (0.75 + 0.5 * j); sz = vec2(L * (j > 0.5 ? 0.8 : -0.8), L) ;
+			else { cell = j2 < 0.4 ? 8.0 : (j2 < 0.8 ? 9.0 : 11.0); float a = (i + 0.55 * j) * 1.2566; turn = a; float L = (0.48 + 0.22 * h2) * (0.75 + 0.5 * j) * (1.35 - 0.09 * stage); sz = vec2(L * (j > 0.5 ? 0.8 : -0.8), L) ;
 				flat_ = vec2(sin(a), cos(a)) * (L * 0.86 + 0.10 + 0.25 * q); burn = smoothstep(0.45, 0.9, k + 0.2 * h3) * 0.8; if (!calm && j2 > 0.80) sz = vec2(0.0); line = 0.045; }
 		} else if (e == 3) {        // earth: dust, then rocks that fly up and fall back, and with strength slabs that break out of the ground
 			if (i < 1.5) { cell = 14.0; float sg = i < 0.5 ? -1.0 : 1.0; o = right * sg * (0.20 + 0.60 * q) + vec3(0.0, -min(low, 0.75) + 0.18 * q, 0.0); sz = vec2(0.52, 0.42) * (0.55 + 0.55 * q); burn = smoothstep(0.28, 0.95, k) * 1.05; line = 0.07; c0 = vec3(0.72, 0.58, 0.40); c1 = vec3(0.93, 0.84, 0.66); }
@@ -80,7 +81,7 @@ void vertex() {
 			if (what < 1.5) sz = vec2(0.0);
 			else if (e == 0) { cell = 27.0; turn = ahead + PI; sz = vec2(1.0, 1.15 + 0.12 * sin(t * 40.0)); o = -dir * 0.30; }
 			else if (e == 1) { cell = 4.0; turn = ahead; sz = vec2(1.45, 1.25); line = 0.08; }
-			else if (e == 2) { cell = 10.0; float j = calm ? 0.3 : h(floor(t * 20.0) + sd); turn = j * 6.0; sz = vec2(1.15 + 0.4 * j); line = 0.05; }
+			else if (e == 2) { cell = 10.0; pen = vec3(0.20, 0.10, 0.62); float j = calm ? 0.3 : h(floor(t * 20.0) + sd); turn = j * 6.0; sz = vec2(1.15 + 0.4 * j); line = 0.05; }
 			else if (e == 3) { cell = 12.0; turn = t * 9.0; sz = vec2(1.0); }
 			else if (e == 4) { cell = 19.0; turn = t * 5.0; sz = vec2(1.05 + 0.12 * sin(t * 26.0)); pen = vec3(0.10, 0.03, 0.17); }
 			else if (e == 5) { cell = 20.0; turn = t * 2.0; sz = vec2(1.5); line = 0.05; pen = vec3(0.45, 0.25, 0.04); }
@@ -92,7 +93,7 @@ void vertex() {
 			if (back > INSTANCE_CUSTOM.w) w = 0.0;
 			if (e == 0) { cell = j1 > 0.0 ? 0.0 : 1.0; turn = ahead + PI + j1 * 0.9; sz = vec2(0.62, 0.80) * w; o.y += 0.5 * ph; if (mod(i, 3.0) < 0.5) { cell = 2.0; sz = vec2(0.24, 0.32) * w; line = 0.07; } }
 			else if (e == 1) { bool mist = mod(i, 2.0) < 0.5; cell = mist ? 6.0 : 5.0; turn = mist ? 0.0 : j2 * 12.0 + ph * 4.0; sz = mist ? vec2(0.62, 0.52) * (0.4 + 0.9 * ph) : vec2(0.36) * w; burn = mist ? smoothstep(0.3, 1.0, ph) : 0.0; if (w <= 0.0) sz = vec2(0.0); line = 0.06; }
-			else if (e == 2) { cell = 11.0; float j = calm ? j1 : h(s2 + floor(t * 18.0)) - 0.5; turn = ahead + j * 3.0; sz = vec2(0.62, 0.72) * (0.35 + 0.65 * w) * step(0.001, w); burn = 0.7 * ph; line = 0.055; }
+			else if (e == 2) { cell = 11.0; pen = vec3(0.20, 0.10, 0.62); float j = calm ? j1 : h(s2 + floor(t * 18.0)) - 0.5; turn = ahead + j * 3.0; sz = vec2(0.62, 0.72) * (0.35 + 0.65 * w) * step(0.001, w); burn = 0.7 * ph; line = 0.055; }
 			else if (e == 3) { bool dust = mod(i, 2.0) < 0.5; cell = dust ? 14.0 : 13.0; turn = dust ? 0.0 : j2 * 9.0 + ph * 5.0; sz = dust ? vec2(0.62, 0.52) * (0.5 + 0.8 * ph) * step(0.001, w) : vec2(0.32) * w; burn = dust ? smoothstep(0.25, 1.0, ph) : 0.0; o.y -= dust ? 0.0 : 1.6 * ph * ph; if (dust) { c0 = vec3(0.72, 0.58, 0.40); c1 = vec3(0.93, 0.84, 0.66); } line = 0.07; }
 			else if (e == 4) { cell = mod(i, 3.0) < 0.5 ? 17.0 : 18.0; turn = j2 * 9.0 - ph * 5.0; sz = vec2(cell < 17.5 ? 0.75 : 0.60) * w; if (cell > 17.5) { c0 = vec3(0.70, 0.27, 0.92); c1 = vec3(0.29, 0.10, 0.42); } pen = vec3(0.10, 0.03, 0.17); }
 			else if (e == 5) { cell = 22.0; turn = 0.0; sz = vec2(0.66) * w * (0.6 + 0.8 * h(s2)); line = 0.04; pen = vec3(0.45, 0.25, 0.04); }
