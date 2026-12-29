@@ -27,3 +27,17 @@ def solve(u, rig, at, n, loop=False, sec=(), animate=None):
         if f not in done: done[f] = rig.resolve(at(f))
         return done[f]
     (animate or globals()['animate'])(u, P, n, loop=loop, sec=sec, step=1)
+
+def paw(ph, stride, duty=.35, lift=.2, reach=.2, kick=.15, toe=.6, claw=.5, side=0.):
+    """One foot of a beast's gallop at phase ph (0: it lands), as an 'ik:' entry. Planted it slides back at the ground's speed; in the air it is flung out kick
+    behind, folded up, and reaches past the place where it will land before it comes down."""
+    ph %= 1.; R_ = stride * duty / 2
+    if ph < duty: s = ph / duty; p = toe * smooth(.6, 1., s); y = -R_ + 2 * R_ * s; z = .09 * math.sin(p)
+    else:
+        s = (ph - duty) / (1 - duty); v = 2 * R_ / duty * (1 - duty)      # it leaves and arrives at the ground's speed
+        y = line_h(s, ((0, R_, v), (.2, R_ + kick, 0), (.82, -R_ - reach, 0), (1, -R_, v))); z = .09 * math.sin(toe) * (1 - s) ** 3 + lift * math.sin(PI * s ** .8) ** 1.2; p = line(s, (0, toe), (.3, toe + claw), (.8, -.35), (1, 0))
+    return {'l': (side, y, z), 'r': (p, 0, 0)}
+def line_h(s, pts):
+    for a, b in zip(pts, pts[1:]):
+        if s <= b[0]: h = b[0] - a[0]; t = (s - a[0]) / h; return (2 * t ** 3 - 3 * t * t + 1) * a[1] + (t ** 3 - 2 * t * t + t) * a[2] * h + (-2 * t ** 3 + 3 * t * t) * b[1] + (t ** 3 - t * t) * b[2] * h
+    return pts[-1][1]
