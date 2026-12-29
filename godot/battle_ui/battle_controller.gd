@@ -1354,26 +1354,43 @@ func bonus_lines(s) -> Array:
 	return out
 
 # ---------- the enemy ----------
-func seen_lines() -> Array:
-	var log: Dictionary = foe().spawnLog if foe().spawnLog is Dictionary else {}
+# the units met so far, of the enemy base you face or of base k (its side's number)
+func seen_lines(k := me + 1) -> Array:
+	var log: Dictionary = st.sides[k].spawnLog if st.sides[k].spawnLog is Dictionary else {}
 	var alive := {}
 	for u in st.units:
-		if u.side == 1 and (players() == 1 or u.owner == me + 1):
+		if u.side == 1 and (players() == 1 or u.owner == k):
 			if not alive.has(u.name): alive[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at, "el": Sim.elementOf(u), "air": false}
 			alive[u.name].n += 1
 			if Sim.canHitAir(u): alive[u.name].air = true
 	var names := []
-	for k in log: if not names.has(k): names.append(k)
-	for k in alive: if not names.has(k): names.append(k)
+	for n in log: if not names.has(n): names.append(n)
+	for n in alive: if not names.has(n): names.append(n)
 	var out := []
-	for k in names:
-		var i = log.get(k, alive.get(k))
-		var boss: bool = st.get("lord") != null and st.lord.name == k   # he came once and stays
-		out.append({"name": k, "kind": cap(str(i.kind)), "last": 1 if boss else (int(log[k].n) if log.has(k) else 0), "lane": int(alive[k].n) if alive.has(k) else 0,
+	for n in names:
+		var i = log.get(n, alive.get(n))
+		var boss: bool = st.get("lord") != null and st.lord.name == n   # he came once and stays
+		out.append({"name": n, "kind": cap(str(i.kind)), "last": 1 if boss else (int(log[n].n) if log.has(n) else 0), "lane": int(alive[n].n) if alive.has(n) else 0,
 			"hint": counter_hint(i.dt, i.at), "dt": i.dt, "at": i.at, "el": null if boss else i.el,
-			"dive": Sim.truthy(def_of_unit(k).get("unit", {}).get("traits", {}).get("towerDive")),
-			"air": [log, alive].any(func(x): return x.has(k) and x[k].get("air", false))})   # whether those you have seen can hit flyers
+			"dive": Sim.truthy(def_of_unit(n).get("unit", {}).get("traits", {}).get("towerDive")),
+			"air": [log, alive].any(func(x): return x.has(n) and x[n].get("air", false))})   # whether those you have seen can hit flyers
 	return out
+
+# co-op: the sides of the enemy bases your partners face, whose units come down your lane too (Evan, 2026-12-28: "Build it", to showing each
+# player both enemy bases). None where each fights alone
+func far_foes() -> Array:
+	if players() < 2 or sundered(): return []
+	return range(players()).filter(func(p): return 2 * p != me).map(func(p): return 2 * p + 1)
+
+# everyone met in your lane, or only those of some bases: a line for each unit, whichever sent it (sides). Your cards' tags are about them
+func met_lines(from := [me + 1] + far_foes()) -> Array:
+	var by := {}
+	for k in from:
+		for l in seen_lines(k):
+			if not by.has(l.name): by[l.name] = l.merged({"sides": [k]}); continue
+			var x: Dictionary = by[l.name]
+			x.last += l.last; x.lane += l.lane; x.air = x.air or l.air; x.sides.append(k)
+	return by.values()
 
 func scouted() -> Array:
 	var ids: Array = side().scout

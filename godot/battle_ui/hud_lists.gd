@@ -6,7 +6,8 @@
 #             stand together, then the elements, a thin line between them (Evan, 2026-12-26: "group them by whether they are
 #             factions bonuses or element bonuses"); a relic whose bonus changes as you build has its row over both
 #   Scouting  the enemy's gold mine level, the units it sent last round (face, name, how many), the buildings a relic or event
-#             scouted; while building only: a fight has the damage list
+#             scouted; while building only: a fight has the damage list. In co-op under a thin line the units of the enemy bases
+#             your partners face (Evan, 2026-12-28: "Build it"), since they come down your lane too
 # Only a row takes the mouse (hovering it opens the HUD's tooltip) and a click on one still reaches the field behind it.
 # With a controller the rows can hold the focus, which shows the same tooltip.
 # While a card or a building of yours is pointed at or picked, the scouting list grows to the left: your unit's face and name on top, and
@@ -23,7 +24,8 @@ const Match := preload("res://godot/battle_ui/matchups.gd")
 const Face := preload("res://godot/battle_ui/face.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const MUTE := "#b8ad99"
-const MAX_ROWS := 9
+const MAX_ROWS := 9   # units on the scouting list
+const FAR_ROWS := 4   # as many of them are your partners' enemies in co-op, when both have more than fits
 
 signal tip_wanted(row: Control, text: String)
 signal tip_over(row: Control)
@@ -182,18 +184,52 @@ func _scout_rows(ctl) -> Array:
 	var e: Dictionary = ctl.enemy_info()
 	var out := [{"glyph": "mine", "name": "Enemy mine", "end": "Lv %d" % e.mine, "on": e.mine > 0,
 		"tip": "[b][color=#f0cf85]Enemy gold mine[/color][/b]\n" + ("+%s gold per round" % CT.whole(e.mine_income) if e.mine > 0 else ("No gold mines this battle" if ctl.foe().twists.has("veins") else "Not upgraded yet"))}]
-	var seen: Array = ctl.seen_lines()
-	seen.sort_custom(func(a, b): return a.last > b.last)
-	for s in seen.slice(0, MAX_ROWS):
-		var tip := "[b][color=#f0cf85]%s[/color][/b]   %s\n%d last round · %d on the lane" % [s.name, s.kind, s.last, s.lane]
-		if s.dt != null: tip += "\n%s %s" % [UI.img("k_" + str(s.dt), 16), CT.dmg_tip(str(s.dt))]
-		tip += "\n%s %s" % [UI.img("k_" + str(s.at), 16), CT.arm_tip(str(s.at))]
-		if s.el != null: tip += "\n" + ElementTip.bb(s.el, 16.0, true, ctl.foe().top, true)
-		out.append({"face": def_of(ctl, s.name), "name": s.name, "end": "×%d" % s.last, "on": s.last > 0, "tip": tip, "foe": Match.of_seen(s)})
+	var near: Array = ctl.seen_lines()
+	var far: Array = ctl.met_lines(ctl.far_foes())   # those of three or four players together
+	var n := mini(far.size(), maxi(FAR_ROWS, MAX_ROWS - near.size()))
+	for l in _most(ctl, near, MAX_ROWS - n): out.append(_unit_row(ctl, l, ctl.foe()))
 	for b in ctl.scouted():
 		out.append({"icon": "f_" + str(b.def.faction), "name": b.def.name, "end": "Lv %d" % b.level, "on": true, "road": b.strip if ctl.riven() and b.def.kind == "spawner" else -1,
 			"tip": "[b][color=#f0cf85]%s[/color][/b]%s" % [b.def.name, ("\n%s: %s" % [b.path, b.def.paths[b.path].name]) if b.path != null else ""]})
+	if n:
+		out.append({"line": true})
+		out.append(_far_head(ctl))
+		for l in _most(ctl, far, n): out.append(_unit_row(ctl, l, ctl.st.sides[l.sides[0]], l.sides))
 	return out
+
+func _unit_row(ctl, l: Dictionary, side, faces := []) -> Dictionary:
+	var tip := "[b][color=#f0cf85]%s[/color][/b]   %s\n%d last round · %d on the lane" % [l.name, l.kind, l.last, l.lane]
+	if faces.size() and ctl.players() > 2: tip += "\nFrom the base facing " + " and ".join(faces.map(func(k): return _who(ctl, k)))
+	if l.dt != null: tip += "\n%s %s" % [UI.img("k_" + str(l.dt), 16), CT.dmg_tip(str(l.dt))]
+	tip += "\n%s %s" % [UI.img("k_" + str(l.at), 16), CT.arm_tip(str(l.at))]
+	if l.el != null: tip += "\n" + ElementTip.bb(l.el, 16.0, true, side.top, true)
+	return {"face": def_of(ctl, l.name), "name": l.name, "end": "×%d" % l.last, "on": l.last > 0, "tip": tip, "foe": Match.of_seen(l), "far": faces.size() > 0}
+
+# whose enemies stand under the line. With one partner their enemy's mine heads them, as yours does
+func _far_head(ctl) -> Dictionary:
+	var k: Array = ctl.far_foes()
+	if k.size() > 1: return {"head": true, "name": "Facing your team", "end": "", "on": true, "tip": "Enemies facing your partners"}
+	var side = ctl.st.sides[k[0]]
+	return {"head": true, "glyph": "mine", "name": "Facing " + str(ctl.partner_name(k[0] / 2)), "end": "Lv %d" % side.mine, "on": side.mine > 0,
+		"tip": "[b][color=#f0cf85]Enemy facing %s[/color][/b]\nGold mine level %d" % [_who(ctl, k[0]), side.mine]}
+
+static func _who(ctl, k: int) -> String: return str(ctl.partner_name(k / 2)).replace("[", "[lb]")
+
+# n of these lines, the most first. When there are more, those that are worth least together are left out, not the fewest.
+# The best flyer always stays: who can't hit it has to know
+static func _most(ctl, lines: Array, n: int) -> Array:
+	var worth := func(l) -> float:
+		var d = def_of(ctl, l.name)
+		return maxf(1.0, l.last) * float(d.get("bounty", 10)) if d != null else INF   # the last boss himself
+	if lines.size() > n:
+		var by := {}
+		for l in lines: by[l.name] = worth.call(l)
+		lines.sort_custom(func(a, b): return by[a.name] > by[b.name])
+		var fly: Array = lines.filter(func(l): return Match.of_seen(l).fly).slice(0, 1)
+		lines = lines.slice(0, n)
+		if fly.size() and not fly[0] in lines: lines[-1] = fly[0]
+	lines.sort_custom(func(a, b): return a.last > b.last)
+	return lines
 
 # ---------- drawing them ----------
 func _row(r: Dictionary) -> Control:
@@ -225,6 +261,7 @@ func _row(r: Dictionary) -> Control:
 	if r.get("road", -1) >= 0: h.add_child(_icon(UI.icon_tex("road_%d" % r.road), 20))
 	var n := UI.label(str(r.name), 15, P.TEXT if r.on else Color(MUTE), "bold", 3)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if r.has("head"): n.name = "Far"; n.clip_text = true; n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # a partner's name can be long
 	h.add_child(n)
 	var e := UI.label(str(r.end), 15, Color(P.GOLD_LIGHT) if r.on else Color(MUTE), "bold", 3)
 	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
