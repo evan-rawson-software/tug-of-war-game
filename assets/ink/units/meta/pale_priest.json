@@ -1,12 +1,13 @@
 {
  "slug": "pale_priest",
- "hit": 10,
+ "hit": 12,
  "abilityHit": 16,
  "actions": {
-  "idle": 48,
-  "walk": 24,
-  "attack": 24,
-  "ability": 30,
+  "idle": 78,
+  "walk": 22,
+  "attack": 30,
+  "attack2": 30,
+  "ability": 36,
   "die": 48
  },
  "tier": 0,
@@ -59,5 +60,7 @@
    "#c0aa86",
    "#5a4650"
   ]
- }
+ },
+ "hit2": 12,
+ "stride": 1.909
 }
