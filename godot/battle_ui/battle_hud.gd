@@ -999,7 +999,7 @@ var tags_h := 0.0   # how far the tags stand over the cards
 var against := {}   # card -> {sig, tag: its tag or null}; they stand in the hand, over their cards, since a button cuts off what sticks out
 func tag_cards() -> void:
 	tags_h = maxf(UI.px(28), UI.font("bold").get_height(UI.fs(14.5, "bold")) + UI.px(5))
-	var foes: Array = [] if not building() else ctl.seen_lines()
+	var foes: Array = [] if not building() else ctl.met_lines()
 	foes.sort_custom(func(a, b): return a.last > b.last)
 	var held := {}
 	for e in _cmds:

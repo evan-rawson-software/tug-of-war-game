@@ -40,6 +40,8 @@ func frames(n := 3) -> void:
 	for i in n: await process_frame
 
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
+const GD := preload("res://godot/sim/game_data.gd")
+const Match := preload("res://godot/battle_ui/matchups.gd")
 var Ctl; var Sim; var Coop
 var s; var ctl; var hud
 
@@ -131,6 +133,7 @@ func _team(n: int, at: String) -> void:
 		ok(P.to_place(side) == many, at + ": everything is still to place")
 		ok((shown(r, "ToPlace").get_child(1) as Label).text == str(many), at + ": a house and how many")
 	apart([hud.gold_panel, P, hud.scouting, hud.cmd_panel, hud.tower_foe, hud.foe_gold], at + ", building")
+	await _enemies(n, at)
 	ok(is_equal_approx(P.get_global_rect().end.x, hud.gold_panel.get_global_rect().end.x), at + ": in line with the gold")
 	# a partner builds, spends and gets ready
 	var was: Rect2 = P.get_global_rect()
@@ -168,6 +171,36 @@ func _team(n: int, at: String) -> void:
 	ok(row(1).has_focus(), at + ": a controller stays on a row")
 	hud.pad_mode = false; hud.refresh(); await frames()
 	await _tower(n, at)
+
+# the scouting list in co-op: the enemy base you face, and under a line the units of those your partners face, since they share your lane
+func _enemies(n: int, at: String) -> void:
+	var L = hud.scouting
+	ok(L.find_child("Far", true, false) == null, at + ": nobody met yet, nothing under the line")
+	var names: Array = GD.BUILDINGS.filter(func(d): return d.get("unit") != null and d.unit.kind == "melee").map(func(d): return d.unit.name)
+	var crow := {"n": 3, "kind": "flying", "dt": "Piercing", "at": "Light", "el": null}
+	var one := {"n": 1, "kind": "melee", "dt": "Slashing", "at": "Heavy", "el": "Frost"}
+	for many in [1, 4, 9]:   # units each base sent
+		for p in n:
+			var log := {}
+			for i in many: log[names[p * 4 + i]] = one.duplicate()   # some come from two bases
+			ctl.st.sides[2 * p + 1].spawnLog = log
+		ctl.st.sides[2 * n - 1].spawnLog["Stormcrow"] = crow
+		ctl.changed.emit(); await frames(4)
+		var rows: Array = L._foes().map(func(r): return r.get_meta("foe"))
+		ok(rows.size() <= L.MAX_ROWS and rows.size() >= mini(2, many), "%s: %d each, %d rows" % [at, many, rows.size()])
+		ok(rows.any(func(f): return f.fly), "%s: %d each, a flyer only a partner's enemy sends is on the list" % [at, many])
+		var head: Label = L.find_child("Far", true, false)
+		ok(head != null and head.text == ("Facing Sam" if n == 2 else "Facing your team"), at + ": it says whose they are")
+		apart([hud.gold_panel, hud.partners, L, hud.cmd_panel, hud.tower_foe, hud.foe_gold], "%s, %d enemies each" % [at, many])
+	# the tags on the cards know them too
+	var ids: Array = ctl.loadout_ids().filter(func(id): return GD.DEF[id].get("unit") != null and Match.verdict(Match.of_def(ctl, GD.DEF[id]), Match._unit("Piercing", "Light", null, "flying", {})) == "cant")
+	for id in ids: ok(hud.against[id].tag != null and hud.against[id].tag.get_child(0).get_children().any(func(c): return "how" in c and c.how == "cant"), "%s: %s says it can't hit the flyer" % [at, id])
+	# where each fights alone, only yours
+	ctl.st.strips = n; ctl.changed.emit(); await frames()
+	ok(ctl.sundered() and L.find_child("Far", true, false) == null, at + ": alone on a strip, only your own enemy")
+	ctl.st.strips = 0
+	for p in n: ctl.st.sides[2 * p + 1].spawnLog = {}
+	ctl.changed.emit(); await frames()
 
 # the pick of the tower's element shows what each choice brings every partner to
 func _tower(n: int, at: String) -> void:
