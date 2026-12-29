@@ -739,11 +739,12 @@ func _tamed(ok: bool) -> void:
 	acted.emit("tame" if ok else "refused", side().pet)
 	if ok and side().pet >= 0 and _tower_open == "tame": _tower_open = ""
 
-# [{unit, def: the building it came from, cost, on: she has it, poor, times: how many come, tip}]
+# [{unit, def: the building it came from, cost, on: she has it, poor, times: how many come, more: and how many weaker ones for the Whistler's Pens, tip}]
 func tame_choices() -> Array:
 	var s = side()
 	var back: float = Sim.tameCost(s, s.pet) if s.pet >= 0 else 0.0
-	var n := Sim.tamedCome(s)
+	var n := int(Sim.cmdV(s, "tameN"))
+	var more := Sim.tamedCome(s) - n   # the Whistler's Pens', weaker
 	return range(s.cages.size()).map(func(i):
 		var u = s.cages[i]
 		var def: Dictionary = u.kin.def if u.kin != null else def_of_unit(u.name)
@@ -752,8 +753,9 @@ func tame_choices() -> Array:
 		var tip := "[b][color=%s]%s[/color][/b]%s  %s %s\n%s" % [GOLD_T, u.name, "  " + lv(u.kin.level) if u.kin != null else "", Look.img("f_" + str(u.sf), 18) if u.sf != null else "", Look.img("e_" + Sim.elementOf(u), 18) if Sim.elementOf(u) != "" else "",
 			stat_line(u, CT.hp(roundi(u.maxHp)), u.dmg)]
 		if sh.a != "": tip += "\n[b]%s:[/b] %s" % [sh.a, sh.d]
+		if more > 0: tip += "\n+%d from %s: %s health and damage" % [more, GD.DEF.c_pen.name, CT.pct(GD.DEF.c_pen.unit.traits.tamer)]
 		if i == s.pet: tip += "\nPick again to undo."
-		return {"i": i, "unit": u, "def": def, "cost": c, "on": i == s.pet, "poor": c > s.gold + back, "times": n, "tip": tip})
+		return {"i": i, "unit": u, "def": def, "cost": c, "on": i == s.pet, "poor": c > s.gold + back, "times": n, "more": more, "tip": tip})
 
 # Ilvane's tower comes with an element, and in round 1 a button of its own changes it
 func can_retune() -> bool:
@@ -1179,7 +1181,11 @@ func _again(s, b) -> Array:
 
 # a placed building's units as they come out: Broodmother's Egg counts as they do (Sim.spawnBuilding)
 func _spec(s, b, level := 0) -> Dictionary:
-	return _hatch(s, Sim.effectiveSpec(s, b, level))
+	return _hatch(s, _grown(Sim.effectiveSpec(s, b, level)))
+# a Titan as strong as the next one to come (Sim.spawnBuilding)
+func _grown(u: Dictionary) -> Dictionary:
+	var k: float = 1 + Sim.num(u.traits.get("titan")) * ((int(st.round) + Sim.TITAN_EVERY - 1) / Sim.TITAN_EVERY - 1)
+	return u if k == 1.0 else u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
 func _hatch(s, u: Dictionary) -> Dictionary:
 	if not Sim.truthy(s.rules.get("egg")): return u
 	return u.merged({"n": float(u.n) + Sim.C("eggN"), "hp": u.hp * Sim.C("egg"), "dmg": u.dmg * Sim.C("egg")}, true)
@@ -1211,7 +1217,7 @@ func card_unit(def: Dictionary) -> Dictionary:
 	if k != 1.0: u = u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
 	# an Endless run's boons
 	if s.hpUp != 1.0 or s.dmgUp != 1.0 or s.haste != 1.0: u = u.merged({"hp": u.hp * s.hpUp, "dmg": u.dmg * s.dmgUp, "ivl": u.ivl / s.haste}, true)
-	return _hatch(s, u)
+	return _hatch(s, _grown(u))
 
 # a number in the colour of its own roll (k 0 health, 1 damage, 2 both: an aura), plain when it rolled about average. An aura's has a
 # plus before it, so a bad roll makes it grey there, never red (Evan, 2026-12-24: "seeing red positive numbers is confusing")
@@ -1238,11 +1244,22 @@ func next_level() -> String:
 	if b == null: return ""
 	if b.def.get("unit") != null:
 		var a = as_sent(side(), b)
+		var one: bool = Sim.champions(side()).has(b)
 		b.level += 1   # as if it were bought: what looks at the levels of the whole base (Balanced Scales, a Champion's Dais) counts it too
 		var nx = as_sent(side(), b)
+		if not one and Sim.champions(side()).has(b): Sim.asGiant(a, a.n)   # the upgrade makes it a Dais's champion: the whole group before it, too
 		b.level -= 1
 		return "%s %s → [b]%s[/b]   %s %s → [b]%s[/b]" % [Look.img("s_hp", 16), CT.hp(a.hp), CT.hp(nx.hp), Look.img("s_dmg", 16), _r1(a.dmg), _r1(nx.dmg)]
-	return "%s +%d%% → [b]+%d%%[/b]   %s +%s → [b]+%s[/b]" % [Look.img("s_hp", 16), 10 * (b.level - 1), 10 * b.level, Look.img("s_dmg", 16), CT.pct1((Sim.supportMult(b.level) - 1) * Sim.supRoll(b.def)), CT.pct1((Sim.supportMult(b.level + 1) - 1) * Sim.supRoll(b.def))]
+	return "%s +%d%% → [b]+%d%%[/b]   %s +%s → [b]+%s[/b]" % [Look.img("s_hp", 16), 10 * (b.level - 1), 10 * b.level, Look.img("s_dmg", 16), CT.pct1(_gives(b, b.level)), CT.pct1(maxf(_gives(b, b.level), _gives(b, b.level + 1)))]
+
+# the bonus damage an aura gives at this level: past the most that all auras on a building give together it adds nothing (Sim.supportTotal)
+func _gives(b, level: int) -> float:
+	var own: float = (Sim.supportMult(level) - 1) * Sim.supRoll(b.def)
+	var room := []   # what each building beside it has left for this one
+	for n in Sim.auraTouch(side(), b):
+		if n.def.kind == "spawner":
+			room.append(Sim.C("supportCap") - Sim.effectiveSpec(side(), n).sup.reduce(func(t, x): return t + (x[1] if x[0] != b.uid else 0.0), 0.0))
+	return minf(own, maxf(0.0, room.max()) if room.size() else Sim.C("supportCap"))
 
 # a placed building's unit, one for the whole group if it is a champion, as in info()
 func as_sent(s, b) -> Dictionary:

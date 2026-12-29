@@ -32,6 +32,7 @@ class Unit:
 	var at: String
 	var traits: Dictionary
 	var src: int = 0
+	var level: int = 0         # the building's as it sent this one (it may have been upgraded since): for Fenja's cages
 	var sup = null
 	var sf = null
 	var se = null

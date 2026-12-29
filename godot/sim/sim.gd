@@ -1584,6 +1584,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (st.laneLen - 2 - st.rng.next() * 4)
 		var u = makeUnit(st, si, spec, pos, b.uid, made.faction, elementIn(side, made), false, null, b.strip)
 		if i < paid: u.bounty = worth
+		u.level = b.level
 		if truthy(spec.traits.get("titan")):
 			u.nth = nth
 			ab(st, "wake", u, u, 0.9, {"n": u.nth})
@@ -2109,9 +2110,11 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	var phys: bool = dtype == "Piercing" or dtype == "Slashing"
 	var T: Dictionary = tgt.traits
 	if fl.get("direct", false) and truthy(T.get("phase")) and phys and st.rng.next() < float(T.phase):
+		if ts.lv("Shadow") >= 6: tgt.ambush = true
 		tgt.hit = -0.25
 		return 0.0
 	if tgt.trBlink and tgt.blinkCd <= 0 and not fl.get("tick", false) and Abilities.blink(st, tgt, att):
+		if ts.lv("Shadow") >= 6: tgt.ambush = true   # a dodge like any other
 		tgt.hit = -0.25
 		return 0.0
 	var m: float = float(GD.TYPE_TABLE[dtype][tgt.at]) if truthy(dtype) else 1.0
@@ -2204,7 +2207,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		for s in st.sides:
 			if s.team != ts.team and cmdV(s, "tame") and (att == null or att.owner == s.idx):
 				var b = byUid(ts, tgt.src)
-				if b != null: tgt.kin = {"def": madeAs(ts, b), "level": b.level, "path": b.path}
+				if b != null: tgt.kin = {"def": madeAs(ts, b), "level": tgt.level if tgt.level else b.level, "path": b.path}
 				s.catches.append(tgt)
 		payKill(st, tgt, att == null and fl != null and fl.has("count") and is_same(fl.count, st.sides[1 - tgt.side].towerCount))
 	if not tgt.piece:
@@ -2424,10 +2427,10 @@ static func setBurn(tgt: Unit, u: Unit, secs: float, dps: float) -> void:
 		tgt.burnBy = u
 	tgt.burnT = maxf(tgt.burnT, secs)
 
+# bleeding and poison: every hit's share is dealt whole, so what an earlier one still had to deal is spread over the 3 seconds that begin again
 static func setDot(tgt: Unit, u: Unit, dps: float) -> void:
-	if not (tgt.dotT > 0) or dps >= tgt.dotDps:
-		tgt.dotDps = dps
-		tgt.dotBy = u
+	tgt.dotDps = dps + tgt.dotDps * maxf(0.0, tgt.dotT) / 3
+	tgt.dotBy = u
 	tgt.dotT = 3
 
 # what one blow of u's at tgt carries, settled as it is struck or shot: {m: what u's damage is multiplied by, lock:
@@ -3206,7 +3209,7 @@ static func scorch(st: Dictionary, dt: float, L: float) -> void:
 		st.scorchT -= 0.5
 		for ui in st.units.size():
 			var u: Unit = st.units[ui]
-			if not u.dead and not u.flying and absf(u.pos - L / 2) <= float(burn.half): dealDamage(st, null, u, u.maxHp * float(burn.hp) * 0.5, null, {})
+			if not u.dead and not u.flying and absf(u.pos - L / 2) <= float(burn.half): dealDamage(st, null, u, u.maxHp * float(burn.hp) * 0.5, null, {"tick": true})
 
 # what lasts a while and then goes: `t` is the seconds left
 static func wearOff(list: Array, dt: float) -> void:

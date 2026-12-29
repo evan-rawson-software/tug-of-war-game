@@ -9,7 +9,12 @@ void vertex() {
 #ifdef BUILDING
 	vP = VERTEX;
 #endif
-	vec3 n = normalize(TANGENT); float s = length(MODEL_MATRIX[1].xyz);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 n = normalize(NORMAL);   // OpenGL gives every point of a skinned model the same tangent: lines would swell one way, over the cloth
+#else
+	vec3 n = normalize(TANGENT);
+#endif
+	float s = length(MODEL_MATRIX[1].xyz);
 	float d = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
 	float w = clamp(px * 2.0 * d / (abs(PROJECTION_MATRIX[1][1]) * 1000.0) / s, mn, mx) * UV.y * 4.0;
 	if (PROJECTION_MATRIX[3][3] > 0.5) w = clamp(px * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * 1000.0) / s, mn, mx) * UV.y * 4.0;

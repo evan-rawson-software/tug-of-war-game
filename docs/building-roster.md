@@ -208,7 +208,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Boneyard** (Earth, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 1 x Bonehurler, siege, Siege damage, Medium armor. Health 96, damage 54 every 3.4s, range 22, speed 3.5. Bounty 68 gold.
 - Ability: Grave shot: 50% splash damage to 2 more enemies. Its kills become your Skeletons. Can't hit flyers.
-- Path A, Bone shrapnel: Its Skeletons explode on death, hitting up to 3 enemies. Grows 25% of 20 per level after 4.
+- Path A, Bone shrapnel: Its Skeletons explode on death, hitting up to 3 enemies. Grows 25% of 16 per level after 4.
 - Path B, Plague shot: Shots leave a poison cloud for 3s. Grows 25% of 3 per level after 4.
 
 **Wraithspire** (Shadow, spawner, Gold, 5 tiles, 1100 gold)
@@ -294,10 +294,10 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Savage pounce: Pounce deals ×3 damage. Grows 25% of 1 per level after 4.
 
 **Sunmane Rock** (Light, aura, Silver, 2 tiles, 600 gold)
-- Ability: Pride: Units from adjacent buildings: +4% health and damage per different adjacent building.
+- Ability: Pride: Units from adjacent buildings: +4% health and damage per different unit among them.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Path A, Great pride: +7% per building. Grows 25% of 0.07 per level after 4.
-- Path B, Swift pride: Also +3% attack speed per building. Grows 25% of 0.03 per level after 4.
+- Path A, Great pride: +7% per different unit. Grows 25% of 0.07 per level after 4.
+- Path B, Swift pride: Also +3% attack speed per different unit. Grows 25% of 0.03 per level after 4.
 
 ## Automata
 

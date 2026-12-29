@@ -1223,7 +1223,7 @@ func _box_texts(picks: Array) -> void:
 		t.offset_left = UI.px(3 if _box_short else 10); t.offset_right = -t.offset_left
 		if x.has("unit"):
 			t.offset_left = UI.px(_face_x() + 96); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			t.text = "[font_size=%d][b]%s[/b]%s\n%s\u00a0%s   %s\u00a0%s\n%s[/font_size]" % [UI.fs(18), x.name, "\u00a0\u00a0[color=#9fe0a0]×%d[/color]" % x.times if x.times > 1 else "", UI.img("s_hp", 18), CT.hp(roundi(x.unit.maxHp)), UI.img("s_dmg", 17), ctl._n(roundi(x.unit.dmg)),
+			t.text = "[font_size=%d][b]%s[/b]%s\n%s\u00a0%s   %s\u00a0%s\n%s[/font_size]" % [UI.fs(18), x.name, "\u00a0\u00a0[color=#9fe0a0]×%d%s[/color]" % [x.times, " +%d" % x.more if x.more > 0 else ""] if x.times + x.more > 1 else "", UI.img("s_hp", 18), CT.hp(roundi(x.unit.maxHp)), UI.img("s_dmg", 17), ctl._n(roundi(x.unit.dmg)),
 				"[b][color=#9fe0a0]Tamed[/color][/b]" if x.on else ("[color=#ff8a70]%s[/color]" if x.poor else "%s") % UI.coin(x.cost, 18)]
 			continue
 		t.text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img(x.pic, 20), x.name,

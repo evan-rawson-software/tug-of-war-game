@@ -721,7 +721,7 @@
    },
    "card": {"name": "Grave shot", "text": "50% splash damage to 2 more enemies. Its kills become your Skeletons. Can't hit flyers."},
    "paths": {
-    "A": {"name": "Bone shrapnel", "text": "Its Skeletons explode on death, hitting up to 3 enemies.", "v": 20, "fit": {"base": 1}, "grow": true},
+    "A": {"name": "Bone shrapnel", "text": "Its Skeletons explode on death, hitting up to 3 enemies.", "v": 16, "fit": {"base": 1}, "grow": true},
     "B": {"name": "Plague shot", "text": "Shots leave a poison cloud for 3s.", "v": 3, "fit": {"base": 1.1}, "grow": true}
    }
   },
@@ -955,10 +955,10 @@
    "cost": 600,
    "shape": ["#", "#"],
    "aura": {"pride": 0.04},
-   "card": {"name": "Pride", "text": "Units from adjacent buildings: +4% health and damage per different adjacent building."},
+   "card": {"name": "Pride", "text": "Units from adjacent buildings: +4% health and damage per different unit among them."},
    "paths": {
-    "A": {"name": "Great pride", "text": "+7% per building.", "v": 0.07, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Swift pride", "text": "Also +3% attack speed per building.", "v": 0.03, "fit": {"base": 1}, "grow": true}
+    "A": {"name": "Great pride", "text": "+7% per different unit.", "v": 0.07, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Swift pride", "text": "Also +3% attack speed per different unit.", "v": 0.03, "fit": {"base": 1}, "grow": true}
    }
   },
   {

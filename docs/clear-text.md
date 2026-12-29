@@ -130,9 +130,9 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | Duskpanther Thicket | Pounce: Its first hit on each enemy deals double damage. | Pounce: First hit on each enemy deals ×2 damage. |
 | Duskpanther Thicket, Long leap | Pounces on new enemies from up to 7 m away. | Leaps at new enemies from up to 7 range. |
 | Duskpanther Thicket, Savage pounce | Pounce deals triple damage. | Pounce deals ×3 damage. |
-| Sunmane Rock | Pride: Touching spawners' units: +4% health and damage per different spawner. | Pride: Units from adjacent buildings: +4% health and damage per different adjacent building. |
-| Sunmane Rock, Great pride | The bonus rises from 4% to 7% for each different spawner. | +7% per building. |
-| Sunmane Rock, Swift pride | Units also attack 3% faster for each different spawner. | Also +3% attack speed per building. |
+| Sunmane Rock | Pride: Touching spawners' units: +4% health and damage per different spawner. | Pride: Units from adjacent buildings: +4% health and damage per different unit among them. |
+| Sunmane Rock, Great pride | The bonus rises from 4% to 7% for each different spawner. | +7% per different unit. |
+| Sunmane Rock, Swift pride | Units also attack 3% faster for each different spawner. | Also +3% attack speed per different unit. |
 | Furnace Works | Meltdown: Below 30% health it deals double damage but burns itself. | Meltdown: Below 30% health, deals ×2 damage but burns itself. |
 | Furnace Works, Core blast | Explodes when it dies for 150 damage (up to 3 enemies). | Explodes on death for 150 damage, hitting up to 3 enemies. |
 | Coldsteel Press | Lock on: Each shot in a row at the same enemy: +10% damage (max +100%). | Lock on: +10% damage per shot in a row at the same enemy (max +100%). |

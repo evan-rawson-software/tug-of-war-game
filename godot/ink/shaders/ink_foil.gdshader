@@ -15,7 +15,12 @@ void vertex() {
 	float d = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
 	float w = clamp(px * 2.0 * d / (abs(PROJECTION_MATRIX[1][1]) * 1000.0) / s, mn, mx); if (PROJECTION_MATRIX[3][3] > 0.5) w = clamp(px * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * 1000.0) / s, mn, mx);
 	if (flat_out > 0.5) w *= step(0.01, UV.y);
-	vec4 v = MODELVIEW_MATRIX * vec4(ink_move(VERTEX, vP, floor(vPl), COLOR, t, 1.0) + normalize(TANGENT) * w, 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 n = normalize(NORMAL);   // as in ink_line.gdshaderinc
+#else
+	vec3 n = normalize(TANGENT);
+#endif
+	vec4 v = MODELVIEW_MATRIX * vec4(ink_move(VERTEX, vP, floor(vPl), COLOR, t, 1.0) + n * w, 1.0);
 	POSITION = PROJECTION_MATRIX * v; vec4 q = PROJECTION_MATRIX * vec4(v.xy, v.z - back * s, 1.0); POSITION.z = q.z / q.w * POSITION.w;
 }
 void fragment() {

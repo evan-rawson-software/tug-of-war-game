@@ -294,7 +294,7 @@ func _run() -> void:
 	ctl._check_phase(); await frames()
 	var strong: String = GD.DEF.o_earth.unit.name
 	ok(ctl.picking_tame() and hud.tower_pick.visible and hud.pick_box(0).accessibility_name == strong, "after a round the enemies she killed come up, the strongest first")
-	ok(all_text(hud.pick_box(0)).contains("×%d" % Sim.tamedCome(ctl.side())) and hud.command("Tame") != null, "with how many come, her Pen's among them")
+	ok(all_text(hud.pick_box(0)).contains("×%d +1" % (Sim.tamedCome(ctl.side()) - 1)) and hud.command("Tame") != null, "with how many come, and her Pen's weaker one apart")
 	ctl.side().gold = 1000.0; var due: float = Sim.tameCost(ctl.side(), 0)
 	hud.pick_box(0).pressed.emit(); await frames()
 	ok(ctl.side().pet == 0 and ctl.side().gold == 1000.0 - due and not hud.tower_pick.visible, "a press tames it and closes the row")
