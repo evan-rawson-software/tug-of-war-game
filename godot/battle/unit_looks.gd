@@ -276,7 +276,10 @@ class Geo:
 
 # ---------- fitting the pieces to a model ----------
 # the vertices each bone carries, in the bind pose: name -> {i: its place in the skin, box: AABB, tris: [[p, n] x 3 ...]}
+static var _bones_of: Mesh       # the last model asked for: its two blows, its collar and its traits all want the same, and reading a mesh is slow
+static var _bones_last := {}
 static func _bones(mi: MeshInstance3D, sk: Skeleton3D) -> Dictionary:
+	if mi.mesh == _bones_of: return _bones_last
 	var names := []
 	for i in mi.skin.get_bind_count():
 		var nm := String(mi.skin.get_bind_name(i))
@@ -296,6 +299,7 @@ static func _bones(mi: MeshInstance3D, sk: Skeleton3D) -> Dictionary:
 			var e: Dictionary = out[names[bi]]
 			e.v.append(vs[k]); e.n.append(ns[k])
 			e.box = AABB(vs[k], Vector3.ZERO) if e.box == null else (e.box as AABB).expand(vs[k])
+	_bones_of = mi.mesh; _bones_last = out
 	return out
 
 static func _first(B: Dictionary, names: Array) -> Dictionary:
