@@ -1534,6 +1534,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		spec.dmg *= grown
 	if hpMult:
 		spec.hp *= hpMult
+	var own := 0.0 if free else float(spec.n)      # how many it sends by itself: the rest are extra
 	var paid := 0.0 if free else float(spec.n)   # how many of its units carry a bounty: not those a bonus or a relic adds
 	if truthy(side.rules.get("egg")):   # the relic Broodmother's Egg
 		spec.n += C("eggN")
@@ -1559,6 +1560,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	if wave:   # the relic Tidecaller's Conch: the round it waited is paid for too
 		spec.n *= 2
 		paid *= 2
+		own *= 2
 	var champ = champions(side)
 	var giant: bool = champ.has(b)
 	var made := madeAs(side, b)
@@ -1574,6 +1576,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (st.laneLen - 2 - st.rng.next() * 4)
 		var u = makeUnit(st, si, spec, pos, b.uid, made.faction, elementIn(side, made), false, null, b.strip)
 		if i < paid: u.bounty = worth
+		u.extra = i >= own
 		u.level = b.level
 		if truthy(spec.traits.get("titan")):
 			u.nth = nth

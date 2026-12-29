@@ -70,12 +70,12 @@ func _glow_ground(x: float, z: float, rx: float, rz: float, c: Color, a: float) 
 	fx.patches.add_xf(Transform3D(Basis.from_scale(Vector3(rx * 2.2, 1, rz * 2.2)), Vector3(x, 0.05, z)), Color(c, minf(1.0, a)))
 
 # stones thrown up round a point (from y up, out to R), falling back as k goes to 1
-func _rubble(at: Vector3, k: float, n: int, R: float, y: float) -> void:
+func _rubble(at: Vector3, k: float, n: int, R: float, y: float, c0 := Color("#6a6257"), c1 := Color("#4a443c")) -> void:
 	for i in n:
 		var a := i * 2.399; var far := R * (0.55 + 0.45 * fmod(i * 0.618, 1.0)); var high := 1.4 + 1.8 * fmod(i * 0.377, 1.0)
 		var q := minf(1.0, k * (1.25 + 0.3 * fmod(i * 0.21, 1.0))); var s := (0.11 + 0.13 * fmod(i * 0.733, 1.0)) * minf(1.0, (1.0 - k) * 6.0)
 		var p := Vector3(at.x + cos(a) * (0.7 + far * q), maxf(0.08, y * (1.0 - q) + 4.0 * high * q * (1.0 - q)), at.z + sin(a) * (0.7 + far * q) * 0.9)
-		fx.stones.add_xf(Transform3D(Basis(Vector3(cos(a), 0.4, sin(a)).normalized(), k * 9.0 + i).scaled(Vector3(s, s * 0.75, s * 1.2)), p), Color("#6a6257") if i % 3 else Color("#4a443c"))
+		fx.stones.add_xf(Transform3D(Basis(Vector3(cos(a), 0.4, sin(a)).normalized(), k * 9.0 + i).scaled(Vector3(s, s * 0.75, s * 1.2)), p), c0 if i % 3 else c1)
 
 func _glow(p: Vector3, s: float, c: Color, a: float) -> void:
 	if a <= 0.01: return

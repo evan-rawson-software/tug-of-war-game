@@ -145,12 +145,11 @@ func _draw_badges(k: float, pxu: float) -> void:
 # the skulls over Skeletons that have just got up: each pops in, floats up and fades. In a big fight only the newest
 const RISE_FOR := 1.3
 const RISE_MOST := 10
-static var _skull: Texture2D
+const SKULL := "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10.6\" fill=\"%s\" stroke=\"#1a1418\" stroke-width=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"none\" stroke=\"#8ff0bd\" stroke-width=\"1.3\"/><path d=\"M12 5.2c-3.6 0-6 2.400-6 5.500 0 2 .9 3.300 2.300 4.100V18h7.400v-3.200c1.400-.8 2.300-2.100 2.300-4.100 0-3.100-2.400-5.500-6-5.500z\" fill=\"#f4efe0\"/><circle cx=\"9.500\" cy=\"11.200\" r=\"1.700\" fill=\"#1a1418\"/><circle cx=\"14.500\" cy=\"11.200\" r=\"1.700\" fill=\"#1a1418\"/><path d=\"M10.700 15.800V18M13.300 15.800V18\" stroke=\"#1a1418\" stroke-width=\".9\"/></svg>"      # on its side's colour (in co-op its player's), with a rim of the green light
 func _draw_risen(cam: Camera3D, units, sz: Vector2, pxu: float) -> void:
 	for q in units.risen: q[1] += view.real_dt
 	units.risen = units.risen.filter(func(q): return q[1] < RISE_FOR).slice(-RISE_MOST)
 	if units.risen.is_empty(): return
-	if _skull == null: _skull = Icons.from_svg("skull", "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10.6\" fill=\"#1f8a55\" stroke=\"#1a1418\" stroke-width=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"none\" stroke=\"#8ff0bd\" stroke-width=\"1\"/><path d=\"M12 5.2c-3.6 0-6 2.400-6 5.500 0 2 .9 3.300 2.300 4.100V18h7.400v-3.200c1.400-.8 2.300-2.100 2.300-4.100 0-3.100-2.400-5.500-6-5.500z\" fill=\"#f4efe0\"/><circle cx=\"9.500\" cy=\"11.200\" r=\"1.700\" fill=\"#1a1418\"/><circle cx=\"14.500\" cy=\"11.200\" r=\"1.700\" fill=\"#1a1418\"/><path d=\"M10.700 15.800V18M13.300 15.800V18\" stroke=\"#1a1418\" stroke-width=\".9\"/></svg>", 96)
 	var size := clampf(pxu * 1.5, 28.0, 44.0) * bar_scale
 	for q in units.risen:
 		var p3: Vector3 = q[0] + Vector3(0, 3.0, 0)
@@ -158,7 +157,8 @@ func _draw_risen(cam: Camera3D, units, sz: Vector2, pxu: float) -> void:
 		var age: float = q[1]; var pop := minf(1.0, age / 0.18); pop = pop * (1.0 + 0.6 * sin(pop * PI))
 		var at := cam.unproject_position(p3) - Vector2(0, size * (0.4 + 0.7 * age / RISE_FOR))
 		if at.x < -size or at.x > sz.x + size or at.y < -size or at.y > sz.y + size: continue
-		draw_texture_rect(_skull, Rect2(at - Vector2.ONE * size * pop * 0.5, Vector2.ONE * size * pop), false, Color(1, 1, 1, clampf((RISE_FOR - age) / 0.35, 0.0, 1.0)))
+		var col: Color = units.team_col(q[2]).darkened(0.18)
+		draw_texture_rect(Icons.from_svg("skull" + col.to_html(false), SKULL % ("#" + col.to_html(false)), 96), Rect2(at - Vector2.ONE * size * pop * 0.5, Vector2.ONE * size * pop), false, Color(1, 1, 1, clampf((RISE_FOR - age) / 0.35, 0.0, 1.0)))
 
 # what the players' towers shoot at by their pick (battle_screen.gd sets it): [{id, col, mine}], and what a click would pick now
 var aims: Array = []
@@ -223,7 +223,7 @@ func _draw() -> void:
 	var units = view.units
 	if st.units.size() <= max_bars:
 		for r in units.recs.values():
-			if r.dying >= 0: continue
+			if r.dying >= 0 or r.come and r.come.air(): continue
 			var u = r.u
 			if u.dugT > 0: continue
 			var fr: float = maxf(0.0, u.hp / u.maxHp)

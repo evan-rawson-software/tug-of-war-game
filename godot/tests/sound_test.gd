@@ -22,7 +22,7 @@ func _initialize() -> void:
 			ok(x is AudioStream and x.get_length() > 0.02 and x.get_length() < 6.0, "%s take %d loads" % [name, i])
 	var asked := ["horn", "win", "loss", "fall", "tower_hit", "tower_fall"]
 	asked.append_array(Sounds.UNIT.values() + Sounds.KIND.values() + Sounds.ELEMENT.values())
-	for d in [Sounds.ABILITY, Sounds.EFFECT, Sounds.LANDING]:
+	for d in [Sounds.ABILITY, Sounds.EFFECT, Sounds.LANDING, Sounds.ARRIVAL]:
 		for k in d: asked.append(d[k][0])
 	asked.append_array(Audio.CAP.keys() + Audio.GAPS.keys() + Audio.BIG)
 	for name in asked: ok(list.has(name), "a file for " + name)

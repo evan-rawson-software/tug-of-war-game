@@ -96,6 +96,8 @@ func _ready() -> void:
 	view.units.attacked.connect(_on_attack)
 	view.fx.landed.connect(_on_landed)
 	view.units.fell.connect(func(at): _sound_at("fall", at))
+	view.units.arrived.connect(func(how, at): if Sounds.ARRIVAL.has(how): _sound_at(Sounds.ARRIVAL[how][0], at, Sounds.ARRIVAL[how][1]))
+	view.units.home_of = func(u): return boards[u.owner >> 1].door(u.src) if u.side == 0 and u.owner >> 1 < boards.size() else null
 	view.fx.heard.connect(_on_heard)
 	view.fx.ability_used.connect(func(id): hud.unit_ability(id))
 	shots = Shots.new(); shots.name = "ModelShots"; shots.units = view.units; add_child(shots)

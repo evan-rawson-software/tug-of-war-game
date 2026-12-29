@@ -39,6 +39,10 @@
   "takes": 3,
   "db": -3.9
  },
+ "colossus": {
+  "takes": 2,
+  "db": -5.6
+ },
  "crash": {
   "takes": 4,
   "db": -6.2
@@ -71,6 +75,10 @@
   "takes": 5,
   "db": -4.4
  },
+ "hellgate": {
+  "takes": 2,
+  "db": -5.9
+ },
  "horn": {
   "takes": 2,
   "db": -11.7
@@ -78,6 +86,10 @@
  "howl": {
   "takes": 3,
   "db": -13.1
+ },
+ "land": {
+  "takes": 4,
+  "db": -8.3
  },
  "launch": {
   "takes": 3,
@@ -90,6 +102,10 @@
  "loss": {
   "takes": 1,
   "db": -9.7
+ },
+ "muster": {
+  "takes": 3,
+  "db": -9.6
  },
  "pop": {
   "takes": 4,
