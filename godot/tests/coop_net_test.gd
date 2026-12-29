@@ -179,8 +179,8 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 			var hb: Array = host.get("battle_hashes", [])
 			var gb: Array = g.get("battle_hashes", [])
 			if i in [sc.get("back", -1), sc.get("back2", -1)]: continue   # looked at above
-			if int(g.elements) < 1 or int(host.elements) != int(g.elements):
-				print("  the tower took an element in %d of player %d's battles, %d of the host's" % [int(g.elements), p, int(host.elements)]); f += 1
+			if g.elements != host.elements or not g.elements.any(func(b): return b[p] != ""):
+				print("  what each player's tower took in player %d's battles: %s, on the host's copy %s" % [p, g.elements, host.elements]); f += 1
 			if int(g.speeds) < 2 or int(host.speeds) < 2 or int(g.vote) != int(host.votes[p]):   # the votes: the speed itself changes as the players go home
 				print("  player %d saw %d speeds and voted x%d last, the host saw %d and has x%d" % [p, int(g.speeds), int(g.vote), int(host.speeds), int(host.votes[p])]); f += 1
 			if int(g.moves) < 5: print("  player %d moved only %d buildings" % [p, int(g.moves)]); f += 1
@@ -221,7 +221,7 @@ var catch := Catch.new()
 var battles_fought := 0
 var gone := {}                      # host: the players who had left before an earlier battle ended
 var moves := 0                      # buildings moved
-var elements := 0                   # battles whose tower took an element
+var elements := []                  # for each battle, the element each player's tower took
 var speeds := {}                    # the speeds its fights ran at
 # on the clock: the first rounds of the first battle as fast as they really play. The slow copy needs 20 ms a tick, so x2 is all it can do
 var clock := 0
@@ -538,7 +538,8 @@ func _process_battle() -> void:
 			for q in range(1, n):
 				if session.battle.away[q] and gone.has(q) and st.sides[2 * q].placed.is_empty(): errors.append("nobody built player %d's base after they left" % q)
 				if session.battle.away[q]: gone[q] = true
-		if ctl.tower_side().towerEl != "" and ctl.side().counts.get(ctl.tower_side().towerEl, 0) > 0: elements += 1
+		elements.append(range(n).map(func(q): return st.sides[2 * q].towerEl))
+		if ctl.side().towerEl != "" and not ctl.side().counts.get(ctl.side().towerEl, 0): errors.append("their tower's element doesn't count")
 		if looks == 0 and returns == 0: errors.append("nobody looked at a partner's base")
 		session.battle_closed()
 		ctl = null
@@ -576,7 +577,7 @@ func _process_battle() -> void:
 	var x := rng.randf()
 	if x > 0.85 and s.placed.size():
 		ctl.deselect(); ctl.select_building(s.placed[rng.randi_range(0, s.placed.size() - 1)].uid); ctl.pick_up(); return
-	if ctl.needs_element():   # several players may ask at once: the first pick stands, the others are refused
+	if ctl.needs_element():
 		ctl.choose_element(GD.ELEMENTS[rng.randi_range(0, 5)]); return
 	if ctl.needs_faction():
 		ctl.choose_faction(ctl.faction_choices()[0].fa); return
@@ -584,7 +585,7 @@ func _process_battle() -> void:
 		ctl.tame(rng.randi() % s.cages.size()); return
 	if moves < 5 and st.round > 1 and bot_moves % 2 == 0 and s.placed.size():   # five buildings moved before the run ends, however soon that is
 		ctl.deselect(); ctl.select_building(s.placed[rng.randi_range(0, s.placed.size() - 1)].uid); ctl.pick_up(); return
-	if battles_fought == 1 and ctl.tower_side().towerLvl < 5 and x < 0.6:
+	if battles_fought == 1 and ctl.side().towerLvl < 5 and x < 0.6:
 		ctl.upgrade_tower(); return
 	if x < 0.1 and st.round > 1:
 		ctl.upgrade_mine(); return
@@ -630,7 +631,7 @@ func _play_again() -> void:
 	create_timer(0.1 + rng.randf() * 0.8).timeout.connect(func():
 		first_map = session.view.map
 		runs = 2; steps = 0; battles_fought = 0
-		final_hash = ""; expected = []; moves = 0; elements = 0; speeds = {}; gone = {}
+		final_hash = ""; expected = []; moves = 0; elements = []; speeds = {}; gone = {}
 		if p == 0: session.seed_override += 5
 		session.play_again()
 		if p: session.set_lobby_ready(true))
