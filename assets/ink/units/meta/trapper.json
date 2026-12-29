@@ -4,10 +4,11 @@
  "abilityHit": 14,
  "actions": {
   "idle": 72,
-  "walk": 24,
-  "attack": 26,
+  "walk": 18,
+  "attack": 25,
+  "attack2": 25,
   "ability": 36,
-  "die": 52
+  "die": 44
  },
  "tier": 0,
  "element": "Frost",
@@ -79,5 +80,7 @@
    "#432f33",
    "#1b1319"
   ]
- }
+ },
+ "hit2": 10,
+ "stride": 2.031
 }
