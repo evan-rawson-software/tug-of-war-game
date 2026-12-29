@@ -1,13 +1,14 @@
 {
  "slug": "chimera",
- "hit": 13,
+ "hit": 10,
  "abilityHit": 13,
  "actions": {
   "idle": 96,
-  "walk": 32,
-  "attack": 30,
+  "walk": 18,
+  "attack": 26,
+  "attack2": 26,
   "ability": 36,
-  "die": 60
+  "die": 46
  },
  "tier": 1,
  "element": "Fire",
@@ -84,5 +85,7 @@
    "#5e1f38",
    "#260d1e"
   ]
- }
+ },
+ "hit2": 10,
+ "stride": 2.188
 }
