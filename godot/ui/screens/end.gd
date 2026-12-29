@@ -88,7 +88,7 @@ func enter(o := {}) -> void:
 		var few: bool = run.relics.size() <= 21   # an Endless run can end with all of them: they still fit under larger text
 		for sep in ["h_separation", "v_separation"]: rr.add_theme_constant_override(sep, 10 if few else 6)
 		for id in run.relics:
-			rr.add_child(Kit.icon(Icons.relic(id, 96), 56 if few else int(40 / GameSettings.text_scale()), Run.describeRelic(id, run.get("commander", ""))))
+			rr.add_child(Kit.icon(Icons.relic(id, 96), 56 if few else int(40 / GameSettings.text_scale()), Run.describeRelic(id)))
 		v.add_child(rr)
 	# the Deck, on the right
 	var ts: float = GameSettings.text_scale()

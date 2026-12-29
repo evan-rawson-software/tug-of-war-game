@@ -730,9 +730,8 @@ static func priced(gold: float) -> float:
 	return jround(gold / C("priceStep")) * C("priceStep")
 
 static func cost(side: SideState, def: Dictionary) -> float:
-	var n = copiesPlaced(side, def) + side.stored.filter(func(b): return base_id(b.def) == base_id(def)).size()
-	var twin := cmdV(side, "twin", C("twinCost")) if n and truthy(side.rules.get("twin")) else 1.0   # the relic Twin Seal; Pell, whose copies cost no extra, gets less off
-	return priced(float(def.cost) * beggar(side, def) * (1 + (0.0 if cmdV(side, "copies") else C("copyStep")) * n) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
+	var twin := C("twinCost") if truthy(side.rules.get("twin")) and owned(side).any(func(b): return base_id(b.def) == base_id(def)) else 1.0   # the relic Twin Seal
+	return priced(float(def.cost) * beggar(side, def) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
 
 # Magra: whether the next building is the round's first, which costs less
 static func dealOpen(side: SideState) -> bool:
@@ -789,7 +788,7 @@ static func sell(st: Dictionary, si: int, uid: int) -> bool:
 # ---------- picking up (Evan, 2026-12-26: "I want the ability to pick up any tower and put it back in the inventory. Placing it returns it to the level it was when it was picked up. This can replace the move building command") ----------
 # lift takes a building out of the base into side.stored, put sets it down again, both for free. It keeps its level, path, damage, soul
 # harvest, the round it was bought in and what was paid for it. In the inventory it does nothing: no units, no part in the bonuses or in
-# anything else that counts buildings. But it is still that one copy, so the next copy costs as much as if it stood. It may stay there for
+# anything else that counts buildings. But it is still that one copy, so with Twin Seal the next copy costs as much as if it stood. It may stay there for
 # any number of rounds
 static func lift(st: Dictionary, si: int, uid: int) -> bool:
 	var side: SideState = st.sides[si]
