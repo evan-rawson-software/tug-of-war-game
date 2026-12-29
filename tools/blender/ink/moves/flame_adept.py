@@ -20,7 +20,7 @@ def act_idle(u):
     n = 76
     def at(f):
         t = TAU * f / n; s2 = math.sin(2 * t); q = smooth(38, 55, f); go = bump(f, 36, 58); dip = bump(f, 30, 40)
-        P = pose(.05 + .03 * math.cos(4 * t) + .10 * dip - .07 * go, (.12 + .14 * math.cos(2 * t) + .25 * go, -.10 + .16 * s2 - .35 * go, 0), hx=.09 * s2 * (1 - go), side=.50 * s2 * (1 - go), tw=.35 * math.cos(2 * t) * (1 - go) + .5 * dip, arch=.15 - .45 * dip + .35 * go, head=(0, 0, .12 * math.sin(t)),
+        P = pose(.02 + .03 * math.cos(4 * t) + .10 * dip - .07 * go, (.12 + .14 * math.cos(2 * t) + .25 * go, -.10 + .16 * s2 - .35 * go, 0), hx=.09 * s2 * (1 - go), side=.50 * s2 * (1 - go), tw=.35 * math.cos(2 * t) * (1 - go) + .5 * dip, arch=.15 - .45 * dip + .35 * go, head=(0, 0, .12 * math.sin(t)),
                  fire=1 + .35 * go, a=2 * t + TAU * q, r=.62 + .12 * go, up=.10 * go, turn=Lo(-TAU * q), flare=Lo(go))
         P = plant(u, P, (-.04, .04 * go, .4 * go), (.05 - .05 * go, .04 * go, .4 * go)); w = .5 + .5 * math.sin(2 * t + .8)
         P = hold(u, P, (-.36 - .06 * go, -.24, 1.06 + .22 * go), (.42 + .14 * go, -.42 + .30 * go, 1.12 + .22 * w + .12 * go), G_R, G_L, (-.8, .5, -.4), (.8, .4, -.5))

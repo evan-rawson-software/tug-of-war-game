@@ -14,6 +14,19 @@ HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.pat
 UNITS = os.path.join(REPO, 'assets', 'ink', 'units')
 ORDER = ['idle', 'walk', 'attack', 'attack2', 'ability']
 
+def closed(fn):
+    """A loop whose springs end where they began: what is left between the last frame and the first is spread over its last third."""
+    def run(u):
+        fn(u); import kit as K
+        for c in K.fcurves_of(u.ao.animation_data.action):
+            k = c.keyframe_points
+            if len(k) < 6: continue
+            a, b = k[0].co, k[-1].co; d = b[1] - a[1]; n = b[0] - a[0]
+            if abs(d) < 1e-4 or 'euler' in c.data_path and abs(abs(d) - 2 * np.pi) < .3 or abs(d) > 1.5: continue
+            for q in k:
+                t = max(0., (q.co[0] - a[0] - n * .66) / (n * .34)); t = t * t * (3 - 2 * t); q.co[1] -= d * t; q.handle_left[1] -= d * t; q.handle_right[1] -= d * t
+    return run
+
 def own(U, actions, hit, ability_hit):
     say = {'hit': hit, 'abilityHit': ability_hit, 'hit2': None, 'stride': None}; p = os.path.join(HERE, 'moves', U.slug + '.py')
     if not os.path.exists(p): return actions, say
@@ -22,7 +35,7 @@ def own(U, actions, hit, ability_hit):
     g['kit'] = moves_kit; g.update({'__name__': 'moves_' + U.slug, '__file__': p, 'U': U, 'H': U.H, 'was': was}); old = {k: v for k, v in g.items() if k.startswith('act_')}
     for k in old: del g[k]
     exec(compile(open(p).read(), p, 'exec'), g); new = {k[4:]: v for k, v in g.items() if k.startswith('act_') and callable(v)}
-    out = [(n, new.pop(n, f), l) for n, f, l in actions]; out += [(n, f, n in ('idle', 'walk')) for n, f in new.items()]
+    out = [(n, new.pop(n, f), l) for n, f, l in actions]; out += [(n, f, n in ('idle', 'walk')) for n, f in new.items()]; out = [(n, closed(f) if l else f, l) for n, f, l in out]
     out.sort(key=lambda a: ORDER.index(a[0]) if a[0] in ORDER else 99 if a[0] == 'die' else 50)
     say.update(hit=g.get('HIT', hit), abilityHit=g.get('ABILITY_HIT', ability_hit), stride=g.get('STRIDE')); say['hit2'] = g.get('HIT2', say['hit']) if any(a[0] == 'attack2' for a in out) else None
     return out, say

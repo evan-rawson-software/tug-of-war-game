@@ -511,7 +511,7 @@ func _acquire(u) -> Rec:
 	r.look = look_of.call(u) if look_of.is_valid() else Looks.of(_st, u)
 	Looks.show(r.mi, r.dress, r.look)
 	r.ap.play("idle")
-	r.ap.seek(fmod(r.t, float(r.kind.clips.get("idle", r.kind.walk_len * 2.0))), true)
+	r.ap.seek(fmod(r.t, r.kind.walk_len * 2.0), true)
 	r.anim = "idle"
 	r.abil_t = -1.0
 	r.special = Traits.of(u)
