@@ -171,12 +171,12 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Unit: 4 x Grunt, melee, Slashing damage, Unarmored armor. Health 56, damage 7.2 every 1s, range 2.5, speed 6.5. Bounty 12 gold.
 - Ability: Bloodlust: +15% damage per kill (max +150%).
 - Path A, Blood frenzy: Max +300% instead of +150%. Grows 25% of 3 per level after 4.
-- Path B, War cry: When a Grunt gets a kill, nearby Grunts heal 10% health. Grows 25% of 0.1 per level after 4.
+- Path B, War cry: Its Grunts' kills heal all nearby Grunts for 10% health. Grows 25% of 0.1 per level after 4.
 
 **Headhunter Camp** (Shadow, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 3 x Headhunter, ranged, Piercing damage, Light armor. Health 26, damage 10.4 every 1.1s, range 15, speed 6.5. Bounty 22 gold.
 - Ability: Snipe: Attacks the back line first.
-- Path A, Trophies: Each kill gives all Headhunters +5% damage this battle. Grows 25% of 0.05 per level after 4.
+- Path A, Trophies: Each kill by its Headhunters gives them all +5% damage this battle. Grows 25% of 0.05 per level after 4.
 - Path B, Poison darts: Hits poison for another 30% damage over 3s. Grows 25% of 0.3 per level after 4.
 
 **Ironhide Stockade** (Light, spawner, Bronze, 5 tiles, 500 gold)

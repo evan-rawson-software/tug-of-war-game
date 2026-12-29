@@ -210,7 +210,6 @@ func build(st: Dictionary, ids: Array, want := "") -> void:
 
 func _buy(st: Dictionary, ids: Array, want: String) -> void:
 	var side: Sim.SideState = st.sides[me]
-	if side.burnt != null: ids = ids.filter(func(id): return Sim.has_same(side.loadout, GD.DEF[id]))   # Ashfall took one: another leads now
 	var defs := ids.map(func(id): return GD.DEF[id])
 	var seen = EnemyAi.seenArmy(st, me) if o.elements else null
 	var ring := func(d: Dictionary) -> float:

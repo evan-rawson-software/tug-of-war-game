@@ -305,7 +305,7 @@ func _rows(buildings: Array, tower: Dictionary, rest: Dictionary, tamed: Diction
 		out.append({"name": "Bonuses and sold buildings" if side == 0 else "Bonuses", "rest": true, "icon": UI.icon_tex("k_aura"), "col": Color(TYPE_COL.Other)}.merged(rest))
 	if tamed.dmg >= 0.5 or tamed.taken >= 0.5:   # Fenja's
 		out.append({"name": "Tamed units", "tamed": true, "icon": Icons.faction("Beastkin", 96), "col": UI.side_col(side)}.merged(tamed))
-	for r in out: r.merge({"foe": side == 1, "def": {}, "n": 1, "sup": 0.0, "aura": false, "dt": "", "tip": [], "burnt": false})
+	for r in out: r.merge({"foe": side == 1, "def": {}, "n": 1, "sup": 0.0, "aura": false, "dt": "", "tip": []})
 	out.sort_custom(func(a, b): return a.dmg + a.sup > b.dmg + b.sup)
 	return out
 
@@ -313,12 +313,11 @@ func _rows(buildings: Array, tower: Dictionary, rest: Dictionary, tamed: Diction
 func _grouped(rows: Array) -> Array:
 	var by := {}
 	for r in rows:
-		if not by.has(r.name): by[r.name] = {"name": r.name, "def": r.def, "n": 0, "dmg": 0.0, "taken": 0.0, "healed": 0.0, "kills": 0, "sup": 0.0, "aura": r.aura, "dt": r.dt, "who": r.get("who", ""), "tip": [], "burnt": false}
+		if not by.has(r.name): by[r.name] = {"name": r.name, "def": r.def, "n": 0, "dmg": 0.0, "taken": 0.0, "healed": 0.0, "kills": 0, "sup": 0.0, "aura": r.aura, "dt": r.dt, "who": r.get("who", ""), "tip": []}
 		var g: Dictionary = by[r.name]
 		g.n += 1
 		for k in ["dmg", "taken", "healed", "kills", "sup"]: g[k] += r[k]
 		if r.level: g.tip.append("Lv %d" % r.level + (", %s" % r.path_name if r.path_name != "" else ""))
-		if r.get("burnt", false): g.burnt = true
 	return by.values()
 
 # a number as its column writes it; "" for none
@@ -369,7 +368,6 @@ func _row_tip(r: Dictionary) -> String:
 	elif r.has("who") and r.who != "": t += "\nThe enemy's boss." if r.who == "lord" else "\nThe enemy's champion."
 	if r.n > 1: t += "\n%d copies, added together:" % r.n
 	for l in r.tip: t += "\n" + l
-	if r.burnt: t += "\n[color=#ff9a7a]Burned by Ashfall[/color]"
 	if r.aura: return t + "\n%s Bonus damage [b]%s[/b]\nWhat its aura added to units from adjacent buildings. Their rows count it too." % [UI.img("s_dmg", 16), _num(r, "dmg") if r.sup >= 0.5 else "0"]
 	for c in COLS:
 		var n := _num(r, c[0])
@@ -407,8 +405,6 @@ func _row(g: GridContainer, r: Dictionary, cols: Array, top: float) -> Control:
 		n.grow_horizontal = Control.GROW_DIRECTION_BEGIN; n.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		n.add_theme_color_override("font_outline_color", Color("#ead9b4")); n.add_theme_constant_override("outline_size", UI.px(6))
 		pic.add_child(n)
-	if r.burnt:
-		var fl := _icon(Icons.glyph("flame", Color("#b8431a"), 48), 20); fl.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT); pic.add_child(fl)
 	var bar := TypeBar.new()
 	bar.f = (r.dmg + r.sup) / top; bar.col = r.get("col", Color(TYPE_COL.get(r.dt, AURA_COL)))
 	bar.custom_minimum_size = Vector2(UI.px(70), UI.px(18)); bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER

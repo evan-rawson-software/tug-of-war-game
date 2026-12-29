@@ -37,7 +37,7 @@ func _run() -> void:
 	fails += await _battle(co, 13, true)
 	fails += await _boss_row(Ctl, Sim)
 	fails += _ink_base()
-	for how in ["watch", "build on it", "fight on", "calm"]: fails += await _ashfall(Ctl, Sim, GD, how)
+	for calm in [false, true]: fails += await _last_boss(Ctl, Sim, GD, calm)
 	if catch.errors.size():
 		for e in catch.errors.slice(0, 12): print("ERROR ", e)
 		fails += catch.errors.size()
@@ -173,9 +173,8 @@ func _short_report(ctl) -> int:
 	vp.free()
 	return bad
 
-# Ashfall on the screen: the burnt building stands until the camera is home, then burns down; building on its tiles or
-# starting the round takes it away at once, and calm effects need no camera trip
-func _ashfall(Ctl, Sim, GD, how: String) -> int:
+# the last boss's fight on the screen: it opens with his rule, which stays under the round, and the bases stand when he comes out
+func _last_boss(Ctl, Sim, GD, calm: bool) -> int:
 	var setup: Dictionary = Ctl.sample_setup(5)
 	setup.opts.enemy = {"rules": {"warlord": true, "laststand": true}}
 	var scr = load(SCREEN).instantiate()
@@ -183,7 +182,7 @@ func _ashfall(Ctl, Sim, GD, how: String) -> int:
 	await process_frame
 	scr.start(setup, {})
 	var opens: String = scr.hud.banner_lbl.text
-	scr.set_access({"calm": how == "calm"})
+	scr.set_access({"calm": calm})
 	var ctl = scr.ctl
 	var bad := 0
 	if opens != "Last Stand": print("FAIL: his fight opens with %s" % opens); bad += 1
@@ -193,58 +192,22 @@ func _ashfall(Ctl, Sim, GD, how: String) -> int:
 		for at in s.unlocked.keys():
 			if Sim.place(ctl.st, 0, id, at.x, at.y) != null: break
 	scr.board.sync()
-	var top = s.placed.filter(func(b): return b.def.kind == "spawner")[0]
-	top.dmgDone = 9000.0
-	# the last boss's rules stand under the round, and Ashfall's names the building it would take
+	var n: int = s.placed.size()
+	for b in s.placed: b.dmgDone = 9000.0
 	scr.hud.refresh()
-	var rules := func() -> Array: return scr.hud.rule_row.get_children().map(func(c): return str(c.name))
-	if rules.call() != ["Rule_laststand", "Rule_ashfall"]: print("FAIL: the boss's rules show as %s" % [rules.call()]); bad += 1
-	elif not scr.hud.rule_row.get_node("Rule_ashfall").tooltip_text.contains(top.def.name) or not scr.hud.rule_row.get_node("Rule_laststand").tooltip_text.contains("40%"): print("FAIL: the boss's rules don't say what they do"); bad += 1
+	var sign_up := func() -> bool: return scr.hud.rule_row.get_children().map(func(c): return str(c.name)) == ["Rule_laststand"] and scr.hud.rule_row.get_child(0).tooltip_text.contains("40%")
+	if not sign_up.call(): print("FAIL: the boss's rule doesn't show, or doesn't say what it does"); bad += 1
 	ctl.start_round()
 	await process_frame
 	ctl.st.sides[1].towerHp = ctl.st.sides[1].towerMaxHp * GD.CFG.gateAt - 1.0
 	for i in 600:
 		if ctl.is_build(): break
 		await process_frame
-	if rules.call() != ["Rule_laststand"]: print("FAIL: Ashfall has fallen and its sign still stands: %s" % [rules.call()]); bad += 1
-	if s.burnt == null or s.burnt.uid != top.uid or scr.board._ash.is_empty(): print("FAIL: Ashfall (%s): it should stand, about to burn" % how); bad += 1
-	if how == "calm":   # a top roll at level 9: its light is no part of the building to rim, and none of it is left when it burns
-		var BM = scr.board.BM; var d: Dictionary = GD.DEF.h_fire.duplicate(); d.roll = [25, 25]
-		var n: Node3D = BM.model(d, {"lv": 9, "path": "A", "rot": 0, "team": 0, "roll": 1.6})
-		var li = n.get_node_or_null("Trim/Light"); var cr = n.get_node_or_null("Crown")
-		if li == null or cr == null: print("FAIL: Ashfall: no light to put out"); bad += 1
-		else:
-			if li in load("res://godot/battle_ui/picking.gd")._parts(n): print("FAIL: the light in the trim counts as the building"); bad += 1
-			BM.douse(n)
-			if li.visible or cr.visible: print("FAIL: Ashfall: lights left on what burns"); bad += 1
-		n.free()
-	if how == "build on it":
-		var other: String = ctl.loadout_ids()[0] if ctl.loadout_ids().size() else ""
-		if other == "":
-			Sim.sell(ctl.st, 0, s.placed[0].uid); other = ctl.loadout_ids()[0]
-		s.gold = 30000.0
-		for r in 4:
-			for c in Sim.tilesOf(top): for t in Sim.tiles(GD.DEF[other], r):   # each of its tiles on each that burnt
-				ctl.pick_card(other); ctl.rot = r
-				var at: Vector2i = c - t
-				if Sim.canPlace(s, GD.DEF[other], at.x, at.y, r) and scr.board._ash.size(): ctl.place_at(at)
-		scr.board.sync()
-	elif how == "fight on":
-		ctl.start_round(); await process_frame
-	if how in ["build on it", "fight on"]:
-		if not scr.board._ash.is_empty(): print("FAIL: Ashfall (%s): it should be gone at once" % how); bad += 1
-	var burned := false
-	var was := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - was < 9000 and not scr.board._ash.is_empty():
-		if scr.board._ash.t >= 0.0:
-			burned = true
-			var news = scr.hud.news.get_node_or_null("AshNews")
-			if news == null or not news.find_children("*", "Label", true, false).any(func(l): return l.text.contains(top.def.name)): print("FAIL: Ashfall (%s): no word of what burned" % how); bad += 1; break
-		await process_frame
-	if how in ["watch", "calm"] and not burned: print("FAIL: Ashfall (%s): it should burn" % how); bad += 1
-	if not scr.board._ash.is_empty(): print("FAIL: Ashfall (%s): it should have burned down" % how); bad += 1
-	await create_timer(0.5).timeout
-	if how == "calm":   # co-op: a player who comes back after he has come out doesn't see it a second time
+	if ctl.st.get("lord") == null: print("FAIL: he didn't come out"); bad += 1
+	if not sign_up.call(): print("FAIL: his rule's sign is gone once he is out"); bad += 1
+	await create_timer(0.5 if calm else 4.5).timeout
+	if n == 0 or s.placed.size() != n or scr.board.models.size() != n: print("FAIL: he took a building: %d of %d stand, %d drawn" % [s.placed.size(), n, scr.board.models.size()]); bad += 1
+	if calm:   # co-op: a player who comes back after he has come out doesn't see it a second time
 		var st: Dictionary = ctl.st
 		scr.start(setup, {"state": st}); await process_frame
 		st.round += 1; scr._on_phase("combat", "build")

@@ -128,7 +128,6 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				var th := Kit.hbox(20, [Kit.chip(Icons.type(he.dt), he.dt, "Sub", 30, CT.dmg_tip(he.dt)), Kit.chip(Icons.type(he.at), he.at, "Sub", 30, CT.arm_tip(he.at))])
 				th.name = "Types"
 				v.add_child(th)
-				if GD.RUN.ASHFALL.on: _rule(v, GD.RUN.ASHFALL.name, GD.RUN.ASHFALL.text)
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
 			var more := int(round(100 * (Sim.teamFoe(1 + n.extra.size(), n.type == "boss") + (float(GD.COOP_CFG.sunderFoe) if dare != null and dare.id == "sundered" else 0.0))))
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()) + (", units [b]+%d%%[/b] health and damage" % more if more > 0 else ""))

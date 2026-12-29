@@ -145,15 +145,6 @@ func _no_gain() -> void:
 	var c1 := Sim.cost(t.sides[0], GD.DEF.h_fire)
 	Sim.lift(t, 0, x.uid)
 	ok(c1 < c0 and Sim.cost(t.sides[0], GD.DEF.h_fire) == c1, "a second copy costs the same whether the first stands or not")
-	# Ashfall burns the best building wherever it is
-	var f := _battle(["h_fire", "o_earth"])
-	var best = Sim.place(f, 0, "h_fire", 0, 0)
-	Sim.place(f, 0, "o_earth", 3, 3)
-	best.dmgDone = 500.0
-	Sim.lift(f, 0, best.uid)
-	var had: float = f.sides[0].gold
-	Sim.ashfall(f)
-	ok(is_same(f.sides[0].burnt, best) and f.sides[0].stored.is_empty() and f.sides[0].gold == had + best.spent, "Ashfall takes it out of the inventory too")
 
 func _fight(st: Dictionary) -> void:
 	while st.phase == "combat": Sim.tick(st, Sim.C("dt"))

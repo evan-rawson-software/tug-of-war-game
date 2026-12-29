@@ -608,7 +608,7 @@
    "card": {"name": "Bloodlust", "text": "+15% damage per kill (max +150%)."},
    "paths": {
     "A": {"name": "Blood frenzy", "text": "Max +300% instead of +150%.", "v": 3, "fit": {"base": 1}, "grow": true},
-    "B": {"name": "War cry", "text": "When a Grunt gets a kill, nearby Grunts heal 10% health.", "v": 0.1, "fit": {"base": 1}, "grow": true}
+    "B": {"name": "War cry", "text": "Its Grunts' kills heal all nearby Grunts for 10% health.", "v": 0.1, "fit": {"base": 1}, "grow": true}
    }
   },
   {
@@ -624,7 +624,7 @@
    "unit": {"name": "Headhunter", "n": 3, "hp": 26, "dmg": 10.4, "ivl": 1.1, "rng": 15, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"backline": true}},
    "card": {"name": "Snipe", "text": "Attacks the back line first."},
    "paths": {
-    "A": {"name": "Trophies", "text": "Each kill gives all Headhunters +5% damage this battle.", "v": 0.05, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Trophies", "text": "Each kill by its Headhunters gives them all +5% damage this battle.", "v": 0.05, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Poison darts", "text": "Hits poison for another 30% damage over 3s.", "v": 0.3, "fit": {"base": 1}, "grow": true}
    }
   },
@@ -1379,7 +1379,6 @@
     {"id": "chest", "name": "War Chest", "text": "+600 starting gold.", "gives": {"gold": 600}},
     {"id": "tribute", "name": "Tribute", "text": "+80 gold each round.", "gives": {"income": 80}}
   ],
-  "ASHFALL": {"on": true, "name": "Ashfall", "text": "when he comes out, each side loses the building that did the most damage and gets its gold back."},
   "EVENTS": [
    {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win: 2 relics", "cost": "The enemy is an elite", "text": "Win: 2 relics."},
    {"id": "oath", "name": "The Oath of Three", "gain": "Win: reroll those 3 for better stats", "cost": "Only 3 of your buildings can fight", "text": "Only the 3 you picked can fight. Win: reroll those 3 for better stats."},

@@ -29,7 +29,9 @@ const Collar := preload("res://godot/battle/unit_collar.gd") # what a tamed unit
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
 const METRE := 1.2                               # world units per metre of the models
-const SIZE := {"ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 1.36, "the_headsman": 1.9}
+# The Skeleton and the Flung Goblin, which a fight calls up in the middle of the crowd, are drawn bigger than they were modelled, so that they are
+# as easy to see as the smaller units a building sends (Evan, 2026-12-29: "Check the size of other spawned units like skeletons and goblins")
+const SIZE := {"skeleton": 1.15, "flung_goblin": 1.4, "ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 1.36, "the_headsman": 1.9}
 const MODEL := {"the_headsman": "grunt"}         # units drawn with another's model, in their own size and look
 const FPS := 24.0
 # the attack frame (24 a second) on which the blow lands
@@ -50,10 +52,12 @@ const TALL := 4.6
 const TITAN_STEP := 0.05
 const TITAN_MOST := 1.2
 # Splitting: the fallen one swells for a blink (SWELL) and bursts, and its two small copies hop out of it to where the rules have them.
-# They are drawn PIECE as big as it was. All by the battle's clock, and only drawn: in the rules they stand and fight at once
+# They are drawn smaller than it was (part_of): a tall unit's by the most, a short one's by the least, so that every copy is easy to see in a crowd
+# and still clearly the smaller one (Evan, 2026-12-29: "When units split they are too small and hard to see"; they were all 0.6). All by the battle's clock, and only drawn: in the rules they stand and fight at once
 const SWELL := 0.10
 const HOP := 0.40
-const PIECE := 0.6
+const PIECE := Vector2(0.7, 0.85)                # the smallest and the biggest share of its size
+const PIECE_STEP := 0.08                         # and how much of it each world unit of its height takes off
 # The rules set them down side by side across the lane, where one hides the other: so they come down this far apart along it too (each way, for
 # a unit of the usual size) and close up as they walk on
 const APART := 0.95
@@ -160,6 +164,7 @@ class Rec:
 	var boss: Warlord = null      # the last boss himself: what only he does
 	var special := ""             # its building's trait (unit_traits.gd)
 	var shell := 0.0              # how much of a Shielded unit's bubble shows
+	var part := 1.0               # a small copy's body, against a whole one's (Splitting)
 	var lift := 0.0               # how much higher a small flyer hangs, so that it flies where its kind does
 	var splits := false           # it fell and split: it swells and is gone
 	var hop := -1.0               # a small copy's way out of the one it was: seconds since that fell, -1 when it has landed
@@ -461,11 +466,12 @@ func _acquire(u) -> Rec:
 	r.tall = clampf(1.0 + TITAN_STEP * (u.nth - 1), 1.0, TITAN_MOST)
 	r.size *= r.tall
 	if r.big > 1.0: r.size = r.big * 1.1
-	r.lift = 0.0; r.splits = false; r.hop = -1.0; r.out = Vector3.ZERO
+	r.lift = 0.0; r.part = 1.0; r.splits = false; r.hop = -1.0; r.out = Vector3.ZERO
 	if u.piece:
 		if r.big == 1.0: r.size = pow(maxf(0.8, u.rad / Sim.SPLIT_SIZE) / 0.8, 0.8) * r.tall
-		r.size *= PIECE; r.tall *= PIECE
-		if r.type == "flyer": r.lift = r.kind.mid * r.kind.scale * r.big * (1.0 - PIECE)
+		r.part = part_of(r.kind)
+		r.size *= r.part; r.tall *= r.part
+		if r.type == "flyer": r.lift = r.kind.mid * r.kind.scale * r.big * (1.0 - r.part)
 		_leap(r)
 	add_child(r.node)
 	r.node.visible = true
@@ -618,7 +624,7 @@ func _leap(r: Rec) -> void:
 	r.hop = 0.0
 	r.out = (Vector3(was.x, 0, was.z) if was != null else way.at(f.pos, f.lat)) - Vector3(r.x, 0, r.z)
 	r.out.y = 0.0
-	r.away = APART * r.size / PIECE * (1.0 if f.ids[0] == r.id else -1.0)
+	r.away = APART * r.size / r.part * (1.0 if f.ids[0] == r.id else -1.0)
 	if was != null: r.yaw = was.yaw
 
 # still inside the one it comes out of
@@ -914,6 +920,9 @@ static func _flies(slug: String) -> bool: return str(_rarity(slug)[2].kind) == "
 
 func top_of(r: Rec) -> float:
 	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage]) * r.big * r.tall + r.lift
+
+# how big a small copy of this kind is drawn, against a whole one
+static func part_of(k: Kind) -> float: return clampf(1.0 - PIECE_STEP * k.top * k.scale, PIECE.x, PIECE.y)
 
 # how much bigger a champion of this kind is drawn
 static func grown(k: Kind) -> float:
