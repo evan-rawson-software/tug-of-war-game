@@ -1,13 +1,13 @@
 {
  "slug": "bonehurler",
- "hit": 11,
- "abilityHit": 20,
+ "hit": 14,
+ "abilityHit": 28,
  "actions": {
-  "idle": 48,
-  "walk": 24,
-  "attack": 29,
-  "ability": 38,
-  "die": 48
+  "idle": 72,
+  "walk": 50,
+  "attack": 64,
+  "ability": 65,
+  "die": 46
  },
  "tier": 1,
  "element": "Earth",
@@ -69,5 +69,6 @@
    "#5c566a",
    "#2a2536"
   ]
- }
+ },
+ "stride": 3.016
 }
