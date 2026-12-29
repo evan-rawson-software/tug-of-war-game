@@ -108,6 +108,8 @@ class InkUnit(K.Unit):
         light: the light copy's triangles at level 1 with its own element (default: as many as its shape needs, 3,500 to 4,500, a big one or a commander's up to 5,500)."""
         g = self.old; om = json.load(open(os.path.join(REPO, 'assets', 'units', 'v2', 'meta', self.slug + '.json'))) if os.path.exists(os.path.join(REPO, 'assets', 'units', 'v2', 'meta', self.slug + '.json')) else {}
         if actions is None: actions = [(n, g['act_' + n], n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die') if 'act_' + n in g]
+        import moves; actions, say = moves.own(self, actions, hit if hit is not None else om.get('hit'), ability_hit if ability_hit is not None else om.get('abilityHit'))      # its own Ink Legend moves (moves/<slug>.py)
+        hit, ability_hit = say['hit'], say['abilityHit']
         for os_ in F.groups.values():
             for o in os_:
                 assert o.data.uv_layers.get('UV'), 'a part without T(...)'
@@ -138,6 +140,8 @@ class InkUnit(K.Unit):
         meta = {'slug': self.slug, 'hit': hit if hit is not None else om.get('hit'), 'abilityHit': ability_hit if ability_hit is not None else om.get('abilityHit'), 'actions': fr, 'tier': self.tier, 'element': el, 'groups': t,
                 'top': round(top, 3), 'mounts': self.kits.get('mounts', {}), 'tris': looks(t, el, self.tier), 'light': looks(tl, el, self.tier)}
         if self.pal: meta['palette'] = self.pal
+        meta.update({k: v for k, v in say.items() if v is not None and k not in ('hit', 'abilityHit')}); meta['stride'] = moves.stride(os.path.join(OUT, 'units', self.slug + '.glb'), say.get('stride'))
+        meta = {k: v for k, v in meta.items() if v is not None or k in ('hit', 'abilityHit')}
         json.dump(meta, open(os.path.join(OUT, 'units', 'meta', self.slug + '.json'), 'w'), indent=1)
         print('INK UNIT', self.slug, 'full', meta['tris'], 'light', meta['light'], 'bytes', [os.path.getsize(q) for q in (os.path.join(OUT, 'units', p, self.slug + '.glb') for p in ('', 'lod')) if os.path.exists(q)], fr)
         self._warn(meta)
