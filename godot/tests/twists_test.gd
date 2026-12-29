@@ -20,7 +20,7 @@ func put(st: Dictionary, id: String, at = null, si := 0) -> Sim.Building:
 
 func strip(map: Dictionary) -> String:
 	var m: Dictionary = map.duplicate(true)
-	for row in m.floors: for n in row: if n.get("enemy") != null: n.enemy.modifier = null
+	for row in m.floors: for n in row: if n.get("enemy") != null: n.enemy.modifier = null; n.enemy.erase("second")
 	return JSON.stringify(m)
 
 func run() -> bool:
@@ -63,7 +63,7 @@ func _map(all: Array) -> void:
 	var was := all.map(func(t): return t.on)
 	all[0].on = false
 	var less := Run.newRun(77)
-	ok(less.map.floors.all(func(row): return row.all(func(n): return Run.twist(n) == null or Run.twist(n).id != all[0].id)), "a twist that is off is not dealt")
+	ok(less.map.floors.all(func(row): return row.all(func(n): return Run.twist(n) == null or Run.twist(n).id != all[0].id and n.enemy.get("second") != all[0].id)), "a twist that is off is not dealt")
 	for t in all: t.on = false
 	var none := Run.newRun(77)
 	ok(none.map.floors.all(func(row): return row.all(func(n): return Run.twist(n) == null or n.type == "midboss")), "all off: no twists but the mid-run boss's own")

@@ -477,6 +477,11 @@ static func bossRule(id):
 # the twist a stop's battle is fought under, or null (none while an Echo stands there)
 static func twist(n: Dictionary):
 	return Sim.Twists.info(n.enemy.get("modifier")) if n.get("enemy") != null and n.get("echo") == null else null
+# all of them: on the tier Wild Lands a second one (Evan, 2026-12-29: "Build it"), which every map holds ready
+static func twists(run: Dictionary, n: Dictionary) -> Array:
+	var one = twist(n)
+	var two = Sim.Twists.info(n.enemy.get("second")) if one != null and tierRule(run, "wild") != null else null
+	return [one, two].filter(func(t): return t != null)
 
 # ---- difficulty tiers (Evan: ascension style, one new rule per tier, and they stack). run.tier 0 is the normal game;
 # tier n has the first n rules of RUN.TIERS. What a rule needs is with it there.
@@ -611,33 +616,6 @@ static func rulesAt(run: Dictionary, n: Dictionary) -> Array:
 	if n.get("enemy") == null or n.enemy.get("rule") == null: return []
 	if n.type == "boss" and tierRule(run, "twin") != null: return GD.RUN.BOSS_RULES.map(func(r): return r.id)
 	return [n.enemy.rule]
-
-# Weary Champions: the building that sits out the next battle (its pool key), or null. Once the others that send units are sold it
-# fights after all
-static func resting(run: Dictionary):
-	var key = run.get("resting")
-	return key if entry(run, key) != null and run.pool.any(func(e): return e.key != key and isSpawner(e.id)) else null
-# the buildings that may sit out the battle after the one at this stop, by the rules below
-static func canTire(run: Dictionary, n: Dictionary) -> Array:
-	if tierRule(run, "weary") == null or int(n.floor) < planOf(run).find("midboss"): return []
-	return run.pool.filter(func(e): return e.key != resting(run) and BASE(e.id).kind == "spawner" and run.pool.any(func(x): return x.key != e.key and isSpawner(x.id))).map(func(e): return e.key)
-# mine: your side when the battle ended. Your last other spawner never leaves you without one
-static func _tire(run: Dictionary, n: Dictionary, mine) -> void:
-	if tierRule(run, "weary") == null: return
-	var brought: Array = run.pool.filter(func(e): return e.key != resting(run))
-	run.resting = null
-	if mine == null or int(n.floor) < planOf(run).find("midboss"): return
-	var defs := battleDefs(brought)
-	var top := 0.0
-	var key = null
-	for i in brought.size():
-		if BASE(brought[i].id).kind != "spawner": continue   # a Titan's Cradle rests like any other
-		var d := 0.0
-		for b in Sim.owned(mine):   # one you picked up fought too
-			if b.def.id == defs[i].id: d += b.counts()[0]   # as the battle report ranks them
-		if d > top:
-			top = d; key = brought[i].key
-	if run.pool.any(func(e): return e.key != key and isSpawner(e.id)): run.resting = key
 
 static func spawnerPower(d: Dictionary) -> float:
 	return float(d.unit.n) * sqrt(float(d.unit.hp) * float(d.unit.dmg) / float(d.unit.ivl))
@@ -1055,8 +1033,6 @@ static func battleSetup(run: Dictionary, keys: Array):
 	var n = node(run, run.at)
 	if n == null or n.get("enemy") == null:
 		return null
-	if resting(run) != null and entries.size() > 1:
-		entries = entries.filter(func(e): return e.key != run.resting)
 	var dare = dareAt(run, n)
 	if dare != null and dare.id == "oath":
 		var sworn := entries.filter(func(e): return run.dare.keys.has(e.key))
@@ -1091,7 +1067,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 			"ai": ai,
 			"player": {"tagBonus": tagBonus(run), "rules": relicRules(run), "towerHp": run.tower.hp, "towerDmg": run.tower.dmg, "head": headStarts(entries, defs)},
 			"enemy": enemyOpts,
-			"twists": [en.modifier] if en.get("modifier") != null else [],
+			"twists": twists(run, n).map(func(t): return t.id),
 		},
 	}
 	if commander(run) != null: s.opts.player.rules.commander = run.commander
@@ -1153,7 +1129,6 @@ static func settleReload(run: Dictionary) -> bool:
 	log_(run, "You left the game during a battle, so it counts as a loss.")
 	return finishBattle(run, false)
 
-# mine: your side when the battle ended (st.sides[0]), for the tier Weary Champions; null when there was no battle to read
 # the relics a win at this stop gives: [how many you pick, of how many]. The map's pop-up says it, so both read it here
 static func relicPrize(run: Dictionary, n: Dictionary) -> Array:
 	var C = CFG()
@@ -1163,7 +1138,7 @@ static func relicPrize(run: Dictionary, n: Dictionary) -> Array:
 	var of := mini(int(C.eliteRelicChoices), freeRelics(run).size())
 	return [mini(int(C.gauntletRelics) if dare == "gauntlet" or dare == "sundered" and n.type == "elite" else 1, of), of]
 
-static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
+static func finishBattle(run: Dictionary, won: bool) -> bool:
 	if run.phase != "loadout":
 		return false
 	var n = node(run, run.at)
@@ -1171,7 +1146,6 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 		return false
 	var C = CFG()
 	run.inBattle = null
-	_tire(run, n, mine)
 	var dare = dareAt(run, n)
 	var sworn: Array = run.dare.keys if dare != null and dare.id == "oath" else []
 	var prize := relicPrize(run, n)
@@ -1536,9 +1510,9 @@ static func dareAt(run: Dictionary, n):
 	if n == null or run.get("dare") == null or not _has_num(run.dare.stops, n.id): return null
 	return EVENT(run.dare.id)
 
-# the buildings that can swear the Oath of Three: all but one that sits out the next battle
+# the buildings that can swear the Oath of Three
 static func oathCan(run: Dictionary) -> Array:
-	return run.pool.filter(func(e): return e.key != resting(run))
+	return run.pool.duplicate()
 static func oathOk(run: Dictionary, keys) -> bool:
 	if typeof(keys) != TYPE_ARRAY or keys.size() != int(CFG().oathKeep): return false
 	var can := oathCan(run)

@@ -25,8 +25,6 @@ func build(m: Node, o := {}) -> GridContainer:
 	keys = run.pool.map(func(e): return e.key)
 	var w := minf(float(o.get("width", 190)), floorf((float(o.get("room", 1040)) - gap * (cols - 1)) / cols))
 	setup(run.pool.map(func(e): return _card(e, bool(o.get("sell", false)))), {"columns": cols, "width": w, "gap": gap, "inspector": o.get("inspector"), "sel": keys.find(o.get("sel", "")), "quiet": o.get("quiet", false)})
-	for i in run.pool.size():
-		if Run.resting(run) == keys[i]: tiles[i].rest()
 	for i in n - run.pool.size(): _place(w, i >= n - run.pool.size() - stones)
 	tree_entered.connect(_even, CONNECT_ONE_SHOT | CONNECT_DEFERRED)   # the writing has its size once it is on the screen
 	# with a controller, A on the chosen card goes on to its Sell button

@@ -128,11 +128,12 @@ class Crest extends Control:
 # the banner behind a big title: a ribbon with folded tails (gold for news, red for a loss)
 class Ribbon extends Control:
 	var tone := 0
+	var grow := 0.0   # how much longer it hangs for more lines
 	func _draw() -> void:
-		var w := size.x; var h := size.y
+		var w := size.x; var h := size.y - grow
 		var main: Color = [Color("#7a2e22"), Color("#2c5a2e"), Color("#5a1e18")][tone]
 		var dark: Color = main.darkened(0.45)
-		var y0 := h * 0.18; var y1 := h * 0.82
+		var y0 := h * 0.18; var y1 := h * 0.82 + grow
 		draw_colored_polygon(PackedVector2Array([Vector2(0, y0 + h * 0.12), Vector2(w * 0.1, y0 + h * 0.12), Vector2(w * 0.1, y1 + h * 0.12), Vector2(0, y1 + h * 0.12), Vector2(w * 0.04, (y0 + y1) / 2 + h * 0.12)]), dark)
 		draw_colored_polygon(PackedVector2Array([Vector2(w, y0 + h * 0.12), Vector2(w * 0.9, y0 + h * 0.12), Vector2(w * 0.9, y1 + h * 0.12), Vector2(w, y1 + h * 0.12), Vector2(w * 0.96, (y0 + y1) / 2 + h * 0.12)]), dark)
 		draw_rect(Rect2(w * 0.06, y0 - 3, w * 0.88, y1 - y0 + 6), Color("#2a1a08"))

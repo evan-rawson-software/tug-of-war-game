@@ -23,7 +23,6 @@ var _crowns: Label
 var _deck: Button
 var _row: HBoxContainer          # the relic icons
 var _tier: HBoxContainer         # the difficulty tier's rules, on a run that has one
-var _rests: HBoxContainer        # the building that sits out the next battle (tier Weary Champions)
 var _boons: HBoxContainer        # an Endless run's boons, one icon for each kind
 var _floor: HBoxContainer        # and its floor
 var _boons_of = null             # the seed of the run they are from
@@ -67,8 +66,6 @@ func build() -> void:
 	_deck.tooltip_text = "Your buildings"
 	_deck.set_meta("tut", "pool")
 	h.add_child(_deck)
-	_rests = Kit.hbox(0)
-	h.add_child(_rests)
 	_boons = Kit.hbox(8)
 	_boons.name = "Boons"
 	h.add_child(_boons)
@@ -131,21 +128,12 @@ func refresh(run: Dictionary, deck := _deck.visible) -> void:
 		_crowns.modulate = Pal.GOOD if cr > _last_crowns else Pal.BAD
 		create_tween().tween_property(_crowns, "modulate", Color.WHITE, 0.6)
 	_last_crowns = cr
-	for ch in _tier.get_children() + _rests.get_children(): ch.queue_free()
+	for ch in _tier.get_children(): ch.queue_free()
 	var rules := Run.tierRules(run)
 	for i in rules.size():
 		var tip := "%s: %s" % [rules[i].name, rules[i].text]
 		if i == rules.size() - 1 and not Run.endless(run): tip += "\n" + Run.tierFoeText(Run.tierOf(run), true)   # on the tier's own mark, for all of them
 		_tier.add_child(Kit.icon(Icons.tier(rules[i].id, 96), 42, tip))
-	var tired = Run.entry(run, Run.resting(run))
-	if tired != null:
-		var d = Run.defFor(tired)
-		var pic := Kit.icon(main.pictures.picture(d), 62, "%s sits out the next battle" % d.name)
-		pic.name = "Resting"
-		var moon := Kit.icon(Icons.tier("weary", 64), 0)
-		moon.position = Vector2(36, 24); moon.size = Vector2(28, 28)
-		pic.add_child(moon)
-		_rests.add_child(pic)
 	_run = run
 	_floor.visible = Run.endless(run)
 	if _floor.visible:

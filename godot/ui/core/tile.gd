@@ -317,15 +317,6 @@ func set_added(on: bool) -> void:
 	c.position = Vector2(custom_minimum_size.x - 27, -14)   # clear of the shape
 	add_child(c)
 
-# it sits out the next battle (difficulty tier Weary Champions): dimmed, with the tier's moon on it
-func rest() -> void:
-	_pic.self_modulate = Color(0.5, 0.52, 0.68)
-	var moon := Kit.icon(Icons.tier("weary", 96), int(custom_minimum_size.x * 0.3))
-	moon.name = "Resting"
-	moon.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pic.add_child(moon)
-
 func set_selected(v: bool) -> void:
 	selected = v
 	if _glow: _glow.visible = v

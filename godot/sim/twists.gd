@@ -1,9 +1,9 @@
 # Battle twists: one rule that both sides fight under (Evan, 2026-12-22, from the ideas for the critic's score: "Do all of them
-# simultaneously"). Every battle and elite between the mid-run boss and the last boss has one, shown on the run map from the start.
+# simultaneously"). Every battle and elite between the mid-run boss and the last boss has one, two on the tier Wild Lands, shown on the run map from the start.
 # They are RUN.TWISTS in game_data.json: id, name, text, their numbers (v), and `on`: false leaves one out of new runs.
 #
 # Any battle can have any of them, one or several: give Sim.newBattle opts.twists = ["fog", "rust"]. A stop's twist is
-# node.enemy.modifier, and Run.battleSetup passes it on. What each one does is in sim.gd, where st.twists and side.twists hold
+# node.enemy.modifier, the second one node.enemy.second (Run.twists), and Run.battleSetup passes them on. What each one does is in sim.gd, where st.twists and side.twists hold
 # {id: its numbers}; look for `twists.`.
 extends RefCounted
 
@@ -57,3 +57,34 @@ static func deal(seed_value: int, floors: Array, from_start := false) -> void:
 				for id in before.get(int(n.id), {}): to[id] = maxf(to.get(id, 0.0), before[int(n.id)][id] * 0.8)
 				if n.get("enemy") != null and n.enemy.modifier != null: to[n.enemy.modifier] = 1.0
 		if row[0].type == "midboss": act = 2
+	_second(seed_value, floors, ids)
+
+# two that never share a battle: both say which tiles open first
+const APART := ["tight", "ley"]
+# the tier Wild Lands: a second twist for every stop that was dealt one, kept on every map (Run.twists says when it counts). Other random
+# numbers again, so the first ones stay as they were. It is one the run hasn't had yet while there are any
+static func _second(seed_value: int, floors: Array, ids: Array) -> void:
+	var r := Rng.new(seed_value ^ 0x3C6EF372)
+	var used := {}
+	var had := {}   # stop id -> the twists of the stops right before it
+	for row in floors:
+		for n in row:
+			if n.get("enemy") != null and ids.has(n.enemy.modifier): used[n.enemy.modifier] = used.get(n.enemy.modifier, 0) + 1
+	for f in floors.size():
+		var here: Array = floors[f].filter(func(n): return n.get("enemy") != null).map(func(n): return n.enemy.modifier)
+		for n in floors[f]:
+			if n.get("enemy") == null or not ids.has(n.enemy.modifier): continue
+			var near: Array = here + had.get(int(n.id), [])
+			if f + 1 < floors.size(): near += floors[f + 1].filter(func(m): return n.next.any(func(x): return int(x) == int(m.id)) and m.get("enemy") != null).map(func(m): return m.enemy.modifier)
+			var best = null
+			var least := INF
+			for id in ids:
+				if id == n.enemy.modifier or id in APART and n.enemy.modifier in APART: continue
+				var cost: float = 20.0 * near.count(id) + 10.0 * used.get(id, 0) + r.next()
+				if cost < least:
+					least = cost; best = id
+			if best == null: continue
+			n.enemy.second = best
+			here.append(best)
+			used[best] = used.get(best, 0) + 1
+			for m in n.next: had.get_or_add(int(m), []).append(best)

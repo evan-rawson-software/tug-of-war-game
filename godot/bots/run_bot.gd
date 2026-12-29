@@ -63,7 +63,7 @@ static func travel(run: Dictionary, id) -> void:
 # the battle at n is over. The Echo to share when it makes one, with its file, else null
 static func settle(run: Dictionary, n: Dictionary, rec, won: bool, st: Dictionary, over: bool):
 	var ok: bool = over and Echo.shares(run, n)
-	Run.finishBattle(run, won, st.sides[0])
+	Run.finishBattle(run, won)
 	var done = Echo.finish(rec, won) if ok else null
 	if done != null: done.file = Journal.file(run, n, rec, Echo.rules_version())
 	Journal.battle(run, n, rec, won, over)
@@ -716,7 +716,7 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 	for b: Sim.Building in e.placed:
 		if b.def.kind == "spawner": el[1][b.def.element] = el[1].get(b.def.element, 0.0) + b.spent
 	var level := func(s: Sim.SideState): return s.placed.reduce(func(m, b): return maxi(m, b.level), 0)
-	return {"floor": int(node.floor), "loop": Run.loopOf(run), "grow": snappedf(float(node.enemy.adv.get("grow", 1.0)), 0.01), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
+	return {"floor": int(node.floor), "loop": Run.loopOf(run), "grow": snappedf(float(node.enemy.adv.get("grow", 1.0)), 0.01), "type": node.type, "echo": node.get("echo") != null, "twist": Run.twist(node).id if Run.twist(node) != null else null, "twists": Run.twists(run, node).map(func(t): return t.id), "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
 		"towers": [roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)], "tower_max": [st.sides[0].towerMaxHp, st.sides[1].towerMaxHp], "gold_left": p.gold, "bounty": [p.bounty, e.bounty], "mine": [p.mine, e.mine], "tower_lvl": st.sides[0].towerLvl, "tower_el": p.towerEl, "tower_fa": p.towerFa,
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
 		"brought": brought, "ranks": run.pool.map(func(x): return Run.rollRank(x.get("roll"))), "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el, "deaths": p.deathsAll, "tamed": p.tameCount.dmgDone}

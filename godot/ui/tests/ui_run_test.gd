@@ -125,7 +125,7 @@ func _go() -> void:
 	var store: Dictionary = main.chronicle.store
 	ok(int(store.totals.runs_started) >= runs, "Run history counted the runs (%d)" % int(store.totals.runs_started))
 	ok(store.runs.size() >= runs, "Run history kept the finished runs (%d)" % store.runs.size())
-	if real and "--tier" in args and main.progress.last_for("magra") >= 4: await weary_check()
+	if real and "--tier" in args and main.progress.last_for("magra") >= 4: await wild_check()
 	if real:
 		ok(battles > 0, "battles went through the battle screen (%d)" % battles)
 		ok(int(store.totals.kills) == fought_kills and int(store.totals.damage) > 0, "Run history has the battles' kills and damage (%d of %d, %d)" % [int(store.totals.kills), fought_kills, int(store.totals.damage)])
@@ -562,11 +562,8 @@ func tier_checks() -> void:
 	await begin_or_buy()
 	main.run.slots = 4
 	for id in ["h_fire", "h_storm"]: Run.addToPool(main.run, id)
-	main.run.resting = main.run.pool[-1].key
 	main.go(); await frames(3)
-	ok(main.hud.find_child("Resting", true, false) != null, "the top bar shows who sits out")
 	main.show_pool(); await frames(2)
-	ok(main.deck_window().deck.tiles[-1].find_child("Resting", true, false) != null, "and so does the deck")
 	ok(main.deck_window().deck.places[-1].get_child_count() == 1, "with Dead Weight's stones in a place of their own")
 	main.overlays_close_all()
 	for row in main.run.map.floors:
@@ -1533,32 +1530,28 @@ func play_battle(r: int) -> void:
 	elif not last.is_empty() and int(last.kills) == 0 and last.per_building.is_empty(): ok(false, "Run history has per-building numbers")
 	print("  battle %d: %s in round %d, kills %d, damage %d, tower life %d%%" % [battles, "quit" if was_quit else ("won" if won else "lost"), int(last.get("rounds", 0)), int(last.get("kills", 0)), int(last.get("damage", 0)), int(last.get("tower_life_left", 0))])
 
-# Weary Champions through the real battle screen: after the mid-run boss a building sits out, and the next battle comes without it
-func weary_check() -> void:
+# Wild Lands through the real battle screen: a battle after the mid-run boss has two twists, on its pop-up and under the round
+func wild_check() -> void:
 	main.new_run(main.progress.last_for("magra")); await frames(2)
 	for i in main.run.shop.items.size():
 		if Run.buyBlock(main.run, i) == "": Run.shopBuy(main.run, i)
 	Run.leave(main.run)
 	main.run.slots = 4
 	for id in ["h_fire", "h_earth", "e_storm", "o_earth"]: Run.addToPool(main.run, id)
-	var floors: Array = main.run.map.floors
 	var mid: int = Run.CFG().floorPlan.find("midboss")
-	main.run.at = floors[mid - 1][0].id
+	var stop = null
+	for row in main.run.map.floors.slice(mid + 1): for n in row: if stop == null and n.type == "battle": stop = n
+	var two: Array = Run.twists(main.run, stop).map(func(t): return "Twist_" + t.id)
+	ok(two.size() == 2, "a battle after the mid-run boss has two twists: %s" % [two])
+	main.run.at = main.run.map.floors[int(stop.floor) - 1][0].id
 	main.run.lives = 3
 	main.go(); await frames(2)
-	main.travel(floors[mid][0].id); await frames(3)
+	main.screen._scout(stop.id); await frames(2)
+	ok(two.all(func(t): return main.screen.find_child(t, true, false) != null), "its pop-up says both")
+	main.travel(stop.id); await frames(3)
+	ok(main.battle_node != null and two.all(func(t): return main.battle_node.hud.twist_chips.has_node(t)), "and so does the battle")
+	ok(main.battle_node.ctl.loadout_ids().size() == main.run.pool.size(), "with every building")
 	await play_battle(0)
-	var tired = Run.resting(main.run)
-	ok(tired != null, "a building sits out after the mid-run boss")
-	if tired == null: return
-	for row in floors.slice(mid + 1):
-		for n in row:
-			if n.type == "battle" and main.run.phase == "reward":
-				main.run.offer = null; main.run.phase = "loadout"; main.run.at = n.id
-	main.go(); await frames(3)
-	ok(main.battle_node != null and main.battle_node.ctl.loadout_ids().size() == main.run.pool.size() - 1, "the next battle is fought without it")
-	await play_battle(0)
-	ok(Run.resting(main.run) != tired, "then it is back")
 
 func build_turn(scr, ctl, rr: RandomNumberGenerator) -> void:
 	for b in ctl.side().placed.duplicate():

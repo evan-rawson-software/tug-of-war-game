@@ -20,7 +20,6 @@ func take() -> void:
 	for i in main.run.shop.items.size(): Run.shopBuy(main.run, i)
 	Run.leave(main.run)
 	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow"]: Run.addToPool(main.run, id)
-	main.run.resting = main.run.pool[0].key
 	if want("map"):
 		main.go()
 		for row in main.run.map.floors:

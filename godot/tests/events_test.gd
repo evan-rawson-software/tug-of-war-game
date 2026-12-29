@@ -197,11 +197,6 @@ func _oath() -> bool:
 	full.at = full.map.floors[7][0].id
 	for i in 3: full.pool[i].roll = [25, 25]
 	ok(not Run.eventOpen(full, "oath"), "not when fewer than three can rise")
-	# Weary Champions: the one that sits out can't swear, and never joins the three
-	var t := fresh(8)
-	Run.setTier(t, 4)
-	t.resting = t.pool[0].key
-	ok(not Run.oathOk(t, t.pool.slice(0, 3).map(func(e): return e.key)) and Run.oathOk(t, t.pool.slice(1, 4).map(func(e): return e.key)), "a resting building can't swear")
 	return true
 
 func _duel() -> bool:

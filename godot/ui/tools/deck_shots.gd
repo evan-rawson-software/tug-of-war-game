@@ -33,13 +33,12 @@ func take() -> void:
 	main.show_pool(); await settle()
 	await shot("1_deck")
 	main.deck_window().close(); await settle()
-	# full, one place bought, on the tiers with Dead Weight and Weary Champions
+	# full, one place bought, on a tier with Dead Weight
 	main.run.slots = 1
 	own(["h_earth", "o_frost", "u_earth", "de_light", "e_light", "o_fire", "h_light", "e_frost", "o_shadow"].slice(0, Run.deckSize(main.run) - main.run.pool.size()), {"h_earth": 2})
 	var plain: Dictionary = main.run.duplicate(true)
 	Run.setTier(main.run, 4)
 	main.run.pool.pop_back()
-	main.run.resting = main.run.pool[1].key
 	main.go(); await settle()
 	main.show_pool(); await settle()
 	main.deck_window().deck.select(6, true); await settle()

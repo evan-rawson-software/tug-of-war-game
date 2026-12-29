@@ -799,10 +799,8 @@ func _on_battle_finished(won: bool, record = null) -> void:
 	if coop != null:
 		_coop_battle_done(); return
 	var how := ""
-	var mine = null  # your side, for the difficulty tier Weary Champions
 	if battle_node != null:
 		if battle_node.ctl != null and battle_node.ctl.st.get("quit", false): how = "quit"
-		if battle_node.ctl != null and not battle_node.ctl.st.is_empty(): mine = battle_node.ctl.side()
 	_shut_battle()
 	var info := _battle_info
 	_battle_info = {}
@@ -812,7 +810,7 @@ func _on_battle_finished(won: bool, record = null) -> void:
 	if typeof(rec) == TYPE_DICTIONARY and rec.has("summary"):
 		summary = rec.summary
 		rec.erase("summary")
-	if not Run.finishBattle(run, won, mine):
+	if not Run.finishBattle(run, won):
 		go(); return
 	var done = EchoStore.finish(rec, won) if how == "" else null
 	if done != null and EchoStore.on and info.get("shares", false):

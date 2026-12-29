@@ -591,11 +591,16 @@ func _layout() -> void:
 	news.position = Vector2(vs.x / 2.0 - news.size.x / 2.0, cy)
 	prompt_lbl.reset_size()
 	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, (whose.position.y if whose.visible else strip_panel.position.y if strip_panel.visible else floor_y) - prompt_lbl.size.y - UI.px(4))
-	var rib: Control = banner.get_node("Ribbon")
+	var rib := banner.get_node("Ribbon") as Widgets.Ribbon
+	UI.style_label(banner_lbl, 58, banner_lbl.get_theme_color("font_color"), "display", 8)
 	banner_lbl.reset_size(); banner_sub.reset_size()
-	var bw := maxf(banner_lbl.size.x, banner_sub.size.x) + UI.px(160)
+	var room := vs.x * 0.66
+	if banner_lbl.size.x > room:   # two twists with long names
+		banner_lbl.add_theme_font_size_override("font_size", floori(banner_lbl.get_theme_font_size("font_size") * room / banner_lbl.size.x)); banner_lbl.reset_size()
+	var bw := maxf(maxf(banner_lbl.size.x, banner_sub.size.x) + UI.px(160), banner_lbl.size.x / 0.84)
 	var by := (UI.px(80) + console_top()) * 0.42
-	rib.size = Vector2(bw, UI.px(130)); rib.position = Vector2(vs.x / 2.0 - bw / 2.0, by - UI.px(65))
+	rib.grow = banner_sub.size.y * (1.0 - 1.0 / maxi(1, banner_sub.get_line_count()))   # a line for each twist
+	rib.size = Vector2(bw, UI.px(130) + rib.grow); rib.position = Vector2(vs.x / 2.0 - bw / 2.0, by - UI.px(65))
 	banner_lbl.position = Vector2(vs.x / 2.0 - banner_lbl.size.x / 2.0, by - UI.px(56))
 	banner_sub.position = Vector2(vs.x / 2.0 - banner_sub.size.x / 2.0, by + UI.px(16))
 	if view and view.camera:

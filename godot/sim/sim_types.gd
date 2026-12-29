@@ -326,7 +326,7 @@ class Building:
 	var dmgDone: float = 0.0
 	var supDone: float = 0.0
 	var kills: int = 0
-	# For what the player is shown (the live damage list, the battle report) and for who rests under Weary Champions. over: how much of dmgDone and
+	# For what the player is shown (the live damage list, the battle report). over: how much of dmgDone and
 	# supDone went past what its targets had left. taken: damage its units took, their shields' share too. healed: life its units gave back
 	var over: float = 0.0
 	var gate: float = 0.0   # what its units took off the other team's tower ("What beat you")

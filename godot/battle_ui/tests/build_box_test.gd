@@ -218,8 +218,8 @@ func _fits() -> void:
 		var px: Vector2i = win[0]
 		for tx in win[1]:
 			root.size = px; scr.set_access({"text": tx}); await frames(); hud = scr.hud; box = hud.box
-			for twist in [[], ["riven"], ["last"]]:   # the last: round 2, with the last round's damage open
-				var at := "%s, text %s%s" % [px, tx, ", split lane" if "riven" in twist else (", last round open" if twist.size() else "")]
+			for twist in [[], ["riven"], ["last"], ["veins", "restless"]]:   # the last: round 2, with the last round's damage open
+				var at := "%s, text %s%s" % [px, tx, ", split lane" if "riven" in twist else ", two twists" if "veins" in twist else (", last round open" if twist.size() else "")]
 				await open({"twists": twist.filter(func(t): return t != "last")}); await frames(4)
 				Ctl.last_open = "last" in twist
 				if Ctl.last_open:

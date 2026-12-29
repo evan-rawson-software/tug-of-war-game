@@ -1363,7 +1363,7 @@
     "name": "Endless",
     "text": "The map never ends and enemies keep getting stronger. How far can you get?",
     "grow": 0.03,
-    "rules": ["spoils", "sight", "weary", "twin", "weight"],
+    "rules": ["spoils", "sight", "wild", "twin", "weight"],
     "teamRules": ["sight", "twin", "weight"],
     "eliteStep": 0.1,
     "eliteMost": 0.55,
@@ -1409,7 +1409,7 @@
    {"id": "spoils", "name": "Spoils of War", "text": "Elites and the mid-run boss use a relic. Beat them to take it.", "relics": ["r_lone", "r_pennant", "r_skyhook"]},
    {"id": "weight", "name": "Dead Weight", "text": "Your deck holds 1 less building.", "slots": 1},
    {"id": "sight", "name": "Watchful Foes", "text": "Enemies build to counter your base.", "dig": 0.8},
-   {"id": "weary", "name": "Weary Champions", "text": "From the mid-run boss on, the building that did the most damage sits out the next battle."},
+   {"id": "wild", "name": "Wild Lands", "text": "Battles have 2 twists instead of 1."},
    {"id": "twin", "name": "Twin Crowns", "text": "The last boss has two special rules instead of one."}
   ],
   "COMMANDERS": [

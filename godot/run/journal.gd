@@ -4,8 +4,8 @@
 #   [an action of run.gd by its name (Coop.OWN), its arguments ...]
 #   ["go", stop]                      travels there
 #   ["fight", acts]                   a battle against the enemy AI, with what the player did in it as the battle records it
-#   ["met", won, resting]             a battle against an Echo. resting: the building worn out by it (difficulty tier Weary Champions), or null
-#   ["left", resting]                 a battle the player left, which is a loss
+#   ["met", won]                      a battle against an Echo
+#   ["left"]                          a battle the player left, which is a loss
 # A run without one (co-op, or begun while Echoes were off) shares no Echoes.
 extends RefCounted
 
@@ -20,8 +20,8 @@ static func note(run: Dictionary, step: Array) -> void:
 # after a battle has been settled (Run.finishBattle). rec: its record; ended: it was played to its end
 static func battle(run: Dictionary, node: Dictionary, rec, won: bool, ended: bool) -> void:
 	if run.get("journal") == null: return
-	if not ended: note(run, ["left", run.get("resting")])
-	elif node.get("echo") != null: note(run, ["met", won, run.get("resting")])
+	if not ended: note(run, ["left"])
+	elif node.get("echo") != null: note(run, ["met", won])
 	elif typeof(rec) == TYPE_DICTIONARY and rec.get("acts") != null: note(run, ["fight", rec.acts])
 	else: run.erase("journal")   # nobody knows how it was fought
 

@@ -28,7 +28,7 @@ static func _shapes() -> Dictionary:
 	return {
 		"pick": [["relic", "building", "prize"], "i", "?k"], "skip": [], "shopBuy": ["i", "?k"], "shopSell": ["k"], "shopReroll": [],
 		"shopRetune": ["i", "k", GD.ELEMENTS], "eventChoose": ["choice"], "upgradeNode": ["k"],
-		"leave": [], "go": ["i"], "fight": ["acts", "?id"], "met": ["bool", "?k"], "left": ["?k"],
+		"leave": [], "go": ["i"], "fight": ["acts", "?id"], "met": ["bool"], "left": [],
 	}
 static func _act_shapes() -> Dictionary:
 	return {
@@ -208,7 +208,7 @@ func _settle() -> void:
 		if _rec.rounds[-1].b.is_empty(): return _end("nothing was built")
 		echo = Store.finish(_rec, won)
 		return _end("")
-	Run.finishBattle(_run, won, _st.sides[0])
+	Run.finishBattle(_run, won)
 	_st = null
 
 # an Echo may stand on the usual battle stops after the first floor, unless a dare waits there (main.gd assign_echoes)
@@ -219,10 +219,5 @@ func _echo_stop(n) -> bool:
 func _believe(s: Array) -> void:
 	var n = Run.node(_run, _run.at)
 	var won: bool = s[0] == "met" and s[1]
-	var key = s[2 if s[0] == "met" else 1] if s.size() > (2 if s[0] == "met" else 1) else null
 	if s[0] == "met" and not _echo_stop(n) or Run.battleSetup(_run, _keys()) == null: return _end("step %d: no battle there" % _i)
-	var could := Run.canTire(_run, n)
-	Run.finishBattle(_run, won, null)
-	if key != null:
-		if not could.has(key): return _end("step %d: that building can't be worn out" % _i)
-		_run.resting = key
+	Run.finishBattle(_run, won)

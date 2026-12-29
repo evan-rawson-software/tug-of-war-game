@@ -109,10 +109,9 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				h.name = "Carries"
 				v.add_child(h)
 				_rule(h, "On offer: " + nm, Run.describeRelic(n.enemy.relic).trim_prefix(nm + ": ").replace("your", "its").replace("you have", "it has"))
-			var tw = Run.twist(n)
-			if tw != null:
+			for tw in Run.twists(main.run, n):
 				var th := Kit.hbox(12, [Kit.icon(Icons.twist(tw.id, 96), 44)])
-				th.name = "Twist"
+				th.name = "Twist_" + tw.id
 				v.add_child(th)
 				_rule(th, tw.name, tw.text)
 			if dare != null:

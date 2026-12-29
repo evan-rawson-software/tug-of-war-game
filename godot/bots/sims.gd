@@ -186,7 +186,7 @@ static func summary(runs: Array) -> Array:
 		var l := all.filter(func(b): return b.type == kind)
 		if l.size(): out.append("  %s: %.0f%% won of %d, %.1f rounds" % [kind, share(l, won), l.size(), avg(l, func(b): return b.rounds)])
 	for t in GD.RUN.TWISTS:
-		var l := all.filter(func(b): return b.get("twist") == t.id)
+		var l := all.filter(func(b): return t.id in b.get("twists", [b.get("twist")]))
 		if l.size(): out.append("  %s: %.0f%% won of %d, %.1f rounds" % [t.name, share(l, won), l.size(), avg(l, func(b): return b.rounds)])
 	var echoes := all.filter(func(b): return b.get("echo", false))
 	if echoes.size(): out.append("  against Echoes: %.0f%% won of %d" % [share(echoes, won), echoes.size()])

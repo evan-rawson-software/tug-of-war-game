@@ -17,7 +17,7 @@ class Files extends Node:   # stands in for SteamService
 		return true
 
 func run() -> bool:
-	return _normal() and _foes() and _spoils() and _weight() and _sight() and _weary() and _twin() and _whole_runs() and _progress()
+	return _normal() and _foes() and _spoils() and _weight() and _sight() and _wild() and _twin() and _whole_runs() and _progress()
 
 func fights(r: Dictionary, type: String) -> Array:
 	var out := []
@@ -36,7 +36,7 @@ func at_stop(r: Dictionary, n: Dictionary, ids: Array) -> void:
 func _normal() -> bool:
 	for s in 40:
 		var a := Run.newRun(s)
-		ok(Run.tierOf(a) == 0 and not a.has("tier") and Run.deckSize(a) == int(Run.DECK().size) and Run.resting(a) == null, "a normal run has no tier")
+		ok(Run.tierOf(a) == 0 and not a.has("tier") and Run.deckSize(a) == int(Run.DECK().size) and a.map.floors.all(func(row): return row.all(func(n): return Run.twists(a, n).size() < 2)), "a normal run has no tier")
 		var b := Run.newRun(s, 5)
 		for n in fights(b, "elite") + fights(b, "midboss"): n.enemy.erase("relic")
 		ok(JSON.stringify(a.map) == JSON.stringify(b.map) and JSON.stringify(a.shop) == JSON.stringify(b.shop), "a tier changes neither the map nor the first shop")
@@ -194,48 +194,58 @@ func _sight() -> bool:
 		ok(st.sides[1].mine == (0 if ahead else 1), "it %s" % ("rushes you" if ahead else "digs"))
 	return true
 
-func _weary() -> bool:
-	var r := Run.newRun(4, 4)
-	var mid: Dictionary = fights(r, "midboss")[0]
-	var play := func(n: Dictionary, dmg: Array, over := [0.0, 0.0, 0.0]):
-		r.at = n.id
-		r.phase = "loadout"
-		var setup: Dictionary = Run.battleSetup(r, r.pool.map(func(e): return e.key))
-		var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
-		var side: Sim.SideState = st.sides[0]
-		for i in setup.playerIds.size():
-			var b := Sim.Building.new()
-			b.def = GD.DEF[setup.playerIds[i]]; b.dmgDone = dmg[i]; b.over = over[i]
-			side.placed.append(b)
-		Run.finishBattle(r, true, side)
-		return setup.playerIds
-	at_stop(r, fights(r, "battle")[0], ["h_fire", "h_fire", "h_earth"])
-	play.call(fights(r, "battle")[0], [50.0, 10.0, 5.0])
-	ok(Run.resting(r) == null, "nobody tires before the mid-run boss")
-	play.call(mid, [10.0, 50.0, 5.0])
-	ok(Run.resting(r) == r.pool[1].key, "the copy that dealt the most sits out")
-	ok(Run.resting(saved(r)) == r.pool[1].key, "after a save too")
-	var late: Dictionary = fights(r, "battle")[-1]
-	ok(play.call(late, [10.0, 50.0]).size() == 2 and Run.resting(r) == r.pool[2].key, "it misses one battle, and the next one tires")
-	ok(play.call(late, [10.0, 0.0]).size() == 2 and Run.resting(r) == r.pool[0].key, "then it is back")
-	Run.shopSell(r, r.pool[0].key)
-	ok(Run.resting(r) == null, "a sold building doesn't rest")
-	at_stop(r, late, ["h_fire", "h_earth", "e_earth"])
-	play.call(late, [50.0, 45.0, 0.0], [20.0, 5.0, 0.0])
-	ok(Run.resting(r) == r.pool[1].key, "the top row of the battle report sits out: blows past what a target had left don't count")
-	at_stop(r, late, ["h_fire", "h_earth", "e_earth"])
-	play.call(late, [50.0, 10.0, 0.0])
-	ok(Run.resting(r) == r.pool[0].key, "it sits out while another sends units")
-	r.phase = "map"
-	ok(Run.shopSell(r, r.pool[1].key) and Run.resting(r) == null, "with the other sold it doesn't")
-	r.phase = "loadout"
-	ok(Run.battleSetup(r, r.pool.map(func(e): return e.key)).playerIds.size() == 2, "and comes to the battle")
-	at_stop(r, late, ["h_fire"])
-	play.call(late, [50.0])
-	ok(Run.resting(r) == null, "your only spawner never rests")
-	at_stop(r, late, ["c_cradle", "h_fire", "h_earth"])
-	play.call(late, [50.0, 10.0, 5.0])
-	ok(Run.resting(r) == r.pool[0].key, "a Titan's Cradle rests like any other")
+# Wild Lands (Evan, 2026-12-29: "Build it", in place of a rule that benched your best building): a second twist wherever there is one
+func _wild() -> bool:
+	var firsts := 0
+	var again := 0
+	for s in 60:
+		var r := Run.newRun(s, 4)
+		var easy := Run.newRun(s, 3)
+		var seen := {}
+		var last := []
+		var stops := []
+		for row in r.map.floors: stops += row
+		for n in stops:
+			var tw := Run.twists(r, n).map(func(t): return t.id)
+			var one := n.get("enemy") != null and Run.twist(n) != null
+			ok(tw.size() == (0 if not one else 1 if n.type == "midboss" else 2), "seed %d floor %d: %s" % [s, n.floor, tw])
+			ok(Run.twists(easy, n).size() == int(one), "one on the tier below")
+			if tw.size() < 2: continue
+			ok(tw[0] == n.enemy.modifier and tw[0] != tw[1] and not (tw[0] in ["tight", "ley"] and tw[1] in ["tight", "ley"]), "two that go together: %s" % [tw])
+			for id in tw:
+				firsts += 1
+				if last.has(id) and Run.onePath(r): again += 1
+			last = tw
+			for id in tw: seen[id] = true
+			at_stop(r, n, ["h_fire", "h_earth", "e_earth"])
+			var setup: Dictionary = Run.battleSetup(r, r.pool.map(func(e): return e.key))
+			var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
+			ok(setup.playerIds.size() == 3 and st.twists.has(tw[0]) and st.twists.has(tw[1]), "both reach the battle, and so does every building")
+		ok(JSON.stringify(saved(r).map) == JSON.stringify(r.map), "after a save too")
+	ok(firsts > 200 and again == 0, "%d of %d are in the battle right before too" % [again, firsts])
+	# a run saved before there was a second one, and an Echo's stop
+	var old := Run.newRun(4, 4)
+	var late: Dictionary = fights(old, "battle")[-1]
+	late.enemy.erase("second")
+	ok(Run.twists(old, late).size() == 1, "an old save keeps its one")
+	late.echo = {"name": "Someone"}
+	ok(Run.twists(old, late).is_empty(), "none where an Echo stands")
+	# every pair plays to its end
+	var ids: Array = GD.RUN.TWISTS.filter(func(t): return t.on).map(func(t): return t.id)
+	for i in ids.size():
+		for k in range(i + 1, ids.size()):
+			if ids[i] in ["tight", "ley"] and ids[k] in ["tight", "ley"]: continue
+			var st := Sim.newBattle(["h_fire", "h_earth"], Sim.rollEnemy(i * 10 + k), {"twists": [ids[i], ids[k]]})
+			for round_n in 3:
+				for id in ["h_fire", "h_earth"]:
+					for c in st.sides[0].unlocked.keys():
+						if Sim.place(st, 0, id, c.x, c.y) != null: break
+				if st.phase == "build": Sim.startRound(st)
+				var t := 0
+				while st.phase == "combat" and t < 20000:
+					Sim.tick(st, GD.CFG.dt); t += 1
+				ok(st.phase != "combat", "%s and %s: a round ends" % [ids[i], ids[k]])
+			ok(st.twists.size() == 2, "%s and %s" % [ids[i], ids[k]])
 	return true
 
 func _twin() -> bool:

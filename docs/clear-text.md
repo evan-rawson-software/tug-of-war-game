@@ -254,7 +254,7 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | Spoils of War | Elites and the mid-run boss carry a relic you can win. | Elites and the mid-run boss use a relic. Beat them to take it. |
 | Dead Weight | Your deck holds 1 building less. | Your deck holds 1 less building. |
 | Watchful Foes | Enemies see your base and build against it. | Enemies build to counter your base. |
-| Weary Champions | From the mid-run boss on, your top damage dealer sits out the next battle. | From the mid-run boss on, the building that did the most damage sits out the next battle. |
+| Wild Lands | (new on 2026-12-29) | Battles have 2 twists instead of 1. |
 | Twin Crowns | The last boss has both boss rules. | The last boss has two special rules instead of one. |
 | Magra Thousand-Tents | Your first building each round costs 25% less. Upgrades cost 35% more. | Your first building each round costs 25% less. Building upgrades cost 35% more. |
 | Magra Thousand-Tents, tower | Shots start weak and gain 2 damage for each building in your base. | −15 damage, but +3 for each building in your base. |

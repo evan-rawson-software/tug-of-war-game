@@ -234,6 +234,7 @@ func elites() -> void:
 				n += 1
 				if x[2] != "": run.dare = {"id": x[2], "stops": [stop.id]}
 				if stop.enemy.get("modifier") == null: stop.enemy.modifier = GD.RUN.TWISTS[n % GD.RUN.TWISTS.size()].id
+				if stop.enemy.get("second") == null: stop.enemy.second = "veins" if stop.enemy.modifier != "veins" else "restless"
 				await open(run)
 				s._scout(stop.id); await frames(1)
 				var at := "%s, tier %d, %s" % [x[0], x[1], x[2]]

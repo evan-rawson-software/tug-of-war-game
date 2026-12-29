@@ -46,7 +46,8 @@ func enter(_d := {}) -> void:
 		for n in row:
 			var b := Kit.btn("", "clear", null, "", "page")
 			b.tooltip_text = StopCard.kind_name(n)
-			if Run.twist(n) != null: b.tooltip_text += ": " + Run.twist(n).name
+			var tw := Run.twists(run, n)
+			if tw.size(): b.tooltip_text += ": " + " and ".join(tw.map(func(t): return t.name))
 			if Run.dareAt(run, n) != null: b.tooltip_text += ", " + Run.dareAt(run, n).name
 			var id := int(n.id)
 			b.pressed.connect(_pick.bind(id))
