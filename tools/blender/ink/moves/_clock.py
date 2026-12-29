@@ -72,3 +72,24 @@ def turned(w, p, r=0.):
     """How a hand is turned: first about the upright by w, then bowed forward by p, then leaned to its left (+) by r: as the three angles limbs() takes."""
     from mathutils import Matrix
     return tuple((Matrix.Rotation(r, 3, 'Y') @ Matrix.Rotation(p, 3, 'X') @ Matrix.Rotation(w, 3, 'Z')).to_euler('XYZ'))
+
+def put(P, bone, at, r=(0, 0, 0), w=1.):
+    """A bone let go of its parent (a dropped rifle, a lost hat): in the solved pose P it stands at the point `at`, turned by r, both in the unit's frame. w: 0 still in its place, 1 let go."""
+    from mathutils import Euler, Matrix
+    M0 = GEARS.fk(P, bone); d = P.get(bone, {}); par = U.BONES[bone][0]; B = GEARS.fk(P, par) @ Matrix.Translation(GEARS.H[bone] - GEARS.H[par])
+    p = M0.to_translation().lerp(V(at), w); q = M0.to_3x3().normalized().to_quaternion().slerp(Euler(r, 'XYZ').to_quaternion(), w); L = B.inverted() @ (Matrix.Translation(p) @ q.to_matrix().to_4x4())
+    return {**P, bone: {**d, 'l': tuple(L.to_translation()), 'r': tuple(L.to_euler('XYZ'))}}
+
+class Held:
+    """The clockwork's skeleton with both hands on something they carry: a hand is on its grip (a point of `tool`, at rest) unless freed: 'free_R' {'l': (1, 0, 0)} gives it to 'ik:aR' as usual.
+    'grip_R' {'l': ...} slides it along the tool."""
+    def __init__(self, tool, grip_R, grip_L):
+        self.inner = GEARS; self.H = GEARS.H; self.tool = tool; self.g = {'R': V(grip_R), 'L': V(grip_L)}; self.fk = GEARS.fk
+    def resolve(self, P):
+        from mathutils import Euler, Matrix
+        P = dict(P); T = {k: v for k, v in P.items() if not k.startswith(('ik:', 'follow'))}; Mc = self.fk(T, 'chest'); Mg = self.fk(T, self.tool); I = Mc.inverted() @ Mg
+        for s in 'RL':
+            w = P.pop('free_' + s, {}).get('l', (0,))[0]; sl = V(P.pop('grip_' + s, {}).get('l', (0, 0, 0))); q = P.get('ik:a' + s, {}); h = self.H['hand_' + s]; c = self.H['chest']
+            on_ = c + I @ (self.g[s] + sl - self.H[self.tool]); off = h + V(q.get('l', (0, 0, 0))); qa = I.to_3x3().normalized().to_quaternion(); qb = Euler(q.get('r', (0, 0, 0)), 'XYZ').to_quaternion(); w = clamp(w)
+            P['ik:a' + s] = {'l': tuple(on_.lerp(off, w) - h), 'r': tuple(qa.slerp(qb, w).to_euler('XYZ'))}
+        return self.inner.resolve(P)
