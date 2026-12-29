@@ -1,13 +1,14 @@
 {
  "slug": "spiresinger",
  "hit": 11,
- "abilityHit": 12,
+ "abilityHit": 13,
  "actions": {
-  "idle": 64,
-  "walk": 24,
-  "attack": 25,
-  "ability": 32,
-  "die": 48
+  "idle": 72,
+  "walk": 26,
+  "attack": 27,
+  "attack2": 27,
+  "ability": 38,
+  "die": 46
  },
  "tier": 0,
  "element": "Light",
@@ -84,5 +85,7 @@
    "#b3a6d6",
    "#4a3b74"
   ]
- }
+ },
+ "hit2": 11,
+ "stride": 3.16
 }
