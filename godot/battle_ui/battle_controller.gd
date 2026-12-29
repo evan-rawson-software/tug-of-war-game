@@ -749,7 +749,7 @@ func _tamed(ok: bool) -> void:
 	acted.emit("tame" if ok else "refused", side().pet)
 	if ok and side().pet >= 0 and _tower_open == "tame": _tower_open = ""
 
-# [{unit, def: the building it came from, cost, on: she has it, poor, times: how many come, more: and how many weaker ones for the Whistler's Pens, tip}]
+# [{unit, def: the building it came from, cost, off: how many % its price is above or below the usual, on: she has it, poor, times: how many come, more: and how many weaker ones for the Whistler's Pens, tip}]
 func tame_choices() -> Array:
 	var s = side()
 	var back: float = Sim.tameCost(s, s.pet) if s.pet >= 0 else 0.0
@@ -764,8 +764,10 @@ func tame_choices() -> Array:
 			stat_line(u, CT.hp(roundi(u.maxHp)), u.dmg)]
 		if sh.a != "": tip += "\n[b]%s:[/b] %s" % [sh.a, sh.d]
 		if more > 0: tip += "\n+%d from %s: %s health and damage" % [more, GD.DEF.c_pen.name, CT.pct(GD.DEF.c_pen.unit.traits.tamer)]
+		if Sim.tameAgain(s, i): tip += "\n[color=#ffb27a]Tamed last round: costs +%s.[/color]" % CT.pct(Sim.cmdV(s, "tameAgain"))
+		if Sim.tameSmall(s, i): tip += "\n[color=#9fe0a0]Level 1: costs −%s.[/color]" % CT.pct(Sim.cmdV(s, "tameSmall"))
 		if i == s.pet: tip += "\nPick again to undo."
-		return {"i": i, "unit": u, "def": def, "cost": c, "on": i == s.pet, "poor": c > s.gold + back, "times": n, "more": more, "tip": tip})
+		return {"i": i, "unit": u, "def": def, "cost": c, "off": roundi((Sim.tameFactor(s, i) - 1) * 100), "on": i == s.pet, "poor": c > s.gold + back, "times": n, "more": more, "tip": tip})
 
 # Ilvane's tower comes with an element, and in round 1 a button of its own changes it
 func can_retune() -> bool:

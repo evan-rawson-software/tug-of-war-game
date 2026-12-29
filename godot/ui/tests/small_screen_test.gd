@@ -223,6 +223,7 @@ func tame(ctl, hud) -> void:
 		var u = Sim.makeUnit(ctl.st, 1, def.unit, 40.0, 0, def.faction, def.element, false)
 		ctl.st.units.erase(u); u.maxHp = 1240.0; u.dmg = 128.0; u.bounty = 270
 		s.cages.append(u)
+	s.petWas = "Winterguard Knight"
 	Sim.indexUnits(ctl.st)
 	s.gold = 60.0; ctl.open_tower("tame"); await look("the enemies to tame")
 	for i in 2:
@@ -232,7 +233,7 @@ func tame(ctl, hud) -> void:
 			ok(b.get_global_rect().encloses(face.get_global_rect()) and face.get_global_rect().end.x < at.position.x, "%s's face is in its box, left of the words" % b.accessibility_name)
 		s.gold = 5000.0; ctl.tame(1); ctl.open_tower("tame"); await look("one of them tamed")
 	ctl.deselect(); await look("her button beside the tower")
-	s.cages = []; s.pet = -1; s.cmd = was; hud.refresh()
+	s.cages = []; s.pet = -1; s.petWas = ""; s.cmd = was; hud.refresh()
 
 func battle() -> void:
 	main.run.at = main.run.at if main.run.at != null else Run.reachable(main.run)[0]

@@ -593,6 +593,25 @@ func _fenja() -> bool:
 	var gold: float = st.sides[1].gold
 	for u in mine: Sim.kill(st, u, foe, {})
 	ok(st.sides[1].gold == gold and Sim.towerPower(st, you) == Sim.C("towerDmg") + int(v.towerDmg), "and pays the enemy nothing when it falls")
+	# the kind she tamed for the last round costs more, one from a level 1 building less
+	battle("fenja", ["h_earth", "c_pen"])
+	st.sides[1].gold = 0.0; st.sides[1].loadout = []; st.sides[1].placed = []
+	var prices := []
+	for pick in ["Big", "Big", "Shot", "", "Big"]:
+		Sim.startRound(st)
+		var by := dummy(0, 30.0)
+		_kill("Big", 86, by); _kill("Shot", 50, by); _kill("Mid", 40, by)
+		_end_round()
+		for u in you.cages: u.kin = {"def": GD.DEF.h_fire, "level": 1 if u.name == "Mid" else 3, "path": null}
+		prices.append(range(3).map(func(i): return Sim.tameCost(you, i)))
+		you.gold = 1e6
+		if pick != "":
+			var i: int = you.cages.map(func(u): return u.name).find(pick)
+			var due: float = Sim.tameCost(you, i)
+			ok(Sim.tame(st, 0, i) and you.gold == 1e6 - due and Sim.tame(st, 0, i) and you.gold == 1e6 and Sim.tame(st, 0, i), "the dearer price is paid, and comes back")
+	var again := 1 + float(v.tameAgain)
+	var small := 1 - float(v.tameSmall)
+	ok(prices == [[86 * 1.0, 50 * 1.0, 40 * small], [86 * again, 50 * 1.0, 40 * small], [86 * again, 50 * 1.0, 40 * small], [86 * 1.0, 50 * again, 40 * small], [86 * 1.0, 50 * 1.0, 40 * small]].map(func(r): return r.map(cost)), "dearer right after, and only then: %s" % [prices])
 	battle("magra", ["h_earth"])
 	Sim.startRound(st); _kill("Big", 80, dummy(0, 30.0)); _end_round()
 	ok(you.cages.is_empty(), "nobody else tames")
