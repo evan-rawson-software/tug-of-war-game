@@ -322,7 +322,7 @@
    "aura": {"traits": {"cloak": true}},
    "card": {"name": "Stealth", "text": "Units from adjacent buildings can't be targeted until they attack."},
    "paths": {
-    "A": {"name": "Scouting", "text": "Each build phase, reveals 1 enemy building.", "v": 1, "fit": {"base": 0.2}, "grow": true},
+    "A": {"name": "Backstab", "text": "Their first attack deals ×2 damage.", "v": 1, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Wider net", "text": "Also affects diagonal buildings.", "v": null, "fit": {"base": 1.5}, "grow": false}
    }
   },
@@ -440,7 +440,7 @@
    "unit": {"name": "Dawn Cannon", "n": 1, "hp": 152, "dmg": 122, "ivl": 4.5, "rng": 24, "spd": 3.5, "kind": "siege", "dt": "Siege", "at": "Heavy", "traits": {"splash": {"r": 3, "pct": 0.6}, "breach": 3}},
    "card": {"name": "Breach shot", "text": "60% splash damage to 2 more enemies. Every 3rd tower shot: ×3 damage. Can't hit flyers."},
    "paths": {
-    "A": {"name": "Siege shells", "text": "Every 2nd tower shot deals ×3 damage.", "v": 2, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Heavy shells", "text": "120% splash damage.", "v": 1.2, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Flak", "text": "Can hit flyers.", "v": null, "fit": {"base": 0.2, "fly": 3}, "grow": false}
    }
   },
@@ -592,7 +592,7 @@
    "card": {"name": "Harpoon", "text": "Every 3rd attack on a flyer deals ×3 damage."},
    "paths": {
     "A": {"name": "Dive bomb", "text": "Each rider's first attack deals ×3 damage.", "v": 2, "fit": {"base": 1}, "grow": true},
-    "B": {"name": "Net throw", "text": "Hits pull flyers to the ground for 2s, where melee can hit them.", "v": 2, "fit": {"base": 0.2, "fly": 3}, "grow": true}
+    "B": {"name": "Net throw", "text": "Every 3rd hit stuns for 1s.", "v": 1, "fit": {"base": 1.1}, "grow": true}
    }
   },
   {
@@ -693,7 +693,7 @@
    "card": {"name": "Lifesteal", "text": "Heals for 30% of the damage it deals."},
    "paths": {
     "A": {"name": "Soul siphon", "text": "Heals for 60%.", "v": 0.6, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Withering touch", "text": "Enemies hit can't heal for 3s.", "v": 3, "fit": {"base": 0.6}, "grow": true}
+    "B": {"name": "Shared blood", "text": "Also heals the most hurt ally nearby for the same amount.", "v": null, "fit": {"base": 1.1}, "grow": false}
    }
   },
   {
@@ -856,8 +856,8 @@
    "unit": {"name": "Fallen Lancer", "n": 1, "hp": 200, "dmg": 17.6, "ivl": 1.4, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"hook": true}},
    "card": {"name": "Chain hook", "text": "Once a round, pulls the strongest back-line enemy to it."},
    "paths": {
-    "A": {"name": "Second throw", "text": "Hooks every 8s.", "v": 8, "fit": {"base": 0.8, "ranged": 1.2}, "grow": true},
-    "B": {"name": "Hard landing", "text": "Stuns the hooked enemy for 1.5s.", "v": 1.5, "fit": {"base": 1, "ranged": 0.8}, "grow": true}
+    "A": {"name": "Iron chains", "text": "Gains a 40% health shield when it hooks.", "v": 0.4, "fit": {"base": 0.9, "ranged": 0.9}, "grow": true},
+    "B": {"name": "Hard landing", "text": "The hook deals ×6 damage.", "v": 5, "fit": {"base": 1, "ranged": 0.8}, "grow": true}
    }
   },
   {
@@ -1043,7 +1043,7 @@
    "card": {"name": "Decoy", "text": "Ranged attackers must target it first."},
    "paths": {
     "A": {"name": "Mirror shards", "text": "Ranged attackers take 30% of their damage back.", "v": 0.3, "fit": {"base": 0.5, "ranged": 2}, "grow": true},
-    "B": {"name": "Smoke and glass", "text": "On death, nearby allies can't be targeted for 2s.", "v": 2, "fit": {"base": 1}, "grow": true}
+    "B": {"name": "Mirror image", "text": "On death, leaves a copy with 50% health.", "v": 0.5, "fit": {"base": 1}, "grow": true}
    }
   },
   {

@@ -55,6 +55,7 @@ Beastkin and Automata (Evan, 2026-12-22: "Both now"; bodies marked * play their 
 - 'lockon'     a Coldsteel Sentry's shot at the same enemy again. pos/lat = target, n = shots in a row (0 to 10). t 0.25
 - 'relay'      a Spark Drone's hit jumping on. pos/lat = first target, b = the next. t 0.2
 - 'reassemble'* a Cobblekin rising out of two. pos/lat = it. t 0.6
+- 'mirror'* a fallen Decoy's copy (Mirror image). pos/lat = it. t 0.6
 - 'lure'*      a Decoy drawing a ranged enemy's fire (at most every 3 s each). pos/lat = it. t 0.5
 - 'meltdown'*  a Furnace Golem going below 30% health. pos/lat = it. t 0.6
 - 'charged'    a unit leaving with a Beacon Relay's shield. pos/lat = it. t 0.5

@@ -18,7 +18,7 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.9, "rise": 0.9, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
-	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35}
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "mirror": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35}
 # moves whose key moment (the throw, the stamp) must come this soon after the event, in seconds, because what they do is seen at once: they skip the rest of their wind-up
 const SOON := {"harpoon": 0.04, "breach": 0.04, "pounce": 0.2, "blink": 0.2, "spears": 0.25, "consecrate": 0.3, "stomp": 0.3, "trample": 0.3, "challenge": 0.4}
 const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap"]
@@ -128,7 +128,7 @@ func start(f: Dictionary, units) -> void:
 	if name == "pierce" and actor != null: s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
-	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown", "song", "snare", "wake", "hook"]:
+	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "mirror", "lure", "meltdown", "song", "snare", "wake", "hook"]:
 		units.play_ability(int(f.id), "dig" if name == "dig" else "ability", maxf(0.0, actor.kind.ability_hit - SOON[name]) if actor != null and SOON.has(name) else 0.0)
 	if name == "blink" and actor != null: units.play_ability(int(f.id), "ability", maxf(0.0, actor.kind.ability_hit - SOON.blink))      # it bursts out of its shadow where it comes out
 	if f.get("id") != null and name != "snap": fx.ability_used.emit(int(f.id))
@@ -252,6 +252,8 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 		"reassemble":
 			fx.sparks(Vector3(A.x, 0.2, A.z), Color("#9b968d"), 14, 3, 0.6, 0.15, 3, 1.4); fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 5, 0.6, 0.6, 0.6, 0.4, 0.5)
 			fx.flash(A, Color("#8fe0e4"), 1.5, 0.2)
+		"mirror":  # a fallen Decoy's copy steps out of shards of glass
+			fx.sparks(Vector3(A.x, 0.4, A.z), Color("#dff6ff"), 18, 4, 0.6, 0.12, -4, 1.4); fx.flash(A, Color("#b9ecff"), 2.2, 0.24)
 		"lure":
 			fx.flash(A + Vector3(0, 0.2, 0), Color.WHITE, 2.4, 0.2); fx.sparks(A + Vector3(0, 0.2, 0), Color("#dff6ff"), 10, 4, 0.4, 0.09, -2, 0.8)
 		"meltdown":

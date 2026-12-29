@@ -62,7 +62,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Spymaster's Lodge** (Shadow, aura, Silver, 2 tiles, 500 gold)
 - Ability: Stealth: Units from adjacent buildings can't be targeted until they attack.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Path A, Scouting: Each build phase, reveals 1 enemy building. Grows 25% of 1 per level after 4.
+- Path A, Backstab: Their first attack deals ×2 damage. Grows 25% of 1 per level after 4.
 - Path B, Wider net: Also affects diagonal buildings. Does not grow.
 
 **Chapter of Dawn** (Light, spawner, Silver, 5 tiles, 750 gold)
@@ -106,7 +106,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Dawnfire Battery** (Light, spawner, Silver, 5 tiles, 950 gold)
 - Unit: 1 x Dawn Cannon, siege, Siege damage, Heavy armor. Health 152, damage 122 every 4.5s, range 24, speed 3.5. Bounty 86 gold.
 - Ability: Breach shot: 60% splash damage to 2 more enemies. Every 3rd tower shot: ×3 damage. Can't hit flyers.
-- Path A, Siege shells: Every 2nd tower shot deals ×3 damage. Does not grow.
+- Path A, Heavy shells: 120% splash damage. Grows 25% of 1.2 per level after 4.
 - Path B, Flak: Can hit flyers. Does not grow.
 
 ## Elves
@@ -165,7 +165,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Unit: 2 x Wyvern Rider, flying, Piercing damage, Light armor. Health 59, damage 12.8 every 1s, range 10, speed 9. Bounty 34 gold.
 - Ability: Harpoon: Every 3rd attack on a flyer deals ×3 damage.
 - Path A, Dive bomb: Each rider's first attack deals ×3 damage. Grows 25% of 2 per level after 4.
-- Path B, Net throw: Hits pull flyers to the ground for 2s, where melee can hit them. Grows 25% of 2 per level after 4.
+- Path B, Net throw: Every 3rd hit stuns for 1s. Grows 25% of 1 per level after 4.
 
 **Grunt Warrens** (Earth, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 4 x Grunt, melee, Slashing damage, Unarmored armor. Health 56, damage 7.2 every 1s, range 2.5, speed 6.5. Bounty 12 gold.
@@ -203,7 +203,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Unit: 2 x Wight, melee, Slashing damage, Light armor. Health 99, damage 12.8 every 1.1s, range 2.5, speed 5.5. Bounty 22 gold.
 - Ability: Lifesteal: Heals for 30% of the damage it deals.
 - Path A, Soul siphon: Heals for 60%. Grows 25% of 0.6 per level after 4.
-- Path B, Withering touch: Enemies hit can't heal for 3s. Grows 25% of 3 per level after 4.
+- Path B, Shared blood: Also heals the most hurt ally nearby for the same amount. Does not grow.
 
 **Boneyard** (Earth, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 1 x Bonehurler, siege, Siege damage, Medium armor. Health 96, damage 54 every 3.4s, range 22, speed 3.5. Bounty 68 gold.
@@ -258,8 +258,8 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Fallen Bastion** (Light, spawner, Bronze, 5 tiles, 600 gold)
 - Unit: 1 x Fallen Lancer, melee, Piercing damage, Heavy armor. Health 200, damage 17.6 every 1.4s, range 2.5, speed 6.5. Bounty 54 gold.
 - Ability: Chain hook: Once a round, pulls the strongest back-line enemy to it.
-- Path A, Second throw: Hooks every 8s. Grows 25% of 8 per level after 4.
-- Path B, Hard landing: Stuns the hooked enemy for 1.5s. Grows 25% of 1.5 per level after 4.
+- Path A, Iron chains: Gains a 40% health shield when it hooks. Grows 25% of 0.4 per level after 4.
+- Path B, Hard landing: The hook deals ×6 damage. Grows 25% of 5 per level after 4.
 
 ## Beastkin
 
@@ -329,7 +329,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Unit: 1 x Decoy, melee, Slashing damage, Heavy armor. Health 480, damage 8.8 every 1.3s, range 2.5, speed 6. Bounty 68 gold.
 - Ability: Decoy: Ranged attackers must target it first.
 - Path A, Mirror shards: Ranged attackers take 30% of their damage back. Grows 25% of 0.3 per level after 4.
-- Path B, Smoke and glass: On death, nearby allies can't be targeted for 2s. Grows 25% of 2 per level after 4.
+- Path B, Mirror image: On death, leaves a copy with 50% health. Grows 25% of 0.5 per level after 4.
 
 **Beacon Relay** (Light, aura, Bronze, 1 tile, 550 gold)
 - Ability: Charged shells: Each round, the first unit from each adjacent building gets a 40% health shield.

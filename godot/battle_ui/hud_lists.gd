@@ -5,8 +5,8 @@
 #             many the next step needs (gold once a step is on); the single ones are only marks underneath. The factions
 #             stand together, then the elements, a thin line between them (Evan, 2026-12-26: "group them by whether they are
 #             factions bonuses or element bonuses"); a relic whose bonus changes as you build has its row over both
-#   Scouting  the enemy's gold mine level, the units it sent last round (face, name, how many), the buildings a relic or event
-#             scouted; while building only: a fight has the damage list. In co-op under a thin line the units of the enemy bases
+#   Scouting  the enemy's gold mine level, the units it sent last round (face, name, how many);
+#             while building only: a fight has the damage list. In co-op under a thin line the units of the enemy bases
 #             your partners face (Evan, 2026-12-28: "Build it"), since they come down your lane too
 # Only a row takes the mouse (hovering it opens the HUD's tooltip) and a click on one still reaches the field behind it.
 # With a controller the rows can hold the focus, which shows the same tooltip.
@@ -189,9 +189,6 @@ func _scout_rows(ctl) -> Array:
 	var far: Array = ctl.met_lines(ctl.far_foes())   # those of three or four players together
 	var n := mini(far.size(), maxi(FAR_ROWS, MAX_ROWS - near.size()))
 	for l in _most(ctl, near, MAX_ROWS - n): out.append(_unit_row(ctl, l, ctl.foe()))
-	for b in ctl.scouted():
-		out.append({"icon": "f_" + str(b.def.faction), "name": b.def.name, "end": "Lv %d" % b.level, "on": true, "road": b.strip if ctl.riven() and b.def.kind == "spawner" else -1,
-			"tip": "[b][color=#f0cf85]%s[/color][/b]%s" % [b.def.name, ("\n%s: %s" % [b.path, b.def.paths[b.path].name]) if b.path != null else ""]})
 	if n:
 		out.append({"line": true})
 		out.append(_far_head(ctl))

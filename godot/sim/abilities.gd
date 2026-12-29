@@ -192,7 +192,7 @@ static func hook(st: Dictionary, u: Sim.Unit) -> void:
 	if best == null: return
 	u.hookOn = false
 	u.cloaked = false
-	if Sim.truthy(u.traits.get("rehook")): u.hookCd = float(u.traits.rehook)
+	if Sim.truthy(u.traits.get("ironChains")): u.shield = maxf(u.shield, u.maxHp * float(u.traits.ironChains))
 	u.pull = best
 	best.dragBy = u
 	best.dragT = Sim.C("hookAir") + Sim.C("hookTime")
@@ -225,7 +225,7 @@ static func drag(st: Dictionary, e: Sim.Unit, dt: float) -> bool:
 	e.tg = null; e.tt = 0
 	u.pull = null
 	u.tg = e; u.tt = Sim.C("hookHold")   # he goes for it, whoever stands nearer
-	if Sim.truthy(u.traits.get("hardLanding")): Sim.stun(e, float(u.traits.hardLanding))
+	if Sim.truthy(u.traits.get("hardLanding")): Sim.dealDamage(st, u, e, u.dmg * (1 + float(u.traits.hardLanding)), u.dt, {})
 	Sim.ab(st, "hooked", u, e, 0.4, {"b": from})
 	return true
 
