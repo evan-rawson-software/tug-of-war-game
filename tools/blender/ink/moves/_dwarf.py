@@ -78,3 +78,24 @@ def toss(u, n, items, hop=5):
             if f <= f0: continue
             t = clamp((f - f0) / (f1 - f0)); p = p0.lerp(V(p1), t); p.z += 4 * high * t * (1 - t); q1 = Euler(r1, 'XYZ').to_quaternion(); q = Quaternion(V(ax).normalized(), -TAU * turns * t) @ q0.slerp(q1, smooth(0, 1, t))
             k = bump(f, f1, f1 + hop); p.z += h * k; q = Quaternion((1, 0, 0), .25 * k * min(1, h / .06)) @ q; place(u, f, b, p, q.to_euler('XYZ'))
+
+def feet_on(P, fr, fl):
+    """The feet as channels of the pose itself ((dx, dy, dz[, pitch, yaw]) each), for clips that turn(): solved with the rest."""
+    for k, q in (('@fr', fr), ('@fl', fl)): q = tuple(q) + (0,) * (5 - len(q)); P[k] = {'l': q[:3], 'r': (q[3], 0, q[4])}
+    return P
+def turned(u, P, a):
+    """The whole pose turned round the spot by a (feet, hips, hands, weapon), and its feet planted: it can spin all the way round."""
+    P = dict(P); R_ = Matrix.Rotation(a, 3, 'Z'); H_ = u.H; rt = lambda v: R_ @ V(v); h = P.get('hips', {}); r = h.get('r', (0, 0, 0)); c = H_['hips'].copy(); c.z = 0; hp = V(h.get('l', (0, 0, 0)))
+    M = R_ @ _mat(r); P['hips'] = {**h, 'r': tuple(M.to_euler('XYZ')), 'l': tuple(rt(hp + c) - c)}; ft = {}
+    for k in ('@at', '@way', '@axle', '@free'):
+        if k in P: P[k] = Lo(*rt(P[k]['l']))
+    for sd in ('_R', '_L'):
+        q = P.pop('@f' + sd[1].lower()); w = H_['foot' + sd]; ft[sd] = (*(rt(w + V(q['l'])) - w), q['r'][0], q['r'][2] + a)
+    return plant(u, P, ft['_R'], ft['_L'])
+def held_back(u, n, least):
+    """Cloaks stay out of the back: {bone: least turn about x}, after the springs."""
+    import bpy
+    scn = bpy.context.scene; pb = u.ao.pose.bones; rec = []
+    for f in range(n + 1): scn.frame_set(f); rec.append({b: max(k, pb[b].rotation_euler.x) for b, k in least.items()})
+    for f, q in enumerate(rec):
+        for b, x in q.items(): scn.frame_set(f); pb[b].rotation_euler.x = x; pb[b].keyframe_insert('rotation_euler', frame=f)
