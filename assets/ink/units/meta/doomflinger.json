@@ -1,13 +1,13 @@
 {
  "slug": "doomflinger",
- "hit": 11,
- "abilityHit": 16,
+ "hit": 12,
+ "abilityHit": 20,
  "actions": {
-  "idle": 48,
-  "walk": 24,
-  "attack": 28,
-  "ability": 32,
-  "die": 48
+  "idle": 66,
+  "walk": 43,
+  "attack": 54,
+  "ability": 60,
+  "die": 46
  },
  "tier": 2,
  "element": "Fire",
@@ -84,5 +84,6 @@
    "#3b2f3a",
    "#191420"
   ]
- }
+ },
+ "stride": 3.016
 }
