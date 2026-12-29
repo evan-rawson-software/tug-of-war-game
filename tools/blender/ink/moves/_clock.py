@@ -1,0 +1,69 @@
+"""Clockwork: what the automata's own moves share. A wheel turns a notch, the limb jumps to its next pose, shoots a little past it, rattles, stands.
+Load it in a moves file with exec(open(...).read(), globals()). Poses are {bone: R(...) | Lo(...)}, with hands and feet given by limbs(): 'ik:fR'/'ik:fL' where a foot is
+(the unit's frame), 'ik:aR'/'ik:aL' where a hand is, from its rest place on the chest, and how it is turned there."""
+from rigkit import Rig as _Rig, S as spring
+import race_orcs as _ro
+from race_orcbeasts import animate as _animate
+hang = _ro.hang
+GEARS = _Rig(U.BONES, {'fR': ('leg_R', 'shin_R', 'foot_R', 1), 'fL': ('leg_L', 'shin_L', 'foot_L', 1), 'aR': ('arm_R', 'fore_R', 'hand_R', -1, 'chest'), 'aL': ('arm_L', 'fore_L', 'hand_L', -1, 'chest')}) if 'leg_R' in U.BONES else None
+_DEF = {'r': (0., 0., 0.), 'l': (0., 0., 0.), 's': (1., 1., 1.)}
+
+def feet_(fr, fl):
+    """Both feet from step(): (dy, dz, pitch), or (dx, dy, dz, pitch, yaw)."""
+    o = {}
+    for k, q in (('ik:fR', fr), ('ik:fL', fl)): dx, dy, dz, p, w = (0, *q, 0) if len(q) == 3 else q; o[k] = {'l': (dx, dy, dz), 'r': (p, 0, w)}
+    return o
+
+def snap(t, z=1.05):
+    """0 to 1 as clockwork goes there: at full speed from t = 0, there at t = 1, past it, back, still by 4. z: how soon it is still (.6 rattles, 1.6 barely)."""
+    return 0. if t <= 0 else 1 - math.cos(PI / 2 * t) * math.exp(-z * t)
+
+def notch(f, *pts, d=3., z=1.05, n=None):
+    """One channel in notches: (frame, value) says where it stands from that frame on; it starts for it d frames earlier. n: a loop of n frames. A point may carry its own d: (frame, value, d)."""
+    pts = [(p[0], p[1], p[2] if len(p) > 2 else d) for p in pts]; v = pts[-1][1] if n else pts[0][1]; prev = v
+    for m in (range(-3, 2) if n else (0,)):
+        prev = pts[-1][1] if n else pts[0][1]
+        for a, x, w in pts: v += (x - prev) * snap((f - (a + m * (n or 0) - w)) / w, z); prev = x
+    return v
+
+def clockwork(u, n, keys, looped=False, sec=(), cloth=(), after=None, d=3., z=1.05, lift=.35, rig=None):
+    """Keys a clip in notches. keys: [(frame, pose, how)]: the pose is reached at that frame. how: d (frames it takes to get there), z (its rattle, see snap()),
+    soft=True (no notch: it eases there over d frames), lin=True. The feet never overshoot, and a foot that changes place is lifted there (lift: times the way).
+    after(f, P): a last touch on each pose before the limbs are solved. sec: springs by spring(); cloth: chains by hang()."""
+    rig = rig or GEARS; ks = [(k[0], k[1], k[2] if len(k) > 2 else {}) for k in keys]; flat = [{(b, c, i): x for b, v in P.items() for c, q in v.items() for i, x in enumerate(q)} for _, P, _ in ks]; chan = sorted({c for q in flat for c in q})
+    val = {c: [q.get(c, _DEF[c[1]][c[2]]) for q in flat] for c in chan}
+    def E(c, t, d_, how):
+        if t <= 0: return 0.
+        if how.get('lin'): return min(1., t / d_)
+        if how.get('soft') or c[0] in ('ik:fR', 'ik:fL', 'follow') or (c[0] == 'root' and not how.get('rootsnap')): return smooth(0, 1, t / d_)
+        return snap(t / d_, how.get('z', z))
+    def at(f):
+        P = {}
+        for c in chan:
+            v = val[c]; x = v[-1] if looped else v[0]
+            for m in (range(-3, 2) if looped else (0,)):
+                for i, (a, _, how) in enumerate(ks):
+                    if i == 0 and not looped: continue
+                    dv = v[i] - v[i - 1]; w = how.get('d', d)
+                    if dv: x += dv * E(c, f - (a + m * n - w), w, how)
+            P.setdefault(c[0], {}).setdefault(c[1], list(_DEF[c[1]]))[c[2]] = x
+        for ft in ('ik:fR', 'ik:fL'):       # a foot on its way is off the ground
+            if ft not in P: continue
+            for m in (range(-1, 2) if looped else (0,)):
+                for i, (a, _, how) in enumerate(ks):
+                    if i == 0 and not looped: continue
+                    w = how.get('d', d); q = [val.get((ft, 'l', j), [0.] * len(ks)) for j in (0, 1)]; far = math.hypot(*[g_[i] - g_[i - 1] for g_ in q]); t = (f - (a + m * n - w)) / w
+                    if far > .02 and 0 < t < 1 and not how.get('slide'): P[ft]['l'][2] += min(.22, lift * far) * math.sin(PI * t)
+        P = {b: {c: tuple(q) for c, q in v.items()} for b, v in P.items()}
+        return (after(f % n if looped else f, P) or P) if after else P
+    run(u, n, at, looped, sec, cloth, rig)
+
+def run(u, n, at, looped=False, sec=(), cloth=(), rig=None):
+    """Keys a clip from at(f), limbs solved on every frame, then its springs and cloths."""
+    _animate(u, lambda f: (rig or GEARS).resolve(at(f)), n, loop=looped, sec=sec)
+    if cloth: _ro.secondary(u, n, list(cloth), loop=looped)
+
+def turned(w, p, r=0.):
+    """How a hand is turned: first about the upright by w, then bowed forward by p, then leaned to its left (+) by r: as the three angles limbs() takes."""
+    from mathutils import Matrix
+    return tuple((Matrix.Rotation(r, 3, 'Y') @ Matrix.Rotation(p, 3, 'X') @ Matrix.Rotation(w, 3, 'Z')).to_euler('XYZ'))
