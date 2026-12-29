@@ -47,20 +47,20 @@ def act_walk(u):
 
 STAND = {k: v for k, v in idle_at(0).items() if k not in CLOTHS}
 
-def act_attack(u):
+def act_attack(u):      # (its shot leaves from where it hangs, so it lunges out of its own back swing, not far past its place)
     # drawn thin and tall, claws hooked high behind the hood; then it pours forward, flat behind them, mouth wide, and is sucked back in an arc
-    wind = ghost(0, .42, .34, -.62, .05, .1, (1.45, -.35, -.3, .35, .2, -1.0), head=(-.25, 0, 0), jaw=.5, skirt=(-.25, 0, 0), soul=1.3, side=.2)
-    rake = ghost(0, -.72, -.02, .92, 0, 0, (1.2, 1.5, .1, .1, -.1, -.35), head=(-.75, 0, 0), jaw=.95, skirt=(.35, 0, 0), soul=1.9, hood=-.2, trail=.3)
-    grab_ = ghost(0, -.84, -.20, 1.08, .06, -.06, (.45, 1.6, .3, -.1, .25, 1.2), head=(-.7, .1, 0), jaw=.5, skirt=(.4, 0, 0), soul=1.5, trail=.35)
+    wind = ghost(0, .60, .34, -.62, .05, .1, (1.45, -.35, -.3, .35, .2, -1.0), head=(-.25, 0, 0), jaw=.5, skirt=(-.25, 0, 0), soul=1.3, side=.2)
+    rake = ghost(0, -.38, -.02, .92, 0, 0, (1.2, 1.5, .1, .1, -.1, -.35), head=(-.75, 0, 0), jaw=.95, skirt=(.35, 0, 0), soul=1.9, hood=-.2, trail=.3)
+    grab_ = ghost(0, -.52, -.20, 1.08, .06, -.06, (.45, 1.6, .3, -.1, .25, 1.2), head=(-.7, .1, 0), jaw=.5, skirt=(.4, 0, 0), soul=1.5, trail=.35)
     back = ghost(.06, -.22, .16, .20, -.22, -.18, (.25, .5, .1, .2, .5, .1), (-.2, 1.2, .1, 0, .4, .4), head=(-.1, .2, .1), jaw=.15)
     flow(u, 26, [(0, STAND), (6, wind), (7, wind, dict(go='snap')), (10, rake, dict(go='out')), (13, grab_), (19, back), (26, STAND)])
 
 def act_attack2(u):
     # folds its claws over its chest, tips over and comes like an auger, once round itself, then throws them open
-    fold_ = ghost(.05, .34, -.16, .25, .75, .2, (-.5, 1.35, .2, 0, 1.25, .9), head=(.1, 0, 0), jaw=.1, skirt=(-.1, 0, 0), soul=.8)
-    bore = ghost(0, -.18, .16, 1.10, -2.9, 0, (-.4, 1.5, .2, 0, 1.2, .8), head=(-.6, 0, 0), jaw=.3, skirt=(.2, 0, 0), soul=1.2, trail=.2)
-    burst = ghost(0, -.66, .10, .72, -TAU, 0, (.85, .75, 0, .35, -.15, -.95), head=(-.8, 0, 0), jaw=1., skirt=(.3, 0, 0), soul=2., side=.5, trail=.2)
-    over = ghost(0, -.62, -.02, .60, -TAU - .12, .1, (.55, .25, .1, .2, -.2, -.6), head=(-.6, 0, 0), jaw=.7, skirt=(.25, 0, 0), soul=1.6, side=.4)
+    fold_ = ghost(.05, .52, -.16, .25, .75, .2, (-.5, 1.35, .2, 0, 1.25, .9), head=(.1, 0, 0), jaw=.1, skirt=(-.1, 0, 0), soul=.8)
+    bore = ghost(0, .08, .16, 1.10, -2.9, 0, (-.4, 1.5, .2, 0, 1.2, .8), head=(-.6, 0, 0), jaw=.3, skirt=(.2, 0, 0), soul=1.2, trail=.2)
+    burst = ghost(0, -.40, .10, .72, -TAU, 0, (.85, .75, 0, .35, -.15, -.95), head=(-.8, 0, 0), jaw=1., skirt=(.3, 0, 0), soul=2., side=.5, trail=.2)
+    over = ghost(0, -.42, -.02, .60, -TAU - .12, .1, (.55, .25, .1, .2, -.2, -.6), head=(-.6, 0, 0), jaw=.7, skirt=(.25, 0, 0), soul=1.6, side=.4)
     end = merge(STAND, {'body': {'r': (0, -TAU, 0)}})
     flow(u, 26, [(0, STAND), (5, fold_, dict(go='in')), (8, bore, dict(go='snap')), (10, burst, dict(go='out')), (13, over), (19, ghost(-.04, -.14, .14, .05, -TAU + .2, .15, (-.1, .9, .1, 0, .4, .1), (.3, .6, .1, .2, .4, -.2), head=(-.1, 0, 0), jaw=.2)), (26, end)])
 
