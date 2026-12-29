@@ -32,7 +32,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `docs/building-shapes.png` | A picture of every building's shape, drawn by `tools/building_shapes.py`. |
 | `docs/run-layer.md` | How a run works: its rules, placeholder numbers, co-op defaults and the names Claude made up. |
 | `docs/coop-echoes.md` | Echoes for co-op parties: planned, not built. The design, pictures, build order and risks. |
-| `docs/playtests.md` | The critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on are beside it (`docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, then `docs/critic-pass-11-report.md` to `docs/critic-pass-24-report.md`). Dated records. |
+| `docs/playtests.md` | The critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on are beside it (`docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, then `docs/critic-pass-11-report.md` to `docs/critic-pass-26-report.md`). Dated records. |
 | `docs/balance-pass-1.md` | The first balance study (2026-12-18). A dated record. |
 | `docs/balance-pass-4.md` | The fourth balance pass (2026-12-22). A dated record; the later ones are in `docs/design-decisions.md`. |
 | `docs/screen-rules.md` | The rules every screen follows, from Evan's notes. |
