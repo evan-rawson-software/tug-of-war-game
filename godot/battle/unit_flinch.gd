@@ -48,6 +48,7 @@ static func step(s: State, dt: float) -> bool:
 
 # after the clip has posed the skeleton
 static func bend(s: State, F: Fit, sk: Skeleton3D, much := 1.0) -> void:
+	if F == null: return      # (the training dummy has a kind of its own)
 	for b in F.bones:
 		var q := sk.get_bone_pose_rotation(b[0])
 		var w = s.was.get(b[0])
