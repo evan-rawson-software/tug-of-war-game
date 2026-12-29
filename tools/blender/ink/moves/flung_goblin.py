@@ -23,7 +23,7 @@ def act_idle(u):
 
 def act_walk(u):
     # flat out, knees to his chin, both arms up over his head and flailing, howling; and he can't quite keep a straight line: he careens to one side for two steps and to the other for two
-    n = 20; S = 2.708 * n / 24
+    n = 18; S = 1.935 * n / 24          # (the game draws him 1.4 times as big: battle_units.gd, SIZE)
     def at(f):
         p = (f / n + .05) % 1; w = TAU * p; t = 2 * w; hop = cyc(4 * p, (0, -.045), (.25, -.075), (.68, .055)); c, s = math.cos(t), math.sin(t); v = math.sin(w)
         P = pose(.05 - hop, .02, .06 * v, bow=.42 + .12 * math.sin(2 * t), roll=.26 * math.sin(w + .5), tw=-.45 * c, head=-.10 + .10 * math.sin(2 * t + 1), cock=-.25 * math.sin(w + .5), look=.25 * v, jaw=.45 + .12 * math.sin(2 * t),
