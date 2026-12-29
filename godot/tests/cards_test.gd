@@ -459,4 +459,17 @@ func _footprints() -> void:
 	GD._measure(L)
 	ok(tiles.call(L) == "0,0 0,1 1,1", "footprint not read from " + str(L.shape))
 	ok(tiles.call({"cells": [[0, 0], [0, 1], [1, 1]]}) == "0,0 0,1 1,1", "footprint not read from a list of tiles")
+	var Kit = load("res://godot/ui/core/kit.gd")
+	var Tile = load("res://godot/ui/core/tile.gd")
+	# and drawn on every card, whichever shelf it is on (Evan, 2026-12-28), clear of the trait's corner and of the pips
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
+		for w in [112, 138, 150, 200]:
+			var card: Control = Tile.new().setup({"def": b, "width": w})
+			var plan: Array = _nodes(card).filter(func(n): return n.name == "Plan")
+			var full: Vector2 = Kit.Icons.footprint_size(CT.cells_of(b), 10)
+			ok(plan.size() == 1 and plan[0].get_child(0).texture != null and is_equal_approx(plan[0].get_child(0).custom_minimum_size.aspect(), full.aspect()) and plan[0].get_child(0).tooltip_text == CT.cells_tip(CT.cells_of(b)), "%s: its card %d wide doesn't show its shape" % [b.id, w])
+			if plan.size() == 1:
+				var sz: Vector2 = plan[0].get_child(0).custom_minimum_size
+				ok(sz.x <= w * 0.42 and sz.y <= w * 0.36 and sz.x / card.def.shape[0].length() >= 7, "%s: its shape is %s on a card %d wide" % [b.id, sz, w])
+			card.free()
 	ok(tiles.call(L, 1) == "0,0 0,1 1,0", "a turned L")

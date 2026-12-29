@@ -91,7 +91,7 @@ func _fill(sel := "") -> void:
 	var room := ROOM
 	if not take.is_empty():
 		_new = Tile.new()
-		_new.setup({"def": take.def, "plan": true, "width": NEW_W, "brings": TagCounts.brings(main.run, take.def), "foot": "%d crowns" % int(take.price) if take.price > 0 else ""})
+		_new.setup({"def": take.def, "width": NEW_W, "brings": TagCounts.brings(main.run, take.def), "foot": "%d crowns" % int(take.price) if take.price > 0 else ""})
 		_new.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_new.pressed.connect(func(): deck.select(-1, false))
 		_new.focus_entered.connect(func(): if GameSettings.pad_mode: deck.select(-1, false))
