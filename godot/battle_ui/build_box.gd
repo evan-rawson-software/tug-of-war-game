@@ -241,7 +241,8 @@ func show_page(mode: String) -> void:
 	if _page == "": acts.visible = false
 	if gain.visible:
 		gain_lv.text = "[b]Lv %d[/b]" % (hud.ctl.building(hud.ctl.sel_uid).level + 1)
-		gain_txt.text = hud.ctl.next_level().replace("   ", "\n")
+		var learns: Dictionary = hud.ctl.next_ability()
+		gain_txt.text = hud.ctl.next_level().replace("   ", "\n") + ("" if learns.is_empty() else "\n[b][color=#f0cf85]+ %s[/color][/b]" % learns.name)
 	if pick:
 		var ps: Array = CT.path_lines(hud.ctl.info_def())
 		for i in 2: paths[i].name.text = "[b]%s[/b]" % ps[i][1]; paths[i].text.text = ps[i][2]

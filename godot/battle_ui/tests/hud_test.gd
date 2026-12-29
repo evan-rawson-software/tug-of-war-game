@@ -94,6 +94,7 @@ func _run() -> void:
 		ctl.cell_tap(spot[0].x, spot[0].y); ctl.select_building(ctl.side().placed[0].uid); await frames(1)
 		ok(hud.details_stats.text != "" and hud.details_ability.text != "", id + ": stats and ability show")
 		var b = ctl.side().placed[0]
+		if Sim.isHero(def): continue   # no paths: godot/ui/tests/hero_card_test.gd
 		while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 99990.0; ctl.upgrade()
 		await frames(1)
 		ok(ctl.info().picking and hud.box.path_row.is_visible_in_tree() and hud.box.paths[0].name.text.contains(def.paths.A.name) and hud.box.paths[1].name.text.contains(def.paths.B.name) and hud.command("PathA") != null and hud.command("PathB") != null and hud.command("Upgrade") == null, id + ": both paths show when it's time to pick")

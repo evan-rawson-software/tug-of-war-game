@@ -14,6 +14,7 @@ const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const Uniques := preload("res://godot/ui/core/uniques.gd")
+const Heroes := preload("res://godot/ui/core/heroes.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
@@ -373,15 +374,19 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	bd.add_child(spacer(4)); bd.move_child(bd.get_child(-1), 1)
 	var trait_id := TraitMark.of(def)
 	var full_up: bool = o.get("brings", {}).values().filter(switches_on).size() > 1   # two bonuses take the room: the trait has its line, but not its word up here too
-	if trait_id == "" or full_up: tv.add_child(bd)
-	else:   # its trait in a word beside the roll's; where that leaves no room for the badges, they stand under the two words
+	var hero := Heroes.is_one(def)
+	var words := []   # "Hero" and its trait in a word beside the roll's; where that leaves no room for the badges, they stand under the words
+	if hero: words.append(Heroes.tag(Theme_.least(22)))
+	if trait_id != "" and not full_up: words.append(TraitMark.tag(trait_id, Theme_.least(22)))
+	if words.is_empty(): tv.add_child(bd)
+	else:
 		bd.remove_child(rw)
 		var gap := bd.get_child(0); bd.remove_child(gap); gap.free()
 		var flow := HFlowContainer.new()
 		flow.name = "Words"
 		flow.mouse_filter = Control.MOUSE_FILTER_PASS
 		flow.add_theme_constant_override("h_separation", 12); flow.add_theme_constant_override("v_separation", 6)
-		flow.add_child(hbox(4, [rw, TraitMark.tag(trait_id, Theme_.least(22))]))
+		flow.add_child(hbox(4, [rw] + words))
 		flow.add_child(bd)
 		tv.add_child(flow)
 	var br := HFlowContainer.new()
@@ -433,12 +438,12 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
 		if tight: stage.custom_minimum_size *= 0.5 if (o.get("tight", false) or trait_id != "") and on.size() > 1 or tightest else 0.55 if tighter else 0.6
 		elif trait_id != "": stage.custom_minimum_size *= 0.75   # the trait's line takes its room
-		elif titled or v.has_node("Depends"): stage.custom_minimum_size *= 0.85   # and so does the title's, or what a unique depends on
+		elif titled or v.has_node("Depends") or hero: stage.custom_minimum_size *= 0.85   # and so does the title's, what a unique depends on, or a hero's list
 		row.add_child(stage)
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.alignment = BoxContainer.ALIGNMENT_CENTER
-		var lead := label(CT.unit_lead({"unit": u}), "InkBold", true)
+		var lead := label(CT.unit_lead({"unit": u, "hero": hero}), "InkBold", true)
 		lead.add_theme_color_override("font_color", Color("#7a4a0e"))
 		lead.tooltip_text = CT.ROLE_TIP.get(u.kind, "")
 		lead.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -456,7 +461,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 			what.tooltip_text = CT.role_tip(def)
 			what.mouse_filter = Control.MOUSE_FILTER_PASS
 			line.add_child(what)
-		who.add_child(rich(bb, "InkRich"))
+		if not hero: who.add_child(rich(bb, "InkRich"))   # a hero's stand in the list below
 		row.add_child(who)
 		v.add_child(row)
 		# health, its armor and range over damage, its type and speed, and attack speed on a line of its own (Evan, 2026-12-27)
@@ -473,7 +478,10 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		st.add_child(chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt)))
 		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
 		st.add_child(chip(Icons.stopwatch(), CT.num(u.ivl) + "s", "InkBold", 30, CT.haste_tip(CT.num(u.ivl))))
-		v.add_child(st)
+		if hero:   # beside the unit, where another has its ability
+			who.add_child(st)
+			st.add_theme_constant_override("h_separation", 14)
+		else: v.add_child(st)
 	else:
 		if def.kind == "aura":
 			var k := float(def.get("supRoll", 1.0))   # (a bad roll is grey here, never red: the number has a plus)
@@ -486,6 +494,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var g := hbox(6, [icon(load("res://godot/battle_ui/icons/coin.svg"), 22), label("Costs %s gold in battle" % CT.whole(def.cost), "InkSmall")])
 		g.name = "GoldCost"
 		v.add_child(g)
+	if hero: v.add_child(Heroes.rows(def, int(o.get("level", 1)), 3 if tight else 7))
 	var paths := CT.path_lines(def)
 	if not paths.is_empty():
 		v.add_child(paths_row(paths, stage))

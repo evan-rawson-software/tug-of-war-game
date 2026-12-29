@@ -138,8 +138,9 @@ static func tower_shot(el: String) -> String:
 	return ""
 
 # ---------- lines ----------
-# "2× Pikeman": what a spawner sends out each round, or "" for an aura
+# "2× Pikeman": what a spawner sends out each round, just the name of a hero, or "" for an aura
 static func unit_lead(def: Dictionary) -> String:
+	if def.get("hero", false): return str(def.unit.name)
 	return "%d× %s" % [int(def.unit.n), def.unit.name] if def.get("unit") != null else ""
 
 static func role(def: Dictionary) -> String: return str(def.get("role", ""))

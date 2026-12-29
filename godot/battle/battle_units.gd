@@ -434,7 +434,7 @@ static func _meta(slug: String) -> Dictionary:
 # which rarity and element a model's pieces are made for: [tier, element, {name, kind}], from the building that sends it
 static func _rarity(slug: String) -> Array:
 	GD.ensure()
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + GD.HERO_BUILDINGS:
 		if b.get("unit") != null and String(b.unit.name).to_lower().replace(" ", "_") == slug:
 			return [Looks.TIERS.get(b.rarity, 0), maxi(0, Looks.ELEMENTS.find(b.element)), b.unit]
 	for q in GD.SUMMONS.values():
