@@ -12,6 +12,7 @@ const TowerShot := preload("res://godot/battle/tower_shot.gd")
 const Abilities := preload("res://godot/battle/battle_abilities.gd")
 const Scars := preload("res://godot/battle/battle_scars.gd")
 const Snares := preload("res://godot/battle/battle_snares.gd")
+const Elements := preload("res://godot/battle/element_fx.gd")
 const SPRITE := 0
 const SPRITE_ADD := 1
 
@@ -96,6 +97,7 @@ var _puffs: Array = []
 var _shots: Array = []
 var _seen: Array = []
 var team := 1         # how many players there are
+var elements          # element_fx.gd: what a blow and a shot of each element look like
 var power             # unit_power.gd: the bigger blows of high-level units
 var calm := false     # Calm effects: softer flashes
 var jolt := 0.0       # how far the ground shakes now, in world units (battle_view.gd moves the camera by it); never with Calm effects
@@ -108,6 +110,7 @@ var abilities         # battle_abilities.gd: the units' ability effects and stat
 const GLOW_CAP := 900
 const FAR_SHOT := 16.0   # a tower's shot that flies farther than this (Tower song) goes in an arc, with a long streak behind it
 const PUFF_CAP := 420
+const TOWER_STAGE := 3   # a tower with an element strikes with it as a unit of level 6 does
 
 func _ready() -> void:
 	var drawn: bool = Units.wanted_art() == "ink"      # Ink Legend's own smoke, small shots, chain, scars and snares
@@ -145,6 +148,7 @@ func _ready() -> void:
 	patches.mmi.material_override.render_priority = -4
 	rings.mmi.material_override.render_priority = -3
 	abilities = Abilities.new(self)
+	elements = Elements.new(self)
 	scars = Scars.new(); scars.name = "Scars"; scars.drawn = drawn; add_child(scars)
 	snares = Snares.new(); snares.name = "Snares"; add_child(snares); snares.setup(Batch, drawn)
 
@@ -210,6 +214,7 @@ func clear() -> void:
 	for s in _shots: _let_go(s)
 	_glows.clear(); _puffs.clear(); _shots.clear(); _leaving.clear(); _seen.clear(); jolt = 0.0
 	if abilities: abilities.clear()
+	if elements: elements.clear()
 	if scars: scars.clear()
 	if snares: snares.clear()
 
@@ -275,7 +280,7 @@ var way := L.Way.new():
 	set(w): way = w; scars.way = w; snares.way = w
 
 func _launch(f: Dictionary, units, towers: Array) -> void:
-	var s := {"shot": f.shot, "kind": "orb", "r": null, "look": null, "t": 0.0, "dur": f.shot.dur, "tower": false, "hh": 0.0, "type": ""}
+	var s := {"shot": f.shot, "kind": "orb", "r": null, "look": null, "t": 0.0, "dur": f.shot.dur, "tower": false, "hh": 0.0, "type": "", "el": -1, "sd": randf()}
 	s.to = units.spot(Vector3(f.b.pos, f.b.lat, 2 if f.shot.tgt == null else 1 if f.shot.tgt.flying else 0), f.s)
 	s.off = Vector3.ZERO
 	if f.shot.missed():   # a blinded unit's shot goes into the ground beside its target
@@ -291,6 +296,7 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 		else:   # the unit stage has no tower of its own: the shot comes from over its shoulder, in the colour of the singer who called it
 			s.from = s.to + Vector3(-15.0 if f.s == 0 else 15.0, 8.0, -3.0)
 			s.col = Color(L.ECOL.get(abilities.last_song, L.TEAMS[f.s].glow))
+		s.el = Elements.number(f.get("el", ""))
 		if f.shot.gun >= 0 and f.get("el", "") == "": s.col = Color(L.player_col(f.shot.gun >> 1))   # co-op: in its player's colour, as its flash is
 		var gone: float = s.from.distance_to(s.to)
 		if gone > FAR_SHOT:
@@ -304,7 +310,7 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 	s.col = Color(L.TEAMS[f.s].glow); s.s = 0.28
 	var r = units.recs.get(f.id)
 	if r != null:
-		s.r = r; s.look = r.look; s.type = r.type; s.grand = r.grand
+		s.r = r; s.look = r.look; s.type = r.type; s.grand = r.grand; s.el = power.element(r) if power else -1
 		s.col = Color(L.ECOL.get(r.u.se, L.FCOL.get(r.u.sf, L.TEAMS[f.s].glow)))
 		s.s = 0.28 * (1.0 + 0.12 * r.look.stage)
 		if r.type == "archer" or r.type == "siege":
@@ -324,26 +330,31 @@ func _land(s: Dictionary) -> void:
 	_let_go(s)
 	match s.kind:
 		"arrow":
-			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 2, 0.25, 0.4, 0.2, 0.4, 0.5); sparks(b, Color("#fff1c8"), 3, 2, 0.18, 0.05)
+			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 2, 0.25, 0.4, 0.2, 0.4, 0.5)
+			if s.el < 0: sparks(b, Color("#fff1c8"), 3, 2, 0.18, 0.05)
 		"big":
-			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 4, 0.35, 0.6, 0.4, 0.5, 0.6); sparks(b, s.col, 10, 4.0, 0.35, 0.1); flash(b, s.col, 1.3, 0.16)
+			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 4, 0.35, 0.6, 0.4, 0.5, 0.6); flash(b, s.col, 1.3, 0.16)
+			if s.el < 0: sparks(b, s.col, 10, 4.0, 0.35, 0.1)
 		"gun":      # it goes off where it strikes
-			puffs(Vector3(b.x, 0.3, b.z), Color("#b9a684"), 5, 0.45, 0.8, 0.6, 0.6, 0.6); sparks(b, Color("#ffcf7a"), 8, 5.5, 0.28, 0.09, -12); sparks(b, s.col, 6, 3.5, 0.35, 0.1); flash(b, s.col, 1.5, 0.12)
+			puffs(Vector3(b.x, 0.3, b.z), Color("#b9a684"), 5, 0.45, 0.8, 0.6, 0.6, 0.6); sparks(b, Color("#ffcf7a"), 8, 5.5, 0.28, 0.09, -12); flash(b, s.col, 1.5, 0.12)
+			if s.el < 0: sparks(b, s.col, 6, 3.5, 0.35, 0.1)
 		"spell":    # its light goes up, slowly
-			sparks(b, s.col, 8, 3.0, 0.45, 0.11, 2.0); flash(b, s.col, 1.9, 0.2)
-			for i in 4: _emit(_glows, GLOW_CAP, Vector3(b.x + (randf() - 0.5) * 0.9, b.y, b.z + (randf() - 0.5) * 0.9), Vector3(0, 1.6 + randf(), 0), 0.55, 0.16, 0.03, s.col, 0.9, 0, 0.8)
+			flash(b, s.col, 1.9, 0.2)
+			if s.el < 0: sparks(b, s.col, 8, 3.0, 0.45, 0.11, 2.0)
+			for i in 4 if s.el < 0 else 0: _emit(_glows, GLOW_CAP, Vector3(b.x + (randf() - 0.5) * 0.9, b.y, b.z + (randf() - 0.5) * 0.9), Vector3(0, 1.6 + randf(), 0), 0.55, 0.16, 0.03, s.col, 0.9, 0, 0.8)
 		"stone":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#b49d7c"), 7, 0.6, 0.8, 0.9, 0.7, 0.6); sparks(Vector3(b.x, 0.4, b.z), Color("#d8c7a6"), 8, 4, 0.5, 0.08, -12, 1.2)
 			# by the rules' own place, so that every screen of a co-op battle has the hole in the same spot
 			if s.shot.landed and not s.shot.missed(): scars.shell(way.at(s.shot.at.x, s.shot.at.y))
 		_:
-			sparks(b, s.col, 7, 3.0, 0.35, 0.08); flash(b, s.col, 0.9, 0.16)
+			if s.el < 0 or s.shot.missed(): sparks(b, s.col, 7, 3.0, 0.35, 0.08); flash(b, s.col, 0.9, 0.16)
+	if s.tower: elements.hit(s.el, b, b - s.from, TOWER_STAGE)
 	if s.has("far"):
 		flash(b, Color.WHITE, 1.2, 0.12); flash(b, s.col, 2.6, 0.26); sparks(b, s.col, 14, 6, 0.45, 0.12, -7, 1.2)
 		for i in 3: _emit(_glows, GLOW_CAP, Vector3(b.x + (randf() - 0.5) * 0.8, b.y + 0.3, b.z), Vector3((randf() - 0.5) * 0.6, 1.8, 0), 0.7, 0.2, 0.05, s.col, 0.9, 0, 0.6)
 	if s.has("mark"): scars.ability(s.mark)
 	if s.r != null:
-		if power and not s.shot.missed() and (s.look.stage >= 2 or s.look.made >= 3): power.blow(s.r, b, s.grand)
+		if power and not s.shot.missed(): power.blow(s.r, b, s.grand, b - s.from)
 		if s.type != "archer" or not s.shot.missed(): landed.emit(s.type, b)   # an arrow in the ground has no thud
 
 func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
@@ -373,8 +384,10 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 					if d.length_squared() < 1e-8: d = (B - A)
 					var basis := Basis(Quaternion(Vector3.UP, d.normalized())).scaled(Vector3.ONE * s.s)
 					arrows.add_xf(Transform3D(basis, p), Color.WHITE)
+					_element(s, p, d, k)
 				else:
 					stones.add_xf(Transform3D(Basis(Vector3.UP, s.t * 10.0).scaled(Vector3.ONE * s.s), p), s.col)
+					_element(s, p, at.call(minf(1.0, k + 0.03)) - p, k)
 					if s.has("rider"):      # head over heels, on top of its stone
 						var who: Node3D = s.rider[1]; var mid: float = s.rider[0].mid * s.rider[0].scale
 						who.basis = (Basis(Vector3.UP, atan2(B.x - A.x, B.z - A.z)) * Basis(Vector3.RIGHT, 0.5 if calm else TAU * k)).scaled(Vector3.ONE * s.rider[0].scale)
@@ -394,12 +407,20 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 					stars.add_xf(Transform3D((_eye() * Basis(Vector3.BACK, s.t * 16.0)).scaled_local(Vector3.ONE * s.s), p), s.col); glow.add(p, s.s * 1.5, Color(s.col, 0.35 if calm else 0.6)); _threads(s, k)
 			"orb":
 				var p := A.lerp(B, k); p.y += sin(k * PI) * 0.4
-				glow.add(p, s.s * 2, Color(s.col, 1.0)); glow.add(p, s.s * 0.8, Color("#fff6e0", 0.6))
-				if sdt > 0:
+				if s.el >= 0:
+					glow.add(p, s.s * 3.0, Color(s.col, 0.35)); _element(s, p, (B - A) + Vector3(0, cos(k * PI) * PI * 0.4, 0), k, true)
+				else: glow.add(p, s.s * 2, Color(s.col, 1.0)); glow.add(p, s.s * 0.8, Color("#fff6e0", 0.6))
+				if sdt > 0 and s.el < 0:
 					_emit(_glows, GLOW_CAP, p, Vector3(randf() - 0.5, randf() - 0.2, randf() - 0.5), 0.25, s.s * 0.5, 0.02, s.col, 0.8, 0, 1)
 				if s.look != null and s.look.stage >= 2: _tail(s, p, sdt)
 		_shots[n] = s; n += 1
 	_shots.resize(n)
+
+# what its element does round a unit's shot in the air; whole: it is all there is of it. d: the way it goes
+func _element(s: Dictionary, p: Vector3, d: Vector3, k: float, whole := false) -> void:
+	if s.el < 0: return
+	var ln: float = s.from.distance_to(s.to)
+	elements.shot(s.el, p, d.normalized() if d.length_squared() > 1e-10 else Vector3.RIGHT, ln / maxf(0.05, s.dur), s.t, k * ln, s.look.stage, s.sd, whole)
 
 # where a tower's arrow is at k (0..1) of its flight
 func _way(s: Dictionary, k: float) -> Vector3:
@@ -458,7 +479,7 @@ func _draw_leaving(sdt: float) -> void:
 # the streak of its element a powerful unit's shot leaves
 func _tail(s: Dictionary, p: Vector3, sdt: float) -> void:
 	var st: int = s.look.stage; var big := 0.11 + 0.035 * st
-	glow.add(p, big * 4.0, Color(s.look.col, 0.5 if calm else 0.8))
+	if s.el < 0: glow.add(p, big * 4.0, Color(s.look.col, 0.5 if calm else 0.8))
 	if not s.has("way"): s.way = [s.from]
 	var way: Array = s.way
 	if sdt > 0: way.append(p)
@@ -472,7 +493,7 @@ func _tail(s: Dictionary, p: Vector3, sdt: float) -> void:
 		_beam(b, a, big * 0.65 * k, Color(s.look.col, 0.55 * k)); _beam(b, a, big * 0.22 * k, Color(1, 1, 1, 0.5 * k))
 		left -= d; a = b
 		if left <= 0.0: break
-	if sdt > 0 and not calm and st >= 3: _emit(_glows, GLOW_CAP, p, Vector3((randf() - 0.5) * 0.8, 0.2, (randf() - 0.5) * 0.8), 0.35, big * 0.7, 0.02, s.look.col, 0.8, 0, 1)
+	if sdt > 0 and not calm and st >= 3 and s.el < 0: _emit(_glows, GLOW_CAP, p, Vector3((randf() - 0.5) * 0.8, 0.2, (randf() - 0.5) * 0.8), 0.35, big * 0.7, 0.02, s.look.col, 0.8, 0, 1)
 
 # lightning: a jagged bolt from a to b whose kinks change a few times a second, so it crackles
 func _lightning(a: Vector3, b: Vector3, col: Color, thick: float, alpha: float, seed_v: int) -> void:
@@ -527,7 +548,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			if fire: puffs(Vector3(x, 0.5, z), Color("#5b4e4a"), 4, 0.6, 0.9, 0.5, 1.2, 0.45)
 
 func begin_frame() -> void:
-	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); shells.begin(); bangs.begin(); stars.begin(); casts.begin(); stones.begin(); links.begin(); hooks.begin(); pops.begin(); streaks.begin()
+	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); shells.begin(); bangs.begin(); stars.begin(); casts.begin(); stones.begin(); links.begin(); hooks.begin(); pops.begin(); streaks.begin(); elements.begin()
 
 # st: the battle; sdt battle seconds this frame; rdt real seconds; t: real clock (for crackle)
 func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Array) -> void:
@@ -552,6 +573,7 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	snares.update(st, units, rings, sdt, rdt)
 	abilities.frame(fxl, units, sdt, t)
 	abilities.marks(st, units, sdt, t)
+	elements.calm = calm; elements.step(sdt if st.phase == "combat" else rdt, rdt)
 	_step_parts(_glows, sdt, rdt)
 	_step_parts(_puffs, sdt, rdt)
 	for f in fxl:
@@ -579,4 +601,4 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	fx_usec = Time.get_ticks_usec() - t0
 
 func end_frame() -> void:
-	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); shells.end(); bangs.end(); stars.end(); casts.end(); stones.end(); links.end(); hooks.end(); pops.end(); streaks.end()
+	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); shells.end(); bangs.end(); stars.end(); casts.end(); stones.end(); links.end(); hooks.end(); pops.end(); streaks.end(); elements.end()

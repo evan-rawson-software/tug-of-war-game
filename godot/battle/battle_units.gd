@@ -743,7 +743,7 @@ func _step(r: Rec, u, sdt: float, mv: float) -> void:
 		r.atk_t = 0.0
 		r.tg_pos = spot(u.struck, u.side)   # not its target now: the blow may have killed that one, and it looks for the next
 		r.swings += 1
-		if power and not (r.type in ["archer", "siege", "caster"]): power.blow(r, r.tg_pos.lerp(Vector3(r.x, r.tg_pos.y, r.z), 0.25), r.grand)
+		if power and not (r.type in ["archer", "siege", "caster"] or u.rng > 4.0): power.blow(r, r.tg_pos.lerp(Vector3(r.x, r.tg_pos.y, r.z), 0.25), r.grand)
 		if r.boss: r.boss.landed(r.tg_pos, r.grand)
 		attacked.emit(r.type, u.get("se"), Vector3(r.x, 1.2, r.z), r.tg_pos, str(u.name))
 	else:

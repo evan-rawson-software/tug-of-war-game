@@ -108,6 +108,33 @@ tiny halves." So it doesn't lie down and sink like others:
   flashes; every one keeps its drops, one draw call and its pen line for all of them. The sound plays twice at once at most.
 - Pictures: `looks_demo.tscn -- --art=ink --mode split --units grunt,earthshaker` (`--with volatile`, `--calm`, `--champion`), a fight `--mode burst`.
 
+## Elemental attacks
+
+Evan, 2026-12-29: "What about adding some like, particle effects to some attacks, maybe elemental?", then "Build the elemental effects". From level 1 every blow and every shot
+shows the element of the unit that strikes (`godot/battle/element_fx.gd`). Until then only units from level 4 threw sparks, the same dots for each element.
+
+| Element | Where a blow or a shot lands | A caster's or a flyer's shot |
+|---|---|---|
+| Fire | a splash, tongues of flame, embers | a ball of fire |
+| Frost | ice splinters, a frost flower, cold mist on the ground | an ice splinter |
+| Storm | a spark and forks of lightning that jump | a crackling spark |
+| Earth | rocks thrown up, dust, from level 6 slabs that break out of the ground | a tumbling rock |
+| Shadow | dark smoke and wisps that curl into a hole | a dark, pulsing hole |
+| Light | a flash and rays that rise from it, glints | a star |
+| Aether | stars and prisms that swing out | a star |
+
+- **Level:** it grows at the steps of the look (levels 1, 2, 4, 6, 9): `SIZE`, `COUNT` and `TAIL`. A flourish is a fifth bigger, and a hit by a bigger body up to a third.
+- **Shots:** arrows and stones keep their shape and leave a tail of the element; what a caster or a flyer shoots is the element itself. The colored streak behind a shot from level 4 stays.
+- **Towers:** one with an element strikes with it too, as a unit of level 6 does.
+- **Drawn like the rest of Ink Legend:** flat colors in hard steps and a pen line, in the models' own colors for the elements. The pieces are painted by `godot/battle/tools/paint_elements.py` as
+  distances, not colors, so they stay crisp from near and far and burn away from their rim.
+- **A crowd:** hits are smaller with fewer pieces where many stand together (`PACKED`), and at most `MOST` show at once: beyond that small ones are left out.
+- **Calm effects:** fewer pieces, smaller, and the lightning stands still.
+- **Without:** a missed shot, a unit with no element (it keeps the sparks), the Firebrand's breath (its own fire is drawn by `battle_abilities.gd`).
+- **Fast:** all hits and shots together are one draw call, moved in the shader. Measured with a computer that has no graphics card, units at level 10 that strike all the time, against the sparks before:
+  scripts 14.7 to 14.1 ms a frame with 120 units and 24.4 to 23.1 with 200, the drawing of the effects alone 79 to 80 and 91 to 94, the whole frame the same. At level 1, where there was nothing before, the same too.
+- Pictures, clips and that measuring: `godot/battle/tools/element_demo.tscn` (its header says how). Test: `godot/tests/element_fx_test.gd`.
+
 ## How a unit arrives
 Evan, 2026-12-29: "It's often not clear when new units are being spawned". `godot/battle/entrances.gd` gives every way a unit can appear an entrance of its own. How they
 look is Claude's. They share three signs of being new: the unit is a flat cutout in its side's color (in co-op its player's) that is drawn in from the feet up, a jagged burst in that color
@@ -201,6 +228,7 @@ cloth keeps its colour, a little brighter, and rarity's metal stays as it is. It
 | `godot/battle/unit_traits.gd` | what a trait hangs on a unit, `battle_overlay.gd` its badge |
 | `godot/battle/unit_collar.gd`, `godot/battle/shaders/collar*` | the collar of a tamed unit |
 | `godot/battle/shaders/trait*.gdshader` | those parts and their pen line, and the bubble |
+| `godot/battle/element_fx.gd`, `godot/battle/shaders/element.gdshader` | what a blow and a shot look like by their element |
 | `godot/battle/unit_power.gd` | rings, motes, trails, arrivals and deaths |
 | `godot/battle/battle_units.gd` | flourishes, size, crowd fading |
 | `godot/battle/warlord.gd` | what only the last boss does |
