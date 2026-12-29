@@ -26,7 +26,7 @@ def round_(u, n, at, cloth=None, shaft=None, lhold=(0, 0, 0)):
 
 def toss(u, n, items, hop=5):
     """Parts that come off and fly: each leaves its place at frame f0, sails in a bow, lands at f1, hops once and lies still.
-    items, parents first: (bone, f0, f1, where it lies, how it lies (Euler), height of the bow, turns in the air (axis, times 360 degrees)[, height of the hop])."""
+    items, parents first: (bone, f0, f1, where it lies, how it lies (Euler), height of the bow, turns in the air (axis, whole turns; about x, positive tumbles backward)[, height of the hop])."""
     import bpy
     scn = bpy.context.scene; at = {}
     for it in items: scn.frame_set(it[1]); M = u.ao.pose.bones[it[0]].matrix; at[it[0]] = (M.to_translation(), M.to_3x3().normalized().to_quaternion())
@@ -36,8 +36,7 @@ def toss(u, n, items, hop=5):
             b, f0, f1, p1, r1, high, (ax, turns) = it[:7]; h = it[7] if len(it) > 7 else .06; p0, q0 = at[b]
             if f <= f0: continue
             t = clamp((f - f0) / (f1 - f0)); p = p0.lerp(V(p1), t); p.z += 4 * high * t * (1 - t); q1 = Euler(r1, 'XYZ').to_quaternion()
-            q = Quaternion(V(ax).normalized(), TAU * turns * (1 - t)) @ q0.slerp(q1, smooth(0, 1, t)) if turns else q0.slerp(q1, t)
-            if turns: q = Quaternion(V(ax).normalized(), -TAU * turns * t) @ q0.slerp(q1, smooth(0, 1, t))
+            q = Quaternion(V(ax).normalized(), -TAU * turns * t) @ q0.slerp(q1, smooth(0, 1, t))
             k = bump(f, f1, f1 + hop); p.z += h * k; q = Quaternion((1, 0, 0), .25 * k * min(1, h / .06)) @ q
             place(u, f, b, p, q.to_euler('XYZ'))
 
