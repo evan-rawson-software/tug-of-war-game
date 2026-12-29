@@ -1,5 +1,5 @@
 """Wyvern Rider: an old bull of a wyvern, and an orc who is only just its master. It rows through the air on two great strokes and sails on what they gave it, neck snaking after prey; he stands in the stirrups, hauls at the reins, and is flung about by all of it."""
-exec(open(os.path.join(os.path.dirname(__file__), '_fly.py')).read(), globals())
+exec(open(os.path.join(os.path.dirname(__file__), '_wings.py')).read(), globals())
 SEC = [S('wtip_' + s, 1, [('wing_' + s, 'r', 1, 1.)], gain=.75, hz=2.7, zeta=.45, lim=.95) for s in 'RL'] + [S('wfin_' + s, 1, [('wing_' + s, 'r', 1, 1.), ('wtip_' + s, 'r', 1, 1.)], gain=.55, hz=2.4, zeta=.4, lim=.9) for s in 'RL'] + [
     S('tail', 0, [('body', 'r', 0, 1.), ('body', 'l', 2, -1.4)], gain=.7, hz=1.5, zeta=.4, lim=.6), S('tail2', 0, [('body', 'r', 0, 1.), ('tail', 'r', 0, 1.), ('body', 'l', 2, -1.4)], gain=.7, hz=1.3, zeta=.35, lim=.6), S('tail3', 0, [('body', 'r', 0, 1.), ('tail2', 'r', 0, 1.), ('body', 'l', 2, -1.4)], gain=.7, hz=1.2, zeta=.35, lim=.7),
     S('tail', 2, [('body', 'r', 2, 1.), ('body', 'l', 0, 1.)], gain=.7, hz=1.5, zeta=.4, lim=.6), S('tail2', 2, [('body', 'r', 2, 1.), ('tail', 'r', 2, 1.)], gain=.7, hz=1.3, zeta=.35, lim=.7), S('tail3', 2, [('body', 'r', 2, 1.), ('tail2', 'r', 2, 1.)], gain=.7, hz=1.2, zeta=.35, lim=.8),

@@ -1,5 +1,5 @@
 """Frostwing: a great white hawk, all nerve and speed, and an elf who lies on her like a feather. She flies in bursts: three quick strokes, then shut like a knife and falling through the air; on the wind she hangs dead still by the head while the rest of her shivers. Every blow is a small stoop."""
-exec(open(os.path.join(os.path.dirname(__file__), '_fly.py')).read(), globals())
+exec(open(os.path.join(os.path.dirname(__file__), '_wings.py')).read(), globals())
 from race_elves import follow
 SEC = [S('wtip_' + s, 1, [('wing_' + s, 'r', 1, 1.)], gain=.8, hz=4.2, zeta=.5, lim=.9) for s in 'RL'] + [S('tail', 0, [('body', 'r', 0, 1.), ('body', 'l', 2, -1.)], gain=.6, hz=2.6, zeta=.45, lim=.6), S('tail', 2, [('body', 'r', 2, 1.)], gain=.6, hz=2.6, zeta=.45, lim=.5),
     S('rchest', 0, [('body', 'l', 2, .8), ('body', 'r', 0, .5)], gain=.4, hz=2.6, zeta=.5, lim=.3), S('rhead', 0, [('body', 'l', 2, 1.)], gain=.3, hz=2.6, zeta=.45, lim=.25)]

@@ -1,5 +1,5 @@
 """Gargoyle: a ton of stone that has no business in the air and knows it. Every stroke is a heave with the whole back, first off one shoulder, then off the other, and between strokes it simply falls; it hits like masonry coming down; and now and then it forgets that it is alive."""
-exec(open(os.path.join(os.path.dirname(__file__), '_fly.py')).read(), globals())
+exec(open(os.path.join(os.path.dirname(__file__), '_wings.py')).read(), globals())
 N3 = ('wing', 'wmid', 'wtip')
 SEC = [S('wmid_' + s, 1, [('wing_' + s, 'r', 1, 1.)], gain=.6, hz=2.6, zeta=.5, lim=1.1) for s in 'RL'] + [S('wtip_' + s, 1, [('wing_' + s, 'r', 1, 1.), ('wmid_' + s, 'r', 1, 1.)], gain=.6, hz=2.3, zeta=.45, lim=1.) for s in 'RL'] + [
     S('tail', 0, [('body', 'r', 0, 1.), ('body', 'l', 2, -1.6)], gain=.7, hz=1.7, zeta=.4, lim=.7), S('tail2', 0, [('body', 'r', 0, 1.), ('tail', 'r', 0, 1.), ('body', 'l', 2, -1.6)], gain=.7, hz=1.5, zeta=.35, lim=.7), S('tail3', 0, [('body', 'r', 0, 1.), ('tail2', 'r', 0, 1.), ('body', 'l', 2, -1.2)], gain=.7, hz=1.4, zeta=.35, lim=.7),
