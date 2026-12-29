@@ -30,6 +30,9 @@ A figure is about 80 pixels tall, seen from its side and from 42 degrees above. 
 - `tools/blender/ink/moves.py <slug>`: builds the clips and puts them into the finished models, meshes untouched; then says what is wrong with them. A full build of the unit gives the same clips.
 - The game: `battle_units.gd`. The hit frame falls on the tick the damage is dealt, whatever the clip; a clip longer than 0.8 of the unit's interval plays faster. `attack2` alternates with `attack`. The walk's rate follows the unit's speed and `stride` in its meta.
   `unit_flinch.gd` bends a struck unit's trunk, head and arms on top of any clip, so clips need no flinch of their own. Champions, high levels and split pieces are the same clips on another scale.
+- `moves/_*.py`: helpers by kind of body: `_human`, `_elf`, `_dwarf`, `_demon`, `_undead`, `_clock`, `_four` (four legs), `_ik` (leg solving), `_small` (a whole figure turned about its middle), `_fly` (hoverers and birds), `_wings` (big flyers with riders), `_siege` (engines on wheels with crews).
+- `battle_abilities.gd` `SOON`: an ability clip whose throw or stamp must be seen with its effect starts that many seconds before its key frame.
+- Not animated beyond their old clip: the Cinderfox's and Grunt's `ability` (the game never plays them).
 - Warband and Classic keep their clips.
 
 ## Looking at it
