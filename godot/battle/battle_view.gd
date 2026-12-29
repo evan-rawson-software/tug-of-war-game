@@ -269,7 +269,7 @@ func screen_pos(id: int) -> Vector2:
 func units_at(p: Vector2, px := 1.0) -> Array:
 	var out := []
 	for r in units.recs.values():
-		if r.dying >= 0 or r.u.dead or r.u.dugT > 0: continue
+		if r.dying >= 0 or r.u.dead or r.u.dugT > 0 or r.come and r.come.air(): continue      # (one that leaps over your base is in nobody's way)
 		var top: float = units.top_of(r)
 		var low := Vector3(r.x, top * (0.45 if r.type == "flyer" else 0.05), r.z)
 		var high := Vector3(r.x, top * 0.95, r.z)

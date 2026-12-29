@@ -71,9 +71,10 @@ func _wave() -> void:
 	for r in mine: turns[r.u.src] = minf(r.come.wait, turns.get(r.u.src, 9.0))
 	ok(turns.size() == 3 and turns.values().all(func(q): return turns.values().count(q) == 1), "one building after the other: %s" % [turns])
 	var high := [0.0]; var cut := [0.0]
-	watch(0.75, func(r): if r.node.visible: high[0] = maxf(high[0], r.node.position.y); cut[0] = maxf(cut[0], flat(r)))
+	watch(0.55, func(r): if r.node.visible: high[0] = maxf(high[0], r.node.position.y); cut[0] = maxf(cut[0], flat(r)))
 	ok(high[0] > 2.0, "they fly over the tower: %.1f" % high[0])
 	ok(cut[0] > 0.99, "as cutouts in their side's colour")
+	ok(v.units.recs.values().filter(func(r): return r.come and r.come.air()).all(func(r): return v.units_at(v.screen_pos(r.id)).all(func(q): return q[1] != r.id)), "one in the air takes no click from what is under it")
 	watch(1.0)
 	ok(standing(), "and all stand on their places soon after")
 	ok(v.units.recs.values().all(func(r): return flat(r) <= 0.0), "drawn as themselves")
