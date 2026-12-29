@@ -52,6 +52,7 @@ class Come:
 	var high := 0.0
 	var col := Color.WHITE
 	var extra := false
+	var gold := GOLD         # an extra one's streak: white for the yellow player, whose own colour is gold already
 	var big := false
 	var down := false        # it has landed
 	func air() -> bool: return wait > 0.0 or (t < dur and how in ["leap", "tumble", "drop"])
@@ -117,6 +118,7 @@ func _leap(r, c: Come) -> void:
 	c.dur = LEAP + LEAP_M * far
 	c.high = minf(HIGHEST, HIGH + HIGH_M * far)
 	c.extra = u.extra
+	if absf(c.col.h - GOLD.h) < 0.06: c.gold = Color.WHITE
 	c.big = r.big > 1.0
 	if not _order.has(u.owner): _order[u.owner] = {}
 	var mine: Dictionary = _order[u.owner]
@@ -156,7 +158,7 @@ func _land(r, c: Come) -> void:
 		"leap":
 			_burst(at, size * (1.35 if c.extra else 1.0) * (1.4 if c.big else 1.0), c.col, BURST_BIG if c.big else BURST, 2.0 if c.extra else 0.0)
 			if r.type != "flyer": fx.puffs(at + Vector3(0, 0.15, 0), Color("#c9b08a"), 2, 0.45 * r.size, 0.45, 0.6, 0.35, 0.6)
-			if c.extra: fx.sparks(at + Vector3(0, 0.9, 0), GOLD, 5 if calm else 9, 3.4, 0.5, 0.11, -3, 1.5)
+			if c.extra: fx.sparks(at + Vector3(0, 0.9, 0), c.gold, 5 if calm else 9, 3.4, 0.5, 0.11, -3, 1.5)
 			if r.u.tamed:      # the cage she brought it in flies apart
 				fx.sparks(at + Vector3(0, 0.8, 0), Color("#8a5f38"), 14, 4.6, 0.6, 0.15, -11, 1.4); fx.puffs(at + Vector3(0, 0.4, 0), Color("#a98a5c"), 4, 0.6, 0.6, 0.8, 0.5, 0.6)
 			if units.power: units.power.arrive(r)
@@ -234,8 +236,8 @@ func along(r) -> void:
 	if c.wait > 0.0 or c.t >= c.dur: return
 	var k := c.k()
 	if c.how == "leap":
-		var col := Color(GOLD if c.extra else c.col, 0.8)
-		var last := Vector3.ZERO; var n := 5
+		var col := Color(c.gold if c.extra else c.col, 0.8)
+		var last := Vector3.ZERO; var n := 4
 		for i in n + 1:
 			var q := maxf(0.0, k - 0.32 * (1.0 - float(i) / n))
 			var p := Vector3(lerpf(c.from.x, c.at.x, q), c.from.y * (1.0 - q) + (0.45 if calm else 1.0) * c.high * 4.0 * q * (1.0 - q) + 0.7 * r.size, lerpf(c.from.z, c.at.y, q))
