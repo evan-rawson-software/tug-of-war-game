@@ -42,9 +42,12 @@ def solved(u, P, elbows=((-.7, .6, -.5), (.7, .5, -.6)), weapon=None):
     P = dict(P); W = weapon or WEAPON; g = {k: V(P.pop('@' + k)['l']) for k in ('at', 'way', 'axle', 'gap', 'off', 'free') if '@' + k in P}
     if not hasattr(u, '_arms'): u._arms = {}
     if g:
-        z = g['way'].normalized(); P = reach_(u, P, '_R', g['at'], elbows[0]); h = frame_of(u, P, 'hand_R').to_translation(); off = clamp(g['off'][0]); gap = g['gap'][0]
-        S = frame_of(u, P, 'arm_L').to_translation() - h; L = ((u.H['fore_L'] - u.H['arm_L']).length + (u.H['hand_L'] - u.H['fore_L']).length) * .98; m = S.dot(z); q = L * L - (S - z * m).length_squared      # slide along the shaft to where the arm reaches
-        gap = clamp(clamp(gap, m - math.sqrt(q), m + math.sqrt(q)) if q > 0 else m, *SPAN)
+        z = g['way'].normalized(); off = clamp(g['off'][0]); L = ((u.H['fore_L'] - u.H['arm_L']).length + (u.H['hand_L'] - u.H['fore_L']).length) * .98; S0 = frame_of(u, {**P, 'arm_L': {}}, 'arm_L').to_translation(); at = g['at']
+        def near(h):          # where along the shaft the left arm reaches best, and what it is short of there
+            S = S0 - h; m = S.dot(z); q = L * L - (S - z * m).length_squared; gap = clamp(clamp(g['gap'][0], m - math.sqrt(q), m + math.sqrt(q)) if q > 0 else m, *SPAN); d = S - z * gap; return gap, d.normalized() * max(0., d.length - L - GIVE)
+        for _ in range(4):          # both fists stay on the shaft: the weapon comes to the arm that is too short
+            gap, d = near(at); at = at + d * (1 - off)
+        P = reach_(u, P, '_R', at, elbows[0]); h = frame_of(u, P, 'hand_R').to_translation(); gap = near(h)[0]
         P = reach_(u, P, '_L', (h + z * gap).lerp(g['free'], off), elbows[1]); P = fists(u, P, '_R', z); P = fists(u, P, '_L', z, 1 - smooth(.1, .7, off))
         P['aims'] = {**P.get('aims', {}), W: tuple(lay(z, g['axle']).to_euler('XYZ'))}
     for sd in ('_R', '_L'):
