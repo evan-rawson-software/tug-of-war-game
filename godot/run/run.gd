@@ -23,7 +23,7 @@ static func RELIC(id):
 static func BASE(id):
 	return GD.DEF.get(id) if GD.DEF.has(id) and not GD.DEF[id].has("base") else _base_lookup(id)
 static func _base_lookup(id):
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + GD.HERO_BUILDINGS:
 		if b.id == id:
 			return b
 	return null
@@ -771,7 +771,7 @@ static func reachable(run: Dictionary) -> Array:
 # ---- offers ----
 static func buildingCands(run: Dictionary, kind: String) -> Array:
 	var out = []
-	for b in GD.BUILDINGS:
+	for b in GD.BUILDINGS + GD.HERO_BUILDINGS.filter(func(h): return not run.pool.any(func(e): return e.id == h.id)):   # one of each hero a run
 		if (kind != "loss" or b.rarity == "Bronze") and (kind != "midboss" or b.rarity == "Gold"):
 			out.append(b)
 	return out

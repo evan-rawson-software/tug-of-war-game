@@ -13,7 +13,7 @@ static func building(id: String) -> String:
 # the same for a unit, by its model's name ("white_stag" -> "rimehorn")
 static func unit(slug: String) -> String:
 	GD.ensure()
-	for b in GD.UNIQUE_BUILDINGS + GD.COMMANDER_BUILDINGS:
+	for b in GD.UNIQUE_BUILDINGS + GD.COMMANDER_BUILDINGS + GD.HERO_BUILDINGS:
 		if b.get("unit") != null and b.unit.has("look") and _slug(b.unit.name) == slug: return _slug(GD.DEF[b.unit.look].unit.name)
 	return ""
 

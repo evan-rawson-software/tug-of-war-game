@@ -56,7 +56,7 @@ func power(def: Dictionary, level: int) -> float:
 	if was == null: return Value.power(def, level)
 	var now: Dictionary = GD.DEF[Sim.base_id(def)].unit
 	var u: Dictionary = def.unit.merged({"n": was.n, "hp": was.hp * def.unit.hp / now.hp, "dmg": was.dmg * def.unit.dmg / now.dmg}, true)
-	return Value.power({"unit": u}, level)
+	return Value.power(def.merged({"unit": u}, true), level)
 
 # how good a building is as the carry
 func carry_val(def: Dictionary) -> float:

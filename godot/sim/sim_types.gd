@@ -60,6 +60,9 @@ class Unit:
 	var extra: bool = false    # one more than its building sends by itself: a bonus, a relic, an aura or a unique building sent it too. Only the drawing asks
 	var bounty: int = 0        # the gold the other team earns when it falls (bountyOf). 0: nobody paid for it (a Skeleton, a free spawn)
 	var ramp: int = 0
+	var hero: bool = false     # a hero building's one unit (Sim.isHero)
+	var vet: float = 1.0       # what Veterans have added to it, which a hero keeps as it is renewed (renew)
+	var hammerCd: float = 0.0
 	var dead: bool = false
 	var hit: float = 0.0
 	var blindT: float = 0.0
@@ -194,6 +197,7 @@ class Unit:
 		if bristleCd > 0: bristleCd -= dt
 		if consCd > 0: consCd -= dt
 		if stompCd > 0: stompCd -= dt
+		if hammerCd > 0: hammerCd -= dt
 		if trampT > 0: trampT -= dt
 		if lureT > 0: lureT -= dt
 		if blinkCd > 0: blinkCd -= dt
@@ -294,6 +298,7 @@ class Shot:
 	var tgt: Unit = null       # what it flies at, or null for the enemy tower
 	var dur: float             # seconds in the air, and those left
 	var t: float
+	var stun: float = 0.0      # Hammer throw: it stuns whom it hits
 	var blows: Array = []      # what it strikes with: a blow() or towerBlow(); two for an Elf's double shot, none when its shooter missed
 	var dmg: float = 0.0       # an Opening volley's
 	var goblin: bool = false   # a Doomflinger's stone with a goblin on it

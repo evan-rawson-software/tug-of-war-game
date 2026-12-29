@@ -38,8 +38,9 @@ static func power(def: Dictionary, level: int) -> float:
 	if u.traits.has("graves"): return 1.6 * u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # as many as after a middling round
 	if u.traits.has("tamer"): return pen_k * u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)
 	if u.traits.has("chimera"): return 1.5 * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # with about three traits
-	return u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)
+	return u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl) * (hero_k[mini(level, 5) - 1] if Sim.isHero(def) else 1.0)
 
+static var hero_k := [1.1, 1.25, 1.35, 1.5, 1.7]   # what a hero's abilities add to its numbers
 # places a building and, when a head start brings it in that high, picks its upgrade path
 static func put(st: Dictionary, id: String, at: Array, path := Callable(), si := 0) -> Variant:
 	var b = Sim.place(st, si, id, at[0], at[1], at[2])
