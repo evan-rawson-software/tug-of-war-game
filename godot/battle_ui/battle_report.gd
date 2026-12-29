@@ -3,7 +3,9 @@
 # the enemy base there, we should show our own base as well"): each a 3D board with one list under it (Evan, 2026-12-23: "Yes, one list"): a
 # row each for the tower and every building (copies share one), the most damage first, with a bar in its damage type's colour, the type, and
 # the damage dealt, damage taken, life healed and kills, and the bonuses it had. Both lists have the same columns, as wide, so that their
-# bars share one scale. A number nobody has gets no column. In co-op "Your base" is your own: the list under it is yours too.
+# bars share one scale. A number nobody has gets no column. In co-op a button for each player stands over your
+# base, yours first and each name in its player's colour: a press shows that player's base and list there (Evan, 2026-12-28: "I want to see the combat
+# stats of my allies units too").
 #
 # Everything with a meaning explains itself (Evan, 2026-12-26: "add more tooltips to explain what icons and values mean"): _tell() gives a
 # control its tooltip, which looks like the battle HUD's, for the mouse and for a controller, whose focus goes over all of them but the bars and
@@ -19,6 +21,7 @@ const Kit := preload("res://godot/ui/core/kit.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const Coop := preload("res://godot/run/coop.gd")
 
 signal left(action: String)
 signal reported(owner: String)   # another player's Echo: hide them
@@ -40,6 +43,7 @@ var _tip: PanelContainer   # what is pointed at, or has a controller's focus
 var _tip_of: Control
 var main_btn: Button      # Continue, or Rematch: a controller's Menu presses it (battle_screen.gd)
 var _boards: Array[Control] = []
+var shown := -1           # co-op: the player whose base and list stand at the left
 
 func open(c, is_standalone: bool) -> void:
 	ctl = c
@@ -47,7 +51,15 @@ func open(c, is_standalone: bool) -> void:
 	name = "Report"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var r: Dictionary = ctl.report()
+	shown = ctl.me >> 1
+	_result = ctl.report()
+	_fill()
+
+var _result := {}
+# puts the scroll together; again: another player's base was asked for, so it doesn't come in anew
+func _fill(again_ := false) -> void:
+	var r := _result.duplicate()
+	if shown != ctl.me >> 1: r.merge(ctl.report_of(ctl.st.sides[2 * shown]), true)
 	var vs := get_viewport().get_visible_rect().size
 	var panel := UI.panel("parch", Vector4(28, 18, 28, 20)); panel.name = "Scroll"
 	var w := minf(vs.x - UI.px(60), UI.px(1440))
@@ -94,20 +106,24 @@ func open(c, is_standalone: bool) -> void:
 	var pad := MarginContainer.new(); pad.name = "Pad"; pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.add_child(cols)
 	scroll.add_child(pad)
-	var shown := COLS.filter(func(c): return (mine + theirs).any(func(x): return roundf(x[c[0]]) > 0 or (c[0] == "dmg" and x.sup >= 0.5)))
-	var wide := shown.map(func(c): return (mine + theirs).reduce(func(m, x): return maxf(m, _long(_num(x, c[0]))), 0.0))
+	var shown_cols := COLS.filter(func(c): return (mine + theirs).any(func(x): return roundf(x[c[0]]) > 0 or (c[0] == "dmg" and x.sup >= 0.5)))
+	var wide := shown_cols.map(func(c): return (mine + theirs).reduce(func(m, x): return maxf(m, _long(_num(x, c[0]))), 0.0))
 	var who := "Enemy base"
 	if ctl.st.get("echo") != null: who = str(ctl.st.echo.name)   # a player's name on Steam, as they write it
 	for i in 2:
 		var side := VBoxContainer.new(); side.name = ["ReportDamage", "EnemyDamage"][i]; cols.add_child(side)
 		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL; side.add_theme_constant_override("separation", UI.px(8))
 		var h := _heading(["Your base", who][i], i == 1 and ctl.st.get("echo") != null)
+		if team and i == 0:
+			h.free(); h = _players(); side.add_child(h)
+			side.add_child(_base_board(0, _whose_base())); side.add_child(_table(mine, top, shown_cols, wide, _bonuses(r.bonus)))
+			continue
 		side.add_child(h)
 		var says := "As it was when the battle ended."
-		if team: says += ["", "\nThe base you faced. Your teammates faced others."][i]
+		if team: says += "\nThe base you faced. Your teammates faced others."
 		_tell(h, _title(["Your base", who][i]) + "\n" + says)
 		side.add_child(_base_board(i, ["Your base", who][i]))
-		side.add_child(_table([mine, theirs][i], top, shown, wide, _bonuses([r.bonus, r.enemy_bonus][i])))
+		side.add_child(_table([mine, theirs][i], top, shown_cols, wide, _bonuses([r.bonus, r.enemy_bonus][i])))
 	# the buttons
 	var acts := HBoxContainer.new(); acts.alignment = BoxContainer.ALIGNMENT_CENTER; acts.add_theme_constant_override("separation", UI.px(16)); v.add_child(acts)
 	if standalone:
@@ -138,7 +154,11 @@ func open(c, is_standalone: bool) -> void:
 	for i in row.size():
 		if i: _pair(row[i - 1], row[i], SIDE_RIGHT)
 	var heads := cols.get_children().map(func(x): return _spot_of(x.get_child(0)))
-	_pair(heads[0], heads[1], SIDE_RIGHT)
+	var tabs: Array = cols.get_child(0).get_child(0).get_children() if team else []
+	for i in tabs.size():
+		if i: _pair(tabs[i - 1], tabs[i], SIDE_RIGHT)
+		if tabs[i] != heads[0]: tabs[i].focus_neighbor_bottom = tabs[i].get_path_to(_spot_of(_boards[0])); tabs[i].focus_neighbor_top = tabs[i].get_path_to(row[0])
+	_pair(tabs[-1] if team else heads[0], heads[1], SIDE_RIGHT)
 	var beat: Node = v.get_node_or_null("Beat")
 	for i in 2:
 		_pair(row[[0, 4][i]], heads[i], SIDE_BOTTOM)
@@ -161,7 +181,8 @@ func open(c, is_standalone: bool) -> void:
 			_spot_of(_boards[i]).focus_neighbor_bottom = _spot_of(_boards[i]).get_path_to(strip[0])
 			first.focus_neighbor_top = first.get_path_to(strip[0])
 	Kit.pad_badge(main_btn, "main")
-	main_btn.grab_focus.call_deferred()
+	if again_: heads[0].grab_focus.call_deferred()
+	else: main_btn.grab_focus.call_deferred()
 	# with many rows the bases' pictures get lower, and then the columns scroll, rather than shrinking the text
 	var body_h := cols.get_combined_minimum_size().y
 	scroll.custom_minimum_size.y = body_h
@@ -179,11 +200,40 @@ func open(c, is_standalone: bool) -> void:
 	var sz := panel.get_combined_minimum_size()
 	# in from below
 	var goal := Vector2(vs.x / 2.0 - sz.x / 2.0, maxf(UI.px(10), vs.y / 2.0 - sz.y / 2.0))
-	panel.position = goal + Vector2(0, UI.px(80))
+	panel.position = goal
+	if again_: return
+	panel.position += Vector2(0, UI.px(80))
 	modulate.a = 0.0
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "modulate:a", 1.0, 0.35)
 	tw.tween_property(panel, "position", goal, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+# co-op: whose base the left side shows
+func _whose_base() -> String: return "Your base" if shown == ctl.me >> 1 else ctl.partner_name(shown) + "'s base"
+
+func _players() -> Control:
+	var h := HBoxContainer.new(); h.name = "Players"; h.add_theme_constant_override("separation", UI.px(6))
+	h.custom_minimum_size.y = maxf(UI.font("bold").get_height(UI.fs(22, "bold")), UI.font("display").get_height(UI.fs(22, "display")))
+	var me: int = ctl.me >> 1
+	for p in [me] + range(ctl.players()).filter(func(q): return q != me):
+		var b := UI.button("You" if p == me else ctl.partner_name(p), "btn", 17, Vector4(12, 2, 12, 3)); b.name = "Player%d" % p
+		b.add_theme_font_override("font", UI.font("bold"))
+		b.clip_text = true; b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: b.add_theme_color_override(k, Coop.text(p))
+		if p == shown: b.add_theme_stylebox_override("normal", UI.box("btn", "sel", Vector4(12, 2, 12, 3))); h.set_meta("spot", b)
+		b.pressed.connect(func(): show_player(p))
+		h.add_child(b)
+	return h
+
+func show_player(p: int) -> void:
+	if p == shown: return
+	shown = p
+	var old := get_node("Scroll"); remove_child(old); old.queue_free()
+	_boards.clear(); _tip_of = null
+	if _tip: _tip.visible = false
+	_fill(true)
+	if _tip: move_child(_tip, -1)
 
 func _heading(t: String, player := false) -> Control:
 	var l := UI.label(t, 22, Color("#5a2e10"), "bold" if player else "display")
@@ -348,7 +398,7 @@ func _row(g: GridContainer, r: Dictionary, cols: Array, top: float) -> Control:
 	var pic := Control.new(); pic.custom_minimum_size = Vector2(UI.px(46), UI.px(32))
 	var tex = r.get("icon")
 	if tex == null and r.def.is_empty(): tex = Icons.dare(r.who, 96) if r.who == "headsman" else Icons.badge("boss", 96)   # the last boss himself or a dare's champion: their mark on the map
-	elif tex == null: tex = _pics().picture(r.def, r.foe)
+	elif tex == null: tex = _pics().picture(r.def, r.foe, ctl.whose(ctl.st.sides[2 * shown]))
 	var ic := _icon(tex, 0); pic.add_child(ic)
 	var out := 0 if r.has("icon") or r.def.is_empty() else UI.px(6)   # a building's picture has air round it
 	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ic.offset_left = -out; ic.offset_top = -out; ic.offset_right = out; ic.offset_bottom = out
@@ -395,7 +445,7 @@ func _tell(c: Control, text: String, focus := true) -> void:
 	s.focus_exited.connect(func(): s.queue_redraw(); _hush(s))
 	c.add_child(s)
 
-static func _spot_of(c: Node) -> Control: return c.get_node("Spot")
+static func _spot_of(c: Node) -> Control: return c.get_meta("spot") if c.has_meta("spot") else c.get_node("Spot")
 
 # b is the next one on that side of a, and a on the other side of b
 static func _pair(a: Control, b: Control, side: int) -> void:
@@ -438,7 +488,7 @@ static func _beside(at: Rect2, size_: Vector2, vs: Vector2, gap: float) -> Vecto
 
 # a base as the battle left it: a little 3D board of its own in a frame. Pointing at a building names it
 func _base_board(i: int, title: String) -> Control:
-	var s = ctl.foe() if i else ctl.side()
+	var s = ctl.foe() if i else ctl.st.sides[2 * shown]
 	var frame := UI.panel("stone", Vector4(6, 6, 6, 6)); frame.name = ["YourBoard", "EnemyBoard"][i]
 	var view := Control.new(); view.custom_minimum_size = Vector2(UI.px(400), UI.px(BOARD_H)); frame.add_child(view)
 	_boards.append(view)
@@ -452,7 +502,7 @@ func _base_board(i: int, title: String) -> Control:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var we := WorldEnvironment.new(); we.environment = env; sub.add_child(we)
 	var sun := DirectionalLight3D.new(); sun.light_energy = 1.3; sun.shadow_enabled = true; sub.add_child(sun); sun.look_at_from_position(Vector3(-6, 14, 9), Vector3.ZERO)
-	var board = Board.new(); board.ctl = ctl; board.view_side = s; board.team = i
+	var board = Board.new(); board.ctl = ctl; board.view_side = s; board.team = ctl.whose(s)
 	board.ready.connect(func(): board.scale = Vector3.ONE; board.rotation.y = 0.12; board.sync())
 	sub.add_child(board)
 	var cam := Camera3D.new(); cam.fov = 30; sub.add_child(cam)

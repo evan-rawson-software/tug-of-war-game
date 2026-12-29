@@ -1,8 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 #include "res://godot/battle/shaders/collar.gdshaderinc"
-uniform vec3 team[6];             // light, shade and shadow of the left side's cloth, then the right's (ink.gd TEAMS)
-uniform vec3 rim[2];              // the rims' metal on each side: gold, pale where the cloth is orange
+uniform vec3 team[18];            // light, shade and shadow of the left side's cloth, the right's, and each co-op player's (ink.gd cloth())
+uniform vec3 rim[6];              // the rims' metal on each side: gold, pale where the cloth is orange
 varying vec3 vN;
 varying vec3 vP;
 varying vec4 vC;
@@ -30,16 +30,16 @@ float paw(vec2 q) {
 }
 
 void fragment() {
-	if (mod(floor(flags / 2.0), 2.0) > 0.5 && mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 1.0) discard;
+	if (mod(floor(flags / 8.0), 2.0) > 0.5 && mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 1.0) discard;
 	float k = dot(normalize(vN), normalize(vec3(-0.52, 0.70, 0.50)));
 	int shade = k < 0.02 ? 1 : 0;
 	vec3 c = vC.rgb;
 	if (vC.a < 0.0) {
-		c = team[int(mod(flags, 2.0)) * 3 + shade];
+		c = team[int(mod(flags, 8.0)) * 3 + shade];
 		if (k > 0.92) c = mix(c, vec3(1.0), 0.14);
 		vec2 q = vec2((fract(atan(vA.x, vA.z) / 6.2832 * PAWS) - 0.5) * gap, vP.y) / 1.15; if (paw(q) < 1.0) c = mix(CREAM, INK, shade == 1 ? 0.25 : 0.0);
 	} else {
-		if (kind < 0.5) c = rim[int(mod(flags, 2.0))];
+		if (kind < 0.5) c = rim[int(mod(flags, 8.0))];
 		if (shade == 1) c = mix(c, vec3(0.45, 0.16, 0.04), 0.52);
 		else if (k > 0.84) c = mix(c, vec3(1.0), 0.6);
 		if (kind > 0.5) {          // the bell's slits, a hole at the end of each

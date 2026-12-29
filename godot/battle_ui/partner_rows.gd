@@ -54,7 +54,7 @@ func refresh(ctl, pad: bool) -> void:
 	var build: bool = ctl.is_build()
 	var ls := lines(ctl)
 	var next := next_up(ctl)
-	var sig := str([ls.map(func(l): return [l.p, l.name, l.away, l.income] + ([l.left, l.ready] if build else [])), build, pad, ctl.at, next, width, UI.k, UI.text_k, UI.boost, Coop.hex(0)])
+	var sig := str([ls.map(func(l): return [l.p, l.name, l.away, l.income] + ([l.left, l.ready] if build else [])), build, pad, ctl.at, next, width, UI.k, UI.text_k, UI.boost])
 	if sig == _sig: update(ctl); return
 	_sig = sig
 	_money.clear()
@@ -90,7 +90,7 @@ static func next_up(ctl) -> int:
 	return all[mini(all.find(ctl.at) + 1, all.size() - 1)]
 
 static func _named(l: Dictionary) -> String:
-	return "[b][color=%s]%s[/color][/b]" % [Coop.hex(l.p), l.name.replace("[", "[lb]")]
+	return "[b][color=%s]%s[/color][/b]" % [Coop.text_hex(l.p), l.name.replace("[", "[lb]")]
 
 # it is pressed with the mouse, a finger, or a controller's A while it has the focus
 func _pressed(c: PanelContainer, p: int, on: bool) -> void:
@@ -115,7 +115,7 @@ static func name_plate(p: PanelContainer, ctl) -> void:
 	p.visible = ctl.looking() and 2 * ctl.look != ctl.me
 	if not p.visible: return
 	var l := {"p": ctl.look, "name": ctl.partner_name(ctl.look), "cmd": ctl.shown_side().cmd, "away": false}
-	var sig := str([l.p, l.name, Coop.hex(l.p)])
+	var sig := str([l.p, l.name])
 	if p.get_meta("sig", "") == sig: return
 	p.set_meta("sig", sig)
 	for c in p.get_children(): p.remove_child(c); c.queue_free()
@@ -123,7 +123,7 @@ static func name_plate(p: PanelContainer, ctl) -> void:
 	h.add_theme_constant_override("separation", UI.px(10))
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(_face(l))
-	var t := UI.label("%s's base" % l.name, 21, Coop.color(l.p), "display", 5)
+	var t := UI.label("%s's base" % l.name, 21, Coop.text(l.p), "display", 5)
 	t.name = "Text"
 	h.add_child(t)
 	p.add_child(h)
@@ -200,7 +200,7 @@ func _gold(l: Dictionary) -> Control:
 	return _money[l.p]
 
 static func _name_label(l: Dictionary) -> Label:
-	var nm := UI.label(l.name, 17, Coop.color(l.p).lightened(0.25), "bold", 4)
+	var nm := UI.label(l.name, 17, Coop.text(l.p), "bold", 4)
 	nm.name = "Name"
 	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -220,7 +220,7 @@ static func mates_row() -> HBoxContainer:
 # ms: battle_controller.gd mates(). A disc in the player's colour, and the two numbers, gold where a bonus switches on; for two or three
 # partners the boxes only have room for what it comes to (tight: seven or eight boxes, narrower ones)
 static func fill_mates(h: HBoxContainer, ms: Array, ctl, tight := false) -> void:
-	var sig := str([ms, Coop.hex(0)])
+	var sig := str(ms)
 	if h.get_meta("sig", "") == sig: return
 	h.set_meta("sig", sig)
 	for c in h.get_children(): h.remove_child(c); c.queue_free()

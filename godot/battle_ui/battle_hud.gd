@@ -829,7 +829,7 @@ func _vote_cmds(out: Array) -> void:
 	for k in 3:
 		var v: int = [1, 2, 4][k]
 		var by := range(sp.votes.size()).filter(func(p): return sp.votes[p] == v)
-		var who := ", ".join(by.map(func(p): return "[color=%s]%s[/color]" % [Coop.hex(p), ctl.partner_name(p).replace("[", "[lb]")]))
+		var who := ", ".join(by.map(func(p): return "[color=%s]%s[/color]" % [Coop.text_hex(p), ctl.partner_name(p).replace("[", "[lb]")]))
 		out[k] = {"btn": _named_cmd("Speed%d" % v), "key": str(v), "glyph": "" if by.size() else "speed%d" % v, "cap": "×%d" % v, "enabled": true, "sel": sp.on == v, "votes": by,
 			"tip": "[b][color=#f0cf85]Vote for ×%d[/color][/b]  [color=#ffe08a](%d)[/color]\n%sMost votes win. On a tie, the slower speed." % [v, v, who + "\n" if by.size() else ""],
 			"act": func(): ctl.set_speed(v); refresh()}
@@ -837,7 +837,7 @@ func _vote_cmds(out: Array) -> void:
 # the voters' faces on a speed's button. One that has just come over from another speed pops once
 var _voted := {}   # what each player last voted for: {player: speed button's name}
 func _show_votes(b: Button, by: Array) -> void:
-	var sig := str([by, UI.k, Coop.hex(0)])
+	var sig := str([by, UI.k])
 	if b.get_meta("votes", "") == sig: return
 	b.set_meta("votes", sig)
 	var old := b.get_node_or_null("Voters")
@@ -1280,7 +1280,7 @@ func _unit_refresh() -> void:
 		_fill_chips(status_row, [])
 		return
 	if u.has("ref") and view and not building(): portrait.show_unit(u.ref, view.units)
-	var tag_col := "#8fb3ff" if u.side == 0 else "#ff9a7a"
+	var tag_col: String = "#ff9a7a" if u.side else ("#8fb3ff" if ctl.players() < 2 else Coop.text_hex(u.owner >> 1))
 	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]" % [UI.fs(20 / UI.boost), u.name]
 	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19, u.top) + "  " if u.element != null else "", tag_col, u.whose, u.kills] + ("   [color=#f0cf85]%s[/color]" % u.bounty if u.bounty != "" else "")
 	unit_whose.set_meta("foes", u.side == 1)
@@ -1378,12 +1378,12 @@ func _make_strips() -> void:
 
 func _lanes_refresh() -> void:
 	if lane_bars.is_empty() or lane_bars.size() != int(ctl.st.strips): return   # (the battle before's, until _fill_twists)
-	var army: Array = ctl.lane_army()
+	var army: Array = ctl.lane_army(); var parts: Array = ctl.lane_parts()
 	var on: bool = ctl.st.phase == "combat" or ctl.is_build() and army.any(func(a): return a[0] + a[1] > 0.0)
 	if strips != null: strips.visible = on
 	for l in lane_bars.size():
 		lane_bars[l].visible = on
-		lane_bars[l].put(army[l])
+		lane_bars[l].put(army[l], parts[l])
 	if strips != null:
 		for p in ctl.players(): strips.get_node("Strip%d" % p).tooltip_text = "%s\n%s" % [ctl.partner_name(p) if 2 * p != ctl.me else "You", _army_line(army[p])]
 	else:

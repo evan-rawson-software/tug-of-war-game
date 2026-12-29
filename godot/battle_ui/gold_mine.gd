@@ -38,7 +38,7 @@ static func mesh_at(lv: int, team_hex: String) -> Mesh:
 # the Ink Legend mine at this level, in the colour the art set gives this side
 static func _ink(mi: MeshInstance3D, lv: int, team_hex: String) -> void:
 	var S := Ink.source(Ink.building_path("gold_mine", false))
-	var side := Ink.team_no(0 if team_hex == Parts.BM.TEAM[0] else 1, team_hex == Parts.BM.SAFE_FOE)
+	var side := Ink.team_no(Parts.BM.side_of(team_hex), team_hex == Parts.BM.SAFE_FOE)
 	mi.mesh = Ink.mesh_of(S, "lv%d" % lv, func(g: String): return shows(g, lv))
 	mi.material_override = Ink.material(S, side, "Light", 2, 0, 1.0, Ink.sun_of(S))
 

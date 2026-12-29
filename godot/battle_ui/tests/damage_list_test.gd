@@ -1,7 +1,7 @@
 # A fight at a glance (godot/battle_ui/damage_list.gd), headless: in a fight it fills the console's middle while no unit is selected.
 # The army bar is the life left on the lane; under it each side's top three units with this round's damage; copies share a row; a
 # cross once its units are gone; rows change places at most once a second; while building, Last round opens the same list of the round
-# before; in co-op your own units and the whole team's life; nothing sticks out at any size.
+# before; in co-op everyone's units and the whole team's life (player_colors_test.gd has more); nothing sticks out at any size.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/damage_list_test.gd   (-- --speed: only what it costs in a big fight)
 extends SceneTree
 
@@ -301,14 +301,14 @@ func coop() -> void:
 	scr.start(co, {"record": {}}); await frames()
 	put(2, ["o_fire"])
 	await fight(["h_fire"], ["o_storm"])
-	ok(names(0) == [GD.DEF.h_fire.unit.name], "co-op: your own units, not your partner's (%s)" % str(names(0)))
+	ok(names(0) == [GD.DEF.h_fire.unit.name] and names(1) == [GD.DEF.o_fire.unit.name], "co-op: your own units, and your partner's beside them (%s, %s)" % [names(0), names(1)])
 	put(3, ["e_earth", "u_earth"]); for u in ctl.st.units.duplicate(): if u.owner == 1: Sim.makeUnit(ctl.st, 1, GD.DEF.u_earth.unit, 60.0, ctl.st.sides[3].placed[1].uid, "Undead", "Earth", false).owner = 3; break
-	again(); ok(GD.DEF.o_storm.unit.name in names(1) and GD.DEF.u_earth.unit.name in names(1), "and every enemy's (%s)" % str(names(1)))
+	again(); ok(GD.DEF.o_storm.unit.name in names(-1) and GD.DEF.u_earth.unit.name in names(-1), "and every enemy's (%s)" % str(names(-1)))
 	var all: float = ctl.st.units.filter(func(u): return u.side == 0 and not u.dead).reduce(func(t, u): return t + u.hp, 0.0)
 	ok(is_equal_approx(list.army[0], all), "the bar is the whole team's")
 	# on The Sundered Field each player fights an enemy of their own
 	ctl.st["strips"] = 2; again()
-	ok(names(1) == [GD.DEF.o_storm.unit.name], "alone on a strip: only the enemy on it (%s)" % str(names(1)))
+	ok(names(-1) == [GD.DEF.o_storm.unit.name], "alone on a strip: only the enemy on it (%s)" % str(names(-1)))
 	ok(is_equal_approx(list.army[1], ctl.st.units.filter(func(u): return u.owner == 1 and not u.dead).reduce(func(t, u): return t + u.hp, 0.0)), "and only its life")
 	# the last round while building: your own units, the whole enemy team, and on the strips only the enemy on yours
 	Ctl.last_open = true
@@ -317,7 +317,7 @@ func coop() -> void:
 	for s in ctl.st.sides:
 		for b in s.placed: b.dmgDone = b.was[0] + b.over + 50.0
 	var l = hud.box.last_list
-	var theirs := func() -> Array: hud.refresh(true); await frames(); return l._all[1].map(func(r): return r.name)
+	var theirs := func() -> Array: hud.refresh(true); await frames(); return l._all[-1].map(func(r): return r.name)
 	var both: Array = await theirs.call()
 	ok(l._all[0].map(func(r): return r.name).filter(func(n): return n != "Your team's tower") == [GD.DEF.h_fire.unit.name], "last round, co-op: your own units (%s)" % str(l._all[0].map(func(r): return r.name)))
 	ok(both.has(GD.DEF.o_storm.unit.name), "the enemy team's (%s)" % str(both))

@@ -48,7 +48,7 @@ func _ready() -> void:
 	fx = Fx.new(); fx.name = "Fx"; add_child(fx)
 	units = Units.new(); units.name = "Units"; add_child(units)
 	power = Power.new(); power.name = "Power"; add_child(power)
-	power.fx = fx; fx.power = power; units.power = power
+	power.fx = fx; fx.power = power; units.power = power; power.units = units
 	units.shadows = fx.shadows; units.rings = fx.rings; units.light = fx.patches
 	camera = Cam.new(); camera.name = "Camera"; add_child(camera)
 	camera.current = true

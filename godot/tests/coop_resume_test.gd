@@ -8,6 +8,7 @@ extends "res://godot/tests/test.gd"
 const Fake := preload("res://godot/tests/fake_steam.gd")
 const Session := preload("res://godot/net/coop_session.gd")
 const Coop := preload("res://godot/run/coop.gd")
+const Players := preload("res://godot/run/player_colors.gd")
 const Saves := preload("res://godot/net/coop_saves.gd")
 const RT := preload("res://godot/tests/scripted.gd")
 const NAMES := ["Evan", "Sam", "Ana", "Lee", "Kim"]
@@ -110,6 +111,7 @@ func _resume(n: int, id: String) -> Session:
 	await _all_ready(h)
 	ok(h.start_run(), "the run goes on")
 	ok(await until(func(): return here.values().all(func(x): return not x.view.is_empty() and x.saved_at == h.saved_at)), "on every copy")
+	ok(here.values().all(func(x): return range(n).all(func(i): return x.view.coop.names[i] == NAMES[i] and x.view.coop.colours[i] == Players.hex(i))), "and everyone has the colour they had, on every screen")
 	return h
 
 # one choice for everyone who has one to make; the same every time for the same place in the run

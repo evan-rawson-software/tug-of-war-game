@@ -88,7 +88,7 @@ func run() -> bool:
 				await create_timer(0.5).timeout   # it has come in
 				var at := who + "%dx%d, text %.2f: " % [sz.x, sz.y, text]
 				var mine := rep.find_child("ReportDamage", true, false); var theirs := rep.find_child("EnemyDamage", true, false)
-				ok(words(mine)[0] == "Your base" and words(theirs)[0] == "Enemy base", at + "both sides say whose base it is")
+				ok((mine.get_child(0).get_child(0).text == "You" if coop else words(mine)[0] == "Your base") and words(theirs)[0] == "Enemy base", at + "both sides say whose base it is")
 				ok(rep.find_child("YourBoard", true, false) != null and rep.find_child("EnemyBoard", true, false) != null, at + "both bases show")
 				ok(tips(mine).has("Your team's tower" if coop else "Your tower") and tips(theirs).has("Enemy tower"), at + "both towers have a row")
 				for d in c.side().loadout:

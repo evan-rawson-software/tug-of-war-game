@@ -3,8 +3,11 @@
 #   Army health         who is winning: the life left in the units on the lane, yours in blue against theirs in red
 #   Damage this round   who is doing the work: each side's top three units, with face, name and number. A cross once all of them are dead
 # The numbers are this round's (Building.round_counts() in godot/sim/sim.gd). Copies of a building share a row. Auras and towers have no
-# row here: the report has them. An enemy unit shows once you have met it. In co-op the bar is both teams', your rows are your own units
-# and theirs are the enemy team's; on The Sundered Field, where you fight alone, all of it is your own strip's.
+# row here: the report has them. An enemy unit shows once you have met it.
+# In co-op (Evan, 2026-12-28: "In coop battles, I want to see the combat stats of my allies units too. Maybe color code them too") every player has a
+# column under their name, in their colour (player_colors.gd), yours first, then the enemy team's, each with what it adds up to; where the
+# columns are narrow the faces do without names. Your team's part of the bar is split into the players' colours. On The Sundered Field, where
+# you fight alone, the bar and the enemy are your own strip's.
 # While building, the Last round button (N) opens the same list for the round before (Evan, 2026-12-26: "When in build mode, I want to be
 # able to see the stats from the round before"), a narrow one at the left, clear of the base, that stays until it is closed
 # (build_box.gd): yours on top, theirs under them, everyone while there is room. Both towers are in that one, and your auras (with a +).
@@ -19,6 +22,8 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Face := preload("res://godot/battle_ui/face.gd")
 const Widgets := preload("res://godot/battle_ui/hud_widgets.gd")
+const Coop := preload("res://godot/run/coop.gd")
+const P_FIRST := Coop.Players.FIRST
 
 signal tip_wanted(row: Control, text: String)
 signal tip_over(row: Control)
@@ -32,12 +37,14 @@ var ctl
 var shots                  # model_shots.gd
 var last := false          # the last round, while building
 var pad := false
-var rows := [[], []]       # yours, theirs: [{key, name, n, def, icon, dmg, all: [dealt, taken, healed, kills], gone, plus, mine}]
+var sides := [0, 1]        # whose each group of rows is (player_colors.gd): yours, in co-op your teammates', and the enemy's last
+var rows := [[], []]       # one list for each: [{key, name, n, def, icon, dmg, all: [dealt, taken, healed, kills], gone, plus, mine}]
+var totals := [0.0, 0.0]   # the damage of each, all of its rows together
 var army := [0.0, 0.0]     # the life left on the lane, yours and theirs
+var parts := []            # co-op: how much of yours is whose: [[life, colour]]
 var _all := [[], []]       # the last round's rows before fit() cuts them
 var _order := [{}, {}]     # key -> its place
 var _sorted := -SORT_EVERY
-var _whose := -1           # whose buildings are on the left: ctl.look, a partner's while you look at their base
 var _out := {}             # the buildings whose units have been on the lane this round
 var _round := -1
 var _hits: Array = []      # the rows' own nodes
@@ -74,28 +81,33 @@ func prepare(c, sh) -> void:
 	if sh == null: return
 	shots = sh
 	for s in c.st.sides:   # everyone's: a partner's for a look at their base
-		for d in s.loadout + Sim.owned(s).map(func(b): return b.def): Face.picture(sh, d, s.team)
+		for d in s.loadout + Sim.owned(s).map(func(b): return b.def): Face.picture(sh, d, c.whose(s))
 
 func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 	ctl = c; shots = sh; pad = pad_mode; last = last_round
 	if last and shots != null and not shots.ready_one.is_connected(_on_shot): shots.ready_one.connect(_on_shot)   # a fight is drawn again all the time
-	if ctl != null and _whose != ctl.look: _whose = ctl.look; _sorted = -SORT_EVERY
 	if ctl == null or ctl.st.is_empty(): return
 	if _round != int(ctl.st.round): _round = int(ctl.st.round); _out.clear(); _share = -1.0
 	var living := {}
 	if not last:
 		army = [0.0, 0.0]
+		var by := {}
 		var strip := _alone()
 		for u in ctl.st.units:
 			if u.dead: continue
 			living[u.owner * 100000 + u.src] = true
 			_out[u.owner * 100000 + u.src] = true
-			if not strip or u.owner in [ctl.me, ctl.me + 1]: army[u.side] += maxf(0.0, u.hp)
-	rows = [_rows_of(0, living), _rows_of(1, living)]
+			if not strip or u.owner in [ctl.me, ctl.me + 1]: army[u.side] += maxf(0.0, u.hp); if u.side == 0: by[u.owner] = by.get(u.owner, 0.0) + maxf(0.0, u.hp)
+		parts = _team().map(func(s): return [by.get(s.idx, 0.0), UI.side_col(ctl.whose(s))]) if ctl.players() > 1 else []
+	var team := _team()
+	sides = team.map(func(s): return ctl.whose(s)) + [1]
+	rows = team.map(func(s): return _rows_of([s], living)) + [_rows_of([ctl.foe()] if _alone() else ctl.st.sides.filter(func(x): return x.team == 1), living)]
+	totals = rows.map(func(q): return q.reduce(func(t, r): return t + r.dmg, 0.0))
+	while _order.size() < rows.size(): _order.append({})
 	var now := Time.get_ticks_msec()
 	var again := now - _sorted >= SORT_EVERY or last
 	if again: _sorted = now
-	for i in 2:
+	for i in rows.size():
 		var o: Dictionary = _order[i]
 		if again:
 			rows[i].sort_custom(func(a, b): return a.dmg > b.dmg if a.dmg != b.dmg else a.at < b.at)
@@ -106,16 +118,21 @@ func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 				if not o.has(r.key): o[r.key] = o.size()
 			rows[i].sort_custom(func(a, b): return o[a.key] < o[b.key])
 	if last: _all = rows; return   # fit() goes on
-	for i in 2: rows[i] = rows[i].slice(0, TOP)
+	for i in rows.size(): rows[i] = rows[i].slice(0, TOP)
 	_done()
 
 # the last round's rows in this much height: each side its best, the building selected always
 func fit(room: float) -> void:
-	var most := clampi(int((room - _title_h() - _gap()) / _line_h()), 4, LAST * 2)
+	var most := clampi(int((room - _title_h() - _gap() * (_all.size() - 1)) / _line_h()), maxi(4, _all.size()), LAST * 2)
 	var n := _all.map(func(a): return mini(a.size(), LAST))
-	n[0] = mini(n[0], maxi(most - n[1], ceili(most / 2.0)))
-	n[1] = mini(n[1], most - n[0])
-	rows = [_all[0].slice(0, n[0]), _all[1].slice(0, n[1])]
+	if n.size() == 2:
+		n[0] = mini(n[0], maxi(most - n[1], ceili(most / 2.0)))
+		n[1] = mini(n[1], most - n[0])
+	else:   # co-op: a row each in turn, as long as there is room
+		var want := n; n = n.map(func(_x): return 0)
+		while most > 0 and n != want:
+			for i in n.size(): if n[i] < want[i] and most > 0: n[i] += 1; most -= 1
+	rows = range(n.size()).map(func(i): return _all[i].slice(0, n[i]))
 	var mine: Array = _all[0].filter(func(r): return r.mine)
 	if mine.size() and n[0] and not rows[0].has(mine[0]): rows[0][-1] = mine[0]
 	custom_minimum_size.y = height()
@@ -144,9 +161,14 @@ func about(c, b) -> String:
 func _alone() -> bool:
 	return ctl.players() > 1 and int(ctl.st.get("strips", 0)) > 1
 
-func _rows_of(i: int, living: Dictionary) -> Array:
+# the players' sides, yours first
+func _team() -> Array:
+	return [ctl.side()] + ctl.st.sides.filter(func(s): return s.team == 0 and s != ctl.side())
+
+func _rows_of(of: Array, living: Dictionary) -> Array:
 	var by := {}
-	for s in [ctl.side() if last else ctl.shown_side()] if i == 0 else ([ctl.foe()] if _alone() else ctl.st.sides.filter(func(x): return x.team == 1)):
+	var i: int = of[0].team; var own: bool = of[0] == ctl.side()
+	for s in of:
 		for b in (Sim.owned(s) if not last else ctl.fought[s.idx]):
 			var aura: bool = b.def.kind == "aura"
 			if aura and (not last or i == 1): continue
@@ -158,10 +180,10 @@ func _rows_of(i: int, living: Dictionary) -> Array:
 			if not by.has(key): by[key] = _row(s, b, by.size())
 			_add(by[key], b)
 			if last or living.has(id) or not met: by[key].gone = false
-			if last and i == 0 and b.uid == ctl.sel_uid and not ctl.looking(): by[key].mine = true
+			if last and own and b.uid == ctl.sel_uid and not ctl.looking(): by[key].mine = true
 		_extra(by, "tamed%d" % s.idx, "Tamed", s.tameCount, Icons.faction("Beastkin", 96))
 	var first = ctl.st.sides[i]    # the tower and the last boss belong to each team's first side
-	if last: _extra(by, "tower", "Enemy tower" if i == 1 else ("Your tower" if ctl.players() == 1 else "Your team's tower"), first.towerCount)
+	if last and (own or i == 1): _extra(by, "tower", "Enemy tower" if i == 1 else ("Your tower" if ctl.players() == 1 else "Your team's tower"), first.towerCount)
 	if i == 1:
 		var who = ctl.st.get("lord") if ctl.st.get("lord") != null else ctl.st.get("headsman")
 		if who != null:
@@ -172,7 +194,7 @@ func _rows_of(i: int, living: Dictionary) -> Array:
 func _row(s, b, at: int) -> Dictionary:
 	var aura: bool = b.def.kind == "aura"
 	var as_made: Dictionary = b.def if aura else Sim.madeAs(s, b)
-	return {"key": b.def.name, "name": b.def.name if aura else str(as_made.unit.name), "n": 0, "def": b.def, "look": as_made, "icon": null, "dmg": 0.0, "now": [0.0, 0.0, 0.0, 0], "all": [0.0, 0.0, 0.0, 0], "gone": true, "plus": aura, "mine": false, "at": at}
+	return {"key": b.def.name, "name": b.def.name if aura else str(as_made.unit.name), "n": 0, "def": b.def, "look": as_made, "icon": null, "dmg": 0.0, "now": [0.0, 0.0, 0.0, 0], "all": [0.0, 0.0, 0.0, 0], "gone": true, "plus": aura, "mine": false, "at": at, "whose": ctl.whose(s)}
 
 func _add(r: Dictionary, b) -> void:
 	var a: Array = b.counts(); var c: Array = b.round_counts()
@@ -183,7 +205,7 @@ func _add(r: Dictionary, b) -> void:
 # a row that isn't a building's, once it has done something
 func _extra(by: Dictionary, key: String, title_: String, count, icon: Texture2D = null) -> void:
 	if count.round_counts()[0] <= 0.0: return
-	by[key] = {"key": key, "name": title_, "n": 0, "def": null, "icon": icon, "dmg": 0.0, "now": [0.0, 0.0, 0.0, 0], "all": [0.0, 0.0, 0.0, 0], "gone": false, "plus": false, "mine": false, "at": by.size()}
+	by[key] = {"key": key, "name": title_, "n": 0, "def": null, "icon": icon, "dmg": 0.0, "now": [0.0, 0.0, 0.0, 0], "all": [0.0, 0.0, 0.0, 0], "gone": false, "plus": false, "mine": false, "at": by.size(), "whose": -1}
 	_add(by[key], count)
 
 # ---------- where things go ----------
@@ -195,23 +217,35 @@ func _line_h() -> float: return maxf(UI.px(23.0 if last else 39.0), UI.font("bol
 
 # over the rows: the title, and in a fight the army bar over that
 func _head() -> float:
-	return _title_h() if last else _title_h() * 2.0 + _bar_h() + UI.px(17)
+	return _title_h() if last else _title_h() * (3.0 if _shared() else 2.0) + _bar_h() + UI.px(17)
 
-func _gap() -> float: return float(UI.px(11)) if _all[0].size() and _all[1].size() else 0.0   # between your last round's rows and theirs
+# co-op: more than your rows and theirs
+func _shared() -> bool: return sides.size() > 2
+
+func _gap() -> float: return float(UI.px(11 if not _shared() else 7)) if _all.all(func(a): return a.size() > 0) or _shared() else 0.0   # between your last round's rows and theirs
 
 func height() -> float:
-	return _head() + (TOP * _line_h() if not last else (rows[0].size() + rows[1].size()) * _line_h() + _gap())
+	return _head() + (TOP * _line_h() if not last else rows.reduce(func(n, q): return n + q.size(), 0) * _line_h() + _gap() * (rows.size() - 1))
 
 func _row_rect(i: int, k: int) -> Rect2:
-	if last: return Rect2(0, _head() + (k + i * rows[0].size()) * _line_h() + i * _gap(), size.x, _line_h())
+	if last: return Rect2(0, _head() + (k + rows.slice(0, i).reduce(func(n, q): return n + q.size(), 0)) * _line_h() + i * _gap(), size.x, _line_h())
 	var h := (size.y - _head()) / TOP
-	var gap := UI.px(30)
-	var w := (size.x - gap) / 2.0
-	return Rect2(i * (w + gap), _head() + k * h, w, h)
+	var c := _column(i)
+	return Rect2(c.x, _head() + k * h, c.y, h)
+
+# where a group's column stands in a fight, and how wide it is
+func _column(i: int) -> Vector2:
+	var gap := UI.px(30 if not _shared() else 22)
+	var w := (size.x - gap * (sides.size() - 1)) / sides.size()
+	return Vector2(i * (w + gap), w)
+
+# whether the rows have room for their units' names
+func _named() -> bool:
+	return last or not _shared() or _column(0).y >= minf(_line_h() - UI.px(3), UI.px(40)) + UI.font("bold").get_string_size("99,999", HORIZONTAL_ALIGNMENT_LEFT, -1, _name_px()).x + UI.px(21 + 96)
 
 func _place() -> void:
 	var n := 0
-	for i in 2:
+	for i in rows.size():
 		for k in rows[i].size():
 			if n == _hits.size(): _new_hit()
 			var h: Control = _hits[n]; n += 1
@@ -240,6 +274,8 @@ func _leave(h: Control) -> void:
 func _tip(r: Dictionary) -> String:
 	var from: String = (r.name if r.def == null else str(r.def.name)) + (" ×%d" % r.n if r.n > 1 else "")
 	var t := "[b][color=#f0cf85]%s[/color][/b]" % from if r.def == null or r.plus else "[b][color=#f0cf85]%s[/color][/b]   [color=#b8ad99]%s[/color]" % [r.name, from]
+	if _shared() and r.whose >= P_FIRST and r.whose != ctl.whose(ctl.side()):
+		t = "[b][color=%s]%s[/color][/b]\n" % [Coop.text_hex(r.whose - P_FIRST), ctl.partner_name(r.whose - P_FIRST).replace("[", "[lb]")] + t
 	if last: t += _did("Last round", r.now, r.plus)
 	return t + _did("Whole battle", r.all, r.plus)
 
@@ -258,13 +294,30 @@ func _draw() -> void:
 	if not last:
 		_text("Army health", Rect2(0, 0, size.x, _title_h()), _title_px(), Color("#f0cf85"), HORIZONTAL_ALIGNMENT_CENTER)
 		for i in 2: _text(ctl.fmt(ceilf(army[i])), Rect2(0, 0, size.x, _title_h()), _name_px(), Color.WHITE, [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_RIGHT][i])
-		Widgets.ArmyBar.paint(self, Rect2(UI.px(2), _title_h() + UI.px(5), size.x - UI.px(4), _bar_h()), army, share() if _share < 0.0 else _share, UI.px(4))
+		Widgets.ArmyBar.paint(self, Rect2(UI.px(2), _title_h() + UI.px(5), size.x - UI.px(4), _bar_h()), army, share() if _share < 0.0 else _share, UI.px(4), parts)
 		y = _title_h() + _bar_h() + UI.px(14)
-		draw_rect(Rect2(size.x / 2.0 - UI.px(1), _head() + UI.px(2), UI.px(2), size.y - _head() - UI.px(4)), Color("#8a5f2a", 0.8))
+		var top := _head() - (_title_h() if _shared() else 0.0)
+		for i in range(1, sides.size()):
+			var c := _column(i)
+			draw_rect(Rect2(c.x - (c.x - _column(i - 1).x - c.y) / 2.0 - UI.px(1), top + UI.px(2), UI.px(2), size.y - top - UI.px(4)), Color("#8a5f2a", 0.8))
+		if _shared():
+			for i in sides.size(): _heading(i, top)
 	_text(title(), Rect2(0, y, size.x, _title_h()), _title_px(), Color("#f0cf85"), HORIZONTAL_ALIGNMENT_CENTER)
-	if last and _gap() > 0.0: draw_rect(Rect2(0, _row_rect(1, 0).position.y - _gap() / 2.0 - UI.px(1), size.x, UI.px(2)), Color("#8a5f2a", 0.8))
-	for i in 2:
-		for k in rows[i].size(): _draw_row(rows[i][k], _row_rect(i, k), i)
+	if last and _gap() > 0.0:
+		for i in range(1, rows.size()): draw_rect(Rect2(0, _row_rect(i, 0).position.y - _gap() / 2.0 - UI.px(1), size.x, UI.px(2)), Color("#8a5f2a", 0.8))
+	for i in rows.size():
+		for k in rows[i].size(): _draw_row(rows[i][k], _row_rect(i, k), sides[i])
+
+# co-op, in a fight: whose column it is, in their colour, and all its damage
+func _heading(i: int, y: float) -> void:
+	var c := _column(i); var fs := _name_px(); var f := UI.font("bold")
+	var p: int = sides[i] - P_FIRST
+	var col: Color = Coop.text(p) if p >= 0 else UI.side_col(1).lightened(0.45)
+	var t: String = ctl.fmt(totals[i])
+	var room := Rect2(c.x + UI.px(3), y, c.y - UI.px(7), _title_h())
+	_text(t, room, fs, col, HORIZONTAL_ALIGNMENT_RIGHT)
+	room.size.x -= f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + UI.px(8)
+	_text(_cut("Enemy" if p < 0 else ("You" if i == 0 else ctl.partner_name(p)), f, fs, room.size.x), room, fs, col, HORIZONTAL_ALIGNMENT_LEFT)
 
 func _text(t: String, r: Rect2, fs: int, col: Color, al: int) -> void:
 	var f := UI.font("bold")
@@ -272,13 +325,14 @@ func _text(t: String, r: Rect2, fs: int, col: Color, al: int) -> void:
 	draw_string_outline(f, at, t, al, r.size.x, fs, UI.px(4), Color(0.05, 0.03, 0.05, 0.9 * col.a))
 	draw_string(f, at, t, al, r.size.x, fs, col)
 
+# side: whose row it is (sides)
 func _draw_row(r: Dictionary, at: Rect2, side: int) -> void:
 	if r.mine:
 		draw_rect(at.grow_individual(-1, 0, 0, -1), Color("#f0cf85", 0.14))
 		draw_rect(at.grow_individual(-1, 0, 0, -1), Color("#f0cf85"), false, maxf(1.0, UI.px(2)))
 	var px := minf(at.size.y - UI.px(3), UI.px(40))
 	var box := Rect2(at.position + Vector2(UI.px(3), (at.size.y - px) / 2.0), Vector2(px, px))
-	if r.key == "tower" and r.def == null: _tower(box, UI.side_col(side))
+	if r.key == "tower" and r.def == null: _tower(box, UI.side_col(mini(side, 1) if side < P_FIRST else 0))
 	else: Face.paint(self, box, r.icon if r.def == null else Face.picture(shots, r.get("look", r.def), side), UI.side_col(side), r.gone, r.def == null or r.plus)
 	var fs := _name_px()
 	var f := UI.font("bold")
@@ -286,10 +340,11 @@ func _draw_row(r: Dictionary, at: Rect2, side: int) -> void:
 	var num := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var room := Rect2(box.end.x + UI.px(9), at.position.y, at.end.x - box.end.x - UI.px(13), at.size.y)
 	_text(t, room, fs, Color("#fff4d0") if r.dmg > 0.0 else Color("#b8ad99"), HORIZONTAL_ALIGNMENT_RIGHT)
+	if not _named(): return
 	room.size.x -= num + UI.px(8)
 	var small := fs   # a long name goes smaller, and then loses its end
 	while small > UI.fs(9.0, "bold") and f.get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x > room.size.x: small -= 1
-	_text(_cut(r.name, f, small, room.size.x), room, small, P.TEXT if not r.gone else Color("#a79fae"), HORIZONTAL_ALIGNMENT_LEFT)
+	_text(_cut(r.name, f, small, room.size.x), room, small, (P.TEXT if side < P_FIRST or not last or r.key == "tower" else Coop.text(side - P_FIRST)) if not r.gone else Color("#a79fae"), HORIZONTAL_ALIGNMENT_LEFT)
 
 static func _cut(t: String, f: Font, fs: int, room: float) -> String:
 	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= room: return t

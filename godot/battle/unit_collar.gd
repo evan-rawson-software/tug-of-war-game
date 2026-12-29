@@ -178,10 +178,10 @@ static func set_safe(on: bool) -> void:
 	_safe = on
 	if _mat == null: return
 	var c := PackedVector3Array()
-	for side in 2: for h in Ink.TEAMS[Ink.team_no(side, on)]: var q := Color(h); c.append(Vector3(q.r, q.g, q.b))
+	for side in 2 + Ink.Players.COLOURS.size(): for h in Ink.cloth(Ink.team_no(side, on)): var q := Color(h); c.append(Vector3(q.r, q.g, q.b))
 	_mat.set_shader_parameter("team", c)
 	var rims := PackedVector3Array()
-	for side in 2: var q := Color(GOLD if side == 0 or not on else "#fff0c4"); rims.append(Vector3(q.r, q.g, q.b))
+	for side in 2 + Ink.Players.COLOURS.size(): var q := Color(GOLD if side != 1 or not on else "#fff0c4"); rims.append(Vector3(q.r, q.g, q.b))
 	_mat.set_shader_parameter("rim", rims)
 
 # ---------- all the units of a battle ----------
@@ -192,17 +192,17 @@ func begin() -> void:
 	usec = 0
 	if lot: lot.n = 0
 
-# one unit's collar. r: battle_units.gd Rec; F: its model's Fit
-func mark(r, F: Fit) -> void:
+# one unit's collar. r: battle_units.gd Rec; F: its model's Fit; whose: battle_units.gd whose()
+func mark(r, F: Fit, whose := 0) -> void:
 	var left: float = 1.0 - r.dying / Traits.GONE if r.dying >= 0 and not r.splits else 1.0
 	if left <= 0.0: return
 	var t0 := Time.get_ticks_usec()
 	if lot == null: lot = Traits.Lot.new(mesh(), material(), 16); add_child(lot.mmi)
 	var x: Transform3D = r.node.transform * F.way * r.skel.get_bone_global_pose(F.bone) * F.seat
-	lot.add(x.basis, x.origin, Vector3(F.half.x, F.half.y, F.size) * left, flags(r.side, r.u.cloaked, r.id))
+	lot.add(x.basis, x.origin, Vector3(F.half.x, F.half.y, F.size) * left, flags(whose, r.u.cloaked, r.id))
 	usec += Time.get_ticks_usec() - t0
 
-static func flags(side: int, cloaked := false, id := 0) -> float: return float((1 if side > 0 else 0) + (2 if cloaked else 0) + 4 * (id % 16))
+static func flags(side: int, cloaked := false, id := 0) -> float: return float(side + (8 if cloaked else 0) + 16 * (id % 16))
 
 func end() -> void:
 	if lot == null: return

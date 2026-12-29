@@ -158,6 +158,9 @@ func looking() -> bool:
 func shown_side():
 	return st.sides[2 * look] if looking() else side()
 
+# whose colour side s wears (player_colors.gd): in co-op its player's
+func whose(s) -> int: return Coop.Players.of(s.idx >> 1, players()) if s.team == 0 else 1
+
 func partner_name(p: int) -> String:
 	return str(coop_names[p]) if p < coop_names.size() else "Player %d" % (p + 1)
 
@@ -466,6 +469,12 @@ func road_counts() -> Array:
 func lane_army() -> Array:
 	var out := range(int(st.strips)).map(func(_l): return [0.0, 0.0])
 	for u in st.units: if not u.dead: out[u.strip][u.side] += maxf(0.0, u.hp)
+	return out
+
+# co-op: whose the team's part of each lane's is, in the players' order: [[life, colour]] (hud_widgets.gd ArmyBar)
+func lane_parts() -> Array:
+	var out := range(int(st.strips)).map(func(_l): return range(players()).map(func(p): return [0.0, Coop.color(p)]) if players() > 1 else [])
+	if players() > 1: for u in st.units: if not u.dead and u.side == 0: out[u.strip][u.owner >> 1][0] += maxf(0.0, u.hp)
 	return out
 
 # co-op's Sundered Field: a lane for each player, in their order
@@ -847,7 +856,7 @@ func mates(count: Callable) -> Array:
 	return out
 
 func mates_tip(ms: Array, bonus: String) -> String:
-	return "".join(ms.map(func(m): return "\n[color=%s]%s[/color]  %d → %d" % [Coop.hex(m.p), partner_name(m.p).replace("[", "[lb]"), m.from, m.to] + ("  [color=%s]%s[/color]" % [GOLD_T, bonus] if m.on else "")))
+	return "".join(ms.map(func(m): return "\n[color=%s]%s[/color]  %d → %d" % [Coop.text_hex(m.p), partner_name(m.p).replace("[", "[lb]"), m.from, m.to] + ("  [color=%s]%s[/color]" % [GOLD_T, bonus] if m.on else "")))
 
 # ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
 # true when args have the right shape for the action (they may come from another copy of the game)
@@ -1542,7 +1551,7 @@ func unit_info() -> Dictionary:
 	var src = null
 	if u.side == 0 and u.src and u.owner < st.sides.size(): src = Sim.byUid(st.sides[u.owner], u.src)
 	var whose := "Ally" if u.side == 0 else "Enemy"
-	if players() > 1 and u.side == 0: whose = "Yours" if u.owner == me else "Ally"
+	if players() > 1 and u.side == 0: whose = "Yours" if u.owner == me else partner_name(u.owner >> 1).replace("[", "[lb]")
 	var from := _maker(u)
 	var hp := "%s/%s" % [CT.hp(clampi(ceili(u.hp), 0, roundi(u.maxHp))), CT.hp(u.maxHp)]
 	var def := def_of_unit(u.name)
@@ -1558,7 +1567,7 @@ func unit_info() -> Dictionary:
 	var path := ""
 	if src != null and int(_came_at.get(u.id, src.level)) >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name:
 		for p in _paths_of(src): path += "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[p].name, src.def.paths[p].text]
-	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)), "bounty": _bounty(u),
+	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "owner": u.owner, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)), "bounty": _bounty(u),
 		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d) + path, "traits": found, "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty() and not Uniques.is_one(from), "roll": from.get("roll")}
 
@@ -1632,6 +1641,8 @@ func path_names(b) -> String:
 
 # the battle summed up for its report, Run history and the end screen
 func report() -> Dictionary: return Result.new(self).report()
+# co-op: a player's own part of it
+func report_of(s) -> Dictionary: return Result.new(self).part_of(s)
 
 # ---------- small words ----------
 static func cap(s: String) -> String:

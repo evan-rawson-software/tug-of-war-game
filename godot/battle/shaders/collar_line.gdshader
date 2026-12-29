@@ -6,7 +6,7 @@ uniform float px = 2.7;
 varying flat float cloak;
 
 void vertex() {
-	cloak = mod(floor(INSTANCE_CUSTOM.w / 2.0), 2.0);
+	cloak = mod(floor(INSTANCE_CUSTOM.w / 8.0), 2.0);
 	mat3 m = mat3(MODEL_MATRIX);
 	vec3 p = collar(VERTEX, CUSTOM0.xyz, INSTANCE_CUSTOM, UV.x, m, TIME);
 	vec3 n = TANGENT;

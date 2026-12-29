@@ -43,8 +43,7 @@ static func stand_in(def: Dictionary, o := {}) -> Node3D:
 	var ecol := hexs(Pal.ECOL.get(el, Color.WHITE))
 	var roof: String = ROOF.get(fac, "#7c5233")
 	if o.has("team"):
-		var t: Dictionary = Pal.TEAM_STANDARD.cloth[int(o.team)]
-		roof = t.main
+		roof = BM.hex_of(int(o.team))
 	var spawner: bool = def.get("kind", "spawner") == "spawner"
 	var root := Node3D.new()
 	# the plinth: cobbles with a darker rim

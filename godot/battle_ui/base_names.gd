@@ -19,12 +19,12 @@ func refresh() -> void:
 	var ctl = hud.ctl
 	visible = ctl.players() > 1 and ctl.st.phase != "over"
 	if not visible: return
-	var sig := str([range(ctl.players()).map(func(p): return _name(p)), ctl.me, UI.k, UI.text_k, Coop.hex(0)])
+	var sig := str([range(ctl.players()).map(func(p): return _name(p)), ctl.me, UI.k, UI.text_k])
 	if sig == _sig: return
 	_sig = sig; _seen = []
 	for c in get_children(): remove_child(c); c.queue_free()
 	for p in ctl.players():
-		var l := UI.label(_name(p), SIZE, Coop.color(p).lightened(0.2), "display", 7)
+		var l := UI.label(_name(p), SIZE, Coop.text(p), "display", 7)
 		l.name = "Base%d" % p
 		add_child(l)
 

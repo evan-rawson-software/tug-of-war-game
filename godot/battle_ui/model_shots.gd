@@ -15,6 +15,7 @@ signal ready_one(id: String)
 static var _cache := {}
 var _queue := []
 var _busy := false
+var mine := 0          # your own number among the sides: 0, or in co-op your player's
 var _vp: SubViewport
 var _cam: Camera3D
 var _env: Environment
@@ -43,14 +44,15 @@ func _ready() -> void:
 	_cam = Camera3D.new(); _cam.fov = 30; _vp.add_child(_cam); _cam.current = true
 	_holder = Node3D.new(); _vp.add_child(_holder)
 
-func key_of(def: Dictionary) -> String:
-	return "%s|%s|%d|%d|%s" % [def.get("base", def.id), def.element, int(def.w), int(def.h), BM.art()]
+func key_of(def: Dictionary, side := 0) -> String:
+	return "%s|%s|%d|%d|%s|%d" % [def.get("base", def.id), def.element, int(def.w), int(def.h), BM.art(), side]
 
-func get_tex(def: Dictionary) -> Texture2D:
-	var k := key_of(def)
+# side: whose colours it wears, yours unless you say; in co-op a player's (player_colors.gd)
+func get_tex(def: Dictionary, side := mine) -> Texture2D:
+	var k := key_of(def, side)
 	if _cache.has(k): return _cache[k]
 	if _vp == null: return null
-	if not _queue.has(def): _queue.append(def)
+	if not _queue.any(func(q): return q.picture == k): _queue.append({"picture": k, "id": def.id, "def": def, "side": side})
 	if not _busy: _run()
 	return null
 
@@ -60,7 +62,7 @@ func get_unit(def: Dictionary, side: int) -> Texture2D:
 	if _cache.has(k): return _cache[k]
 	if _vp == null: return null
 	var job := {"picture": k, "id": def.id, "unit": def.unit, "element": def.element, "side": side}
-	if not _queue.any(func(q): return q.get("picture", "") == k): _queue.append(job)
+	if not _queue.any(func(q): return q.picture == k): _queue.append(job)
 	if not _busy: _run()
 	return null
 
@@ -82,9 +84,9 @@ func _aim_unit(u: Dictionary) -> void:
 	_cam.position = tgt + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 	_cam.look_at(tgt, Vector3.UP)
 
-func _aim_building(def: Dictionary) -> void:
+func _aim_building(def: Dictionary, side: int) -> void:
 	# as the card pictures: without the unit at the door
-	var m := BM.model(def, {"lv": 1, "no_guard": true})
+	var m := BM.model(def, {"lv": 1, "no_guard": true, "team": side})
 	_holder.add_child(m)
 	# frame it: the shape and its height, seen from 34° down and 38° around
 	var el := deg_to_rad(34.0); var az := deg_to_rad(38.0)
@@ -96,13 +98,13 @@ func _aim_building(def: Dictionary) -> void:
 func _run() -> void:
 	_busy = true
 	while _queue.size():
-		var def: Dictionary = _queue.pop_front()
-		var k: String = def.picture if def.has("picture") else key_of(def)
+		var job: Dictionary = _queue.pop_front()
+		var k: String = job.picture
 		if _cache.has(k): continue
 		for c in _holder.get_children(): _holder.remove_child(c); c.queue_free()
 		BM.Ink.grade(_env, _cam, BM.art() == "ink")
-		if def.has("picture"): _aim_unit(def)
-		else: _aim_building(def)
+		if job.has("def"): _aim_building(job.def, job.side)
+		else: _aim_unit(job)
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
@@ -110,6 +112,6 @@ func _run() -> void:
 		if img and not img.is_empty():
 			img.generate_mipmaps()
 			_cache[k] = ImageTexture.create_from_image(img)
-			if not def.has("picture"): _cache[k].set_meta("used", img.get_used_rect())   # the building without the empty room round it (damage_list.gd)
-			ready_one.emit(def.id)
+			if job.has("def"): _cache[k].set_meta("used", img.get_used_rect())   # the building without the empty room round it (damage_list.gd)
+			ready_one.emit(job.id)
 	_busy = false

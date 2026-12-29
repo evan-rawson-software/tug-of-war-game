@@ -88,7 +88,7 @@ const BENCH := 4.72              # from the base's middle: what lies further out
 # the ink material of the border (with the shadows it throws on itself) or of loose pieces, in the colour the art set gives this side
 static func _ink_for(team_hex: String, border: bool) -> ShaderMaterial:
 	var S := Ink.source(INK)
-	var side := Ink.team_no(0 if team_hex == BM.TEAM[0] else 1, team_hex == BM.SAFE_FOE)
+	var side := Ink.team_no(BM.side_of(team_hex), team_hex == BM.SAFE_FOE)
 	return Ink.material(S, side, "Fire", 2, 0, 1.0, Ink.sun_of(S) if border else [Ink._dark(), Vector4(0, 1, 0, 5)], 0 if border else 1)
 
 # the Mixed Ranks Pennant (base_board.gd), its foot at the origin; null without Ink Legend

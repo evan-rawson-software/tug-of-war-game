@@ -41,7 +41,21 @@ colour blind players can't tell apart.
 Colour is never the only cue: on the minimap your units are round shields and the enemy's are spearheads, and in 3D the two armies
 come from opposite towers. Element and faction colours are not changed by this option.
 
-In co-op, the player colour rings stay as they are; this option only changes the two sides.
+In co-op, the players' colours stay as they are; this option only changes the two sides.
+
+### Players' colours
+
+Four players share the screen with an enemy in red, or orange, and with the blue of the shared tower. Yellow, teal, violet and pink (`godot/run/player_colors.gd`)
+differ in lightness as well as in hue, so they stay apart where hue is lost. The least difference (CIEDE2000; 10 and more is seen at a glance) in full colour
+vision and in protan, deutan and tritan simulation:
+
+| | Between two players | From the enemy's red | From the enemy's orange |
+| --- | --- | --- | --- |
+| Until 2026-12-28 (Gold, Teal, Violet, Rose) | 4.5 | 21.9 | 6.9 |
+| Now | 18.2 | 21.5 | 13.4 |
+
+They are the same with the Colourblind-safe setting, so that everyone in a team says the same name for the same player. Names and faces go with the colour in
+every list, and `player_colors_test.gd` measures the four again.
 
 ### Text size
 

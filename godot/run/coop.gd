@@ -17,30 +17,17 @@ const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Ally := preload("res://godot/run/ally_ai.gd")
 const Journal := preload("res://godot/run/journal.gd")
+const Players := preload("res://godot/run/player_colors.gd")
 
 const MAX := 4
-# player colours for the colour ring under each player's units (names Claude made up, listed in docs/run-layer.md)
-const COLOURS := [
-	{"name": "Gold", "hex": "#F2C744", "safe": "#F0E442"}, {"name": "Teal", "hex": "#3FD6C6", "safe": "#009E73"},
-	{"name": "Violet", "hex": "#C08CFF", "safe": "#CC79A7"}, {"name": "Rose", "hex": "#FF8FC0", "safe": "#FFFFFF"},
-]
 # actions a player may take on their own part of the run (rewards, markets, events and the Forge)
 const OWN := ["pick", "skip", "shopBuy", "shopSell", "shopReroll", "shopRetune", "eventChoose", "upgradeNode", "leave"]
 
-# the Colourblind-safe team colours swap in Okabe-Ito colours; each device uses its own setting
-static func _safe() -> bool:
-	var ml = Engine.get_main_loop()
-	if not (ml is SceneTree):
-		return false
-	var gs = (ml as SceneTree).root.get_node_or_null("GameSettings")
-	return gs != null and str(gs.access.get("colors")) == "safe"
-static func hex(i: int) -> String:
-	if i < 0 or i >= COLOURS.size():
-		return ""
-	return COLOURS[i].safe if _safe() else COLOURS[i].hex
-static func color(i: int) -> Color:
-	var h = hex(i)
-	return Color(h) if h != "" else Color.WHITE
+# a player's colour (player_colors.gd): of rings, frames and marks, and of their name
+static func hex(i: int) -> String: return Players.hex(i) if i >= 0 and i < MAX else ""
+static func color(i: int) -> Color: return Players.color(i) if i >= 0 and i < MAX else Color.WHITE
+static func text(i: int) -> Color: return Players.text(i) if i >= 0 and i < MAX else Color.WHITE
+static func text_hex(i: int) -> String: return "#" + text(i).to_html(false)
 static func link(coop: Dictionary) -> void:
 	for r in coop.runs:
 		r.map = coop.map
@@ -493,8 +480,8 @@ static func view(coop: Dictionary, p: int) -> Dictionary:
 	v.result = coop.result if coop.phase == "over" else r.result
 	var cols = []; var cnames = []; var done = []; var extra = []
 	for i in coop.n:
-		cols.append(COLOURS[i].hex)
-		cnames.append(COLOURS[i].name)
+		cols.append(Players.hex(i))
+		cnames.append(Players.COLOURS[i].name)
 		done.append(_done(coop, i))
 	if node != null and node.get("extra") != null:
 		for e in node.extra:
