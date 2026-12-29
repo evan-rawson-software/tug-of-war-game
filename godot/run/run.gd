@@ -436,19 +436,18 @@ static func EVENT(id):
 	return null
 
 const ONE_OF := {"Humans": "Human", "Elves": "Elf", "Dwarves": "Dwarf", "Orcs": "Orc", "Demons": "Demon"}   # a faction's name before "building" or "units"
-# who: the id of the commander who has it or is offered it. One may get other numbers from a relic (its "textFor")
-static func describeRelic(id, who = "") -> String:
+static func describeRelic(id) -> String:
 	var r = RELIC(id)
 	if r == null:
 		return ""
 	if r.get("rule"):
-		return r.name + ": " + r.get("textFor", {}).get(who, r.text)
+		return r.name + ": " + r.text
 	return r.name + ": counts as 1 " + ONE_OF.get(r.tag, r.tag) + " building."
 
 # the same without its name, as a sentence
-static func relicRule(id, who = "") -> String:
+static func relicRule(id) -> String:
 	var r = RELIC(id)
-	var t := describeRelic(id, who).trim_prefix(r.name + ": ") if r != null else ""
+	var t := describeRelic(id).trim_prefix(r.name + ": ") if r != null else ""
 	return t.left(1).to_upper() + t.substr(1)
 
 static func priceOf(id) -> float:

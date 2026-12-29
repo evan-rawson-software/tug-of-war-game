@@ -14,7 +14,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Building levels: no cap. Each level adds 30% of base unit health and damage, times a quarter more, the same for every unit; upgrades add no units. Level cost is 60% of base price, rising by 25% per level. Auras give affected units +10% health and damage per level.
 - Upgrade paths: level 4 (or arriving at it) picks path A or B for the battle. After the pick each level also adds 25% of the path's number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the 3-enemy splash cap.
 - Every building arrives at level 1, but for Ser Odrane's and, in Endless, a Perfect one that was upgraded. An upgrade between battles rolls its health and damage again, at least 2 colours better (run layer).
-- Copy cost: +25% of base price for each copy already in the base. Selling refunds in full in the phase placed, 50% later.
+- Copies cost the same as the first. Selling refunds in full in the phase placed, 50% later.
 - You bring your whole deck, each building to be placed once.
 
 ## Count bonuses and level-6 perks

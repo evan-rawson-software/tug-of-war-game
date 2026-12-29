@@ -144,7 +144,7 @@ func _run() -> void:
 	var p0: float = ctl.price(GD.DEF[many.playerIds[1]])
 	ctl.cell_tap(at0.x, at0.y); await frames(1)
 	ok(ctl.side().placed.size() == 1 and ctl.sel_card == "" and not many.playerIds[0] in shown.call(), "a placed copy leaves the hand and nothing stays selected")
-	ok(ctl.price(GD.DEF[many.playerIds[1]]) > p0, "its other copies cost more")
+	ok(ctl.price(GD.DEF[many.playerIds[1]]) == p0, "its other copies cost the same")
 	ctl.select_building(ctl.side().placed[0].uid); ctl.sell(); await frames(1)
 	ok(many.playerIds[0] in ctl.loadout_ids(), "selling hands the copy back")
 	var mk = hud.cards[many.playerIds[0]].button.get_node("RollMark")

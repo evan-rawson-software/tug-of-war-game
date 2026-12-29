@@ -31,7 +31,7 @@ func run() -> bool:
 	var u: Dictionary = GD.DEF[S].unit.duplicate()
 	var d2: Dictionary = Run.defForId(ids[2])
 	ok(near(d2.unit.hp, u.hp * 1.25) and near(d2.unit.dmg, u.dmg * 0.75) and d2.unit.ivl == u.ivl and d2.cost == GD.DEF[S].cost and GD.DEF[S].unit.hp == u.hp, "a roll changes health and damage only")
-	# a battle: each copy goes down once, the price climbs over copies, and selling hands the copy back
+	# a battle: each copy goes down once, each at the same price, and selling hands the copy back
 	var st := Sim.newBattle(ids, Sim.rollEnemy(3), {"player": {"head": {ids[3]: 2}}})
 	var side: Sim.SideState = st.sides[0]
 	side.gold = 1e5
@@ -41,7 +41,7 @@ func run() -> bool:
 		return Sim.place(st, 0, id, p[0], p[1], p[2]) if p != null else null
 	var b0 = put.call(ids[0])
 	ok(b0 != null and put.call(ids[0]) == null and Sim.usedUp(side, GD.DEF[ids[0]]) and not Sim.usedUp(side, GD.DEF[ids[1]]), "one placement for each copy")
-	ok(Sim.cost(side, GD.DEF[ids[1]]) == Sim.priced(GD.DEF[S].cost * (1 + GD.CFG.copyStep)), "the second copy costs more")
+	ok(Sim.cost(side, GD.DEF[ids[1]]) == float(GD.DEF[S].cost), "the second copy costs the same")
 	var b1 = put.call(ids[1])
 	var b3 = put.call(ids[3])
 	ok(b3 != null and b3.level == 3, "a head start goes to its own copy")
