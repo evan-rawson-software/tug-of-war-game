@@ -30,7 +30,7 @@ On 2026-12-26 Evan asked whether the tests are worth the time they take. A full 
 These are the only guards of something players would lose for good or can't see going wrong. Make them faster, but don't drop them:
 
 - **Saved runs:** `coop_save_test`, `coop_save_ui_test`, `coop_resume_test`, and the old saves in `run_test`, `deck_test` and `endless_progress_test`.
-- **Co-op copies in step:** `coop_net_test`, `coop_missing_test`, `tower_aim_net_test`, `speed_vote_test`.
+- **Co-op copies in step:** `coop_net_test`, `coop_missing_test`, `tower_aim_net_test`, `tower_picks_net_test`, `speed_vote_test`.
 - **Echoes:** `echoes_test` (they replay the same) and `echo_proof_test` (cheated ones are caught).
 
 ## Dropped or cut down (2026-12-26)

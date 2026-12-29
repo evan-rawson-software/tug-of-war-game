@@ -12,7 +12,7 @@ several smaller towers, connected to each other, perhaps resembling a keep."
   the same mask all round it, two arms overhead whose callipers hold the crystal. Ozrith: a totem of stolen faces (lion, goat, serpent, night bird) cloaked in their sewn hides, with a maw open to the sky
   between two great horns. Fenja: a great timber wolf that howls at the
   crystal, with hunters' blinds hung from its shoulders and her tamed young at its feet. (Claude's designs, 2026-12-25 and 26.)
-- The keep: a small round tower for each player, joined by walls round a yard, each with its own crystal, hat and shot point. It upgrades, breaks and takes an element as one tower.
+- The keep: a small round tower for each player, joined by walls round a yard, each with its own crystal, hat and shot point. It breaks as one tower, and each small tower takes its own player's element (Evan, 2026-12-29: every player picks their own).
 - Solo: your commander's tower. Co-op: the keep, a small tower for each player. The enemy's is always the usual one, and so is yours without a commander.
 - `Tower.kind_of(st, side)` picks it: `""`, a commander's id (`RUN.COMMANDERS`), or `keep2` to `keep4`. The files are found by name in `assets/ink/towers/`:
   `<kind>_0.glb` to `<kind>_6.glb`, `meta/<kind>_N.json`, `sun/<kind>_N_d0.png` to `_d5.png`. If any of the seven models is missing, the usual `tower_N` stands in,
@@ -43,7 +43,7 @@ The same battles with everything at the top look, measured 2026-12-26 without a 
 | A commander's | the same as the usual one, within 4 | 1 to 11% fewer | the same within the noise |
 | The keep | 11 more (about 5%) | from 4% fewer to 2% more | 2 to 8% longer |
 
-A keep's crystals, halos, rings and growths are drawn in one batch for each part. Keep it so: each ink part on its own takes one of only 256 places the simple (OpenGL)
+A keep's crystals, halos and rings are drawn in one batch for each part, and the shaders tell the players' colours apart by a number each carries (`INSTANCE_CUSTOM`). What an element grows is a mesh for each player, from look 5 on. Keep it so: each ink part on its own takes one of only 256 places the simple (OpenGL)
 renderer has for such parts, and past that things vanish.
 
 ## Upgrades
@@ -60,10 +60,10 @@ Evan, 2026-12-22: "I want the tower to look better as it's upgraded". Seven look
 | 5 | gold caps and flags |
 | 6 | white stone, a crown of gold blades, long banners; shards circle the crystal |
 
-- The look is the tower's level in this battle plus one for every 400 life it began with above the plain 4000 (`CFG.towerHp`, times the players for a co-op team; `STEP_LIFE`
+- The look is the tower's level in this battle (a keep's: everyone's levels shared out over the players, rounded up, so one player's first upgrade shows) plus one for every 400 life it began with above the plain 4000 (`CFG.towerHp`, times the players for a co-op team; `STEP_LIFE`
   in `battle_tower.gd`). So a tougher tower shows from the first round: Hadrum's, one from an old saved run that bought life at markets, and enemy towers, which never
   buy upgrades but begin with more life at each stop (`advTowerHp`), grow grander through the run: the last boss's is look 3.
-- The crystal, its halo and its shots take the colour of the element the tower took with its first upgrade.
+- The crystal, its halo and its shots take the colour of the element the tower took with its first upgrade: in a keep each player's own. The keep's windows and trim take one only when everybody picked the same.
 - Its shots: "How it shoots" below.
 - A gold stud on the footing still counts the upgrades bought in this battle.
 

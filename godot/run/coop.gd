@@ -2,7 +2,7 @@
 # No networking here: the host keeps one co-op state (a plain Dictionary) and applies every player's actions to it
 # (godot/net/net_room.gd carries them); each player sees a view of it.
 # Owner's decisions (docs/design-decisions.md, "Co-op"): the whole run together, one shared map and shared lives,
-# each player shops for their own buildings, one shared tower that any player strengthens, a roll weighted by the team's
+# each player shops for their own buildings, one shared tower that each player upgrades for themselves, a roll weighted by the team's
 # votes for the next map stop, and one enemy base per player in every battle.
 # Each player's own part is an ordinary single-player run (run.gd), so shops and rewards work exactly as in
 # a solo run, and an event too once it is dealt, the same one to everyone; this file links their map, lives and tower to the shared ones and moves everyone together.

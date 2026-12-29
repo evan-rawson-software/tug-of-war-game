@@ -1,9 +1,8 @@
 # Plays a missing teammate's own part of a co-op run (Evan, 2026-12-24: "Yes, let them resume", "Ai will play for missing allies"): their
 # shops, rewards, relics, events and upgrades. coop.gd asks it at every step while they are away; in battle their base is built by the
-# enemy's own brain (EnemyAi.aiBuildOne). It plays for a deck that somebody comes back to:
+# enemy's own brain (EnemyAi.standIn). It plays for a deck that somebody comes back to:
 # - it never sells a building, changes nothing it isn't sure helps, and accepts no dare on its own;
-# - crowns buy buildings that are good for the deck, a place for them and relics that complete a bonus; the rest is kept. The tower is the
-#   others' to pay for, because each upgrade makes the next one dearer for everybody.
+# - crowns buy buildings that are good for the deck, a place for them and relics that complete a bonus; the rest is kept.
 # It has no vote for the next stop: the players who are here choose the way.
 # The same run always gets the same choices. How well buildings do is measured (godot/data/building_ratings.json, made by godot/bots/sims.gd).
 extends RefCounted
