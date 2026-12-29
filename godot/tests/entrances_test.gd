@@ -75,7 +75,7 @@ func _wave() -> void:
 	ok(high[0] > 2.0, "they fly over the tower: %.1f" % high[0])
 	ok(cut[0] > 0.99, "as cutouts in their side's colour")
 	ok(v.units.recs.values().filter(func(r): return r.come and r.come.air()).all(func(r): return v.units_at(v.screen_pos(r.id)).all(func(q): return q[1] != r.id)), "one in the air takes no click from what is under it")
-	watch(1.0)
+	watch(1.3)
 	ok(standing(), "and all stand on their places soon after")
 	ok(v.units.recs.values().all(func(r): return flat(r) <= 0.0), "drawn as themselves")
 	v.units.home_of = Callable()

@@ -960,7 +960,8 @@ func _units_near(p: Vector2) -> Array:
 	var near := []
 	var r2: float = pow(UI.px(30), 2)
 	for id in view.units.recs:
-		if view.units.recs[id].dying >= 0: continue
+		var r = view.units.recs[id]
+		if r.dying >= 0 or r.come and r.come.air(): continue
 		var sp: Vector2 = view.screen_pos(id)
 		if sp == Vector2.INF: continue
 		var q := sp.distance_squared_to(p)
