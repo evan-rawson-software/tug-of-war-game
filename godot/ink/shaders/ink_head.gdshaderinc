@@ -3,6 +3,8 @@
 // part, and a value of its own: how far down a cloth, how near the heart of a flame). CUSTOM0 is its place at rest, TANGENT its smoothed normal.
 // All colours here are sRGB as picked; ink_out() hands the renderer what comes out as that colour after its tone curve and grading.
 uniform vec3 team; uniform vec3 teamD; uniform vec3 teamK;
+uniform vec3 fac; uniform vec3 facD; uniform vec3 facK;   // a building's roofs, and its cloth unless that is its banner (team_cloth): its faction's colour (ink.gd FACTIONS)
+uniform float team_cloth = 1.0;
 uniform vec3 met; uniform vec3 metD; uniform vec3 metH;
 uniform vec3 el; uniform vec3 elD; uniform vec3 elH; uniform vec3 elI;
 uniform vec3 pal[48];       // slots 16 to 31: light, middle, dark
@@ -21,6 +23,9 @@ varying vec3 vP; varying vec3 vN; varying vec4 vC; varying float vPl; varying ve
 #define GOLD_H vec3(1.0, 0.953, 0.706)
 bool isE(float n) { return abs(eid - n) < 0.5; }
 bool isP(float p, float n) { return abs(p - n) < 0.5; }
+// a corner's slot. Two more than strokes.py has, 33 and 34 (building_trim.gd): cloth and field that are the side's colour whatever the building's are
+float ink_slot(float u) { return floor(u * 32.0) + 0.5; }
+float ink_plain(float s) { return s > 34.0 ? 13.5 : s > 33.0 ? 3.5 : s; }
 float ink_time(float t) { return floor(t * motion * 8.0) / 8.0; } // drawn eight times a second
 
 float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }

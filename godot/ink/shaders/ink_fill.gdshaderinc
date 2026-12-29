@@ -14,14 +14,15 @@ float shade(vec3 p, vec3 n) {
 	return mix(mix(sh1(i, d), sh1(i + vec2(1.0, 0.0), d), f.x), mix(sh1(i + vec2(0.0, 1.0), d), sh1(i + vec2(1.0, 1.0), d), f.x), f.y);
 }
 varying vec3 vO;
+varying float vT;   // 1: the side's own cloth or field
 #endif
 float stp(float e, float x) { float w = clamp(fwidth(x) * 0.7, 0.0005, 0.05); return smoothstep(e - w, e + w, x); }
 
 void vertex() {
 	float t = ink_time(TIME);
-	vP = CUSTOM0.xyz; vC = COLOR; vPl = floor(UV.x * 32.0) + 0.5;
+	vP = CUSTOM0.xyz; vC = COLOR; vPl = ink_slot(UV.x);
 #ifdef BUILDING
-	vP = VERTEX; vO = NORMAL;
+	vP = VERTEX; vO = NORMAL; vT = step(33.0, vPl); vPl = ink_plain(vPl);
 #endif
 	VERTEX = ink_move(VERTEX, vP, floor(vPl), COLOR, t, 1.0);
 	vW = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vN = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -48,13 +49,18 @@ void fragment() {
 #ifdef BUILDING
 	if (isP(p, 13.0)) mid = stp(0.40, k);
 #endif
+	vec3 tm = team; vec3 tmD = teamD; vec3 tmK = teamK;
+#ifdef BUILDING
+	// the side's colour is on the plinth's edge and on one banner, the rest is the faction's
+	if (vT < 0.5 && (isP(p, 13.0) ? vP.y > 0.03 : team_cloth < 0.5)) { tm = fac; tmD = facD; tmK = facK; }
+#endif
 	bool gold = p > 31.5; vec3 mD = gold ? GOLD_D : metD; vec3 mH = gold ? GOLD_H : metH;   // slot 32: gold whatever the rarity (building_trim.gd)
 	if (gold) { hi = GOLD; md = mix(GOLD, GOLD_D, 0.55); lo = GOLD_D * 0.45; shiny = true; }
 	else if (p > 15.5) { int s = int(p) - 16; hi = pal[s]; md = pal[s + 16]; lo = pal[s + 32]; shiny = isP(p, 22.0) || isP(p, 27.0); }
 	else if (isP(p, 0.0)) { hi = vec3(0.24, 0.22, 0.34); md = INK; lo = INK; lit = stp(0.80, k); }
 	else if (isP(p, 2.0)) { hi = met; md = mix(met, metD, 0.55); lo = metD * 0.45; shiny = true; }
-	else if (isP(p, 3.0) || isP(p, 13.0)) { hi = team; md = teamD; lo = teamK; }
-	else if (isP(p, 4.0)) { hi = mix(teamD, team, 0.30); md = teamD * 0.80; lo = teamK * 0.8; }
+	else if (isP(p, 3.0) || isP(p, 13.0)) { hi = tm; md = tmD; lo = tmK; }
+	else if (isP(p, 4.0)) { hi = mix(tmD, tm, 0.30); md = tmD * 0.80; lo = tmK * 0.8; }
 	else if (isP(p, 7.0)) { hi = vec3(0.50, 0.47, 0.60); md = vec3(0.31, 0.28, 0.41); lo = INK; mid = stp(0.30, k); }
 	else if (isP(p, 9.0)) { hi = vec3(0.93, 0.95, 0.97); md = vec3(0.60, 0.64, 0.74); lo = vec3(0.30, 0.31, 0.42); shiny = true; }
 	else if (isP(p, 10.0)) { hi = CREAM; md = vec3(0.82, 0.77, 0.78); lo = vec3(0.45, 0.40, 0.50); }
@@ -71,7 +77,7 @@ void fragment() {
 	}
 	if (isP(p, 8.0)) { c = mix(el, elH, stp(0.42, f)); if (isE(4.0) && f < 0.42) c = vec3(0.85, 0.35, 1.0); glowy = true; }
 #ifdef BUILDING
-	c = mix(c, isP(p, 1.0) ? vec3(0.255, 0.215, 0.36) : isP(p, 13.0) || cloth && p < 5.0 ? mix(teamK, INK, 0.15) : isP(p, 7.0) ? vec3(0.17, 0.145, 0.25) : p > 15.5 ? lo : c * 0.42, isP(p, 0.0) || isP(p, 8.0) || isP(p, 10.0) ? 0.0 : cs);
+	c = mix(c, isP(p, 1.0) ? vec3(0.255, 0.215, 0.36) : isP(p, 13.0) || cloth && p < 5.0 ? mix(tmK, INK, 0.15) : isP(p, 7.0) ? vec3(0.17, 0.145, 0.25) : p > 15.5 ? lo : c * 0.42, isP(p, 0.0) || isP(p, 8.0) || isP(p, 10.0) ? 0.0 : cs);
 #endif
 	// hem lines: one for silver, a broad band and a line for gold
 	if (isP(p, 3.0) && f > 0.5 && rar > 0.5) {

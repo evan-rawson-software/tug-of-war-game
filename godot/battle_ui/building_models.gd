@@ -280,7 +280,8 @@ static func _ink_model(id: String, def: Dictionary, lv: int, team: int, path: St
 	root.set_meta("art", "ink")
 	var g := Node3D.new(); g.name = "Model"; g.rotation.y = -rot * PI / 2; root.add_child(g)
 	var mi := MeshInstance3D.new(); mi.name = "Still"; mi.position.y = Y0; g.add_child(mi)
-	Ink.wear_building(mi, S, side, el, tier, lev, finish, rot)
+	var fa := str(def.get("faction", "")) if team < Ink.Players.FIRST else ""      # in co-op the roofs say whose it is (Evan, 2026-12-28: "color coded by player")
+	Ink.wear_building(mi, S, side, el, tier, lev, finish, rot, fa)
 	var tops := _ink_tops(S, sh)
 	if def.get("unit") != null and not o.get("no_guard", false):
 		var gd := _ink_guard(_slug(str(def.unit.name)), side, el, tier, lev, finish)
@@ -294,7 +295,7 @@ static func _ink_model(id: String, def: Dictionary, lv: int, team: int, path: St
 	root.set_meta("tops", tops)
 	root.set_meta("crest", Vector3(cr[0], Y0 + cr[1], cr[2]))
 	root.set_meta("trim_h", 0.0)
-	var trim := Trim.ink(sh, rot, lv, path)
+	var trim := Trim.ink(sh, rot, lv, path, fa != "" and not Ink.has_banner(S))
 	if trim != null:
 		var tr := MeshInstance3D.new(); tr.name = "Trim"; tr.mesh = trim; tr.material_override = mi.material_override; tr.position.y = Y0
 		g.add_child(tr)

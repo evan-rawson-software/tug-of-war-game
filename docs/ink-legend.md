@@ -41,7 +41,8 @@ A model's file holds a mesh for each group of parts. `Ink.mesh()` joins those a 
 - **Level:** three steps, at levels 1, 4 and 9 (`Ink.lev_of()`). A building also gets a gold kerb, corner points, crystals and its path's standard (`docs/building-models.md`).
 - **Rarity:** the metal: copper, silver, gold.
 - **Roll:** the shader wears a bad one down and cleans a good one; a top roll has a foil border, a flawless one a rainbow foil.
-- **Team:** blue, red, or orange for the enemy with colourblind-safe colours (`TEAMS`); in co-op each player's own colour (`cloth()`, from `godot/run/player_colors.gd`).
+- **Team:** blue, red, or orange for the enemy with colourblind-safe colours (`TEAMS`). On a building only the plinth's edge, one banner and the unit at the door. In co-op each player's own colour (`cloth()`, from `godot/run/player_colors.gd`), on a building's roofs too.
+- **Faction:** in a run of your own, and on the enemy's, a building's roofs, and its cloth when that is more than a banner (`FACTIONS`).
 
 A corner's `UV.x` names its palette slot (`strokes.py` `PAL`), `UV.y` the weight of its pen line; the vertex colour holds its shading. The pen line is the
 mesh drawn again, a little bigger and inside out. A building's shadows on itself come from its `sun/` picture:

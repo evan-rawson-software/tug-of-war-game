@@ -95,6 +95,7 @@ var _struck := []                 # the models glowing because a big bonus of th
 var _struck_t := 0.0              # for how long already,
 var _struck_k := 0.0              # how strongly
 var _struck_mat: StandardMaterial3D
+var _levels := {}                 # uid -> its level's badge on a building
 var _waits := {}                  # uid -> Label3D over a building waiting for its path pick
 var _roads := {}                  # uid -> Sprite3D: Split Lane's marker, which road its units take (0: the ghost's)
 var _shared: Node3D               # shared traits (Ozrith, Weaver's Spindle, the Chimera Pit): whose units have which, while you place or pick a building
@@ -259,6 +260,58 @@ func _label3d(t: String, h: float) -> Label3D:
 	if f: l.font = f
 	return l
 
+# a building's level high up on it, a gold number on a small dark disc (Evan, 2026-12-28, critic pass 26: "Build both"), on every base you can see
+const BADGE := 0.42           # its width in tiles, and the least on the screen (px)
+const BADGE_PX := 27.0
+var _badge := BADGE           # its width now
+static var _disc: Texture2D
+func _level_badge(b) -> void:
+	var m: Sprite3D = _levels.get(b.uid)
+	if m == null:
+		m = Sprite3D.new(); m.name = "Level%d" % b.uid
+		m.texture = _disc_tex()
+		m.billboard = BaseMaterial3D.BILLBOARD_ENABLED; m.shaded = false; m.no_depth_test = true; m.render_priority = 2
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var l := _label3d("", 0.34); l.name = "No"; l.outline_size = 0; l.modulate = Color("#ffe3a0"); l.render_priority = 3
+		m.add_child(l); add_child(m); _levels[b.uid] = m
+	var no: Label3D = m.get_node("No")
+	no.text = str(b.level)
+	_badge_size(m)
+	var n: Node3D = models[b.uid].node; var c: Vector3 = n.get_meta("crest")   # near its highest point: what shows of it behind others
+	var h := heart(b.def, b.rot, b.x, b.y, n.position.y + float(n.get_meta("top")) * 0.8)
+	var top := Vector3(c.x, 0, c.z).rotated(Vector3.UP, -int(b.rot) * PI / 2) + n.position
+	m.position = Vector3(lerpf(h.x, top.x, 0.5), h.y, lerpf(h.z, top.z, 0.5))
+
+func _badge_size(m: Sprite3D) -> void:
+	m.pixel_size = _badge / m.texture.get_width()
+	var no: Label3D = m.get_node("No")
+	no.pixel_size = _badge * 0.85 / 64.0
+
+# seen from afar the badges grow, so that they can still be read; in a fight that shows the whole lane they would cover the buildings, and are gone
+func _fit_badges() -> void:
+	if _levels.is_empty(): return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.is_position_behind(global_position): return
+	var tile := cam.unproject_position(global_position + cam.global_basis.x.normalized() * BASE_S).distance_to(cam.unproject_position(global_position))
+	var w := maxf(BADGE, load("res://godot/battle_ui/ui_skin.gd").px(BADGE_PX) / maxf(tile, 1.0))
+	var on: bool = ctl.is_build() or w < 0.7
+	if absf(w - _badge) > 0.01:
+		_badge = w
+		for uid in _levels: _badge_size(_levels[uid])
+	for uid in _levels: _levels[uid].visible = on
+
+static func _disc_tex() -> Texture2D:
+	if _disc == null:
+		var i := Image.create(64, 64, true, Image.FORMAT_RGBA8)
+		for y in 64:
+			for x in 64:
+				var d := Vector2(x - 31.5, y - 31.5).length()
+				var c := Color("#e3b24f") if d > 26.0 else Color(0.10, 0.07, 0.10, 0.94)
+				i.set_pixel(x, y, Color(c, c.a * clampf(31.5 - d, 0.0, 1.0)))
+		i.generate_mipmaps(); _disc = ImageTexture.create_from_image(i)
+	return _disc
+
 # ---------- keeping it in step with the battle ----------
 # made again at once and without the dust: a new battle
 func start_over() -> void:
@@ -267,6 +320,8 @@ func start_over() -> void:
 	_struck.clear()
 	for uid in _waits: _waits[uid].queue_free()
 	_waits.clear()
+	for uid in _levels: _levels[uid].queue_free()
+	_levels.clear()
 	_unlocked = {}; _mine_lv = -1
 	cursor = Vector2i(-1, -1); pointer = Vector2(-1e9, -1e9); hover = cursor
 	quiet = true
@@ -328,6 +383,7 @@ func sync() -> void:
 				_pops[b.uid] = 0.0
 				burst(n.position + Vector3(0, 0.6, 0), "upgrade")
 		BM.Trim.set_crowd(models[b.uid].node, prizes)
+		_level_badge(b)
 		# the path pick waiting: a bobbing gold mark over it
 		var waits: bool = Sim.needsPath(b, b.level) and ctl.is_build() and _yours()
 		var sleeps: bool = not waits and ctl.is_build() and _live() and (Sim.sleeps(ctl.st, b) or Sim.ebb(ctl.st, s, b))   # a Titan's Cradle, or any building under Tidecaller's Conch, quiet this round
@@ -350,6 +406,7 @@ func sync() -> void:
 				n.queue_free()
 			models.erase(uid)
 			if _waits.has(uid): _waits[uid].queue_free(); _waits.erase(uid)
+			if _levels.has(uid): _levels[uid].queue_free(); _levels.erase(uid)
 	# someone builds where it burns, or the round begins: it is gone at once
 	if not _ash.is_empty() and (not ctl.is_build() or Sim.tilesOf(_ash.b).any(func(c): return s.cells.has(c))): _ash_gone()
 	_sync_marks(s)
@@ -1050,6 +1107,7 @@ func _process(dt: float) -> void:
 		_cost.position = top; _coin.position = top
 	_burning(dt)
 	_turn_roads()
+	_fit_badges()
 	for uid in _waits: _waits[uid].position.y += sin(_t * 4.0) * 0.004
 	if not calm:
 		for g in _marks.get_children():

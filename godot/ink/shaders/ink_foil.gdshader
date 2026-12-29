@@ -10,7 +10,7 @@ uniform float back = 1.6;
 uniform float flat_out = 0.0; // 1: none round flat drawn shapes (buildings)
 
 void vertex() {
-	float t = ink_time(TIME); vP = CUSTOM0.xyz; vPl = floor(UV.x * 32.0) + 0.5; float s = length(MODEL_MATRIX[1].xyz);
+	float t = ink_time(TIME); vP = CUSTOM0.xyz; vPl = ink_plain(ink_slot(UV.x)); float s = length(MODEL_MATRIX[1].xyz);
 	if (flat_out > 0.5) vP = VERTEX;
 	float d = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
 	float w = clamp(px * 2.0 * d / (abs(PROJECTION_MATRIX[1][1]) * 1000.0) / s, mn, mx); if (PROJECTION_MATRIX[3][3] > 0.5) w = clamp(px * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * 1000.0) / s, mn, mx);

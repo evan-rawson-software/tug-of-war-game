@@ -119,6 +119,16 @@ func _build(n: int, at: String) -> void:
 	# side by side in the players' order, none in another
 	for p in range(1, n): ok(s.boards[p].position.z - s.boards[p - 1].position.z > 9.8 and s.boards[p].position.x == s.boards[0].position.x, at + ": side by side")
 	ok(s.boards[me] == s.board and hud.names.get_child_count() == n and hud.names.get_node("Base%d" % me).text == "You" and hud.names.get_node("Base0").text == "Evan", at + ": whose is whose")
+	# every building says its level, on every base, and again once it has another
+	for p in n:
+		var B = s.boards[p]; var all: Array = ctl.st.sides[2 * p].placed
+		ok(B._levels.size() == all.size() and all.all(func(b): return B._levels[b.uid].get_node("No").text == str(b.level)), "%s: the levels on base %d" % [at, p + 1])
+		var sp: Sprite3D = B._levels[all[0].uid]; var tile: float = cam.unproject_position(sp.global_position + cam.global_basis.x * 1.1).distance_to(cam.unproject_position(sp.global_position))
+		ok(sp.visible and sp.pixel_size * 64.0 * tile >= UI.px(21), "%s: big enough to read on base %d (%d px)" % [at, p + 1, sp.pixel_size * 64.0 * tile])
+	var up = ctl.st.sides[0].placed[0]; var lv0: int = up.level
+	up.level = 12; ctl.changed.emit(); await frames()
+	ok(s.boards[0]._levels[up.uid].get_node("No").text == "12", at + ": a new level shows")
+	up.level = lv0; ctl.changed.emit(); await frames()
 	var was := Session.battle_hash(ctl.st)
 	# theirs can be read, and no more
 	for p in n - 1:

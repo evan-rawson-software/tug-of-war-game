@@ -9,6 +9,8 @@ and the battle report. `godot/battle_ui/building_models.gd` draws them.
 
 - **The model shows its element, level and roll itself**: beacons, embers and a sign from level 1, more at levels 4 and 9. It keeps its shape at every level.
 - **It brings its own plinth** with the team's edge. Shapes, origin, turning and the unit at the door are as below.
+- **Its roofs have its faction's colour**, and the team's is on the edge and one banner. A model without a banner of its own gets a small one at the front right, where the path's standard stands from level 4 on.
+- **On the board a badge says its level**, a gold number on a dark disc near its top (`base_board.gd` `_level_badge()`).
 - **It wears less trim** (`building_trim.gd` `ink()`):
 
 | Level | New |
