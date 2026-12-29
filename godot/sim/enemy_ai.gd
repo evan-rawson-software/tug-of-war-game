@@ -32,8 +32,8 @@ static func aiScore(st: Dictionary, def: Dictionary, info, ei: int = 1) -> float
 		for b in side.placed:
 			if b.def.kind == "spawner": nsp += 1
 		s = -5.0 if already else 2 + 1.5 * nsp
-	if not already:
-		for tag in [def.faction, def.element]:
+	if not already or def.faction == "Automata":   # Automata copies count for their own bonus
+		for tag in [def.faction, def.element] if not already else ["Automata"]:
 			var c: int = side.counts.get(tag, 0) + 1
 			s += 4 if (c == 2 or c == 4 or c == 6) else 1
 	if already and def.kind == "spawner":

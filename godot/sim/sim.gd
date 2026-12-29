@@ -557,7 +557,7 @@ static func placeCost(side: SideState, def: Dictionary) -> float:
 # a building count once for each tag, whatever they rolled (a retagged copy still counts for its own new tag); bonus: what
 # relics add. An Aether building isn't counted under its own name: each different one adds 1 to the element you have most of
 # without them, or to every element tied for most. With no other element there is nothing for it to add to.
-# bonus[COPIES] (Pell): copies count too, up to this many of one building
+# bonus[COPIES] (Pell): copies count too, up to this many of one building. Automata copies always count for the Automata (assemblyMost)
 const COPIES := "#copies"
 static func tagCounts(defs: Array, bonus = null) -> Dictionary:
 	var seen = {}
@@ -567,7 +567,7 @@ static func tagCounts(defs: Array, bonus = null) -> Dictionary:
 	for d in defs:
 		for tag in [d.faction, d.element]:
 			var k = base_id(d) + "#" + tag
-			if seen.get(k, 0) >= most:
+			if seen.get(k, 0) >= (maxi(most, int(GD.CFG.assemblyMost)) if tag == "Automata" else most):
 				continue
 			seen[k] = seen.get(k, 0) + 1
 			if tag == GD.AETHER: aether += 1

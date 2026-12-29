@@ -120,11 +120,14 @@ func _bonuses() -> void:
 		play(2)
 		return u.pos - 10
 	ok(near(far.call(5) / far.call(4), C.stampedeMult), "Stampede: twice as fast in round 3")
-	battle([["a_earth", 0, 0], ["a_earth", 0, 2], ["a_earth", 0, 4], ["a_frost", 4, 4]])
+	battle([["a_earth", 0, 0], ["a_earth", 0, 2], ["a_earth", 0, 4]])
 	var q = Sim.effectiveSpec(s, bs[0])
 	var u: Dictionary = bs[0].def.unit
 	ok(near(q.hp, u.hp * (1 + 3 * C.assembly)) and near(q.dmg, u.dmg * (1 + 3 * C.assembly)), "Assembly Line: three copies")
-	ok(near(Sim.effectiveSpec(s, bs[3]).hp, bs[3].def.unit.hp * (1 + C.assembly)), "Assembly Line: one copy")
+	battle([["a_earth", 0, 0], ["a_earth", 0, 2], ["a_earth", 0, 4], ["a_frost", 4, 4]])
+	ok(s.counts.Automata == 4 and s.lv("Automata") == 4 and s.counts.Earth == 1 and s.counts.Frost == 1, "Automata copies count for the Automata alone: %s" % s.counts)
+	ok(near(Sim.effectiveSpec(s, bs[0]).hp, u.hp * (1 + 3 * C.assembly4)) and near(Sim.effectiveSpec(s, bs[3]).hp, bs[3].def.unit.hp * (1 + C.assembly4)), "and three of one and one of another reach the bonus at 4")
+	ok(Sim.tagCounts(range(8).map(func(_i): return GD.DEF.a_earth)).Automata == int(C.assemblyMost) and Sim.tagCounts(range(3).map(func(_i): return GD.DEF.h_fire)).Humans == 1, "up to six of one building, and nobody else's")
 	# at 2 Elf units attack faster and walk as they did, at 4 all units do both
 	var pace := func(id, lv, parley := false):
 		battle([[id, 2, 2]])
