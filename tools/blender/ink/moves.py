@@ -5,7 +5,7 @@ act_ability, act_die (and any other clip); the ones it leaves out stay the old W
   python moves.py --check <slug> ...  what the clips measure, and what is wrong with them
 
 A moves file runs with every name of the unit's old script (tools/blender/v2/units/<slug>.py: stance, keyr, legs, READY_R, CLOTH ...) and of
-moves_kit.py, plus U (the unit), H (where its bones are) and was (the clips it had: {name: fn}). It may set
+moves_kit.py, plus kit (moves_kit itself, for a name the old script has too: kit.ring, kit.play), U (the unit), H (where its bones are) and was (the clips it had: {name: fn}). It may set
 HIT, HIT2, ABILITY_HIT (the frames blows land on; default: as before, HIT2 = HIT) and STRIDE (how far one walk loop carries it, in the
 model's metres; default: measured from its feet)."""
 import os, sys, json, struct, subprocess
@@ -19,7 +19,7 @@ def own(U, actions, hit, ability_hit):
     if not os.path.exists(p): return actions, say
     import moves_kit
     was = {n: f for n, f, _ in actions}; g = {**{k: v for k, v in vars(moves_kit).items() if not k.startswith('__')}, **{k: v for k, v in U.old.items() if not k.startswith('__')}}
-    g.update({'__name__': 'moves_' + U.slug, '__file__': p, 'U': U, 'H': U.H, 'was': was}); old = {k: v for k, v in g.items() if k.startswith('act_')}
+    g['kit'] = moves_kit; g.update({'__name__': 'moves_' + U.slug, '__file__': p, 'U': U, 'H': U.H, 'was': was}); old = {k: v for k, v in g.items() if k.startswith('act_')}
     for k in old: del g[k]
     exec(compile(open(p).read(), p, 'exec'), g); new = {k[4:]: v for k, v in g.items() if k.startswith('act_') and callable(v)}
     out = [(n, new.pop(n, f), l) for n, f, l in actions]; out += [(n, f, n in ('idle', 'walk')) for n, f in new.items()]
@@ -97,7 +97,7 @@ def clips(p):
         out[an['name']] = {N[i]['name']: W[i] for i in J}
     return out
 
-def feet(C): return [b for b in C['walk'] if b in ('foot_L', 'foot_R', 'ffoot_L', 'ffoot_R', 'paw_L', 'paw_R', 'fpaw_L', 'fpaw_R')]
+def feet(C): return [b for b in C['walk'] if b in ('foot_L', 'foot_R', 'ffoot_L', 'ffoot_R', 'hfoot_L', 'hfoot_R', 'paw_L', 'paw_R', 'fpaw_L', 'fpaw_R')]
 def planted(P):
     """How fast a foot slides back while it stands, in metres a frame, and how steady that is. P: its places in the walk."""
     y, z = P[:-1, 1], P[:, 2]; v = -(np.diff(z)); low = y < y.min() + .1 * max(np.ptp(y), .02) + .003; w = v[low]; w = w[w > 0] if (w > 0).any() else w

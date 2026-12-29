@@ -1,6 +1,6 @@
 # Films every move of units on plain ground, from the battle's own angle and by its own rules, to judge and compare animations.
 #   xvfb-run godot --path . --rendering-driver opengl3 res://godot/battle/tools/anim_film.tscn -- --out <dir> [--units grunt,skeleton | all] [--part 0/4]
-#         [--size 480x360] [--level 1] [--strip] [--side 0] [--foe: show the opponent] [--walk 6: how far it walks up]
+#         [--size 480x360] [--level 1] [--strip] [--side 0] [--foe: show the opponent] [--plain: without its ability in the fight, so that the rows line up] [--walk 6: how far it walks up]
 # Each unit: it walks up, strikes (or shoots) a sturdy opponent for a while, is struck, dodges, does its ability move, stands, falls.
 # Writes <dir>/<unit>/f0000.png ... at 24 a second (--strip: one sheet a unit, <dir>/<unit>.png, a row for each part).
 extends Node
@@ -63,6 +63,7 @@ func _put(slug: String, side: int, pos: float, lat := 0.0) -> Object:
 	var b := _def(slug); var spec: Dictionary = b.unit.duplicate(true)
 	var u = Sim.makeUnit(st, side, spec, pos, null, b.faction, b.element, false, lat)
 	u.hp = 1e7; u.maxHp = 1e7
+	if a.has("--plain"): u.traits = {}
 	return u
 
 func _film(slug: String) -> void:

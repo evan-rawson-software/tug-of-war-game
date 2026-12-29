@@ -23,7 +23,9 @@ class State:
 
 static func fit(sk: Skeleton3D) -> Fit:
 	var F := Fit.new()
+	var four := sk.find_bone("hfoot_L") >= 0 or sk.find_bone("hleg_L") >= 0      # its hind legs hang from its body: that would tip them
 	for nm in GIVE:
+		if four and nm == "body": continue
 		var i := sk.find_bone(nm)
 		if i >= 0 and sk.get_bone_parent(i) >= 0: F.bones.append([i, sk.get_bone_parent(i), GIVE[nm][0], GIVE[nm][1], GIVE[nm][2]])
 	return F
