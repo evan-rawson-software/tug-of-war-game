@@ -498,6 +498,10 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 					fx._lightning(Vector3(A.x + (i - 1) * 1.2, 13, A.z - 1.5), mid, BOLT, w, 1 - k / 0.55, sd + i * 31, true); fx._lightning(mid, to, BOLT, w, 1 - k / 0.55, sd + i * 17, true)
 		"renew":
 			var r = _live(units, f.get("id")); var x: float = r.x if r != null else A.x; var z: float = r.z if r != null else A.z
+			var R := 0.8 + 0.9 * _ease(k); _ring(x, z, R, R, Color("#ffb928"), 1 - k)
+			for i in 7:      # short strokes of gold rise round it
+				var q := clampf(k * 1.5 - (i * 3 % 7) * 0.07, 0.0, 1.0); var p := Vector3(x + cos(i * TAU / 7) * 1.05, 0.3 + A.y * 2.0 * q, z + sin(i * TAU / 7) * 0.95)
+				if q > 0.0 and q < 1.0: fx._beam(p, p + Vector3(0, 0.55 * sin(PI * q), 0), 0.09, Color("#ffc93c", 0.95), fx.streaks)
 			_glow_ground(x, z, 1.2, 1.2, _c("gold"), (1 - k) * 0.6); _glow(Vector3(x, A.y * (0.5 + k), z), 1.6, Color("#ffe9a8"), sin(PI * k) * 0.5)
 		"wake":
 			var R := (2.6 + 0.3 * minf(5.0, float(f.get("n", 1)))) * _ease(k)
