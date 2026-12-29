@@ -3,9 +3,10 @@
  "hit": 10,
  "abilityHit": 14,
  "actions": {
-  "idle": 48,
-  "walk": 24,
-  "attack": 24,
+  "idle": 72,
+  "walk": 34,
+  "attack": 21,
+  "attack2": 21,
   "ability": 32,
   "die": 48
  },
@@ -103,5 +104,7 @@
    "#a8641f",
    "#43210f"
   ]
- }
+ },
+ "hit2": 10,
+ "stride": 0.0
 }
