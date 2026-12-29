@@ -22,6 +22,15 @@ def loose(u, P, grip):
     return P
 
 def led(u, P, bone, grip, lgrip=None, lelbow=None):
+    """... and last of all 'spin': Lo(angle) turns the whole finished figure, feet, weapon and all, about where it stands."""
+    P = dict(P); a = P.pop('spin', Lo(0))['l'][0]; P = _led(u, P, bone, grip, lgrip, lelbow)
+    if 'hold:shield' in P:      # Lo(x, y, z): where the shield's joint is from the left fist, in the shield's own turn (its aim)
+        o = P.pop('hold:shield')['l']; Q = {k: v for k, v in P.items() if k != 'aims'}; F = _rig(u).fk(Q, U.BONES['shield'][0]); x, y, z = P['aims']['shield']
+        to = _rig(u).fk(Q, 'hand_L') @ V(grip) + Euler((x, y, z), 'XYZ').to_matrix() @ V(o); at = F @ (H['shield'] - H[U.BONES['shield'][0]]); P['shield'] = {**P.get('shield', {}), 'l': tuple(F.to_3x3().inverted() @ (to - at))}
+    if a: P['root'] = merge({'root': P.get('root', {})}, {'root': R(0, 0, a)})['root']; P['aims'] = {b: (x, y, z + a) for b, (x, y, z) in P.get('aims', {}).items()}
+    return P
+
+def _led(u, P, bone, grip, lgrip=None, lelbow=None):
     """Finishes a pose: turns 'd:<bone>', 'sl', 'gap', 'free', 'off' into an aim, a place and a left hand."""
     P = dict(P); lead = P.pop('d:' + bone, None); s = P.pop('sl', Lo(0))['l'][0]; gap = P.pop('gap', None); free = P.pop('free', None); off = clamp(P.pop('off', Lo(0))['l'][0]); roll = P.pop('roll', Lo(0))['l'][0]
     if lead is None: return loose(u, P, grip)
