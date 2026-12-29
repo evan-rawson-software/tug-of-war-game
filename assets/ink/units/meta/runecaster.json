@@ -1,12 +1,13 @@
 {
  "slug": "runecaster",
- "hit": 10,
+ "hit": 12,
  "abilityHit": 21,
  "actions": {
-  "idle": 60,
-  "walk": 24,
-  "attack": 26,
-  "ability": 34,
+  "idle": 72,
+  "walk": 20,
+  "attack": 34,
+  "attack2": 34,
+  "ability": 40,
   "die": 48
  },
  "tier": 0,
@@ -79,5 +80,7 @@
    "#583729",
    "#23161b"
   ]
- }
+ },
+ "hit2": 12,
+ "stride": 1.562
 }
