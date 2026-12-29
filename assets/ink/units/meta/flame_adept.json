@@ -1,13 +1,14 @@
 {
  "slug": "flame_adept",
- "hit": 10,
- "abilityHit": 21,
+ "hit": 11,
+ "abilityHit": 20,
  "actions": {
-  "idle": 60,
-  "walk": 24,
-  "attack": 24,
-  "ability": 33,
-  "die": 48
+  "idle": 76,
+  "walk": 34,
+  "attack": 27,
+  "attack2": 27,
+  "ability": 36,
+  "die": 46
  },
  "tier": 0,
  "element": "Fire",
@@ -84,5 +85,7 @@
    "#b3a6d6",
    "#4a3b74"
   ]
- }
+ },
+ "hit2": 11,
+ "stride": 4.058
 }
