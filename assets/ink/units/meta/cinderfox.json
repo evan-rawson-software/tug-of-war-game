@@ -1,13 +1,14 @@
 {
  "slug": "cinderfox",
- "hit": 9,
+ "hit": 8,
  "abilityHit": 14,
  "actions": {
-  "idle": 60,
-  "walk": 14,
-  "attack": 22,
+  "idle": 72,
+  "walk": 24,
+  "attack": 21,
+  "attack2": 21,
   "ability": 32,
-  "die": 48
+  "die": 46
  },
  "tier": 0,
  "element": "Fire",
@@ -69,5 +70,7 @@
    "#c3a9a0",
    "#5a3a4c"
   ]
- }
+ },
+ "hit2": 8,
+ "stride": 3.333
 }
