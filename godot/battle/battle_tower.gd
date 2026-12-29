@@ -48,7 +48,7 @@ var top := Vector3.ZERO       # where its shots leave from: the crystal
 var bar := Vector3.ZERO       # what its life bar floats over: the crystal's place on the whole tower, whatever has fallen since
 var chip := 1.0               # the pale strip on the life bar
 var element_col = null        # an element's colour (a hex string) for the crystal, or null for the side's own
-var cols: Array = [null]      # the same for each crystal of a keep, in player order: every player's tower takes its own element (Evan, 2026-12-29); the first is element_col
+var cols: Array = [null]      # the same for each crystal of a keep, in player order: every player's tower takes its own element (Evan, 2026-12-28); the first is element_col
 var hp := -1.0                # the share of its life last seen; -1: nothing yet
 var swap_usec := 0            # how long the last change of look took
 

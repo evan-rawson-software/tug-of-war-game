@@ -101,7 +101,7 @@ func _replay() -> void:
 	Sim.startRound(st)
 	ok(st.sides[1].towerFa == "Orcs" and st.sides[1].counts.get("Orcs", 0) >= 1, "and from round 2 on")
 
-# co-op: every player has levels and a pick of their own, for their own bonuses (Evan, 2026-12-29)
+# co-op: every player has levels and a pick of their own, for their own bonuses (Evan, 2026-12-28)
 func _coop() -> void:
 	battle(["h_fire"], {"coop": [{"ids": ["d_frost"], "enemy": Sim.rollEnemy(6)}]})
 	var mate: Sim.SideState = st.sides[2]

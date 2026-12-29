@@ -5,7 +5,7 @@
 # enemy's tower is under there: face, name, gold and income. A player who left is dim, with a crossed-out signal instead of the rest.
 # Every base is on the field already, behind the team's tower (Evan, 2026-12-26); a press takes the view close to that one, and back
 # (battle_screen.gd visit). plate() is the name over the console while you read a building of theirs.
-# After the name, but not on the low lines of a fight: the element and the faction they picked for the tower (Evan, 2026-12-29: every player has their own).
+# After the name, but not on the low lines of a fight: the element and the faction they picked for the tower (Evan, 2026-12-28: every player has their own).
 # Everything here comes from the battle every copy runs (st.sides) and the room's own list of who is ready and who left.
 extends VBoxContainer
 

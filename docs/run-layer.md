@@ -311,7 +311,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | `COOP_CFG.sunderFoe` | 8% | How much stronger still the enemy's units are on a Sundered Field; the map's pop-up adds it to `foeStats` |
 | `COOP_CFG.chasmHalf` | 1.2 | Half the width of the chasm between two strips, in metres, where nobody walks |
 | The shared tower's shots | One for each player, at their own target, each with a solo tower's full damage, and that player's own upgrades and element | Evan, 2026-12-25 and 2026-12-26. When each comes varies a little (`gunStagger`, `gunWobble`). A missing player's shots go at the nearest enemy |
-| The shared tower's element, with its first upgrade | Each player's own, from their own first level (Evan, 2026-12-29) | It counts as one more building of that element for that player's bonuses, and their shots carry it |
+| The shared tower's element, with its first upgrade | Each player's own, from their own first level (Evan, 2026-12-28) | It counts as one more building of that element for that player's bonuses, and their shots carry it |
 | The shared tower's faction, at level 3 | Each player's own, from their own third level, out of the factions they brought | It counts as one more building of that faction for that player's bonuses |
 | The shared tower's levels | Each player buys their own, at solo's prices | A level's health goes to the shared tower, its damage to that player's shots (`Sim.raiseTower`) |
 | Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready (picking a building up takes your Ready back); each partner's row under the gold shows a tick |

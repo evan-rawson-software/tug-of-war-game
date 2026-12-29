@@ -1448,7 +1448,7 @@ func refresh(_force := false) -> void:
 	Partners.name_plate(whose, ctl)
 	_cmd_refresh()
 	_mid_refresh()
-	# what each tower took: beside its life, but in co-op yours are by your own tower's level, since the life is the whole team's (Evan, 2026-12-29: each
+	# what each tower took: beside its life, but in co-op yours are by your own tower's level, since the life is the whole team's (Evan, 2026-12-28: each
 	# player picks for themselves), and a teammate's on their button (partner_rows.gd)
 	var team: bool = ctl.players() > 1
 	_picked(tower_you, null if team else s, false)

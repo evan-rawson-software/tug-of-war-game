@@ -978,7 +978,7 @@ static func upgradeMine(st: Dictionary, si: int) -> bool:
 	return true
 
 # In co-op each player buys levels of their own: every one adds its life to the shared tower, and its damage and picks to that player's shots and
-# buildings alone (Evan, 2026-12-29: "I dont want those tower bonuses shared between the players but they should be able to each get their own")
+# buildings alone (Evan, 2026-12-28: "I dont want those tower bonuses shared between the players but they should be able to each get their own")
 static func upgradeTower(st: Dictionary, si: int) -> bool:
 	var s: SideState = st.sides[si]
 	var T: SideState = st.sides[s.team]

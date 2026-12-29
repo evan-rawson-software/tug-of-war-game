@@ -163,7 +163,7 @@ func _replay() -> void:
 	Sim.startRound(st)
 	ok(st.sides[1].towerEl == "Shadow" and st.sides[1].counts.get("Shadow", 0) >= 1, "and from round 2 on")
 
-# co-op: every player upgrades the tower for themselves (Evan, 2026-12-29: "I dont want those tower bonuses shared between the players but they
+# co-op: every player upgrades the tower for themselves (Evan, 2026-12-28: "I dont want those tower bonuses shared between the players but they
 # should be able to each get their own"). The levels' life goes to the one tower; damage, element and price are each player's own
 func _coop() -> void:
 	var C: Dictionary = GD.CFG

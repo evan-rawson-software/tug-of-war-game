@@ -474,7 +474,7 @@ class SideState:
 	var lean: int = 0        # Split Lane: the road the enemy leans on now (pickRoads)
 	var gold: float
 	var mine: int = 0
-	# co-op: every player upgrades the shared tower for themselves (Evan, 2026-12-29: "each player should be able to upgrade the tower to give themselves an
+	# co-op: every player upgrades the shared tower for themselves (Evan, 2026-12-28: "each player should be able to upgrade the tower to give themselves an
 	# element / faction bonus"), so its levels, picks and damage are each side's own. Its life is the team's, on their first side
 	var towerLvl: int = 0
 	var towerEl: String = ""   # the element picked for the tower at level towerElementAt ("": none yet)

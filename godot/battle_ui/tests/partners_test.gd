@@ -202,7 +202,7 @@ func _enemies(n: int, at: String) -> void:
 	for p in n: ctl.st.sides[2 * p + 1].spawnLog = {}
 	ctl.changed.emit(); await frames()
 
-# everyone picks the tower's element and faction for themselves (Evan, 2026-12-29), and sees what the others picked
+# everyone picks the tower's element and faction for themselves (Evan, 2026-12-28), and sees what the others picked
 func _tower(n: int, at: String) -> void:
 	start(n); await frames()
 	hud.hide_banner()

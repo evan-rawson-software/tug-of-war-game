@@ -1,4 +1,4 @@
-# Every co-op player's own tower levels, element and faction (Evan, 2026-12-29), between copies of the game as in tower_aim_net_test.gd: everyone
+# Every co-op player's own tower levels, element and faction (Evan, 2026-12-28), between copies of the game as in tower_aim_net_test.gd: everyone
 # upgrades and picks at once with messages on their way, and every copy has the same levels, picks, counts and tower life; nobody's picks reach
 # another player's bonuses; and a player who comes back, between two rounds or in a fight, has everyone's as they were.
 #   godot --headless --path . -s godot/tests/tower_picks_net_test.gd
