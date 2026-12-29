@@ -91,15 +91,13 @@ func _still_going() -> void:
 			ok(st.phase == "combat" and st.round == 1, "a unit of side %d is left %s: %.1f" % [side, how, st.t])
 			wait(st, 1.0)
 			ok(st.phase == "build" and st.round == 2, "until the time is up")
-	# only flyers that wait for their army: nothing more can happen, and they stay where they are
-	for both in [false, true]:
-		var w := lane()
-		put(w, "h_frost", 0, 60.0).dead = true   # the army they wait for
-		put(w, "h_frost", 1, 60.0).dead = true
-		var f := put(w, "o_storm", 0, 40.0)
-		if both: put(w, "o_storm", 1, 80.0)
-		wait(w, Sim.EMPTY_PAUSE + 3 * dt)
-		ok(w.phase == "build" and w.round == 2 and f.pos == 40.0, "waiting flyers%s don't hold up the round: %s, %.1f" % [" of both sides" if both else "", w.phase, w.t])
+	# only a flyer is left: it goes on to the tower, so its round does too
+	var w := lane()
+	put(w, "h_frost", 0, 60.0).dead = true
+	var f := put(w, "o_storm", 0, 40.0)
+	f.spd = 5.0
+	wait(w, 3.0)
+	ok(w.phase == "combat" and w.t < 3.1 and f.pos > 50.0, "a flyer left alone keeps the round going: %s, %.1f, at %.0f" % [w.phase, w.t, f.pos])
 	# it falls: the last one is seen to fall, then the round is over
 	var st := lane()
 	var u := put(st, "h_frost", 1, 60.0)

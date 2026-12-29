@@ -123,7 +123,7 @@ func put(st: Dictionary, id: String, team: int, lane: int, x: float, spd = null)
 func wait(st: Dictionary, secs: float) -> void:
 	for i in roundi(secs / 0.05): if st.phase == "combat": Sim.tick(st, 0.05)
 
-# Flyers wait for the units on the ground of their own lane and round, never for those of another (Evan, 2026-12-27: "my frostwings spawned at the
+# Flyers wait for the living units on the ground of their own lane, never for those of another (Evan, 2026-12-27: "my frostwings spawned at the
 # bottom lane in the first round are just sitting at my tower and not trying to progress", "Seems to happen with flying units in a lane with no ground units")
 func _flyers() -> void:
 	var flyers := GD.BUILDINGS.filter(func(b): return b.kind == "spawner" and b.unit.kind == "flying")
@@ -150,11 +150,7 @@ func _flyers() -> void:
 		put(st, "h_earth", 1, 1, st.laneLen - 3.0, 0.0)
 		wait(st, 3.0)
 		ok(st.sides[1].siegeT.max() > 0 and absf(u.pos - 40.0) < 1.0, "%s: it doesn't go home for a fight in the other lane: %.0f" % [where, u.pos])
-		# its army falls: it waits for the next round, and goes on alone when that sends nobody on the ground
+		# its army falls: it goes on alone at once (2026-12-28: "when my opponents wave only had wyvern riders left they just stood still")
 		front.dead = true
 		wait(st, 3.0)
-		ok(absf(u.pos - 40.0) < 1.0, "%s: it waits for its army: %.0f" % [where, u.pos])
-		while st.phase == "combat": Sim.tick(st, 0.05)
-		Sim.startRound(st)
-		wait(st, 3.0)
-		ok(u.pos > 50.0, "%s: the next round sends nobody, so it goes on: %.0f" % [where, u.pos])
+		ok(st.round == 1 and u.pos > 50.0, "%s: its army fell, so it goes on: %.0f" % [where, u.pos])

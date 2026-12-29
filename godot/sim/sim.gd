@@ -1434,7 +1434,6 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.name = spec.name
 	u.kind = spec.kind
 	u.flying = spec.kind == "flying"
-	if not u.flying: st.sides[side.team].onFoot |= 1 << u.strip
 	u.hp = float(spec.hp)
 	u.maxHp = float(spec.hp)
 	u.dmg = float(spec.dmg)
@@ -1770,10 +1769,6 @@ static func startRound(st: Dictionary) -> bool:
 	st.t = 0.0
 	indexUnits(st)
 	st.posIndex.load(st)
-	for tm in 2:
-		st.sides[tm].onFoot = 0   # who is still there; makeUnit() adds those who come
-		for u: Unit in st.bySide[tm]:
-			if not u.dead and not u.flying: st.sides[tm].onFoot |= 1 << u.strip
 	for side in st.sides:
 		var si: int = side.idx
 		var tm: int = side.team
@@ -2886,8 +2881,9 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 # ground, or back to it when the front lines fight close by; home while its own tower is struck; else it waits where it is, out of the enemy
 # tower's reach. Once one on the ground strikes the tower, so does it. With only flyers left on the lane it goes after the enemies it can strike,
 # however far they have walked past it (Evan, 2026-12-26: "if only flyers are left, the enemy just marches towards the tower and the flyers
-# kind of slowly go with it"). It only waits in a round that had somebody of its army on the ground in its own lane: with nobody to wait for
-# it flies on (Evan, 2026-12-27, in a split lane: "my frostwings spawned at the bottom lane [...] are just sitting at my tower").
+# kind of slowly go with it"), and with none of those for the tower. It only waits while somebody of its army lives on the ground in its own lane
+# (Evan, 2026-12-27, in a split lane: "my frostwings spawned at the bottom lane [...] are just sitting at my tower", and 2026-12-28: "when my
+# opponents wave only had wyvern riders left they just stood still and didnt go towards my tower").
 static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> void:
 	var tower := enemyTowerPos(st, u.side)
 	var s: SideState = st.sides[u.side]
@@ -2902,7 +2898,7 @@ static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> 
 		if past != null:
 			u.goal = past.pos
 			return
-	if not (s.onFoot >> u.strip & 1) or s.siegeT.max() > st.time: return   # the tower is the same one from every lane
+	if s.siegeT.max() > st.time or (front == null and not onFoot(st, u)): return   # the tower is the same one from every lane
 	var gap: float = absf(tower - u.pos)
 	var lead := C("towerRng") + 1.0   # how near the tower it may wait
 	if front != null:
@@ -2916,6 +2912,12 @@ static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> 
 		return
 	u.goal = u.pos if gap >= lead else absf(tower - lead)
 
+# whether somebody of its army lives on the ground in its lane, also in a tunnel or on a hook, where the front line doesn't count them
+static func onFoot(st: Dictionary, u: Unit) -> bool:
+	for a: Unit in st.bySide[u.side]:
+		if not a.dead and not a.flying and a.strip == u.strip: return true
+	return false
+
 # the enemy it can strike that is nearest its own tower, when that one is already past it: an army of only flyers turns back for it, however far
 static func pastIt(st: Dictionary, u: Unit) -> Unit:
 	var out: Unit = null
@@ -2925,7 +2927,7 @@ static func pastIt(st: Dictionary, u: Unit) -> Unit:
 		if (e.pos < u.pos if u.side == 0 else e.pos > u.pos) and (out == null or (e.pos < out.pos if u.side == 0 else e.pos > out.pos)): out = e
 	return out
 
-# One tick of the fight. Once nothing is left on the lane, on either side, but flyers that wait, and no shot is on its way, the rest of the round goes by
+# One tick of the fight. Once nobody is left alive on the lane, on either side, and no shot is on its way, the rest of the round goes by
 # at once (Evan, 2026-12-25: "end the round early if everything is dead"), EMPTY_PAUSE seconds later, so the last one is seen to fall.
 # The ticks of that rest are still played, all in this one: cooldowns, rubble and gold end up as if the clock had run out, and
 # whatever puts a unit on the lane in it would go on from there.
@@ -2940,10 +2942,10 @@ static func tick(st: Dictionary, dt: float) -> void:
 	while st.phase == "combat" and stillLane(st): step(st, dt)
 	st.emptyT = 0.0
 
-# nobody on the lane, or only flyers that wait for their army (flyerGoal) with nobody in sight: nothing more can happen this round
+# nobody on the lane: nothing more can happen this round
 static func stillLane(st: Dictionary) -> bool:
 	for u in st.units:
-		if not u.dead and (not u.flying or u.trTowerDive or not (st.sides[u.side].onFoot >> u.strip & 1) or u.tg != null or u.wait != null or u.pos != u.goal): return false
+		if not u.dead: return false
 	return true
 
 static func step(st: Dictionary, dt: float) -> void:

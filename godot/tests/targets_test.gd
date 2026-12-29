@@ -33,6 +33,7 @@ func run() -> bool:
 			_front_first()
 			_flyer_and_army()
 			_flyers_alone()
+			_last_ones()
 			_keeps_up()
 			_army_fell()
 			_rimehorn()
@@ -246,11 +247,33 @@ func _army_fell() -> void:
 	mine("o_earth", 3)
 	play(3)
 	ok(w.tg == g and Sim.dist(w, g) <= w.reachOf(g) + 1.0, said("it stays after its enemy when new units leave the base (%.0f, %.0f)" % [far(w), far(g)]))
-	battle()   # and the round ends early with only flyers that wait
-	mine("o_earth", 60).dead = true
-	w = mine("u_shadow", 60)
-	play(0.5)
-	ok(Sim.stillLane(st), said("a flyer left with nobody to strike waits"))
+
+# Only flyers left of an army, and nobody to strike: they go for the tower, in the same round (Evan, 2026-12-28: "when my opponents wave only had
+# wyvern riders left they just stood still and didnt go towards my tower"). Its last one on the ground may fall ahead of them, behind them or in co-op
+func _last_ones() -> void:
+	if crowd: return   # (the crowd is on foot)
+	for id in FLYERS + ["de_earth"]:
+		for players in [1, 2]:
+			for x in [30.0, 62.0]:
+				battle(players)
+				st.sides[1 - S].towerHp = 1e7
+				var f := mine(id, 50)
+				var g := mine("o_earth", x, 0, {"spd": 0.0})
+				play(2)
+				var was := far(f)
+				ok(st.round == 1 and was < 63.5, said("%s waits for its army while that lives (%.0f)" % [f.name, was]))
+				g.dead = true
+				var stood := [0.0, was]
+				play(13, func():
+					if absf(far(f) - stood[1]) < 0.01 and not f.struck is Vector3: stood[0] += C.dt
+					stood[1] = far(f))
+				ok(st.round == 1 and f.struck is Vector3 and f.struck.z == 2 and stood[0] < 0.2, said("%s goes for the tower once its army fell, %d players (%.0f of %.0f, stood %.1f s)" % [f.name, players, far(f), st.laneLen, stood[0]]))
+	battle()   # one in a tunnel still lives
+	var w := mine("u_shadow", 50)
+	var b := mine("o_earth", 50, 0, {"spd": 0.0})
+	b.dugT = 1e3
+	play(4)
+	ok(absf(far(w) - 50) < 1.0, said("a flyer waits for a unit in its tunnel (%.0f)" % far(w)))
 
 func _rimehorn() -> void:
 	battle()

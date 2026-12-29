@@ -482,8 +482,7 @@ class SideState:
 	var towerCd: float = 0.0   # co-op: each player's own shots of the shared tower wait on their side's
 	var gunRest: bool = true   # co-op: nobody was in reach, so the first shot at the next one comes a moment later (towerFires)
 	var aim: int = 0           # the enemy (Unit.id) this player has the tower shoot at; 0: the nearest (aimTower)
-	var onFoot: int = 0        # the lanes its team has had a unit on the ground in this round: bit k is strip k of a split lane, bit 0 a whole one
-	var siegeT: Array[float] = [-1.0, -1.0, -1.0, -1.0]   # for each of those lanes, until when (st.time) a unit of its on the ground there has just struck the enemy tower
+	var siegeT: Array[float] = [-1.0, -1.0, -1.0, -1.0]   # for each lane it can have units in (strip k of a split lane, 0 a whole one), until when (st.time) a unit of its on the ground there has just struck the enemy tower
 	var cells = {}       # Vector2i -> uid
 	var unlocked = {}    # Vector2i -> true
 	var placed: Array = []   # of Building
