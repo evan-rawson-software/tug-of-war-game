@@ -260,7 +260,7 @@ func summary() -> Dictionary:
 	var p = ctl.side()
 	var b := {"rounds": int(st.round), "overtime": int(st.round) >= int(Sim.C("overtimeFrom")),
 		"tower_life_left": roundi(100.0 * maxf(0.0, float(ctl.tower_side().towerHp)) / maxf(1.0, float(ctl.tower_side().towerMaxHp))),
-		"tower_upgrades": int(ctl.tower_side().towerLvl), "kills": 0, "damage": 0, "best_building": "", "per_building": {}}
+		"tower_upgrades": int(ctl.side().towerLvl), "kills": 0, "damage": 0, "best_building": "", "per_building": {}}
 	var dealt := 0.0
 	for k in p.dealt: dealt += float(p.dealt[k])
 	b.damage = roundi(dealt)
@@ -607,11 +607,11 @@ func _on_acted(what: String, uid: int) -> void:
 		"mine":
 			hud.float_text(board.mine_screen(cam), "+%d income" % roundi(Sim.C("mineIncome")), Color("#ffe08a"))
 		"tower":
-			hud.float_text(hud.under_tower(), "Tower Lv %d" % ctl.tower_side().towerLvl, Color("#ffe08a"))
+			hud.float_text(hud.under_tower(), "Tower Lv %d" % ctl.side().towerLvl, Color("#ffe08a"))
 		"element":
-			hud.float_text(hud.under_tower(), ctl.tower_side().towerEl, Color(L.ECOL[ctl.tower_side().towerEl]))
+			hud.float_text(hud.under_tower(), ctl.side().towerEl, Color(L.ECOL[ctl.side().towerEl]))
 		"faction":
-			hud.float_text(hud.under_tower(), ctl.tower_side().towerFa, Color("#ffe08a"))
+			hud.float_text(hud.under_tower(), ctl.side().towerFa, Color("#ffe08a"))
 
 # ---------- input ----------
 func _input(e: InputEvent) -> void:

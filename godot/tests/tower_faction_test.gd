@@ -38,7 +38,7 @@ func _the_pick() -> void:
 	to_level(at - 1)
 	ok(not Sim.needsFaction(you) and not Sim.chooseFaction(st, 0, "Humans") and you.towerFa == "", "no faction at level 2")
 	to_level(at)
-	ok(Sim.needsFaction(you) and Sim.towerFactions(st, 0) == ["Humans", "Dwarves"], "level 3 wants one, of those you brought")
+	ok(Sim.needsFaction(you) and Sim.towerFactions(you) == ["Humans", "Dwarves"], "level 3 wants one, of those you brought")
 	for no in ["Orcs", "Fire", "", null]: ok(not Sim.chooseFaction(st, 0, no), "can't be picked: %s" % no)
 	var gold := you.gold
 	ok(Sim.startRound(st) and not Sim.chooseFaction(st, 0, "Humans"), "a round can start without one, and none is picked in combat")
@@ -101,18 +101,22 @@ func _replay() -> void:
 	Sim.startRound(st)
 	ok(st.sides[1].towerFa == "Orcs" and st.sides[1].counts.get("Orcs", 0) >= 1, "and from round 2 on")
 
-# co-op: one tower for all, so one pick, whoever makes it, that counts for every player's own bonuses
+# co-op: every player has levels and a pick of their own, for their own bonuses (Evan, 2026-12-29)
 func _coop() -> void:
 	battle(["h_fire"], {"coop": [{"ids": ["d_frost"], "enemy": Sim.rollEnemy(6)}]})
-	st.sides[2].gold = 1e6
-	to_level(2); Sim.upgradeTower(st, 2)
-	ok(Sim.towerFactions(st, 0) == ["Humans", "Dwarves"], "the factions of everyone's buildings")
+	var mate: Sim.SideState = st.sides[2]
+	mate.gold = 1e6
+	to_level(3)
+	ok(mate.towerLvl == 0 and not Sim.needsFaction(mate) and not Sim.chooseFaction(st, 2, "Dwarves"), "your three levels give a teammate no pick")
+	while mate.towerLvl < 3: Sim.upgradeTower(st, 2)
+	ok(Sim.towerFactions(you) == ["Humans"] and Sim.towerFactions(mate) == ["Dwarves"], "each of their own buildings' factions")
+	ok(not Sim.chooseFaction(st, 2, "Humans"), "not one that only a teammate has")
 	var was := Coop.battle_hash(st)
-	ok(Sim.chooseFaction(st, 2, "Humans"), "the other player picks, one that only the first one has")
-	ok(st.sides[0].towerFa == "Humans" and st.sides[2].towerFa == "Humans" and st.sides[0].counts.get("Humans") == 1 and st.sides[2].counts.get("Humans") == 1, "it counts for both")
-	ok(st.sides[1].towerFa == "" and st.sides[3].towerFa == "", "not for the enemies")
-	ok(not Sim.chooseFaction(st, 0, "Dwarves"), "the first pick stands")
+	ok(Sim.chooseFaction(st, 2, "Dwarves"), "the other player picks")
+	ok(you.towerFa == "" and not you.counts.has("Dwarves") and mate.towerFa == "Dwarves" and mate.counts.get("Dwarves") == 1, "it counts for them alone")
 	ok(Coop.battle_hash(st) != was, "the copies' check sees the pick")
+	ok(Sim.chooseFaction(st, 0, "Humans") and you.counts.get("Humans") == 1 and not mate.counts.has("Humans"), "and you pick your own")
+	ok(st.sides[1].towerFa == "" and st.sides[3].towerFa == "", "not for the enemies")
 	ok(Ctl.net_args_ok("chooseFaction", ["Undead"]), "a pick over the network")
 	for a in [[], ["Fire"], [1], ["Undead", "Undead"], [null]]: ok(not Ctl.net_args_ok("chooseFaction", a), "refused over the network: %s" % [a])
 
@@ -120,7 +124,7 @@ func _coop() -> void:
 func _the_bot() -> void:
 	battle(["u_frost", "u_fire", "u_storm", "h_fire"])
 	for id in ["u_frost", "u_fire", "u_storm", "h_fire"]: build(id)
-	ok(Bot.tower_faction(st, you) == ["Undead", 4], "the test player goes for 4 Undead, not 2 Humans")
+	ok(EnemyAi.towerFaction(you) == ["Undead", 4], "the test player goes for 4 Undead, not 2 Humans")
 	var bot := Bot.new({"tower": 3, "tower_per": 3, "tower_fit": 6})
 	bot.tower(st)
 	ok(you.towerLvl == 1 and you.towerFa == "", "with tower_fit 6 it stops at the first level")
@@ -137,7 +141,7 @@ func _screen() -> void:
 	ctl.upgrade_tower(); ctl.choose_element("Fire"); ctl.upgrade_tower()
 	ok(not ctl.picking_faction() and not ctl.needs_faction(), "nothing to pick before it")
 	ctl.upgrade_tower()
-	ok(ctl.tower_side().towerLvl == 3 and ctl.picking_faction() and not ctl.picking_element() and ctl.has_selection() and ctl.hint_line() == "", "level 3 opens the pick")
+	ok(ctl.side().towerLvl == 3 and ctl.picking_faction() and not ctl.picking_element() and ctl.has_selection() and ctl.hint_line() == "", "level 3 opens the pick")
 	var x: Array = ctl.faction_choices()
 	ok(x.map(func(c): return c.fa) == ["Humans", "Dwarves"], "Humans and Dwarves")
 	ok(x[0].from == 1 and x[0].to == 2 and x[0].on and "Discipline" in x[0].text and "2 in your deck." in x[0].tip, "Humans 1 to 2 switches Discipline on: %s" % x[0].text)
@@ -145,16 +149,16 @@ func _screen() -> void:
 	ctl.deselect()
 	ok(not ctl.picking_faction() and "faction" in ctl.hint_line(), "Later: a reminder stays")
 	ctl.upgrade_tower()
-	ok(ctl.picking_faction() and ctl.tower_side().towerLvl == 3, "the Tower button opens it again and buys nothing")
+	ok(ctl.picking_faction() and ctl.side().towerLvl == 3, "the Tower button opens it again and buys nothing")
 	ctl.pick_card("d_fire")
 	ok(not ctl.picking_faction(), "a card puts it away")
 	ctl.deselect(); ctl.upgrade_tower()
-	ok(ctl.choose_faction("Humans") and ctl.tower_side().towerFa == "Humans" and not ctl.picking_faction() and ctl.hint_line() == "", "picked")
+	ok(ctl.choose_faction("Humans") and ctl.side().towerFa == "Humans" and not ctl.picking_faction() and ctl.hint_line() == "", "picked")
 	var line: Dictionary = ctl.bonus_lines(ctl.side()).filter(func(l): return l.tag == "Humans")[0]
 	ok(line.count == 2 and "Your tower counts as 1" in line.tip, "the bonus list counts it")
 	ctl.upgrade_tower()
-	ok(ctl.tower_side().towerLvl == 4, "then the button upgrades again")
+	ok(ctl.side().towerLvl == 4, "then the button upgrades again")
 	# a tower that reached level 3 with neither: the element first, then the faction
-	ctl.tower_side().towerEl = ""; ctl.tower_side().towerFa = ""
+	ctl.side().towerEl = ""; ctl.side().towerFa = ""
 	ctl.upgrade_tower()
 	ok(ctl.picking_element() and ctl.choose_element("Frost") and ctl.picking_faction(), "the element, then the faction")

@@ -59,8 +59,7 @@ static func _stand_in(st: Dictionary, si: int) -> void:
 	var s = st.sides[si]
 	if s.foe == null:
 		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}
-	EnemyAi.aiBuildOne(st, si)
-	if Sim.riven(st): EnemyAi.pickRoads(st, si, "match")
+	EnemyAi.standIn(st, si)
 
 func _battle() -> void:
 	var setup: Dictionary = Coop.battleSetup(coop)

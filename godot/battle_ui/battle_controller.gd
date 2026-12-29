@@ -142,6 +142,7 @@ func side():
 func foe():
 	return st.sides[me + 1]
 
+# the side that holds your team's tower: its life. Its levels and picks are each player's own (side())
 func tower_side():
 	return st.sides[side().team]
 
@@ -695,7 +696,7 @@ func upgrade_tower() -> bool:
 # ---------- the tower's element (Evan, 2026-12-22: "After upgrading to level 5 for the tower, you can choose and element and the tower counts as that element";
 # with the first upgrade since 2026-12-23) ----------
 func needs_element() -> bool:
-	return is_build() and Sim.needsElement(tower_side())
+	return is_build() and Sim.needsElement(side())
 
 func picking_element() -> bool:
 	return _tower_open == "element" and _nothing_up() and (needs_element() or can_retune())
@@ -705,7 +706,7 @@ func _nothing_up() -> bool:
 
 # its faction, from level 3 on (Evan, 2026-12-24)
 func needs_faction() -> bool:
-	return is_build() and Sim.needsFaction(tower_side())
+	return is_build() and Sim.needsFaction(side())
 
 func picking_faction() -> bool:
 	return _tower_open == "faction" and _nothing_up() and needs_faction()
@@ -759,7 +760,7 @@ func tame_choices() -> Array:
 
 # Ilvane's tower comes with an element, and in round 1 a button of its own changes it
 func can_retune() -> bool:
-	return Sim.canRetune(st, tower_side())
+	return Sim.canRetune(st, side())
 
 # which: "element" (Ilvane's button), or left out, the one that is missing
 func open_tower(which := "") -> void:
@@ -789,25 +790,22 @@ func choose_faction(fa: String) -> bool:
 	changed.emit()
 	return ok
 
-# the factions to pick from: [{fa, from, to: your count now and with the tower, on: it switches a step of the bonus on, text, short: only the bonus's name, tip,
-# mates: as for the elements}]
+# the factions to pick from: [{fa, from, to: your count now and with the tower, on: it switches a step of the bonus on, text, short: only the bonus's name, tip}]
 func faction_choices() -> Array:
 	var s = side()
 	var Tags = load("res://godot/ui/core/tag_counts.gd")
 	var has := Sim.tagCounts(s.loadout, s.tagBonus)
-	return Sim.towerFactions(st, s.team).map(func(fa):
+	return Sim.towerFactions(s).map(func(fa):
 		var n: int = s.counts.get(fa, 0)
 		var to: int = Sim.sideCounts(s, s.towerEl if Sim.towerCounts(s) else "", fa)[fa]
 		var text: String = Tags.bonus_line(fa, [n, to])
 		if text == "": text = Tags.bonus_now(fa, to)
 		var step := 2 if to <= 2 else (4 if to <= 4 else 6)
-		var ms := mates(func(m): return [int(m.counts.get(fa, 0)), int(Sim.sideCounts(m, m.towerEl, fa)[fa])])
-		return {"fa": fa, "from": n, "to": to, "on": [2, 4, 6].any(func(x): return n < x and to >= x), "text": text, "mates": ms,
+		return {"fa": fa, "from": n, "to": to, "on": [2, 4, 6].any(func(x): return n < x and to >= x), "text": text,
 			"short": "%s[b]%s[/b]" % ["At %d: " % step if to < step else "", Tags.bonus_name(fa, step)],
-			"tip": "[b][color=%s]%s  %d → %d[/color][/b]\n%d in your deck. %s" % [GOLD_T, fa, n, to, int(has.get(fa, 0)), text] + mates_tip(ms, Tags.bonus_name(fa, 2))})
+			"tip": "[b][color=%s]%s  %d → %d[/color][/b]\n%d in your deck. %s" % [GOLD_T, fa, n, to, int(has.get(fa, 0)), text]})
 
-# the six picks: [{el, from, to: your count now and with the tower, on: it switches a step of the bonus on, text, tip,
-# mates: the same three for each partner ({p, from, to, on}), since the team's tower counts for them too}]
+# the six picks: [{el, from, to: your count now and with the tower, on: it switches a step of the bonus on, text, tip}]
 # before round 1 nothing stands yet, so for Ilvane: [{el, brought: how many different ones you bring, on: it is the one now, text, tip}]
 func element_choices() -> Array:
 	var s = side()
@@ -815,7 +813,7 @@ func element_choices() -> Array:
 	var has := Sim.tagCounts(s.loadout.filter(func(d): return not Sim.sings(d)), s.tagBonus)
 	if can_retune():
 		for el in GD.ELEMENTS:
-			out.append({"el": el, "brought": int(has.get(el, 0)), "on": tower_side().towerEl == el, "text": CT.tower_shot(el),
+			out.append({"el": el, "brought": int(has.get(el, 0)), "on": s.towerEl == el, "text": CT.tower_shot(el),
 				"tip": "[b][color=%s]%s[/color][/b]\nYou bring %d. %s\n%s" % [GOLD_T, el, int(has.get(el, 0)), CT.tower_shot(el), ElementTip.bb(el)]})
 		return out
 	for el in GD.ELEMENTS:
@@ -832,22 +830,8 @@ func element_choices() -> Array:
 		tip += "\n" + ElementTip.bb(el)
 		for other in GD.ELEMENTS:   # your Aether buildings move on to this one
 			if then.get(other, 0) < s.counts.get(other, 0): tip += "\n%s %d → %d" % [other, s.counts[other], then.get(other, 0)]
-		var ms := mates(func(m): return [int(m.counts.get(el, 0)), int(Sim.sideCounts(m, el, m.towerFa)[el])])
-		tip += mates_tip(ms, i[0])
-		out.append({"el": el, "from": n, "to": to, "on": on, "text": CT.tower_shot(el), "tip": tip, "mates": ms})
+		out.append({"el": el, "from": n, "to": to, "on": on, "text": CT.tower_shot(el), "tip": tip})
 	return out
-
-# co-op: what a pick for the team's tower brings each partner to. count(side) gives [now, with it]; on: it switches a step on
-func mates(count: Callable) -> Array:
-	var out := []
-	for p in players():
-		if 2 * p == me: continue
-		var n: Array = count.call(st.sides[2 * p])
-		out.append({"p": p, "from": n[0], "to": n[1], "on": [2, 4, 6].any(func(x): return n[0] < x and n[1] >= x)})
-	return out
-
-func mates_tip(ms: Array, bonus: String) -> String:
-	return "".join(ms.map(func(m): return "\n[color=%s]%s[/color]  %d → %d" % [Coop.hex(m.p), partner_name(m.p).replace("[", "[lb]"), m.from, m.to] + ("  [color=%s]%s[/color]" % [GOLD_T, bonus] if m.on else "")))
 
 # ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
 # true when args have the right shape for the action (they may come from another copy of the game)
@@ -912,14 +896,14 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 				if needs_element() or needs_faction(): open_tower()
 		"chooseElement":
 			ok = Sim.chooseElement(st, si, args[0])
-			if ok: acted.emit("element", 0)   # it's everyone's tower
+			if mine and ok: acted.emit("element", 0)
 			if mine and _tower_open == "element" and needs_faction(): _tower_open = "faction"
 		"lane":
 			ok = Sim.setLane(st, si, args[0], args[1])
 			if mine and ok: acted.emit("road", args[0])
 		"chooseFaction":
 			ok = Sim.chooseFaction(st, si, args[0])
-			if ok: acted.emit("faction", 0)
+			if mine and ok: acted.emit("faction", 0)
 		"tame":
 			ok = Sim.tame(st, si, args[0])
 			if mine: _tame_sent = false
@@ -951,10 +935,9 @@ func _stand_in(si: int) -> void:
 	Sim.putBack(st, si)   # what they had picked up
 	if s.foe == null:
 		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}
-	EnemyAi.aiBuildOne(st, si)
-	if riven(): EnemyAi.pickRoads(st, si, "match")
+	EnemyAi.standIn(st, si)
 
-# the host refused one of this player's actions (it came too late, or someone else changed the team tower's price)
+# the host refused one of this player's actions (it came too late)
 func net_refused(a: String) -> void:
 	if a == "aim": _aim_sent = -1; changed.emit(); return
 	_sent = 0; _tame_sent = false
@@ -1099,10 +1082,10 @@ func mine_cost():
 	return Sim.mineCost(side())
 
 func tower_cost():
-	return Sim.towerCost(tower_side())
+	return Sim.towerCost(side())
 
 func tower_gain() -> Dictionary:
-	return Sim.towerGain(tower_side())
+	return Sim.towerGain(side())
 
 # ---------- the details panel ----------
 func info_def():
@@ -1212,7 +1195,7 @@ func card_unit(def: Dictionary) -> Dictionary:
 	if lone != 1.0: u = u.merged({"hp": u.hp * lone, "dmg": u.dmg * lone}, true)
 	var s = side()
 	# the relics that work wherever it stands (Sim.relicStats)
-	var k: float = UpgradeView.relics(s.rules, def) + (Sim.C("keystone") * s.walls if s.rules.get("keystone") else 0.0)
+	var k: float = UpgradeView.relics(s.rules, def) + (Sim.C("keystone") * s.towerLvl if s.rules.get("keystone") else 0.0)
 	if s.rules.get("scales") and s.placed.size() + 1 >= int(Sim.C("scalesMin")) and s.placed.all(func(b): return b.level == 1 + head_start(def.id)): k += Sim.C("scales")   # as Sim.evenLevels once it stands
 	if k != 1.0: u = u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
 	# an Endless run's boons
@@ -1317,7 +1300,7 @@ func relic_marks(s) -> Dictionary:
 	var pct := func(id: String, x: float): rows.append([id, "+%d%%" % roundi(100 * x), x > 0])
 	if pen != null: pct.call("r_pennant", pen.pct / 100.0)
 	if r.get("mason"): pct.call("r_mason", Sim.C("mason") * Sim.fullRows(s).size())
-	if r.get("keystone"): pct.call("r_keystone", Sim.C("keystone") * s.walls)
+	if r.get("keystone"): pct.call("r_keystone", Sim.C("keystone") * s.towerLvl)
 	if r.get("drill"): pct.call("r_drill", Sim.C("drill") if Sim.pennantKinds(s) == 1 else 0.0)
 	if r.get("scales"): pct.call("r_scales", Sim.C("scales") if Sim.evenLevels(s) else 0.0)
 	if r.get("motley"): pct.call("r_motley", Sim.C("motley") * Sim.activeBonuses(s))

@@ -170,7 +170,7 @@ func _tower(pos: Vector3, side: int, lv: int, d: int, kind := "") -> void:
 var _n := 0
 func _whole(pos: Vector3, side: int, lv: int, d: int, T: Dictionary, kind := "") -> void:
 	var tw = Tower.new(side, T, view.field._flame_mesh, view.field._flame_mats); add_child(tw); tw.position = pos
-	if a.has("--element"): tw.element_col = Looks.ECOL[["Fire", "Frost", "Storm", "Earth", "Shadow", "Light", "Aether"][_n % 7] if a["--element"] == "all" else a["--element"]]
+	if a.has("--element"): tw.cols = [Looks.ECOL[["Fire", "Frost", "Storm", "Earth", "Shadow", "Light", "Aether"][_n % 7] if a["--element"] == "all" else a["--element"]]]; tw.element_col = tw.cols[0]
 	_n += 1
 	tw.kind = kind; tw._wear(lv, d); tw.snap_gems(); tw._smoke_t = 1e9
 	var up := maxi(0, lv) if a.has("--studs") else 0
@@ -210,12 +210,17 @@ func _step() -> void:
 
 func _hurt(i: int, lv: int, life: float) -> void:
 	var s = st.sides[i]
-	while s.towerLvl < lv:
-		var g = Sim.towerGain(s); s.towerLvl += 1; s.towerMaxHp += g.hp
+	for x in st.sides: if x.team == i: while x.towerLvl < lv: Sim.raiseTower(s, x)
 	s.towerHp = s.towerMaxHp * life
 
+# --element Fire, or one for each player of a team: Fire,Frost,Storm
+func _take() -> void:
+	if not a.has("--element"): return
+	var of: PackedStringArray = a["--element"].split(",")
+	for s in st.sides: s.towerEl = of[(s.idx >> 1) % of.size()]
+
 func _look() -> void:
-	if a.has("--element"): for i in 2: st.sides[i].towerEl = a["--element"]
+	_take()
 	view.camera.zoom = float(a["--zoom"])
 	if float(a["--zoom"]) < 1.0: view.camera.centre_on(Vector3(L.TOWER_X[0 if a["--at"] == "you" else 1], 0, 0) + Vector3(1.6, 0, -1.2) * float(a.get("--lift", "2.6")))
 	view.camera.snap()
@@ -276,7 +281,7 @@ func _arrow() -> void:
 	var side := 0 if a["--at"] == "you" else 1; var nth := int(a.get("--nth", "1")); var strip := int(a.get("--strip", "0")); var at := float(a.get("--k", "0.5")); var sub := 0
 	for i in 40000:
 		if sub % 6 == 0: _step()
-		if a.has("--element"): for s in st.sides: s.towerEl = a["--element"]
+		_take()
 		view.alpha = (sub % 6 + 1) / 6.0; view.draw(L.DT / 6); sub += 1
 		for s in view.fx._shots:
 			if not s.tower or s.shot.owner != side or s.shot.landed or s.t / s.dur < (0.04 if strip else at): continue

@@ -188,12 +188,36 @@ func _whose() -> void:
 		battle({"player": {"rules": {"commander": "magra"}}, "coop": range(n - 1).map(func(k): return {"ids": ["h_fire"], "enemy": Sim.rollEnemy(9 + k)})})
 		ok(Tower.kind_of(st, 0) == "keep%d" % n and Tower.kind_of(st, 1) == "", "%d players share a keep" % n)
 	ok(Tower.ink_name(3, "nobody") == "tower_3" and not Tower.ink_model(3, "nobody").is_empty(), "one without a model of its own has the usual one")
+	_keep()
 	for tw in field.towers: tw.kind = ""
 	battle(); draw()
 	var tw = field.towers[0]
 	ok(tw.get_node("ShotPoint1") == tw.shot_points[0] and tw.shot_from(0).is_equal_approx(tw.top) and tw.shot_from(3).is_equal_approx(tw.top), "its shots start at ShotPoint1, whoever asks")
 	st.sides[0].towerHp = st.sides[0].towerMaxHp * 0.15; draw(4.0)
 	ok(tw.shot_from(0).is_equal_approx(tw.top) and tw.shot_from(0).y < tw.bar.y, "and it comes down with the crystal")
+
+# a keep: every player's small tower takes its own element, and its look counts everyone's levels
+func _keep() -> void:
+	battle({"coop": range(2).map(func(k): return {"ids": ["h_fire"], "enemy": Sim.rollEnemy(9 + k)})})
+	var tw = field.towers[0]; tw.kind = "keep3"; tw.reset()
+	var team := [st.sides[0], st.sides[2], st.sides[4]]
+	for s in team: s.gold = 1e6
+	var show := func(): for i in 12: tw.update(st.sides[0], 0.05, 1.0, fx, team.slice(1))
+	show.call()
+	ok(tw.level == 0 and tw.shot_points.size() == 3, "a plain keep")
+	Sim.upgradeTower(st, 2); Sim.chooseElement(st, 2, "Frost"); show.call()
+	ok(tw.level == 1 and tw.cols[0] == null and tw.element_col == null, "one player's upgrade shows")
+	if tw._art != "ink": return
+	ok(_gem_of(tw, 1).is_equal_approx(Color(Ink.ECOL.Frost)) and _gem_of(tw, 0).is_equal_approx(Color(Tower.INK_GEM[0][1])), "their crystal alone takes its element")
+	ok(tw._el() == "", "the walls have none while the players differ")
+	Sim.upgradeTower(st, 0); Sim.chooseElement(st, 0, "Fire"); Sim.upgradeTower(st, 4); show.call()
+	ok(tw.level == 1 and Tower.began(st.sides[0]) == st.sides[0].towerBase, "an upgrade each is one look, and not taken for a tougher tower")
+	for s in team: while s.towerLvl < 6: Sim.upgradeTower(st, s.idx)
+	show.call()
+	ok(tw.level == 6 and tw._growth.visible and tw._growth.mesh == Tower.ink_bits().E_Fire_6 and tw._growths[0].visible and tw._growths[0].mesh == Tower.ink_bits().E_Frost_6 and not tw._growths[1].visible,
+		"at the last look each element grows round its own spire")
+	Sim.chooseElement(st, 4, "Fire"); st.sides[2].towerEl = "Fire"; show.call()
+	ok(tw._el() == "Fire", "all of one element: the walls too")
 
 func _colours() -> void:
 	battle(); draw()
@@ -219,7 +243,8 @@ func _cloth(tw) -> Color:
 
 func _gem(tw) -> Color:
 	if tw._art != "ink": return tw._gem_mat.albedo_color
-	var c: Vector3 = tw.crystal.material_override.get_shader_parameter("md"); return Color(c.x, c.y, c.z)
+	return _gem_of(tw, 0)
+func _gem_of(tw, n: int) -> Color: var c: Vector3 = tw.crystal.material_override.get_shader_parameter("md")[n]; return Color(c.x, c.y, c.z)
 
 func _painted(tw, art: String) -> void:
 	var ink := art == "ink"; var foe = field.towers[1]

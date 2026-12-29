@@ -163,19 +163,59 @@ func _replay() -> void:
 	Sim.startRound(st)
 	ok(st.sides[1].towerEl == "Shadow" and st.sides[1].counts.get("Shadow", 0) >= 1, "and from round 2 on")
 
-# co-op: one tower for all, so one pick, whoever makes it, that counts for every player's own bonuses
+# co-op: every player upgrades the tower for themselves (Evan, 2026-12-29: "I dont want those tower bonuses shared between the players but they
+# should be able to each get their own"). The levels' life goes to the one tower; damage, element and price are each player's own
 func _coop() -> void:
+	var C: Dictionary = GD.CFG
 	battle(["h_fire"], {"coop": [{"ids": ["d_frost"], "enemy": Sim.rollEnemy(6)}]})
-	st.sides[2].gold = 1e6
+	var mate: Sim.SideState = st.sides[2]
+	mate.gold = 1e6
+	var life: float = you.towerMaxHp
+	var shot := Sim.towerPower(st, mate)
+	ok(shot == float(C.towerDmg) and Sim.towerPower(st, you) == shot, "both players' shots begin alike")
 	to_element()
+	ok(Sim.needsElement(you) and not Sim.needsElement(mate) and not Sim.chooseElement(st, 2, "Frost"), "your upgrade gives a teammate no pick")
+	ok(Sim.towerPower(st, you) == shot + C.towerUpDmg and Sim.towerPower(st, mate) == shot, "and makes only your shots stronger")
+	ok(you.towerMaxHp == life + C.towerUpHp and mate.towerLvl == 0 and Sim.towerCost(mate) == C.towerUpCost, "the tower's life is everyone's, the price their own")
+	ok(Sim.upgradeTower(st, 2) and mate.towerLvl == 1 and you.towerLvl == 1, "a teammate upgrades for themselves")
+	ok(you.towerMaxHp == life + 2 * C.towerUpHp and mate.towerMaxHp == mate.towerHp, "their level adds as much life, to the same tower")
+	ok(is_equal_approx(Sim.towerShare(you), 1.0), "and a level never counts as lost life")
 	var was := Coop.battle_hash(st)
 	ok(Sim.chooseElement(st, 2, "Frost"), "the other player picks")
-	ok(st.sides[0].towerEl == "Frost" and st.sides[2].towerEl == "Frost" and st.sides[0].counts.get("Frost") == 1 and st.sides[2].counts.get("Frost") == 1, "it counts for both")
-	ok(st.sides[1].towerEl == "" and st.sides[3].towerEl == "", "not for the enemies")
-	ok(not Sim.chooseElement(st, 0, "Fire"), "the first pick stands")
+	ok(you.towerEl == "" and not you.counts.has("Frost") and mate.towerEl == "Frost" and mate.counts.get("Frost") == 1, "it counts for them alone")
 	ok(Coop.battle_hash(st) != was, "the copies' check sees the pick")
+	ok(Sim.chooseElement(st, 0, "Fire") and you.counts.get("Fire") == 1 and not mate.counts.has("Fire"), "and you pick your own")
+	ok(st.sides[1].towerEl == "" and st.sides[3].towerEl == "", "not for the enemies")
+	# in the fight each player's shots carry their own level and element
+	Sim.startRound(st)
+	st.units.clear()
+	for s in st.sides: s.towerCd = 1e9
+	var foe: Sim.Unit = Sim.summon(st, 1, "skeleton", 10.0)
+	foe.hp = 1e6; foe.maxHp = 1e6; foe.spd = 0.0
+	mate.towerLvl = 4; mate.towerDmgBonus += 30.0
+	for p in [you, mate]:
+		foe.hp = 1e6; foe.slowT = 0.0
+		Sim.loose(st, null, 0, foe, "tower", p.idx, p.idx)
+		ok(st.fx[-1].k == "tshot" and st.fx[-1].el == p.towerEl, "the shot drawn is of their own element")
+		Sim.flyShots(st, 0.0, true)
+		ok((foe.slowT > 0.0) == (p == mate), "only the Frost player's shot slows")
+		var hit := 1e6 - foe.hp
+		ok(absf(hit - Sim.towerPower(st, p) * Sim.matchup(p.towerEl, Sim.elementOf(foe)) * hit_k(foe)) < 0.5, "and hits as hard as their own levels make it: %.1f" % hit)
+	ok(you.towerCount.counts()[0] > 0 and mate.towerCount.counts()[0] == 0, "the report has one tower for the team")
+	# nobody's levels get dearer for a teammate's, and each stops at the top by themselves
+	battle(["h_fire"], {"coop": [{"ids": ["d_frost"], "enemy": Sim.rollEnemy(6)}]})
+	while Sim.towerCost(you) != null: Sim.upgradeTower(st, 0)
+	st.sides[2].gold = 1e6
+	ok(you.towerLvl == C.towerMax and Sim.towerCost(st.sides[2]) != null and Sim.upgradeTower(st, 2), "a teammate at the top leaves you all your levels")
 	for a in [["Fire"], ["Light"]]: ok(Ctl.net_args_ok("chooseElement", a), "a pick over the network")
 	for a in [[], ["Water"], [1], ["Fire", "Fire"], [null], ["Humans"]]: ok(not Ctl.net_args_ok("chooseElement", a), "refused over the network: %s" % [a])
+
+# what a plain shot does to this unit for each point of its strength
+func hit_k(u: Sim.Unit) -> float:
+	var had := u.hp
+	var got: float = Sim.dealDamage(st, null, u, 100.0, null, {}) / 100.0
+	u.hp = had
+	return got
 
 # the controller: the pick opens with the first upgrade, can wait, and says what each count comes to
 func _screen() -> void:
@@ -185,7 +225,7 @@ func _screen() -> void:
 	ok(not ctl.picking_element() and not ctl.needs_element(), "nothing to pick before it")
 	ctl.pick_card("h_fire"); ctl.cell_tap(3, 3)
 	ctl.upgrade_tower()
-	ok(ctl.tower_side().towerLvl == 1 and ctl.picking_element() and ctl.has_selection() and ctl.hint_line() == "", "the first upgrade opens the pick")
+	ok(ctl.side().towerLvl == 1 and ctl.picking_element() and ctl.has_selection() and ctl.hint_line() == "", "the first upgrade opens the pick")
 	var x: Dictionary = ctl.element_choices()[0]
 	ok(x.el == "Fire" and x.from == 1 and x.to == 2 and x.on and "Wildfire 2" in x.tip and "You bring 2." in x.tip, "Fire 1 to 2 switches Wildfire on")
 	x = ctl.element_choices()[1]
@@ -193,7 +233,7 @@ func _screen() -> void:
 	ctl.deselect()
 	ok(not ctl.picking_element() and "element" in ctl.hint_line(), "Later: a reminder stays")
 	ctl.upgrade_tower()
-	ok(ctl.picking_element() and ctl.tower_side().towerLvl == 1, "the Tower button opens it again and buys nothing")
+	ok(ctl.picking_element() and ctl.side().towerLvl == 1, "the Tower button opens it again and buys nothing")
 	ctl.pick_card("d_fire")
 	ok(not ctl.picking_element(), "a card puts it away")
 	ctl.deselect(); ctl.upgrade_tower(); ctl.start_round()
@@ -201,8 +241,8 @@ func _screen() -> void:
 	while ctl.st.phase == "combat": ctl.advance(1.0)
 	ok(not ctl.picking_element() and "element" in ctl.hint_line(), "and the reminder is back after it")
 	ctl.upgrade_tower()
-	ok(ctl.choose_element("Fire") and ctl.tower_side().towerEl == "Fire" and not ctl.picking_element() and ctl.hint_line() == "", "picked")
+	ok(ctl.choose_element("Fire") and ctl.side().towerEl == "Fire" and not ctl.picking_element() and ctl.hint_line() == "", "picked")
 	var line: Dictionary = ctl.bonus_lines(ctl.side()).filter(func(l): return l.tag == "Fire")[0]
 	ok(line.count == 2 and "Your tower counts as 1" in line.tip, "the bonus list counts it")
 	ctl.upgrade_tower()
-	ok(ctl.tower_side().towerLvl == 2, "then the button upgrades again")
+	ok(ctl.side().towerLvl == 2, "then the button upgrades again")

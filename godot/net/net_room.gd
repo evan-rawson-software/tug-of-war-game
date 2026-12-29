@@ -31,10 +31,10 @@ signal error(text: String)                               # couldn't open or join
 
 const MAX := 4
 # Every copy fights the same battle by itself, so players need the same rules and numbers: the guest says which it has, and the host
-# turns another version away. Raise the first part when the messages change; the rest follows the game's data and rules
+# turns another version away. Raise the first part when the messages change, or a rule of co-op battles alone; the rest follows the game's data and rules
 static var _version := ""
 static func version() -> String:
-	if _version == "": _version = "8.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
+	if _version == "": _version = "9.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
 	return _version
 const Saves := preload("res://godot/net/coop_saves.gd")
 const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ"

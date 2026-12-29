@@ -75,6 +75,7 @@ func _init(h, row: HBoxContainer) -> void:
 		var h2 := HBoxContainer.new(); h2.add_theme_constant_override("separation", UI.px(8)); h2.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(h2)
 		var n := UI.label("Gold mine" if k == "mine" else "Tower", 15.5, P.TEXT, "bold", 3); h2.add_child(n)
 		var lv := UI.label("", 15, Color("#f0cf85"), "bold", 3); h2.add_child(lv)
+		if k == "tower": for t in hud.pick_icons(): h2.add_child(t)
 		var host2 := HBoxContainer.new(); host2.add_theme_constant_override("separation", UI.px(5)); host2.mouse_filter = Control.MOUSE_FILTER_IGNORE; h2.add_child(host2)
 		hud.root.add_child(p); hud.root.move_child(p, 0)   # under the floating lists and the box
 		p.visible = false
@@ -197,8 +198,8 @@ func arrange(cmds: Array) -> void:
 	tags.mine.panel.visible = hud.ctl.at < 0 or 2 * hud.ctl.at == hud.ctl.me   # close to a teammate's base it would read as theirs
 	tags.mine.lv.text = "" if s.twists.has("veins") else "Lv %d" % s.mine
 	tags.mine.lv.visible = tags.mine.lv.text != ""
-	tags.tower.name.text = "Team tower" if hud.ctl.players() > 1 else "Tower"
-	tags.tower.lv.text = "Lv %d" % hud.ctl.tower_side().towerLvl
+	tags.tower.name.text = "Your tower" if hud.ctl.players() > 1 else "Tower"
+	tags.tower.lv.text = "Lv %d" % s.towerLvl
 
 	_ways(cmds)
 

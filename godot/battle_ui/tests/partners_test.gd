@@ -1,9 +1,9 @@
 # The co-op partner buttons (godot/battle_ui/partner_rows.gd): one for each other player under the gold, that says whose base it opens,
 # with the key, their gold and income, the buildings they still have to place and a tick once ready; the same width all round and clear of the
-# lists around them; in a fight all keep their name and gold, more than one on low lines; and a player who left. And what the tower's element
-# would bring each partner to, in the boxes of its pick.
+# lists around them; in a fight all keep their name and gold, more than one on low lines; and a player who left. And what each
+# picked for the tower: yours by your tower, a partner's on their button, and the boxes of the pick are about your own bonuses alone.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/partners_test.gd
-# Pictures instead (needs a display): --windowed --resolution 1920x1080 ... -- --shots DIR [--size 1280x800] [--text 1.3] [--safe]
+# Pictures instead (needs a display): --windowed --resolution 1920x1080 ... -- --shots DIR [--size 1280x800] [--text 1.3] [--safe] [--n 3]
 extends SceneTree
 
 const LEADERS := ["magra", "odrane", "ilvane", "hadrum"]
@@ -169,7 +169,7 @@ func _team(n: int, at: String) -> void:
 	hud.pad_mode = false; hud.refresh(); await frames()
 	await _tower(n, at)
 
-# the pick of the tower's element shows what each choice brings every partner to
+# everyone picks the tower's element and faction for themselves (Evan, 2026-12-29), and sees what the others picked
 func _tower(n: int, at: String) -> void:
 	start(n); await frames()
 	hud.hide_banner()
@@ -179,43 +179,51 @@ func _tower(n: int, at: String) -> void:
 		for d in side.loadout.slice(0, 3):
 			for c in side.unlocked:
 				if Sim.canPlace(side, d, c.x, c.y): ctl.apply_net(k, "place", [d.id, c.x, c.y, 0]); break
-	ctl.deselect()
-	Sim.upgradeTower(ctl.st, 0); ctl.open_tower(); await frames()
-	ok(ctl.picking_element() and hud.tower_pick.is_visible_in_tree(), at + ": the pick is open")
-	var want := {}
+	ctl.deselect(); await frames()
+	var was: Rect2 = hud.partners.get_global_rect()
+	var mark := func(p: int, what: String): return shown(row(p), what)
+	ok(range(1, n).all(func(p): return mark.call(p, "Element") == null and mark.call(p, "Faction") == null), at + ": nobody has picked")
+	# a partner goes first: it shows on their button, and neither opens a pick for you nor counts for you
+	var counts: Dictionary = ctl.side().counts.duplicate()
+	for q in 3: ctl.apply_net(2, "upgradeTower", [])
+	ok(not ctl.needs_element() and not ctl.needs_faction() and ctl.side().towerLvl == 0, at + ": a partner's upgrades ask nothing of you")
+	var fa: String = Sim.towerFactions(ctl.st.sides[2])[-1]
+	ok(ctl.apply_net(2, "chooseElement", ["Storm"]) and ctl.apply_net(2, "chooseFaction", [fa]), at + ": they pick")
+	await frames()
+	ok(mark.call(1, "Element").texture == UI.icon_tex("e_Storm") and mark.call(1, "Faction").texture == UI.icon_tex("f_" + fa), at + ": their picks are on their button")
+	ok(range(2, n).all(func(p): return mark.call(p, "Element") == null), at + ": and on nobody else's")
+	ok(not hud.tower_you.find_child("Element", true, false).visible and not hud.box.tags.tower.panel.find_child("Element", true, false).visible and ctl.side().counts == counts, at + ": not by your tower, nor in your bonuses")
+	ok(still(hud.partners.get_global_rect(), was), at + ": the rows keep their size (%s, %s)" % [was, hud.partners.get_global_rect()])
+	ok(row(1).size.x <= hud.gold_panel.size.x + 1.0, at + ": no wider than the gold with them")
+	row(1).mouse_entered.emit(); await frames()
+	ok(hud.tip_txt.text.contains("Tower Lv 3: Storm, " + fa), at + ": the tooltip says it: " + hud.tip_txt.text)
+	row(1).mouse_exited.emit(); await frames()
+	# yours
+	ok(ctl.apply_net(0, "upgradeTower", []), at + ": your first upgrade"); ctl.changed.emit(); await frames()
+	ok(ctl.picking_element() and hud.tower_pick.is_visible_in_tree(), at + ": your pick is open")
+	var want := 0
 	for x in ctl.element_choices():
 		var box: Control = hud.tower_pick.get_node("Box" + x.el)
-		var m: Control = box.get_node("Mates")
-		ok(x.mates.map(func(y): return y.p) == range(1, n), at + ": every partner is there")
-		for y in x.mates:
-			var one: Control = m.get_node("Mate%d" % y.p)
-			ok(y.from == int(ctl.st.sides[2 * y.p].counts.get(x.el, 0)), at + ": their own count")
-			ok((one.get_child(1) as Label).text.ends_with(str(y.to)), at + ": and what it comes to")
-			ok(x.tip.contains(ctl.coop_names[y.p]), at + ": the tooltip names them")
-			want[[y.p, x.el]] = y.to
-		ok(box.get_global_rect().grow(1).encloses(m.get_global_rect()), "%s: they fit the box (%s, %s)" % [at, box.get_global_rect(), m.get_global_rect()])
+		ok(not x.has("mates") and box.get_node_or_null("Mates") == null and not range(1, n).any(func(p): return x.tip.contains(ctl.coop_names[p])), at + ": only what it brings you to")
+		if x.el == "Fire": want = x.to
 		var t: RichTextLabel = box.get_node("Text")
-		ok(t.get_content_height() <= t.size.y + 1.0, "%s: %s's words end above them (%d of %d)" % [at, x.el, t.get_content_height(), t.size.y])
-	Sim.chooseElement(ctl.st, 0, "Fire")
-	for p in range(1, n): ok(int(ctl.st.sides[2 * p].counts.get("Fire", 0)) == want[[p, "Fire"]], "%s: and that is what player %d gets" % [at, p + 1])
-	# its faction at level 3, the same way, with every faction somewhere in the team's decks
-	for k in 2: Sim.upgradeTower(ctl.st, 0)
-	var F: Array = load("res://godot/sim/game_data.gd").FACTIONS
-	for i in F.size(): ctl.st.sides[2 * (i % n)].loadout.append(load("res://godot/sim/game_data.gd").DEF.values().filter(func(d): return d.faction == F[i])[0])
-	ctl.open_tower(); await frames()
-	ok(ctl.picking_faction() and hud.tower_pick.get_child_count() == F.size(), at + ": the pick of a faction, any that somebody brought")
-	for x in ctl.faction_choices():
-		var box: Control = hud.tower_pick.get_node("Box" + x.fa)
-		var m: Control = box.get_node("Mates")
-		for y in x.mates:
-			ok(y.from == int(ctl.st.sides[2 * y.p].counts.get(x.fa, 0)) and (m.get_node("Mate%d" % y.p).get_child(1) as Label).text.ends_with(str(y.to)), at + ": what each faction brings a teammate to")
-			ok(x.tip.contains(ctl.coop_names[y.p]), at + ": and its tooltip names them")
-			want[[y.p, x.fa]] = y.to
-		ok(box.get_global_rect().grow(1).encloses(m.get_global_rect()), "%s: %s, they fit the box (%s, %s)" % [at, x.fa, box.get_global_rect(), m.get_global_rect()])
-		var t: RichTextLabel = box.get_node("Text")
-		ok(t.get_content_height() <= m.global_position.y - t.global_position.y + 1.0, "%s: %s's words end above them (%d of %d)" % [at, x.fa, t.get_content_height(), m.global_position.y - t.global_position.y])
-	Sim.chooseFaction(ctl.st, 0, "Undead")
-	for p in range(1, n): ok(int(ctl.st.sides[2 * p].counts.get("Undead", 0)) == want[[p, "Undead"]], "%s: and that is what player %d gets" % [at, p + 1])
+		ok(t.get_content_height() <= t.size.y + 1.0, "%s: %s's words fit (%d of %d)" % [at, x.el, t.get_content_height(), t.size.y])
+	ctl.apply_net(0, "chooseElement", ["Fire"]); await frames()
+	ok(int(ctl.side().counts.Fire) == want and hud.box.tags.tower.panel.find_child("Element", true, false).texture == UI.icon_tex("e_Fire"), at + ": you get it, and it stands by your tower's level")
+	ok(not hud.tower_you.find_child("Element", true, false).visible, at + ": not beside the life the whole team shares")
+	ok(ctl.st.sides[2].towerEl == "Storm" and mark.call(1, "Element").texture == UI.icon_tex("e_Storm"), at + ": theirs stays")
+	# your faction: of your own deck only
+	for q in 2: ctl.apply_net(0, "upgradeTower", [])
+	await frames()
+	ok(ctl.picking_faction() and ctl.faction_choices().map(func(x): return x.fa) == Sim.towerFactions(ctl.side()), at + ": the factions you brought")
+	ctl.apply_net(0, "chooseFaction", [ctl.faction_choices()[0].fa]); await frames()
+	# in the fight they stay on a row of its full height, and the tooltip of a low one has them
+	ctl.apply_round([]); await frames(4)
+	ok((mark.call(1, "Element") != null) == (n == 2) and shown(row(1), "Name").size.x >= UI.px(20), at + ": in the fight, and the name still shows")
+	row(1).mouse_entered.emit(); await frames()
+	ok(hud.tip_txt.text.contains("Tower Lv 3: Storm, " + fa), at + ": the tooltip says it in the fight")
+	row(1).mouse_exited.emit(); await frames()
+	apart([hud.gold_panel, hud.partners, hud.scouting, hud.cmd_panel, hud.tower_foe, hud.foe_gold], at + ", fighting with picks")
 
 func _shots(args: PackedStringArray) -> void:
 	var out: String = args[args.find("--shots") + 1]
@@ -228,7 +236,7 @@ func _shots(args: PackedStringArray) -> void:
 		DisplayServer.window_set_size(Vector2i(int(z[0]), int(z[1]))); root.size = Vector2i(int(z[0]), int(z[1]))
 		await create_timer(0.5).timeout
 	var pre := "%d%s%s_" % [root.size.x, "_text" + args[args.find("--text") + 1] if "--text" in args else "", "_safe" if "--safe" in args else ""]
-	for n in [2, 3, 4]:
+	for n in [int(args[args.find("--n") + 1])] if "--n" in args else [2, 3, 4]:
 		var net := start(n)
 		for k in [2, 4]:
 			var side = ctl.st.sides[k] if k < ctl.st.sides.size() else null
@@ -236,6 +244,12 @@ func _shots(args: PackedStringArray) -> void:
 			for d in side.loadout.slice(0, 2):
 				for c in side.unlocked:
 					if Sim.canPlace(side, d, c.x, c.y): ctl.apply_net(k, "place", [d.id, c.x, c.y, 0]); break
+		for x in [[0, 3, "Fire"], [2, 3, "Storm"], [4, 1, "Frost"]]:
+			if x[0] >= ctl.st.sides.size(): continue
+			ctl.st.sides[x[0]].gold += 400.0 * x[1]
+			for q in x[1]: ctl.apply_net(x[0], "upgradeTower", [])
+			ctl.apply_net(x[0], "chooseElement", [x[2]])
+			if x[1] == 3: ctl.apply_net(x[0], "chooseFaction", [Sim.towerFactions(ctl.st.sides[x[0]])[0]])
 		net.ready[1] = true
 		ctl.foe().gold = 99990.0; Sim.upgradeMine(ctl.st, 1)
 		if n == 4: net.away[3] = true

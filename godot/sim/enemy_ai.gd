@@ -280,3 +280,30 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 		if not ups.size():
 			break
 		aiUp.call(ups[0][2])
+
+# ---------- the tower's picks ----------
+# the element whose bonus one more building takes furthest: one that switches a step on, the higher the better, else the one it has most
+# of: [its name, the step it switches on or 0]
+static func towerElement(side: Sim.SideState) -> Array:
+	return _pick(GD.ELEMENTS, func(el: String) -> int: return Sim.sideCounts(side, el, side.towerFa)[el])
+
+# the faction to pick, by the same rule
+static func towerFaction(side: Sim.SideState) -> Array:
+	return _pick(Sim.towerFactions(side), func(f: String) -> int: return Sim.sideCounts(side, side.towerEl, f)[f])
+
+static func _pick(of: Array, count: Callable) -> Array:
+	var n := of.map(func(x): return count.call(x))
+	var worth := n.map(func(c): return c + (10 if c in [2, 4, 6] else 0))
+	var k := worth.find(worth.max())
+	return [of[k], n[k] if n[k] in [2, 4, 6] else 0]
+
+# ---------- a co-op player who isn't there ----------
+# builds their base with their buildings and their gold. A tower level only once its element switches on a bonus of 4 or 6; what
+# they had left to pick is picked
+static func standIn(st: Dictionary, si: int) -> void:
+	var side: Sim.SideState = st.sides[si]
+	if side.towerLvl < int(GD.CFG.towerElementAt) and towerElement(side)[1] >= 4: Sim.upgradeTower(st, si)
+	if Sim.needsElement(side): Sim.chooseElement(st, si, towerElement(side)[0])
+	if Sim.needsFaction(side): Sim.chooseFaction(st, si, towerFaction(side)[0])
+	aiBuildOne(st, si)
+	if Sim.riven(st): pickRoads(st, si, "match")

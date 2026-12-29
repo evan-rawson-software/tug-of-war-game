@@ -48,6 +48,7 @@ var top := Vector3.ZERO       # where its shots leave from: the crystal
 var bar := Vector3.ZERO       # what its life bar floats over: the crystal's place on the whole tower, whatever has fallen since
 var chip := 1.0               # the pale strip on the life bar
 var element_col = null        # an element's colour (a hex string) for the crystal, or null for the side's own
+var cols: Array = [null]      # the same for each crystal of a keep, in player order: every player's tower takes its own element (Evan, 2026-12-29); the first is element_col
 var hp := -1.0                # the share of its life last seen; -1: nothing yet
 var swap_usec := 0            # how long the last change of look took
 
@@ -58,6 +59,7 @@ var _old: MeshInstance3D      # the walls going down
 var _halo: MeshInstance3D
 var _halo_mat: StandardMaterial3D
 var _growth: MeshInstance3D   # Ink Legend: what the element the tower took grows round its spire
+var _growths: Array = []      # and round the other spires of a keep, each its own player's
 var _lean := Basis()          # and how far that spire leans
 var _plain := {}              # the parts as they are without Ink Legend: [node, mesh, material]
 var _gem_mat: StandardMaterial3D
@@ -81,7 +83,7 @@ var _art := ""
 var kind := ""                # "" the usual tower, a commander's id, or keep2 to keep4 (kind_of())
 var shot_points: Array = []   # ShotPoint1..: a Node3D where each shot starts, one for each player of a keep
 var _gems: Array = []         # where the crystals are: [{to (where it belongs), at}]; the first is the one above
-var _more := {}               # a keep's other crystals, their halos, rings and growths: a batch for each part, so they cost as much as one
+var _more := {}               # a keep's other crystals, their halos and rings: a batch for each part, so they cost as much as one
 var tall: Array = []          # a keep's crystals when whole: its life bar clears them all, from any side
 var _gem_k := 1.0             # how large they are beside the usual one
 var _grow_at := Transform3D() # where an element's growth stands from its crystal
@@ -113,7 +115,8 @@ func _init(side: int, colours: Dictionary, flame_mesh: Mesh, flame_mats: Array) 
 	_ring = MeshInstance3D.new(); _ring.mesh = Kit.torus(0.62, 0.045, 20); _ring.material_override = Kit.material(GOLD, "metal"); add_child(_ring)
 	_gems = [{"to": Vector3.ZERO, "at": Vector3.ZERO}]
 	_points(1)
-	_shards = _batch(oct, _gem_mat, 3, self)
+	_shards = _batch(oct, _gem_mat, 3, self, false, true)
+	for k in 3: _shards.multimesh.set_instance_custom_data(k, Color(0, 0, 0))
 	for m in flame_mats: _flames.append(_batch(flame_mesh, m, 8, self))
 	# the stone that breaks off: a faceted lump, coloured one by one
 	var rm := StandardMaterial3D.new(); rm.vertex_color_use_as_albedo = true; rm.vertex_color_is_srgb = true; rm.roughness = 1.0
@@ -121,8 +124,9 @@ func _init(side: int, colours: Dictionary, flame_mesh: Mesh, flame_mats: Array) 
 	_rocks.multimesh.visible_instance_count = 0
 	_rocks.custom_aabb = AABB(Vector3(-9, -1, -9), Vector3(18, 14, 18))
 
-static func _batch(mesh: Mesh, mat: Material, n: int, on: Node3D, cols := false) -> MultiMeshInstance3D:
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = cols; mm.mesh = mesh; mm.instance_count = n
+# own: each has a number of its own (which player's crystal it is, for the shaders' colours)
+static func _batch(mesh: Mesh, mat: Material, n: int, on: Node3D, tinted := false, own := false) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = tinted; mm.use_custom_data = own; mm.mesh = mesh; mm.instance_count = n
 	var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	on.add_child(m)
@@ -149,23 +153,25 @@ func _points(n: int) -> void:
 		var q := Node3D.new(); q.name = "ShotPoint%d" % (shot_points.size() + 1); add_child(q); shot_points.append(q)
 	while _gems.size() > n: _gems.pop_back()
 	while _gems.size() < n: _gems.append({"to": Vector3.ZERO, "at": Vector3.ZERO})
-	for k in ([] if n == 1 and _more.is_empty() else ["crystal", "halo", "ring", "growth"]):
-		if not _more.has(k): _more[k] = _batch(null, null, 0, self); _more[k].name = "More" + k.capitalize()
-		if _more[k].multimesh.instance_count != n - 1: _more[k].multimesh.instance_count = n - 1
+	for k in ([] if n == 1 and _more.is_empty() else ["crystal", "halo", "ring"]):
+		if not _more.has(k): _more[k] = _batch(null, null, 0, self, false, true); _more[k].name = "More" + k.capitalize()
+		if _more[k].multimesh.instance_count != n - 1:
+			_more[k].multimesh.instance_count = n - 1
+			for q in n - 1: _more[k].multimesh.set_instance_custom_data(q, Color(q + 1, 0, 0))
+	while _growths.size() > n - 1: _growths.pop_back().free()
+	while _growths.size() < n - 1:
+		var g := MeshInstance3D.new(); g.name = "Growth%d" % (_growths.size() + 2); g.visible = false; add_child(g); _growths.append(g)
 
 # ---------- the rules of the look ----------
-# the life its upgrades in this battle have added (Sim.towerGain, summed)
-static func gained(lvl: int, grow := 1.0) -> float:
-	var out := 0.0; var k := 1.0
-	for n in lvl: out += floorf(float(GD.CFG.towerUpHp) * grow * k + 0.5); k *= float(GD.CFG.towerUpDecay)
-	return out
-
 # the life it began the battle with, before any upgrade
 static func began(sd) -> float:
-	return float(sd.towerMaxHp) - gained(int(sd.towerLvl), float(sd.grow) if "grow" in sd else 1.0)
+	return float(sd.towerMaxHp) - float(sd.raised)
+
+# the upgrades it shows: yours, or a team's shared out over its players, so that the last look takes everyone's
+static func bought(sd) -> int: return ceili(float(sd.built) / int(sd.crew))
 
 static func level_of(sd) -> int:
-	return mini(int(sd.towerLvl) + maxi(0, floori((began(sd) - float(sd.towerBase)) / (STEP_LIFE * (float(sd.grow) if "grow" in sd else 1.0)) + 1e-6)), LEVELS - 1)   # Ilvane's begins with less, which takes no step away
+	return mini(bought(sd) + maxi(0, floori((began(sd) - float(sd.towerBase)) / (STEP_LIFE * (float(sd.grow) if "grow" in sd else 1.0)) + 1e-6)), LEVELS - 1)   # Ilvane's begins with less, which takes no step away
 
 # the stage a share of its life means by itself
 static func stage_at(f: float) -> int:
@@ -351,15 +357,18 @@ func refresh() -> void:
 	_wear(maxi(0, level), maxi(0, stage))
 	_studs.visible = stage < FALLEN
 
-func set_element(hex) -> void:
-	element_col = hex
+# hexes: one for each player of a keep, or one
+func set_elements(hexes: Array) -> void:
+	cols = hexes; element_col = hexes[0]
 	_paint_gem()
 	if _art == "ink": body.set_surface_override_material(0, look(level, stage, T, i, TURN[i], _el(), kind).mats[0])
 
 const INK_GEM := [["#e6f8ff", "#66c0ff", "#1c49b8"], ["#ffe9c4", "#ff8a48", "#b81f1c"], ["#fff4cc", "#ffb62e", "#a8560c"]]   # the crystal before it takes an element, blue, red and orange
 const WARM := {"el": Vector3(1.0, 0.62, 0.14), "elH": Vector3(1.0, 0.85, 0.36)}
 const TURN := [3, 1]          # how each stands, in quarter turns clockwise: yours faces right, the enemy's left
-func _el() -> String: var e = Looks.ECOL.find_key(element_col) if element_col != null else null; return e if e != null else ""
+# the element of the whole tower: a keep's walls and windows have one only when its players all picked the same
+func _el() -> String: return _el_of(element_col) if cols.all(func(c): return c == element_col) else ""
+static func _el_of(hex) -> String: var e = Looks.ECOL.find_key(hex) if hex != null else null; return e if e != null else ""
 
 # the parts the game moves by itself, drawn with ink or as they were
 func _ink_parts(on: bool) -> void:
@@ -410,23 +419,30 @@ func _paint_gem() -> void:
 	_halo_mat.albedo_color = Color(c, _halo_mat.albedo_color.a)
 	if _art != "ink":
 		_growth.visible = false; _same_gems(); return
-	# in ink: three flat steps, the element's own or the side's
-	var e := _el()
-	var q: Array = ([Ink.EHOT[e], Ink.ECOL[e], Ink.EDEEP[e]] if e != "" else INK_GEM[_team_of(Color(T.main))]).map(func(h): return Color(h))
+	# in ink: three flat steps, the element's own or the side's. The shaders hold them for four crystals, and each knows which one it is
+	var steps := [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]; var light := PackedVector3Array()
+	var B := ink_bits()
+	for n in 4:
+		var e := _el_of(cols[n]) if n < cols.size() else ""
+		var q: Array = ([Ink.EHOT[e], Ink.ECOL[e], Ink.EDEEP[e]] if e != "" else INK_GEM[_team_of(Color(T.main))]).map(func(h): return Color(h))
+		for k in 3: steps[k].append(Vector3(q[k].r, q[k].g, q[k].b))
+		var l: Color = q[0].lerp(q[1], 0.5)
+		light.append(Vector3(l.r, l.g, l.b))
+		var g: MeshInstance3D = _growth if n == 0 else _growths[n - 1] if n <= _growths.size() else null
+		if g == null: continue
+		var kit := "E_%s_%d" % [e, clampi(level, 5, 6)]
+		g.visible = e != "" and level >= 5 and stage < 4 and B.has(kit)
+		if g.visible: g.mesh = B[kit]; g.material_override = _pen(Ink.material(B.src, 0, e, 2, 1, 1.0, [Ink._dark(), Vector4(0, 1, 0, 5)], TURN[i]), 2.4)
 	for g in [crystal, _shards]:
 		var m: ShaderMaterial = g.material_override
-		for k in 3: m.set_shader_parameter(["hi", "md", "lo"][k], Vector3(q[k].r, q[k].g, q[k].b))
+		for k in 3: m.set_shader_parameter(["hi", "md", "lo"][k], steps[k])
 		m.set_shader_parameter("dim", 1.0 if stage == 4 else 0.0)
-	var g: Color = Color(Ink.EHOT[e]).lerp(Color(Ink.ECOL[e]), 0.5) if e != "" else q[0].lerp(q[1], 0.5)
-	_halo.material_override.set_shader_parameter("col", Vector3(g.r, g.g, g.b))
-	var B := ink_bits(); var kit := "E_%s_%d" % [e, clampi(level, 5, 6)]
-	_growth.visible = e != "" and level >= 5 and stage < 4 and B.has(kit)
-	if _growth.visible: _growth.mesh = B[kit]; _growth.material_override = _pen(Ink.material(B.src, 0, e, 2, 1, 1.0, [Ink._dark(), Vector4(0, 1, 0, 5)], TURN[i]), 2.4)
+	_halo.material_override.set_shader_parameter("col", light)
 	_same_gems()
 
-# every crystal of a keep is dressed as the first
+# every crystal of a keep is dressed as the first, in the colours of its own player
 func _same_gems() -> void:
-	var one := {"crystal": crystal, "halo": _halo, "ring": _ring, "growth": _growth}
+	var one := {"crystal": crystal, "halo": _halo, "ring": _ring}
 	for p in _more: _more[p].multimesh.mesh = one[p].mesh; _more[p].material_override = one[p].material_override; _more[p].cast_shadow = one[p].cast_shadow
 
 # ---------- a battle ----------
@@ -439,7 +455,8 @@ func reset() -> void:
 # the last boss's gate bursts: he comes out, and the tower stands empty and broken until he falls
 func burst() -> void: _empty = true
 
-func update(sd, rdt: float, t: float, fx) -> void:
+# sd: the side whose tower it is; mates: a co-op team's other players, in order
+func update(sd, rdt: float, t: float, fx, mates := []) -> void:
 	var f: float = clampf(sd.towerHp / sd.towerMaxHp, 0.0, 1.0)
 	var first := hp < 0.0
 	# hurt: a shake and a little dust
@@ -465,11 +482,11 @@ func update(sd, rdt: float, t: float, fx) -> void:
 		_wear(lv, st)
 		if first: snap_gems()
 		elif lv > lv_was and st < FALLEN: _raised(fx)
-	var n := int(sd.towerLvl)
+	var n := bought(sd)
 	_studs.visible = n > 0 and st < FALLEN
 	_studs.multimesh.visible_instance_count = mini(n, 6)
-	var el = Looks.ECOL.get(sd.towerEl)      # the element it took with its first upgrade
-	if el != element_col: set_element(el)
+	var els := ([sd] + mates).map(func(s): return Looks.ECOL.get(s.towerEl))      # the element each took with their first upgrade
+	if els != cols: set_elements(els)
 	# moving
 	_shake = maxf(0.0, _shake - rdt)
 	var j: float = 0.0 if fx.calm else _shake * 0.3
@@ -495,19 +512,21 @@ func _gem_moves(rdt: float, t: float, fx) -> void:
 	_halo_mat.albedo_color.a = glow
 	if _art == "ink": _halo.material_override.set_shader_parameter("pulse", clampf(glow * 2.6, 0.0, 1.0))
 	_shards.visible = on and level >= 6
-	_shards.multimesh.instance_count = maxi(_shards.multimesh.instance_count, 3 * _gems.size())
+	if _shards.multimesh.instance_count < 3 * _gems.size():
+		_shards.multimesh.instance_count = 3 * _gems.size()
+		for k in 3 * _gems.size(): _shards.multimesh.set_instance_custom_data(k, Color(k / 3, 0, 0))
 	_shards.multimesh.visible_instance_count = 3 * _gems.size()
 	var c: float = GEM_SIZE[maxi(0, level)] * _gem_k
 	var up := (keep.basis.orthonormalized() * _lean).scaled(Vector3.ONE * S)
 	crystal.visible = on; _ring.visible = ring
-	if not on: _growth.visible = false
-	for p in _more: _more[p].visible = on and _gems.size() > 1 and (p != "ring" or ring) and (p != "growth" or _growth.visible)
+	if not on: for g in [_growth] + _growths: g.visible = false
+	for p in _more: _more[p].visible = on and _gems.size() > 1 and (p != "ring" or ring)
 	for n in _gems.size():
 		var g: Dictionary = _gems[n]
 		g.at = g.at.lerp(g.to, 1.0 - exp(-rdt * 5.0))
 		shot_points[n].position = g.at
 		if not on: continue
-		if _growth.visible: _place("growth", n, Transform3D(up, g.at) * _grow_at)
+		(_growths[n - 1] if n else _growth).transform = Transform3D(up, g.at) * _grow_at
 		var q: Vector3 = g.at + Vector3(0, sin(t * 2 + i + n * 1.7) * 0.1 * _gem_k, 0)
 		var spun := Transform3D(Basis(Vector3.UP, t * 1.3 + n).scaled(Vector3(c, c * 1.55, c)), q)
 		_place("crystal", n, spun)
@@ -522,7 +541,7 @@ func _gem_moves(rdt: float, t: float, fx) -> void:
 # a part of the n-th crystal: the first has its own nodes, the others stand in a batch
 func _place(part: String, n: int, to: Transform3D) -> void:
 	if n: _more[part].multimesh.set_instance_transform(n - 1, to)
-	else: (crystal if part == "crystal" else _ring if part == "ring" else _growth).transform = to
+	else: (crystal if part == "crystal" else _ring).transform = to
 
 # the torches at the gate and the fires in the walls (the campfires' flicker), and their smoke
 func _burn(rdt: float, t: float, fx) -> void:

@@ -300,7 +300,11 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 			s.towerMaxHp += cmdV(s, "towerHp")
 			s.towerDmgBonus += cmdV(s, "towerDmg")
 			if cmdV(s, "towerEl"): s.towerEl = mostElement(s.loadout, s.tagBonus)
+	sides[0].crew = n
 	for s in sides:
+		if s.idx > 1 and s.team == 0:   # their shots of the shared tower begin as strong as the first player's
+			s.grow = sides[0].grow
+			s.towerDmgBonus = sides[0].towerDmgBonus
 		s.twists = st.twists
 		if s.idx % 2: s.edge += teamFoe(n, truthy(sides[1].rules.get("warlord")))   # stronger enemies for bigger teams (Evan, 2026-12-23)
 		if n > 1 and truthy(opts.get("sunder")):
@@ -408,12 +412,7 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 	side.towerEl = str(snap.get("towerEl", ""))
 	side.towerFa = str(snap.get("towerFa", ""))
 	recount(side)
-	while side.towerLvl < int(orf(snap.get("towerLvl"), 0.0)):
-		var g = towerGain(side)
-		side.towerLvl += 1
-		side.towerMaxHp += g.hp
-		side.towerDmgBonus += g.dmg
-	side.walls = side.towerLvl
+	while side.towerLvl < int(orf(snap.get("towerLvl"), 0.0)): raiseTower(side, side)
 	st.gates[side.team] = maxi(st.gates[side.team], gatesPassed(side))   # as upgradeTower
 	side.mine = int(orf(snap.get("mine"), 0.0))
 	side.pet = mini(int(snap.get("pet", -1)), side.cages.size() - 1)   # Fenja's Echo tames one of your units, of those it killed
@@ -609,10 +608,9 @@ static func mostElement(defs: Array, bonus = null) -> String:
 	var n := tagCounts(defs.filter(func(d): return not sings(d)), bonus)
 	return GD.ELEMENTS.reduce(func(best, el): return el if n.get(el, 0) > n.get(best, 0) else best)
 
-# whether the tower counts as one more building of its element (Ilvane's has one before its first upgrade, which doesn't count yet; a
-# team's shared tower is the usual one, and its level is kept on the team's first side)
+# whether the tower counts as one more building of its element (Ilvane's has one before its first upgrade, which doesn't count yet)
 static func towerCounts(side: SideState) -> bool:
-	return side.towerEl != "" and (not cmdV(side, "towerEl") or side.idx != side.team or side.towerLvl >= int(C("towerElementAt")))
+	return side.towerEl != "" and (not cmdV(side, "towerEl") or side.towerLvl >= int(C("towerElementAt")))
 
 static func recount(side: SideState) -> void:
 	var counts := sideCounts(side, side.towerEl if towerCounts(side) else "", side.towerFa)
@@ -979,61 +977,63 @@ static func upgradeMine(st: Dictionary, si: int) -> bool:
 	logAct(st, si, ["mine"])
 	return true
 
+# In co-op each player buys levels of their own: every one adds its life to the shared tower, and its damage and picks to that player's shots and
+# buildings alone (Evan, 2026-12-29: "I dont want those tower bonuses shared between the players but they should be able to each get their own")
 static func upgradeTower(st: Dictionary, si: int) -> bool:
 	var s: SideState = st.sides[si]
 	var T: SideState = st.sides[s.team]
-	var c = towerCost(T)
+	var c = towerCost(s)
 	if st.phase != "build" or c == null or s.gold < c:
 		return false
-	var g = towerGain(T)
 	s.gold -= c
-	T.towerLvl += 1
-	T.towerMaxHp += g.hp
-	T.towerDmgBonus += g.dmg
-	for o in st.sides:
-		if o.team == T.idx: o.walls = T.towerLvl
+	raiseTower(T, s)
 	st.gates[T.idx] = maxi(st.gates[T.idx], gatesPassed(T))   # a level raises the most it can have: a mark passed that way is nobody's bounty
-	if T.towerEl != "": recount(T)   # Ilvane's counts for its element from level towerElementAt on
+	if s.towerEl != "": recount(s)   # Ilvane's counts for its element from level towerElementAt on
 	logAct(st, si, ["tower"])
 	return true
 
+# one more level for side s on the tower of side T, its team's first
+static func raiseTower(T: SideState, s: SideState) -> void:
+	var g = towerGain(s)
+	s.towerLvl += 1
+	s.towerDmgBonus += g.dmg
+	T.built += 1
+	T.raised += g.hp
+	T.towerMaxHp += g.hp
+
 # From level towerElementAt on the tower takes an element (Evan, 2026-12-22, with the first upgrade since 2026-12-23): it counts toward that element's bonus and its shots
-# carry the element's effect (towerShot). Picked once a battle, for good. In co-op any player may pick, and it counts for everyone.
-static func needsElement(tower: SideState) -> bool:
-	return tower.towerEl == "" and tower.towerLvl >= int(C("towerElementAt"))
+# carry the element's effect (towerShot). Picked once a battle, for good. In co-op each player picks their own, for their own bonuses and shots.
+static func needsElement(side: SideState) -> bool:
+	return side.towerEl == "" and side.towerLvl >= int(C("towerElementAt"))
 
 # Ilvane's tower comes with the element you bring most of, and until the first round starts you may pick another
-static func canRetune(st: Dictionary, tower: SideState) -> bool:
-	return cmdV(tower, "towerEl") > 0 and st.players == 1 and st.phase == "build" and st.round == 1
+static func canRetune(st: Dictionary, side: SideState) -> bool:
+	return cmdV(side, "towerEl") > 0 and st.players == 1 and st.phase == "build" and st.round == 1
 
 static func chooseElement(st: Dictionary, si: int, el) -> bool:
-	var team: int = st.sides[si].team
-	if st.phase != "build" or not (needsElement(st.sides[team]) or canRetune(st, st.sides[team])) or not GD.ELEMENTS.has(el):
+	var s: SideState = st.sides[si]
+	if st.phase != "build" or not (needsElement(s) or canRetune(st, s)) or not GD.ELEMENTS.has(el):
 		return false
-	for s in st.sides:
-		if s.team == team:
-			s.towerEl = el
-			recount(s)
+	s.towerEl = el
+	recount(s)
 	logAct(st, si, ["element", el])
 	return true
 
 # From level towerFactionAt on it also takes a faction (Evan, 2026-12-24: "At tower level 3 you should be able to pick a faction to gain +1 to its bonus"): it counts
-# as one more building of it. Picked like the element, once a battle, for good, by any player of a team and for all of them.
-static func needsFaction(tower: SideState) -> bool:
-	return tower.towerFa == "" and tower.towerLvl >= int(C("towerFactionAt"))
+# as one more building of it. Picked like the element, once a battle, for good, by each player for themselves.
+static func needsFaction(side: SideState) -> bool:
+	return side.towerFa == "" and side.towerLvl >= int(C("towerFactionAt"))
 
-# the factions it can take: those of the buildings its players brought. One more of any other would do nothing
-static func towerFactions(st: Dictionary, team: int) -> Array:
-	return GD.FACTIONS.filter(func(f): return st.sides.any(func(s): return s.team == team and s.loadout.any(func(d): return d.faction == f)))
+# the factions it can take: those of the buildings this player brought. One more of any other would do nothing
+static func towerFactions(side: SideState) -> Array:
+	return GD.FACTIONS.filter(func(f): return side.loadout.any(func(d): return d.faction == f))
 
 static func chooseFaction(st: Dictionary, si: int, fa) -> bool:
-	var team: int = st.sides[si].team
-	if st.phase != "build" or not needsFaction(st.sides[team]) or not towerFactions(st, team).has(fa):
+	var s: SideState = st.sides[si]
+	if st.phase != "build" or not needsFaction(s) or not towerFactions(s).has(fa):
 		return false
-	for s in st.sides:
-		if s.team == team:
-			s.towerFa = fa
-			recount(s)
+	s.towerFa = fa
+	recount(s)
 	logAct(st, si, ["faction", fa])
 	return true
 
@@ -1042,15 +1042,6 @@ static func towerGain(side: SideState) -> Dictionary:
 	for i in side.towerLvl:
 		k *= C("towerUpDecay")
 	return {"hp": jround(C("towerUpHp") * side.grow * k), "dmg": jround(C("towerUpDmg") * side.grow * k * 10) / 10}
-
-# the life its levels added in this battle
-static func towerGained(side: SideState) -> float:
-	var t := 0.0
-	var k = 1.0
-	for i in side.towerLvl:
-		t += jround(C("towerUpHp") * side.grow * k)
-		k *= C("towerUpDecay")
-	return t
 
 static func baseIncome(round_n: int, side: SideState = null) -> float:
 	var own := cmdV(side, "income") + cmdV(side, "growth") * (round_n - 1) if side != null else 0.0
@@ -1186,7 +1177,7 @@ static func relicStats(side: SideState, b: Building, s: Dictionary) -> void:
 	if r.is_empty(): return
 	var k := 1.0    # health and damage
 	if hermit(side, b): k += C("hermit")
-	if truthy(r.get("keystone")): k += C("keystone") * side.walls
+	if truthy(r.get("keystone")): k += C("keystone") * side.towerLvl
 	if truthy(r.get("scales")) and evenLevels(side): k += C("scales")
 	if truthy(r.get("motley")): k += C("motley") * activeBonuses(side)
 	if truthy(r.get("gem")) and rough(b.def): k += C("gem")
@@ -1745,7 +1736,7 @@ static func roundsLeft(st: Dictionary) -> int:   # the round under way counts
 	return maxi(0, int(C("lastRound")) - st.round + 1)
 
 static func towerShare(side: SideState) -> float:
-	return clampf(side.towerHp / (side.towerMaxHp - towerGained(side)), 0.0, 1.0)
+	return clampf(side.towerHp / (side.towerMaxHp - side.raised), 0.0, 1.0)
 
 static func timeIsUp(st: Dictionary) -> bool:
 	if st.round < int(C("lastRound")): return false
@@ -2514,8 +2505,8 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 	# Tower song: every so many hits the tower shoots at the same enemy, however far it is. Echoing note: and at more near it
 	if truthy(T.get("song")) and u.nh % int(T.song) == 0 and not towerGone(st, u.side):
 		ab(st, "song", u, u, 0.7, {"b": pt(tp)})
-		if not tgt.dead: loose(st, null, as_.team, tgt, "tower")
-		for e in nearestN(st, tside, tp, 8, int(num(T.get("echoNote"))), tgt): loose(st, null, as_.team, e, "tower")
+		if not tgt.dead: loose(st, null, as_.team, tgt, "tower", -1, as_.idx)
+		for e in nearestN(st, tside, tp, 8, int(num(T.get("echoNote"))), tgt): loose(st, null, as_.team, e, "tower", -1, as_.idx)
 	if b.spear:
 		# Set spears landed: knock the target back (flyers stay put), then wait for Bristling line if it has it
 		u.spearOn = false
@@ -2679,15 +2670,15 @@ static func shotTime(kind: String) -> float:
 	return float(GD.CFG.shotTime.get(kind, GD.CFG.shotTime.ranged))
 
 # by: the Unit that shoots, or null for side owner's tower; tgt: a Unit, or null for the enemy tower
-static func loose(st: Dictionary, by, owner: int, tgt, kind: String, gun := -1) -> Shot:
+static func loose(st: Dictionary, by, owner: int, tgt, kind: String, gun := -1, whose := -1) -> Shot:
 	var s := Shot.new()
-	s.by = by; s.owner = owner; s.tgt = tgt; s.gun = gun
+	s.by = by; s.owner = owner; s.tgt = tgt; s.gun = gun; s.whose = whose if whose >= 0 else owner
 	s.dur = shotTime(kind)
 	s.t = s.dur
 	st.shots.append(s)
 	var b: Dictionary = pt(tgt) if tgt != null else {"pos": enemyTowerPos(st, by.side), "lat": by.lat * 0.4}
 	if by != null: st.fx.append({"k": "shot", "id": by.id, "a": pt(by), "b": b, "s": by.side, "t": 0.12, "fly": by.flying, "shot": s})
-	else: st.fx.append({"k": "tshot", "s": owner, "b": b, "t": 0.15, "fly": tgt.flying, "shot": s})
+	else: st.fx.append({"k": "tshot", "s": owner, "b": b, "t": 0.15, "fly": tgt.flying, "shot": s, "el": st.sides[s.whose].towerEl})
 	return s
 
 # the shots in the air fly on; those that arrive strike, in the order they were shot. all: every one of them arrives now
@@ -2708,7 +2699,7 @@ static func land(st: Dictionary, s: Shot) -> void:
 	s.at = Vector2(tgt.pos, tgt.lat) if tgt != null else Vector2(enemyTowerPos(st, u.side), u.lat * 0.4)
 	if u == null:
 		var side: SideState = st.sides[s.owner]
-		if not tgt.dead: side.dealt.Other += towerShot(st, side, tgt)
+		if not tgt.dead: side.dealt.Other += towerShot(st, st.sides[s.whose], tgt)
 		return
 	if tgt == null:
 		for i in s.blows.size(): hitTower(st, u, s.blows[i].d)
@@ -3433,7 +3424,7 @@ static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 			side.towerCd = ivl * C("gunStagger") * st.gunRng.next()
 			return
 		side.towerCd = maxf(side.towerCd, -C("dt")) + ivl * (1 + C("gunWobble") * (2 * st.gunRng.next() - 1))
-		loose(st, null, side.team, tgt, "tower", side.idx)
+		loose(st, null, side.team, tgt, "tower", side.idx, side.idx)
 		return
 	side.towerCd = ivl
 	loose(st, null, side.idx, tgt, "tower")
@@ -3452,12 +3443,13 @@ static func towerPower(st: Dictionary, side: SideState) -> float:
 static func towerGone(st: Dictionary, team: int) -> bool:
 	return team == 1 and st.get("lord") != null
 
-# One shot of a tower at a unit, with what its element adds: Fire, Frost and Storm do a little of what their bonus does to an attack; Earth, Shadow and Light, whose bonuses protect units, protect the ones near the tower. Returns the damage done.
+# One shot of a tower at a unit, with what its element adds (in co-op the level and element are those of the player whose shot it is): Fire, Frost and Storm do a little of what their bonus does to an attack; Earth, Shadow and Light, whose bonuses protect units, protect the ones near the tower. Returns the damage done.
 static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
 	var dmg := towerPower(st, side)
 	var at := {"pos": tgt.pos, "lat": tgt.lat}
 	var foe: int = tgt.side
-	var fl := {"el": side.towerEl, "count": side.towerCount}   # its shots are of its element
+	var count: Building = st.sides[side.team].towerCount
+	var fl := {"el": side.towerEl, "count": count}   # its shots are of its element
 	var done := dealDamage(st, null, tgt, dmg, null, fl)
 	match side.towerEl:
 		"Fire":
@@ -3479,7 +3471,7 @@ static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
 				else:
 					var had: float = u.hp
 					heal(u, dmg * C("towerMend"))
-					side.towerCount.healed += u.hp - had
+					count.healed += u.hp - had
 				st.fx.append({"k": "burst", "pos": u.pos, "lat": u.lat, "t": 0.3, "c": "#C9A66B" if side.towerEl == "Earth" else "#F2E3A0"})
 	return done
 
@@ -3631,7 +3623,7 @@ static func endRound(st: Dictionary) -> void:
 	# the event The Burning Hourglass: your tower burns down, and can fall to it
 	var hot: SideState = st.sides[0]
 	if truthy(hot.rules.get("hourglass")):
-		hot.towerHp = maxf(0.0, hot.towerHp - (hot.towerMaxHp - towerGained(hot)) * float(hot.rules.hourglass))   # of the life it began with: a level bought later never makes it burn faster
+		hot.towerHp = maxf(0.0, hot.towerHp - (hot.towerMaxHp - hot.raised) * float(hot.rules.hourglass))   # of the life it began with: a level bought later never makes it burn faster
 		if hot.towerHp < 1.0:   # the last share, whatever the sums before it rounded to
 			hot.towerHp = 0.0
 			st.burned = true
@@ -3654,7 +3646,7 @@ static func endRound(st: Dictionary) -> void:
 		if side.tollRound: lines.append(["Fallen units", side.tollRound])   # and these (kill)
 		side.deathsLast = side.deathsRound
 		if cmdV(side, "mend") and st.players == 1:   # Pell. What the Burning Hourglass has burned stays burned, or it would never burn down
-			var whole: float = side.towerMaxHp if not truthy(side.rules.get("hourglass")) else (side.towerMaxHp - towerGained(side)) * (1 - float(side.rules.hourglass) * st.round)
+			var whole: float = side.towerMaxHp if not truthy(side.rules.get("hourglass")) else (side.towerMaxHp - side.raised) * (1 - float(side.rules.hourglass) * st.round)
 			side.towerHp = maxf(side.towerHp, minf(whole, side.towerHp + cmdV(side, "mend") * side.grow))
 		if side.rules.has("satchel"):   # Surgeon's Satchel
 			for u in st.units:

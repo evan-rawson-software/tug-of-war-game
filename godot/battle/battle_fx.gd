@@ -278,11 +278,11 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 		if f.s < towers.size() and towers[f.s] != null and towers[f.s].visible:
 			var gun: int = f.shot.gun >> 1 if f.shot.gun >= 0 else -1   # co-op: whose shot it is
 			s.from = towers[f.s].muzzle(maxi(0, gun), team if gun >= 0 else 1)
-			s.col = Color(towers[f.s].T.glow if towers[f.s].element_col == null else str(towers[f.s].element_col))   # its element's, once it has one
+			s.col = Color(str(L.ECOL.get(f.get("el", ""), towers[f.s].T.glow)))   # its element's, once it has one: in co-op that of the player whose shot it is
 		else:   # the unit stage has no tower of its own: the shot comes from over its shoulder, in the colour of the singer who called it
 			s.from = s.to + Vector3(-15.0 if f.s == 0 else 15.0, 8.0, -3.0)
 			s.col = Color(L.ECOL.get(abilities.last_song, L.TEAMS[f.s].glow))
-		if f.shot.gun >= 0 and towers[f.s].element_col == null: s.col = Color(L.player_col(f.shot.gun >> 1))   # co-op: in its player's colour, as its flash is
+		if f.shot.gun >= 0 and f.get("el", "") == "": s.col = Color(L.player_col(f.shot.gun >> 1))   # co-op: in its player's colour, as its flash is
 		var gone: float = s.from.distance_to(s.to)
 		if gone > FAR_SHOT:
 			s.far = true; s.s = TowerShot.LONG[how] * 1.2; s.hh = 0.0 if how == "gun" else minf(5.0, gone * 0.1)

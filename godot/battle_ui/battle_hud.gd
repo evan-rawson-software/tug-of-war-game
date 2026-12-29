@@ -457,6 +457,26 @@ func _cap_text(e: Dictionary, cap: RichTextLabel) -> String:
 static var _img := RegEx.create_from_string("\\[img[^\\]]*\\][^\\[]*\\[/img\\]")
 static var _tags_off := RegEx.create_from_string("\\[[^\\]]*\\]")
 
+# a tower's element and its faction beside that, for _picked()
+static func pick_icons() -> Array:
+	return ["Element", "Faction"].map(func(n):
+		var t := TextureRect.new(); t.name = n; t.visible = false; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2.ONE * UI.px(20)
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		return t)
+
+# of: the side whose picks these are, or null for none
+func _picked(on: Control, of, foes: bool) -> void:
+	var el := on.find_child("Element", true, false) as TextureRect; var fa := on.find_child("Faction", true, false) as TextureRect
+	el.visible = of != null and of.towerEl != ""
+	if el.visible:
+		el.texture = UI.icon_tex("e_" + of.towerEl)
+		ElementTip.put(el, of.towerEl, CT.tower_shot(of.towerEl)); el.set_meta("foes", foes)
+	fa.visible = of != null and of.towerFa != ""
+	if fa.visible:
+		fa.texture = UI.icon_tex("f_" + of.towerFa); fa.mouse_filter = Control.MOUSE_FILTER_PASS
+		fa.tooltip_text = "+1 " + of.towerFa
+		fa.accessibility_name = of.towerFa
+
 func _tower_plaque(side: int) -> Control:
 	var p := UI.panel("slab", Vector4(14, 7, 18, 8))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -467,11 +487,8 @@ func _tower_plaque(side: int) -> Control:
 	var bar := Widgets.Bar.new(); bar.side = side; bar.custom_minimum_size = Vector2(UI.px(200), UI.px(19))
 	var num := UI.label("4000 / 4000", 13, Color.WHITE, "bold", 4); num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	num.set_anchors_preset(Control.PRESET_FULL_RECT); bar.add_child(num)
-	# the tower's element beside the name
 	var nh := HBoxContainer.new(); nh.add_theme_constant_override("separation", UI.px(6)); nh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var el := TextureRect.new(); el.name = "Element"; el.visible = false; el.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; el.custom_minimum_size = Vector2.ONE * UI.px(20)
-	el.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; el.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var fa := el.duplicate() as TextureRect; fa.name = "Faction"   # and its faction beside that
+	var got := pick_icons(); var el: TextureRect = got[0]; var fa: TextureRect = got[1]
 	nh.add_child(name_l); nh.add_child(el); nh.add_child(fa)
 	if side == 1: nh.alignment = BoxContainer.ALIGNMENT_END; nh.move_child(el, 0); nh.move_child(fa, 0)
 	v.add_child(nh); v.add_child(bar)
@@ -781,18 +798,18 @@ func _build_commands() -> Array:
 		"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]%s[/color]" % ("No gold mines this battle" if s.twists.has("veins") else "Max level") if mc == null else "+%d income each round. Upgrade for %s." % [roundi(Sim.C("mineIncome")), UI.coin(mc, 14)])}
 	var tc = ctl.tower_cost()
 	var tg: Dictionary = ctl.tower_gain()
-	var tl: int = ctl.tower_side().towerLvl
-	var el: String = ctl.tower_side().towerEl
-	var head := "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl]
+	var tl: int = s.towerLvl
+	var el: String = s.towerEl
+	var head := "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Your tower" if ctl.players() > 1 else "Tower", tl]
 	if el != "": head += "%s %s\n" % [UI.img("e_" + el, 16), CT.tower_shot(el)]
-	var fa: String = ctl.tower_side().towerFa
+	var fa: String = s.towerFa
 	if fa != "": head += "%s +1 %s\n" % [UI.img("f_" + fa, 16), fa]
 	var part := 1.0
 	if s.cmd != null and ctl.players() == 1:   # what the commander's tower deals now
 		part = Sim.cmdV(s, "towerPart", 1.0)
 		head += "%s [b]%s[/b] damage a shot%s\n" % [UI.img("s_dmg", 16), ctl._r1(Sim.towerPower(st, s)), ", two at once" if Sim.cmdV(s, "towerShots") > 1 else ""]
 	var tower := {"at": "tower", "btn": tower_btn, "key": "T", "glyph": "upgrade" if tc != null else "", "cap": "Max" if tc == null else UI.coin(tc, 15), "kind": "gold" if tc != null and s.gold >= tc else "cmd", "enabled": tc != null and s.gold >= tc,
-		"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max health (doesn't heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
+		"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else ("+%d max health for the team's tower (doesn't heal), +%s damage for your shots. Upgrade for %s." if ctl.players() > 1 else "+%d max health (doesn't heal), +%s damage. Upgrade for %s.") % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
 	if tl < int(Sim.C("towerElementAt")): tower.tip += "\n[color=#b8ad99]%s[/color]" % ("Then pick its element." if el == "" else "Then it counts as one %s building." % el)
 	elif tl < int(Sim.C("towerFactionAt")): tower.tip += "\n[color=#b8ad99]%s[/color]" % ("Lv %d: pick a faction, +1 to its bonus." % int(Sim.C("towerFactionAt")))
 	if ctl.needs_element() and ctl.picking_element() or ctl.needs_faction() and ctl.picking_faction(): tower.merge({"cap": "Pick", "glyph": "", "kind": "cmd", "enabled": false}, true)   # the choices are up already
@@ -1195,9 +1212,6 @@ func _tower_refresh() -> void:
 			if x.has("unit"):   # Fenja's: the enemy's face beside its words
 				var face := Face.make(x.def, 1, shots, UI.px(84)); face.name = "Face"; b.add_child(face)
 				face.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT); face.offset_left = UI.px(_face_x()); face.offset_right = face.offset_left + UI.px(84); face.offset_top = -UI.px(42); face.offset_bottom = UI.px(42)
-			if x.get("mates", []).size():   # co-op: what it brings each partner to, under your own
-				var m := Partners.mates_row(); b.add_child(m)
-				t.offset_bottom = -UI.px(30)
 	for i in picks.size():
 		var b: Button = tower_pick.get_child(i)
 		(b.get_node("Key") as Label).text = "" if pad_mode or UI.small() else str(i + 1)   # (small boxes have no free corner)
@@ -1228,8 +1242,6 @@ func _box_texts(picks: Array) -> void:
 			continue
 		t.text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img(x.pic, 20), x.name,
 			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if x.has("short") and (_box_short or not x.on) else x.text]   # a choice that unlocks nothing yet only names what it is on the way to
-		var mr := tower_pick.get_child(i).get_node_or_null("Mates")
-		if mr != null: Partners.fill_mates(mr, x.mates, ctl, picks.size() > 6)
 
 func _details_refresh() -> void:
 	var def = ctl.info_def()
@@ -1436,18 +1448,12 @@ func refresh(_force := false) -> void:
 	Partners.name_plate(whose, ctl)
 	_cmd_refresh()
 	_mid_refresh()
-	for i in 2:
-		var te := (tower_you if i == 0 else tower_foe).find_child("Element", true, false) as TextureRect
-		te.visible = st.sides[i].towerEl != ""
-		if te.visible:
-			te.texture = UI.icon_tex("e_" + st.sides[i].towerEl)
-			ElementTip.put(te, st.sides[i].towerEl, CT.tower_shot(st.sides[i].towerEl)); te.set_meta("foes", i == 1)
-		var tf := (tower_you if i == 0 else tower_foe).find_child("Faction", true, false) as TextureRect
-		tf.visible = st.sides[i].towerFa != ""
-		if tf.visible:
-			tf.texture = UI.icon_tex("f_" + st.sides[i].towerFa); tf.mouse_filter = Control.MOUSE_FILTER_PASS
-			tf.tooltip_text = "+1 " + st.sides[i].towerFa
-			tf.accessibility_name = st.sides[i].towerFa
+	# what each tower took: beside its life, but in co-op yours are by your own tower's level, since the life is the whole team's (Evan, 2026-12-29: each
+	# player picks for themselves), and a teammate's on their button (partner_rows.gd)
+	var team: bool = ctl.players() > 1
+	_picked(tower_you, null if team else s, false)
+	_picked(box.tags.tower.panel, s if team else null, false)
+	_picked(tower_foe, st.sides[1], true)
 	var foe_name := tower_foe.find_child("Name", true, false) as Label
 	foe_name.text = st.enemy.name if st.get("lord") != null else str(st.echo.name) if st.get("echo") != null else "Enemy"
 	if st.get("echo") != null and not foe_name.clip_text: _foe_is_player(foe_name, st.sides[1].cmd)

@@ -5,7 +5,7 @@
 # enemy's tower is under there: face, name, gold and income. A player who left is dim, with a crossed-out signal instead of the rest.
 # Every base is on the field already, behind the team's tower (Evan, 2026-12-26); a press takes the view close to that one, and back
 # (battle_screen.gd visit). plate() is the name over the console while you read a building of theirs.
-# mates_row() is another thing the team shares: what the tower's element would bring each partner's count to, in the boxes of that pick.
+# After the name, but not on the low lines of a fight: the element and the faction they picked for the tower (Evan, 2026-12-29: every player has their own).
 # Everything here comes from the battle every copy runs (st.sides) and the room's own list of who is ready and who left.
 extends VBoxContainer
 
@@ -44,7 +44,7 @@ static func lines(ctl) -> Array:
 		if 2 * p == ctl.me: continue
 		var s = ctl.st.sides[2 * p]
 		out.append({"p": p, "name": str(ctl.coop_names[p]) if p < ctl.coop_names.size() else "Player %d" % (p + 1), "cmd": s.cmd,
-			"income": GoldLine.tip(ctl, s), "left": to_place(s), "ready": p < team.ready.size() and bool(team.ready[p]),
+			"income": GoldLine.tip(ctl, s), "left": to_place(s), "tower": s.towerLvl, "el": s.towerEl, "fa": s.towerFa, "ready": p < team.ready.size() and bool(team.ready[p]),
 			"away": p < team.away.size() and bool(team.away[p])})
 	return out
 
@@ -54,7 +54,7 @@ func refresh(ctl, pad: bool) -> void:
 	var build: bool = ctl.is_build()
 	var ls := lines(ctl)
 	var next := next_up(ctl)
-	var sig := str([ls.map(func(l): return [l.p, l.name, l.away, l.income] + ([l.left, l.ready] if build else [])), build, pad, ctl.at, next, width, UI.k, UI.text_k, UI.boost, Coop.hex(0)])
+	var sig := str([ls.map(func(l): return [l.p, l.name, l.away, l.income, l.tower, l.el, l.fa] + ([l.left, l.ready] if build else [])), build, pad, ctl.at, next, width, UI.k, UI.text_k, UI.boost, Coop.hex(0)])
 	if sig == _sig: update(ctl); return
 	_sig = sig
 	_money.clear()
@@ -73,7 +73,7 @@ func refresh(ctl, pad: bool) -> void:
 		r.name = "Partner%d" % l.p
 		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		add_child(r)
-		Lists.tipped(self, r, _named(l) + ("\nThe AI plays for them." if l.away else "\n" + l.income)
+		Lists.tipped(self, r, _named(l) + ("\nThe AI plays for them." if l.away else "\n" + l.income) + _tower_line(l)
 			+ "\n" + ("Back" if on else "Go to their base") + ("" if pad or key == "" else "  [color=#ffe08a](%s)[/color]" % key), pad)
 		_pressed(r, l.p, on)
 		if pad and held == l.p: r.grab_focus()
@@ -169,10 +169,11 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.custom_minimum_size.x = UI.px(6) if key != "" else 0.0
 	top.add_child(gap)
+	var took := _picks(top, l)
 	var tag: Control = UI.label(key, 14, Color("#ffe08a"), "bold", 3) if key != "" else Control.new()
 	tag.name = "Key"
 	top.add_child(tag)
-	var room := width - UI.px(PAD.x + PAD.z + 40 + 7) - _text(of).x - (_text(tag).x + UI.px(7) if key != "" else 0.0)
+	var room := width - UI.px(PAD.x + PAD.z + 40 + 7) - _text(of).x - (_text(tag).x + UI.px(7) if key != "" else 0.0) - took
 	nm.custom_minimum_size.x = minf(_text(nm).x, floorf(room))
 	var low := HBoxContainer.new()
 	low.add_theme_constant_override("separation", UI.px(6))
@@ -195,6 +196,28 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	low.add_child(t)
 	return box
 
+# what they picked for the tower, as beside your own tower's level. Returns the room it takes
+static func _picks(h: Control, l: Dictionary) -> float:
+	var w := 0.0
+	for pic in [["Element", "e_", l.el], ["Faction", "f_", l.fa]]:
+		if pic[2] == "": continue
+		var t := TextureRect.new(); t.name = pic[0]
+		t.texture = UI.icon_tex(pic[1] + pic[2])
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		t.custom_minimum_size = Vector2(UI.px(23), UI.px(19))
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(t)
+		w += t.custom_minimum_size.x
+	return w
+
+# "Tower Lv 3: Fire, Undead"
+static func _tower_line(l: Dictionary) -> String:
+	if l.tower == 0: return ""
+	var of := [l.el, l.fa].filter(func(x): return x != "")
+	return "\nTower Lv %d%s" % [l.tower, ": " + ", ".join(of) if of.size() else ""]
+
 func _gold(l: Dictionary) -> Control:
 	_money[l.p] = GoldLine.new()
 	return _money[l.p]
@@ -205,32 +228,6 @@ static func _name_label(l: Dictionary) -> Label:
 	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	return nm
-
-# ---------- the tower's pick: what it brings each partner's count to, at the foot of its box (battle_hud.gd _tower_refresh) ----------
-static func mates_row() -> HBoxContainer:
-	var h := HBoxContainer.new(); h.name = "Mates"
-	h.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	h.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	h.offset_bottom = -UI.px(6)
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", UI.px(7))
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return h
-
-# ms: battle_controller.gd mates(). A disc in the player's colour, and the two numbers, gold where a bonus switches on; for two or three
-# partners the boxes only have room for what it comes to (tight: seven or eight boxes, narrower ones)
-static func fill_mates(h: HBoxContainer, ms: Array, ctl, tight := false) -> void:
-	var sig := str([ms, Coop.hex(0)])
-	if h.get_meta("sig", "") == sig: return
-	h.set_meta("sig", sig)
-	for c in h.get_children(): h.remove_child(c); c.queue_free()
-	for m in ms:
-		var one := HBoxContainer.new(); one.name = "Mate%d" % m.p
-		one.add_theme_constant_override("separation", UI.px(2))
-		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		one.add_child(Mark.new("disc", 13, Coop.color(m.p)))
-		one.add_child(UI.label("%d\u00a0→\u00a0%d" % [m.from, m.to] if ms.size() < 2 else "→\u00a0%d" % m.to if ms.size() < 3 else ("%d" if tight else "→%d") % m.to, 14.5, Color("#ffd76a") if m.on else Color("#b8ad99"), "bold", 2))
-		h.add_child(one)
 
 static func _face(l: Dictionary, size := 34.0) -> Control:
 	var px := UI.px(size)

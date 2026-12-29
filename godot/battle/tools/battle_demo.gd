@@ -114,7 +114,7 @@ func _set_towers(d: Dictionary) -> void:
 	for k in d:
 		var sd = st.sides[0 if k == "you" else 1]
 		var v: PackedStringArray = str(d[k]).split("/")
-		while sd.towerLvl < int(v[0]): sd.towerMaxHp += Sim.towerGain(sd).hp; sd.towerLvl += 1
+		while sd.towerLvl < int(v[0]): Sim.raiseTower(sd, sd)
 		sd.towerHp = sd.towerMaxHp * float(v[1])
 
 # the bot builds (every player in co-op), then the round starts

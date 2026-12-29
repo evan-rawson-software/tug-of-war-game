@@ -202,7 +202,7 @@ func draw(rdt: float) -> void:
 		_vclock = vclock
 		units.update(st, sdt, a, ticked, rdt)
 		if st.get("lord") != null: _gate(st, rdt)
-		for i in 2: field.towers[i].update(st.sides[i], rdt, _t, fx)
+		for i in 2: field.towers[i].update(st.sides[i], rdt, _t, fx, st.sides.filter(func(s): return i == 0 and s.team == 0 and s.idx > 0))
 		fx.update(st, sdt, rdt, _t, units, field.towers)
 		bounty.step(st, rdt)
 		camera.h_offset = fx.jolt * 0.7 * sin(_t * 47.0); camera.v_offset = fx.jolt * sin(_t * 39.0 + 1.0)

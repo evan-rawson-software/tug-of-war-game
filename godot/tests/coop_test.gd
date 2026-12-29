@@ -35,6 +35,7 @@ func run() -> bool:
 	if quick >= 6:
 		for k in counts: ok(counts[k] > 0, "never reached: " + k)
 	for s in 2: _stand_in(first + s)
+	_stand_in_tower()
 	_events()
 	_sizes()
 	await process_frame   # nodes come into the tree now
@@ -424,6 +425,27 @@ func _stand_in(s: int) -> void:
 	ok(side.placed.size() >= 3 and side.placed.any(func(b): return b.level > 1), "it grows (%d buildings)" % side.placed.size())
 	ok(side.placed.all(func(b): return b.level < GD.CFG.pathLevel or b.path != null or b.both), "with its paths picked")
 
+# ---- and the tower: what they left unpicked is picked, and a first level bought once its element switches on a bonus of 4 ----
+func _stand_in_tower() -> void:
+	var fire: Array = GD.BUILDINGS.filter(func(d): return d.element == "Fire" and d.kind == "spawner").map(func(d): return d.id).slice(0, 4)
+	for left in [0, 1, 3]:
+		var st := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": [{"ids": fire, "enemy": Sim.rollEnemy(2)}]})
+		var side: Sim.SideState = st.sides[2]
+		side.foe = {"opening": []}
+		side.gold = 1e6
+		for id in fire.slice(0, 3):
+			var at = Value.spot(side, GD.DEF[id])
+			Sim.place(st, 2, id, at[0], at[1], at[2])
+		ok(side.counts.Fire == 3, "three Fire buildings")
+		for k in left: Sim.upgradeTower(st, 2)
+		EnemyAi.standIn(st, 2)
+		ok(side.towerLvl == maxi(1, left) and side.towerEl == "Fire" and side.counts.Fire >= 4, "gone at tower level %d: Fire, for the bonus of 4" % left)
+		ok((side.towerFa != "") == (left == 3) and st.sides[0].towerLvl == 0 and st.sides[0].towerEl == "", "and a faction at level 3, all for themselves")
+	var st := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": [{"ids": ["d_frost", "o_earth"], "enemy": Sim.rollEnemy(2)}]})
+	st.sides[2].foe = {"opening": []}
+	EnemyAi.standIn(st, 2)
+	ok(st.sides[2].towerLvl == 0, "no level that switches on nothing much")
+
 # ---- the lane grows with the team, and its one tower starts with a tower's life for every player ----
 func _sizes() -> void:
 	var base: float = GD.CFG.towerHp
@@ -522,7 +544,7 @@ func _fight(st: Dictionary, n: int, g: Value.Rand) -> void:
 			for u: Sim.Unit in st.units:
 				if absf(u.lat) > st.laneHalf + 1e-6 or u.pos < 0.0 or u.pos > st.laneLen or st.sides[u.owner].team != u.side: out += 1
 		for sd: Sim.SideState in st.sides:
-			ok(sd.idx < 2 or (sd.towerLvl == 0 and sd.towerMaxHp == GD.CFG.towerHp), "only the first two sides hold towers")
+			ok(sd.idx < 2 or (sd.raised == 0 and sd.towerMaxHp == GD.CFG.towerHp), "only the first two sides hold towers")
 			ok(is_finite(sd.gold) and is_finite(sd.towerHp), "gold and tower life are numbers")
 	ok(out == 0, "units outside the lane or with the wrong owner: %d" % out)
 	for k in n:

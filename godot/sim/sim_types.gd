@@ -297,6 +297,7 @@ class Shot:
 	var dmg: float = 0.0       # an Opening volley's
 	var goblin: bool = false   # a Doomflinger's stone with a goblin on it
 	var gun: int = -1          # co-op: the player (their side) whose shot of the shared tower this is; -1: the tower's own, or a Spiresinger's
+	var whose: int             # a tower's: the side whose levels and element it carries
 	var landed: bool = false
 	func missed() -> bool: return by != null and blows.is_empty() and dmg == 0   # its shooter was blinded
 	var at := Vector2.ZERO     # where it landed (pos, lat), for what draws the battle
@@ -473,9 +474,14 @@ class SideState:
 	var lean: int = 0        # Split Lane: the road the enemy leans on now (pickRoads)
 	var gold: float
 	var mine: int = 0
+	# co-op: every player upgrades the shared tower for themselves (Evan, 2026-12-29: "each player should be able to upgrade the tower to give themselves an
+	# element / faction bonus"), so its levels, picks and damage are each side's own. Its life is the team's, on their first side
 	var towerLvl: int = 0
-	var towerEl: String = ""   # the element picked for the tower at level towerElementAt ("": none yet); every side of the team has it
+	var towerEl: String = ""   # the element picked for the tower at level towerElementAt ("": none yet)
 	var towerFa: String = ""   # the faction picked for the tower at level towerFactionAt, the same way
+	var built: int = 0         # a team's first side: the levels bought in this battle, by everyone together,
+	var raised: float = 0.0    # the life they added to the tower,
+	var crew: int = 1          # and how many players share it
 	var towerHp: float
 	var towerMaxHp: float
 	var towerBase: float      # the life a plain tower begins with here: CFG.towerHp, more for a co-op team's
@@ -534,7 +540,6 @@ class SideState:
 	var trophies: int = 0
 	var masterwork: bool = false   # 6 Dwarves: this round's free upgrade is there to take
 	var hornAt: int = 0      # the relic Last Horn: the round it blew (0: not yet)
-	var walls: int = 0       # its team's tower level, for the relic Keystone
 	var now: int = 1         # the round, for Deeproot Acorn
 	var tagBonus = null
 	var bonusIncome: float = 0.0
