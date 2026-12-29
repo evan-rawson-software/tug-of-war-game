@@ -147,7 +147,8 @@ func _start(r, c: Come) -> void:
 			_burst(at, 3.3, EMBER, BURST_BIG, 1.0); _shaft(at, 8.5, 2.6, c.col)
 			fx.flash(at + Vector3(0, 0.6, 0), Color("#ff8a3a"), 5.5, 0.4); fx.sparks(at + Vector3(0, 0.3, 0), Color("#ffb04a"), 30, 7.0, 1.0, 0.16, -5, 2.2)
 			fx.puffs(at + Vector3(0, 0.3, 0), Color("#3c3030"), 10, 1.2, 1.2, 1.5, 1.4, 0.7); fx.shake(0.24); came.emit("gate", at)
-		"tumble", "drop": pass
+		"tumble": _shaft(at, 6.0, 1.3, c.col)      # as it gets off its stone: most come down behind somebody bigger
+		"drop": pass
 		"build": pass
 		_: _burst(at, 1.3 * r.size, c.col); came.emit("pop", at)
 
@@ -164,7 +165,7 @@ func _land(r, c: Come) -> void:
 			if units.power: units.power.arrive(r)
 			if c.big: fx.shake(0.14)
 		"tumble":
-			_burst(at, size, c.col); _shaft(at, 4.0, 0.9, c.col); came.emit("tumble", at)
+			_burst(at, size, c.col); came.emit("tumble", at)
 			fx.puffs(at + Vector3(0, 0.15, 0), Color("#c9b08a"), 4, 0.5, 0.5, 0.7, 0.35, 0.6)
 		"build": _burst(at, size, c.col); _shaft(at, 4.2, 1.0, c.col); fx.puffs(at + Vector3(0, 0.2, 0), Color("#c9b08a"), 5, 0.5, 0.5, 0.8, 0.4, 0.6)
 		"drop":
