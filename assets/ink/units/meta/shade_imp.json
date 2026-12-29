@@ -1,13 +1,14 @@
 {
  "slug": "shade_imp",
- "hit": 10,
- "abilityHit": 22,
+ "hit": 7,
+ "abilityHit": 4,
  "actions": {
-  "idle": 48,
-  "walk": 16,
-  "attack": 24,
-  "ability": 36,
-  "die": 48
+  "idle": 64,
+  "walk": 18,
+  "attack": 18,
+  "attack2": 18,
+  "ability": 24,
+  "die": 44
  },
  "tier": 0,
  "element": "Shadow",
@@ -78,5 +79,7 @@
    "#331f46",
    "#160c20"
   ]
- }
+ },
+ "hit2": 7,
+ "stride": 2.656
 }
