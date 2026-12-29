@@ -384,7 +384,7 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 		var harvest = e[5] if e.size() > 5 else 0
 		var path = e[6] if e.size() > 6 else null
 		var def = GD.DEF.get(id)
-		if def == null or (side.burnt != null and is_same(side.burnt.def, def)):
+		if def == null:
 			continue
 		var wh = foot(def, rot)
 		var rt = turnOf(def, rot)
@@ -3494,7 +3494,7 @@ static func towerWard(st: Dictionary, side: SideState, at: Dictionary):
 	return best
 
 # The last boss's second phase (GD.RUN.BOSS_PHASE), once a fight: when his tower is down to gateAt of its life the gate bursts,
-# the fire takes every unit on the lane, both sides', and the round ends there, so both sides build again on an empty lane (ashfall()).
+# the fire takes every unit on the lane, both sides', and the round ends there, so both sides build again on an empty lane.
 # He stands before the gate himself from then on (st.lord), and what was left of the tower's life is his: the empty tower
 # neither shoots nor can be hurt.
 static func gateBreaks(st: Dictionary) -> void:
@@ -3512,33 +3512,8 @@ static func gateBreaks(st: Dictionary) -> void:
 	u.lord = true
 	u.shield = 0.0
 	st["lord"] = u
-	if GD.RUN.ASHFALL.on: ashfall(st)
 	endRound(st)
 	st["wave0"] = st.round
-
-# Ashfall (GD.RUN.ASHFALL): as the last boss's gate bursts, the fire also burns the building of each base that has dealt the
-# most damage (the top spawner of the damage list), and all the gold spent on it comes back. It is gone for the rest of the battle, so the build phase that
-# follows is a second opening. A base's only spawner is spared: nobody faces him without units.
-static func ashfall(st: Dictionary) -> void:
-	for side in st.sides:
-		var top = ashfallTakes(side)
-		if top == null: continue
-		side.gold += top.spent
-		for k in side.cells.keys():
-			if side.cells[k] == top.uid: side.cells.erase(k)
-		side.placed = side.placed.filter(func(b): return not is_same(b, top))
-		side.stored = side.stored.filter(func(b): return not is_same(b, top))
-		side.loadout = side.loadout.filter(func(d): return not is_same(d, top.def))
-		side.burnt = top
-		recount(side)
-
-# the building it would take from a side as things stand, or null
-static func ashfallTakes(side: SideState) -> Building:
-	if side.loadout.filter(func(d): return d.kind == "spawner").size() < 2: return null
-	var top: Building = null
-	for b in owned(side):   # one in the inventory too: picking it up doesn't save it
-		if b.def.kind == "spawner" and b.counts()[0] > (top.counts()[0] if top != null else 0.0): top = b
-	return top
 
 # whether two units on the same layer walk through each other: one is underground or dragged along by a chain, or a Rimehorn tramples a small enemy
 static func passes(a: Unit, b: Unit) -> bool:

@@ -682,8 +682,6 @@ func _on_shot(_id: String) -> void:
 	for cid in cards:
 		var c: Dictionary = cards[cid]
 		if c.pic.texture == null: c.pic.texture = shots.get_tex(c.def)
-	var ash := news.get_node_or_null("AshNews")
-	if ash != null: (ash.find_child("Pic", true, false) as TextureRect).texture = shots.get_tex(ctl.side().burnt.def)
 
 # what can be pressed now: [{btn, at, key, cap, glyph, badge, tip, enabled, sel}], null for an empty place. In a fight the twelve places of
 # the command card; in the build phase the hand's ten first, then the rest, each with its place in "at" (build_box.gd)
@@ -1344,10 +1342,9 @@ func _fill_twists() -> void:
 	if ctl.sundered(): _make_strips()
 	_fill_rules()
 
-# the last boss's rules, side by side in fire's colours. Ashfall's goes once it has fallen
+# the last boss's rules, side by side in fire's colours
 var rule_row: HBoxContainer
 func _fill_rules() -> void:
-	if rule_row != null and is_instance_valid(rule_row) and rule_row.get_parent() == twist_chips: twist_chips.remove_child(rule_row); rule_row.queue_free()
 	rule_row = null
 	var rules: Array = ctl.boss_rules()
 	if rules.is_empty(): return
@@ -1359,45 +1356,9 @@ func _fill_rules() -> void:
 		var ic := TextureRect.new(); ic.texture = Icons.dare(r.id, 64); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ic.custom_minimum_size = Vector2(UI.px(24), UI.px(24)); h.add_child(ic)
 		h.add_child(UI.label(r.name, 16, Color("#ffc79a"), "bold", 3))
-		p.set_meta("text", ctl.cap(r.text)); p.tooltip_text = p.get_meta("text")
+		p.tooltip_text = ctl.cap(r.text)
 		rule_row.add_child(p)
 	twist_chips.add_child(rule_row)
-
-func _rules_refresh() -> void:
-	var now: Array = ctl.boss_rules().map(func(r): return "Rule_" + r.id)
-	var have: Array = rule_row.get_children().map(func(c): return str(c.name)) if rule_row != null and is_instance_valid(rule_row) else []
-	if now != have: _fill_rules(); _layout.call_deferred()
-	var a = rule_row.get_node_or_null("Rule_ashfall") if rule_row != null else null
-	if a != null:
-		var b = ctl.ashfall_takes()
-		a.tooltip_text = a.get_meta("text") + ("\nYours would be your %s." % b.def.name if b != null else "")
-
-# Ashfall took a building of yours: its picture, its name and what you got back, under the round for a while or until the next fight
-func ash_news(b, life := 8.0) -> void:
-	ash_gone()
-	var p := UI.panel("slab", Vector4(12, 8, 22, 9)); p.name = "AshNews"
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", UI.px(12)); p.add_child(h)
-	var pic := TextureRect.new(); pic.name = "Pic"; pic.texture = shots.get_tex(b.def) if shots else null
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.custom_minimum_size = Vector2(UI.px(84), UI.px(70)); pic.modulate = Color(1.0, 0.62, 0.45); h.add_child(pic)
-	var fl := TextureRect.new(); fl.texture = Icons.dare("ashfall", 96); fl.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; fl.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	fl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); fl.offset_left = -UI.px(36); fl.offset_top = -UI.px(36); pic.add_child(fl)
-	var v := VBoxContainer.new(); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_theme_constant_override("separation", UI.px(1)); h.add_child(v)
-	v.add_child(UI.label("%s burned down" % b.def.name, 21, Color("#ffb27a"), "bold", 5))
-	v.add_child(UI.label("+%s gold back" % CT.whole(roundi(b.spent)), 18, Color(P.GOLD_LIGHT), "bold", 4))
-	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	p.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
-	news.add_child(p)
-	_layout()
-	var tw := p.create_tween()
-	tw.tween_property(p, "modulate:a", 1.0, 0.0 if calm else 0.25).from(0.0)
-	tw.tween_interval(life)
-	tw.tween_property(p, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(p.queue_free)
-
-func ash_gone() -> void:
-	var p := news.get_node_or_null("AshNews")
-	if p != null: news.remove_child(p); p.queue_free()
 
 # Split Lane: how many spawners each team sends down each road, either side of the twist's name, also while they fight (Evan,
 # 2026-12-25: "Yes, keep them up"), and under them both armies' health on that road (2026-12-27: "Yes, show army health"). The road of the card in hand or the building selected is framed; its Lane button switches it
@@ -1488,8 +1449,6 @@ func refresh(_force := false) -> void:
 	_gold_to(s.gold, build)
 	income_label.text = "Income [b][color=#f0cf85]+%s[/color][/b]" % CT.whole(ctl.income())
 	gold_panel.tooltip_text = ctl.income_line()
-	_rules_refresh()
-	if not build: ash_gone()
 	bonuses.refresh(ctl, pad_mode)
 	partners.width = gold_panel.size.x
 	partners.refresh(ctl, pad_mode)

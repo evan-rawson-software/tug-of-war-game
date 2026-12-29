@@ -5,8 +5,7 @@
 # shaped, partly turned buildings (alone, one selected, a ghost that fits, one that
 # doesn't, the same turned, and the enemy's base in the report); --base the build area in round 5 (a ghost that fits, one that
 # doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards;
-# --ashfall the last boss's gate bursting, your best building burning and the report after it (film it with Godot's
-# --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
+# --gate the last boss's rule, his gate bursting and the report after it (film it with Godot's --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
 # colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --traits buildings found with a trait: their cards, a tooltip, the details, the paths, a unit; --text 1.3 the same with the Extra large text; --match how a building fares against
 # the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads (and in co-op with --coop);
@@ -123,13 +122,13 @@ func _finish_round_from_build() -> void:
 	while ctl.st.phase == "combat": Sim.tick(ctl.st, Sim.C("dt"))
 	ctl._check_phase()
 
-func _ashfall_shots(pre: String) -> void:
+func _gate_shots(pre: String) -> void:
 	var setup: Dictionary = ctl.setup.duplicate(true)
 	setup.opts.enemy = {"rules": {"warlord": true, "laststand": true}}
 	setup.enemy.name = GD.SUMMONS.warlord.name
 	scr.start(setup, {"record": {}})
 	await _wait(1.0)
-	await _grab(pre + "ash0_start")
+	await _grab(pre + "gate0_start")
 	var me = ctl.st.sides[0]
 	me.gold = 20000.0
 	for e in [["h_fire", 1, 2], ["o_earth", 3, 3], ["e_earth", 2, 1], ["d_frost", 4, 2]]:
@@ -141,23 +140,19 @@ func _ashfall_shots(pre: String) -> void:
 	await _wait(1.0)
 	ctl.start_round()
 	await _wait(5.0)
-	await _grab(pre + "ash0_fight")
+	await _grab(pre + "gate1_fight")
 	me.placed[0].dmgDone += 5000.0; me.placed[0].kills += 21
 	var foe = ctl.st.sides[1]
 	foe.placed[0].dmgDone += 3000.0
 	foe.towerHp = foe.towerMaxHp * float(GD.CFG.gateAt) - 1.0
 	await _wait(1.6)
-	await _grab(pre + "ash1_gate")
-	await _wait(1.9)
-	await _grab(pre + "ash2_burning")
-	await _wait(0.6)
-	await _grab(pre + "ash3_gold")
-	await _wait(2.5)
-	await _grab(pre + "ash4_after")
+	await _grab(pre + "gate2_bursts")
+	await _wait(4.5)
+	await _grab(pre + "gate3_after")
 	ctl.st.lord.dmgDone = 1800.0
 	ctl.st.phase = "over"; ctl.st.winner = 0
 	await _wait(5.0)
-	await _grab(pre + "ash5_report")
+	await _grab(pre + "gate4_report")
 
 func run(s, out_dir: String, args: Array) -> void:
 	scr = s; ctl = s.ctl; dir = out_dir
@@ -193,8 +188,8 @@ func run(s, out_dir: String, args: Array) -> void:
 	if "--match" in args:
 		await _match_shots(pre, args)
 		return
-	if "--ashfall" in args:
-		await _ashfall_shots(pre)
+	if "--gate" in args:
+		await _gate_shots(pre)
 		return
 	if "--map" in args:
 		await _map_shots(pre, args)
@@ -595,12 +590,11 @@ func _report_shots(pre: String, args: Array) -> void:
 		while ctl.st.phase != "over" and ctl.st.round <= 4:
 			Sim.startRound(ctl.st)
 			while ctl.st.phase == "combat": Sim.tick(ctl.st, Sim.C("dt"))
-		if how.ends_with("many"):   # copies, and one that Ashfall took
+		if how.ends_with("many"):   # copies
 			var s = ctl.side()
 			var b = s.placed[0]
 			for i in 2:
 				var c := Sim.Building.new(); c.def = b.def; c.level = 4 + i; c.path = "AB"[i]; c.dmgDone = 700.0 * (i + 1); c.kills = 3; s.placed.append(c)
-			s.burnt = s.placed[1]; s.placed.remove_at(1)
 			for id in MANY:   # more kinds than fit: the lists scroll
 				if s.placed.any(func(x): return x.def.id == id): continue
 				var c := Sim.Building.new(); c.def = GD.DEF[id]; c.dmgDone = 90.0 * c.def.cost / 10.0; c.taken = 800.0; c.kills = 2; s.placed.append(c)

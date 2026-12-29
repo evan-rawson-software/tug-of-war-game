@@ -177,7 +177,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	_frame_wait = 0.0 if building else -1.0
 	hud.set_phase_visuals(building)
 	_banner_lets_clicks()
-	var tw: Array = ctl.twists() + ctl.boss_rules().filter(func(r): return r.id != "ashfall")
+	var tw: Array = ctl.twists() + ctl.boss_rules()
 	if not state.is_empty(): hud.show_banner("Round %d" % ctl.st.round, "Build phase" if building else "Fight!")
 	elif tw.is_empty(): hud.show_banner("Round 1", "Build phase: place your buildings")
 	else: hud.show_banner(" and ".join(tw.map(func(t): return t.name)), "\n".join(tw.map(func(t): return ctl.cap(t.text))), Color(P_GOLD()), 0, 4.0)
@@ -536,7 +536,7 @@ func _show_gate() -> void:
 	_gate_shown = true
 	_audio("play", "quake"); _audio("play", "crash")
 	hud.show_banner(ctl.st.enemy.name, "Kill him to win", Color("#ffb27a"), 2)
-	if hud.calm: _ashfall(); return
+	if hud.calm: return
 	# the shot is made for the usual angle; yours comes back after it, unless you turned the view meanwhile
 	var turned: float = view.camera.turn
 	view.camera.reset_view()
@@ -549,24 +549,6 @@ func _show_gate() -> void:
 		if view.camera.turn == 0.0: view.camera.turn = turned
 		view.camera.settle_view()
 		_frame_wait = 0.0
-		await get_tree().create_timer(0.5).timeout
-		_ashfall()
-
-# Ashfall (Sim.ashfall): your best building goes up in flames, and the gold spent on it comes back out of them
-func _ashfall() -> void:
-	if not ctl.is_build(): return
-	for b in boards: if b != board: b.burn()
-	if not board.burn(): return
-	var b = ctl.side().burnt
-	hud.hide_banner()
-	_audio("play", "fire"); _audio("play", "crash")
-	hud.ash_news(b)
-	if not hud.calm: view.fx.shake(0.5)
-	await get_tree().create_timer(board.BURN_TIME - 0.2).timeout
-	var at: Vector2 = board.ash_screen(view.camera)
-	if at == Vector2.INF: return   # you built there already
-	_audio("ui", "coin")
-	hud.float_text(at, "+%d" % roundi(b.spent), Color("#ffc83a"), 52, 2.2)
 
 static func P_GOLD() -> String: return "#f0cf85"
 
