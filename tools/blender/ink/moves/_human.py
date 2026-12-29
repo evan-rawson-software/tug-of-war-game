@@ -34,7 +34,7 @@ def _led(u, P, bone, grip, lgrip=None, lelbow=None):
     """Finishes a pose: turns 'd:<bone>', 'sl', 'gap', 'free', 'off' into an aim, a place and a left hand."""
     P = dict(P); lead = P.pop('d:' + bone, None); s = P.pop('sl', Lo(0))['l'][0]; gap = P.pop('gap', None); free = P.pop('free', None); off = clamp(P.pop('off', Lo(0))['l'][0]); roll = P.pop('roll', Lo(0))['l'][0]
     if lead is None: return loose(u, P, grip)
-    d = V(lead['l']).normalized(); P['aims'] = {**P.get('aims', {}), bone: wdir(d, roll)}
+    d = V(lead['l']).normalized(); P['aims'] = {**P.get('aims', {}), bone: wdir(d, roll), **{k[2:]: wdir(V(P.pop(k)['l'])) for k in [k for k in P if k.startswith('d:')]}}
     M = _rig(u).fk({k: v for k, v in P.items() if k != 'aims'}, 'hand_R'); fist = M @ V(grip)
     P[bone] = {**P.get(bone, {}), 'l': tuple(M.to_3x3().inverted() @ (d * s))}
     if gap is not None:
