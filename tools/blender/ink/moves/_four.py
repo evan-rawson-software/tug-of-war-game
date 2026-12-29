@@ -46,8 +46,15 @@ def _write(u, n, at, sec, about, after, shut):
     for f in sorted(out): u.key(f, out[f])
 def loop4(u, n, at, sec=(), about=None, after=None): _write(u, n, at, sec, about, after, True)
 def play4(u, n, keys, sec=(), about=None, after=None):
-    """moves_kit.play() for four feet: keys [(frame, pose, how it leaves: '' flows, 'snap', 'in', 'out', 'hold')]."""
-    got = {}; K.play(types.SimpleNamespace(key=lambda f, P: got.__setitem__(f, P)), n, [(k[0], k[1], {'go': k[2]} if len(k) > 2 and k[2] else {}) for k in keys]); _write(u, n, lambda f: got[f], sec, about, after, False)
+    """moves_kit.play() for four feet: keys [(frame, pose, how it leaves: '' flows, 'snap', 'in', 'out', 'hold')]. A foot that goes from one place on the ground to another lifts on the way."""
+    got = {}; K.play(types.SimpleNamespace(key=lambda f, P: got.__setitem__(f, P)), n, [(k[0], k[1], {'go': k[2]} if len(k) > 2 and k[2] else {}) for k in keys])
+    for a, b in zip(keys, keys[1:]):
+        if 'follow' in a[1] or 'follow' in b[1]: continue
+        for ft in CH4:
+            p, q = (Vector(k[1].get('ik:' + ft, {}).get('l', (0, 0, 0))) for k in (a, b)); d = (p - q).xy.length
+            if d > .05 and max(p.z, q.z) < .03:
+                for f in range(a[0] + 1, b[0]): g = got[f].setdefault('ik:' + ft, {'l': (0, 0, 0), 'r': (0, 0, 0)}); w = math.sin(PI * (f - a[0]) / (b[0] - a[0])) ** .7; g['l'] = (g['l'][0], g['l'][1], g['l'][2] + min(.24, .06 + .35 * d) * w); g['r'] = (g['r'][0] + min(.5, d) * w, *g['r'][1:])
+    _write(u, n, lambda f: got[f], sec, about, after, False)
 def lay(u, P, bone, at, turn, k=1., s=None):
     """Puts a bone at a place of the unit's frame with a turn (Euler, or a 3x3) of its own, whatever its parent does; k: how far from where the pose has it (0) to there (1)."""
     r = rig4(u); A = {b: v for b, v in P.items() if b != 'aims'}; M0 = r.fk(A, bone); par = u.BONES[bone][0]; base = r.fk(A, par) @ Matrix.Translation(u.H[bone] - u.H[par])
