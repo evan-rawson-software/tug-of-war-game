@@ -112,6 +112,7 @@ func _paths() -> void:
 				"e_lightB": ok(Sim.place(x.st, 0, "h_earth", 1, 2, 1) != null and Sim.retriggered(s).size() == 2, "Twin wells fires two spawners")
 				_:
 					ok(spec(x0) != spec(x), key + ": changes its units")
+					if d.id + p == "d_stormB": ok(near(spec(x0)[2] / spec(x)[2], 1 + float(d.paths.B.v)) and spec(x0)[1] == spec(x)[1], key + ": units beside it attack faster, no harder")
 					if d.paths[p].get("grow", false):
 						var x5 := setup(d.id, 5, p)
 						ok(near(Sim.pathVal(x5.b), d.paths[p].v * (1 + GD.CFG.pathGrow)) and spec(x5) != spec(x), key + ": grows with level 5")

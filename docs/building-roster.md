@@ -89,7 +89,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Ability: Chain: Units from adjacent buildings also hit 1 more enemy for 25% damage.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Overcharge: Chains to 2 enemies instead of 1. Grows 25% of 0.25 per level after 4.
-- Path B, Grounding: Units from adjacent buildings take 25% less Magic damage. Grows 25% of 0.25 per level after 4.
+- Path B, Live wire: Units from adjacent buildings have +15% attack speed. Grows 25% of 0.15 per level after 4.
 
 **Stonebreaker Gate** (Earth, spawner, Gold, 6 tiles, 1100 gold)
 - Unit: 1 x Earthshaker, melee, Siege damage, Heavy armor. Health 696, damage 43 every 1.7s, range 3, speed 4.5. Bounty 98 gold.

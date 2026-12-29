@@ -390,7 +390,7 @@
    "card": {"name": "Chain", "text": "Units from adjacent buildings also hit 1 more enemy for 25% damage."},
    "paths": {
     "A": {"name": "Overcharge", "text": "Chains to 2 enemies instead of 1.", "v": 0.25, "fit": {"base": 1.2}, "grow": true},
-    "B": {"name": "Grounding", "text": "Units from adjacent buildings take 25% less Magic damage.", "v": 0.25, "fit": {"base": 0.3, "magic": 3}, "grow": true}
+    "B": {"name": "Live wire", "text": "Units from adjacent buildings have +15% attack speed.", "v": 0.15, "fit": {"base": 1.1, "ranged": 0.1}, "grow": true}
    }
   },
   {

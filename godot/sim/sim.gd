@@ -1272,7 +1272,7 @@ static func auraPath(s: Dictionary, ak: String, v: float) -> void:
 	var t: Dictionary = s.traits
 	match ak:
 		"d_stormA": t.chainN = 2; t.chainPct = v
-		"d_stormB": t.magicWard = maxf(num(t.get("magicWard")), minf(0.75, v))
+		"d_stormB": s.ivl /= 1 + v
 		"e_earthA": t.regenRate = maxf(num(t.get("regenRate")), v)
 		"e_earthB": t.bark = maxf(num(t.get("bark")), minf(0.75, v))
 		"u_frostA": t.boneArmy = maxf(num(t.get("boneArmy")), v)
@@ -2109,7 +2109,6 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if tgt.vulnT > 0: m *= 1.25
 	if tgt.frozenT > 0: m *= 2
 	if has(ts, "Humans", tgt): m *= bonusC(ts, "Humans", "discipline")
-	if truthy(T.get("magicWard")) and dtype == "Magic": m *= 1 - float(T.magicWard)
 	if truthy(T.get("bark")) and phys: m *= 1 - float(T.bark)
 	if truthy(T.get("stoneForm")): m *= 1 - float(T.stoneForm)
 	if tgt.consT > 0:
