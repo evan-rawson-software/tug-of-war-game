@@ -1,5 +1,5 @@
 """Shade Imp: a pickpocket with bat wings who finds all this terribly funny. He never walks where he can skip: two pattering steps, a clap of the wings, a glide; drops on people knife first, spins like a top, and sniggers behind his claw."""
-_h = os.path.dirname(__file__); GRIP = (0, 0, 0); [exec(open(os.path.join(_h, q)).read(), globals()) for q in ('_ik.py', '_undead.py', '_demon.py')]
+_h = os.path.dirname(__file__); GRIP = (0, 0, 0); [exec(open(os.path.join(_h, q)).read(), globals()) for q in ('_ik.py', '_undead.py', '_demon.py', '_small.py')]
 B = Body({'R': (0, 0, 0), 'L': (0, 0, 0)}, elbows={'R': (-1, .7, .1), 'L': (1, .7, .1)})
 MID = V((0, 0, .52))         # what he turns about in the air
 SP = {**SPRINGS, 'wtip_R': dict(w=1.0, z=.6, g=.45), 'wtip_L': dict(w=1.0, z=.6, g=.45), 'wmid_R': dict(w=1.1, z=.7, g=.35), 'wmid_L': dict(w=1.1, z=.7, g=.35), 'scarf': dict(w=.5, z=.4, g=.7, kv=(3, 0, 0)),
@@ -15,22 +15,7 @@ def pose(drop=.07, y=0., x=0., bow=0., tw=0., roll=0., head=0., look=0., cock=0.
         'hex': Sc(.01), 'embers': {'s': (boom,) * 3}, 'mR': mark(*R_, wr), 'mL': mark(*L_, wl), 'aim:hand_R': blade(*knife), 'aim:hand_L': blade(*claw), 'fR': foot(*fR), 'fL': foot(*fL), 'follow': Lo(fol), 'turn': Lo(*turn), 'lift': Lo(0, away, lift)}, kw)
 S0 = pose()
 
-def whole(P):
-    """The turn of the whole imp about his middle, put in after everything else is solved."""
-    t = P.pop('turn')['l']; z = P.pop('lift')['l']; return t, z
-def go(u, n, at, loop=False, after=None):
-    if isinstance(at, list): at = flow(at)
-    hold(u, None); B.mem = {}; got = {}; mem = {}
-    for f in range(n if loop else n + 1):
-        P = at(f); P = (after(f, P) or P) if after else P; P = dict(P); t, z = whole(P); P = B.solve(u, P); M = Euler(t, 'XYZ').to_matrix(); P['root'] = {'r': t, 'l': tuple(MID - M @ MID + V(z))}
-        A = {}
-        for b, a in P.get('aims', {}).items():
-            q = (M @ Matrix.Rotation(a[2], 3, 'Z') @ Matrix.Rotation(a[1], 3, 'Y') @ Matrix.Rotation(a[0], 3, 'X')).to_euler('XYZ')
-            if b in mem: q.make_compatible(mem[b])
-            mem[b] = q.copy(); A[b] = tuple(q)
-        P['aims'] = A; got[f] = P
-    if loop: got[n] = got[0]
-    bake_action(u, lambda f: got[f], n, SP, loop=loop)
+def go(u, n, at, loop=False, after=None): got = turned(u, n, at, B, MID, loop, after); bake_action(u, lambda f: got[f], n, SP, loop=loop)
 
 def act_idle(u):
     # hopping from hoof to hoof as if the ground were hot; then something strikes him as funny: down in a crouch, claw before his mouth, shoulders and wings shaking; and a quick look over the shoulder, whether anybody saw
