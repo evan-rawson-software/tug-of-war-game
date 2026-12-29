@@ -244,10 +244,10 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Thunderstruck: Every 4th hit stuns for 1s. Grows 25% of 1 per level after 4.
 
 **Gargoyle Perch** (Earth, spawner, Bronze, 1 tile, 500 gold)
-- Unit: 1 x Gargoyle, flying, Siege damage, Heavy armor. Health 189, damage 27 every 1.8s, range 3, speed 8. Bounty 44 gold.
-- Ability: Tower dive: Once your front line reaches the enemy tower, flies straight at it.
-- Path A, Stone form: Takes 50% less damage until it dives. Grows 25% of 0.5 per level after 4.
-- Path B, Crushing dive: First hit on the tower deals ×3 damage. Grows 25% of 2 per level after 4.
+- Unit: 1 x Gargoyle, flying, Siege damage, Heavy armor. Health 125, damage 18 every 1.8s, range 3, speed 9. Bounty 44 gold.
+- Ability: Tower breaker: Deals ×2 damage to towers.
+- Path A, Stone form: Takes 25% less damage. Grows 25% of 0.25 per level after 4.
+- Path B, Crushing dive: First hit on each target deals +60% damage. Grows 25% of 0.6 per level after 4.
 
 **Imp Warren** (Shadow, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 3 x Shade Imp, melee, Slashing damage, Unarmored armor. Health 74, damage 6.4 every 0.8s, range 2.5, speed 8.5. Bounty 16 gold.

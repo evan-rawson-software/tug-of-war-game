@@ -272,6 +272,7 @@ func begin(i: int, from_blow := false) -> void:
 	t = 0.0; _acc = 0.0; _new = true
 	var st := Sim.newBattle([], {"pool": [], "opening": [], "seed": 5}, {"echo": {"rounds": []}})
 	st.phase = "combat"
+	if scene.get("siege", false): st.laneLen = L.LEN   # the stage's field is that long, so its tower stands there
 	Sim.indexUnits(st)
 	st.posIndex.load(st)
 	for sd in st.sides: sd.towerCd = 1e9     # the towers hold their fire
@@ -282,7 +283,7 @@ func begin(i: int, from_blow := false) -> void:
 	state = st; me = null
 	gold.begin(st)
 	st.evenRing = true   # the scenes are staged by numbers: which element meets which must not change them
-	_mid = float(GD.CFG.laneLen) - Scenes.TOWER_X if scene.get("siege", false) else MID
+	_mid = L.LEN - Scenes.TOWER_X if scene.get("siege", false) else MID
 	if scene.get("siege", false): field.add_enemy_tower()
 	if field.towers.size():
 		field.towers[1].visible = scene.get("siege", false)

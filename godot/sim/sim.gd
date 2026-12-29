@@ -1348,7 +1348,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"de_frostB": t.pierce = true; t.piercePct = v
 		"de_stormA": t.eye = true
 		"de_stormB": t.shortCircuit = v
-		"de_earthA": t.stoneForm = minf(0.8, v)
+		"de_earthA": t.stoneForm = minf(0.6, v)
 		"de_earthB": t.crushDive = v
 		"de_shadowA": t.wide = true
 		"de_shadowB": t.soulFeast = v
@@ -1473,7 +1473,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trConsecrate = truthy(t.get("consecrate"))
 	u.trAbility = truthy(t.get("challenge")) or u.trConsecrate or truthy(t.get("howl")) or truthy(t.get("bristle")) or truthy(t.get("stomp")) or truthy(t.get("snare"))
 	u.trBackline = truthy(t.get("backline"))
-	u.trTowerDive = truthy(t.get("towerDive"))
+	u.trPasses = truthy(t.get("passes"))
 	u.trRideThrough = truthy(t.get("rideThrough"))
 	u.trHook = truthy(t.get("hook"))
 	u.trSkyScreen = truthy(t.get("skyScreen"))
@@ -1485,7 +1485,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trBlink = truthy(t.get("blink"))
 	u.trSneak = truthy(t.get("sneak"))
 	u.trBeast = u.trTrample or truthy(t.get("tunnel")) or truthy(t.get("trail")) or truthy(t.get("leap")) or truthy(t.get("meltdown"))
-	u.trSlow = u.trUnstoppable or u.trTowerDive or (u.trBackline and u.kind == "flying") or u.trBeast
+	u.trSlow = u.trUnstoppable or (u.trBackline and u.kind == "flying") or u.trBeast
 	u.trExt = u.trBackline or u.trRideThrough
 
 static func summon(st: Dictionary, si: int, key: String, pos: float, parent = null, lat = null):
@@ -1844,10 +1844,10 @@ static func inStrip(st: Dictionary, k: int, lat: float) -> float:
 	var gap := float(GD.COOP_CFG.chasmHalf)
 	return clampf(lat, mid - w + (gap if k > 0 else 0.0), mid + w - (gap if k < st.strips - 1 else 0.0))
 
-# each strip's own front lines, and what tick() works out from them: [front, met, atTower]
+# each strip's own front lines, and whether they have met: [front, met]
 static func stripFronts(st: Dictionary, px: PosIndex) -> Array:
 	var out := []
-	for k in st.strips: out.append([[null, null], false, [false, false]])
+	for k in st.strips: out.append([[null, null], false])
 	for u in st.units:
 		if u.dead or u.flying or u.dugT > 0 or u.dragOn: continue
 		var f: Array = out[u.strip][0]
@@ -1855,16 +1855,15 @@ static func stripFronts(st: Dictionary, px: PosIndex) -> Array:
 	for x in out:
 		var f: Array = x[0]
 		x[1] = f[0] != null and f[1] != null and f[1] - f[0] <= px.meetGap
-		x[2] = [f[0] != null and px.laneLen - f[0] <= px.towerRng, f[1] != null and f[1] <= px.towerRng]
 	return out
 
 # ---------- combat ----------
 static func canHitAir(u: Unit) -> bool:
 	return u.kind == "ranged" or u.kind == "caster" or u.kind == "flying" or u.flying or u.trAir
 
-# whether it fights flyers: a Gargoyle only ever attacks the tower
+# whether it fights flyers
 static func fightsAir(u: Unit) -> bool:
-	return u.trAir or (canHitAir(u) and not u.trTowerDive)
+	return u.trAir or canHitAir(u)
 
 static func aimable(e: Unit, air: bool) -> bool:
 	return not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and (not e.flying or air or e.pinT > 0)
@@ -2112,7 +2111,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if has(ts, "Humans", tgt): m *= bonusC(ts, "Humans", "discipline")
 	if truthy(T.get("magicWard")) and dtype == "Magic": m *= 1 - float(T.magicWard)
 	if truthy(T.get("bark")) and phys: m *= 1 - float(T.bark)
-	if truthy(T.get("stoneForm")) and not tgt.dived: m *= 1 - float(T.stoneForm)
+	if truthy(T.get("stoneForm")): m *= 1 - float(T.stoneForm)
 	if tgt.consT > 0:
 		m *= 1 - tgt.consP
 	if tgt.lord: m *= 1 + overtimePush(st.round)   # his life is the tower's, so overtime counts
@@ -2428,6 +2427,11 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	var T: Dictionary = u.traits
 	var m = 1 + u.growth
 	if u.first and truthy(T.get("diveBomb")): m *= 1 + float(T.diveBomb)
+	# Crushing dive: the first blow on each enemy (on the tower: towerBlow())
+	if truthy(T.get("crushDive")) and not u.met.has(tgt.id):
+		u.met[tgt.id] = true
+		m *= 1 + float(T.crushDive)
+		ab(st, "gdive", u, u, 0.5)
 	var ambush := u.ambush
 	if ambush:
 		m *= C("ambushDmg")
@@ -2639,7 +2643,10 @@ static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 			out.d *= float(T.breach)
 			out.breach = true
 			ab(st, "breach", u, u, 0.45, {"b": at, "air": shotTime(u.kind)})
-	if truthy(T.get("crushDive")) and not u.towerHit: out.d *= 1 + float(T.crushDive)
+	if truthy(T.get("breaker")): out.d *= 1 + float(T.breaker)
+	if truthy(T.get("crushDive")) and not u.towerHit:
+		out.d *= 1 + float(T.crushDive)
+		ab(st, "gdive", u, u, 0.5)
 	u.towerHit = true
 	if truthy(T.get("ramp")): out.d *= 1 + 0.1 * u.ramp
 	if u.weakT > 0: out.d *= 0.75
@@ -2786,7 +2793,7 @@ static func foeOf(u: Unit) -> Unit:
 
 static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	u.wait = null
-	if u.trTowerDive:
+	if u.trPasses:
 		return null
 	# Challenge: a taunted unit goes for the Knight that challenged it while it lives and can be aimed at
 	if u.tauntT > 0 and u.tauntBy != null and not u.tauntBy.dead and aimable(u.tauntBy, canHitAir(u)):
@@ -2960,7 +2967,6 @@ static func step(st: Dictionary, dt: float) -> void:
 		px.hi[s] += step
 		if absf(px.front[s]) < 1e8: front[s] = px.front[s]
 	var met: bool = front[0] != null and front[1] != null and front[1] - front[0] <= px.meetGap
-	var atTower = [front[0] != null and L - front[0] <= px.towerRng, front[1] != null and front[1] <= px.towerRng]
 	var fronts: Array = stripFronts(st, px) if st.strips else []
 	if px.holy: palRefresh(st)
 	st.tickN += 1
@@ -2988,7 +2994,7 @@ static func step(st: Dictionary, dt: float) -> void:
 			continue
 		if st.strips:
 			var own: Array = fronts[u.strip]
-			front = own[0]; met = own[1]; atTower = own[2]
+			front = own[0]; met = own[1]
 		if u.flying: flyerGoal(st, u, front[u.side], met, lord != null)
 		var foe: int = 1 - u.side
 		var elf: int = elvesLv[u.owner]
@@ -3066,15 +3072,12 @@ static func step(st: Dictionary, dt: float) -> void:
 		if tgt == null or tgt.dead or tgt.cloaked or u.tt <= 0:
 			tgt = pickTarget(st, u, met)
 			# the empty tower can't be hurt: whoever would strike it, or has gone past him, turns on the boss
-			if tgt == null and lord != null and u.side == 0 and (u.trTowerDive or (lord.pos - u.pos) * dir < 9 or absf(tp - u.pos) <= u.rng):
+			if tgt == null and lord != null and u.side == 0 and ((lord.pos - u.pos) * dir < 9 or absf(tp - u.pos) <= u.rng):
 				tgt = lord
 			u.tg = tgt
 			u.tt = 0.15
 		# a dive (or a flight ahead, with no army to wait behind) that has begun is never undone
-		var hold: bool = u.flying and not u.dived and front[u.side] != null and ((u.trBackline and not met) or (u.trTowerDive and not (atTower[u.side] or (lord != null and met))))
-		if u.trTowerDive and not hold and not u.dived:
-			u.dived = true
-			ab(st, "gdive", u, u, 0.5)
+		var hold: bool = u.flying and not u.dived and front[u.side] != null and u.trBackline and not met
 		if u.trBackline and u.flying:
 			if hold:
 				u.holding = true

@@ -22,7 +22,7 @@ nothing by itself. `godot/tests/roles_test.gd` holds the rules below; `-- list` 
 | Assassin | a lot of damage, little health, and a way to stay alive or to reach the back line | Nightblade (Shadowstep: teleports to the back line, dodges), Duskpanther (Pounce), Burrowback (Tunnel), Frostwing (flies, dives) |
 | Glass cannon | the most damage from behind, the least health | Stormbow, Flame Adept, Headhunter, Coldsteel Sentry |
 | Splash | hits groups | Firebrand, Storm Tyrant, Spark Drone, Cinder Ghoul (when it dies), Cinderfox (burning ground) |
-| Siege | made to break towers | Dawn Cannon, Doomflinger, Bonehurler, Gargoyle |
+| Siege | made to break towers | Dawn Cannon, Doomflinger, Bonehurler, Gargoyle (flies; Tower breaker: ×2 damage to towers) |
 | Swarm | many cheap bodies | Grunt, Stormcrow; Clansman, Pauper |
 | Support | makes the rest of the army better | Ember Archer (Mark), Paladin (Consecrate), Runecaster (Weak), Pale Priest (heals); Spiresinger, Trapper |
 | Control | stuns, slows, drags | Thunder Rider, Earthshaker, Rimefiend, Shade Imp, Fallen Lancer |
@@ -40,6 +40,7 @@ test): a dodge, a second out of sight, or a tunnel.
 
 ## The numbers behind it
 
+- **Everybody fights units.** Evan, 2026-12-29: "I dont like a unit that only attacks the tower". No unit passes enemies by to reach the tower.
 - **Nobody who fights from behind is built to last.** A ranged, caster or siege unit falls to its own damage within 10 seconds and brings less
   than 92 health for 500 gold (a Fighter: 13 to 20 seconds is usual, 160 to 250 health).
 - **A frail melee unit has a way out.** One that would fall to its own damage within 7.5 seconds needs Shadowstep, Pounce's second or

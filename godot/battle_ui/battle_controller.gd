@@ -34,7 +34,7 @@ const TRAIT := {
 	"slow": "Slows", "breach": "Breach shot", "heal": "Heals allies", "summonOnDeath": "Revives as a Skeleton",
 	"deathBurst": "Explodes on death", "growOnKill": "Bloodlust", "execute": "Execute", "shred": "Vulnerable", "weaken": "Weaken", "pierce": "Pierce",
 	"harpoon": "Harpoon", "backline": "Attacks the back line", "regen": "Regeneration", "bristle": "Thorns", "burn": "Burn", "chain1": "Chain",
-	"towerDive": "Tower dive", "launch": "Goblin toss", "summonOnKill": "Kills become Skeletons", "harvest": "Soul harvest", "ramp": "Tempest",
+	"breaker": "Tower breaker", "launch": "Goblin toss", "summonOnKill": "Kills become Skeletons", "harvest": "Soul harvest", "ramp": "Tempest",
 	"charge": "Thunder charge", "consecrate": "Consecrate", "spray": "Flame spray",
 	"quake": "Quake", "howl": "Howl", "snare": "Trap", "spears": "Set spears", "challenge": "Taunt", "feast": "Bone feast", "stomp": "Brimstone stomp",
 	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Decoy", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
@@ -1385,7 +1385,6 @@ func seen_lines(k := me + 1) -> Array:
 		var boss: bool = st.get("lord") != null and st.lord.name == n   # he came once and stays
 		out.append({"name": n, "kind": cap(str(i.kind)), "last": 1 if boss else (int(log[n].n) if log.has(n) else 0), "lane": int(alive[n].n) if alive.has(n) else 0,
 			"hint": counter_hint(i.dt, i.at), "dt": i.dt, "at": i.at, "el": null if boss else i.el,
-			"dive": Sim.truthy(def_of_unit(n).get("unit", {}).get("traits", {}).get("towerDive")),
 			"air": [log, alive].any(func(x): return x.has(n) and x[n].get("air", false))})   # whether those you have seen can hit flyers
 	return out
 

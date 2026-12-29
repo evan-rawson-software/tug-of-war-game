@@ -12,12 +12,11 @@ const PLAYS := {
 	"de_stormA": {"secs": 2.6, "shows": [[0, "ramp"], [2, "hit"]], "cast": [{"who": "me", "x": -3.7, "z": -0.4, "still": true, "set": {"ramp": 10}}, {"who": "dummy", "x": 3.0, "z": 0.2, "life": 4}, {"who": "dummy", "x": 3.6, "z": 2.8, "life": 4}, {"who": "dummy", "x": 3.2, "z": -2.4, "life": 4}]},
 	# the 4th hit stuns
 	"de_stormB": {"secs": 3.2, "shows": [[1, "stunT"]], "cast": [{"who": "me", "x": -3.7, "z": -0.4, "still": true, "set": {"nh": 3, "cd": 0.9}}, {"who": "brute", "foe": true, "x": 4.4, "z": 0.4, "life": 6.0, "dmg": 0.1, "spec": {"spd": 2.0}}]},
-	# everybody in a picture with the tower is within its reach, so the Gargoyle is held back by hand for a moment
-	"de_earth": {"secs": 3.6, "siege": true, "shows": ["gdive", [0, "towerHit"]], "do": [{"at": 0.9, "who": 0, "set": {"spd": 8.0, "trTowerDive": true}}], "cast": [{"who": "me", "x": -3.6, "z": -1.2, "spec": {"spd": 0}, "set": {"trTowerDive": false}},
-		{"who": "skeleton", "x": -0.6, "z": 1.2, "still": true, "dmg": 0.05}, {"who": "dummy", "x": 1.6, "z": 1.6}, {"who": "dummy", "x": 2.2, "z": -1.2}]},
-	"de_earthA": {"secs": 3.8, "siege": true, "shows": ["gdive", [0, "hit"]], "do": [{"at": 1.9, "who": 0, "set": {"spd": 8.0, "trTowerDive": true}}], "cast": [{"who": "me", "x": -3.6, "z": -1.0, "spec": {"spd": 0}, "set": {"trTowerDive": false}},
-		{"who": "archer", "x": 1.4, "z": 1.8, "foe": true, "still": true, "dmg": 0.12, "spec": {"ivl": 0.7}}, {"who": "archer", "x": 2.4, "z": -0.8, "foe": true, "still": true, "dmg": 0.12, "spec": {"ivl": 0.7}}]},
-	"de_earthB": {"secs": 3.4, "siege": true, "shows": ["gdive", [0, "towerHit"]], "cast": [{"who": "me", "x": -1.0, "z": -0.8}, {"who": "skeleton", "x": 1.0, "z": 1.2, "still": true, "dmg": 0.05}, {"who": "dummy", "x": 3.2, "z": 1.4}]},
+	"de_earth": {"secs": 3.6, "siege": true, "shows": [[0, "towerHit"]], "cast": [{"who": "me", "x": -3.6, "z": -0.6}]},
+	"de_earthA": {"secs": 3.6, "shows": [[0, "hit"]], "cast": [{"who": "me", "x": -1.0, "z": -0.4, "still": true}, {"who": "dummy", "x": 1.2, "z": 0.8, "life": 12},
+		{"who": "archer", "x": 4.6, "z": 1.8, "foe": true, "still": true, "dmg": 0.08, "spec": {"ivl": 0.7}}, {"who": "archer", "x": 5.0, "z": -1.4, "foe": true, "still": true, "dmg": 0.08, "spec": {"ivl": 0.7}}]},
+	# the first one falls to the dive, and the next one gets one too
+	"de_earthB": {"secs": 4.0, "shows": ["gdive"], "cast": [{"who": "me", "x": -3.8, "z": -0.8}, {"who": "dummy", "x": 0.2, "z": 0.6, "life": 2.5}, {"who": "dummy", "x": 3.4, "z": -0.8, "life": 6}]},
 	# the foes come closer than they would (a shorter reach, narrower bodies), so that they step in
 	"de_shadow": {"secs": 3.4, "shows": ["snare", "snap", [1, "stunT"]], "cast": [{"who": "me", "x": -1.6, "z": 0.4, "still": true, "dmg": 0.02}, {"who": "skeleton", "x": 3.6, "z": 0.7, "foe": true, "life": 9, "dmg": 0.05, "spec": {"spd": 4, "rng": 0.9}, "set": {"rad": 0.25}}]},
 	"de_shadowA": {"secs": 3.6, "shows": ["snare", "snap", [1, "stunT"], [2, "stunT"], [3, "stunT"]], "cast": [{"who": "me", "x": -1.6, "z": 0.2, "still": true, "dmg": 0.02, "set": {"rad": 0.6}}, {"who": "skeleton", "x": 3.4, "z": 0.4, "foe": true, "life": 9, "dmg": 0.05, "spec": {"spd": 4, "rng": 0.9}, "set": {"rad": 0.25}},

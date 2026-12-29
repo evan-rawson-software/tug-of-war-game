@@ -92,7 +92,7 @@ func _numbers() -> void:
 		"de_fire": [[pc(au.call("de_fire").dmgMult - 1), pc(1 - au.call("de_fire").hpMult)], [pc(v.call("de_fire", "A"))], [pc(v.call("de_fire", "B"))]],
 		"de_frost": [[chill], [S.solid, v.call("de_frost", "A")], [pc(v.call("de_frost", "B"))]],
 		"de_storm": [[share.call("de_storm"), cap - 1, S.ramp], [], [4, v.call("de_storm", "B")]],
-		"de_earth": [[], [pc(v.call("de_earth", "A"))], [1 + v.call("de_earth", "B")]],
+		"de_earth": [[1 + tr.call("de_earth").breaker], [pc(v.call("de_earth", "A"))], [pc(v.call("de_earth", "B"))]],
 		"de_shadow": [[G.snareHold, G.snareMax], [cap], [pc(v.call("de_shadow", "B"))]],
 		"de_light": [[], [v.call("de_light", "A")], [v.call("de_light", "B")]],
 		"b_fire": [[], [v.call("b_fire", "A")], [v.call("b_fire", "B")]],
