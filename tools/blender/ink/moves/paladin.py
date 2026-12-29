@@ -40,7 +40,7 @@ def act_attack(u):
     maul(u, [(4, body(.30, 0, .10, (-.10, .75, .55), hips=R(.06), spine=R(.16), chest=R(.10), head=R(-.14)), dict(R=(-.44, .0, 1.02), L=(.22, -.46, 1.12), fr=(.24, 0, 0), fl=(-.18, 0, 0))),
               (7, wind, dict(R=(-.12, -.06, 2.02), L=(.26, -.50, 1.30), fr=(.30, .22, .8), fl=(-.12, .30, .2))), (8, merge(wind, {'d:hammer': Lo(0, .2, -.3)}), dict(R=(-.12, .0, 2.04), L=(.26, -.50, 1.30), fr=(.30, .20, .8), fl=(-.30, .30, .0), go='snap')),
               (10, hit, dict(R=(-.14, -.98, .92), L=(.62, .02, 1.08), fr=A, fl=B, go='out')), (12, over, dict(R=(-.14, -.96, .70), L=(.64, .06, 1.02), fr=A, fl=B)), (14, hop, dict(R=(-.14, -.96, .78), L=(.62, .04, 1.05), fr=A, fl=B)), (17, over, dict(R=(-.14, -.96, .70), L=(.62, .04, 1.05), fr=A, fl=B, go='in')),
-              (22, body(.16, 0, -.10, (.05, -.35, .95), hips=R(0, 0, .05), spine=R(.05)), dict(R=(-.46, -.46, 1.10), L=(.34, -.44, 1.22), fr=(.20, .03, .1), fl=(-.42, .06, -.1)))])
+              (22, body(.16, 0, -.10, (.05, -.35, .95), hips=R(0, 0, .05), spine=R(.05)), dict(R=(-.46, -.46, 1.10), L=(.46, -.40, 1.10), fr=(.20, .03, .1), fl=(-.42, .06, -.1)))])
 
 def act_attack2(u):
     # the great swing: hauled back as far as it will go, then let loose level across them; and it is too heavy to stop, so he goes round with it, cloak and mane and all, and comes up where he began

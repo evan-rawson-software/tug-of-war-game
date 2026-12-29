@@ -7,6 +7,22 @@ import os
 from race_humans import wdir, follow
 from kit import R, Lo, Sc, merge
 
+_grab = kit.grab
+def grab(u, P, sd, to, grip=None, elbow=None, arm='arm', fore='fore', hand='hand'):
+    """The kit's, but in a one-off clip (steady()) the elbow remembers where it was, so it swings round to where it is wanted instead of flipping over when the hand passes its line."""
+    mem = u.__dict__.get('_elb')
+    if mem is not None:
+        par = U.BONES[arm + sd][0]; S = _rig(u).fk({k: v for k, v in P.items() if k != 'aims'}, par) @ (H[arm + sd] - H[par]); d = (V(to) - S).normalized(); s = 1 if sd == '_L' else -1
+        w = V(elbow or (.75 * s, .55, -.6)).normalized(); w = w - d * w.dot(d); was_ = mem.get(sd)
+        if was_ is not None: o = was_ - d * was_.dot(d); w = w * .30 + (o.normalized() if o.length > 1e-3 else o) * .70 * (1 if w.dot(o) > -.2 * w.length else .8)
+        if w.length > 1e-3: mem[sd] = w.normalized(); elbow = tuple(w.normalized())
+    return _grab(u, P, sd, to, grip, elbow, arm, fore, hand)
+def steady(u, fn):
+    """Runs fn() with such elbows."""
+    u._elb = {}; kit.grab = grab
+    try: return fn()
+    finally: kit.grab = _grab; del u._elb
+
 def D(x, y, z): return {'l': tuple(V((x, y, z)).normalized())}
 
 def loose(u, P, grip):
@@ -48,7 +64,7 @@ def poles(u, n, keys, bone, grip, cloth=(), after=None, lelbow=None, **kw):
     def last(f, P):
         if after: P = after(f, P) or P
         return led(u, P, bone, grip, lelbow=lelbow)
-    kit.play(u, n, [(k[0], k[1], {**(k[2] if len(k) > 2 else {}), 'grip': grip, **kw}) for k in keys], (), last)
+    steady(u, lambda: kit.play(u, n, [(k[0], k[1], {**(k[2] if len(k) > 2 else {}), 'grip': grip, **kw}) for k in keys], (), last))
     if cloth: follow(u, cloth, n)
 
 def round_(u, n, at, bone=None, grip=None, cloth=(), lelbow=None):
