@@ -1,11 +1,12 @@
 {
  "slug": "wight",
- "hit": 11,
+ "hit": 10,
  "abilityHit": 12,
  "actions": {
   "idle": 60,
-  "walk": 28,
-  "attack": 28,
+  "walk": 20,
+  "attack": 26,
+  "attack2": 26,
   "ability": 36,
   "die": 48
  },
@@ -73,5 +74,7 @@
    "#a7a2bd",
    "#413a5a"
   ]
- }
+ },
+ "hit2": 10,
+ "stride": 1.908
 }

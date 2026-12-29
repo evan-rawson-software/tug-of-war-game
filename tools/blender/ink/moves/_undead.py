@@ -38,3 +38,4 @@ def toss(u, n, items, hop=5):
 def frame_of(u, P, bone):
     return _rig(u).fk({k: v for k, v in P.items() if k != 'aims'}, bone)
 from moves_kit import _rig
+from race_undead import place, settle
