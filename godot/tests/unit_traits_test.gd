@@ -137,8 +137,8 @@ func _split() -> void:
 		for i in 40: step.call(0.03)
 		for r in [a, b]:
 			ok(absf(r.x - L.wx(r.u.pos)) < 0.02 and absf(r.z - U.way.z(r.u.pos, r.u.lat)) < 0.02 and r.hop < 0.0, who + ": and end where the rules have them")
-			ok(absf(r.node.basis.y.length() / tall - Units.PIECE) < 0.02 and U.top_of(r) < U.top_of(was) * 0.95, "%s: small (%.2f)" % [who, r.node.basis.y.length() / tall])
-			ok(absf(r.node.position.y + r.kind.mid * r.node.basis.y.length() - (high if r.type == "flyer" else high * Units.PIECE)) < 0.05, who + ": a flyer as high as before, the rest on the ground")
+			ok(absf(r.node.basis.y.length() / tall - r.part) < 0.02 and r.part >= Units.PIECE.x and r.part <= Units.PIECE.y and U.top_of(r) < U.top_of(was) * 0.95, "%s: small (%.2f)" % [who, r.node.basis.y.length() / tall])
+			ok(absf(r.node.position.y + r.kind.mid * r.node.basis.y.length() - (high if r.type == "flyer" else high * r.part)) < 0.05, who + ": a flyer as high as before, the rest on the ground")
 			ok(r.look.tier == was.look.tier, who + ": in the look of its building")
 	# fifty at once
 	fresh(); view.fx.clear(); view.power.set_calm(false); view.fx.calm = false

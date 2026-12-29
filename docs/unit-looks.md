@@ -51,6 +51,10 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 - A powerful unit arrives with sparks and burns away into its element when it falls.
 - Summons come from no building, so their look is set in `SUMMONS` in `unit_looks.gd`: Bone Colossus and Greater Demon are
   Gold at the look of level 4, The Headsman (a Grunt's model, much bigger) is Gold at the highest, the rest plain.
+- **How big the called up ones are** (Evan, 2026-12-29: "Check the size of other spawned units like skeletons and goblins"). Measured by the pixels each covers in the normal
+  framing at 1600 x 900, where the units buildings send cover 600 (Shade Imp) to 6,500 (Stone Titan): the Flung Goblin covered 365 and is drawn 40% bigger (694), the Skeleton 669 and is
+  drawn 15% bigger (890), both in `SIZE` in `battle_units.gd`. The Greater Demon, Bone Colossus, Headsman and Ashen Warlord cover 7,300 and more and stay. The small copies of
+  Splitting covered 222 to 2,300 and cover 446 to 3,100 now.
 - **The Ashen Warlord** (the last boss himself) wears none of these pieces: his model carries his own fire, crown and
   shoulders. He keeps the rune ring, the trail behind the blow, the size and the burning away of the highest step, and
   `godot/battle/warlord.gd` adds what only he has: he comes out of the burst gate once, his sweep and his slam take turns,
@@ -95,13 +99,41 @@ tiny halves." So it doesn't lie down and sink like others:
 3. The two small copies hop out of it over the heads of the others and come down with a squash 0.4 s later (`HOP`), one ahead and one behind (`APART`):
    the rules set them side by side across the lane, where one would hide the other. They close up as they walk on.
 
-- A small copy (`Unit.piece`) is drawn 0.6 times as big as the unit it was (`PIECE`), with its shadow, rings and life bar to fit: a champion leaves small
+- A small copy (`Unit.piece`) is drawn at 70 to 85% of the size of the unit it was (`part_of()`: 80% of a Grunt, 85% of a Shade Imp, 70% of a Stone Titan), so that a short unit's
+  copy doesn't get lost and a big one's is still clearly the smaller. It was 60% for all until Evan, 2026-12-29: "When units split they are too small and hard to see". Its shadow, rings and life bar fit: a champion leaves small
   champions, a Titan small Titans. It keeps its building's look and roll, but wears no crack, since it won't split again.
 - Only drawn: in the rules the copies stand and fight from the moment it falls. A small flyer flies as high as its kind.
 - With Volatile too, the explosion brings the flash and the smoke, and the split adds only its drops and its ring.
 - **Calm effects:** no flash, fewer puffs, and it swells less. **A crowd:** with more than 6 bursting at once each throws fewer sparks and puffs and none
   flashes; every one keeps its drops, one draw call and its pen line for all of them. The sound plays twice at once at most.
 - Pictures: `looks_demo.tscn -- --art=ink --mode split --units grunt,earthshaker` (`--with volatile`, `--calm`, `--champion`), a fight `--mode burst`.
+
+## How a unit arrives
+Evan, 2026-12-29: "It's often not clear when new units are being spawned". `godot/battle/entrances.gd` gives every way a unit can appear an entrance of its own. How they
+look is Claude's. They share three signs of being new: the unit is a flat cutout in its side's color (in co-op its player's) that is drawn in from the feet up, a jagged burst in that color
+opens at its feet, and in the middle of a fight a shaft of light in that color stands over the crowd for half a second.
+
+| What appears | How |
+|---|---|
+| A round's wave, and every building again with Last Horn | Leaps out of its own building, over your tower and onto the lane, one building after the other with a streak behind it. The enemy's come from behind their tower. The view sees the leap before it reaches the lane |
+| More than a building sends by itself (Moonwell, Overclock, Homecoming Bell, Broodmother's Egg, War Drums and the like) | The same leap a beat later, with a gold streak (white for the yellow player) and a gold rim on the burst. `Unit.extra` says so, and only the drawing reads it |
+| A champion | The same leap with a bigger burst, and the ground shakes a little |
+| A unit Fenja tamed | The same leap, and its cage flies apart as it lands |
+| A Skeleton | Climbs out of the ground. The skull over it is on its side's color |
+| Back by the Widow's Lantern | Its fall, played backwards |
+| The small copies of one that splits | Hop out of it (see Splitting above) |
+| A Cobblekin put together again | Its stones fly together |
+| A Flung Goblin | Rides the Doomflinger's stone, then tumbles off it onto its feet |
+| Bone Colossus, Titan | Slowly up out of the ground, with bones and earth or dust thrown up |
+| Greater Demon | Up out of a burning ring |
+| The Headsman | Drops from high up |
+
+- Only drawn: in the rules a unit stands, fights and can be hit from its first moment, wherever its picture still is. So a leap takes about 0.6 s, a Skeleton 0.5 and a giant about 1.
+- Times go by the battle's clock, but never faster than 1.7 times (`PACE`), or nobody would see them at x4 speed.
+- In a crowd at most 14 shafts stand at once, and a side's wave makes one sound. Calm effects: lower leaps, paler bursts and shafts, no squash and no somersault.
+- Whoever is on the lane when the battle is first looked at (a battle joined in the middle) has no entrance, and neither have units on the little stages of the cards.
+- Cost: with 91 units arriving at the same moment in co-op for four, drawing takes 1.2 ms longer a frame while they arrive (2.5 to 3.7), and nothing afterwards.
+- Test: `godot/tests/entrances_test.gd`.
 
 ## Tamed units
 
