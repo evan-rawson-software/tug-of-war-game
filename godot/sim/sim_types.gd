@@ -151,7 +151,7 @@ class Unit:
 	var trAbility: bool = false      # challenge, consecrate, howl or bristle
 	var trConsecrate: bool = false
 	var trBackline: bool = false
-	var trTowerDive: bool = false
+	var trPasses: bool = false   # walks by without a fight: only in the scenes of the unit stage (ui/core/stage_plays)
 	var trRideThrough: bool = false
 	var trHook: bool = false
 	var trSkyScreen: bool = false
@@ -258,7 +258,7 @@ class Unit:
 			if walks:
 				pos += dx * k
 				lat += dy * k
-		elif not flying or trTowerDive: pos += step if side == 0 else -step
+		elif not flying: pos += step if side == 0 else -step
 		else: pos = move_toward(pos, goal, step)
 
 	func act(dt: float, elves: int, swift: float, L: float) -> int:

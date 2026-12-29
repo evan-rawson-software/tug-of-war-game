@@ -13,10 +13,10 @@ const PLAYS := {
 	"o_frostA": {"secs": 3.0, "shows": ["howl", [1, "howlT"], [2, "howlT"]], "cast": [
 		{"who": "me", "still": true, "x": -1.5, "z": -0.2, "set": {"howlCd": 0.3}}, {"who": "brute", "still": true, "x": 3.0, "z": 0.8, "dmg": 0.05}, {"who": "archer", "still": true, "x": 0.8, "z": 3.4, "dmg": 0.05},
 		{"who": "dummy", "x": 0.75, "z": 0.3, "life": 10.0}]},
-	# two run for the tower (towerDive: they fight nobody on their way); the bitten one falls behind
+	# two run for the tower (passes: they fight nobody on their way); the bitten one falls behind
 	"o_frostB": {"secs": 2.9, "shows": [[1, "slowT"]], "cast": [
-		{"who": "me", "x": 0.6, "z": -2.4, "set": {"howlCd": 9.0}}, {"who": "archer", "foe": true, "x": 3.4, "z": -0.8, "life": 14.0, "spec": {"towerDive": true, "spd": 3.0}, "set": {"dived": true}},
-		{"who": "archer", "foe": true, "x": 3.4, "z": 1.8, "life": 14.0, "spec": {"towerDive": true, "spd": 3.0}, "set": {"dived": true}}], "view": [{"x": -4.6, "z": 1.8}]},
+		{"who": "me", "x": 0.6, "z": -2.4, "set": {"howlCd": 9.0}}, {"who": "archer", "foe": true, "x": 3.4, "z": -0.8, "life": 14.0, "spec": {"passes": true, "spd": 3.0}},
+		{"who": "archer", "foe": true, "x": 3.4, "z": 1.8, "life": 14.0, "spec": {"passes": true, "spd": 3.0}}], "view": [{"x": -4.6, "z": 1.8}]},
 	"o_storm": {"secs": 3.2, "shows": ["harpoon"], "cast": [
 		{"who": "me", "x": -3.1, "z": -0.6, "set": {"harpN": 1}}, {"who": "flyer", "foe": true, "still": true, "x": 3.0, "z": 0.6, "life": 7.0}]},
 	"o_stormA": {"secs": 3.2, "shows": [[1, "hit"]], "cast": [

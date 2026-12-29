@@ -5,6 +5,7 @@ extends "res://godot/tests/test.gd"
 
 const Rig := preload("res://godot/ui/core/unit_stage_rig.gd")
 const Scenes := preload("res://godot/ui/core/stage_scenes.gd")
+const L := preload("res://godot/battle/battle_lane.gd")
 
 # once the tree runs: the stage needs a window
 func _initialize() -> void:
@@ -43,6 +44,8 @@ func _missing(rig: Rig, def: Dictionary, path) -> Array:
 		if c.who != "me" and c.who != "dummy": rig.units.kind(rig.units.slug_of(Rig._spec_of(c.who)[0]))
 	rig.begin(rig.plan.size() - 1)
 	ok(rig.at == rig.plan.size() - 1, "%s: its last scene doesn't play" % def.id)
+	if rig.scene.get("siege", false):   # the tower they strike is where the picture has it (it stood 20 m short while the lane had grown)
+		ok(near(L.wx(Sim.enemyTowerPos(rig.state, 0) + 3.5), L.TOWER_X[1]), "%s: the enemy tower isn't where it is struck" % def.id)
 	var left: Array = rig.scene.shows.duplicate()
 	while rig.t < float(rig.scene.secs) - 0.05 and left.size():
 		rig.step(L_DT)

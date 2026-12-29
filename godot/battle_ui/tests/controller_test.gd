@@ -171,10 +171,9 @@ func beaten_line() -> int:
 		c.st.phase = "over"; c.st.winner = 1
 		if not c.report().beat.ends_with(x[1]): print("FAIL: what beat you: ", c.report().beat); bad += 1
 	# whole battles lost: to flyers nothing could hit, to armor that halves the damage, and to neither.
-	# A Gargoyle flies but only attacks the tower; Skyhook Charm lets melee hit flyers.
+	# Skyhook Charm lets melee hit flyers.
 	var frost := ["e_frost", "Frostwing Aerie sends flyers. "]
 	for x in [[["o_earth"], {}, frost[0], frost[1] + "None of your units could hit them."],
-			[["o_earth", "de_earth"], {}, frost[0], frost[1] + "None of your units could hit them."],
 			[["o_earth"], {"skyhook": true}, frost[0], "Slashing damage. Heavy armor resists it."],
 			[["h_fire"], {}, frost[0], "Slashing damage. Heavy armor resists it."],
 			[["o_earth"], {}, "o_light", "Ironhide Stockade. Enemy Heavy armor halved your Slashing damage."],

@@ -136,7 +136,7 @@ X and Y are the buildings that took most of your tower's health, in co-op of all
 blamed the Ember Range where a Gargoyle took the whole tower). Only when none of them touched the tower are they those that did most damage at all:
 "Most of the damage came from X and Y", "X did the most damage".
 
-A Gargoyle doesn't count as able to fight flyers, since it only attacks the tower. "A big part" is half the damage, or a third
+"A big part" is half the damage, or a third
 when none of your units could hit them. In co-op your partners' units count too. The words are Claude's.
 
 ### The end of a run (Evan, 2026-12-23, after critic pass 16: "Yes, one short line")

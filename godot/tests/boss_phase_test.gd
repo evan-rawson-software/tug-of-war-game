@@ -85,14 +85,14 @@ func _empty_tower() -> void:
 	empty_lane()
 	st.lord.pos = 40.0; st.lord.spd = 0.0
 	var a := unit(0, 97.0, {"spd": 6.0, "dmg": 50.0})
-	var g := unit(0, 85.0, {"kind": "flying", "spd": 6.0, "dmg": 50.0, "traits": {"towerDive": true}})
+	var g := unit(0, 85.0, {"kind": "flying", "spd": 6.0, "dmg": 50.0})
 	var was: float = foe.towerHp
 	for i in 100: Sim.tick(st, GD.CFG.dt)
 	ok(near(a.hp, a.maxHp), "the empty tower doesn't shoot")
 	ok(near(foe.towerHp, st.lord.hp) and near(was, foe.towerHp), "nor can it be hurt")
 	ok(a.pos < 90.0, "whoever stood at it turns back to the boss")
 	for i in 290: if st.phase == "combat": Sim.tick(st, GD.CFG.dt)
-	ok(g.pos < 50.0 and st.lord.hp < st.lord.maxHp, "a tower diver goes for him too")
+	ok(g.pos < 50.0 and st.lord.hp < st.lord.maxHp, "a flyer past him goes for him too")
 	var v: float = st.lord.hp
 	foe.levels = {"Earth": 6, "Shadow": 6, "Humans": 6, "Light": 6}
 	if st.phase == "combat": Sim.endRound(st)

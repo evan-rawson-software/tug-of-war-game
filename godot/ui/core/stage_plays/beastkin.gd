@@ -1,24 +1,24 @@
 # The unit stage's ability scenes for Beastkin (stage_scenes.gd says how to write one).
-# towerDive makes a skeleton walk past my unit without a fight (dived: it doesn't announce that as an ability).
+# passes makes a skeleton walk past my unit without a fight.
 extends RefCounted
 
 const PLAYS := {
 	# skeletons walk through the fire the fox left behind it
 	"b_fire": {"secs": 3.6, "shows": ["embertrail"], "cast": [{"who": "me", "x": -3.8, "z": -0.4, "set": {"trailD": 1.8}}, {"who": "dummy", "x": 1.8, "z": -1.2},
-		{"who": "skeleton", "foe": true, "x": 2.6, "z": 1.2, "life": 1.3, "spec": {"spd": 2.8, "at": "Heavy", "towerDive": true}, "set": {"dived": true}},
-		{"who": "skeleton", "foe": true, "x": 4.0, "z": 0.6, "life": 1.3, "spec": {"spd": 2.8, "at": "Heavy", "towerDive": true}, "set": {"dived": true}}]},
+		{"who": "skeleton", "foe": true, "x": 2.6, "z": 1.2, "life": 1.3, "spec": {"spd": 2.8, "at": "Heavy", "passes": true}},
+		{"who": "skeleton", "foe": true, "x": 4.0, "z": 0.6, "life": 1.3, "spec": {"spd": 2.8, "at": "Heavy", "passes": true}}]},
 	# the second one walks in when an ordinary trail would be out
 	"b_fireA": {"secs": 4.8, "shows": ["embertrail"], "cast": [{"who": "me", "x": -3.8, "z": -0.4, "set": {"trailD": 1.8}}, {"who": "dummy", "x": 1.8, "z": -1.2, "life": 12},
-		{"who": "skeleton", "foe": true, "x": 2.2, "z": 1.2, "life": 0.8, "spec": {"spd": 2.8, "at": "Heavy", "towerDive": true}, "set": {"dived": true}},
-		{"who": "skeleton", "foe": true, "x": 3.8, "z": 0.9, "life": 0.8, "spec": {"spd": 0.0, "at": "Heavy", "towerDive": true}, "set": {"dived": true}}],
+		{"who": "skeleton", "foe": true, "x": 2.2, "z": 1.2, "life": 0.8, "spec": {"spd": 2.8, "at": "Heavy", "passes": true}},
+		{"who": "skeleton", "foe": true, "x": 3.8, "z": 0.9, "life": 0.8, "spec": {"spd": 0.0, "at": "Heavy", "passes": true}}],
 		"do": [{"at": 1.7, "who": 3, "set": {"spd": 3.2}}]},
 	"b_fireB": {"secs": 3.6, "shows": ["embertrail"], "cast": [{"who": "me", "x": -0.4, "z": 0.2, "hp": 0.4},
 		{"who": "skeleton", "foe": true, "still": true, "x": 1.3, "z": -1.1, "life": 1.4, "dmg": 0.25, "set": {"cd": 0.5}, "spec": {"at": "Heavy"}},
 		{"who": "skeleton", "foe": true, "still": true, "x": 1.0, "z": 1.6, "life": 1.2, "dmg": 0.25, "set": {"cd": 0.9}, "spec": {"at": "Heavy"}}]},
 	"b_frost": {"secs": 3.0, "shows": ["trample", [1, "slowT"]], "cast": [{"who": "me", "x": -3.2, "z": -0.7},
-		{"who": "skeleton", "foe": true, "x": 2.0, "z": 0.8, "life": 5, "spec": {"spd": 3.6, "towerDive": true}, "set": {"dived": true}}, {"who": "skeleton", "foe": true, "x": 3.4, "z": 1.4, "life": 5, "spec": {"spd": 3.6, "towerDive": true}, "set": {"dived": true}}, {"who": "skeleton", "foe": true, "x": 4.6, "z": 0.6, "life": 5, "spec": {"spd": 3.6, "towerDive": true}, "set": {"dived": true}}]},
+		{"who": "skeleton", "foe": true, "x": 2.0, "z": 0.8, "life": 5, "spec": {"spd": 3.6, "passes": true}}, {"who": "skeleton", "foe": true, "x": 3.4, "z": 1.4, "life": 5, "spec": {"spd": 3.6, "passes": true}}, {"who": "skeleton", "foe": true, "x": 4.6, "z": 0.6, "life": 5, "spec": {"spd": 3.6, "passes": true}}]},
 	"b_frostA": {"secs": 3.0, "shows": ["trample", [1, "frozenT"]], "cast": [{"who": "me", "x": -3.2, "z": -0.7},
-		{"who": "skeleton", "foe": true, "x": 2.0, "z": 0.8, "life": 5, "spec": {"spd": 3.6, "towerDive": true}, "set": {"dived": true}}, {"who": "skeleton", "foe": true, "x": 4.6, "z": 0.6, "life": 5, "spec": {"spd": 3.6, "towerDive": true}, "set": {"dived": true}}]},
+		{"who": "skeleton", "foe": true, "x": 2.0, "z": 0.8, "life": 5, "spec": {"spd": 3.6, "passes": true}}, {"who": "skeleton", "foe": true, "x": 4.6, "z": 0.6, "life": 5, "spec": {"spd": 3.6, "passes": true}}]},
 	# each falls to the hooves alone
 	"b_frostB": {"secs": 3.0, "shows": ["trample"], "cast": [{"who": "me", "x": -3.2, "z": -1.2, "set": {"cd": 9.0}},
 		{"who": "skeleton", "foe": true, "still": true, "x": 0.8, "z": 1.2, "life": 0.7}, {"who": "skeleton", "foe": true, "still": true, "x": 2.4, "z": 1.9, "life": 0.7}, {"who": "skeleton", "foe": true, "still": true, "x": 3.8, "z": 0.8, "life": 0.7}]},

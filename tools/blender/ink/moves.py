@@ -124,7 +124,7 @@ def stride(p, given=None, C=None):
     return round(float(np.median(s)), 3) if s else None
 
 # ---------------------------------------------------------------- checking
-METRE = 1.2; SIZE = {'ironhide': .82, 'stone_titan': .9, 'the_ashen_warlord': 1.36}
+METRE = 1.2; SIZE = {'ironhide': .82, 'stone_titan': .9, 'the_ashen_warlord': 1.36, 'skeleton': 1.15, 'flung_goblin': 1.4}      # battle_units.gd SIZE
 def rules(slug):
     D = json.load(open(os.path.join(REPO, 'godot', 'data', 'game_data.json'))); us = [b['unit'] for b in D['BUILDINGS'] + D['COMMANDER_BUILDINGS'] + D.get('UNIQUE_BUILDINGS', []) if b.get('unit')] + list(D['SUMMONS'].values())
     return next((u for u in us if u['name'].lower().replace(' ', '_') == slug), {})

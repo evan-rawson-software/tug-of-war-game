@@ -85,7 +85,7 @@ func _film(slug: String) -> void:
 	var dt := 1.0 / FPS; var acc := 0.0; var marks := {}; var ims := []; var f := 0
 	var hits := 0; var phase := "walk"; var left := 999; var dead := false
 	var ab := float(k.ability_len)
-	while f < 420:
+	while f < 760:
 		acc += dt
 		while acc >= L.DT:
 			st.phase = "combat"; Sim.tick(st, L.DT); acc -= L.DT
