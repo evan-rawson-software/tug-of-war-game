@@ -14,6 +14,10 @@ def feet_(fr, fl):
     for k, q in (('ik:fR', fr), ('ik:fL', fl)): dx, dy, dz, p, w = (0, *q, 0) if len(q) == 3 else q; o[k] = {'l': (dx, dy, dz), 'r': (p, 0, w)}
     return o
 
+def quiver(t, freq=2., decay=5.):
+    """moves_kit's ring(), which the automata's own ring() (a mesh) hides."""
+    return math.exp(-decay * t) * math.cos(TAU * freq * t) if t >= 0 else 0.
+
 def snap(t, z=1.05):
     """0 to 1 as clockwork goes there: at full speed from t = 0, there at t = 1, past it, back, still by 4. z: how soon it is still (.6 rattles, 1.6 barely)."""
     return 0. if t <= 0 else 1 - math.cos(PI / 2 * t) * math.exp(-z * t)
@@ -26,11 +30,11 @@ def notch(f, *pts, d=3., z=1.05, n=None):
         for a, x, w in pts: v += (x - prev) * snap((f - (a + m * (n or 0) - w)) / w, z); prev = x
     return v
 
-def clockwork(u, n, keys, looped=False, sec=(), cloth=(), after=None, d=3., z=1.05, lift=.35, rig=None):
+def clockwork(u, n, keys, looped=False, sec=(), cloth=(), after=None, d=3., z=1.05, lift=.35, solved=None):
     """Keys a clip in notches. keys: [(frame, pose, how)]: the pose is reached at that frame. how: d (frames it takes to get there), z (its rattle, see snap()),
     soft=True (no notch: it eases there over d frames), lin=True. The feet never overshoot, and a foot that changes place is lifted there (lift: times the way).
-    after(f, P): a last touch on each pose before the limbs are solved. sec: springs by spring(); cloth: chains by hang()."""
-    rig = rig or GEARS; ks = [(k[0], k[1], k[2] if len(k) > 2 else {}) for k in keys]; flat = [{(b, c, i): x for b, v in P.items() for c, q in v.items() for i, x in enumerate(q)} for _, P, _ in ks]; chan = sorted({c for q in flat for c in q})
+    after(f, P): a last touch on each pose before the limbs are solved; solved(f, P): one after it (the whole block tipped over by its root, say). sec: springs by spring(); cloth: chains by hang()."""
+    ks = [(k[0], k[1], k[2] if len(k) > 2 else {}) for k in keys]; flat = [{(b, c, i): x for b, v in P.items() for c, q in v.items() for i, x in enumerate(q)} for _, P, _ in ks]; chan = sorted({c for q in flat for c in q})
     val = {c: [q.get(c, _DEF[c[1]][c[2]]) for q in flat] for c in chan}
     def E(c, t, d_, how):
         if t <= 0: return 0.
@@ -56,11 +60,12 @@ def clockwork(u, n, keys, looped=False, sec=(), cloth=(), after=None, d=3., z=1.
                     if far > .02 and 0 < t < 1 and not how.get('slide'): P[ft]['l'][2] += min(.22, lift * far) * math.sin(PI * t)
         P = {b: {c: tuple(q) for c, q in v.items()} for b, v in P.items()}
         return (after(f % n if looped else f, P) or P) if after else P
-    run(u, n, at, looped, sec, cloth, rig)
+    run(u, n, at, looped, sec, cloth, solved)
 
-def run(u, n, at, looped=False, sec=(), cloth=(), rig=None):
+def run(u, n, at, looped=False, sec=(), cloth=(), solved=None):
     """Keys a clip from at(f), limbs solved on every frame, then its springs and cloths."""
-    _animate(u, lambda f: (rig or GEARS).resolve(at(f)), n, loop=looped, sec=sec)
+    def P(f): Q = GEARS.resolve(at(f)); return solved(f, Q) if solved else Q
+    _animate(u, P, n, loop=looped, sec=sec)
     if cloth: _ro.secondary(u, n, list(cloth), loop=looped)
 
 def turned(w, p, r=0.):
