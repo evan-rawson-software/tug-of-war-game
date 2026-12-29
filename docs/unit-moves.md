@@ -1,0 +1,45 @@
+# How units move
+
+Evan, 2026-12-29: "Have an agent go over each unit and improve their animations". Until then the Ink Legend units played the old Warband clips: careful,
+but small. Seen from the battle's camera a body moved 2% of its height in a walk and less than 1% standing still, and on about twenty units the feet slid,
+because the steps were made for half the speed the unit has.
+
+## What a good move is here
+
+A figure is about 80 pixels tall, seen from its side and from 42 degrees above. Only big changes of its outline are seen.
+
+1. **The feet stand still while they stand.** One loop of the walk carries the unit exactly as far as it goes in that time (`step(ph, stride, ...)`, `plant()`); the check says how far that is.
+   Most units are fast: they run, with both feet off the ground for a moment. Only the heavy ones walk.
+2. **It moves in its own way.** Weight first (a brute drops into each step and the ground takes it; an imp never seems to touch it), then character: a limp, a stalk, a drill step, a scuttle.
+   No two units share a walk with other numbers in it.
+3. **A blow has four beats:** a wind-up that changes the outline (weapon up over the head, body turned away, 6 to 8 frames), the strike in 2 or 3 frames that starts from the hips and carries the body
+   forward by a sixth to a third of its height with a real step, two or three frames where it *sticks*, and a recovery that is slower than the strike. Things on the camera's side, or behind the body, look lower
+   than they are: a weapon that should tower goes over the head, not beside it, and points up rather than back.
+4. **Two blows** (`attack`, `attack2`), struck in turn, that come from different sides or are different ideas (a chop and a rip upward; a bite and a claw). Shooters and casters: a second shot with another gesture, only where it suits them.
+5. **It is never still.** Standing, the body breathes and shifts its weight by 2 to 4% of its height or more, the weapon more, and once a loop it does something of its own (sniffs, spits, tests an edge, looks round). The loop still closes.
+6. **It falls because it was hit:** thrown or crumpled within the first 4 frames, down by about frame 28, one bounce, then still: from then on the battle sinks or burns it. No slow kneeling.
+7. **Soft parts follow late:** capes, tails, hair, chains, straps on `secondary()` springs. They must not hide the legs in the walk or pass through the body when it lies.
+8. **Fast and clean:** curves that flow through the poses (`play()` does), no pops at the loop's seam, no limb snapping, nothing through the ground by more than a few centimetres, hands on their shafts.
+
+## The files
+
+- `tools/blender/ink/moves/<slug>.py`: a unit's own `act_idle`, `act_walk`, `act_attack`, `act_attack2`, `act_ability`, `act_die` and any other clip it has (`act_dig`, `act_emerge`). What it leaves out stays the Warband clip.
+  It runs with all names of the unit's old script (`tools/blender/v2/units/<slug>.py`) and of `moves_kit.py`, plus `U`, `H` (where the bones are) and `was` (its clips until now, with the Ink Legend script's fixes: build on them where they are good).
+  `moves/grunt.py` is the example. Optional: `HIT`, `HIT2`, `ABILITY_HIT` (the frames blows land on), `STRIDE` (metres a loop, for wheels, hops and flyers' feet).
+- `tools/blender/ink/moves_kit.py`: `plant` (both feet solved, whatever the hips do), `step` (one foot of a walk or run), `grab`/`hold` (a hand on a point), `loop`, `play` (poses in, every frame solved), `cyc`, `line`, `bump`, `ring`.
+- `tools/blender/ink/moves.py <slug>`: builds the clips and puts them into the finished models, meshes untouched; then says what is wrong with them. A full build of the unit gives the same clips.
+- The game: `battle_units.gd`. The hit frame falls on the tick the damage is dealt, whatever the clip; a clip longer than 0.8 of the unit's interval plays faster. `attack2` alternates with `attack`. The walk's rate follows the unit's speed and `stride` in its meta.
+  `unit_flinch.gd` bends a struck unit's trunk, head and arms on top of any clip, so clips need no flinch of their own. Champions, high levels and split pieces are the same clips on another scale.
+- `moves/_*.py`: helpers by kind of body: `_human`, `_elf`, `_dwarf`, `_demon`, `_undead`, `_clock`, `_four` (four legs), `_ik` (leg solving), `_small` (a whole figure turned about its middle), `_fly` (hoverers and birds), `_wings` (big flyers with riders), `_siege` (engines on wheels with crews).
+- `battle_abilities.gd` `SOON`: an ability clip whose throw or stamp must be seen with its effect starts that many seconds before its key frame.
+- Not animated beyond their old clip: the Cinderfox's and Grunt's `ability` (the game never plays them).
+- Warband and Classic keep their clips.
+
+## Looking at it
+
+```bash
+cd tools/blender/ink && /home/claude/bl/bin/python moves.py grunt            # 5 seconds; the check follows
+godot --headless --path . --import                                           # after every build, before the game shows it
+godot --path . --rendering-driver opengl3 res://godot/battle/tools/anim_film.tscn -- --art=ink --units grunt --strip --size 240x220 --out /tmp/x      # rows: walk, blow, other blow, struck and dodging, ability, standing, falling
+... -- --units grunt --size 480x440 --out /tmp/x                             # every frame, 24 a second (ffmpeg -r 24 -i f%04d.png)
+```

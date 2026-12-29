@@ -108,6 +108,33 @@ tiny halves." So it doesn't lie down and sink like others:
   flashes; every one keeps its drops, one draw call and its pen line for all of them. The sound plays twice at once at most.
 - Pictures: `looks_demo.tscn -- --art=ink --mode split --units grunt,earthshaker` (`--with volatile`, `--calm`, `--champion`), a fight `--mode burst`.
 
+## How a unit arrives
+Evan, 2026-12-29: "It's often not clear when new units are being spawned". `godot/battle/entrances.gd` gives every way a unit can appear an entrance of its own. How they
+look is Claude's. They share three signs of being new: the unit is a flat cutout in its side's color (in co-op its player's) that is drawn in from the feet up, a jagged burst in that color
+opens at its feet, and in the middle of a fight a shaft of light in that color stands over the crowd for half a second.
+
+| What appears | How |
+|---|---|
+| A round's wave, and every building again with Last Horn | Leaps out of its own building, over your tower and onto the lane, one building after the other with a streak behind it. The enemy's come from behind their tower. The view sees the leap before it reaches the lane |
+| More than a building sends by itself (Moonwell, Overclock, Homecoming Bell, Broodmother's Egg, War Drums and the like) | The same leap a beat later, with a gold streak (white for the yellow player) and a gold rim on the burst. `Unit.extra` says so, and only the drawing reads it |
+| A champion | The same leap with a bigger burst, and the ground shakes a little |
+| A unit Fenja tamed | The same leap, and its cage flies apart as it lands |
+| A Skeleton | Climbs out of the ground. The skull over it is on its side's color |
+| Back by the Widow's Lantern | Its fall, played backwards |
+| The small copies of one that splits | Hop out of it (see Splitting above) |
+| A Cobblekin put together again | Its stones fly together |
+| A Flung Goblin | Rides the Doomflinger's stone, then tumbles off it onto its feet |
+| Bone Colossus, Titan | Slowly up out of the ground, with bones and earth or dust thrown up |
+| Greater Demon | Up out of a burning ring |
+| The Headsman | Drops from high up |
+
+- Only drawn: in the rules a unit stands, fights and can be hit from its first moment, wherever its picture still is. So a leap takes about 0.6 s, a Skeleton 0.5 and a giant about 1.
+- Times go by the battle's clock, but never faster than 1.7 times (`PACE`), or nobody would see them at x4 speed.
+- In a crowd at most 14 shafts stand at once, and a side's wave makes one sound. Calm effects: lower leaps, paler bursts and shafts, no squash and no somersault.
+- Whoever is on the lane when the battle is first looked at (a battle joined in the middle) has no entrance, and neither have units on the little stages of the cards.
+- Cost: with 91 units arriving at the same moment in co-op for four, drawing takes 1.2 ms longer a frame while they arrive (2.5 to 3.7), and nothing afterwards.
+- Test: `godot/tests/entrances_test.gd`.
+
 ## Tamed units
 
 A unit that Fenja Wildwhistle has tamed fights on her side with its own model in her side's colours, and wears a collar, the same on every unit

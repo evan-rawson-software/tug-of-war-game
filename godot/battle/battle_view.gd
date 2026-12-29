@@ -13,6 +13,7 @@ const Units := preload("res://godot/battle/battle_units.gd")
 const Fx := preload("res://godot/battle/battle_fx.gd")
 const Power := preload("res://godot/battle/unit_power.gd")
 const Cam := preload("res://godot/battle/battle_camera.gd")
+const Entrances := preload("res://godot/battle/entrances.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
 const Bounty := preload("res://godot/battle/bounty_text.gd")
 const Ink := preload("res://godot/ink/ink.gd")
@@ -50,6 +51,7 @@ func _ready() -> void:
 	power = Power.new(); power.name = "Power"; add_child(power)
 	power.fx = fx; fx.power = power; units.power = power; power.units = units
 	units.shadows = fx.shadows; units.rings = fx.rings; units.light = fx.patches
+	units.entrances = Entrances.new(fx, units); units.entrances.came.connect(units.arrived.emit)
 	camera = Cam.new(); camera.name = "Camera"; add_child(camera)
 	camera.current = true
 	var cl := CanvasLayer.new(); cl.name = "Overlay"; add_child(cl)
@@ -122,7 +124,7 @@ func set_base_box(r: Rect2, row := []) -> void:
 
 # the Accessibility options that change the picture: calm effects, and the colourblind-safe team colours
 func set_access(calm: bool, safe: bool) -> void:
-	fx.calm = calm; power.set_calm(calm); bounty.calm = calm
+	fx.calm = calm; power.set_calm(calm); bounty.calm = calm; units.entrances.calm = calm
 	field.set_calm(calm)
 	BM.TEAM = ["#2f7fd8", "#e39400"] if safe else ["#3d6fd6", "#cc4538"]
 	units.set_safe(safe); overlay.safe = safe
@@ -267,7 +269,7 @@ func screen_pos(id: int) -> Vector2:
 func units_at(p: Vector2, px := 1.0) -> Array:
 	var out := []
 	for r in units.recs.values():
-		if r.dying >= 0 or r.u.dead or r.u.dugT > 0: continue
+		if r.dying >= 0 or r.u.dead or r.u.dugT > 0 or r.come and r.come.air(): continue      # (one that leaps over your base is in nobody's way)
 		var top: float = units.top_of(r)
 		var low := Vector3(r.x, top * (0.45 if r.type == "flyer" else 0.05), r.z)
 		var high := Vector3(r.x, top * 0.95, r.z)

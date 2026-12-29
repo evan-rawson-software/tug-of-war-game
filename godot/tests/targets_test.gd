@@ -117,7 +117,7 @@ func _harmless() -> void:
 	play(4)
 	ok(d.tg == a, said("and turns to the archer that shoots it"))
 
-const FLYERS := ["e_frost", "b_storm", "u_shadow", "a_storm", "o_storm"]
+const FLYERS := ["e_frost", "b_storm", "u_shadow", "a_storm", "o_storm", "de_earth"]
 func _flyer_pushes_on() -> void:
 	for id in FLYERS:   # its army is far behind: it strikes who passes below, never goes after them and doesn't go on to the tower alone
 		battle()
@@ -252,7 +252,7 @@ func _army_fell() -> void:
 # wyvern riders left they just stood still and didnt go towards my tower"). Its last one on the ground may fall ahead of them, behind them or in co-op
 func _last_ones() -> void:
 	if crowd: return   # (the crowd is on foot)
-	for id in FLYERS + ["de_earth"]:
+	for id in FLYERS:
 		for players in [1, 2]:
 			for x in [30.0, 62.0]:
 				battle(players)

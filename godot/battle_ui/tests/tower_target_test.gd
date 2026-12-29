@@ -39,6 +39,8 @@ func line_up() -> void:
 	Sim.makeUnit(ctl.st, 0, Sim.GD.DEF.h_earth.unit.duplicate(true), 40.0, null, "Humans", "Earth", false, 3.0)
 	Sim.indexUnits(ctl.st)
 	hud.hide_banner(); s._frame_wait = -1.0; cam.set_build_view(false, true); cam.reset_view(); cam.snap(); await frames(); cam.snap(); await frames()
+	for r in s.view.units.recs.values(): r.come = null   # the battle stands still here, so nobody would ever land
+	await frames()
 
 func tower_at() -> Vector2:
 	var tw = s.view.field.towers[0]

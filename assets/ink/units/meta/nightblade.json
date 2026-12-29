@@ -1,13 +1,14 @@
 {
  "slug": "nightblade",
- "hit": 9,
- "abilityHit": 20,
+ "hit": 6,
+ "abilityHit": 13,
  "actions": {
-  "idle": 60,
-  "walk": 24,
-  "attack": 26,
-  "ability": 31,
-  "die": 48
+  "idle": 66,
+  "walk": 20,
+  "attack": 16,
+  "attack2": 16,
+  "ability": 24,
+  "die": 44
  },
  "tier": 0,
  "element": "Shadow",
@@ -93,5 +94,7 @@
    "#b3a6d6",
    "#4a3b74"
   ]
- }
+ },
+ "hit2": 6,
+ "stride": 3.125
 }

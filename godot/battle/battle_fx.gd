@@ -90,6 +90,7 @@ var stones: Batch
 var links: Batch      # a Chain hook's chain, and the hook at its end
 var hooks: Batch
 var pops: Batch       # the burst of a unit that splits
+var streaks: Batch    # what a unit that leaps out of its building draws behind it (entrances.gd)
 var _glows: Array = []
 var _puffs: Array = []
 var _shots: Array = []
@@ -137,6 +138,9 @@ func _ready() -> void:
 	links = Batch.new(self, Big.mesh(Small.link()) if drawn else _link_mesh(), ink if drawn else im, 32, false)
 	hooks = Batch.new(self, Big.mesh(Small.hook()) if drawn else _hook_mesh(), ink if drawn else im, 4, false)
 	pops = Batch.new(self, Big.mesh(Small.pop()), ink, 8, false)
+	var tm := StandardMaterial3D.new(); tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; tm.vertex_color_use_as_albedo = true; tm.vertex_color_is_srgb = true
+	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; tm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	streaks = Batch.new(self, bx, tm, 32, false)
 	shadows.mmi.material_override.render_priority = -5
 	patches.mmi.material_override.render_priority = -4
 	rings.mmi.material_override.render_priority = -3
@@ -198,7 +202,12 @@ func _arrow_mesh() -> Mesh:
 			st.set_color(p[1]); st.set_normal(nn[i]); st.add_vertex(v[i] + p[2])
 	return st.commit()
 
+# a goblin's stone is down, or the battle is over
+func _let_go(s: Dictionary) -> void:
+	if s.has("rider"): s.riders.caught(s.rider); s.erase("rider")
+
 func clear() -> void:
+	for s in _shots: _let_go(s)
 	_glows.clear(); _puffs.clear(); _shots.clear(); _leaving.clear(); _seen.clear(); jolt = 0.0
 	if abilities: abilities.clear()
 	if scars: scars.clear()
@@ -306,10 +315,13 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 			s.s = r.kind.scale * (1.0 + 0.08 * r.look.stage) * 0.85 if r.type == "archer" else (0.2 if ball else 0.3) * r.kind.scale
 			s.hh = far * 0.12 if r.type == "archer" else far * 0.1 if ball else maxf(2.0, far * 0.3)
 			if r.type == "siege": s.col = Color(units.BALL.get(r.kind.slug, "#8a8178"))
+			if f.shot.goblin: s.rider = units.thrown(r.u); s.riders = units
+		elif r.type == "flyer": s.from = units.spit(r, s.from)
 	_shots.append(s)
 
 func _land(s: Dictionary) -> void:
 	var b: Vector3 = s.to
+	_let_go(s)
 	match s.kind:
 		"arrow":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 2, 0.25, 0.4, 0.2, 0.4, 0.5); sparks(b, Color("#fff1c8"), 3, 2, 0.18, 0.05)
@@ -363,6 +375,10 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 					arrows.add_xf(Transform3D(basis, p), Color.WHITE)
 				else:
 					stones.add_xf(Transform3D(Basis(Vector3.UP, s.t * 10.0).scaled(Vector3.ONE * s.s), p), s.col)
+					if s.has("rider"):      # head over heels, on top of its stone
+						var who: Node3D = s.rider[1]; var mid: float = s.rider[0].mid * s.rider[0].scale
+						who.basis = (Basis(Vector3.UP, atan2(B.x - A.x, B.z - A.z)) * Basis(Vector3.RIGHT, 0.5 if calm else TAU * k)).scaled(Vector3.ONE * s.rider[0].scale)
+						who.position = p + Vector3(0, s.s + 0.3, 0) - who.basis.orthonormalized() * Vector3(0, mid, 0)
 				if s.look.stage >= 2: _tail(s, p, sdt)
 			"big":
 				var p := _way(s, k); var d := _way(s, minf(1.0, k + 0.02)) - _way(s, maxf(0.0, k - 0.02))
@@ -511,7 +527,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			if fire: puffs(Vector3(x, 0.5, z), Color("#5b4e4a"), 4, 0.6, 0.9, 0.5, 1.2, 0.45)
 
 func begin_frame() -> void:
-	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); shells.begin(); bangs.begin(); stars.begin(); casts.begin(); stones.begin(); links.begin(); hooks.begin(); pops.begin()
+	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); shells.begin(); bangs.begin(); stars.begin(); casts.begin(); stones.begin(); links.begin(); hooks.begin(); pops.begin(); streaks.begin()
 
 # st: the battle; sdt battle seconds this frame; rdt real seconds; t: real clock (for crackle)
 func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Array) -> void:
@@ -563,4 +579,4 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	fx_usec = Time.get_ticks_usec() - t0
 
 func end_frame() -> void:
-	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); shells.end(); bangs.end(); stars.end(); casts.end(); stones.end(); links.end(); hooks.end(); pops.end()
+	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); shells.end(); bangs.end(); stars.end(); casts.end(); stones.end(); links.end(); hooks.end(); pops.end(); streaks.end()

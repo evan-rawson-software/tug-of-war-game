@@ -3,11 +3,12 @@
  "hit": 9,
  "abilityHit": 10,
  "actions": {
-  "idle": 60,
-  "walk": 16,
+  "idle": 78,
+  "walk": 14,
   "attack": 24,
-  "ability": 18,
-  "die": 42
+  "attack2": 24,
+  "ability": 22,
+  "die": 44
  },
  "tier": 0,
  "element": "Earth",
@@ -69,5 +70,7 @@
    "#393a50",
    "#17151f"
   ]
- }
+ },
+ "hit2": 9,
+ "stride": 1.336
 }

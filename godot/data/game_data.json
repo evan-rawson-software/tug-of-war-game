@@ -819,11 +819,11 @@
    "cost": 500,
    "bounty": 44, "role": "Siege",
    "shape": ["#"],
-   "unit": {"name": "Gargoyle", "n": 1, "hp": 189, "dmg": 27, "ivl": 1.8, "rng": 3, "spd": 8, "kind": "flying", "dt": "Siege", "at": "Heavy", "traits": {"towerDive": true}},
-   "card": {"name": "Tower dive", "text": "Once your front line reaches the enemy tower, flies straight at it."},
+   "unit": {"name": "Gargoyle", "n": 1, "hp": 125, "dmg": 18, "ivl": 1.8, "rng": 3, "spd": 9, "kind": "flying", "dt": "Siege", "at": "Heavy", "traits": {"breaker": 1}},
+   "card": {"name": "Tower breaker", "text": "Deals ×2 damage to towers."},
    "paths": {
-    "A": {"name": "Stone form", "text": "Takes 50% less damage until it dives.", "v": 0.5, "fit": {"base": 1, "fly": 0.5}, "grow": true},
-    "B": {"name": "Crushing dive", "text": "First hit on the tower deals ×3 damage.", "v": 2, "fit": {"base": 1.1}, "grow": true}
+    "A": {"name": "Stone form", "text": "Takes 25% less damage.", "v": 0.25, "fit": {"base": 1}, "grow": true},
+    "B": {"name": "Crushing dive", "text": "First hit on each target deals +60% damage.", "v": 0.6, "fit": {"base": 1}, "grow": true}
    }
   },
   {
@@ -1302,8 +1302,8 @@
    {"id": "thorns", "name": "Thorns", "text": "Melee attackers take 50% of their damage back.", "gives": {"thorns": 0.5}, "never": ["o_light"]},
    {"id": "shielded", "name": "Shielded", "text": "Spawns with a 32 shield. Grows with level.", "gives": {"shielded": 32}, "never": []},
    {"id": "volatile", "name": "Volatile", "text": "On death, 18 damage to up to 3 enemies.", "gives": {"volatile": {"r": 3, "dmg": 18}}, "never": ["u_fire"]},
-   {"id": "freezing", "name": "Freezing", "text": "A unit's first hit freezes for 3s.", "gives": {"freezing": 3}, "never": ["de_frost", "e_frost", "de_earth"]},
-   {"id": "vampiric", "name": "Vampiric", "text": "Heals for 45% of the damage it deals.", "gives": {"vampiric": 0.45}, "never": ["u_storm", "de_earth"]},
+   {"id": "freezing", "name": "Freezing", "text": "A unit's first hit freezes for 3s.", "gives": {"freezing": 3}, "never": ["de_frost", "e_frost"]},
+   {"id": "vampiric", "name": "Vampiric", "text": "Heals for 45% of the damage it deals.", "gives": {"vampiric": 0.45}, "never": ["u_storm"]},
    {"id": "splitting", "name": "Splitting", "text": "On death, splits into 2 small copies.", "gives": {"splitting": 0.3}, "never": []}
   ],
   "RELICS": [

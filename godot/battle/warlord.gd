@@ -40,13 +40,13 @@ var _ember_t := 0.0
 var _drag_t := 0.0
 var _real := false                # effects on real time (the battle stands still)
 
-# the point of a model's weapon farthest from its bone, in that bone's space
-static func far_end(mi: MeshInstance3D, sk: Skeleton3D) -> Vector3:
-	var i := sk.find_bone("weapon")
+# the point of a model's weapon (or another part) farthest from its bone, in that bone's space
+static func far_end(mi: MeshInstance3D, sk: Skeleton3D, part := "weapon") -> Vector3:
+	var i := sk.find_bone(part)
 	if i < 0: return Vector3.ZERO
 	var rest := sk.get_bone_global_rest(i).affine_inverse()
 	var best := Vector3.ZERO
-	for p in Looks._bones(mi, sk)["weapon"].v:
+	for p in Looks._bones(mi, sk).get(part, {"v": []}).v:
 		var q: Vector3 = rest * p
 		if q.length_squared() > best.length_squared(): best = q
 	return best

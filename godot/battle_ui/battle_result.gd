@@ -94,7 +94,7 @@ func _reason(erows: Array) -> Array:
 		for t in s.resisted: res[t] = res.get(t, 0.0) + s.resisted[t]
 	var fly: Array = top.filter(func(n): return flies.has(n) and by[n] > 0)
 	var fly_dmg: float = fly.reduce(func(x, n): return x + by[n], 0.0)
-	# flyers that went past your army for the tower (a Gargoyle), and took most of it: they beat you, whoever won the lane
+	# flyers that went past your army for the tower, and took most of it: they beat you, whoever won the lane
 	var at_gate: Array = fly.filter(func(n): return gate[n] > 0)
 	if at_gate.reduce(func(x, n): return x + gate[n], 0.0) > gate.values().reduce(func(x, y): return x + y, 0.0) / 2:
 		at_gate.sort_custom(func(a, b): return gate[a] > gate[b])

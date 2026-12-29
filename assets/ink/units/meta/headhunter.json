@@ -1,13 +1,14 @@
 {
  "slug": "headhunter",
  "hit": 12,
- "abilityHit": 28,
+ "abilityHit": 26,
  "actions": {
-  "idle": 48,
-  "walk": 24,
-  "attack": 28,
-  "ability": 38,
-  "die": 48
+  "idle": 84,
+  "walk": 18,
+  "attack": 25,
+  "attack2": 25,
+  "ability": 40,
+  "die": 46
  },
  "tier": 1,
  "element": "Shadow",
@@ -66,5 +67,7 @@
    "#2a2433",
    "#14111d"
   ]
- }
+ },
+ "hit2": 12,
+ "stride": 2.031
 }

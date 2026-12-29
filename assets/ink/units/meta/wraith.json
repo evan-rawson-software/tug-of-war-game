@@ -3,11 +3,12 @@
  "hit": 10,
  "abilityHit": 18,
  "actions": {
-  "idle": 48,
-  "walk": 24,
-  "attack": 24,
-  "ability": 32,
-  "die": 48
+  "idle": 64,
+  "walk": 32,
+  "attack": 26,
+  "attack2": 26,
+  "ability": 34,
+  "die": 46
  },
  "tier": 2,
  "element": "Shadow",
@@ -59,5 +60,6 @@
    "#1a1328",
    "#0d0a14"
   ]
- }
+ },
+ "hit2": 10
 }

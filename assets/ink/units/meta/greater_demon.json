@@ -3,11 +3,12 @@
  "hit": 11,
  "abilityHit": 12,
  "actions": {
-  "idle": 60,
-  "walk": 28,
-  "attack": 30,
-  "ability": 20,
-  "die": 58
+  "idle": 84,
+  "walk": 20,
+  "attack": 29,
+  "attack2": 29,
+  "ability": 27,
+  "die": 48
  },
  "tier": 2,
  "element": "Fire",
@@ -83,5 +84,7 @@
    "#c0a284",
    "#5a3f4a"
   ]
- }
+ },
+ "hit2": 11,
+ "stride": 2.083
 }

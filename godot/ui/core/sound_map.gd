@@ -26,6 +26,9 @@ const ABILITY := {
 	"wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5], "relight": ["bless", 0.6],
 	"grave": ["bones", 0.9], "rise": ["bones", 0.9], "reassemble": ["bones", 1.0], "dive": ["dive", 1.0], "blink": ["shadow", 0.7], "gdive": ["dive", 1.0],
 }
+# new units coming onto the lane, by how (godot/battle/entrances.gd): a wave leaping out of its buildings is one sound. Skeletons, a Cobblekin put
+# together again, a Titan, and a unit the Widow's Lantern brings back have their ability's above
+const ARRIVAL := {"leap": ["muster", 1.0], "tumble": ["land", 1.0], "giant": ["colossus", 1.0], "gate": ["hellgate", 1.0], "drop": ["land", 1.5]}
 # the battle's other effects: a tower's shot (its arrow, gun or spell: godot/battle/tower_shot.gd), lightning jumping between units, lightning from the sky
 const EFFECT := {"tshot": ["bolt", 1.0], "tgun": ["gun", 1.0], "tspell": ["zap", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0], "horn": ["horn", 1.0]}
 

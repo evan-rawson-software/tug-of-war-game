@@ -145,7 +145,10 @@ void fragment() {
 	}
 	if (glowy) c = mix(c, vec3(1.0), 0.35 * fx.w);
 	c = mix(c, mix(vec3(0.25, 0.55, 0.82), vec3(0.86, 0.97, 1.0), mix(mid * 0.5, 1.0, lit * mid)), fx.y * 0.62);   // frozen: two steps of ice over it
-	c = mix(c, vec3(1.0, 0.93, 0.86), fx.x * 0.34);                                                             // struck
+	c = mix(c, vec3(1.0, 0.93, 0.86), max(0.0, fx.x) * 0.34);                                                             // struck
+#ifndef BUILDING
+	if (fx.x < 0.0) c = mix(c, mix(teamK, mix(teamD, team, lit), mid), step((1.0 + fx.x) * 2.6, vP.y + 0.2 * vnoise(vP * 5.0)));   // new on the lane: a cutout in its side's colour, drawn in from the feet up (entrances.gd)
+#endif
 	if (burn > 0.5) c = mix(el, elH, 0.4);
 	ALBEDO = ink_out(c, OUTPUT_IS_SRGB);
 }

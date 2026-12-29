@@ -4,9 +4,10 @@
  "abilityHit": null,
  "actions": {
   "idle": 48,
-  "walk": 24,
+  "walk": 15,
   "attack": 26,
-  "die": 48
+  "attack2": 26,
+  "die": 46
  },
  "tier": 0,
  "element": "Shadow",
@@ -67,5 +68,7 @@
    "#2f2440",
    "#140f1c"
   ]
- }
+ },
+ "hit2": 10,
+ "stride": 1.562
 }

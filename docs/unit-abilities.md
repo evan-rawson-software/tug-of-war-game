@@ -38,7 +38,7 @@ Kept abilities (effect only, the unit plays its normal attack; but the Lancer, m
 - 'harvest'  Wraith kill feeding the harvest. pos/lat = victim. t 0.6
 - 'snipe'    Headhunter shot at a back-line target (aim line just before). pos/lat = shooter, b = target. t 0.25
 - 'dive'     Frostwing starts its dive (holding ends). pos/lat = Frostwing. t 0.5
-- 'gdive'    Gargoyle starts its tower dive. pos/lat = Gargoyle. t 0.5
+- 'gdive'    Gargoyle's Crushing dive: its first hit on an enemy, or on the tower. pos/lat = Gargoyle. t 0.5
 - 'fling'    Doomflinger drops a goblin. pos/lat = landing point. t 0.5
 - 'cinder'   Cinder Ghoul (or anything with deathBurst or the Volatile trait) explodes on death. pos/lat = it, r. t 0.5
 - 'split'    a unit with Splitting fell and left two small copies. id = the one that fell, pos/lat = it, ids = the two (`Unit.piece`). t 0.5. The

@@ -19,6 +19,8 @@ const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.9, "rise": 0.9, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
 	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35}
+# moves whose key moment (the throw, the stamp) must come this soon after the event, in seconds, because what they do is seen at once: they skip the rest of their wind-up
+const SOON := {"harpoon": 0.04, "breach": 0.04, "pounce": 0.2, "blink": 0.2, "spears": 0.25, "consecrate": 0.3, "stomp": 0.3, "trample": 0.3, "challenge": 0.4}
 const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap"]
 
 var fx                     # battle_fx.gd
@@ -70,12 +72,12 @@ func _glow_ground(x: float, z: float, rx: float, rz: float, c: Color, a: float) 
 	fx.patches.add_xf(Transform3D(Basis.from_scale(Vector3(rx * 2.2, 1, rz * 2.2)), Vector3(x, 0.05, z)), Color(c, minf(1.0, a)))
 
 # stones thrown up round a point (from y up, out to R), falling back as k goes to 1
-func _rubble(at: Vector3, k: float, n: int, R: float, y: float) -> void:
+func _rubble(at: Vector3, k: float, n: int, R: float, y: float, c0 := Color("#6a6257"), c1 := Color("#4a443c")) -> void:
 	for i in n:
 		var a := i * 2.399; var far := R * (0.55 + 0.45 * fmod(i * 0.618, 1.0)); var high := 1.4 + 1.8 * fmod(i * 0.377, 1.0)
 		var q := minf(1.0, k * (1.25 + 0.3 * fmod(i * 0.21, 1.0))); var s := (0.11 + 0.13 * fmod(i * 0.733, 1.0)) * minf(1.0, (1.0 - k) * 6.0)
 		var p := Vector3(at.x + cos(a) * (0.7 + far * q), maxf(0.08, y * (1.0 - q) + 4.0 * high * q * (1.0 - q)), at.z + sin(a) * (0.7 + far * q) * 0.9)
-		fx.stones.add_xf(Transform3D(Basis(Vector3(cos(a), 0.4, sin(a)).normalized(), k * 9.0 + i).scaled(Vector3(s, s * 0.75, s * 1.2)), p), Color("#6a6257") if i % 3 else Color("#4a443c"))
+		fx.stones.add_xf(Transform3D(Basis(Vector3(cos(a), 0.4, sin(a)).normalized(), k * 9.0 + i).scaled(Vector3(s, s * 0.75, s * 1.2)), p), c0 if i % 3 else c1)
 
 func _glow(p: Vector3, s: float, c: Color, a: float) -> void:
 	if a <= 0.01: return
@@ -127,7 +129,8 @@ func start(f: Dictionary, units) -> void:
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
 	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown", "song", "snare", "wake", "hook"]:
-		units.play_ability(int(f.id), "dig" if name == "dig" else "ability")
+		units.play_ability(int(f.id), "dig" if name == "dig" else "ability", maxf(0.0, actor.kind.ability_hit - SOON[name]) if actor != null and SOON.has(name) else 0.0)
+	if name == "blink" and actor != null: units.play_ability(int(f.id), "ability", maxf(0.0, actor.kind.ability_hit - SOON.blink))      # it bursts out of its shadow where it comes out
 	if f.get("id") != null and name != "snap": fx.ability_used.emit(int(f.id))
 	if f.get("up") != null: units.rise(int(f.up), s.a)
 	fx.heard.emit(name, s.a)

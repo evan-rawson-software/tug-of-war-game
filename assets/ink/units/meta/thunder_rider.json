@@ -1,13 +1,14 @@
 {
  "slug": "thunder_rider",
  "hit": 10,
- "abilityHit": 26,
+ "abilityHit": 22,
  "actions": {
-  "idle": 60,
-  "walk": 24,
+  "idle": 72,
+  "walk": 14,
   "attack": 26,
-  "ability": 42,
-  "die": 50
+  "attack2": 26,
+  "ability": 38,
+  "die": 48
  },
  "tier": 0,
  "element": "Storm",
@@ -73,5 +74,7 @@
    "#6d4129",
    "#2a1920"
   ]
- }
+ },
+ "hit2": 10,
+ "stride": 2.187
 }

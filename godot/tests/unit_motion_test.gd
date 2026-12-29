@@ -14,7 +14,7 @@ const GD := preload("res://godot/sim/game_data.gd")
 const PT := preload("res://godot/tests/scripted.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Units := preload("res://godot/battle/battle_units.gd")
-const DIVERS := ["e_frost", "de_earth"]
+const DIVERS := ["e_frost", "b_storm"]   # and a flyer that doesn't dive
 # the most a unit may be drawn moving in one frame beyond its own speed, in lane metres: a slide's first frame takes
 # about a fifth of a knockback or a shove (more at 2x and 4x). 0.25 until 2026-12-25: in a crowd several bodies can shove one
 # unit in the same tick, 1.3 m at most in 24 battles, which is a first step of 0.26
@@ -57,7 +57,7 @@ func rules(seed_value: int) -> void:
 			for f in st.fx:
 				if f.k != "ab" or old.any(func(o): return is_same(o, f)): continue
 				if f.a == "spears": spears.append(f)
-				if f.a == "dive" or f.a == "gdive":
+				if f.a == "dive":
 					count.dives += 1
 					if dived.has(f.id): fail("dives a second time", f.a, where, 0)
 					dived[f.id] = true
