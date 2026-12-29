@@ -146,8 +146,7 @@ func _whole_shots() -> void:
 		for n in [1, 2, 3, 4]:
 			var st := ready(n)
 			var e := foe(st, 10.0, 1e7)
-			var tw: Sim.SideState = st.sides[0]
-			tw.towerDmgBonus = 38.0; tw.towerEl = el
+			for tw in st.sides: if tw.team == 0: tw.towerDmgBonus = 38.0; tw.towerEl = el
 			var got := {}
 			for i in 200:
 				var had: float = e.hp; var shots: int = st.shots.size()
