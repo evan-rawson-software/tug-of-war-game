@@ -125,10 +125,11 @@ func _finish_round_from_build() -> void:
 
 func _ashfall_shots(pre: String) -> void:
 	var setup: Dictionary = ctl.setup.duplicate(true)
-	setup.opts.enemy = {"rules": {"warlord": true}}
+	setup.opts.enemy = {"rules": {"warlord": true, "laststand": true}}
 	setup.enemy.name = GD.SUMMONS.warlord.name
 	scr.start(setup, {"record": {}})
 	await _wait(1.0)
+	await _grab(pre + "ash0_start")
 	var me = ctl.st.sides[0]
 	me.gold = 20000.0
 	for e in [["h_fire", 1, 2], ["o_earth", 3, 3], ["e_earth", 2, 1], ["d_frost", 4, 2]]:
@@ -140,6 +141,7 @@ func _ashfall_shots(pre: String) -> void:
 	await _wait(1.0)
 	ctl.start_round()
 	await _wait(5.0)
+	await _grab(pre + "ash0_fight")
 	me.placed[0].dmgDone += 5000.0; me.placed[0].kills += 21
 	var foe = ctl.st.sides[1]
 	foe.placed[0].dmgDone += 3000.0

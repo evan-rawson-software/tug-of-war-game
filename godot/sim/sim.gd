@@ -3518,10 +3518,7 @@ static func gateBreaks(st: Dictionary) -> void:
 # follows is a second opening. A base's only spawner is spared: nobody faces him without units.
 static func ashfall(st: Dictionary) -> void:
 	for side in st.sides:
-		if side.loadout.filter(func(d): return d.kind == "spawner").size() < 2: continue
-		var top: Building = null
-		for b in owned(side):   # one in the inventory too: picking it up doesn't save it
-			if b.def.kind == "spawner" and b.counts()[0] > (top.counts()[0] if top != null else 0.0): top = b
+		var top = ashfallTakes(side)
 		if top == null: continue
 		side.gold += top.spent
 		for k in side.cells.keys():
@@ -3531,6 +3528,14 @@ static func ashfall(st: Dictionary) -> void:
 		side.loadout = side.loadout.filter(func(d): return not is_same(d, top.def))
 		side.burnt = top
 		recount(side)
+
+# the building it would take from a side as things stand, or null
+static func ashfallTakes(side: SideState) -> Building:
+	if side.loadout.filter(func(d): return d.kind == "spawner").size() < 2: return null
+	var top: Building = null
+	for b in owned(side):   # one in the inventory too: picking it up doesn't save it
+		if b.def.kind == "spawner" and b.counts()[0] > (top.counts()[0] if top != null else 0.0): top = b
+	return top
 
 # whether two units on the same layer walk through each other: one is underground or dragged along by a chain, or a Rimehorn tramples a small enemy
 static func passes(a: Unit, b: Unit) -> bool:

@@ -177,13 +177,16 @@ func _short_report(ctl) -> int:
 # starting the round takes it away at once, and calm effects need no camera trip
 func _ashfall(Ctl, Sim, GD, how: String) -> int:
 	var setup: Dictionary = Ctl.sample_setup(5)
-	setup.opts.enemy = {"rules": {"warlord": true}}
+	setup.opts.enemy = {"rules": {"warlord": true, "laststand": true}}
 	var scr = load(SCREEN).instantiate()
 	root.add_child(scr)
 	await process_frame
 	scr.start(setup, {})
+	var opens: String = scr.hud.banner_lbl.text
 	scr.set_access({"calm": how == "calm"})
 	var ctl = scr.ctl
+	var bad := 0
+	if opens != "Last Stand": print("FAIL: his fight opens with %s" % opens); bad += 1
 	var s = ctl.side()
 	s.gold = 30000.0
 	for id in ctl.loadout_ids():
@@ -192,13 +195,18 @@ func _ashfall(Ctl, Sim, GD, how: String) -> int:
 	scr.board.sync()
 	var top = s.placed.filter(func(b): return b.def.kind == "spawner")[0]
 	top.dmgDone = 9000.0
+	# the last boss's rules stand under the round, and Ashfall's names the building it would take
+	scr.hud.refresh()
+	var rules := func() -> Array: return scr.hud.rule_row.get_children().map(func(c): return str(c.name))
+	if rules.call() != ["Rule_laststand", "Rule_ashfall"]: print("FAIL: the boss's rules show as %s" % [rules.call()]); bad += 1
+	elif not scr.hud.rule_row.get_node("Rule_ashfall").tooltip_text.contains(top.def.name) or not scr.hud.rule_row.get_node("Rule_laststand").tooltip_text.contains("40%"): print("FAIL: the boss's rules don't say what they do"); bad += 1
 	ctl.start_round()
 	await process_frame
 	ctl.st.sides[1].towerHp = ctl.st.sides[1].towerMaxHp * GD.CFG.gateAt - 1.0
 	for i in 600:
 		if ctl.is_build(): break
 		await process_frame
-	var bad := 0
+	if rules.call() != ["Rule_laststand"]: print("FAIL: Ashfall has fallen and its sign still stands: %s" % [rules.call()]); bad += 1
 	if s.burnt == null or s.burnt.uid != top.uid or scr.board._ash.is_empty(): print("FAIL: Ashfall (%s): it should stand, about to burn" % how); bad += 1
 	if how == "calm":   # a top roll at level 9: its light is no part of the building to rim, and none of it is left when it burns
 		var BM = scr.board.BM; var d: Dictionary = GD.DEF.h_fire.duplicate(); d.roll = [25, 25]
@@ -228,7 +236,10 @@ func _ashfall(Ctl, Sim, GD, how: String) -> int:
 	var burned := false
 	var was := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - was < 9000 and not scr.board._ash.is_empty():
-		if scr.board._ash.t >= 0.0: burned = true
+		if scr.board._ash.t >= 0.0:
+			burned = true
+			var news = scr.hud.news.get_node_or_null("AshNews")
+			if news == null or not news.find_children("*", "Label", true, false).any(func(l): return l.text.contains(top.def.name)): print("FAIL: Ashfall (%s): no word of what burned" % how); bad += 1; break
 		await process_frame
 	if how in ["watch", "calm"] and not burned: print("FAIL: Ashfall (%s): it should burn" % how); bad += 1
 	if not scr.board._ash.is_empty(): print("FAIL: Ashfall (%s): it should have burned down" % how); bad += 1

@@ -1320,6 +1320,17 @@ func relic_marks(s) -> Dictionary:
 func twists() -> Array:
 	return st.get("twists", {}).keys().map(func(id): return Sim.Twists.info(id))
 
+# the last boss's rules, as the data has them: the one he rolled (two on some tiers), and Ashfall until his gate has burst (Evan, 2026-12-29: "Build it", to
+# showing his rule during his fight)
+func boss_rules() -> Array:
+	var out: Array = GD.RUN.BOSS_RULES.filter(func(r): return Sim.truthy(foe().rules.get(r.id))).map(func(r): return r.merged({"text": r.text.replace("its tower is", "the boss is")}, true))
+	if Sim.truthy(st.sides[1].rules.get("warlord")) and GD.RUN.ASHFALL.on and st.get("lord") == null: out.append(GD.RUN.ASHFALL.merged({"id": "ashfall"}))
+	return out
+
+# the building of yours that Ashfall would take now, or null
+func ashfall_takes():
+	return Sim.ashfallTakes(side())
+
 # the dare you took on this battle, as the data has it, or null
 func dare():
 	for e in GD.RUN.EVENTS:

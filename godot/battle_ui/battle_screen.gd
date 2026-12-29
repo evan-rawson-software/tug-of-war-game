@@ -175,7 +175,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	_frame_wait = 0.0 if building else -1.0
 	hud.set_phase_visuals(building)
 	_banner_lets_clicks()
-	var tw: Array = ctl.twists()
+	var tw: Array = ctl.twists() + ctl.boss_rules().filter(func(r): return r.id != "ashfall")
 	if not state.is_empty(): hud.show_banner("Round %d" % ctl.st.round, "Build phase" if building else "Fight!")
 	elif tw.is_empty(): hud.show_banner("Round 1", "Build phase: place your buildings")
 	else: hud.show_banner(" and ".join(tw.map(func(t): return t.name)), "\n".join(tw.map(func(t): return ctl.cap(t.text))), Color(P_GOLD()), 0, 4.0)
@@ -558,8 +558,8 @@ func _ashfall() -> void:
 	var b = ctl.side().burnt
 	hud.hide_banner()
 	_audio("play", "fire"); _audio("play", "crash")
-	ctl.hint = "%s burned down. You got its gold back." % b.def.name
-	hud.refresh()
+	hud.ash_news(b)
+	if not hud.calm: view.fx.shake(0.5)
 	await get_tree().create_timer(board.BURN_TIME - 0.2).timeout
 	var at: Vector2 = board.ash_screen(view.camera)
 	if at == Vector2.INF: return   # you built there already

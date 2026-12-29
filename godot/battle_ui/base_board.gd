@@ -997,7 +997,7 @@ func _mine_node() -> Node3D:
 	return _slab_mine if BM.art() == "classic" else _mine
 
 # ---------- Ashfall (Sim.ashfall) ----------
-const BURN_TIME := 1.9
+const BURN_TIME := 2.6
 # sets your burnt building alight; false when there is none to show. It blackens, sinks into its own fire and leaves smoke
 func burn() -> bool:
 	if _ash.is_empty() or _ash.t >= 0.0: return false
