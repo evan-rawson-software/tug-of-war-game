@@ -54,9 +54,9 @@ def act_walk(u):
 HIT = HIT2 = 10
 def act_attack(u):
     # talons: she jumps up off one stroke, shuts, drops on it, and at the last moment throws feet and wings wide open in its face; she grips, and tears herself off with one great stroke
-    rise = pose(0, .20, .42, -.62, 0, 0, w=(1.05, .2, 0, .05, 0, -.1), neck=(.30, 0, 0), head=(.30, 0, 0), legs=(.1, .1), tail=-.30, fan=1.4, lean=.40, chest=.35, RH=(-.42, .05, 2.80), aim=(-.2, .5, .9))
+    rise = pose(0, .20, .42, -.62, 0, 0, w=(1.05, .2, 0, .05, 0, -.1), neck=(.30, 0, 0), head=(.30, 0, 0), legs=(.1, .1), tail=-.30, fan=1.4, lean=.40, chest=.35, RH=(-.46, -.08, 2.60), aim=(-.2, .5, .9))
     shut = pose(0, -.02, .40, .72, .10, 0, w=(.38, -.10, 0, -.90, 1.05), neck=(-.35, 0, 0), head=(-.25, 0, 0), jaw=.2, legs=(-.55, -.45), claw=(.6, .6), tail=-.05, fan=.8, lean=.50, chest=.50, RH=(-.42, .16, 2.60), aim=(-.2, 1., .1))
-    grip = pose(0, -.74, -.72, -.52, -.05, 0, w=(.98, .20, 0, -.62, .10, -.25), neck=(.42, 0, 0), head=(.40, 0, 0), jaw=.75, legs=(-1.75, -1.45), claw=(-1.20, -1.05), tail=-.55, fan=1.6, up=.05, lean=.45, chest=.40, RH=(-.48, .20, 2.86), aim=(-.4, .7, .7), LH=(.12, -.30, 2.62))
+    grip = pose(0, -.74, -.72, -.52, -.05, 0, w=(.98, .20, 0, -.62, .10, -.25), neck=(.42, 0, 0), head=(.40, 0, 0), jaw=.75, legs=(-1.75, -1.45), claw=(-1.20, -1.05), tail=-.55, fan=1.6, up=.05, lean=.45, chest=.40, RH=(-.56, .12, 2.62), aim=(-.4, .7, .7), LH=(.12, -.30, 2.62))
     tear = merge(grip, {'body': {'l': (0, .06, -.07), 'r': (.22, 0, 0)}, 'foot_R': R(1.6), 'foot_L': R(1.5), 'leg_R': R(.15), 'leg_L': R(.05), 'neck': R(.20), 'jaw': R(.55), 'rchest': R(.10)}, wingset(-.15, .1, 0, .35, names=('wing', 'wtip')))
     off = pose(0, -.42, -.30, -.40, .05, 0, w=(-.62, -.10, 0, .15, 0, .2), neck=(.15, 0, 0), head=(.15, 0, 0), jaw=.3, legs=(-.70, -.45), claw=(.5, .4), tail=.05, fan=1.3, lean=.30, chest=.30, RH=(-.40, 0, 2.66), aim=(-.2, .7, .6))
     ride(u, 21, [(0, S0), (3.6, rise), (7, shut), (10, grip, 'out'), (12, tear), (15.5, off), (21, S0)]); soft(u, 21)
