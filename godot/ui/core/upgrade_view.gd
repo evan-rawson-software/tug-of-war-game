@@ -36,12 +36,12 @@ static func of(run: Dictionary, e: Dictionary) -> Dictionary:
 # boons. The same numbers as on its card in battle (battle_controller.gd card_unit). Every screen of a run that shows a building you own
 # or are offered asks this (Kit.sheet's "mine"), so they all say the same (Evan, 2026-12-27, about the deck: "Yes, include them"; about offers: "Yes, show that")
 static func sent(run: Dictionary, def: Dictionary, level: int) -> Dictionary:
-	var u := Sim.arrivalUnit(def.unit, level)
+	var u := Sim.arrivalUnit(def, level)
 	var rules := Run.relicRules(run)
 	var up := Run.boonSum(run)
-	var k := relics(rules, def) * (Sim.C("egg") if rules.has("egg") else 1.0)
-	return u.merged({"hp": u.hp * k * (1 + up.get("hp", 0.0)), "dmg": u.dmg * k * (1 + up.get("dmg", 0.0)), "ivl": u.ivl / (1 + up.get("haste", 0.0)),
-		"n": float(u.n) + (Sim.C("eggN") if rules.has("egg") else 0.0)}, true)
+	if rules.has("egg"): u = Sim.hatched(def, u)
+	var k := relics(rules, def)
+	return u.merged({"hp": u.hp * k * (1 + up.get("hp", 0.0)), "dmg": u.dmg * k * (1 + up.get("dmg", 0.0)), "ivl": u.ivl / (1 + up.get("haste", 0.0))}, true)
 
 # health and damage from the relics that add to every building they count, wherever it stands (as Sim.relicStats)
 static func relics(rules: Dictionary, def: Dictionary) -> float:

@@ -1127,8 +1127,15 @@ static func heroMult(L: int) -> float: return 1 + (levelMult(L) - 1) * C("heroGr
 static func teamFoe(n: int, boss := false) -> float: return float((GD.COOP_CFG.bossStats if boss else GD.COOP_CFG.foeStats)[n - 1])
 
 # a unit's numbers as its building arrives at level L, before anything in the base changes them (for cards)
-static func arrivalUnit(u: Dictionary, L: int) -> Dictionary:
-	return u if L <= 1 else u.merged({"hp": u.hp * levelMult(L), "dmg": u.dmg * levelMult(L)}, true)
+static func arrivalUnit(def: Dictionary, L: int) -> Dictionary:
+	var k := heroMult(L) if isHero(def) else levelMult(L)
+	return def.unit if L <= 1 else def.unit.merged({"hp": def.unit.hp * k, "dmg": def.unit.dmg * k}, true)
+
+# those numbers u with the relic Broodmother's Egg: one more of them and each weaker; a hero is weaker too, and stronger in place of a second one (for cards)
+static func hatched(def: Dictionary, u: Dictionary) -> Dictionary:
+	var one := isHero(def)
+	var k := C("egg") * (1 + C("heroMore") * C("eggN") if one else 1.0)
+	return u.merged({"n": float(u.n) + (0.0 if one else C("eggN")), "hp": u.hp * k, "dmg": u.dmg * k}, true)
 
 static func _apply(s: Dictionary, m: Dictionary) -> void:
 	if m.has("traits"):

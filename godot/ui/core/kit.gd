@@ -432,7 +432,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 			if not tight: v.add_theme_constant_override("separation", 9)   # room for the line more
 		grown = Uniques.grow(def, Uniques.empty(mine, def, o.get("gold", false)))
 	if def.get("unit") != null:
-		var u: Dictionary = UpgradeView.sent(o.mine, def, int(o.get("level", 1))) if o.has("mine") else Sim.arrivalUnit(def.unit, int(o.get("level", 1)))
+		var u: Dictionary = UpgradeView.sent(o.mine, def, int(o.get("level", 1))) if o.has("mine") else Sim.arrivalUnit(def, int(o.get("level", 1)))
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
