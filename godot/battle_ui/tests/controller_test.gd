@@ -249,13 +249,12 @@ func beaten_line() -> int:
 		var c = lost(["h_fire"], {}, "o_light")
 		c.side().spawnLog = {"A": {"n": x[0], "at": "Heavy"}, "B": {"n": x[1], "at": "Light"}}
 		if not c.report().beat.ends_with(x[2]): print("FAIL: what beat you, %d of 10 in Heavy armor: " % x[0], c.report().beat); bad += 1
-	# the line for a building without room counts the tiles that really open next round, and there are none once all are open
+	# the line for a building without room: the base never grows, so it promises nothing
 	var h = Ctl.new()
 	h.start(Ctl.sample_setup(3), {})
 	var GDs = load("res://godot/sim/game_data.gd")
 	h.side().gold = 10000.0
-	var full: int = ceili(GDs.UNLOCK_ORDER.size() / float(GDs.CFG.unlockPerRound)) + 1
-	for x in [[1, " 3 more tiles open next round."], [full, ""]]:
+	for x in [[1, ""], [9, ""]]:
 		h.st.round = x[0]
 		h.side().cells = {}
 		for y in int(GDs.CFG.gridH): for z in int(GDs.CFG.gridW): h.side().cells[Vector2i(z, y)] = 99

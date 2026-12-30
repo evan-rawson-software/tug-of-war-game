@@ -224,7 +224,7 @@ func _run() -> void:
 	ok(tip_of.call("TowerUpgrade").contains("[b]33[/b] damage a shot"), "and her tower has grown")
 	led.call("odrane", ["c_dais", "h_fire"]); await frames()
 	ok(tip_of.call("Card_h_fire").contains("Lv 2") and tip_of.call("TowerUpgrade").contains("two at once"), "Odrane: cards arrive at level 2, the tower shoots two")
-	ok(s.board._soon(ctl.side()).size() == 2, "two tiles open next round")
+	ok(s.board._soon(ctl.side()).is_empty(), "no tile opens next round")
 	Sim.place(ctl.st, 0, "c_dais", 1, 2, 0); Sim.place(ctl.st, 0, "h_fire", 1, 3, 3)
 	ctl.deselect(); ctl.select_building(ctl.side().placed[-1].uid)
 	ok(Sim.champions(ctl.side()).size() == 1 and ctl.info().stats.contains("Champion " + GD.DEF.h_fire.unit.name), "the spawner beside his Dais shows its champion (%s)" % ctl.info().stats)
@@ -272,7 +272,7 @@ func _run() -> void:
 	var found := func(id: String, t: String) -> String: return load("res://godot/run/run.gd").defFor({"id": id, "faction": GD.DEF[id].faction, "element": GD.DEF[id].element, "trait": t}).id
 	var four: Array = [found.call("h_earth", "thorns"), found.call("de_fire", "vampiric"), found.call("h_earth", "freezing"), found.call("c_chimera", "shielded")]
 	led.call("ozrith", four); ctl.side().gold = 9000.0; await frames()
-	Sim.setUnlocked(ctl.side(), 99)
+	for y in 8: for x in 8: ctl.side().unlocked[Vector2i(x, y)] = true   # room for all four in a row
 	Sim.place(ctl.st, 0, four[0], 1, 2, 0); Sim.place(ctl.st, 0, four[1], 2, 6, 0); ctl.deselect(); s.board.sync()
 	var over := func(fresh: bool) -> Array: return s.board._shared.get_children().filter(func(m): return m.get_meta("new") == fresh).map(func(m): return m.get_meta("trait"))
 	ok(s.board._shared.get_child_count() == 0, "Ozrith: no traits over the base while nothing is picked")

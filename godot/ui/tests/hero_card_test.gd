@@ -121,7 +121,7 @@ func battle() -> void:
 	for i in 600: await process_frame; if main.battle_node != null and main.battle_node.get("ctl") != null and main.battle_node.ctl.get("st") != null: break
 	await frames(10)
 	var ctl = main.battle_node.ctl
-	Sim.setUnlocked(ctl.side(), 60)
+	for y in 8: for x in 8: ctl.side().unlocked[Vector2i(x, y)] = true   # all eight need more room than a base has
 	for d in GD.HERO_BUILDINGS: await built(d)
 	for b in ctl.side().placed: b.level = 3 if b.def.id != "n_saela" else 5
 	ctl.deselect(); ctl.start_round(); await frames(20)
