@@ -31,7 +31,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Storm, Chain Lightning. At 2: Storm units have a 40% chance to hit 2 more enemies for 50% damage. At 4: All your units have a 65% chance to hit 2 more enemies for 50% damage. At 6, Thunderhead: every 3s, lightning hits the enemy with the most health.
 - Earth, Stoneskin. At 2: Earth units spawn with a shield worth 45% of their health. At 4: All your units spawn with a shield worth 90% of their health. At 6, Living Stone: shields refill every round.
 - Shadow, Evasion. At 2: Shadow units dodge 30% of attacks. At 4: All your units dodge 40% of attacks. At 6, Ambush: after a dodge, the next attack deals ×3 damage.
-- Light, Divine Shield. At 2: Light units survive their first killing blow and take no damage for 1.5s. At 4: All your units survive their first killing blow and take no damage for 1.5s. At 6, Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies.
+- Light, Divine Shield. At 2: Light units survive their first killing blow and take no damage for 1.5s. At 4: All your units survive their first killing blow and take no damage for 1.5s. At 6, Radiant Burst: surviving a killing blow also heals nearby allies and hurts nearby enemies.
 
 ## Humans
 
