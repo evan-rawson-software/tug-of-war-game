@@ -76,17 +76,17 @@ func _take() -> void:
 func _pick() -> void:
 	var st := battle()
 	var n := int(st.twists.outpost.n)
-	var bs := range(4).map(func(i): return put(st, 0, IDS[i]))
+	var bs := range(3).map(func(i): return put(st, 0, IDS[i]))   # as many as the smallest base surely has room for
 	var on := func() -> Array: return bs.map(func(b): return b.ahead > 0)
-	ok(n == 2 and on.call() == [true, true, false, false], "the first two placed are picked: %s" % [on.call()])
+	ok(n == 2 and on.call() == [true, true, false], "the first two placed are picked: %s" % [on.call()])
 	var gold: float = st.sides[0].gold
-	ok(O.setAhead(st, 0, bs[2].uid, true) and on.call() == [false, true, true, false] and st.sides[0].gold == gold, "one more, for free, and the earliest makes room: %s" % [on.call()])
-	ok(O.setAhead(st, 0, bs[1].uid, false) and on.call() == [false, false, true, false], "a pick can be taken back")
+	ok(O.setAhead(st, 0, bs[2].uid, true) and on.call() == [false, true, true] and st.sides[0].gold == gold, "one more, for free, and the earliest makes room: %s" % [on.call()])
+	ok(O.setAhead(st, 0, bs[1].uid, false) and on.call() == [false, false, true], "a pick can be taken back")
 	ok(not O.setAhead(st, 0, bs[2].uid, true) and not O.setAhead(st, 0, 999, true), "nothing to change, no such building")
 	var aura = put(st, 0, "u_shadow")
 	ok(aura == null or aura.def.kind == "spawner" or (aura.ahead == 0 and not O.setAhead(st, 0, aura.uid, true)), "one that sends nobody can't be picked")
-	Sim.sell(st, 0, bs[2].uid); var e = put(st, 0, "d_frost")
-	ok(e.ahead > 0, "a new one takes a free place")
+	Sim.sell(st, 0, bs[2].uid); var e = put(st, 0, IDS[2])
+	ok(e != null and e.ahead > 0, "a new one takes a free place")
 	Sim.startRound(st)
 	ok(not O.setAhead(st, 0, bs[0].uid, true), "not while they fight")
 	var plain := battle(3, [])
