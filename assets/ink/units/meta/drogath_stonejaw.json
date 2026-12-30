@@ -1,0 +1,109 @@
+{
+ "slug": "drogath_stonejaw",
+ "hit": 10,
+ "abilityHit": null,
+ "actions": {
+  "idle": 96,
+  "walk": 26,
+  "attack": 24,
+  "attack2": 24,
+  "cleave": 28,
+  "roar": 38,
+  "die": 48
+ },
+ "tier": 2,
+ "element": "Earth",
+ "groups": {
+  "base": 10944,
+  "blade_good": 68,
+  "blade_worn": 128,
+  "W_0": 260,
+  "E_Fire_0": 444,
+  "E_Fire_1": 728,
+  "E_Fire_2": 940,
+  "E_Frost_0": 384,
+  "E_Frost_1": 340,
+  "E_Frost_2": 400,
+  "E_Storm_0": 332,
+  "E_Storm_1": 1268,
+  "E_Storm_2": 588,
+  "E_Earth_0": 212,
+  "E_Earth_1": 704,
+  "E_Earth_2": 924,
+  "E_Shadow_0": 416,
+  "E_Shadow_1": 644,
+  "E_Shadow_2": 920,
+  "E_Light_0": 536,
+  "E_Light_1": 836,
+  "E_Light_2": 920,
+  "E_Aether_0": 105,
+  "E_Aether_1": 168,
+  "E_Aether_2": 254
+ },
+ "top": 3.76,
+ "mounts": {},
+ "tris": [
+  11224,
+  11928,
+  12852
+ ],
+ "light": [
+  5498,
+  6066,
+  6930
+ ],
+ "palette": {
+  "skin": [
+   "#8c9a63",
+   "#56643f",
+   "#272e24"
+  ],
+  "skinD": [
+   "#68754a",
+   "#404c31",
+   "#1e251c"
+  ],
+  "hair": [
+   "#a7a1b0",
+   "#645d72",
+   "#2a2536"
+  ],
+  "stone": [
+   "#d6cab4",
+   "#92867a",
+   "#3f373a"
+  ],
+  "flesh": [
+   "#cdb98f",
+   "#8f7a5a",
+   "#4a3a30"
+  ],
+  "cloth": [
+   "#5b4650",
+   "#3a2b37",
+   "#1d1520"
+  ],
+  "hide": [
+   "#a27a52",
+   "#6b4833",
+   "#2e1c1c"
+  ],
+  "ownD": [
+   "#6b7088",
+   "#44475c",
+   "#1f1d2c"
+  ]
+ },
+ "hit2": 10,
+ "moves": {
+  "cleave": [
+   9,
+   0.06
+  ],
+  "roar": [
+   10,
+   0.1
+  ]
+ },
+ "stride": 2.383
+}
