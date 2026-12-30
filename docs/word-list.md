@@ -30,7 +30,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | upgrade, level (`Lv 3`) | in battle | temper, strengthen, head start |
 | reroll for better stats | an upgrade between battles. Where you pick it, the card shows the numbers: "182 → 247". The Oath of Three's says "Rerolls to Great or better", in its colour | starts at Lv 2, temper |
 | starts battles at Lv 2 | Ser Odrane's buildings, and Perfect ones upgraded in an Endless run, only | arrives a level higher |
-| unlock | tiles that open during a battle | open |
+| unlock | a difficulty tier you can now pick | open |
 | gold | earned and spent in a battle | |
 | income | the gold a player gets every round, without bounties. `+650` beside the gold is enough | per round, salary |
 | bounty | the gold a unit is worth to the other side when it dies, and a tower at 75%, 50% and 25% health. A tower's kill pays half. On screen the coin and the number do | reward, loot, kill gold |
