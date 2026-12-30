@@ -665,12 +665,17 @@ func _build_shelf() -> void:
 				var ty: Control = Lists._icon(UI.icon_tex("k_" + str([u.dt, u.at][k])), 18)
 				ty.name = ["DamageType", "ArmorType"][k]
 				b.add_child(ty)
+			if CT.role(def) != "":   # and what they are good for (docs/roles.md), under the hotkey
+				var what: Control = Lists._icon(Icons.role(CT.role(def)), ROLE_PX)
+				what.name = "Role"
+				b.add_child(what)
 		b.pressed.connect(func(): ctl.select_card(id); card_pressed.emit(id))
 		cards[id] = {"button": b, "price": b.get_node("Cap"), "owned": b.get_node("Badge"), "pic": pic, "def": def}
 	if shots and not shots.ready_one.is_connected(_on_shot): shots.ready_one.connect(_on_shot)
 
 # the trait a building was found with: its badge on the right of the picture (build_box.gd puts it there)
 const TRAIT_PX := 26.0
+const ROLE_PX := 22
 func _put_trait(b: Button, def: Dictionary) -> void:
 	if TraitMark.of(def) == "": return
 	var t := TraitMark.badge(TraitMark.of(def), UI.px(TRAIT_PX))
@@ -744,7 +749,7 @@ func _build_commands() -> Array:
 		var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s   %s   %s\n" % [def.name, key, RollMark.word_bb(RollMark.of(def)) + "   ", _tags(def, 18),
 			Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 		var ct: Dictionary = ctl.card_text(def)
-		if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  %s\n" % [CT.unit_lead(def), CT.role(def)]
+		if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  %s\n" % [CT.unit_lead(def), UI.img(Icons.role_file(CT.role(def)), 18) + " " + CT.role(def)]
 		tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + _trait_line(def) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
 		if def.get("unit") != null: # its damage and armor by name; what they are good and bad against shows beside the enemies met
 			var u: Dictionary = ctl.card_unit(def)

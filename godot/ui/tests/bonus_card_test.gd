@@ -72,6 +72,7 @@ func all_fit(at: String, extra: String, titles: Array, under_strip := false) -> 
 				for step in [2, 4, 6]:
 					var n := [step - 1, step]
 					todo.append([Run.offerDef(d.id, [0, 6, 0, can[0].id] if can.size() else [6, 6]), {d.faction: n, d.element: n}, title, true])
+				for brings in [{d.faction: [1, 2]}, {d.element: [1, 2]}]: todo.append([Run.offerDef(d.id, [0, 5]), brings, title, false])
 				if can.is_empty(): continue
 				for brings in [{}, {d.faction: [1, 2]}, {d.element: [1, 2], d.faction: [2, 3]}]:
 					todo.append([Run.offerDef(d.id, [0, 5, 0, Run.traitsFor(d.id)[0].id]), brings, title, false])

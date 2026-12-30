@@ -433,6 +433,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
 		if tight: stage.custom_minimum_size *= 0.5 if (o.get("tight", false) or trait_id != "") and on.size() > 1 or tightest else 0.55 if tighter else 0.6
 		elif trait_id != "": stage.custom_minimum_size *= 0.75   # the trait's line takes its room
+		elif on.size() == 1: stage.custom_minimum_size *= 0.8 if str(o.get("extra", "")) == "" else 0.58   # a bonus's line, and a deal's under it
 		elif titled or v.has_node("Depends"): stage.custom_minimum_size *= 0.85   # and so does the title's, or what a unique depends on
 		row.add_child(stage)
 		var who := vbox(4)
@@ -455,7 +456,11 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 			what.name = "Role"
 			what.tooltip_text = CT.role_tip(def)
 			what.mouse_filter = Control.MOUSE_FILTER_PASS
-			line.add_child(what)
+			var named := hbox(4)   # its icon first, the one on the cards
+			named.mouse_filter = Control.MOUSE_FILTER_PASS
+			named.add_child(icon(Icons.role(CT.role(def)), 22, CT.role_tip(def)))
+			named.add_child(what)
+			line.add_child(named)
 		who.add_child(rich(bb, "InkRich"))
 		row.add_child(who)
 		v.add_child(row)

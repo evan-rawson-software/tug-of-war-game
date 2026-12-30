@@ -14,6 +14,7 @@ const Coop := preload("res://godot/run/coop.gd")
 const Result := preload("res://godot/battle_ui/battle_result.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Look := preload("res://godot/battle_ui/ui_skin.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
@@ -1128,7 +1129,7 @@ func info() -> Dictionary:
 		if b != null and Sim.champions(s).has(b):   # one for the whole group
 			who = "Champion " + made
 			Sim.asGiant(spec, n)
-		out.stats = "[b]%s[/b]   " % who + ("[hint=%s][color=%s]%s[/color][/hint]   " % [CT.role_tip(def), GOLD_T, CT.role(def)] if CT.role(def) != "" else "") + stat_line(spec, _roll_num(CT.hp(spec.hp), def, 0), spec.dmg, _roll_num("%s", def, 1))
+		out.stats = "[b]%s[/b]   " % who + ("[hint=%s]%s [color=%s]%s[/color][/hint]   " % [CT.role_tip(def), Look.img(Icons.role_file(CT.role(def)), 20), GOLD_T, CT.role(def)] if CT.role(def) != "" else "") + stat_line(spec, _roll_num(CT.hp(spec.hp), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
 		out.stats = "[hint=Bonus damage for units from adjacent buildings]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
 		if L > 1: out.stats += "   [hint=Bonus health for units from adjacent buildings]%s [b]+%d%%[/b][/hint]" % [Look.img("s_hp", 20), 10 * (L - 1)]

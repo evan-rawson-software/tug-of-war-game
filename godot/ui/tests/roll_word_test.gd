@@ -61,6 +61,10 @@ func _traits(win: String, hold: Control, Tile, UITheme, Kit) -> void:
 			var card: Control = t[0]
 			var badge: Control = card.find_child("TraitBadge", true, false)
 			ok(badge != null and badge.size.x >= 32 and card.get_global_rect().grow(4).encloses(badge.get_global_rect()), t[1] + ": the badge is on its picture")
+			var what: Control = card.find_child("Role", true, false)   # what its unit is good for, beside it
+			var plan: Control = card.find_child("Plan", true, false)
+			ok((what != null) == (card.def.get("unit") != null), t[1] + ": a role's icon for a unit, none for an aura")
+			ok(what == null or [badge, plan].all(func(x): return not x.get_global_rect().intersects(what.get_global_rect())) and card.get_global_rect().encloses(what.get_global_rect()), t[1] + ": the role's icon stands clear of the trait's and the shape (%s, %s, %s)" % [what.get_rect(), badge.get_rect(), plan.get_rect()] if what else "")
 			var tag: Control = card.find_child("TraitWord", true, false)
 			if tag != null:
 				words += 1

@@ -94,6 +94,7 @@ func setup(o: Dictionary) -> Button:
 		_pic.add_child(RollMark.new().setup(def, {"pip": clampf(w / 22.0, 6.0, 10.0)}))
 		TraitMark.on(_pic, def, int(clampf(w * 0.27, 32, 54)))
 		_pic.add_child(_plan(w))
+		_role(w)
 	else:
 		_pic.texture = o.get("icon"); _pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # drawn larger than it shows
 	v.add_child(_pic)
@@ -206,6 +207,20 @@ func _plan(w: float) -> Control:
 	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	p.offset_left = -5; p.offset_right = -5; p.offset_top = 5   # just inside the roll's frame
 	return p
+
+# what its unit is good for (docs/roles.md), in the picture's top left corner; a trait's badge comes first, and it hangs beside or under that
+func _role(w: float) -> void:
+	if Kit.CT.role(def) == "": return
+	var px := int(clampf(w * 0.2, 20, 36))
+	var r: TextureRect = Kit.icon(Icons.role(Kit.CT.role(def)), px, Kit.CT.role_tip(def))
+	r.name = "Role"
+	r.size = Vector2(px, px)
+	r.position = Vector2(4, 4)
+	var found := _pic.get_node_or_null("TraitBadge") as Control
+	if found:
+		r.position.x = found.position.x + found.size.x
+		if r.position.x + px > w - 36 - _pic.get_node("Plan").get_combined_minimum_size().x: r.position = Vector2(4, found.position.y + found.size.y)   # a wide shape: under it
+	_pic.add_child(r)
 
 # what an upgrade makes of it: its new roll, or its new starting level, and the numbers that change, old → new
 func _change(c: Dictionary, w: float) -> Control:

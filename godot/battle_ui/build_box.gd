@@ -125,6 +125,8 @@ func dress(b: Button, style: String, inset := 0) -> void:
 			if kin: kin.reset_size(); kin.position = Vector2(cw - kin.get_combined_minimum_size().x - UI.px(9), UI.px(10) + inset)
 			var found := b.get_node_or_null("TraitBadge") as Control   # under them, in the picture's corner
 			if found: found.position = Vector2(cw - found.custom_minimum_size.x - UI.px(9), UI.px(33) + inset)
+			var what := b.get_node_or_null("Role") as Control   # left, just over the name
+			if what: _put(what, Rect2(UI.px(9), word.position.y - UI.px(18), UI.px(22), UI.px(22)))
 			for k in 2:
 				var ty := b.get_node_or_null(["DamageType", "ArmorType"][k]) as Control
 				if ty: _put(ty, Rect2(UI.px(9) if k == 0 else cw - UI.px(27), size.y - foot - inset + (line - UI.px(18)) / 2.0, UI.px(18), UI.px(18)))

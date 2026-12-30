@@ -450,8 +450,8 @@ func _sheets() -> void:
 		var all := _nodes(sheet)
 		var words := all.map(func(n): return (n.text if n is Label or n is RichTextLabel else "") + " " + (n.tooltip_text if n is Control else ""))
 		ok(not "\n".join(words).to_lower().contains("partner"), b.id + ": the card still speaks of partners")
-		# Evan, 2026-12-22: "don't display icons for Spawner or unit type"
-		ok(not all.any(func(n): return n is TextureRect and kind_tip.search(n.tooltip_text) != null), b.id + ": an icon for the spawner or the unit type")
+		# Evan, 2026-12-22: "don't display icons for Spawner or unit type" (what it is good for is another matter, and has one: docs/roles.md)
+		ok(not all.any(func(n): return n is TextureRect and kind_tip.search(n.tooltip_text) != null and n.tooltip_text != Kit.CT.role_tip(b)), b.id + ": an icon for the spawner or the unit type")
 		ok(size.search("\n".join(words)) == null, b.id + ": the size is written out")
 		ok(all.any(func(n): return n.name == "Footprint" and n is TextureRect and n.texture != null), b.id + ": no drawn footprint")
 		var at := func(what: String): return words.find_custom(func(w): return w.strip_edges().begins_with(what))
