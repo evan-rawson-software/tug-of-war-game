@@ -2385,8 +2385,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		for e in nearestN(st, 1 - tgt.side, tgt, float(TT.deathBurst.r), int(C("splashCap")), null):
 			dealDamage(st, tgt, e, float(TT.deathBurst.dmg), "Magic", {})
 			if truthy(TT.get("ashCloud")):
-				e.blindT = 3
-				e.blindP = maxf(e.blindP if e.blindT > 0 else 0.0, float(TT.ashCloud))
+				HeroAbilities.blind(e, float(TT.ashCloud))
 		st.depth -= 1
 	# Wildfire: an enemy that dies burning from a Flame Adept bursts, which can set off the next one
 	if tgt.burnT > 0 and tgt.burnBy != null and truthy(tgt.burnBy.traits.get("wildfire")) and st.depth < 6:
@@ -2740,8 +2739,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 	if not melee and truthy(tgt.traits.get("mirror")) and not u.dead:
 		dealDamage(st, tgt, u, done * float(tgt.traits.mirror), null, {"el": ""})
 	if truthy(T.get("peck")):
-		tgt.blindT = 3
-		tgt.blindP = maxf(tgt.blindP, float(T.peck))
+		HeroAbilities.blind(tgt, float(T.peck))
 	if truthy(T.get("frostRound")) and b.lock % 5 == 4: freeze(tgt, float(T.frostRound))
 	if truthy(T.get("shortCircuit")) and u.nh % 4 == 0: stun(tgt, float(T.shortCircuit))
 	# the k nearest other living units on the target's side, from where the target stood

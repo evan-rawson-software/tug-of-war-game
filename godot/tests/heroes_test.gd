@@ -246,6 +246,9 @@ func _saela() -> void:
 	var e := foe("melee", 52); var pal := ally("melee", 50, {"hp": 100.0})
 	pal.hp = 20
 	play(0.1)
+	e.blindT = 0; e.blindP = 0.6   # a stronger blindness that is over
+	Sim.hitUnit(st, u, e)
+	ok(near(e.blindP, 0.3) and e.blindT == 3, "Blinding light: 30%, whatever blinded it before")
 	ok(n("sunburst") == 1 and e.hp < 1e4 and e.blindT > 0 and pal.hp > 40, "Sunburst")
 	var wing := ally("flying", 45)
 	ok(near(Sim.blow(st, wing, e).m, 1.2) and near(Sim.blow(st, pal, e).m, 1.0), "Lead the flock: flyers only")
