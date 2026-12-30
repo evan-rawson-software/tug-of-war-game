@@ -52,10 +52,11 @@ shutters(F0.M(1, .30, .34), .085, .26); shutters(F0.M(1, .68, .34), .085, .26); 
 for u in (.30, .70): F2.bd(3, (u, 0), (u, 1), .024); F2.bd(2, (u, 0), (u, 1), .024)
 shutters(F2.M(3, .50, .26), .10, .34); shutters(F2.M(3, .84, .30), .075, .30); shutters(F2.M(2, .5, .30), .12, .34); F2.bd(3, (.04, .92), (.28, .08), .022)
 # ------------------------------------------------------------------ the roof: black, a blade with a bent back, its corners turned up like the brim of a hat, edged with gold
-Y0, Y1, EZ, RZ = -.70, .88, 1.93, 2.66
+Y0, Y1, EZ, RZ = -.66, .88, 1.93, 2.66
 def RP(sd, t, v, dn=0.):
-    e = 2 * t - 1; w = abs(e) ** 4; hw = .515 + .040 * w; cx = .470 + (.060 * S(t * 5.2 - .2) - .15 * max(0, -e) ** 3) * (1 - v); y = mix(Y0, Y1, t) + (-.13 if e < 0 else .06) * abs(e) ** 3 * (1 - v) - (.07 if e < 0 else -.03) * w * v ** 2
-    return V((cx + sd * hw * v ** .92, y, mix(RZ + (.40 if e < 0 else .10) * abs(e) ** 2.0, EZ + .135 * w + sd * .050, v ** .70) - dn))
+    # lopsided: a steep hollow slope on the left, a longer, flatter one on the right, so that the cloak on it catches the light
+    e = 2 * t - 1; w = abs(e) ** 4; hw = .515 + .040 * w; cx = .470 + (.050 * S(t * 5.2 - .2) - .13 - .09 * max(0, -e) ** 3) * (1 - v); y = mix(Y0, Y1, t) + (-.10 if e < 0 else .06) * abs(e) ** 3 * (1 - v) - (.07 if e < 0 else -.03) * w * v ** 2
+    return V((cx + sd * hw * v ** .92, y, mix(RZ + (.40 if e < 0 else .10) * abs(e) ** 2.0, EZ + (.135 - .06 * (sd > 0)) * w + (.15 if sd > 0 else -.05), v ** (1.02 if sd > 0 else .70)) - dn))
 NT = 8; VV = (0, .22, .52, .82, 1.)
 keep(T(loft([[RP(-1, t, v) for v in VV[::-1]] + [RP(1, t, v) for v in VV[1:]] + [RP(1, t, v, th) for v, th in ((1, .04), (.5, .07), (0, .10))] + [RP(-1, t, v, th) for v, th in ((.5, .07), (1, .04))] for t in [i / NT for i in range(NT + 1)]], (True, True), 32), 'own', 1.7, back=('ink', lambda p: p.normal.z < -.05 or len(p.vertices) > 4)), 9)
 def RS(sd):
@@ -63,10 +64,10 @@ def RS(sd):
         p = RP(sd, t, v); a = RP(sd, min(t + .02, 1), v) - RP(sd, max(t - .02, 0), v); b = RP(sd, t, min(v + .05, 1)) - RP(sd, t, max(v - .05, 0)); n = a.cross(b); return p, (n if n.z > 0 else -n).normalized()
     return fn
 for t, yy in ((0, -1), (1, 1)):         # the gables, plaster between timbers, and the gold edge
-    G = [RP(-1, t, v) for v in (.90, .5, .2)] + [RP(1, t, v) for v in (0, .2, .5, .90)]; y = (-.60 if t == 0 else .80); g = [V((mix(.465, p.x, .95), y, p.z - .10)) for p in G]; keep(raw(g, [tuple(range(len(g)))], 'plate', .8, 0., V((0, yy, 0))), 9)
+    G = [RP(-1, t, v) for v in (.90, .5, .2)] + [RP(1, t, v) for v in (0, .2, .5, .90)]; y = (-.63 if t == 0 else .80); g = [V((mix(.465, p.x, .95), y, p.z - .10)) for p in G]; keep(raw(g, [tuple(range(len(g)))], 'plate', .8, 0., V((0, yy, 0))), 9)
     for sd in (-1, 1): keep(leaf([RP(sd, t, v) + V((0, yy * .012, .004)) for v in (0, .22, .52, .82, 1.)], [.030, .036, .034, .032, .024], .8, V((sd * -.25, yy, .5)), 0, 'metal', .9), 3); leaf([RP(sd, i / 8, 1.) + V((sd * .010, 0, -.012)) for i in range(9)], [.024] * 9, .8, (sd, 0, .5), 0, 'metal', .6)
 leaf([RP(1, i / 10, 0) + UP * .012 for i in range(11)], [.024] * 11, 1., UP, 0, 'metal', .8)
-GM = lambda x, z: V((.44 + x - .09 * (z - 2.12) / .7, -.612, z)); board(GM(-.42, 2.10), GM(.42, 2.15), .030, FR_); board(GM(0, 2.12), GM(0, 2.80), .024, FR_); shutters(frame(GM(0, 2.20) + V((0, -.012, 0)), UP, FR_), .080, .27)
+GM = lambda x, z: V((.40 + x - .16 * (z - 2.12) / .7, -.642, z)); board(GM(-.38, 2.10), GM(.48, 2.15), .030, FR_); board(GM(0, 2.12), GM(0, 2.80), .024, FR_); shutters(frame(GM(0, 2.20) + V((0, -.012, 0)), UP, FR_), .080, .27)
 for s in (-1, 1): board(GM(s * .32 + .02, 2.14), GM(s * .13, 2.52), .024, FR_)
 pk = RP(1, 0, 0); keep(T(loft([ring(pk + V((0, .03, .0)) + V((0, -.20, 1)) * z, r, None, 6) for z, r in ((-.06, .035), (-.01, .055), (.03, .05), (.06, .025), (.09, .036), (.25, .0))], (True, True), 20), 'metal', .9), 3)
 tiles(RS(-1), [(.10, .40), (.20, .68), (.33, .30), (.45, .58), (.58, .34), (.70, .66), (.82, .40), (.92, .66)], .009, .20); tiles(RS(1), [(.93, .45), (.96, .7)], .009, .2)
