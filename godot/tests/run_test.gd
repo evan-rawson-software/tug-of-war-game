@@ -145,7 +145,7 @@ func _order(r: Dictionary, at: String) -> String:
 		ok(maxi(row[0], row[1]) <= 2, "three fights or three other stops in a row at floor %d%s: %s" % [f + 1, at, t])
 		if t[f] == "elite": ok(f >= int(Run.CFG().eliteFrom) and not t[f - 1] in ["midboss", "boss", "elite"], "an elite too soon at floor %d%s: %s" % [f + 1, at, t])
 	for act in [t.slice(0, 5), t.slice(6, 12)]:
-		ok(act.has("shop") and (act.has("upgrade") or act.size() == 5) and act.count("elite") <= 1 and act.count("event") <= 1, "markets, Forges, events and elites%s: %s" % [at, act])
+		ok(act.has("shop") and (act.has("upgrade") or act.size() == 5) and act.count("elite") == 1 and act.count("event") <= 1, "markets, Forges, events and elites%s: %s" % [at, act])
 		ok(act[-1] in ["shop", "upgrade"] and act.rfind("event") < maxi(act.rfind("battle"), act.rfind("elite")), "an event with no battle before the boss%s: %s" % [at, act])
 	ok(floors.filter(func(x): return x[0].has("dare")).size() == 1, "one Challenge" + at)
 	return " ".join(t)

@@ -85,7 +85,8 @@ static func ensureForks(floors: Array) -> void:
 # a single path (Evan, 2026-12-27: "Instead of a branching map, let's try a single path"), or the branching map with `branching` on.
 # The stops come in another order every run, but always fair: as many as in floorPlan, the bosses in the same places, a battle first,
 # a market in each act, a Forge or a market right below each boss, never more than two fights or two other stops in a row (a boss is a
-# fight too), an event only with a battle still to come before the boss (a dare it holds is about that one), and at most one elite in an act, not right after a boss
+# fight too), an event only with a battle still to come before the boss (a dare it holds is about that one), and one elite in each act
+# (Evan, 2026-12-30: "Yes, one in each half"), from floor eliteFrom on and not right after a boss
 const MOST_IN_ROW := 2
 static func pathTypes(run: Dictionary) -> Array:
 	var C = Run.CFG()
@@ -103,16 +104,16 @@ static func pathTypes(run: Dictionary) -> Array:
 		var after_boss: bool = act == 1 or Run.loopOf(run) > 1
 		while true:
 			bag = Run.shuffle(run, bag)
-			if (act == 1 or bag[0] == "battle") and _fair(bag, after_boss): break
-		var last := "boss" if after_boss else ""
-		var elites := 0
-		for t in bag:
-			if t == "battle" and elites == 0 and last != "boss": t = nodeType(run, "battle", out.size())
-			elites += int(t == "elite")
-			last = t
-			out.append(t)
+			if (act == 1 or bag[0] == "battle") and _fair(bag, after_boss) and _eliteSpots(bag, out.size(), after_boss).size(): break
+		var spots := _eliteSpots(bag, out.size(), after_boss)
+		bag[spots[Run.ri(run, spots.size())]] = "elite"
+		out.append_array(bag)
 		out.append("midboss" if act == 0 else "boss")
 	return out
+
+# the battles of an act that begins on floor `from` that can be its elite
+static func _eliteSpots(stops: Array, from: int, after_boss: bool) -> Array:
+	return range(stops.size()).filter(func(i): return stops[i] == "battle" and from + i >= int(Run.CFG().eliteFrom) and not (i == 0 and after_boss))
 
 static func _fair(stops: Array, after_boss: bool) -> bool:
 	if stops[-1] == "battle" or stops[-1] == "event" or stops.rfind("battle") < stops.rfind("event"): return false
