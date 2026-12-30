@@ -67,7 +67,7 @@ func _plan() -> Array:
 		"quality": return [0, 1, 2].map(func(l): return [0, 1, 1.5, 2].map(func(r): return q.call({"lev": l, "roll": r})))
 		"battle": return [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1]].map(func(p): return [q.call({"battle": true, "lev": p[0], "team": p[1], "yaw": 90 if p[1] == 0 else -90})]) if false else [[0, 1, 2].map(func(l): return q.call({"battle": true, "lev": l, "team": 0, "yaw": 90})), [0, 1, 2].map(func(l): return q.call({"battle": true, "lev": l, "team": 1, "yaw": -90}))]
 		"clip": return [range(8).map(func(i): return q.call({"anim": o.anim, "k": i / 7.0}))]
-		"moves": return ["idle", "walk", "attack", "ability", "die"].map(func(a): return range(8).map(func(i): return q.call({"anim": a, "k": i / 7.0})))
+		"moves": return S.meta.get("actions", {"idle": 1, "walk": 1, "attack": 1, "ability": 1, "die": 1}).keys().map(func(a): return range(8).map(func(i): return q.call({"anim": a, "k": i / 7.0})))
 		"beside": return [[q.call({}), q.call({"other": true})], [q.call({"lev": 2, "roll": 2}), q.call({"lev": 2, "roll": 2, "other": true})]]
 		"review" when building: return [[q.call({}), q.call({"turn": 1, "yaw": 0}), q.call({"turn": 2, "lev": 1, "yaw": 0}), q.call({"lev": 2, "roll": 2})],
 			[q.call({"lev": 1, "roll": 0, "team": 1, "yaw": 25}), q.call({"over": true, "yaw": 0}), q.call({"other": true}), q.call({"lev": 2, "roll": 2, "other": true})]]

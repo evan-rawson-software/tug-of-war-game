@@ -6,7 +6,8 @@ act_ability, act_die (and any other clip); the ones it leaves out stay the old W
 
 A moves file runs with every name of the unit's old script (tools/blender/v2/units/<slug>.py: stance, keyr, legs, READY_R, CLOTH ...) and of
 moves_kit.py, plus kit (moves_kit itself, for a name the old script has too: kit.ring, kit.play), U (the unit), H (where its bones are) and was (the clips it had: {name: fn}). It may set
-HIT, HIT2, ABILITY_HIT (the frames blows land on; default: as before, HIT2 = HIT) and STRIDE (how far one walk loop carries it, in the
+MOVES (moves named like the battle events that call for them, for a hero with several: {'clap4': 12} or {'clap4': (12, .06)}: act_clap4's key frame, and how many seconds after its event that
+moment comes; default .08; docs/unit-moves.md, "Heroes"), HIT, HIT2, ABILITY_HIT (the frames blows land on; default: as before, HIT2 = HIT) and STRIDE (how far one walk loop carries it, in the
 model's metres; default: measured from its feet)."""
 import os, sys, json, struct, subprocess
 import numpy as np
@@ -28,7 +29,7 @@ def closed(fn):
     return run
 
 def own(U, actions, hit, ability_hit):
-    say = {'hit': hit, 'abilityHit': ability_hit, 'hit2': None, 'stride': None}; p = os.path.join(HERE, 'moves', U.slug + '.py')
+    say = {'hit': hit, 'abilityHit': ability_hit, 'hit2': None, 'stride': None, 'moves': {}}; p = os.path.join(HERE, 'moves', U.slug + '.py')
     if not os.path.exists(p): return actions, say
     import moves_kit
     was = {n: f for n, f, _ in actions}; g = {**{k: v for k, v in vars(moves_kit).items() if not k.startswith('__')}, **{k: v for k, v in U.old.items() if not k.startswith('__')}}
@@ -37,7 +38,8 @@ def own(U, actions, hit, ability_hit):
     exec(compile(open(p).read(), p, 'exec'), g); new = {k[4:]: v for k, v in g.items() if k.startswith('act_') and callable(v)}
     out = [(n, new.pop(n, f), l) for n, f, l in actions]; out += [(n, f, n in ('idle', 'walk')) for n, f in new.items()]; out = [(n, closed(f) if l else f, l) for n, f, l in out]
     out.sort(key=lambda a: ORDER.index(a[0]) if a[0] in ORDER else 99 if a[0] == 'die' else 50)
-    say.update(hit=g.get('HIT', hit), abilityHit=g.get('ABILITY_HIT', ability_hit), stride=g.get('STRIDE')); say['hit2'] = g.get('HIT2', say['hit']) if any(a[0] == 'attack2' for a in out) else None
+    say.update(hit=g.get('HIT', hit), abilityHit=g.get('ABILITY_HIT', ability_hit), stride=g.get('STRIDE'), moves={k: [v, .08] if isinstance(v, int) else list(v) for k, v in g.get('MOVES', {}).items()}); say['hit2'] = g.get('HIT2', say['hit']) if any(a[0] == 'attack2' for a in out) else None
+    for k in say['moves']: assert any(a[0] == k for a in out), 'MOVES names %s, but there is no act_%s' % (k, k)
     return out, say
 
 # ---------------------------------------------------------------- reading a .glb
@@ -126,7 +128,7 @@ def stride(p, given=None, C=None):
 # ---------------------------------------------------------------- checking
 METRE = 1.2; SIZE = {'ironhide': .82, 'stone_titan': .9, 'the_ashen_warlord': 1.36, 'skeleton': 1.15, 'flung_goblin': 1.4}      # battle_units.gd SIZE
 def rules(slug):
-    D = json.load(open(os.path.join(REPO, 'godot', 'data', 'game_data.json'))); us = [b['unit'] for b in D['BUILDINGS'] + D['COMMANDER_BUILDINGS'] + D.get('UNIQUE_BUILDINGS', []) if b.get('unit')] + list(D['SUMMONS'].values())
+    D = json.load(open(os.path.join(REPO, 'godot', 'data', 'game_data.json'))); us = [b['unit'] for b in D['BUILDINGS'] + D['COMMANDER_BUILDINGS'] + D.get('UNIQUE_BUILDINGS', []) + D.get('HERO_BUILDINGS', []) + json.load(open(os.path.join(HERE, 'heroes.json'))) if b.get('unit')] + list(D['SUMMONS'].values())
     return next((u for u in us if u['name'].lower().replace(' ', '_') == slug), {})
 def check(slug):
     C = clips(os.path.join(UNITS, slug + '.glb')); m = json.load(open(os.path.join(UNITS, 'meta', slug + '.json'))); u = rules(slug); top = m['top']; w = []; bones = list(C['walk'])
@@ -152,12 +154,12 @@ def check(slug):
         for b in bones:
             v = np.diff(P(c, b), axis=0); acc = np.linalg.norm(np.diff(np.vstack([v, v[:1]]), axis=0), axis=1)
             if acc[-1] > .05 and acc[-1] > 1.5 * acc[:-1].max(): w.append('%s has a hitch where it starts over (%s, %.2f m a frame)' % (c, b, acc[-1]))
-    for c, h in (('attack', m.get('hit')), ('attack2', m.get('hit2')), ('ability', m.get('abilityHit'))):
+    for c, h in (('attack', m.get('hit')), ('attack2', m.get('hit2')), ('ability', m.get('abilityHit')), *((k, v[0]) for k, v in m.get('moves', {}).items())):
         if c not in C: continue
         k = len(P(c, body)) - 1; B = P(c, body); V = {b: np.linalg.norm(np.diff(P(c, b), axis=0), axis=1) for b in bones}; hands = [b for b in bones if b in ('hand_L', 'hand_R', 'head', 'weapon', 'sword', 'axe', 'hammer', 'staff', 'spear', 'pike', 'lance', 'cleaver', 'club', 'scythe', 'jaw')] or [body]
         q = max(hands, key=lambda b: V[b].max()); pk = int(V[q].argmax()) + 1
         line.append('%s %d frames, hit %s; body ahead %.2f back %.2f up-down %.2f; %s fastest %.2f m at frame %d' % (c, k, h, (B[:, 2].max() - B[0, 2]) / top, (B[0, 2] - B[:, 2].min()) / top, np.ptp(B[:, 1]) / top, q, V[q].max(), pk))
-        if c != 'ability' and h and u.get('ivl') and u.get('kind') == 'melee' and not h - 4 <= pk <= h + 1: w.append('%s: %s is fastest at frame %d, the blow lands at %d' % (c, q, pk, h))
+        if c in ('attack', 'attack2') and h and u.get('ivl') and u.get('kind') == 'melee' and not h - 4 <= pk <= h + 1: w.append('%s: %s is fastest at frame %d, the blow lands at %d' % (c, q, pk, h))
         g = max(np.linalg.norm(P(c, b)[-1] - P('idle', b)[0]) for b in bones)
         if g > .3 * max(1, top / 2.2): w.append('%s ends %.2f m from the idle stance' % (c, g))
         z = max(np.linalg.norm(P(c, b)[0] - P('idle', b)[0]) for b in bones)
@@ -172,8 +174,8 @@ def build(slug):
     if r.returncode or 'Traceback' in r.stderr + r.stdout or 'INK UNIT' not in r.stdout: print(r.stdout[-3000:], r.stderr[-3000:]); raise SystemExit('the build of %s failed' % slug)
     for d in ('', 'lod'): swap(q, os.path.join(UNITS, d, slug + '.glb'))
     n = json.load(open(os.path.join(tmp, 'units', 'meta', slug + '.json'))); p = os.path.join(UNITS, 'meta', slug + '.json'); m = json.load(open(p))
-    for k in ('hit2', 'stride'): m.pop(k, None)
-    m.update({k: n[k] for k in ('actions', 'hit', 'abilityHit', 'hit2', 'stride') if k in n}); json.dump(m, open(p, 'w'), indent=1); print('MOVES', slug, m['actions'], 'hit', m['hit'], m.get('hit2'), m['abilityHit'], 'stride', m.get('stride'))
+    for k in ('hit2', 'stride', 'moves'): m.pop(k, None)
+    m.update({k: n[k] for k in ('actions', 'hit', 'abilityHit', 'hit2', 'stride', 'moves') if k in n}); json.dump(m, open(p, 'w'), indent=1); print('MOVES', slug, m['actions'], 'hit', m['hit'], m.get('hit2'), m['abilityHit'], 'stride', m.get('stride'))
 
 if __name__ == '__main__':
     a = sys.argv[1:]

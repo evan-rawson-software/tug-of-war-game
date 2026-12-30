@@ -101,6 +101,7 @@ class Kind:
 	var ability_len := 0.0        # the `ability` clip's length, 0 if the model has none
 	var clips := {}               # every clip's length, by name
 	var ability_hit := 0.0        # its key frame, in seconds
+	var moves := {}               # a hero's own moves, named like the battle events that call for them: [key frame, seconds from the event to it] (docs/unit-moves.md)
 	var second_len := 0.0         # the `attack2` clip: its other blow, struck in turn with the first. 0 if the model has none
 	var second_hit := 0.0
 	var second_fit: Looks.Fit = null   # and that one's trail
@@ -302,10 +303,16 @@ func _notification(what: int) -> void:
 func play_ability(id: int, clip := "ability", late := 0.0) -> bool:
 	var r: Rec = recs.get(id)
 	if r == null or r.dying >= 0: return false
+	if r.abil_t >= 0 and r.anim == "ability": r.anim = ""      # one move cuts another short
 	r.abil_clip = clip if r.kind.clips.has(clip) else "attack"
 	r.abil_t = late
 	r.from = Vector2(r.x, r.z)
 	return true
+
+# an ability event may have a move of its own on this unit, a clip named like it. False if it has none
+func play_move(r: Rec, event: String) -> bool:
+	var m = r.kind.moves.get(event)
+	return m != null and r.kind.clips.has(event) and play_ability(r.id, event, maxf(0.0, float(m[0]) / FPS - float(m[1])))
 
 # a Burrowback on its way under: its body still shows, where it dug in, while the rules already move it along below
 static func diving(r: Rec) -> bool:
@@ -358,6 +365,7 @@ func kind(slug: String) -> Kind:
 		k.ability_len = ap.get_animation("ability").length
 	var meta: Dictionary = k.ink.meta if k.ink else (_meta(slug) if k.art == "warband" else {})
 	k.marks = meta
+	k.moves = meta.get("moves", {})
 	k.own = slug == Warlord.SLUG
 	k.hit = minf(k.attack_len, (float(meta.hit) if meta.get("hit") != null else float(HIT.get(MODEL.get(slug, slug), roundi(k.attack_len * FPS * 0.4)))) / FPS)
 	k.ability_hit = minf(k.ability_len, float(meta.abilityHit) / FPS) if meta.get("abilityHit") != null else k.ability_len * 0.4

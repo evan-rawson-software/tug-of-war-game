@@ -92,15 +92,15 @@ Both work, and neither is the only answer. Bots won 60% of fights with 60 to 80%
 **How to test it:** play two fights and watch the second pick. Did you stop to think? Did you ever want the stronger first path over the other one?
 
 ## Questions, best first
-You get these one at a time. My pick is yes for all.
-1. Should I have buildings pick a path at level 3, and pick again at level 6?
-2. Should I show both enemy bases to each co-op player?
-3. Should I put a level number on every building and calm down the blue in your base?
-4. Should I make enemies a little weaker for two players, back to about one run in four won by bots?
-5. Should I show the boss's rule during his fight? Today, when he burns your best building, it's one tiny grey line (picture 3).
-6. Should taming the same kind twice in a row cost 25% more, with level 1 units cheaper?
-7. Should I add a role icon to building cards in the shop and in battle?
-8. Should some stops on the map offer two choices? You said you wanted to try the single path. It's easy to plan around, but it leaves nothing to decide between fights.
+You get these one at a time. My pick is yes for all. All answered by 2026-12-30; Evan's answers are in bold.
+1. Should I have buildings pick a path at level 3, and pick again at level 6? **"Not yet".**
+2. Should I show both enemy bases to each co-op player? **"Build it". In the game.**
+3. Should I put a level number on every building and calm down the blue in your base? **"Build both". In the game.**
+4. Should I make enemies a little weaker for two players, back to about one run in four won by bots? **Dropped on 2026-12-29, when two-player bots won 23 to 24%. A later measure gave 18%, and solo and co-op get retuned after the heroes ("Yes, retune both", 2026-12-30).**
+5. Should I show the boss's rule during his fight? Today, when he burns your best building, it's one tiny grey line (picture 3). **"Build it". The rule sign is in the game; he then had the burning taken out.**
+6. Should taming the same kind twice in a row cost 25% more, with level 1 units cheaper? **"Build it". In the game.**
+7. Should I add a role icon to building cards in the shop and in battle? **"Build it". In the game.**
+8. Should some stops on the map offer two choices? You said you wanted to try the single path. It's easy to plan around, but it leaves nothing to decide between fights. **"Not yet". The map stays a single path.**
 
 ## Smaller design notes
 - **The gold mine is hardly a choice.** I never took it past level 1 on tier 3, because level 2 pays back too late.
