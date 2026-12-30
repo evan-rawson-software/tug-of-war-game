@@ -3,7 +3,7 @@
 # co-op its player's) that is drawn in from the feet up, a jagged burst in that colour opens at its feet, and in the middle of a fight a
 # shaft of light in it stands over the crowd for a moment.
 #   leap    sent by a building: out of that building, over your tower and onto the lane, one building after the other as they bounce. The
-#           enemy's come from behind their tower. One more than the building sends by itself (a bonus, a relic, an aura) comes a beat later, in gold
+#           enemy's come from behind their tower, and in The Outpost's battle those sent there come down from its lookout. One more than the building sends by itself (a bonus, a relic, an aura) comes a beat later, in gold
 #   rise    a Skeleton: up out of broken ground
 #   stand   the Widow's Lantern: it falls backwards in time, onto its feet
 #   build   a Cobblekin put together again: the stones fly together
@@ -17,6 +17,7 @@
 # and at ×4 speed it takes a little longer than the battle's clock says, or nobody would see it (PACE).
 extends RefCounted
 
+const Sim := preload("res://godot/sim/sim.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const MARK := preload("res://godot/ink/shaders/ink_burst.gdshader")
 const SHAFT := preload("res://godot/ink/shaders/ink_shaft.gdshader")
@@ -26,6 +27,7 @@ const PACE := 1.7            # an entrance never runs faster than this many time
 const NEXT := 0.06           # seconds from one building's units to the next one's, as the buildings bounce (base_board.gd hop_spawners)
 const FIRST := 0.08
 const MOST := 7              # after so many buildings the rest go together
+const LATER := 0.45          # how much later they come down from The Outpost, so that the camera is there
 const EXTRA := 0.24          # how much later one more than usual comes
 const LEAP := 0.34           # a leap's length, and a little more for every metre
 const LEAP_M := 0.012
@@ -110,6 +112,13 @@ func begin(r) -> void:
 	if c.how == "leap": _leap(r, c)
 	else: _start(r, c)
 
+# the lookout of The Outpost, for one whose building sends its units there now
+func _post(u):
+	var st: Dictionary = units._st
+	if not st.has("outpost") or st.outpost.team != u.side or u.src == null or absf(u.pos - st.laneLen / 2.0) > 14.0: return null
+	var b = Sim.byUid(st.sides[u.owner], u.src)
+	return Vector3(L.wx(st.laneLen / 2.0), 2.6, -st.laneHalf * L.SZ - 1.5) if b != null and b.ahead > 0 else null
+
 # one that fell and is up again in the same moment, so that it never left the lane (a hero's Rebirth: "stand", or Rebuild: "build")
 func again(r, how: String) -> void:
 	var c := Come.new(); r.come = c
@@ -119,7 +128,8 @@ func again(r, how: String) -> void:
 func _leap(r, c: Come) -> void:
 	var u = r.u
 	var home = units.home_of.call(u) if units.home_of.is_valid() else null
-	c.from = home if home != null else Vector3(L.TOWER_X[0] - 4.5 if u.side == 0 else units.foe_x + 4.5, 1.0, r.z * 0.45)
+	var post = _post(u)
+	c.from = post if post != null else home if home != null else Vector3(L.TOWER_X[0] - 4.5 if u.side == 0 else units.foe_x + 4.5, 1.0, r.z * 0.45)
 	var far := Vector2(c.from.x - r.x, c.from.z - r.z).length()
 	c.dur = LEAP + LEAP_M * far
 	c.high = minf(HIGHEST, HIGH + HIGH_M * far)
@@ -131,7 +141,7 @@ func _leap(r, c: Come) -> void:
 	if mine.is_empty(): came.emit("leap", Vector3(r.x, 1.0, r.z))
 	if not mine.has(u.src): mine[u.src] = [mini(mine.size(), MOST), 0]
 	var turn: Array = mine[u.src]
-	c.wait = FIRST + NEXT * turn[0] + 0.035 * mini(turn[1], 4) + (EXTRA if c.extra else 0.0)
+	c.wait = (LATER if post != null else 0.0) + FIRST + NEXT * turn[0] + 0.035 * mini(turn[1], 4) + (EXTRA if c.extra else 0.0)
 	turn[1] += 1
 
 # what shows as it sets out (a leap's shows as it lands)

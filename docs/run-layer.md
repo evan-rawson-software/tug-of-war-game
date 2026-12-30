@@ -155,6 +155,16 @@ A tenth, Crumbling Walls (both towers start with 50% of their life), is built bu
 - A battle that The Thrown Gauntlet turns into an elite gets one too. The other dares lie on top. In The Sundered Field, where everyone has a lane alone, an elite's own twist doesn't count.
 - `Twists.dealElites` and `nextElite` deal them, after all others and with random numbers of their own, so the rest of a seed's run stays the same.
 
+**The Outpost** (id `outpost`) is one of them. The idea is Evan's pick (2026-12-30, "Long lane with an outpost: whoever holds the halfway point spawns units there"); the name, the numbers and the rest are Claude's:
+
+- The lane is 1.4 times as long (`lane`), and the outpost stands halfway.
+- The bigger army beside it takes it: units within 8 m (`r`), counted by health and shield, more than 1.2 times the other side's (`more`), for 3 seconds (`take`). An even fight stands still, and with nobody there what was begun runs back. Units in Stealth or underground don't count. It stays with its holder, also with nobody near, until the others take it.
+- Each player picks up to 2 buildings (`n`), for free, in any build phase. The first ones placed are picked by themselves, and one more pick replaces the oldest. As a round starts, those of the side that holds the outpost send their units from there. All other units start at home.
+- The enemy picks too: its strongest and slowest units (`Outpost.pickBest`), as do the test players and the AI that plays for a missing friend.
+- On the screen: a lookout with a flag in its holder's colour, the ground around it in the same colour, filling from the middle as it is taken; the flag and the same bar under the round; a line as it changes hands; a flag on the picked buildings; the Outpost button (L, or RT on a controller) in a building's box. New units leap from the lookout.
+- Tried and dropped: taking it only when no enemy is near (nobody had it until round 4), and sending every building there (whoever held it first won 67%, against 59%).
+- In code: `godot/sim/outpost.gd`, `st.outpost`, `Building.ahead`; drawn by `godot/battle/outpost_view.gd`, with a stand-in made of the battlefield's own shapes.
+
 **Sleeping Giant** (id `giant`) is one of the elites' own twists (Evan, 2026-12-30, picking from four ideas for new battle mechanics: "it blocks the middle, then joins whoever does more damage to it"). The name, the numbers and the rest below are Claude's.
 
 - A giant sleeps across the middle of the lane. Nobody on foot gets past him, so units with nobody to fight attack him in place of the tower, and shooters fire over him at enemies in range. Flyers cross, and those with nobody to fight attack him too.

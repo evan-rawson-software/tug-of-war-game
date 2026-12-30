@@ -1418,6 +1418,7 @@
    {"id": "banners", "name": "Gathered Banners", "text": "every faction and element bonus counts 1 more building.", "on": true, "v": {"n": 1}},
    {"id": "crumble", "name": "Crumbling Walls", "text": "both towers start at 50% health.", "on": false, "v": {"life": 0.5}},
    {"id": "riven", "name": "Split Lane", "text": "2 separate lanes. Pick one for each building.", "on": false, "v": {"lanes": 2, "share": 0.67, "hold": 2, "income": 50}},
+   {"id": "outpost", "name": "The Outpost", "text": "hold the outpost and 2 of your buildings spawn there.", "on": true, "elite": true, "v": {"lane": 1.4, "r": 8, "take": 3, "more": 1.2, "n": 2}},
    {"id": "giant", "name": "Sleeping Giant", "text": "a giant blocks the lane. He joins whoever deals him more damage.", "on": true, "elite": true, "v": {"hp": 4000, "half": 2.2, "rise": 2, "team": 0.5, "foe": -0.14}}
   ],
   "TIERS": [

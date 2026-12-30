@@ -19,6 +19,7 @@ const Abilities := preload("res://godot/sim/abilities.gd")
 const HeroAbilities := preload("res://godot/sim/hero_abilities.gd")
 const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Twists := preload("res://godot/sim/twists.gd")
+const Outpost := preload("res://godot/sim/outpost.gd")
 
 const DTYPES := ["Slashing", "Piercing", "Magic", "Siege"]
 const ATYPES := ["Unarmored", "Light", "Medium", "Heavy"]
@@ -331,6 +332,9 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 	st.echo = opts.get("echo")
 	if st.echo != null:
 		sides[1].gold = 0.0
+	if Outpost.on(st):
+		st.laneLen *= float(st.twists.outpost.lane)
+		st.outpost = Outpost.begin()
 	st.rec = opts.get("record")
 	if st.rec != null:
 		st.rec.acts = []
@@ -662,6 +666,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	b.level = 1; b.placedRound = st.round; b.stood = st.round; b.spent = price; b.price = price
 	b.both = truthy(side.rules.get("both")) and def.kind == "spawner"
 	if riven(st): b.strip = lane if lane == 0 or lane == 1 else laneFor(side)
+	Outpost.placed(st, side, b)
 	for c in tiles(def, rt):
 		side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed.append(b)
@@ -823,6 +828,7 @@ static func put(st: Dictionary, si: int, uid: int, x: int, y: int, rot = 0) -> b
 	for c in tilesOf(b): side.cells[c] = uid
 	b.held = false
 	side.stored = side.stored.filter(func(p): return not is_same(p, b))
+	Outpost.placed(st, side, b)
 	var at := 0   # in the order they were bought, as ever: a building moved for nothing changes nothing
 	while at < side.placed.size() and side.placed[at].uid < uid: at += 1
 	side.placed.insert(at, b)
@@ -1647,8 +1653,10 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		spec.hp *= 1 + C("heroMore") * more
 		spec.dmg *= 1 + C("heroMore") * more
 	var i = 0
+	var ahead := not woken and Outpost.sends(st, side, b)   # the Outpost: from there. What Last Horn calls comes to the tower
 	while i < spec.n:
 		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (st.laneLen - 2 - st.rng.next() * 4)
+		if ahead: pos += (Outpost.pos(st) - 6) * (1 if side.team == 0 else -1)
 		var u = makeUnit(st, si, spec, pos, b.uid, made.faction, elementIn(side, made), false, null, b.strip)
 		if i < paid: u.bounty = worth
 		u.extra = i >= own
@@ -3378,6 +3386,7 @@ static func step(st: Dictionary, dt: float) -> void:
 	px.active = false
 	var living := pushApart(st, px, units)
 	if st.snares.size(): Abilities.springSnares(st, px.lo, px.hi)
+	if st.twists.has("outpost"): Outpost.step(st, dt)
 	fireTowers(st, dt, px, lord)
 	if st.t >= px.roundTime and st.shots.size(): flyShots(st, dt, true)
 	blowHorns(st, L)

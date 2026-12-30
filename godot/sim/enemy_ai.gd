@@ -129,6 +129,7 @@ static func aiBuild(st: Dictionary) -> void:
 		if s.team == 1:
 			aiBuildOne(st, s.idx)
 			if Sim.riven(st): pickRoads(st, s.idx, "press")
+			if Sim.Outpost.on(st): Sim.Outpost.pickBest(st, s.idx)
 
 # ---------- Split Lane: who goes where ----------
 # how much a building sends next, for weighing one road against the other
@@ -307,3 +308,4 @@ static func standIn(st: Dictionary, si: int) -> void:
 	if Sim.needsFaction(side): Sim.chooseFaction(st, si, towerFaction(side)[0])
 	aiBuildOne(st, si)
 	if Sim.riven(st): pickRoads(st, si, "match")
+	if Sim.Outpost.on(st): Sim.Outpost.pickBest(st, si)
