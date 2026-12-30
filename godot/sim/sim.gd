@@ -315,8 +315,8 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		if n > 1 and truthy(opts.get("sunder")):
 			s.strip = s.idx >> 1
 			if s.idx % 2: s.edge += float(GD.COOP_CFG.sunderFoe)
-		if s.idx % 2 and st.twists.has("cart"): s.edge += float(st.twists.cart["foe" if s.peak == null else "foeLate"]) * s.grow   # late: whose strongest building comes a level higher (after the mid-run boss)
-		if s.idx % 2 and st.has("giant"): s.edge += float(st.twists.giant["foe" if s.peak == null else "foeLate"]) * s.grow
+		for id in ["outpost", "cart", "giant"]:   # an elite's own twist; late: whose strongest building comes a level higher (after the mid-run boss)
+			if s.idx % 2 and st.twists.has(id): s.edge += float(st.twists[id]["foe" if s.peak == null else "foeLate"]) * s.grow
 		# he has two roads to fill, so what he earns less is made up for; never more than that (Evan, 2026-12-17: no extra enemy gold or income)
 		if s.idx % 2 and s.twists.has("riven") and s.bonusIncome < 0: s.bonusIncome = minf(0.0, s.bonusIncome + float(s.twists.riven.income))
 		if s.idx < 2 and s.grow != 1.0:   # towers as big as the armies that reach them, or one lost round would end a late battle
