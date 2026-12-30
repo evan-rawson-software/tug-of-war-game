@@ -28,6 +28,7 @@ const Ink := preload("res://godot/ink/ink.gd")               # the Ink Legend ar
 const Traits := preload("res://godot/battle/unit_traits.gd") # what its building's trait hangs on a unit
 const Collar := preload("res://godot/battle/unit_collar.gd") # what a tamed unit wears
 const Flinch := preload("res://godot/battle/unit_flinch.gd") # how a struck one gives way
+const Weapon := preload("res://godot/battle/thrown_weapon.gd")   # a hero's hammer or ring on its way
 const Sleeper := preload("res://godot/battle/sleeper.gd")     # the giant in the middle of the lane, till he gets up
 const Entrances := preload("res://godot/battle/entrances.gd") # how a new unit comes onto the lane
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
@@ -560,11 +561,24 @@ func thrown(by) -> Array:
 	ap.play("walk"); ap.seek(k.walk_len * 0.25, true)
 	return [k, n]
 
+# unit r's model once more, in its look and colours, for the weapon it throws (thrown_weapon.gd); caught() takes it back
+func copy_of(r: Rec) -> Node3D:
+	var n: Node3D = r.kind.pool.pop_back() if r.kind.pool.size() else _make(r.kind)
+	add_child(n); n.visible = true
+	var mi := _mesh_of(n); var tc := team_col(whose(r.u)); var ec := Color(L.ECOL.get(r.u.se, L.FCOL.get(r.u.sf, "#b8b2a8")))
+	mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b)); mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
+	mi.set_instance_shader_parameter("fx", Vector4.ZERO)
+	if r.kind.ink: mi.set_meta("team", Ink.team_no(whose(r.u), safe_teams))
+	Looks.show(mi, mi.get_parent().get_node_or_null("Look"), r.look)
+	(n.find_child("AnimationPlayer", true, false) as AnimationPlayer).stop()
+	return n
+
 func caught(q: Array) -> void:
 	remove_child(q[1])
 	q[0].pool.append(q[1])
 
 func clear() -> void:
+	weapons.clear()
 	for r in recs.values(): _release(r)
 	recs.clear(); risen.clear()
 	if traits: traits.begin(); traits.end()
@@ -732,6 +746,7 @@ func _ink_marks(on: bool) -> void:
 		_hard = GradientTexture2D.new(); _hard.gradient = g; _hard.fill = GradientTexture2D.FILL_RADIAL; _hard.fill_from = Vector2(0.5, 0.5); _hard.fill_to = Vector2(1.0, 0.5); _hard.width = 128; _hard.height = 128
 	m.albedo_texture = _hard if on else _soft
 
+var weapons := Weapon.new(self)
 var asleep := []                  # the giant's clip while he sleeps, and how far into it he is (sleeper.gd)
 var _lordless := false          # the last frame drew this battle, and the last boss wasn't out yet
 # where on the screen's lane an attack goes; at: as the rules keep it in Unit.struck

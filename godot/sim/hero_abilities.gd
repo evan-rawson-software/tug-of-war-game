@@ -67,6 +67,7 @@ static func timed(st: Dictionary, u: Sim.Unit) -> void:
 		Sim.near(st, u.side, u, Sim.C("devotionR"), func(a): if a != u: a.shield = maxf(a.shield, give))
 		Sim.ab(st, "field", u, u, 0.8, {"r": Sim.C("devotionR")})
 
+# it misses this share of its attacks for 3 seconds; a stronger blindness counts only while it lasts
 static func blind(e: Sim.Unit, p: float) -> void:
 	e.blindP = maxf(e.blindP if e.blindT > 0 else 0.0, p)
 	e.blindT = 3

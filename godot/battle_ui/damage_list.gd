@@ -6,7 +6,8 @@
 # row here: the report has them. An enemy unit shows once you have met it.
 # In co-op (Evan, 2026-12-28: "In coop battles, I want to see the combat stats of my allies units too. Maybe color code them too") every player has a
 # column under their name, in their colour (player_colors.gd), yours first, then the enemy team's, each with what it adds up to; where the
-# columns are narrow the faces do without names. Your team's part of the bar is split into the players' colours. On The Sundered Field, where
+# columns are narrow the faces do without names. Your team's part of the bar is split into the players' colours. A giant who woke for the team
+# is nobody's own: his row stands among yours in the team's blue, out of your total, and so does his part of the bar. On The Sundered Field, where
 # you fight alone, the bar and the enemy are your own strip's.
 # While building, the Last round button (N) opens the same list for the round before (Evan, 2026-12-26: "When in build mode, I want to be
 # able to see the stats from the round before"), a narrow one at the left, clear of the base, that stays until it is closed
@@ -97,12 +98,12 @@ func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 			if u.dead: continue
 			living[u.owner * 100000 + u.src] = true
 			_out[u.owner * 100000 + u.src] = true
-			if not strip or u.owner in [ctl.me, ctl.me + 1]: army[u.side] += maxf(0.0, u.hp); if u.side == 0: by[u.owner] = by.get(u.owner, 0.0) + maxf(0.0, u.hp)
-		parts = _team().map(func(s): return [by.get(s.idx, 0.0), UI.side_col(ctl.whose(s))]) if ctl.players() > 1 else []
+			if not strip or u.owner in [ctl.me, ctl.me + 1]: army[u.side] += maxf(0.0, u.hp); if u.side == 0: by[-1 if u.giant else u.owner] = by.get(-1 if u.giant else u.owner, 0.0) + maxf(0.0, u.hp)
+		parts = _team().map(func(s): return [by.get(s.idx, 0.0), UI.side_col(ctl.whose(s))]) + ([[by[-1], UI.side_col(0)]] if by.has(-1) else []) if ctl.players() > 1 else []
 	var team := _team()
 	sides = team.map(func(s): return ctl.whose(s)) + [1]
 	rows = team.map(func(s): return _rows_of([s], living)) + [_rows_of([ctl.foe()] if _alone() else ctl.st.sides.filter(func(x): return x.team == 1), living)]
-	totals = rows.map(func(q): return q.reduce(func(t, r): return t + r.dmg, 0.0))
+	totals = rows.map(func(q): return q.reduce(func(t, r): return t + (r.dmg if not r.get("team", false) else 0.0), 0.0))
 	while _order.size() < rows.size(): _order.append({})
 	var now := Time.get_ticks_msec()
 	var again := now - _sorted >= SORT_EVERY or last
@@ -157,9 +158,9 @@ func about(c, b) -> String:
 	_add(r, b)
 	return _tip(r)
 
-# The Sundered Field: each player has a strip and an enemy of their own
+# The Sundered Field: each player has a strip and an enemy of their own (Split Lane has strips too, but there both teams fight as one)
 func _alone() -> bool:
-	return ctl.players() > 1 and int(ctl.st.get("strips", 0)) > 1
+	return ctl.sundered()
 
 # the players' sides, yours first
 func _team() -> Array:
@@ -186,7 +187,7 @@ func _rows_of(of: Array, living: Dictionary) -> Array:
 	if last and (own or i == 1): _extra(by, "tower", "Enemy tower" if i == 1 else ("Your tower" if ctl.players() == 1 else "Your team's tower"), first.towerCount)
 	if ctl.st.has("giant") and ctl.st.giant.side == i and (own or i == 1):
 		_extra(by, "giant", ctl.st.giant.unit.name, first.giantCount, Icons.twist("giant", 96))
-		if by.has("giant"): by.giant.gone = ctl.st.giant.unit.dead and not last
+		if by.has("giant"): by.giant.gone = ctl.st.giant.unit.dead and not last; by.giant["team"] = i == 0 and ctl.players() > 1
 	if i == 1:
 		var who = ctl.st.get("lord") if ctl.st.get("lord") != null else ctl.st.get("headsman")
 		if who != null:
@@ -279,6 +280,7 @@ func _tip(r: Dictionary) -> String:
 	var t := "[b][color=#f0cf85]%s[/color][/b]" % from if r.def == null or r.plus else "[b][color=#f0cf85]%s[/color][/b]   [color=#b8ad99]%s[/color]" % [r.name, from]
 	if _shared() and r.whose >= P_FIRST and r.whose != ctl.whose(ctl.side()):
 		t = "[b][color=%s]%s[/color][/b]\n" % [Coop.text_hex(r.whose - P_FIRST), ctl.partner_name(r.whose - P_FIRST).replace("[", "[lb]")] + t
+	if r.get("team", false): t = t.replace("[/color][/b]", "[/color][/b]   [color=#b8ad99]Your team's[/color]")
 	if last: t += _did("Last round", r.now, r.plus)
 	return t + _did("Whole battle", r.all, r.plus)
 
@@ -333,6 +335,7 @@ func _draw_row(r: Dictionary, at: Rect2, side: int) -> void:
 	if r.mine:
 		draw_rect(at.grow_individual(-1, 0, 0, -1), Color("#f0cf85", 0.14))
 		draw_rect(at.grow_individual(-1, 0, 0, -1), Color("#f0cf85"), false, maxf(1.0, UI.px(2)))
+	if r.get("team", false): side = 0
 	var px := minf(at.size.y - UI.px(3), UI.px(40))
 	var box := Rect2(at.position + Vector2(UI.px(3), (at.size.y - px) / 2.0), Vector2(px, px))
 	if r.key == "tower" and r.def == null: _tower(box, UI.side_col(mini(side, 1) if side < P_FIRST else 0))
@@ -345,9 +348,10 @@ func _draw_row(r: Dictionary, at: Rect2, side: int) -> void:
 	_text(t, room, fs, Color("#fff4d0") if r.dmg > 0.0 else Color("#b8ad99"), HORIZONTAL_ALIGNMENT_RIGHT)
 	if not _named(): return
 	room.size.x -= num + UI.px(8)
+	var plain: bool = side < P_FIRST or not last or r.key == "tower"
 	var small := fs   # a long name goes smaller, and then loses its end
 	while small > UI.fs(9.0, "bold") and f.get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x > room.size.x: small -= 1
-	_text(_cut(r.name, f, small, room.size.x), room, small, (P.TEXT if side < P_FIRST or not last or r.key == "tower" else Coop.text(side - P_FIRST)) if not r.gone else Color("#a79fae"), HORIZONTAL_ALIGNMENT_LEFT)
+	_text(_cut(r.name, f, small, room.size.x), room, small, (P.TEXT if plain else Coop.text(side - P_FIRST)) if not r.gone else Color("#a79fae"), HORIZONTAL_ALIGNMENT_LEFT)
 
 static func _cut(t: String, f: Font, fs: int, room: float) -> String:
 	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= room: return t

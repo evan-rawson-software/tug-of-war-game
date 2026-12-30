@@ -24,6 +24,8 @@ func run() -> bool:
 		for a in EVENTS: _seen(a)
 	_pace("n_ixara", "fireDance", func(u): u.ramp = 10)
 	_pace("n_drogath", "rage", func(u): u.hp = u.maxHp * 0.02)
+	_throws("n_ixara", "loop")
+	_throws("n_brunna", "hammer", "hammer")
 	view.queue_free(); await process_frame
 	return true
 
@@ -38,6 +40,29 @@ func _put(id: String, side: int, pos: float, traits := {}) -> Sim.Unit:
 	var def: Dictionary = GD.DEF[id]; var spec: Dictionary = def.unit.duplicate(true)
 	if side == 0 and def.get("hero", false): spec.traits = traits
 	return Sim.makeUnit(st, side, spec, pos, null, def.faction, def.element, false, 0.0)
+
+# a hero who throws a weapon throws his own: her model's ring or hammer flies, not an arrow or a hammer of somebody else's, and is put away again
+func _throws(id: String, bone: String, ability := "") -> void:
+	_lane()
+	var gives := {}
+	for k in GD.DEF[id].abilities: if k.gives.has(ability): gives = k.gives.duplicate(true)
+	var me := _put(id, 0, 45.0, gives); var foe := _put("h_earth", 1, 53.0); me.hero = true
+	me.spd = 0.0; me.cd = 1e9; foe.spd = 0.0; foe.cd = 1e9; foe.hp = 1e7; foe.maxHp = 1e7
+	view.show_battle(st); view.draw(DT); view.draw(DT)
+	if ability == "": me.cd = 0.0
+	var flew := 0; var other := 0; var small := true
+	for i in 300:
+		if flew > 0 and i > 60: me.cd = 1e9
+		if ability != "" and flew > 0: me.traits.erase(ability)
+		Sim.tick(st, DT); view.alpha = 1.0; view.draw(DT)
+		flew = maxi(flew, view.units.weapons._out.size()); other = maxi(other, view.fx.arrows.n + view.fx.hammers.n)
+		for q in view.units.weapons._out.values():
+			var sk: Skeleton3D = q[1].find_child("Skeleton3D", true, false)
+			small = small and sk.get_bone_global_pose(sk.find_bone("head")).basis.get_scale().x < 0.01 and is_equal_approx(sk.get_bone_global_pose(sk.find_bone(bone)).basis.get_scale().x, 1.0)
+	ok(flew > 0 and other == 0, "%s throws her own %s (%d, %d)" % [me.name, bone, flew, other])
+	ok(small, "with nothing else of her on it")
+	var pool: Array = view.units.recs[me.id].kind.pool
+	ok(view.units.weapons._out.is_empty() and pool.size() > 0 and pool.all(func(n): return is_equal_approx(n.find_child("Skeleton3D", true, false).get_bone_pose_scale(0).x, 1.0)), "and it is put away whole")
 
 func _seen(a: String) -> void:
 	var E: Array = EVENTS[a]; var x := {}

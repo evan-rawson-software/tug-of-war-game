@@ -306,8 +306,12 @@ func coop() -> void:
 	again(); ok(GD.DEF.o_storm.unit.name in names(-1) and GD.DEF.u_earth.unit.name in names(-1), "and every enemy's (%s)" % str(names(-1)))
 	var all: float = ctl.st.units.filter(func(u): return u.side == 0 and not u.dead).reduce(func(t, u): return t + u.hp, 0.0)
 	ok(is_equal_approx(list.army[0], all), "the bar is the whole team's")
+	# Split Lane has strips too, but both teams fight on both
+	ctl.st["strips"] = 2; ctl.st.twists["riven"] = Sim.Twists.info("riven").v; again()
+	ok(GD.DEF.u_earth.unit.name in names(-1) and is_equal_approx(list.army[0], all), "Split Lane: every enemy, and the whole team's bar (%s)" % str(names(-1)))
+	ctl.st.twists.erase("riven")
 	# on The Sundered Field each player fights an enemy of their own
-	ctl.st["strips"] = 2; again()
+	again()
 	ok(names(-1) == [GD.DEF.o_storm.unit.name], "alone on a strip: only the enemy on it (%s)" % str(names(-1)))
 	ok(is_equal_approx(list.army[1], ctl.st.units.filter(func(u): return u.owner == 1 and not u.dead).reduce(func(t, u): return t + u.hp, 0.0)), "and only its life")
 	# the last round while building: your own units, the whole enemy team, and on the strips only the enemy on yours

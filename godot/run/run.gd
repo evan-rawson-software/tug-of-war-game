@@ -320,16 +320,17 @@ static func defFor(e, copy: int = 0):
 	var rolled := hasRoll(roll)
 	var nth := copy if copy > 1 else 0
 	var trait_id := str(e.get("trait", ""))
-	if e.faction == base.faction and e.element == base.element and not rolled and not nth and trait_id == "":
+	var vat: bool = e.get("vat", false)
+	if e.faction == base.faction and e.element == base.element and not rolled and not nth and trait_id == "" and not vat:
 		return base
 	var parts = [base.id, "-", e.faction, e.element]
-	if rolled or nth or trait_id != "":
+	if rolled or nth or trait_id != "" or vat:
 		parts.append("_".join(roll.slice(0, 2).map(func(x): return str(int(x)))) if rolled else "")
-	if nth or trait_id != "":
+	if nth or trait_id != "" or vat:
 		parts.append(str(nth) if nth else "")
-	if trait_id != "":
+	if trait_id != "" or vat:
 		parts.append(trait_id)
-	if e.get("vat", false): parts.append("v")
+	if vat: parts.append("v")
 	var id = "#".join(parts)
 	if GD.DEF.has(id):
 		return GD.DEF[id]
@@ -343,7 +344,7 @@ static func defFor(e, copy: int = 0):
 	if trait_id != "":
 		d.trait = trait_id
 		if d.get("unit") != null: d.unit = d.unit.merged({"traits": d.unit.traits.merged(TRAIT(trait_id).gives, true)}, true)
-	if e.get("vat", false):   # on top of its roll, whatever that is or becomes
+	if vat:   # on top of its roll, whatever that is or becomes
 		d.vat = vatLeft()
 		d.unit = d.unit.merged({"hp": float(d.unit.hp) * (100 - int(GD.RUN.VAT.health)) / 100}, true)
 	GD.DEF[id] = d
@@ -1172,6 +1173,7 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 		run.battles.won += 1
 	else:
 		run.battles.lost += 1
+		n.lost = true      # the map marks it (war_map.gd)
 	var foe: String = n.echo.name if n.get("echo") != null else n.enemy.name
 	if n.get("echo") != null:
 		if run.get("echoesMet") == null:
@@ -1213,7 +1215,7 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 				upgrade(run, run.pool.filter(func(e): return sworn.has(e.key) and (canUpgrade(e) or levelsUp(run, e))))
 			"duel": run.offer.prize = run.pool.filter(func(e): return not onlyOne(e.id)).map(func(e): return e.duplicate(true))   # there is only one of a unique, and of a hero
 			"headsman":
-				var gold := drawBuildings(run, "midboss")
+				var gold := drawBuildings(run, "midboss", run.offer.buildings.filter(onlyOne))   # you pick one from each: never the same hero in both
 				var rolls := rollAll(run, gold)
 				run.offer.prize = range(gold.size()).map(func(i): return {"id": gold[i], "roll": rolls[i], "faction": BASE(gold[i]).faction, "element": GD.AETHER if isAether(rolls[i]) else BASE(gold[i]).element, "head": 0}.merged({"trait": traitOf(rolls[i])} if traitOf(rolls[i]) != "" else {}))
 		if dare != "": run.offer.dare = dare

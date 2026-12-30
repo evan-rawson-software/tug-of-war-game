@@ -206,7 +206,7 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | Shadow 6 | Ambush: after a dodge the next attack deals double damage | Ambush: after a dodge, the next attack deals ×2 damage |
 | Light 2 | the first killing blow on each unit is survived | Light units survive their first killing blow and take no damage for 1s |
 | Light 4 | whole army, and unhurt for 3 seconds after | All your units survive their first killing blow and take no damage for 2.5s |
-| Light 6 | Radiant Burst: surviving a killing blow heals allies and hurts enemies nearby | Radiant Burst: surviving that way also heals nearby allies and hurts nearby enemies |
+| Light 6 | Radiant Burst: surviving a killing blow heals allies and hurts enemies nearby | Radiant Burst: surviving a killing blow also heals nearby allies and hurts nearby enemies |
 
 ## Relics, events, boss rules, twists, tiers, commanders
 
@@ -227,9 +227,9 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | The Oath of Three | Only your 3 chosen buildings fight. Win and they start every battle a level higher. | Only the 3 you picked can fight. Win: +1 level for those 3 for the run. |
 | The Oath of Three, + | Win your next battle and those 3 start a level higher | Win: those 3 get +1 level for the run |
 | The Oath of Three, − | Only 3 buildings of yours fight it | Only 3 of your buildings can fight |
-| The Glass Duel | The enemy fights with your own deck. Win and copy one of your buildings. | The enemy has the same deck as you. Win: copy a building you choose. |
+| The Glass Duel | The enemy fights with your own deck. Win and copy one of your buildings. | The enemy has your deck and relics. Win: copy a building you choose. |
 | The Glass Duel, + | Win your next battle and copy one of your buildings | Win: copy a building you choose |
-| The Glass Duel, − | The enemy fights with your own deck | The enemy has the same deck as you |
+| The Glass Duel, − | The enemy fights with your own deck | The enemy has your deck and relics |
 | The Headsman's Purse | A giant champion joins the enemy in round 3. Win and take a Gold building. | A giant joins the enemy in round 3. Win: a Gold-rarity building. |
 | The Headsman's Purse, + | Win your next battle and take a Gold building | Win: a Gold-rarity building |
 | The Headsman's Purse, − | A giant champion joins the enemy in round 3 | A giant joins the enemy in round 3 |

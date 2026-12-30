@@ -60,10 +60,49 @@ func _building() -> void:
 	ok(mine.call() == [u] and near(u.hp, u.maxHp) and u.maxHp > most and u.traits.has("chainN"), "whoever still stands isn't joined by another: he is healed, and knows what his building has learnt")
 	Sim.spawnBuilding(st, 0, b, 0.0, true)
 	ok(mine.call() == [u] and u.maxHp > most * 1.4, "one more time makes him stronger instead")
+	var before := [u.maxHp, u.dmg]
+	st.sides[0].rules.horn = 1; st.sides[0].towerHp = st.sides[0].towerMaxHp * 0.4
+	Sim.blowHorns(st, st.laneLen)
+	ok(near(u.maxHp, before[0] * 1.5) and near(u.dmg, before[1] * 1.5), "so does Last Horn, whose units come with half their health")
 	Sim.kill(st, u, null, {})
 	st.units = []; st.phase = "build"; st.round += 1
 	Sim.startRound(st)
 	ok(mine.call().size() == 1 and mine.call()[0] != u, "one who fell is back in the next round")
+
+	# sold and placed again while he stands: still one, who learns with the new building
+	u = mine.call()[0]
+	st.phase = "build"; st.round += 1
+	Sim.sell(st, 0, b.uid)
+	b = Sim.place(st, 0, "n_brunna", at[0], at[1], at[2])
+	Sim.startRound(st)
+	ok(mine.call() == [u] and u.src == b.uid and Sim.heroOf(st, 0, b) == u, "his building sold and placed again sends no second one")
+
+	# nor as the champion of the Champion's Dais: whatever would send one more of him makes him half as strong again, no more
+	var war := func(ids: Array, rules: Dictionary) -> Sim.Unit:
+		for id in ids: Run.defForId(id)
+		st = Sim.newBattle(ids, Sim.rollEnemy(3), {"player": {"rules": rules}})
+		Sim.setBase(st, 1, {"b": []})
+		st.sides[0].gold = 1e6
+		for id in ids:
+			var to = EnemyAi.aiSpot(st, GD.DEF[id], 0)
+			Sim.place(st, 0, id, to.x, to.y, to.z)
+		Sim.startRound(st)
+		ok(mine.call().size() == 1, "one hero: %s %s" % [ids, rules])
+		return mine.call()[0]
+	var plain: Sim.Unit = war.call(["n_brunna", "c_dais"], {})
+	var twice: Sim.Unit = war.call(["n_brunna", "c_dais"], {"conch": 1})
+	ok(plain.champion and near(twice.maxHp, plain.maxHp * 1.5) and near(twice.dmg, plain.dmg * 1.5) and twice.bounty == plain.bounty, "the Dais's champion with the Conch: ×%.2f" % (twice.maxHp / plain.maxHp))
+
+	# the shields one who arrives has come back each round for one who still stands, and don't pile up
+	for x in [[["n_brunna", "a_light"], 0.4], [["n_brunna#-#Dwarves#Storm###shielded"], -1.0]]:
+		u = war.call(x[0], {})
+		var first := u.shield
+		ok(first > 0 and (x[1] < 0 or near(first, u.maxHp * x[1])), "%s: he arrives with %s" % [x[0], first])
+		for left in [0.0, first]:
+			u.shield = left
+			st.phase = "build"; st.round += 1
+			Sim.startRound(st)
+			ok(near(u.shield, first), "%s: again %s in the next round, with %s left: %s" % [x[0], first, left, u.shield])
 
 func _spot(id: String):
 	for y in int(C.gridH):
@@ -138,6 +177,9 @@ func _brunna() -> void:
 	ok(play(3, func(): return big.hp < 9e4 and big.stunT > 0) and n("hammer") == 1 and weak != null, "Hammer throw: at the most health")
 	Sim.stun(u, 5)
 	ok(not (u.stunT > 0), "Unshakable")
+	st.sides[1 - S].levels["Frost"] = 6
+	for i in 2 * int(C.shatterStacks): Sim.applyChill(st, weak, u)
+	ok(not (u.slowT > 0) and not (u.frozenT > 0), "Unshakable: nor do six Frost buildings freeze her")
 
 func _linnea() -> void:
 	battle()
@@ -204,6 +246,9 @@ func _saela() -> void:
 	var e := foe("melee", 52); var pal := ally("melee", 50, {"hp": 100.0})
 	pal.hp = 20
 	play(0.1)
+	e.blindT = 0; e.blindP = 0.6   # a stronger blindness that is over
+	Sim.hitUnit(st, u, e)
+	ok(near(e.blindP, 0.3) and e.blindT == 3, "Blinding light: 30%, whatever blinded it before")
 	ok(n("sunburst") == 1 and e.hp < 1e4 and e.blindT > 0 and pal.hp > 40, "Sunburst")
 	var wing := ally("flying", 45)
 	ok(near(Sim.blow(st, wing, e).m, 1.2) and near(Sim.blow(st, pal, e).m, 1.0), "Lead the flock: flyers only")
@@ -211,6 +256,10 @@ func _saela() -> void:
 	ok(near(Sim.blow(st, u, e).m, 3.6), "Sun lance")
 	hurt(u, null, 1e6)
 	ok(near(Sim.blow(st, wing, e).m, 1.0), "nobody leads them once she has fallen")
+	battle()
+	hero("n_saela", 3)
+	Sim.gateBreaks(st)
+	ok(near(Sim.lead(st.sides[S]), 1.0), "nor once the last boss's gate has burst")
 
 func _aurum() -> void:
 	battle()
@@ -245,4 +294,14 @@ func _offers() -> void:
 	var share: float = w.Gold * many.call("Gold") / (w.Gold * many.call("Gold") + w.Silver * many.call("Silver") + w.Bronze * many.call("Bronze"))
 	ok(absf(float(gold[false] + gold[true]) / all - share) < 0.05, "Gold comes as often as without them: %.2f, %.2f" % [float(gold[false] + gold[true]) / all, share])
 	ok(gold[true] > gold[false] * 0.6 and gold[true] < gold[false] * 1.4, "about half of it are heroes: %s" % gold)
+	var met := 0
+	for i in 120:   # the Headsman's Purse: a Gold building beside the usual reward
+		var run := Run.newRun(9000 + i)
+		var n: Dictionary = run.map.floors[0][0]
+		run.at = n.id; run.phase = "loadout"
+		run.dare = {"id": "headsman", "stops": [n.id]}
+		Run.finishBattle(run, true)
+		if run.offer.buildings.any(Run.onlyOne): met += 1
+		ok(run.offer.prize.size() == 3 and not run.offer.prize.any(func(p): return Run.onlyOne(p.id) and run.offer.buildings.has(p.id)), "no hero is both a prize and in the reward")
+	ok(met > 5, "rewards with a hero in them: %d" % met)
 	ok(Run.onlyOne("n_saela") and not Run.onlyOne("a_fire"), "nothing copies a hero")

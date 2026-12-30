@@ -16,10 +16,28 @@ func run() -> bool:
 	scr = load("res://godot/battle_ui/battle_screen.tscn").instantiate(); root.add_child(scr)
 	await process_frame
 	for side in 2: await _battle(side)
+	await _coop()
 	var usual := Ctl.sample_setup(7); usual.opts.twists = ["fog"]
 	scr.start(usual, {"record": {}}); await frames()
 	ok(scr.hud.giant_bar == null and not scr.ctl.st.has("giant"), "no other battle has any of it")
 	return true
+
+# co-op: a giant who joins the team is neither player's own
+func _coop() -> void:
+	var setup := Ctl.sample_setup(13); setup.opts.twists = ["giant"]
+	setup.opts["coop"] = [{"ids": ["o_fire", "u_earth"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+	scr.start(setup, {"record": {}}); await frames()
+	ctl = scr.ctl; hud = scr.hud
+	var st: Dictionary = ctl.st; var g: Dictionary = st.giant
+	Smart.new().build(st, setup.playerIds); ctl.start_round(); await frames()
+	while g.asleep and st.t < 4.0: Sim.tick(st, 0.05)
+	g.dealt = [g.max * 0.6, g.max * 0.4]; g.hp = 0.0; Sim.tick(st, 0.05)
+	st.sides[0].giantCount.dmgDone += 5000.0; hud.refresh(); await frames(); hud.damage._sorted = -10; hud._damage_refresh()
+	var l = hud.damage
+	var row = l.rows[0].filter(func(r): return r.key == "giant")
+	ok(row.size() == 1 and row[0].team and l._tip(row[0]).contains("Your team's"), "co-op: his row says he is the team's")
+	ok(l.totals[0] < 5000.0, "and his damage isn't in your total (%s)" % l.totals[0])
+	ok(l.parts.size() == 3 and is_equal_approx(l.parts[2][0], g.unit.hp) and l.parts[2][1] == load("res://godot/battle_ui/ui_skin.gd").side_col(0), "his part of the bar is the team's blue (%s)" % str(l.parts))
 
 func _battle(side: int) -> void:
 	var setup := Ctl.sample_setup(7); setup.opts.twists = ["giant"]

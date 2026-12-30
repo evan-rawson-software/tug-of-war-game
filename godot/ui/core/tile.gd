@@ -161,7 +161,7 @@ func setup(o: Dictionary) -> Button:
 		var px_star := clampf(w * 0.26, 34, 60)
 		Heroes.on(self, int(px_star))
 		var found := _pic.get_node_or_null("TraitBadge") as Control   # beside the star, not under it
-		if found: found.position.x += roundf(px_star * 0.42)
+		if found: found.position.x += roundf(px_star * 0.42); _seat_role(w)
 	set_foot(str(o.get("foot", "")), bool(o.get("poor", false)))
 	if o.has("change"): v.add_child(_change(o.change, w))
 	elif o.has("to_rank"):
@@ -221,12 +221,18 @@ func _role(w: float) -> void:
 	var r: TextureRect = Kit.icon(Icons.role(Kit.CT.role(def)), px, Kit.CT.role_tip(def))
 	r.name = "Role"
 	r.size = Vector2(px, px)
+	_pic.add_child(r)
+	_seat_role(w)
+
+func _seat_role(w: float) -> void:
+	var r := _pic.get_node_or_null("Role") as Control
+	if r == null: return
+	var px := r.size.x
 	r.position = Vector2(4, 4)
 	var found := _pic.get_node_or_null("TraitBadge") as Control
 	if found:
 		r.position.x = found.position.x + found.size.x
 		if r.position.x + px > w - 36 - _pic.get_node("Plan").get_combined_minimum_size().x: r.position = Vector2(4, found.position.y + found.size.y)   # a wide shape: under it
-	_pic.add_child(r)
 
 # what an upgrade makes of it: its new roll, or its new starting level, and the numbers that change, old → new
 func _change(c: Dictionary, w: float) -> Control:

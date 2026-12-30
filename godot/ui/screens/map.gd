@@ -49,6 +49,7 @@ func enter(_d := {}) -> void:
 			var tw := Run.twists(run, n)
 			if tw.size(): b.tooltip_text += ": " + " and ".join(tw.map(func(t): return t.name))
 			if Run.dareAt(run, n) != null: b.tooltip_text += ", " + Run.dareAt(run, n).name
+			if n.get("lost", false): b.tooltip_text += ", lost"
 			var id := int(n.id)
 			b.pressed.connect(_pick.bind(id))
 			b.gui_input.connect(_map_input.bind(true))

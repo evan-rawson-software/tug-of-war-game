@@ -1186,13 +1186,14 @@ func info() -> Dictionary:
 			var times := twice.size() + 1
 			var why := []
 			for x in twice: if not x in why: why.append(x)
-			if times > 1: chip.call("Spawns ×%d" % times, "\n".join(why))
+			if hero and times > 1: chip.call("+%d%% health and damage" % roundi(100 * (pow(1 + Sim.C("heroMore"), times - 1) - 1)), "\n".join(why))   # he comes once, and stronger (Sim.hearten)
+			elif times > 1: chip.call("Spawns ×%d" % times, "\n".join(why))
 			var own_words := trait_words(def.unit.get("traits", {}).merged(Heroes.gives(def, L)))
 			for w in trait_words(spec.get("traits", {}).keys().filter(func(k): return k not in found_traits(spec.traits))):   # (the traits it was found with, and its neighbours', have a line of their own)
 				if not (w in own_words): chip.call(w)
 		for id in relic_marks(s).by.get(b.uid, []):
 			var x := relic(id)
-			chip.call("◆ " + str(x.name), relic_tip(x))
+			chip.call("◆ " + str(x.name) + (" +%d%%" % roundi(100 * Sim.rooted(st.round, b)) if id == "r_acorn" else ""), relic_tip(x))   # (the Acorn's bonus is each building's own, so it stands here and not in the list)
 		if def.kind == "spawner" and Sim.onLey(s, b): chip.call("[color=#8fe0ff]Ley Line[/color] +%d%% damage" % roundi(100 * float(s.twists.ley.dmg)))
 	if def.get("paths") != null and not out.picking and (b == null or b.path == null and not Sim.hasBoth(b, b.level)):
 		var tip := []
@@ -1214,19 +1215,18 @@ func _again(s, b) -> Array:
 	if Sim.ebb(st, s, b): return out
 	for x in Sim.retriggered(s): if is_same(x, b): out.append("From the Moonwell.")
 	if is_same(Sim.overclocked(st, s), b): out.append("Overclock, this round.")
-	if b.def.kind == "spawner" and Sim.waves(s, b): for i in out.size() + 1: out.append("%s, this round." % relic("r_conch").name)   # twice as many each time
+	if b.def.kind == "spawner" and Sim.waves(s, b): for i in (out.size() + 1 if not Sim.isHero(b.def) else 1): out.append("%s, this round." % relic("r_conch").name)   # twice as many each time
 	return out
 
 # a placed building's units as they come out: Broodmother's Egg counts as they do (Sim.spawnBuilding)
 func _spec(s, b, level := 0) -> Dictionary:
-	return _hatch(s, _grown(Sim.effectiveSpec(s, b, level)))
+	return _hatch(s, b.def, _grown(Sim.effectiveSpec(s, b, level)))
 # a Titan as strong as the next one to come (Sim.spawnBuilding)
 func _grown(u: Dictionary) -> Dictionary:
 	var k: float = 1 + Sim.num(u.traits.get("titan")) * ((int(st.round) + Sim.TITAN_EVERY - 1) / Sim.TITAN_EVERY - 1)
 	return u if k == 1.0 else u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
-func _hatch(s, u: Dictionary) -> Dictionary:
-	if not Sim.truthy(s.rules.get("egg")): return u
-	return u.merged({"n": float(u.n) + Sim.C("eggN"), "hp": u.hp * Sim.C("egg"), "dmg": u.dmg * Sim.C("egg")}, true)
+func _hatch(s, def: Dictionary, u: Dictionary) -> Dictionary:
+	return Sim.hatched(def, u) if Sim.truthy(s.rules.get("egg")) else u
 
 # the paths a placed building has: one, both with Master's Blueprint, or none yet
 func _paths_of(b) -> Array: return ["A", "B"] if Sim.hasBoth(b, b.level) else [b.path] if b.path != null else []
@@ -1244,7 +1244,7 @@ func as_here(def: Dictionary) -> Dictionary:
 
 # the unit a card's building would send out now, the battle's twists included
 func card_unit(def: Dictionary) -> Dictionary:
-	var u := Sim.twisted(side(), Sim.arrivalUnit(def.unit, 1 + head_start(def.id)))
+	var u := Sim.twisted(side(), Sim.arrivalUnit(def, 1 + head_start(def.id)))
 	if side().rules.get("skyhook") and u.kind == "melee": u = u.merged({"traits": u.get("traits", {}).merged({"reach": true}, true)}, true)   # as Sim.effectiveSpec
 	var lone := Uniques.grow(def, int(Sim.num(side().rules.get("empty"))))   # the White Stag's, too
 	if lone != 1.0: u = u.merged({"hp": u.hp * lone, "dmg": u.dmg * lone}, true)
@@ -1255,7 +1255,7 @@ func card_unit(def: Dictionary) -> Dictionary:
 	if k != 1.0: u = u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
 	# an Endless run's boons
 	if s.hpUp != 1.0 or s.dmgUp != 1.0 or s.haste != 1.0: u = u.merged({"hp": u.hp * s.hpUp, "dmg": u.dmg * s.dmgUp, "ivl": u.ivl / s.haste}, true)
-	return _hatch(s, _grown(u))
+	return _hatch(s, def, _grown(u))
 
 # a number in the colour of its own roll (k 0 health, 1 damage, 2 both: an aura), plain when it rolled about average. An aura's has a
 # plus before it, so a bad roll makes it grey there, never red (Evan, 2026-12-24: "seeing red positive numbers is confusing")
