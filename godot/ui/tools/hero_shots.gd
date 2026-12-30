@@ -1,14 +1,14 @@
 # Pictures of the hero buildings (GD.HERO_BUILDINGS), for looking them over (not a test):
 #   xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1280x800 \
 #     -s godot/ui/tools/hero_shots.gd -- --instant --out /some/dir [--only lineup,shelf,sheets,card,battle] [--hero n_brunna]   (the game fills the screen, so the pictures are as big as it)
-# lineup: all of them on one tall picture, to approve them by. shelf: a reward with one. sheets: each one's sheet. card: one's sheet at levels 1 and 4. battle: its building picked at level 3
+# lineup: all of them on one tall picture, to approve them by. shelf: a reward with one. sheets: each one's sheet at levels 1, 3 and 5 (--hero: that one's alone). card: one's sheet at levels 1 and 4. battle: its building picked at level 3
 extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 
 # until a hero's building has its own model: a lent one that stands on the same tiles, where there is one, so that the base looks right
-const PLINTH := {"n_brunna": "d_light"}
+const PLINTH := {"n_corvin": "c_dais", "n_brunna": "d_light", "n_linnea": "q_stag", "n_drogath": "d_shadow", "n_morthen": "de_fire", "n_ixara": "c_pen", "n_saela": "e_earth", "n_aurum": "o_fire"}
 
 var run: Dictionary
 
@@ -21,7 +21,7 @@ func reward(id: String, at := 2, roll: Array = [15, 10]) -> void:
 func inspector() -> Image:
 	await RenderingServer.frame_post_draw
 	var p: Control = main.screen._box
-	return root.get_texture().get_image().get_region(Rect2i(Rect2(p.global_position, p.size).grow(24)))
+	return root.get_texture().get_image().get_region(Rect2i(root.get_final_transform() * Rect2(p.global_position, p.size).grow(24)))
 
 # the sheet on show, as it is at another level
 func at_level(id: String, level: int) -> void:
@@ -32,12 +32,22 @@ func at_level(id: String, level: int) -> void:
 	sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(sh)
 
+# its sheets at these levels side by side
+func levels(id: String, lvs: Array) -> Image:
+	var all: Image = null
+	for i in lvs.size():
+		at_level(id, lvs[i]); await settle(1.2)
+		var pic := await inspector()
+		if all == null: all = Image.create(pic.get_width() * lvs.size(), pic.get_height(), false, pic.get_format())
+		all.blit_rect(pic, Rect2i(Vector2i.ZERO, pic.get_size()), Vector2i(i * pic.get_width(), 0))
+	return all
+
 # ---------- the lineup ----------
 const W := 1600
 const PIC := Vector2i(350, 420)
 const BIG := 31          # the abilities' writing: the picture is read on a phone
 # how the odd ones are turned (degrees), and from how far, where and how high (radians) they are seen
-const POSE := {"n_brunna": {"yaw": -28.0, "far": 1.2, "off": Vector3(-0.42, -0.3, 0)}, "n_saela": {"yaw": 34.0, "far": 0.76, "off": Vector3(0, 0.95, 0), "from": 0.6}, "n_aurum": {"far": 1.1, "off": Vector3(0.1, 0, 0)}}
+const POSE := {"n_brunna": {"yaw": -28.0, "far": 1.2, "off": Vector3(-0.42, -0.3, 0)}, "n_saela": {"yaw": 34.0, "far": 1.05, "off": Vector3(0, 0.7, 0), "from": 0.6}, "n_aurum": {"far": 1.1, "off": Vector3(0.1, 0, 0)}}
 
 # the unit alone on the battle's ground, in its element and with the trim of level 5, the last that teaches it something
 func portrait(rig: Node, def: Dictionary) -> Texture2D:
@@ -151,18 +161,11 @@ func take() -> void:
 		main.screen.shelf.select(3, true); await settle(1.0)
 		await shot("hero-shelf")
 	if want("sheets"):
-		for b in GD.HERO_BUILDINGS:
-			reward(b.id); main.go(); await settle(1.0)
-			save("hero-sheet-" + b.id.substr(2), await inspector())
+		reward(one); main.go(); await settle(1.0)
+		for b in GD.HERO_BUILDINGS.filter(func(d): return not "--hero" in args or d.id == one): save("hero-sheet-" + b.id.substr(2), await levels(b.id, [1, 3, 5]))
 	if want("card"):
 		reward(one); main.go(); await settle(1.0)
-		var pics := []
-		for lv in [1, 4]:
-			at_level(one, lv); await settle(1.2)
-			pics.append(await inspector())
-		var both := Image.create(pics[0].get_width() * 2, pics[0].get_height(), false, pics[0].get_format())
-		for i in 2: both.blit_rect(pics[i], Rect2i(Vector2i.ZERO, pics[i].get_size()), Vector2i(i * pics[0].get_width(), 0))
-		save("hero-card", both)
+		save("hero-card", await levels(one, [1, 4]))
 	if want("battle"):
 		Run.addToPool(run, one, [15, 10])
 		run.at = run.map.floors.slice(2, 5).map(func(row): return row[0]).filter(Run.isFight)[0].id

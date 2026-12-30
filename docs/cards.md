@@ -170,7 +170,7 @@ your unit going left to right. The camera only stands closer than a battle's can
 - **Then its abilities, one by one** (Evan, 2026-12-23: "a looping animation of it moving, attacking and using its abilities one by
   one"). A short scene of 2 to 4.5 seconds for the unit's own ability, then one for its path once it has one, with the ability's name
   at the foot of the picture, and it starts over. While the player points at a path's box on the sheet, the stage shows that path,
-  starting with its scene. The scenes are in `stage_plays/`, one file for each faction, one for the commanders' buildings and one for the uniques, and `stage_scenes.gd` says how to write one.
+  starting with its scene. The scenes are in `stage_plays/`, one file for each faction, one for the commanders' buildings, one for the uniques and one for the heroes, and `stage_scenes.gd` says how to write one. A hero's stage plays every ability it knows at the level shown.
   A scene may set a unit up (its health, when an ability is ready), but the rules do the rest. **A new spawner or path needs a
   scene:** `godot/tests/stage_test.gd` fails without one, and plays each to see that its ability really happens.
 - **One thing isn't true to size:** units that shoot stand 6 to 9 m from the dummy, not at their full range (up to 24 m), or they

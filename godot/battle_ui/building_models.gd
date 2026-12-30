@@ -269,18 +269,21 @@ static func _ink_model(id: String, def: Dictionary, lv: int, team: int, path: St
 	var tier: int = Looks.TIERS.get(str(def.get("rarity")), int(S.meta.get("tier", 0))); var lev := Ink.lev_of(Looks.stage_of(lv))
 	var finish := Ink.finish_of(Looks.made_of(def.get("roll")) if o.has("roll") else 0)
 	var rot := posmod(int(o.get("rot", 0)), 4)
+	var turn := _turned(str(S.meta.get("shape", "")), sh.key); var tb := Basis(Vector3.UP, -turn * PI / 2)
 	var top := Y0 + float(S.meta.get("top", S.box.end.y)); var cr: Array = S.meta.get("crest", [0, top - Y0, 0])
 	var root := Node3D.new(); root.name = "Building"
 	root.set_meta("art", "ink")
 	var g := Node3D.new(); g.name = "Model"; g.rotation.y = -rot * PI / 2; root.add_child(g)
-	var mi := MeshInstance3D.new(); mi.name = "Still"; mi.position.y = Y0; g.add_child(mi)
+	var mi := MeshInstance3D.new(); mi.name = "Still"; mi.position.y = Y0; mi.basis = tb; g.add_child(mi)
 	var fa := str(def.get("faction", "")) if team < Ink.Players.FIRST else ""      # in co-op the roofs say whose it is (Evan, 2026-12-28: "color coded by player")
-	Ink.wear_building(mi, S, side, el, tier, lev, finish, rot, fa)
-	var tops := _ink_tops(S, sh)
+	Ink.wear_building(mi, S, side, el, tier, lev, finish, posmod(rot + turn, 4), fa)
+	var tops := _ink_tops(S, sh, tb)
+	cr = _v3(tb * Vector3(cr[0], cr[1], cr[2]))
 	if def.get("unit") != null and not o.get("no_guard", false):
 		var gd := _ink_guard(_slug(str(def.unit.name)), side, el, tier, lev, finish)
 		if gd != null:
 			var a: Array = S.meta.get("guard", [Shape.at(sh, sh.front).x - 0.25, 0.0, Shape.at(sh, sh.front).z + 0.28, GUARD_H])
+			if turn and S.meta.has("guard"): a = _v3(tb * Vector3(a[0], a[1], a[2])) + [a[3]]
 			gd.transform = Transform3D(Basis(Vector3.UP, 0.35).scaled(Vector3.ONE * float(a[3]) / float(gd.get_meta("h"))), Vector3(a[0], Y0 + a[1], a[2]))
 			g.add_child(gd)
 			var at := Vector2i(roundi(a[0] + (sh.w - 1) / 2.0), roundi(a[2] + (sh.h - 1) / 2.0))
@@ -295,17 +298,31 @@ static func _ink_model(id: String, def: Dictionary, lv: int, team: int, path: St
 		g.add_child(tr)
 	return root
 
-# how high the model stands on each tile, as _tops(): of what it always shows
-static func _ink_tops(S: Ink.Source, sh: Dictionary) -> Dictionary:
-	if not S.has_meta("tops"):
+static func _v3(v: Vector3) -> Array: return [v.x, v.y, v.z]
+
+# how many quarter turns clockwise bring a lent model onto the tiles (0 when it stands on them as it is, or on none of its turns)
+static func _turned(made: String, key: String) -> int:
+	if made == key: return 0
+	var rows := made.split("/")
+	for t in 3:
+		rows = PackedStringArray(range(rows[0].length()).map(func(x): return "".join(range(rows.size() - 1, -1, -1).map(func(y): return rows[y][x]))))
+		if "/".join(rows) == key: return t + 1
+	return 0
+
+# how high the model stands on each tile, as _tops(): of what it always shows. tb: how a lent one is turned
+static func _ink_tops(S: Ink.Source, sh: Dictionary, tb: Basis) -> Dictionary:
+	if not S.has_meta("tops"): S.set_meta("tops", {})
+	var by: Dictionary = S.get_meta("tops")   # one for each shape it stands on
+	if not by.has(sh.key):
 		var out := {}
 		for c in sh.cells: out[c] = 0.0
-		for v in (S.groups.base[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		for p in (S.groups.base[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var v := tb * p
 			var c := Vector2i(roundi(v.x + (sh.w - 1) / 2.0), roundi(v.z + (sh.h - 1) / 2.0))
 			if out.has(c) and v.y > out[c]: out[c] = v.y
 		for c in out: out[c] += Y0
-		S.set_meta("tops", out)
-	return S.get_meta("tops").duplicate()
+		by[sh.key] = out
+	return by[sh.key].duplicate()
 
 # for a picture's frame: the same, and what its element grows on it, which may stand higher (a pointer goes by "tops", the same for every look)
 static func tops_seen(root: Node3D, def: Dictionary) -> Dictionary:

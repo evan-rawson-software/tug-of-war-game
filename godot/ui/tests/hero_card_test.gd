@@ -101,9 +101,9 @@ func fits() -> void:
 		for c in sc.get_children(): if c is VBoxContainer: sc.remove_child(c); c.queue_free()
 		for d in GD.HERO_BUILDINGS:
 			var f := [1, 2]; var e := [3, 4]
-			for x in [["plain", [6, 6], {}], ["one bonus", [6, 6], {d.faction: f}], ["two bonuses", [6, 6], {d.faction: f, d.element: e}], ["a trait", [0, 5, 0, "thorns"], {}], ["a trait and a bonus", [0, 5, 0, "volatile"], {d.faction: f}], ["a trait and two bonuses", [0, 5, 0, "volatile"], {d.faction: f, d.element: e}]]:
+			for x in [["plain", [6, 6], {}], ["one bonus", [6, 6], {d.faction: f}], ["two bonuses", [6, 6], {d.faction: f, d.element: e}], ["a trait", [0, 5, 0, "thorns"], {}], ["a trait and a bonus", [0, 5, 0, "volatile"], {d.faction: f}], ["a trait and two bonuses", [0, 5, 0, "volatile"], {d.faction: f, d.element: e}], ["level 3", [6, 6], {}, 3], ["level 5 and two bonuses", [6, 6], {d.faction: f, d.element: e}, 5]]:
 				var def: Dictionary = Run.offerDef(d.id, x[1])
-				var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": x[2], "gold": true, "mine": run})
+				var sh: Control = Kit.sheet(def, {"level": x[3] if x.size() > 3 else 1, "picture": main.pictures.picture(def), "brings": x[2], "gold": true, "mine": run})
 				sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				sc.add_child(sh); await frames(2)
 				var over: float = sh.get_combined_minimum_size().y - sc.size.y
@@ -116,36 +116,58 @@ func fits() -> void:
 
 func battle() -> void:
 	run.pool.clear()
-	for id in ["n_brunna", "n_corvin", "b_fire"]: Run.addToPool(run, id)
+	for d in GD.HERO_BUILDINGS: Run.addToPool(run, d.id)
 	run.phase = "loadout"; main.go()
 	for i in 600: await process_frame; if main.battle_node != null and main.battle_node.get("ctl") != null and main.battle_node.ctl.get("st") != null: break
 	await frames(10)
-	var ctl = main.battle_node.ctl; var hud = main.battle_node.hud
-	var def: Dictionary = GD.DEF.n_brunna
-	ok(ctl.def_of_unit(def.unit.name).get("id") == "n_brunna", "the console knows whose unit she is")
-	ctl.side().gold = 99990.0
-	ctl.pick_card("n_brunna"); await frames(4)
-	var says := func(tag: String) -> Array: return ctl.info().chips.map(func(c): return [c.t.replace("[b]", "").replace("[/b]", "").replace("[color=#f0cf85]", "").replace("[/color]", ""), c.tip]).filter(func(c): return tag == "" or tag in c[0])
-	ok(def.abilities[0].text in ctl.info().ability and says.call("").map(func(c): return c[0]) == ["Lv 2–5 abilities"], "in hand: what she can do, and what comes: %s" % [says.call("")])
-	var spot: Array = ctl.ok_cells().keys()
-	ctl.cell_tap(spot[spot.size() / 2].x, spot[spot.size() / 2].y)
-	var b = ctl.side().placed[0]
-	ctl.select_building(b.uid); await frames(3)
-	while b.level < 7:
-		var next: Dictionary = def.abilities[b.level] if b.level < 5 else {}
-		ok(not ctl.info().picking and hud.command("PathA") == null and hud.command("Upgrade") != null, "level %d: no path to pick" % b.level)
-		var knows: Array = def.abilities.slice(0, b.level).map(func(a): return [a.name, a.text]) if b.level > 1 else []
-		ok(says.call("").filter(func(c): return c in knows).size() == knows.size() and not says.call("").any(func(c): return next.size() and c[0] == next.name), "level %d: a chip for each ability she knows: %s" % [b.level, says.call("")])
-		ok(hud.details_ability.visible == (b.level == 1), "level %d: a line for one ability, chips for more" % b.level)
-		var tip: String = hud._cmds.filter(func(c): return c != null and c.btn == hud.command("Upgrade"))[0].tip
-		ok(next.is_empty() or "[b]%s:[/b] %s" % [next.name, next.text] in tip and next.name in hud.box.gain_txt.text, "level %d: the Upgrade button says what the next one teaches" % b.level)
-		ctl.side().gold = 99990.0; ctl.upgrade(); await frames(3)
-	b.level = 3
+	var ctl = main.battle_node.ctl
+	Sim.setUnlocked(ctl.side(), 60)
+	for d in GD.HERO_BUILDINGS: await built(d)
+	for b in ctl.side().placed: b.level = 3 if b.def.id != "n_saela" else 5
 	ctl.deselect(); ctl.start_round(); await frames(20)
-	var her = ctl.st.units.filter(func(u): return u.hero)
-	ok(her.size() == 1, "one of her")
-	ctl.sel_unit = her[0].id
-	var u: Dictionary = ctl.unit_info()
-	ok(u.name == def.unit.name and u.ability == "" and u.chips.filter(func(c): return c.tip in def.abilities.slice(0, 3).map(func(a): return a.text)).size() == 3, "her panel: a chip for each of her three abilities: %s" % [u.chips.map(func(c): return c.t)])
+	var them = ctl.st.units.filter(func(u): return u.hero)
+	ok(them.size() == 8, "one of each: %d" % them.size())
+	for h in them:
+		var def: Dictionary = ctl.def_of_unit(h.name)
+		var n: int = h.level
+		ctl.sel_unit = h.id; ctl.changed.emit(); await frames(2)
+		var u: Dictionary = ctl.unit_info()
+		var names: Array = def.abilities.slice(0, n).map(func(a): return a.name)
+		ok(u.name == def.unit.name and u.ability == "" and u.chips.filter(func(c): return c.tip in def.abilities.slice(0, n).map(func(a): return a.text)).size() == n, "%s's panel: a chip for each ability: %s" % [u.name, u.chips.map(func(c): return c.t)])
+		ok(u.chips.size() == n + 1, "%s's panel says none of them twice: %s" % [u.name, u.chips.map(func(c): return c.t)])
+		for k in h.traits: ok(not u.chips.any(func(c): return c.t == k), "%s's panel shows no raw %s" % [u.name, k])
+		ok(ctl.trait_words(h.traits).all(func(w): return w != "" and w[0] == w[0].to_upper()), "%s's traits read as names: %s" % [u.name, ctl.trait_words(h.traits)])
+		# what builds up while he fights
+		if h.traits.has("trophyHunt"):
+			Sim.byUid(ctl.side(), h.src).harvest = 3; h.hp = h.maxHp * 0.5; h.riposte = false
+			ok(ctl.statuses(h).map(func(x): return x.name).filter(func(x): return "+" in x) == ["Rage +30%"], "level 3: his rage, no kills counted yet: %s" % [ctl.statuses(h).map(func(x): return x.name)])
+			h.traits = h.traits.merged({"trophyHunt": {"step": 0.04, "max": 0.6}})
+			ok("Collector +12%" in ctl.statuses(h).map(func(x): return x.name), "and his kills")
 	main.battle_node.queue_free(); main.battle_node = null
 	main.to_title(); await frames(4)
+
+# one of them in hand, then placed and upgraded to level 7
+func built(def: Dictionary) -> void:
+	var ctl = main.battle_node.ctl; var hud = main.battle_node.hud
+	ok(ctl.def_of_unit(def.unit.name).get("id") == def.id, "the console knows whose unit %s is" % def.unit.name)
+	ctl.side().gold = 99990.0
+	ctl.pick_card(def.id); await frames(4)
+	var says := func() -> Array: return ctl.info().chips.map(func(c): return [c.t.replace("[b]", "").replace("[/b]", "").replace("[color=#f0cf85]", "").replace("[/color]", ""), c.tip])
+	ok(def.abilities[0].text in ctl.info().ability and says.call().map(func(c): return c[0]) == ["Lv 2–5 abilities"], "%s in hand: the first ability, and what comes: %s" % [def.name, says.call()])
+	var spot: Array = ctl.ok_cells().keys()
+	ok(spot.size() > 0, "%s has a place" % def.name)
+	if spot.is_empty(): return
+	ctl.cell_tap(spot[0].x, spot[0].y)
+	var b = ctl.side().placed[-1]
+	ctl.select_building(b.uid); await frames(3)
+	while b.level < 7:
+		var at := "%s, level %d" % [def.name, b.level]
+		var next: Dictionary = def.abilities[b.level] if b.level < 5 else {}
+		ok(not ctl.info().picking and hud.command("PathA") == null and hud.command("Upgrade") != null, at + ": no path to pick")
+		var knows: Array = def.abilities.slice(0, b.level).map(func(a): return [a.name, a.text]) if b.level > 1 else []
+		ok(says.call().filter(func(c): return c in knows).size() == knows.size() and not says.call().any(func(c): return next.size() and c[0] == next.name), "%s: a chip for each ability it knows: %s" % [at, says.call()])
+		ok(not says.call().any(func(c): return c[1] == "" and c[0] in ctl.TRAIT.values()), "%s: and none twice: %s" % [at, says.call()])
+		ok(hud.details_ability.visible == (b.level == 1), at + ": a line for one ability, chips for more")
+		var tip: String = hud._cmds.filter(func(c): return c != null and c.btn == hud.command("Upgrade"))[0].tip
+		ok(next.is_empty() or "[b]%s:[/b] %s" % [next.name, next.text] in tip and next.name in hud.box.gain_txt.text, at + ": the Upgrade button says what the next one teaches")
+		ctl.side().gold = 99990.0; ctl.upgrade(); await frames(3)
