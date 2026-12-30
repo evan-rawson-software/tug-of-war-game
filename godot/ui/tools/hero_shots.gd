@@ -122,8 +122,7 @@ func lineup() -> void:
 	root.add_child(vp)
 	var back := ColorRect.new(); back.color = Color("#211a1c"); vp.add_child(back)
 	var title: Label = Kit.label("Hero buildings", "Title", false, HORIZONTAL_ALIGNMENT_CENTER); title.add_theme_font_size_override("font_size", 84)
-	var foot: Label = Kit.label("Stand-in models. The heroes get their own.", "Sub", false, HORIZONTAL_ALIGNMENT_CENTER); foot.add_theme_font_size_override("font_size", 34)
-	var all: Control = Kit.margin(Kit.vbox(18, [title, grid, foot]), 24, 16, 24, 24)
+	var all: Control = Kit.margin(Kit.vbox(18, [title, grid]), 24, 16, 24, 24)
 	all.theme = root.theme
 	vp.add_child(all)
 	for i in 6: await process_frame
