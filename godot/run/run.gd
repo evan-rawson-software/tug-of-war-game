@@ -1213,7 +1213,7 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 				upgrade(run, run.pool.filter(func(e): return sworn.has(e.key) and (canUpgrade(e) or levelsUp(run, e))))
 			"duel": run.offer.prize = run.pool.filter(func(e): return not onlyOne(e.id)).map(func(e): return e.duplicate(true))   # there is only one of a unique, and of a hero
 			"headsman":
-				var gold := drawBuildings(run, "midboss")
+				var gold := drawBuildings(run, "midboss", run.offer.buildings.filter(onlyOne))   # you pick one from each: never the same hero in both
 				var rolls := rollAll(run, gold)
 				run.offer.prize = range(gold.size()).map(func(i): return {"id": gold[i], "roll": rolls[i], "faction": BASE(gold[i]).faction, "element": GD.AETHER if isAether(rolls[i]) else BASE(gold[i]).element, "head": 0}.merged({"trait": traitOf(rolls[i])} if traitOf(rolls[i]) != "" else {}))
 		if dare != "": run.offer.dare = dare

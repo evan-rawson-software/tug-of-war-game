@@ -284,4 +284,14 @@ func _offers() -> void:
 	var share: float = w.Gold * many.call("Gold") / (w.Gold * many.call("Gold") + w.Silver * many.call("Silver") + w.Bronze * many.call("Bronze"))
 	ok(absf(float(gold[false] + gold[true]) / all - share) < 0.05, "Gold comes as often as without them: %.2f, %.2f" % [float(gold[false] + gold[true]) / all, share])
 	ok(gold[true] > gold[false] * 0.6 and gold[true] < gold[false] * 1.4, "about half of it are heroes: %s" % gold)
+	var met := 0
+	for i in 120:   # the Headsman's Purse: a Gold building beside the usual reward
+		var run := Run.newRun(9000 + i)
+		var n: Dictionary = run.map.floors[0][0]
+		run.at = n.id; run.phase = "loadout"
+		run.dare = {"id": "headsman", "stops": [n.id]}
+		Run.finishBattle(run, true)
+		if run.offer.buildings.any(Run.onlyOne): met += 1
+		ok(run.offer.prize.size() == 3 and not run.offer.prize.any(func(p): return Run.onlyOne(p.id) and run.offer.buildings.has(p.id)), "no hero is both a prize and in the reward")
+	ok(met > 5, "rewards with a hero in them: %d" % met)
 	ok(Run.onlyOne("n_saela") and not Run.onlyOne("a_fire"), "nothing copies a hero")
