@@ -9,6 +9,8 @@
   "lonelyMax": 0.6,
   "graveDeep": 3,
   "heroMore": 0.5,
+  "heroHeal": 1.0,
+  "heroGrow": 0.55,
   "lanternHp": 0.5,
   "beggarEvery": 3,
   "beggarN": 1,

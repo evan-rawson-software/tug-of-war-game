@@ -1066,7 +1066,8 @@ static func known(def: Dictionary, L: int) -> Array: return def.abilities.slice(
 static func renew(st: Dictionary, u: Unit, spec: Dictionary, L: int) -> void:
 	var had := u.maxHp
 	u.maxHp = float(spec.hp) * u.vet
-	u.hp = u.maxHp
+	u.hp *= u.maxHp / had
+	u.hp += (u.maxHp - u.hp) * C("heroHeal")
 	u.dmg = float(spec.dmg) * u.vet
 	u.ivl = float(spec.ivl)
 	u.spd = float(spec.spd)
@@ -1089,14 +1090,18 @@ static func heroOf(st: Dictionary, si: int, b: Building) -> Unit:
 # whatever would send one more of him (War Drums, a Moonwell, a relic) makes him stronger instead
 static func hearten(u: Unit, n: float, hpMult := 0.0) -> void:
 	var k := 1 + C("heroMore") * n
+	var h := k * (hpMult if hpMult else 1.0)
 	u.dmg *= k
-	u.maxHp *= k * (hpMult if hpMult else 1.0)
-	u.hp = u.maxHp
+	u.maxHp *= h
+	u.hp *= h
 	u.extra = true
 
 # ---------- spawning ----------
 static func levelMult(L: int) -> float:
 	return (1 + C("upgradeStat") * (L - 1)) * (1 + C("levelUnitWorth") * (L - 1))
+
+# a hero gains less health and damage with a level than others: he learns an ability with it, too
+static func heroMult(L: int) -> float: return 1 + (levelMult(L) - 1) * C("heroGrow")
 
 # how much more health and damage the enemy's units have against a team of n, as a share; the last boss has his own
 static func teamFoe(n: int, boss := false) -> float: return float((GD.COOP_CFG.bossStats if boss else GD.COOP_CFG.foeStats)[n - 1])
@@ -1124,7 +1129,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		var roll = b.def.get("roll")
 		if roll != null: u = u.merged({"hp": float(u.hp) * (1 + float(roll[0]) / 100), "dmg": float(u.dmg) * (1 + float(roll[1]) / 100)}, true)
 		if b.def.has("vat"): u = u.merged({"hp": float(u.hp) * float(b.def.vat)}, true)   # and what it gave to the Alchemist's Vat
-	var lvl = levelMult(L)
+	var lvl = levelMult(L) if not isHero(b.def) else heroMult(L)
 	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
 		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "rad": u.get("rad", 0), "traits": u.traits.duplicate(), "sup": []}
 	if isHero(b.def):
