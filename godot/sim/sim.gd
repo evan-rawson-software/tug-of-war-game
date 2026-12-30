@@ -3761,6 +3761,7 @@ static func gateBreaks(st: Dictionary) -> void:
 	e.towerHp = e.towerMaxHp * C("gateAt")
 	if timeIsUp(st): return   # no round is left for him to fight in
 	st.units = []
+	for s: SideState in st.sides: s.flock = null   # the fire takes the hero who leads the flyers, too
 	st.shots.clear()
 	st.rubble.clear()
 	indexUnits(st)

@@ -256,6 +256,10 @@ func _saela() -> void:
 	ok(near(Sim.blow(st, u, e).m, 3.6), "Sun lance")
 	hurt(u, null, 1e6)
 	ok(near(Sim.blow(st, wing, e).m, 1.0), "nobody leads them once she has fallen")
+	battle()
+	hero("n_saela", 3)
+	Sim.gateBreaks(st)
+	ok(near(Sim.lead(st.sides[S]), 1.0), "nor once the last boss's gate has burst")
 
 func _aurum() -> void:
 	battle()
