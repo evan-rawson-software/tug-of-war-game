@@ -64,9 +64,11 @@ func cards() -> void:
 	for d in GD.HERO_BUILDINGS + [GD.DEF.d_storm]:
 		for w in [214, 200, 152, 118]:
 			var t = Tile.new()
-			t.setup({"def": Run.offerDef(d.id, [0, 0]), "width": w, "brings": {d.faction: [0, 1], d.element: [1, 2]}})
+			t.setup({"def": Run.offerDef(d.id, [0, 0, 0, "thorns"] if w < 200 else [0, 0]), "width": w, "brings": {d.faction: [0, 1], d.element: [1, 2]}})
 			main.screen.add_child(t); await frames(2)
 			ok((t.get_node_or_null("HeroStar") != null) == Sim.isHero(d), "%s, %d wide: a star on a hero's card only" % [d.name, w])
+			var role := t.find_child("Role", true, false) as Control; var hex := t.find_child("TraitBadge", true, false) as Control
+			if role and hex: ok(not role.get_rect().grow(-1).intersects(hex.get_rect()), "%s, %d wide: its trait's badge is clear of its role's" % [d.name, w])
 			t.queue_free()
 
 func sheets() -> void:
