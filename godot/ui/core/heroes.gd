@@ -43,7 +43,9 @@ static func on(card: Control, px: int) -> void:
 static func tag(px := 20) -> PanelContainer:
 	var p := _pill("Hero", px, Color(0.09, 0.06, 0.05), COL)
 	p.name = "HeroWord"
+	p.tooltip_text = WHAT; p.mouse_filter = Control.MOUSE_FILTER_PASS
 	return p
+const WHAT := "One unit. If it dies, it comes back next round."      # what a hero is, on its sheet where there is room
 
 static func _pill(text: String, px: int, back: Color, ink: Color) -> PanelContainer:
 	var l := Label.new()

@@ -499,6 +499,10 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var g := hbox(6, [icon(load("res://godot/battle_ui/icons/coin.svg"), 22), label("Costs %s gold in battle" % CT.whole(def.cost), "InkSmall")])
 		g.name = "GoldCost"
 		v.add_child(g)
+	if hero and o.get("gold", false) and not tight and on.is_empty() and trait_id == "":
+		var what := label(Heroes.WHAT, "InkSmall", true)
+		what.name = "HeroIs"
+		v.add_child(what)
 	if hero: v.add_child(Heroes.rows(def, int(o.get("level", 1)), 3 if tight else 7))
 	var paths := CT.path_lines(def)
 	if not paths.is_empty():
@@ -512,6 +516,21 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		v.draw.connect(func():
 			if v.has_focus(): v.draw_style_box(Theme_.sbt("focus.png", 30, Vector4.ZERO, 9.0), Rect2(Vector2(-10, -8), v.size + Vector2(20, 16))))
 	return v
+
+# a sheet that is `over` too tall for its place, a step closer: its price beside the attack speed, then its lines nearer, then its unit smaller
+static func closer(v: VBoxContainer, step: int, over: float) -> void:
+	match step:
+		0:
+			if v.has_node("HeroIs"): v.get_node("HeroIs").queue_free()
+			var g := v.get_node_or_null("GoldCost"); var st := v.get_node_or_null("Stats") as GridContainer
+			if g != null and st != null and st.get_child_count() % st.columns:
+				var c := g.get_child(1) as Label
+				c.tooltip_text = c.text; c.mouse_filter = Control.MOUSE_FILTER_PASS
+				c.text = c.text.trim_prefix("Costs ").trim_suffix(" in battle")
+				v.remove_child(g); st.add_child(g)
+		1: v.add_theme_constant_override("separation", mini(2, v.get_theme_constant("separation")))
+		2:
+			for s in v.find_children("*", "", true, false): if s is UnitStage: s.custom_minimum_size *= clampf((s.custom_minimum_size.y - over) / s.custom_minimum_size.y, 0.5, 1.0)
 
 # the two upgrade paths side by side with "or" between them: only one can be picked
 # (stage: the sheet's unit stage, which shows the path the mouse is over)

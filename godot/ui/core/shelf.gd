@@ -145,6 +145,16 @@ func fill(box: Container, i: int) -> void:
 	elif it.has("actions"):
 		v.add_child(Kit.spacer(0, 72))   # the room the chosen card's button takes, so the sheet doesn't jump
 	box.add_child(v)
+	if body is VBoxContainer: _squeeze(sc, body)
+
+# a sheet still taller than its place is drawn closer, a step at a time, rather than losing its last lines (the Lv 4 paths) under the scroll bar
+func _squeeze(sc: ScrollContainer, body: VBoxContainer) -> void:
+	for step in 3:
+		for i in 2: await Engine.get_main_loop().process_frame
+		if not is_instance_valid(sc) or not sc.is_inside_tree(): return
+		var over := body.get_combined_minimum_size().y - sc.size.y
+		if over <= 0.0: return
+		Kit.closer(body, step, over)
 
 func tile(i: int) -> Control:
 	return tiles[i] if i >= 0 and i < tiles.size() else null
