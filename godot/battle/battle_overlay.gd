@@ -229,7 +229,7 @@ func _draw_cart(cam: Camera3D, st: Dictionary, sz: Vector2, k: float) -> void:
 		var at := cam.unproject_position(p3) - Vector2(w / 2.0, 26.0 * r[2])
 		at.x = clampf(at.x, 10.0, sz.x - w - 10.0); at.y = maxf(at.y, fs * 1.4)
 		var a := clampf((1.8 - r[2]) / 0.5, 0.0, 1.0)
-		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(INK, a)); draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.86, 0.45, a))
+		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(INK, a)); draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.62, 0.5, a))
 
 # yours on the left, theirs on the right, between them an arrow the way it goes. at: the middle of its foot; fs: the figures' size
 static func count_plate(c: CanvasItem, at: Vector2, fs: float, n: Array, lead: int, font: Font) -> void:
