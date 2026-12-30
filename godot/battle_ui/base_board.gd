@@ -443,6 +443,11 @@ func _sync_roads(s) -> void:
 			if b.def.kind != "spawner": continue
 			seen[b.uid] = true
 			_road_mark(b.uid, b.strip, _road_spot(Sim.tilesOf(b)))
+	if ctl.outpost():   # The Outpost: a flag on those that send theirs there
+		for b in s.placed:
+			if b.ahead <= 0: continue
+			seen[b.uid] = true
+			_road_mark(b.uid, -1, _road_spot(Sim.tilesOf(b)))
 	for uid in _roads.keys():
 		if not seen.has(uid): _roads[uid].queue_free(); _roads.erase(uid)
 
@@ -459,7 +464,7 @@ func _road_mark(uid: int, lane: int, at: Vector3) -> void:
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(m); _roads[uid] = m
-	m.texture = load("res://godot/battle_ui/icons/road_%d.svg" % lane)
+	m.texture = load("res://godot/battle_ui/icons/%s.svg" % ("outpost_1" if lane < 0 else "road_%d" % lane))
 	m.pixel_size = 0.46 / maxf(1.0, m.texture.get_height())
 	m.position = at
 	m.set_meta("lane", lane)
@@ -472,7 +477,7 @@ func _turn_roads() -> void:
 	var b := cam.global_basis.orthonormalized()
 	var up := b.inverse() * Vector3(0, 0, -1)   # where the top lane lies, seen from the camera
 	var turned := b * Basis(Vector3(0, 0, 1), -atan2(up.x, up.y))
-	for uid in _roads: _roads[uid].global_basis = turned.scaled(Vector3.ONE * BASE_S)
+	for uid in _roads: _roads[uid].global_basis = (b if _roads[uid].get_meta("lane") < 0 else turned).scaled(Vector3.ONE * BASE_S)
 
 # every building's model gone, to be made again by the next sync() (a new battle, other team colours)
 func clear_models() -> void:

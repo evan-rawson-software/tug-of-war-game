@@ -26,7 +26,7 @@ const GROUPS := [
 		["Path A, path B", "{PathA}, {PathB}", ""],
 		["Pick up", "{PickUp}", "X"],
 		["Sell", "{Sell}", ""],
-		["Switch lane", "{Road}", "RT"],
+		["Lane or outpost", "{Road}", "RT"],
 		["Next unit", "{NextUnit}", "Y"],
 		["Last round's damage", "{LastRound}", ""],
 		["Gold mine, tower", "{GoldMine}, {TowerUpgrade}", ""],

@@ -145,7 +145,7 @@ func _numbers() -> void:
 	var BOSS := {"swarm": [G.swarmN, pc(G.swarmHp)], "laststand": [pc(G.lastStandAt), G.lastStandDmg]}
 	for r in GD.RUN.BOSS_RULES: agree(r.name, r.text, BOSS.get(r.id, []))
 	var TWISTS := {"tight": func(v): return [v.start, v.start], "ley": func(v): return [pc(v.dmg)], "fog": func(v): return [v.range], "scorch": func(v): return [pc(v.hp)],
-		"strike": func(v): return [v.cost], "veins": func(v): return [v.gold], "banners": func(v): return [v.n], "crumble": func(v): return [pc(v.life)], "riven": func(v): return [v.lanes], "cart": func(v): return [pc(v.hit)]}
+		"strike": func(v): return [v.cost], "veins": func(v): return [v.gold], "banners": func(v): return [v.n], "crumble": func(v): return [pc(v.life)], "riven": func(v): return [v.lanes], "outpost": func(v): return [v.n], "cart": func(v): return [pc(v.hit)]}
 	for t in GD.RUN.TWISTS: agree(t.name, t.text, TWISTS[t.id].call(t.v) if TWISTS.has(t.id) else [])
 	# the traits a building can be found with (RUN.TRAITS), against what they give and, where sim.gd keeps the number, what they do
 	var give := func(id): return GD.RUN.TRAITS.filter(func(t): return t.id == id)[0].gives[id]

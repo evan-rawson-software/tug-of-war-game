@@ -1,6 +1,6 @@
 # Pictures of the battlefield (docs/battlefields.md) in the real battle screen, always the same fight:
 #   godot --path . -s godot/battle/tools/land_shots.gd -- --out <dir> --do lane,close [--seed 7] [--size 1920x1080] [--turn 180 (degrees)]
-#   --do: any of lane hud close near far build foe fog scorch safe coop coop4 split empty map menu, or shots (most of them), or cost (draw calls,
+#   --do: any of lane hud close near far build foe fog scorch outpost safe coop coop4 split empty map menu, or shots (most of them), or cost (draw calls,
 #   triangles, memory, frame time). The field alone, many seeds: ground_shots.gd.
 extends SceneTree
 
@@ -38,7 +38,9 @@ func _field_for(s: String) -> void:
 	var n: int = {"coop": 2, "coop4": 4, "split": 4}.get(s, 1)
 	st.laneHalf = Sim.C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)); st.laneLen = Sim.C("laneLen") * (1 + float(GD.COOP_CFG.laneLengthen[n - 1]))
 	st.enemy.ground = int(_arg("--ground", "-1")); st.enemy.seed = int(_arg("--seed", "7"))
-	st.twists = load("res://godot/sim/twists.gd").rules([s]) if s in ["fog", "scorch"] else {}
+	st.twists = load("res://godot/sim/twists.gd").rules([s]) if s in ["fog", "scorch", "outpost"] else {}
+	st.erase("outpost")
+	if s == "outpost": st.laneLen *= 1.4; st.outpost = {"team": int(_arg("--holder", "-1")), "by": int(_arg("--by", "-1")), "t": float(_arg("--t", "0")), "both": false}
 	if s == "split": st.strips = 4
 	else: st.strips = 0
 	var t := Time.get_ticks_msec()
@@ -119,7 +121,7 @@ func _hud(on: bool) -> void:
 
 func _shot(s: String) -> void:
 	var cam = view.camera
-	var kind := s if s in ["fog", "scorch", "coop", "coop4", "split"] else ""
+	var kind := s if s in ["fog", "scorch", "outpost", "coop", "coop4", "split"] else ""
 	if kind != _now: _field_for(kind)
 	_hud(s == "hud")
 	view.set_access(false, s == "safe")

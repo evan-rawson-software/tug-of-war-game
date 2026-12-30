@@ -148,6 +148,9 @@ func _mats() -> void:
 	_mats_all = [_mat, _leaf, _far, _hull, _hull_far, _road_mat, _strokes, _grass_mat, _wing_mat]
 	_tell()
 
+# for what a battle's own rule puts on the lane (outpost_view.gd): drawn as all that stands here, in both sides' cloth
+func ink_mat() -> ShaderMaterial: _mats(); return _mat
+
 func _cloth() -> void:     # both sides' cloth, whatever the team colours are now
 	var pal: PackedVector3Array = _mat.get_shader_parameter("pal")
 	for i in 2:
@@ -329,7 +332,7 @@ func _keep(n: Node, name_: String) -> Node:
 # ---------- laying out a battle's scenery ----------
 var _laid := []
 func build_scenery(seed_value: int) -> void:
-	var place := [ground, way.lanes, way.gap, whose, bases]
+	var place := [ground, way.lanes, way.gap, whose, bases, clearing]
 	if seed_value == _seed and place == _laid: return
 	_laid = place
 	_seed = seed_value; _dealt_seed = seed_value
@@ -571,9 +574,11 @@ func _slabs(B: Draw.Brush, r: Callable, paving: Array) -> void:
 # ---------- plants ----------
 # every kind is made once and drawn many times (plants.gd): what is seen of it, and what its outline and its shadow need
 static var _grown := {}
+var clearing := 0.0                   # with The Outpost: how far to each side of the lane's middle nothing grows on the far edge, where its lookout stands (battle_view.gd)
 func _plant(list: Array) -> void:
 	var by := {}
 	for p in list:
+		if absf(p[1].origin.x) < clearing and p[1].origin.z < 0.0 and p[1].origin.z > -half_wide() - 9.0: continue
 		var kind: String = p[0]
 		# here and there one has turned ochre, more of them toward the enemy
 		if Plants.KINDS[kind].get("turns", false) and _noise1(14, p[1].origin.x * 0.31 + p[1].origin.z * 0.17 + _seed % 1000, 1.0) < 0.17 + 0.004 * p[1].origin.x: kind += "+"

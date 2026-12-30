@@ -25,6 +25,40 @@ func _grab(name: String) -> void:   # as it is, mid camera move
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(dir.path_join(name + ".png"))
 
+# The Outpost: a building picked and one not, the base, and fights while nobody, you and the enemy hold it
+func _outpost_shots(pre: String) -> void:
+	var setup: Dictionary = ctl.setup.duplicate(true)
+	setup.opts.twists = ["outpost"]
+	if "--coop" in OS.get_cmdline_user_args(): setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+	scr.start(setup, {"record": {}})
+	await _wait(2.0)
+	scr.hud.hide_banner()
+	for id in ctl.loadout_ids():
+		ctl.side().gold = 9000.0; ctl.pick_card(id)
+		var cells: Array = ctl.ok_cells().keys()
+		if cells.size(): ctl.place_at(ctl.anchor_for(cells[0].x, cells[0].y))
+	ctl.deselect(); scr.board.sync(); scr.hud.refresh()
+	await _shot(pre + "outpost1_base")
+	for want in [true, false]:
+		for b in ctl.side().placed: if b.def.kind == "spawner" and (b.ahead > 0) == want: ctl.select_building(b.uid)
+		await _wait(0.4)
+		await _shot(pre + ("outpost2_picked" if want else "outpost3_not"))
+	ctl.deselect(); ctl.start_round()
+	await _wait(9.0)
+	await _shot(pre + "outpost4_fight")
+	for team in 2:
+		for guard in 8:
+			await _finish_round()
+			if ctl.st.phase == "over": return
+			if ctl.st.outpost.team == team or guard == 7: break
+			ctl.start_round()
+		if ctl.st.outpost.team != team: ctl.st.outpost.team = team
+		ctl.start_round()
+		await _wait(0.55)
+		await _shot(pre + "outpost%d_leap" % (5 + team * 2))
+		await _wait(5.0); scr.hud.hide_banner()
+		await _shot(pre + "outpost%d_held" % (6 + team * 2))
+
 # Split Lane: a card in hand, a building selected, the base with both roads, and the view turned
 func _riven_shots(pre: String) -> void:
 	var setup: Dictionary = ctl.setup.duplicate(true)
@@ -172,6 +206,9 @@ func run(s, out_dir: String, args: Array) -> void:
 		return
 	if "--last" in args:
 		await _last_shots(pre, args)
+		return
+	if "--outpost" in args:
+		await _outpost_shots(pre)
 		return
 	if "--riven" in args:
 		await _riven_shots(pre)

@@ -321,6 +321,7 @@ class Building:
 	var h: int
 	var rot: int = 0   # quarter turns clockwise, 0 to turns(def) - 1
 	var strip: int = -1      # a split lane: the strip its units go to (-1: its side's, see stripAt)
+	var ahead: int = 0       # the Outpost: its units come from there while its team holds it (0: no; else which pick it was, the latest the highest)
 	var held: bool = false   # picked up (lift): in its side's `stored`, not in the base; x, y and rot say where it stood
 	var level: int = 1
 	var deal: bool = false   # Magra: bought as its round's first, for less
