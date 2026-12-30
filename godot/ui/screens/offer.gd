@@ -106,7 +106,8 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 		_items.append({"def": d, "brings": brings, "foot": "Lv %d" % main.starts_at(p) if int(p.head) else "",
 			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "mine": main.run, "tight": under_strip() > 0, "brings": brings, "title": main.pool_title(p), "level": main.starts_at(p), "gold": true}),
 			"actions": func(): return [_take_btn(_take_word(), func(): _take_prize(i))]})
-	col.add_child(_heading("Copy 1 of your buildings" if o.dare == "duel" else "Take a Gold building"))
+	var less: bool = o.prize.size() < run.pool.size()      # some of the deck isn't here: there is only one of those
+	col.add_child(_heading(("Copy 1 building (no Heroes or Uniques)" if less else "Copy 1 of your buildings") if o.dare == "duel" else "Take a Gold building"))
 	shelf = Shelf.new()
 	var w := 196 if n <= 5 else 150
 	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": w, "columns": mini(n, 5 if n <= 5 else 7), "gap": 22 if n <= 5 else 18})
