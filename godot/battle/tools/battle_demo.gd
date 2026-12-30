@@ -258,6 +258,9 @@ func _heroes() -> void:
 		if heroes.any(func(u): return u.side == si): continue
 		var u = Sim.makeUnit(st, si, d.unit.duplicate(true), mid + (-9.0 if si == 0 else 9.0), null, d.faction, d.element, false, 2.5 if si == 0 else -2.5)
 		u.hp = 1e6; u.maxHp = 1e6; heroes.append(u)
+	if not view.units.look_of.is_valid():      # gold and its own element, before the rules know it
+		var Looks = load("res://godot/battle/unit_looks.gd")
+		view.units.look_of = func(u): return Looks.make(d.rarity, 1, null, u.se, str(u.sf), null) if u in heroes else Looks.of(st, u)
 
 func _step_battle() -> void:
 	if st.phase == "combat" and st.time > 8.0: _heroes()
