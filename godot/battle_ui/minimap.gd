@@ -274,6 +274,15 @@ func _draw_marks() -> void:
 		_marks.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y)), UI.hp_grad(i)[1])
 		_marks.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y * 0.4)), UI.hp_grad(i)[0])
 		if _hurt[i] > 0.0: _put(MARK.ring, to_map(_tower_x(i), 0), (34 + 14 * (1.0 - _hurt[i] / HURT)) * e, Color(cols[1 - i].lightened(0.4), _hurt[i] / HURT))
+	# The Outpost: a flag at the middle of the lane, in its holder's colour
+	if st.has("outpost"):
+		var at := to_map(L.wx(st.laneLen / 2.0), 0); var k := 1.25 * e
+		var c: Color = Color("#efe4c8") if st.outpost.team < 0 else cols[st.outpost.team]
+		for ink in [2.4 * e, 0.0]:
+			_marks.draw_rect(Rect2(at + Vector2(-5, -11) * k, Vector2(1.6, 17) * k).grow(ink * 0.5), Color("#140c10") if ink > 0 else Color("#fff4d0"))
+			var f := PackedVector2Array([at + Vector2(-3.4, -11) * k, at + Vector2(8, -11) * k, at + Vector2(5, -7) * k, at + Vector2(8, -3) * k, at + Vector2(-3.4, -3) * k])
+			if ink > 0: f.append(f[0]); _marks.draw_polyline(f, Color("#140c10"), ink, true)
+			else: _marks.draw_colored_polygon(f, c)
 	# units: those on foot, then those in the air over their shadows, then whoever wears a crown
 	var air := []
 	var crowned := []

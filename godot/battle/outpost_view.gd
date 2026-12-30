@@ -9,7 +9,7 @@ const Draw := preload("res://godot/battle/lands/ink/kit.gd")
 const Kit := preload("res://godot/battle/battle_kit.gd")
 const GROUND := preload("res://godot/battle/lands/ink/outpost.gdshader")
 const CHALK := Color("#f3ead2")
-const POLE := 6.4            # how high the flag flies
+const POLE := 8.4            # how high the flag flies
 const SWAP := 0.9            # seconds for one flag to go down and the next to come up
 
 var field
@@ -42,7 +42,7 @@ func lay(st: Dictionary, f) -> void:
 	for pal in [Draw.CREAM, Draw.YOURS, Draw.FOES]:
 		var F := Draw.Ink.new(Kit.rng(9))
 		_flag(F, pal)
-		var n := MeshInstance3D.new(); n.mesh = F.mesh(); n.material_override = f.ink_mat(); n.visible = false
+		var n := MeshInstance3D.new(); n.mesh = F.mesh(); n.material_override = f.ink_mat(); n.visible = false; n.scale = Vector3.ONE * 1.5
 		m.add_child(n); _flags.append(n)
 	_team = st.outpost.team; _was = _team; _t = SWAP
 	_show()
@@ -89,7 +89,7 @@ func _show() -> void:
 	for i in 3:
 		var n: MeshInstance3D = _flags[i]
 		n.visible = i == (_was if k < 0.5 else _team) + 1
-		n.position = Vector3(0, lerpf(3.9, POLE - 0.1, smoothstep(0.0, 1.0, absf(up))), 0)
+		n.position = Vector3(0, lerpf(4.9, POLE - 0.1, smoothstep(0.0, 1.0, absf(up))), 0)
 
 func _col(team: int) -> Color: return CHALK if team < 0 else Color(field.teams[team])
 

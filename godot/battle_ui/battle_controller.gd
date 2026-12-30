@@ -460,6 +460,30 @@ func set_road(l: int) -> bool:
 func flip_road() -> bool:
 	return set_road(1 - road()) if can_road() else false
 
+# ---------- The Outpost (sim/outpost.gd): which buildings send their units there while you hold it ----------
+func outpost() -> bool:
+	return not st.is_empty() and Sim.Outpost.on(st)
+
+# the building in the box can be picked, or its pick taken back
+func can_ahead() -> bool:
+	if not is_build() or looking() or not outpost() or sel_card != "": return false
+	var b = shown()
+	return b != null and not b.held and b.def.kind == "spawner"
+
+func ahead() -> bool:
+	return can_ahead() and shown().ahead > 0
+
+func flip_ahead() -> bool:
+	if not can_ahead(): return false
+	var b = shown()
+	if net != null:
+		net.battle_request("ahead", [b.uid, int(b.ahead == 0)])
+		return false
+	var ok := Sim.Outpost.setAhead(st, me, b.uid, b.ahead == 0)
+	if ok: acted.emit("ahead", b.uid)
+	changed.emit()
+	return ok
+
 # how many spawners each team sends down each road: [[yours, theirs] on the top lane, the same on the bottom lane]
 func road_counts() -> Array:
 	var out := [[0, 0], [0, 0]]
@@ -858,6 +882,7 @@ static func net_args_ok(a: String, args) -> bool:
 		"choosePath": return args.size() == 2 and isint.call(args[0]) and args[1] in ["A", "B"]
 		"upgradeMine", "upgradeTower": return args.is_empty()
 		"chooseElement": return args.size() == 1 and typeof(args[0]) == TYPE_STRING and args[0] in GD.ELEMENTS
+		"ahead": return args.size() == 2 and isint.call(args[0]) and _is_lane(args[1])
 		"lane": return args.size() == 2 and isint.call(args[0]) and _is_lane(args[1])
 		"chooseFaction": return args.size() == 1 and typeof(args[0]) == TYPE_STRING and args[0] in GD.FACTIONS
 	return false
@@ -913,6 +938,9 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 		"lane":
 			ok = Sim.setLane(st, si, args[0], args[1])
 			if mine and ok: acted.emit("road", args[0])
+		"ahead":
+			ok = Sim.Outpost.on(st) and Sim.Outpost.setAhead(st, si, args[0], args[1] == 1)
+			if mine and ok: acted.emit("ahead", args[0])
 		"chooseFaction":
 			ok = Sim.chooseFaction(st, si, args[0])
 			if mine and ok: acted.emit("faction", 0)

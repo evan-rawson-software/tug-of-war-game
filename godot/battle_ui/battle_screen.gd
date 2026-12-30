@@ -763,6 +763,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		ctl.cycle_speed(); hud.refresh(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_speed") and build and ctl.can_road() and not e is InputEventKey:
 		ctl.flip_road(); get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("tow_speed") and build and ctl.can_ahead() and not e is InputEventKey:
+		ctl.flip_ahead(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_inspect") and (ctl.st.phase == "combat" or build and e is InputEventKey):
 		ctl.next_unit(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_inspect") and build and not e is InputEventKey:

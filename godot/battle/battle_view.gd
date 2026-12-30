@@ -166,6 +166,7 @@ func _lay(st: Dictionary) -> void:
 	var seed_v := 1
 	if st.get("enemy") != null: seed_v = int(st.enemy.get("seed", 1)) if st.enemy.get("seed") != null else 1
 	field.ground = int(st.enemy.get("ground", -1)) if st.get("enemy") != null else -1
+	if "clearing" in field: field.clearing = 6.5 if st.has("outpost") else 0.0
 	field.build_scenery(seed_v if seed_v else 1)
 	if outpost != null: outpost.queue_free(); outpost = null
 	if st.has("outpost"):

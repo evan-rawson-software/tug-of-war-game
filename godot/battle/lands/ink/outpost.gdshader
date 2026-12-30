@@ -23,10 +23,10 @@ void fragment() {
 	float taken = in_it * smoothstep(0.06, -0.06, abs(at.x) - reach) * step(0.001, fill);
 	float rim = in_it * smoothstep(0.16, 0.08, abs(abs(at.x) - reach)) * step(0.001, fill);
 	vec3 c = owner_col;
-	float al = in_it * mix(0.0, 0.30, owned) * (0.8 + 0.4 * b.g);
-	c = mix(c, taker_col, taken); al = mix(al, 0.55, taken);
+	float al = in_it * mix(0.0, 0.62, owned) * (0.8 + 0.4 * b.g);
+	c = mix(c, taker_col, taken); al = mix(al, 0.75, taken);
 	c = mix(c, vec3(0.03, 0.025, 0.03), ink); al = max(al, ink * 0.8);
-	c = mix(c, mix(owner_col, vec3(1.0), 0.12), line); al = max(al, line * 0.95);
+	c = mix(c, mix(owner_col, vec3(1.0), 0.05), line); al = max(al, line * 0.95);
 	c = mix(c, vec3(1.0), rim * 0.7); al = max(al, rim * 0.9);
 	c = mix(c, vec3(1.0), flash * 0.6); al = max(al, flash * 0.5 * in_it);
 	ALBEDO = SHOWN(c);

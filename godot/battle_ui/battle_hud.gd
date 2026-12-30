@@ -790,6 +790,7 @@ func _build_commands() -> Array:
 			out.append({"btn": _named_cmd("Upgrade"), "at": "box", "key": "U", "glyph": "upgrade", "cap": "Upgrade\n" + _price(sp.cost), "enabled": sp.can_upgrade, "kind": "gold" if sp.can_upgrade else "cmd",
 				"tip": "[b][color=#f0cf85]Upgrade to Lv %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s" % [b.level + 1, ctl.next_level()], "act": func(): ctl.upgrade()})
 		if ctl.can_road(): out.append(_road_cmd())
+		if ctl.can_ahead(): out.append(_ahead_cmd())
 		out.append({"btn": _named_cmd("PickUp"), "at": "box", "key": Keys.label("PickUp"), "glyph": "move", "cap": "Pick up", "enabled": true,
 			"tip": "[b][color=#f0cf85]Pick up %s[/color][/b]  [color=#ffe08a](%s)[/color]\nPlace it again for free, at the same level." % [def.name, Keys.label("PickUp")], "act": func(): ctl.pick_up()})
 		out.append(_sell_cmd(sp, def))
@@ -907,6 +908,13 @@ func _road_cmd() -> Dictionary:
 	var r: int = ctl.road()
 	return {"btn": _named_cmd("Road"), "at": "box", "key": Keys.label("Road"), "pic": "road_%d" % r, "cap": "Lane", "enabled": true,
 		"tip": "[b][color=#f0cf85]Switch lane[/color][/b]  [color=#ffe08a](%s)[/color]" % Keys.label("Road"), "act": func(): ctl.flip_road()}
+
+# The Outpost: whether this building sends its units there while you hold it; a press picks it or takes the pick back
+func _ahead_cmd() -> Dictionary:
+	var on: bool = ctl.ahead()
+	return {"btn": _named_cmd("Road"), "at": "box", "key": Keys.label("Road"), "pic": "outpost_%d" % int(on), "cap": "Outpost", "enabled": true, "sel": on,
+		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\nUp to %d buildings, while you hold it." % ["Back to your base" if on else "Spawn at the outpost", Keys.label("Road"), int(ctl.st.twists.outpost.n)],
+		"act": func(): ctl.flip_ahead()}
 
 func _price(c: float) -> String: return "[color=#9fe0a0]Free[/color]" if c <= 0 else UI.coin(c, 16)
 
@@ -1337,7 +1345,7 @@ func start_battle() -> void:
 
 func _fill_twists() -> void:
 	for c in twist_chips.get_children(): twist_chips.remove_child(c); c.queue_free()
-	roads = null; strips = null; lane_bars.clear()
+	roads = null; strips = null; lane_bars.clear(); post = null
 	var dare = ctl.dare()
 	for t in ctl.twists() + ([dare] if dare != null else []):
 		var p := UI.panel("slab", Vector4(16, 4, 18, 5)); p.name = "Twist_" + t.id
@@ -1347,6 +1355,7 @@ func _fill_twists() -> void:
 		h.add_child(UI.label(t.name, 16, Color("#e6d4ff"), "bold", 3))
 		p.tooltip_text = ctl.cap(t.text)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if t.id == "outpost": _make_post(p, h, ic)
 		if t.id == "riven": _make_roads(p)
 		else: twist_chips.add_child(p)
 	if ctl.sundered(): _make_strips()
@@ -1433,6 +1442,36 @@ func _lanes_refresh() -> void:
 
 func _army_line(a: Array) -> String:
 	return "Army health: %s against %s" % a.map(func(x): return ctl.fmt(ceilf(x)))
+
+# The Outpost: the chip under the round has the flag in its holder's colour, and under the name how far it is being taken, in the taker's
+var post: Widgets.PostBar
+var _post_team := -1
+func _make_post(chip: Control, row: HBoxContainer, icon: Control) -> void:
+	chip.remove_child(row)
+	var v := VBoxContainer.new(); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_theme_constant_override("separation", UI.px(1)); chip.add_child(v)
+	row.remove_child(icon); icon.queue_free()
+	post = Widgets.PostBar.new(); post.name = "Post"
+	post.flag = _pic_rect("outpost_flag", 24); row.add_child(post.flag); row.move_child(post.flag, 0)
+	v.add_child(row); v.add_child(post)
+	post.chip = chip; post.text = chip.tooltip_text
+	_post_team = int(ctl.st.outpost.team)
+	post.put(ctl.st)
+
+# each frame of a fight: the bar follows, and a line says it as the outpost changes hands
+func _post_step() -> void:
+	if post == null or not is_instance_valid(post) or not ctl.st.has("outpost"): return
+	post.put(ctl.st)
+	var now := int(ctl.st.outpost.team)
+	if now == _post_team: return
+	var was := _post_team
+	_post_team = now
+	if now < 0 or ctl.st.phase == "over": return
+	tell("Outpost taken" if now == 0 else "Outpost lost" if was == 0 else "Enemy took the outpost", UI.side_col(now), 3.0)
+
+func _pic_rect(pic: String, px: float) -> TextureRect:
+	var t := TextureRect.new(); t.name = "Flag"; t.texture = UI.icon_tex(pic); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; t.custom_minimum_size = Vector2.ONE * UI.px(px); t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
 
 func _road_icon(l: int, px: float) -> TextureRect:
 	var t := TextureRect.new(); t.name = "Icon"; t.texture = UI.icon_tex("road_%d" % l); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1543,7 +1582,7 @@ func _prompts_refresh() -> void:
 	elif ctl.picking():
 		prompt_lbl.text = "[b]A[/b] pick   [b]B[/b] %s   [b]☰[/b] %s" % ["close" if ctl.picking_tame() else ("keep" if ctl.can_retune() and ctl.picking_element() else "later"), go]
 	elif st.phase == "build":
-		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] pick up   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] %s" % [("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit"), go] + ("   [b]RT[/b] switch lane" if ctl.can_road() else "") + mates
+		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] pick up   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] %s" % [("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit"), go] + ("   [b]RT[/b] switch lane" if ctl.can_road() else "") + ("   [b]RT[/b] outpost" if ctl.can_ahead() else "") + mates
 	elif st.phase == "combat":
 		prompt_lbl.text = ("[b]LB/RB[/b] target   [b]Y[/b] %s   [b]B[/b] close" % ("auto" if ctl.aim_id() else "close") if ctl.sel_tower else "[b]Y[/b] tower target   [b]X[/b] next unit   [b]B[/b] close") + "   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
 	else:
@@ -1589,6 +1628,7 @@ func frame(dt: float) -> void:
 		pl.rotation = sin(Time.get_ticks_msec() * 0.06 + i) * 0.012 * _shake[i] * 4.0
 		pl.modulate = Color(1, 1 - j * 0.02, 1 - j * 0.02)
 	_turn_road_icons()
+	_post_step()
 	names.follow()
 	box.follow()
 	signs.step(dt)
@@ -1622,7 +1662,7 @@ func _turn_road_icons() -> void:
 	var up: Vector3 = view.camera.global_basis.orthonormalized().inverse() * Vector3(0, 0, -1)
 	var a := atan2(up.x, up.y) if absf(view.camera._turn) > 0.03 or view.camera.row and ctl.is_build() else 0.0
 	var pics := range(2).map(func(l): return roads.get_node("Road%d/Lines/Row/Icon" % l))
-	if _named.has("Road") and is_instance_valid(_named.Road): pics.append(_named.Road.get_node("Pic"))
+	if ctl.riven() and _named.has("Road") and is_instance_valid(_named.Road): pics.append(_named.Road.get_node("Pic"))
 	for p in pics: p.pivot_offset = p.size / 2.0; p.rotation = a
 
 # the selected unit used its ability (battle_screen.gd passes on the 'ab' events)

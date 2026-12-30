@@ -32,7 +32,7 @@ static func _shapes() -> Dictionary:
 	}
 static func _act_shapes() -> Dictionary:
 	return {
-		"place": ["id", "i", "i", "i", "?i"], "lane": ["i", "i"], "sell": ["i"], "lift": ["i"], "put": ["i", "i", "i", "i"], "upgrade": ["i", ["A", "B"]],
+		"place": ["id", "i", "i", "i", "?i"], "lane": ["i", "i"], "ahead": ["i", "i"], "sell": ["i"], "lift": ["i"], "put": ["i", "i", "i", "i"], "upgrade": ["i", ["A", "B"]],
 		"path": ["i", ["A", "B"]], "mine": [], "tower": [], "element": [GD.ELEMENTS], "faction": [GD.FACTIONS], "tame": ["i"], "aim": ["n", "n"],
 	}
 

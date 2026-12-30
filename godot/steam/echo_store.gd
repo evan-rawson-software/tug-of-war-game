@@ -246,6 +246,8 @@ static func _do_act(st: Dictionary, a: Array) -> bool:
 			return Sim.place(st, 0, str(p), int(q), int(r), int(t if t != null else 0), int(a[6]) if a.size() > 6 else -1) != null
 		"lane":
 			return p != null and q != null and Sim.setLane(st, 0, int(p), int(q))
+		"ahead":
+			return p != null and q != null and Sim.Outpost.on(st) and Sim.Outpost.setAhead(st, 0, int(p), int(q) == 1)
 		"sell":
 			return p != null and Sim.sell(st, 0, int(p))
 		"lift":

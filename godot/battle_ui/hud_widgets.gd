@@ -103,6 +103,33 @@ class ArmyBar extends Control:
 				if ink: draw_string_outline(f, at, UI.CT.whole(ceilf(army[i])), al, r.size.x - UI.px(10), _px(), UI.px(4), Color(0.05, 0.03, 0.05, 0.9))
 				else: draw_string(f, at, UI.CT.whole(ceilf(army[i])), al, r.size.x - UI.px(10), _px(), Color.WHITE)
 
+# The Outpost's: its holder's colour, and over it how far the others have it, from the left in theirs (sim/outpost.gd). chip: its panel, for the tip
+class PostBar extends Control:
+	var flag: TextureRect
+	var chip: Control
+	var text := ""
+	var _s := [-2, -1, -1.0]
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(0, UI.px(6))
+	static func tint(team: int) -> Color: return Color("#efe4c8") if team < 0 else UI.side_col(team).lightened(0.3)
+	func put(st: Dictionary) -> void:
+		var o: Dictionary = st.outpost
+		var now := [int(o.team), int(o.by), snappedf(clampf(o.t / float(st.twists.outpost.take), 0.0, 1.0), 0.01)]
+		if now == _s: return
+		_s = now
+		flag.self_modulate = tint(_s[0])
+		if chip: chip.tooltip_text = "%s\n%s" % [text, "Nobody holds it" if _s[0] < 0 else "You hold it" if _s[0] == 0 else "The enemy holds it"]
+		queue_redraw()
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size).grow(-1)
+		draw_rect(r.grow(1), Color("#0d0a10"))
+		draw_rect(r, Color("#3a3344") if _s[0] < 0 else tint(_s[0]).darkened(0.25))
+		if _s[1] >= 0 and _s[2] > 0.0:
+			var w: float = r.size.x * _s[2]
+			draw_rect(Rect2(r.position, Vector2(w, r.size.y)), tint(_s[1]))
+			draw_rect(Rect2(r.position.x + w - 1, r.position.y, 2, r.size.y), Color("#fff4d0"))
+
 # a tower's crest: a shield in the side's colour with a tower glyph
 class Crest extends Control:
 	var side := 0
