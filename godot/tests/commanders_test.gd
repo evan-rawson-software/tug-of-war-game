@@ -59,10 +59,10 @@ func _bases() -> bool:
 		ok(seen.size() == g[0].size() + g[1].size() and g[0].size() >= 12, c.id + ": each tile once")
 		ok(you.unlocked.size() == g[0].size(), c.id + ": round 1 opens the first tiles")
 		ok(spot(you, GD.DEF[c.building]) != null, c.id + ": the own building fits from the start")
-		to_round(2)
-		ok(you.unlocked.size() == g[0].size() + int(c.per), c.id + ": %d more in round 2" % c.per)
 		Sim.setUnlocked(you, 99)
-		ok(you.unlocked.size() == seen.size(), c.id + ": and in time all of them")
+		ok(you.unlocked.size() == g[0].size(), c.id + ": it never grows")
+		ok(c.baseText.ends_with(" %d tiles." % g[0].size()), c.id + ": the card says how many tiles")
+		ok(g[1].size() >= int(Sim.C("stakesTiles")), c.id + ": Surveyor's Stakes has tiles to open")
 		ok(st.sides[1].cmd == null and st.sides[1].unlocked.size() != 0, "the enemy has the usual base")
 		battle(c.id, ["h_fire"], {"twists": ["tight"]})
 		ok(you.unlocked.size() == int(st.twists.tight.start) or you.unlocked.size() == GD.grid_for(int(st.twists.tight.start))[0].size(), c.id + ": Tight Quarters is as tight as ever")
@@ -522,6 +522,7 @@ func _ozrith() -> bool:
 
 func _chimera() -> bool:
 	var bs := _patch([["o_earth", "thorns"], ["d_fire", "freezing"], ["c_chimera", "shielded"]])
+	for y in 8: for x in 8: you.unlocked[Vector2i(x, y)] = true
 	var far: Sim.Building = null
 	var d := _found("e_light", "volatile")
 	you.loadout.append(d)
