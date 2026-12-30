@@ -43,6 +43,8 @@ A hero (the one unit of a hero building) has several abilities, so in place of `
   wants a small number (the clip then starts late, past most of its wind-up, so put its strongest picture on the key frame and spend the time after it); a storm that lasts wants a bigger one. A plain `12` means .08.
 - `moves.py` writes them into the meta (`moves`). In the game `battle_units.gd` `play_move(rec, event)` plays the clip and `battle_abilities.gd` calls it for every event that names the unit (`id`), so a new ability needs no
   list: give its event the clip's name, or the clip the event's. An event without a clip of its name does what it does for any unit.
+- `retime(fn, (0, 0), (15, 11), (40, 28), (56, 38))` in `moves_kit.py` plays a clip at another pace: made at leisure, then cut to a fight's length, the great moment last.
+- A hero who casts and has one of the bones shots leave from (`load`, `tip`, `loop` ...) sends them from there: Linnea's and Morthen's `load` has no parts and moves to the free hand for the second blow. Ixara's right ring (`loop`) is gone from her hand from the hit frame until frame 15.
 - A move starts and ends near the idle stance and runs .5 to 1.2 s (1.6 at most). It takes the place of the walk or blow under it, and a second one cuts the first short.
 - What the two threads that make them agreed on; the rules' own events win, and renaming a clip is renaming its function:
 
@@ -52,11 +54,12 @@ A hero (the one unit of a hero building) has several abilities, so in place of `
 | Drogath Stonejaw | `cleave` wide cut, `roar` |
 | Corvin Vale | `blink` steps out of smoke, `parry`, `execute` finishing thrust |
 | Aurum | `challenge` shield slam (Taunt), `field` its chest opens, `rebuild` gets up out of the heap that `die` leaves |
-| Linnea Greenbough | `mend` staff up, `roots` staff into the ground |
+| Linnea Greenbough | `bark` staff up (Living armor; not `mend`: that event comes with every blow of a healer and would replace her blows), `roots` staff into the ground |
 | Morthen Coldgrave | `cast`, `blizzard` both arms up |
 | Ixara Flamedancer | `throw` with a spin, `inferno` long spin with the blades in a ring |
 | Saela Sunfeather | `dive`, `sunburst` wings spread wide |
 
+- Aurum's `rebuild` begins in the heap that `die` ends in, so the rules have to leave that heap lying (a dead unit is sunk or burnt otherwise), and send the event when it starts to rise: it stands 1.25 s later.
 - `anim_film.tscn --units brunna_thunderhand --strip` has a row for each move; `--move clap4` films one alone. It, the checks and the build know the heroes from `tools/blender/ink/heroes.json` until the game's data has them.
 
 ## Looking at it

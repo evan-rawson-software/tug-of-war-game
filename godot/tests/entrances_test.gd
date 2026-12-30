@@ -25,6 +25,7 @@ func run() -> bool:
 	_goblin()
 	_already_there()
 	_cut_short()
+	_round_over()
 	_speeds()
 	_players()
 	_same_fight()
@@ -180,6 +181,16 @@ func _cut_short() -> void:
 	ok(down.size() > 0 and down.all(func(r): return r.come == null and r.dying >= 0), "the fallen have no entrance")
 	v.draw(DT); v.show_battle(st)
 	ok(v.units.entrances._marks.is_empty() and v.units.entrances._lights.is_empty(), "nothing left on the ground for the next battle")
+
+# the round ends while they are still coming: they come all the same, though the battle's clock stands still
+func _round_over() -> void:
+	battle(["h_earth"]); put("h_earth")
+	v.show_battle(st); v.draw(0.0); Sim.startRound(st)
+	v.draw(1.0 / 60)
+	st.phase = "build"
+	ok(v.units.recs.values().any(func(r): return r.come != null), "some are still coming as the round ends")
+	for i in 120: v.draw(1.0 / 60)
+	ok(standing(), "and they stand on their places in the build phase")
 
 # at any speed it is over soon, and at x4 it still takes long enough to see; paused it stands still
 func _speeds() -> void:

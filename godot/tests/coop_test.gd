@@ -160,6 +160,7 @@ func _play(n: int, s: int, quick: bool) -> bool:
 func _run_battle(coop: Dictionary, n: int, g: Value.Rand, quick: bool) -> void:
 	var s = Coop.battleSetup(coop)
 	ok(s != null and s.opts.coop.size() == n - 1, "a battle has one enemy base per player")
+	ok(s.enemy.get("mirror", false) or is_equal_approx(s.opts.enemy.units, Run.node(coop.runs[0], coop.at).enemy.adv.units), "a team's enemies don't get the share that solo's do")
 	counts["sundered fields"] += int(s.opts.get("sunder", false))
 	var node: Dictionary = Run.node(coop.runs[0], coop.at)
 	if node.type == "midboss":

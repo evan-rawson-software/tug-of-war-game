@@ -94,7 +94,7 @@ func _ready() -> void:
 	units.full_models = true   # seen close: the light copies lose their thin parts (shafts, poles, chains)
 	power = Power.new(); vp.add_child(power)
 	power.fx = fx; fx.power = power; units.power = power
-	units.shadows = fx.shadows; units.rings = fx.rings; units.light = fx.patches
+	units.shadows = fx.shadows; units.rings = fx.rings; units.light = fx.patches; units.crests = fx.crests
 	cam = Camera3D.new(); vp.add_child(cam); cam.current = true
 	Ink.grade(w[0], cam)
 	camera = cam
@@ -254,7 +254,7 @@ func open(def: Dictionary, level: int, path, sz: Vector2) -> void:
 	_look = Cam.lane_look(screen.x / maxf(1.0, screen.y))
 	cam.fov = _look.fov; _gauge.fov = _look.fov
 	_def = def; _level = level; _path = path
-	plan = Scenes.plan(def, path)
+	plan = Scenes.plan(def, path, level)
 	# pointing at a path shows what it brings at once
 	begin(plan.size() - 1 if stage != null and is_instance_valid(stage) and stage.trying != null else 0)
 
@@ -306,6 +306,7 @@ func _enter(j: int) -> void:
 	var se = null; var sf = null
 	if mine:
 		spec = Sim.effectiveSpec(state.sides[0], state.sides[0].placed[0])
+		if scene.has("knows"): spec.traits = _learnt(spec.traits, scene.knows)
 		if scene.get("plain", false): spec.traits = _basic(spec.traits)
 		spec.rng = Scenes.reach(float(spec.rng))
 		se = _def.element; sf = _def.faction
@@ -324,13 +325,23 @@ func _enter(j: int) -> void:
 	var walk := float(scene.get("walk", 0.0)) if mine and not _held else 0.0
 	var u = Sim.makeUnit(state, side, spec, _mid + float(c.x) - walk * float(spec.spd) * (1 if side == 0 else -1), 1 if mine else 0, sf, se, false, float(c.get("z", 0.0)))
 	cast[j] = u
+	if mine and Sim.isHero(_def):
+		u.hero = true   # drawn as one: bigger, on its ring
+		if spec.traits.has("flock"): state.sides[0].flock = u
 	if mine: u.shield += u.maxHp * float(spec.traits.get("plated", 0.0))   # the building gives it as it spawns them (Sim.spawnBuilding)
 	if c.has("hp"): u.hp = u.maxHp * float(c.hp)
 	if me == null and mine:
 		me = u
 		# the first blow lands once it has arrived and drawn back its arm
 		u.cd = walk + units.kind(units.slug_of(u)).hit + 0.05
-	for k in c.get("set", {}): u.set(k, c.set[k])
+	for k in c.get("set", {}): u.set(k, c.set[k].duplicate() if c.set[k] is Dictionary else c.set[k])
+
+# a hero's traits with only the first n of its abilities, so that each scene shows its own
+func _learnt(traits: Dictionary, n: int) -> Dictionary:
+	var out := traits.duplicate()
+	for a in _def.abilities: for k in a.gives: out.erase(k)
+	for a in Sim.known(_def, n): out.merge(a.gives, true)
+	return out
 
 # what a unit needs to strike at all, without its ability. The trait its building was found with stays: it wears it (unit_traits.gd)
 static func _basic(traits: Dictionary) -> Dictionary:
@@ -368,7 +379,9 @@ func _frame() -> void:
 		var k := units.kind(units.slug_of(u))
 		var x: float = L.wx(_mid + float(scene.cast[0].x)) if u == me and walk > 0.0 else L.wx(u.pos)
 		var box := AABB(Vector3.ZERO, Vector3(1.6, 2.1, 1.6)) if u.name == Dummy.NAME else _box(k)
-		var top := maxf(k.top * k.scale, box.end.y * (1.12 if u.rad > 1.3 else 0.9)) + (0.9 if u.flying else 0.0)   # giants raise their arms, wings go up
+		var big := Units.HERO if u.hero else 1.0
+		box.size *= big; box.position *= big
+		var top := maxf(k.top * k.scale * big, box.end.y * (1.12 if u.rad > 1.3 else 0.9)) + (0.9 if u.flying else 0.0)   # giants raise their arms, wings go up
 		var wide := clampf(maxf(box.size.x, box.size.z) * 0.44, 0.7 if u.name == Dummy.NAME else 1.15, 2.1)
 		for q in [Vector3(-wide, 0, 0), Vector3(wide, 0, 0), Vector3(0, 0, -wide), Vector3(0, 0, wide), Vector3(0, top + 0.2, 0)]: pts.append(Vector3(x, 0, L.wz(u.lat)) + q)
 	if not scene.has("walk"): _add_view(pts)

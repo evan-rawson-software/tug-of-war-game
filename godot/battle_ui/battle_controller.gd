@@ -19,6 +19,7 @@ const CT := preload("res://godot/ui/core/card_text.gd")
 const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const Uniques := preload("res://godot/ui/core/uniques.gd")
+const Heroes := preload("res://godot/ui/core/heroes.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
@@ -43,6 +44,10 @@ const TRAIT := {
 	"graves": "Mass grave", "coins": "Burial coins", "recast": "Recast", "chimera": "Chimera", "tamer": "Litter", "plated": "Plating",
 	"thorns": "Thorns", "shielded": "Shielded", "volatile": "Volatile", "freezing": "Freezing", "vampiric": "Vampiric", "splitting": "Splitting",   # found with the building (RUN.TRAITS)
 	"lonely": "Last of its kind", "blink": "Shadowstep", "sneak": "Teleports to the back line", "slip": "Can't be targeted after a pounce",
+	# the heroes', by the names of the abilities that give them (HERO_BUILDINGS)
+	"riposte": "Riposte", "vanish": "Vanish", "rechain": "Kill chain", "clap4": "Thunderclap", "hammer": "Hammer throw", "barkGift": "Living armor", "rebirth": "Rebirth",
+	"rage": "Rage", "trophyHunt": "Collector", "undying": "Too angry to die", "blizzard": "Blizzard", "deepFreeze": "Deep freeze", "fireDance": "Fire dance", "combust": "Combustion", "inferno": "Inferno",
+	"flock": "Lead the flock", "lance": "Sun lance", "sunburst": "Sunburst", "field": "Guardian field", "rebuild": "Rebuild",
 }
 const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
@@ -1148,12 +1153,14 @@ func info() -> Dictionary:
 	var L: int = b.level if b != null else 1 + head_start(def.id)
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
 	var twice := [] if b == null or b.held else _again(s, b)
+	var hero := Heroes.is_one(def)
+	if hero: out.ability = _hero_does(def, L, out.chips)
 	if wakes(def): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
 	if def.get("unit") != null:
 		var spec = _spec(s, b) if b != null else card_unit(def)
 		var n := int(spec.get("n", def.unit.n))
 		var made: String = def.unit.name if b == null else Sim.madeAs(s, b).unit.name   # a Casting Floor's are its neighbour's
-		var who: String = "%d× %s" % [n, made]
+		var who: String = made if hero else "%d× %s" % [n, made]
 		if b != null and Sim.champions(s).has(b):   # one for the whole group
 			who = "Champion " + made
 			Sim.asGiant(spec, n)
@@ -1180,7 +1187,7 @@ func info() -> Dictionary:
 			var why := []
 			for x in twice: if not x in why: why.append(x)
 			if times > 1: chip.call("Spawns ×%d" % times, "\n".join(why))
-			var own_words := trait_words(def.unit.get("traits", {}))
+			var own_words := trait_words(def.unit.get("traits", {}).merged(Heroes.gives(def, L)))
 			for w in trait_words(spec.get("traits", {}).keys().filter(func(k): return k not in found_traits(spec.traits))):   # (the traits it was found with, and its neighbours', have a line of their own)
 				if not (w in own_words): chip.call(w)
 		for id in relic_marks(s).by.get(b.uid, []):
@@ -1191,7 +1198,15 @@ func info() -> Dictionary:
 		var tip := []
 		for x in CT.path_lines(def): tip.append("[b][color=%s]%s: %s[/color][/b]\n%s" % [GOLD_T, x[0], x[1], x[2]])
 		chip.call("Lv %d paths" % int(Sim.C("pathLevel")), "\n".join(tip))
+	if hero and L < def.abilities.size(): chip.call("Lv %s" % ("%d–%d abilities" % [L + 1, def.abilities.size()] if L + 1 < def.abilities.size() else "%d ability" % (L + 1)), Heroes.later_bb(def, L))
 	return out
+
+# what a hero of this level can do: his one ability as every unit's, or a chip for each once he knows more (returns the line, adds the chips)
+func _hero_does(def: Dictionary, level: int, chips: Array) -> String:
+	var knows := Sim.known(def, level)
+	if knows.size() < 2: return "[b]%s:[/b] %s" % [knows[0].name, knows[0].text]
+	for a in knows: chips.append({"t": "[b][color=%s]%s[/color][/b]" % [GOLD_T, a.name], "tip": a.text, "warn": false})
+	return ""
 
 # why a building sends its units more than once this round, one reason for each time more
 func _again(s, b) -> Array:
@@ -1260,6 +1275,11 @@ func stat_line(u, hp: String, dmg: float, dmg_as := "%s") -> String:
 			[CT.haste_tip(_n(u.ivl)), "s_haste", _n(u.ivl) + "s"], ["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
 		if x.size(): out.append("[hint=\"%s\"]%s\u00a0[b]%s[/b][/hint]" % [x[0], Look.img(x[1], 20), x[2]])
 	return "   ".join(out)
+
+# the ability a hero building's next level teaches, {} for none
+func next_ability() -> Dictionary:
+	var b = building(sel_uid)
+	return Heroes.at(b.def, b.level + 1) if b != null else {}
 
 # what the next level changes, for the Upgrade button
 func next_level() -> String:
@@ -1567,17 +1587,20 @@ func unit_info() -> Dictionary:
 	var sh := card_text(def) if not def.is_empty() else {"a": "", "d": ""}
 	var chips := []
 	if u.tamed: chips.append({"t": "Tamed", "tip": "", "warn": false})
-	if src != null: chips.append({"t": lv(_came_at.get(u.id, src.level)), "tip": "From %s" % src.def.name, "warn": false})
-	var own := trait_words(def.unit.get("traits", {})) if not def.is_empty() else []
+	var level: int = u.level if u.hero else _came_at.get(u.id, src.level) if src != null else 0   # a hero who stays learns with his building
+	if src != null: chips.append({"t": lv(level), "tip": "From %s" % src.def.name, "warn": false})
+	var own := trait_words(def.unit.get("traits", {}).merged(Heroes.gives(def, level))) if not def.is_empty() else []
+	var does: String = ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d)
+	if u.hero and not def.is_empty(): does = _hero_does(def, level, chips)
 	var found := found_traits(u.traits)   # each has its own line, so it is no chip
 	for w in trait_words(u.traits.keys().filter(func(k): return not (k in found))):
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
 	# its building's path, once the unit came out with it: its own card still has the number the path changed ("Heals for 30%")
 	var path := ""
-	if src != null and int(_came_at.get(u.id, src.level)) >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name:
+	if src != null and level >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name:
 		for p in _paths_of(src): path += "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[p].name, src.def.paths[p].text]
 	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "owner": u.owner, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)), "bounty": _bounty(u),
-		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d) + path, "traits": found, "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
+		"ability": does + path, "traits": found, "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty() and not Uniques.is_one(from), "roll": from.get("roll")}
 
 # what the other team earns for it, a coin and a number. Nothing for a unit nobody paid for (Sim.bountyOf)
@@ -1605,7 +1628,7 @@ func _sell(si: int, uid: int) -> bool:
 
 # the building that sends out this kind of unit ({} for a summoned one)
 func def_of_unit(unit_name: String) -> Dictionary:
-	for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
+	for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + GD.HERO_BUILDINGS:
 		if d.get("unit") != null and d.unit.name == unit_name: return d
 	return {}
 
@@ -1624,6 +1647,7 @@ const STATUS := [
 	["frozenT", "Frozen", "#cfeeff", "Can't move or attack. Takes ×2 damage."],
 	["stunT", "Stunned", "#fff1a0", "Can't move or attack."],
 	["dragT", "Hooked", "#e9eef2", "Being pulled by a Fallen Lancer."],
+	["vanishT", "Hidden", "#b9a4e6", "Can't be targeted."],
 	["dugT", "Tunneling", "#c9a66b", "Can't be hit."],
 	["invT", "Invulnerable", "#F2E3A0", "Takes no damage."],
 ]
@@ -1640,7 +1664,20 @@ func statuses(u) -> Array:
 	if u.melt: out.append({"name": "Meltdown", "t": 0.0, "col": "#ff7a2a", "text": "×2 damage, but burns itself."})
 	if u.lockN > 0: out.append({"name": "Locked on +%d%%" % roundi(u.lockN * float(GD.CFG.lockStep) * 100), "t": 0.0, "col": "#8fe0e4", "text": "Bonus damage against the same target."})
 	if truthy_trait(u, "spears") and u.spearOn: out.append({"name": "Spears set", "t": 0.0, "col": "#f4ead2", "text": "Next hit deals ×2 damage and knocks back."})
+	if u.trHeroic: _hero_statuses(u, out)
 	return out
+
+# what a hero's abilities have built up
+func _hero_statuses(u, out: Array) -> void:
+	var says := func(what: String, more: float, text: String) -> void:
+		if more >= 0.005: out.append({"name": "%s +%d%%" % [what, roundi(more * 100)], "t": 0.0, "col": GOLD_T, "text": text})
+	var T: Dictionary = u.traits
+	if u.riposte: out.append({"name": "Riposte ready", "t": 0.0, "col": GOLD_T, "text": "Next hit deals ×%s damage." % _n(T.riposte)})
+	if T.has("rage"): says.call(TRAIT.rage, float(T.rage) * (1 - u.hp / u.maxHp), "Bonus attack speed.")
+	if T.has("fireDance"): says.call(TRAIT.fireDance, minf(float(T.fireDance.max), float(T.fireDance.step) * u.ramp), "Bonus attack speed.")
+	if T.has("trophyHunt") and u.src:
+		var b = Sim.byUid(st.sides[u.owner], u.src)
+		if b != null: says.call(TRAIT.trophyHunt, Sim.HeroAbilities.hunted(T, b.harvest) - 1, "Bonus health and damage from kills.")
 
 static func truthy_trait(u, k: String) -> bool:
 	return u.traits is Dictionary and Sim.truthy(u.traits.get(k))

@@ -23,7 +23,7 @@ static func RELIC(id):
 static func BASE(id):
 	return GD.DEF.get(id) if GD.DEF.has(id) and not GD.DEF[id].has("base") else _base_lookup(id)
 static func _base_lookup(id):
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + GD.HERO_BUILDINGS:
 		if b.id == id:
 			return b
 	return null
@@ -136,6 +136,9 @@ static func addToPool(run: Dictionary, id, roll = null, out = null):
 static func isUnique(id) -> bool:
 	var b = BASE(id)
 	return b != null and b.get("unique", false)
+
+# whether a run never holds two of it
+static func onlyOne(id) -> bool: return isUnique(id) or BASE(id) != null and Sim.isHero(BASE(id))
 
 static func uniqueOf(run: Dictionary) -> String:
 	var r := Sim.Rng.new(mapSeed(run) ^ 0x5A17)
@@ -780,7 +783,7 @@ static func reachable(run: Dictionary) -> Array:
 # ---- offers ----
 static func buildingCands(run: Dictionary, kind: String) -> Array:
 	var out = []
-	for b in GD.BUILDINGS:
+	for b in GD.BUILDINGS + GD.HERO_BUILDINGS.filter(func(h): return not run.pool.any(func(e): return e.id == h.id)):   # one of each hero a run
 		if (kind != "loss" or b.rarity == "Bronze") and (kind != "midboss" or b.rarity == "Gold"):
 			out.append(b)
 	return out
@@ -791,7 +794,10 @@ static func drawBuildings(run: Dictionary, kind: String, avoid = null, count: in
 	var c = buildingCands(run, kind)
 	if avoid != null and c.size() - avoid.size() >= n:
 		c = c.filter(func(b): return not avoid.has(b.id))
-	return drawWeighted(run, c, n, func(b): return w[b.rarity]).map(func(b): return b.id)
+	# the heroes share the Gold places with the other Gold buildings: Gold itself comes as often as without them
+	var gold := c.filter(func(b): return b.rarity == "Gold")
+	var k := float(gold.filter(func(b): return not Sim.isHero(b)).size()) / maxi(1, gold.size())
+	return drawWeighted(run, c, n, func(b): return w[b.rarity] * (maxf(k, 0.1) if b.rarity == "Gold" else 1.0)).map(func(b): return b.id)
 
 # ---- relic offers: some places in an offer lean toward what you own, the others are open to every relic ----
 # How much a relic has to do with your buildings: for a faction or element, how many different ones you own, Pell's copies too (0 once its last
@@ -875,7 +881,7 @@ static func _ownCopies(run: Dictionary, kind: String) -> Dictionary:
 	var own := {}
 	if c == null or not c.v.get("offerCopy"): return own
 	for e in run.pool:
-		if isUnique(e.id) or BASE(e.id).get("commander") != null: continue
+		if onlyOne(e.id) or BASE(e.id).get("commander") != null: continue
 		if kind != "midboss" or BASE(e.id).rarity == "Gold": own[e.id] = true   # his reward is Gold buildings only
 	return own
 
@@ -1052,6 +1058,8 @@ static func battleSetup(run: Dictionary, keys: Array):
 	var en: Dictionary = n.enemy
 	run.inBattle = n.id
 	var enemyOpts: Dictionary = en.adv.duplicate()
+	# alone, every enemy but the last boss is this much stronger still; a team's share is by its size (Sim.teamFoe)
+	if n.type != "boss" and not run.get("team", false): enemyOpts.units = float(enemyOpts.get("units", 0.0)) + float(CFG().soloFoe) * float(enemyOpts.get("grow", 1.0))
 	var tough := tierFoe(run, n)
 	if not tough.is_empty(): enemyOpts.up = tough
 	var rules := rulesAt(run, n)
@@ -1203,7 +1211,7 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 		match dare:
 			"oath":
 				upgrade(run, run.pool.filter(func(e): return sworn.has(e.key) and (canUpgrade(e) or levelsUp(run, e))))
-			"duel": run.offer.prize = run.pool.filter(func(e): return not isUnique(e.id)).map(func(e): return e.duplicate(true))   # there is only one of a unique
+			"duel": run.offer.prize = run.pool.filter(func(e): return not onlyOne(e.id)).map(func(e): return e.duplicate(true))   # there is only one of a unique, and of a hero
 			"headsman":
 				var gold := drawBuildings(run, "midboss")
 				var rolls := rollAll(run, gold)

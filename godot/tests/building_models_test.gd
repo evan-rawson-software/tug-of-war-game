@@ -66,6 +66,9 @@ func _lent() -> void:
 		ok((q.w == m.w and q.h == m.h and q.cells.all(func(c): return m.has.has(c))) or (q.w <= m.w and q.h <= m.h and m.has.size() == m.w * m.h) or q.cells.size() == 1, "%s borrows %s, which doesn't fit on its tiles" % [def.id, by])
 		if def.get("unit") != null and Lent.unit(def.unit.name.to_lower().replace(" ", "_")) != "": ok(ResourceLoader.exists("res://assets/units/v2/lod/%s.glb" % BM._slug(def.unit.name)), def.id + ": no model for its unit")
 	if gs: gs.debug.art_set = art
+	# one made for the same tiles is turned onto them
+	for x in [["##./###", "##./###", 0], [".#./###", ".#/##/.#", 3], [".#/.#/##", "#../###", 1], ["..#/###", "#../###", 0]]:
+		ok(BM._turned(x[0], x[1]) == x[2], "%s stands on %s after %d quarter turns, not %d" % [x[0], x[1], x[2], BM._turned(x[0], x[1])])
 
 # ---------- Ink Legend ----------
 func _ink() -> void:

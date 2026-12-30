@@ -1,0 +1,122 @@
+{
+ "slug": "linnea_greenbough",
+ "hit": 11,
+ "abilityHit": null,
+ "actions": {
+  "idle": 84,
+  "walk": 23,
+  "attack": 27,
+  "attack2": 27,
+  "bark": 36,
+  "roots": 38,
+  "die": 46
+ },
+ "tier": 2,
+ "element": "Earth",
+ "groups": {
+  "base": 10726,
+  "W_0": 144,
+  "E_Fire_0": 548,
+  "E_Fire_1": 728,
+  "E_Fire_2": 940,
+  "E_Frost_0": 424,
+  "E_Frost_1": 340,
+  "E_Frost_2": 400,
+  "E_Storm_0": 524,
+  "E_Storm_1": 1268,
+  "E_Storm_2": 588,
+  "E_Shadow_0": 468,
+  "E_Shadow_1": 644,
+  "E_Shadow_2": 920,
+  "E_Light_0": 576,
+  "E_Light_1": 836,
+  "E_Light_2": 920,
+  "E_Aether_0": 127,
+  "E_Aether_1": 168,
+  "E_Aether_2": 254,
+  "E_Earth_0": 388,
+  "E_Earth_1": 616,
+  "E_Earth_2": 924
+ },
+ "top": 2.545,
+ "mounts": {},
+ "tris": [
+  11114,
+  11730,
+  12654
+ ],
+ "light": [
+  5199,
+  5615,
+  6401
+ ],
+ "palette": {
+  "own": [
+   "#efe4cc",
+   "#b29d8b",
+   "#3b2a2d"
+  ],
+  "cloth": [
+   "#4b5f3e",
+   "#2f4231",
+   "#141f1d"
+  ],
+  "clothD": [
+   "#4b5f3e",
+   "#2f4231",
+   "#141f1d"
+  ],
+  "hide": [
+   "#7d5cab",
+   "#4a3179",
+   "#1f1440"
+  ],
+  "skin": [
+   "#e9b48a",
+   "#ad6d52",
+   "#4b272c"
+  ],
+  "skinD": [
+   "#c08362",
+   "#7c4638",
+   "#381c22"
+  ],
+  "hair": [
+   "#e6e5a0",
+   "#a3ac58",
+   "#3f4a2a"
+  ],
+  "ownD": [
+   "#74503a",
+   "#48302b",
+   "#1c1114"
+  ],
+  "flesh": [
+   "#c4705e",
+   "#8a4240",
+   "#43202a"
+  ],
+  "bone": [
+   "#f1dfb2",
+   "#c09a68",
+   "#5a3a2c"
+  ],
+  "leaf": [
+   "#8cc544",
+   "#468a3c",
+   "#1b4030"
+  ]
+ },
+ "hit2": 11,
+ "moves": {
+  "bark": [
+   13,
+   0.15
+  ],
+  "roots": [
+   14,
+   0.1
+  ]
+ },
+ "stride": 1.917
+}

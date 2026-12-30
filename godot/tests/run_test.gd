@@ -693,7 +693,7 @@ func _go_to(r: Dictionary, type: String) -> Dictionary:
 
 func _acts() -> bool:
 	var C := Run.CFG()
-	var golds := GD.BUILDINGS.filter(func(b): return b.rarity == "Gold").map(func(b): return b.id)
+	var golds := (GD.BUILDINGS + GD.HERO_BUILDINGS).filter(func(b): return b.rarity == "Gold").map(func(b): return b.id)
 	# a save from the old starting draft opens the starting shop, on the same map
 	var r := Run.newRun(21)
 	var map := JSON.stringify(r.map)

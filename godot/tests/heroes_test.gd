@@ -1,0 +1,248 @@
+# The hero buildings (GD.HERO_BUILDINGS): one hero each, who learns an ability a level and never gets weaker, comes back each round and is
+# never two; what each ability does, from both ends of the lane; and how they are offered: one of each a run, never to an enemy.
+#   godot --headless --path . -s godot/tests/heroes_test.gd
+extends "res://godot/tests/test.gd"
+
+const HeroAbilities := preload("res://godot/sim/hero_abilities.gd")
+var C: Dictionary
+var st: Dictionary
+var S := 0        # the hero's side
+var saw := {}     # how often each ability event came
+
+func run() -> bool:
+	GD.ensure()
+	C = GD.CFG
+	_data()
+	_building()
+	for side in 2:
+		S = side
+		_corvin(); _brunna(); _linnea(); _drogath(); _morthen(); _ixara(); _saela(); _aurum()
+	_offers()
+	return true
+
+# ---------- the data ----------
+func _data() -> void:
+	ok(GD.FACTIONS.all(func(f): return GD.HERO_BUILDINGS.filter(func(b): return b.faction == f).size() == 1), "one hero a faction")
+	for b in GD.HERO_BUILDINGS:
+		ok(b.rarity == "Gold" and int(b.unit.n) == 1 and b.abilities.size() == 5 and not b.has("paths"), b.id + ": Gold, one unit, five abilities, no paths")
+		for a in b.abilities: ok(a.gives.size() > 0 and a.text.length() <= 75, "%s: %s gives something and says it in short" % [b.id, a.name])
+		var side := Sim.newSide(0, [b.id])
+		var was = null
+		for L in range(1, 9):
+			var s = Sim.effectiveSpec(side, _stub(b), L)
+			if was != null: ok(s.hp >= was.hp and s.dmg >= was.dmg and s.ivl <= was.ivl and s.rng >= was.rng and s.spd >= was.spd, "%s: no level takes anything away" % b.id)
+			ok(b.abilities.slice(0, L).all(func(a): return a.gives.keys().all(func(k): return s.traits.has(k))) and (L >= 5 or b.abilities[L].gives.keys().any(func(k): return not s.traits.has(k) or s.traits[k] != b.abilities[L].gives[k])), "%s knows %d abilities at level %d" % [b.id, mini(L, 5), L])
+			was = s
+
+func _stub(def: Dictionary) -> Sim.Building:
+	var b := Sim.Building.new()
+	b.uid = 1; b.def = def
+	return b
+
+# ---------- its building ----------
+func _building() -> void:
+	st = Sim.newBattle(["n_brunna", "o_earth"], Sim.rollEnemy(3), {})
+	Sim.setBase(st, 1, {"b": []})
+	st.sides[0].gold = 1e6
+	Sim.setUnlocked(st.sides[0], 12)
+	var at = _spot("n_brunna")
+	var b: Sim.Building = Sim.place(st, 0, "n_brunna", at[0], at[1], at[2])
+	ok(b != null, "placed")
+	Sim.startRound(st)
+	var mine := func(): return st.units.filter(func(u): return u.hero and not u.dead)
+	ok(mine.call().size() == 1 and mine.call()[0].bounty > 0, "one hero, who pays a bounty")
+	var u: Sim.Unit = mine.call()[0]
+	u.hp *= 0.3; var most := u.maxHp
+	st.phase = "build"; st.round += 1
+	Sim.upgrade(st, 0, b.uid)
+	ok(b.level == 2 and not Sim.needsPath(b, 4), "upgraded, with no path to pick")
+	Sim.startRound(st)
+	ok(mine.call() == [u] and near(u.hp, u.maxHp) and u.maxHp > most and u.traits.has("chainN"), "whoever still stands isn't joined by another: he is healed, and knows what his building has learnt")
+	Sim.spawnBuilding(st, 0, b, 0.0, true)
+	ok(mine.call() == [u] and u.maxHp > most * 1.4, "one more time makes him stronger instead")
+	Sim.kill(st, u, null, {})
+	st.units = []; st.phase = "build"; st.round += 1
+	Sim.startRound(st)
+	ok(mine.call().size() == 1 and mine.call()[0] != u, "one who fell is back in the next round")
+
+func _spot(id: String):
+	for y in int(C.gridH):
+		for x in int(C.gridW):
+			if Sim.canPlace(st.sides[0], GD.DEF[id], x, y, 0): return [x, y, 0]
+	return null
+
+# ---------- the abilities ----------
+func battle() -> void:
+	st = Sim.newBattle(["h_earth"], Sim.rollEnemy(3), {})
+	for s in st.sides: Sim.setBase(st, s.idx, {"b": []})
+	Sim.startRound(st)
+	saw = {}
+
+func at(x: float) -> float: return x if S == 0 else C.laneLen - x
+
+func hero(id: String, L: int, x := 46.0, o := {}) -> Sim.Unit:
+	var b: Dictionary = GD.DEF[id]
+	var spec: Dictionary = b.unit.duplicate(true)
+	for a in Sim.known(b, L): spec.traits.merge(a.gives, true)
+	spec.merge(o, true)
+	var u := Sim.makeUnit(st, S, spec, at(x), null, null, null, false, 0.0)
+	u.hero = true
+	if spec.traits.has("flock"): st.sides[S].flock = u
+	return u
+
+func other(mine: bool, kind: String, x: float, o := {}) -> Sim.Unit:
+	var spec := {"name": "Test " + kind, "kind": kind, "hp": 1e4, "dmg": 1.0, "ivl": 1.0, "rng": 2.0, "spd": 0.0001, "dt": "Slashing", "at": "Medium", "rad": 1.0, "traits": o.get("traits", {})}
+	for k in o: if spec.has(k): spec[k] = o[k]
+	return Sim.makeUnit(st, S if mine else 1 - S, spec, at(x), null, null, null, false, o.get("lat", 0.0))
+func foe(kind: String, x: float, o := {}) -> Sim.Unit: return other(false, kind, x, o)
+func ally(kind: String, x: float, o := {}) -> Sim.Unit: return other(true, kind, x, o)
+
+func play(secs: float, until := Callable()) -> bool:
+	for i in roundi(secs / C.dt):
+		if st.phase != "combat": break
+		var old: Array = st.fx.duplicate()
+		Sim.tick(st, C.dt)
+		for f in st.fx: if f.k == "ab" and not old.any(func(o): return is_same(o, f)): saw[f.a] = saw.get(f.a, 0) + 1
+		if until.is_valid() and until.call(): return true
+	return false
+func hurt(u: Sim.Unit, by, d: float) -> void: Sim.dealDamage(st, by, u, d, null, {})
+func n(a: String) -> int: return saw.get(a, 0)
+
+func _corvin() -> void:
+	battle()
+	var u := hero("n_corvin", 5, 46, {"dmg": 100.0})
+	foe("melee", 49, {"lat": 3.0})
+	var a := foe("ranged", 60, {"hp": 150.0}); var b := foe("ranged", 66, {"hp": 1e5})
+	play(0.3)
+	ok(u.tg == a and u.behind, "Shadowstep: to the back line")
+	var hp := u.hp
+	u.blinkCd = 0; u.riposte = false
+	hurt(u, b, 50.0)
+	ok(u.hp == hp and u.riposte, "a dodge readies Riposte")
+	ok(near(Sim.blow(st, u, b).m, 3.0) and not u.riposte, "×3, once")
+	u.hp = u.maxHp * 0.5
+	Sim.dealDamage(st, u, a, 1e6, u.dt, {})
+	ok(a.dead and near(u.hp, u.maxHp * 0.75) and u.vanishT > 1.4 and u.sneakOn, "a kill heals and hides him")
+	play(0.2)
+	ok(u.tg == b and absf(u.pos - b.pos) < 4, "Kill chain: on to the next")
+
+func _brunna() -> void:
+	battle()
+	var u := hero("n_brunna", 1)
+	var e := range(4).map(func(i): return foe("melee", 47.5 + i * 0.4, {"lat": 0.2 * i, "rad": 0.4}))
+	play(12, func(): return n("clap4") > 0)
+	ok(e.filter(func(x): return x.stunT > 0).size() == 3 and u.nh == 4, "Thunderclap: the 4th hit stuns three")
+	battle()
+	u = hero("n_brunna", 5)
+	var weak := foe("melee", 48); var big := foe("ranged", 52, {"hp": 9e4})
+	ok(play(3, func(): return big.hp < 9e4 and big.stunT > 0) and n("hammer") == 1 and weak != null, "Hammer throw: at the most health")
+	Sim.stun(u, 5)
+	ok(not (u.stunT > 0), "Unshakable")
+
+func _linnea() -> void:
+	battle()
+	var u := hero("n_linnea", 5, 36)
+	var front := ally("melee", 45, {"hp": 1000.0}); var back := ally("melee", 38, {"hp": 1000.0})
+	foe("melee", 47)
+	play(0.2)
+	ok(front.shield > 240 and back.shield == 0, "Living armor: the front ally first")
+	front.hp = 500; back.hp = 600
+	play(3)
+	ok(front.hp > 500 and back.hp > 600, "Mend and Bloom")
+	var all := range(4).map(func(i): return ally("melee", 40, {"hp": 100.0, "lat": i - 1.5}))
+	for a in all: hurt(a, null, 1e4)
+	ok(all.filter(func(a): return not a.dead and near(a.hp, 50)).size() == 3 and n("rebirth") == 0, "Rebirth: the first three")
+	u.upRound = 0
+	hurt(u, null, 1e6)
+	ok(u.dead, "never her")
+
+func _drogath() -> void:
+	battle()
+	var u := hero("n_drogath", 5)
+	var b := _stub(GD.DEF.n_drogath)
+	st.sides[S].placed.append(b); u.src = b.uid
+	ok(near(HeroAbilities.pace(u), u.ivl), "whole, he is as quick as ever")
+	u.hp = u.maxHp * 0.5
+	ok(near(HeroAbilities.pace(u), u.ivl / 1.3), "Rage: half of it at half his health")
+	var dmg := u.dmg; var most := u.maxHp
+	for i in 20: Sim.dealDamage(st, u, foe("melee", 48, {"hp": 1.0}), 1e4, u.dt, {})
+	ok(absf(u.dmg / dmg - 1.6) < 1e-6 and absf(u.maxHp / most - 1.6) < 1e-6 and b.harvest == 15, "Collector: 4% a kill, up to 60%")
+	ok(near(Sim.effectiveSpec(st.sides[S], b, 5).dmg / Sim.effectiveSpec(st.sides[S], _stub(b.def), 5).dmg, 1.6), "and he has it again when he comes back")
+	hurt(u, null, 1e6); hurt(u, null, 1e6)
+	ok(not u.dead and u.invT > 3.9, "Too angry to die")
+	u.invT = 0
+	hurt(u, null, 1e6)
+	ok(u.dead, "once a round")
+
+func _morthen() -> void:
+	battle()
+	var u := hero("n_morthen", 5)
+	var e := range(3).map(func(i): return foe("melee", 58, {"lat": i - 1.0}))
+	play(0.1)
+	ok(n("blizzard") == 1 and st.zones.size() == 1 and e.all(func(x): return x.frozenT > 1.8), "Blizzard and Deep freeze")
+	play(3)
+	ok(e.all(func(x): return x.slowT > 0 and x.hp < 1e4) and n("blizzard") == 1, "it slows and hurts")
+	Sim.dealDamage(st, u, e[0], 1e6, u.dt, {})
+	ok(st.units.any(func(x): return x.side == S and x.summon), "Raise dead")
+
+func _ixara() -> void:
+	battle()
+	var u := hero("n_ixara", 5, 46, {"hp": 1e5})
+	var e := range(7).map(func(i): return foe("melee", 56, {"lat": i - 3.0}))
+	play(1.0)
+	ok(n("inferno") == 1 and e.filter(func(x): return x.burnT > 0).size() >= 6, "Inferno: six at once, all of them burn")
+	play(14)
+	ok(near(HeroAbilities.pace(u), u.ivl / 1.8), "Fire dance: to 80%")
+	var a := foe("melee", 40, {"hp": 1000.0}); var b := foe("melee", 41, {"hp": 1000.0})
+	Sim.setBurn(a, u, 3, 1)
+	hurt(a, null, 1e6)
+	ok(a.dead and b.hp < 850, "Combustion")
+
+func _saela() -> void:
+	battle()
+	var u := hero("n_saela", 5)
+	var e := foe("melee", 52); var pal := ally("melee", 50, {"hp": 100.0})
+	pal.hp = 20
+	play(0.1)
+	ok(n("sunburst") == 1 and e.hp < 1e4 and e.blindT > 0 and pal.hp > 40, "Sunburst")
+	var wing := ally("flying", 45)
+	ok(near(Sim.blow(st, wing, e).m, 1.2) and near(Sim.blow(st, pal, e).m, 1.0), "Lead the flock: flyers only")
+	u.atk = 3
+	ok(near(Sim.blow(st, u, e).m, 3.6), "Sun lance")
+	hurt(u, null, 1e6)
+	ok(near(Sim.blow(st, wing, e).m, 1.0), "nobody leads them once she has fallen")
+
+func _aurum() -> void:
+	battle()
+	var u := hero("n_aurum", 5)
+	var pal := ally("ranged", 44); var e := foe("melee", 49); var gun := foe("ranged", 56, {"rng": 14.0, "dmg": 100.0})
+	play(0.1)
+	ok(e.tauntBy == u and absf(pal.shield - u.maxHp * 0.1) < 1e-6 and u.shield == 0, "Taunt, and Guardian field for the others")
+	Sim.hitUnit(st, gun, u)
+	ok(gun.hp < 1e4, "Mirror plating")
+	hurt(u, null, 1e6)
+	ok(not u.dead and near(u.hp, u.maxHp * 0.5), "Rebuild")
+	u.invT = 0
+	hurt(u, null, 1e6)
+	ok(u.dead, "once a round")
+
+# ---------- how they are offered ----------
+func _offers() -> void:
+	var gold := {false: 0, true: 0}; var all := 0
+	for i in 400:
+		var run := Run.newRun(5000 + i)
+		if i % 2: run.pool.append({"id": "n_saela", "key": 900})
+		var ids: Array = Run.drawBuildings(run, "elite")
+		ok(not (i % 2 and ids.has("n_saela")), "one of each hero a run")
+		for id in ids:
+			all += 1
+			if GD.DEF[id].rarity == "Gold": gold[Sim.isHero(GD.DEF[id])] += 1
+		if i < 40:
+			for row in run.map.floors:
+				for nd in row: if nd.get("enemy") != null: ok(not nd.enemy.pool.any(func(id): return Sim.isHero(GD.DEF[id])), "enemies have none")
+	var w: Dictionary = Run.CFG().eliteWeights
+	var many := func(r: String) -> int: return GD.BUILDINGS.filter(func(b): return b.rarity == r).size()
+	var share: float = w.Gold * many.call("Gold") / (w.Gold * many.call("Gold") + w.Silver * many.call("Silver") + w.Bronze * many.call("Bronze"))
+	ok(absf(float(gold[false] + gold[true]) / all - share) < 0.05, "Gold comes as often as without them: %.2f, %.2f" % [float(gold[false] + gold[true]) / all, share])
+	ok(gold[true] > gold[false] * 0.6 and gold[true] < gold[false] * 1.4, "about half of it are heroes: %s" % gold)
+	ok(Run.onlyOne("n_saela") and not Run.onlyOne("a_fire"), "nothing copies a hero")

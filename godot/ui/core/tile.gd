@@ -11,6 +11,7 @@ const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 const Uniques := preload("res://godot/ui/core/uniques.gd")
+const Heroes := preload("res://godot/ui/core/heroes.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 
 var def = null             # building definition, or null for a relic or tower card
@@ -156,6 +157,11 @@ func setup(o: Dictionary) -> Button:
 	_foot.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
 	v.add_child(_foot)
 	if Uniques.is_one(def): _crown(v, w, small)
+	if Heroes.is_one(def):
+		var px_star := clampf(w * 0.26, 34, 60)
+		Heroes.on(self, int(px_star))
+		var found := _pic.get_node_or_null("TraitBadge") as Control   # beside the star, not under it
+		if found: found.position.x += roundf(px_star * 0.42)
 	set_foot(str(o.get("foot", "")), bool(o.get("poor", false)))
 	if o.has("change"): v.add_child(_change(o.change, w))
 	elif o.has("to_rank"):

@@ -3,6 +3,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const HeroAbilities := preload("res://godot/sim/hero_abilities.gd")
 
 static func abilities(st: Dictionary, u: Sim.Unit) -> void:
 	var T: Dictionary = u.traits
@@ -50,6 +51,20 @@ static func abilities(st: Dictionary, u: Sim.Unit) -> void:
 		u.bristleT = Sim.C("bristleTime")
 		u.bristleCd = Sim.C("bristleEvery")
 		Sim.ab(st, "bristle", u, u, Sim.C("bristleTime"))
+	# Hammer throw: at the enemy with the most health in reach, on the ground or in the air
+	if Sim.truthy(T.get("hammer")) and u.hammerCd <= 0:
+		var h: Dictionary = T.hammer
+		var most: Sim.Unit = null
+		for e: Sim.Unit in st.bySide[1 - u.side]:
+			if e.dead or e.strip != u.strip or not Sim.aimable(e, true) or Sim.dist(e, u) > float(h.r): continue
+			if most == null or e.hp > most.hp: most = e
+		if most != null:
+			u.hammerCd = float(h.every)
+			var s := Sim.loose(st, u, u.owner, most, "siege")
+			s.dmg = u.dmg * float(h.mult) * (1 + u.growth)
+			s.stun = float(h.t)
+			Sim.ab(st, "hammer", u, u, 0.5, {"b": Sim.pt(most), "air": s.dur, "fly": most.flying})
+	if u.trHeroic: HeroAbilities.timed(st, u)
 	if Sim.truthy(T.get("snare")) and u.snared != st.round and Sim.foeNear(st, u, Sim.C("snareNear")): laySnare(st, u)
 
 # Snare: once a round, as the enemy comes near, a Shade Imp lays a snare where it walks. It stays there, round after round, until an

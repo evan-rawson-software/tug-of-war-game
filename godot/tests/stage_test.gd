@@ -1,5 +1,5 @@
 # Checks the unit stage's scenes (godot/ui/core/stage_scenes.gd, docs/cards.md): every unit has one for its ability and one for each of
-# its two paths, each is short, and in each the ability it is there to show really happens under the battle's own rules (`shows`).
+# its two paths, a hero one for each of its five abilities; each is short, and in each the ability it is there to show really happens under the battle's own rules (`shows`).
 # Arguments: -- words   only the buildings with one of them in their id or name (h_fire, "h_", Pikeyard); it then prints a line for each
 extends "res://godot/tests/test.gd"
 
@@ -18,19 +18,21 @@ func run() -> bool:
 	ok(rig.veil.modulate.a == 1.0, "the veil hides the stage until its ground is in")
 	rig.open(GD.DEF.h_fire, 1, null, Rig.SIZE); rig.hold()
 	ok(rig.field != null and rig.veil.modulate.a == 0.0, "a still picture has no veil")
-	for def in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
+	for def in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + GD.HERO_BUILDINGS:
 		if def.get("unit") == null: continue
 		if args.size() and not Array(args).any(func(w): return w in str(def.id) or w in str(def.name)): continue
 		var said := []
-		for path in [null, "A", "B"]:
-			var key: String = def.id + (path if path != null else "")
-			var s := Scenes.play(def, path if path != null else "")
+		var hero := Sim.isHero(def)
+		for part in range(1, def.abilities.size() + 1) if hero else ["", "A", "B"]:
+			var key: String = def.id + str(part)
+			var s := Scenes.play(def, str(part))
 			ok(not s.is_empty(), key + " has no scene")
 			if s.is_empty(): continue
 			ok(float(s.secs) >= 1.5 and float(s.secs) <= 5.0, "%s takes %s seconds" % [key, s.secs])
 			ok(s.cast[0].who == "me", key + ": the first of its cast isn't my unit")
 			ok(not s.get("shows", []).is_empty(), key + " doesn't say what it shows")
-			var left := _missing(rig, def, path)
+			var left := _missing(rig, def, part if hero else 1 if part == "" else 4, null if hero or part == "" else part)
+			if hero: ok(rig.scene.name == def.abilities[part - 1].name and rig.plan.size() == part + 1, "%s: at level %d it plays all he knows, the newest last" % [key, part])
 			ok(left.is_empty(), "%s never shows %s" % [key, left])
 			said.append("%s %.1fs%s" % [key, s.secs, "" if left.is_empty() else " MISSING %s" % [left]])
 		if args.size(): print("  ".join(said))
@@ -38,8 +40,8 @@ func run() -> bool:
 	return true
 
 # plays a building's last scene and returns what it should have shown and didn't
-func _missing(rig: Rig, def: Dictionary, path) -> Array:
-	rig.open(def, 4 if path != null else 1, path, Vector2(236, 184))
+func _missing(rig: Rig, def: Dictionary, level: int, path) -> Array:
+	rig.open(def, level, path, Vector2(236, 184))
 	for c in rig.plan[-1].cast:      # the others' models, which the game loads in the background
 		if c.who != "me" and c.who != "dummy": rig.units.kind(rig.units.slug_of(Rig._spec_of(c.who)[0]))
 	rig.begin(rig.plan.size() - 1)
