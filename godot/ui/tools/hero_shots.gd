@@ -45,7 +45,7 @@ const W := 1600
 const PIC := Vector2i(350, 420)
 const BIG := 31          # the abilities' writing: the picture is read on a phone
 # how the odd ones are turned (degrees), and from how far, where and how high (radians) they are seen
-const POSE := {"n_brunna": {"yaw": -28.0, "far": 1.2, "off": Vector3(-0.42, -0.3, 0)}, "n_saela": {"yaw": 34.0, "far": 1.05, "off": Vector3(0, 0.7, 0), "from": 0.6}, "n_aurum": {"far": 1.1, "off": Vector3(0.1, 0, 0)}}
+const POSE := {"n_brunna": {"far": 1.2, "off": Vector3(0.1, 0.3, 0)}, "n_corvin": {"far": 1.3, "off": Vector3(0, 0.3, 0)}, "n_saela": {"yaw": 34.0, "far": 1.05, "off": Vector3(0, 0.3, 0), "from": 0.6}, "n_ixara": {"far": 1.15}, "n_morthen": {"far": 1.15}, "n_aurum": {"far": 1.15, "off": Vector3(0.2, 0, 0)}}
 
 # the unit alone on the battle's ground, in its element and with the trim of level 5, the last that teaches it something
 func portrait(rig: Node, def: Dictionary) -> Texture2D:
