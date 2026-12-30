@@ -6,14 +6,14 @@ import random as _rnd
 WEAPON = 'hammer'; SPAN = (.13, .66); PADS = .30; GIVE = .16
 MOVES = {'clap4': (12, .06), 'hammer': (10, .04)}
 FR, FL = (-.05, .10, 0, 0, -.30), (.06, -.12, 0, 0, .12)
-REST, OVER = (-.35, -.35, 1.32), (.02, .76, .65)          # the hammer lies on the golden shoulder
+REST, OVER = (-.37, -.35, 1.34), (-.03, .80, .60)          # the hammer lies on the golden shoulder
 HIP = (.45, -.03, .98)          # and the other fist on the hip
 _cloth = [hang('tab_F', (0, -.22, -1), .38, .42, .34, .25, .8), hang('tab_F2', (0, -.12, -1), .36, .30, .26, .35, .65), hang('tab_B', (0, .42, -1), .28, .32, .26, .25, .7), hang('tab_B2', (0, .30, -1), .26, .28, .22, .30, .55), hang('tab_B3', (0, .28, -1), .26, .26, .20, .30, .5),
           hang('braid_L', (.065, -.215, -.33), .40, .30, .20, .30, .6, .10), hang('braid_L2', (-.03, -.05, -1), .30, .26, .16, .35, .5, .08), hang('braid_R', (-.025, .30, -.32), .44, .30, .20, .30, .6, .10), hang('braid_R2', (0, .06, -1), .30, .26, .16, .35, .5, .08)]
 LEAST = {'tab_B': -.04, 'tab_B2': -.10, 'tab_B3': -.12, 'braid_R': -.10, 'braid_R2': -.25}
 
 def st(**k):
-    e = k.pop('elb', (1., .55, .05)); d = dict(drop=.06, hips=(.02, 0, -.14), spine=(-.03, 0, -.04), chest=(-.04, 0, -.06), head=(.02, 0, .22), at=REST, way=OVER, gap=.45, off=1., free=HIP, claw_R=R(0, 0, 0)); d.update(k)
+    e = k.pop('elb', (1., .55, .05)); d = dict(drop=.06, hips=(.02, 0, -.14), spine=(-.03, 0, -.04), chest=(-.04, 0, -.06), head=(-.36, 0, .0), at=REST, way=OVER, gap=.45, off=1., free=HIP, claw_R=R(0, 0, 0)); d.update(k)
     P = pose(**d); P['@elb'] = Lo(*e); P['spark'] = {'s': (.01, .01, .01), 'r': (0, 0, 0)}; P['sparkH'] = {'s': (.01, .01, .01), 'r': (0, 0, 0)}; return P
 def two(**k): d = dict(off=0., elb=(.8, .45, -.4)); d.update(k); return st(**d)          # both fists on the haft
 def d_(a, x=0.): return (x, -math.sin(math.radians(a)), math.cos(math.radians(a)))          # a hammer swung over the head: 0 up, 90 ahead, -90 behind
@@ -23,7 +23,7 @@ def fin(u, P):
     e = P.pop('@elb', {'l': (1., .55, .05)})['l']; P = solved(u, P, elbows=((-.8, .5, -.45), e)); a = []
     for q in ('thigh_R', 'thigh_L'): d = _mat(P.get(q, {}).get('r', (0, 0, 0))) @ V((0, 0, -1)); a.append(math.atan2(-d.y, -d.z))          # how far ahead the knee is
     f = max(0., max(a) - .10); b = max(0., -min(a) - .25); own = P.get('tab_F', {}).get('r', (0, 0, 0)); ow2 = P.get('tab_F2', {}).get('r', (0, 0, 0)); tb = P.get('tab_B', {}).get('r', (0, 0, 0))
-    P['tab_F'] = R(min(-.62 * f, own[0]) if own[0] <= 0 else -.62 * f + own[0], own[1], own[2]); P['tab_F2'] = R(.40 * f + ow2[0], 0, 0); P['tab_B'] = R(.35 * b + tb[0], tb[1], tb[2]); return P
+    P['tab_F'] = R(min(-.62 * f, own[0]) if own[0] <= 0 else -.62 * f + own[0], own[1], own[2]); P['tab_F2'] = R(.40 * f + ow2[0], 0, 0); P['tab_B'] = R(.35 * b + tb[0], tb[1], tb[2]); u.__dict__.setdefault('_ap', []).append((P['tab_F']['r'][0], P['tab_F2']['r'][0])); return P
 def sparks(ev):
     """Sparks jump: (bone, frame, size, frames it lasts)."""
     def do(f, P):
@@ -31,7 +31,13 @@ def sparks(ev):
             if f0 <= f < f0 + n: q = _rnd.Random(f * 7 + f0); s = k * (1 - .65 * (f - f0) / n) * q.uniform(.75, 1.1); P[b] = {'s': (s, s, s), 'r': (q.uniform(-3, 3), q.uniform(-1.5, 1.5), q.uniform(-3, 3))}
         return P
     return do
-def rest_back(u, n): held_back(u, n, LEAST)
+def rest_back(u, n):
+    """Tails and braids stay out of her back, and the apron in front of her knees, whatever the springs say."""
+    import bpy
+    held_back(u, n, LEAST); scn = bpy.context.scene; pb = u.ao.pose.bones; ap = u._ap[:n] + [u._ap[n] if len(u._ap) > n else u._ap[0]]; u._ap = []; rec = []
+    for f in range(n + 1): scn.frame_set(f); rec.append((min(ap[f][0] + .05, pb['tab_F'].rotation_euler.x), min(ap[f][1] + .12, pb['tab_F2'].rotation_euler.x)))
+    for f, (a, b) in enumerate(rec):
+        for q, x in (('tab_F', a), ('tab_F2', b)): scn.frame_set(f); pb[q].rotation_euler.x = x; pb[q].keyframe_insert('rotation_euler', frame=f)
 def drive(u, n, keys, ev=(), after=None):
     zap = sparks(ev)
     def last(f, P): P = after(f, P) or P if after else P; return zap(f, fin(u, P))
@@ -50,7 +56,7 @@ def act_idle(u):
         look = bump(f, 58, 80); tap = max(0., math.sin(TAU * f / 10.5)) * (1 - smooth(16, 22, f)) + max(0., math.sin(TAU * (f - 73.5) / 10.5)) * smooth(73, 74, f)
         h = V(REST).lerp(V((-.52, -.50, 1.16)), air); w = V(OVER).normalized().lerp(V((-.08, -.12, 1)), smooth(27, 33, f) * (1 - bck))
         P = st(drop=.06 + .018 * b + .10 * dip - .08 * up + .14 * hit, x=.055 * s, y=.02 * dip, hips=(.02 + .10 * dip - .06 * up + .08 * hit, -.09 * s, -.14 + .05 * s), spine=(-.03 - .035 * b + .10 * dip - .10 * up, .06 * s, -.04), chest=(-.04 - .05 * b + .08 * dip - .12 * up + .10 * hit, .05 * s, -.06 - .16 * air),
-               head=(.02 + .03 * b - .42 * up + .22 * hit + .16 * look, .12 * math.sin(2 * t) - .14 * look, .22 + .18 * s * (1 - air) - .10 * air - .42 * look), at=(h.x + .055 * s, h.y, h.z - .018 * b - .13 * dip + .20 * up - .16 * hit), way=w, free=(HIP[0] + .05 * s, HIP[1], HIP[2] - .018 * b - .09 * dip + .07 * up - .11 * hit), claw_R=R(0, OPEN * .8 * smooth(A, A + 2, f) * (1 - smooth(B - 1, B + 1, f)), 0))
+               head=(-.36 + .03 * b - .30 * up + .30 * hit + .30 * look, .10 * math.sin(2 * t) - .14 * look, .0 + .50 * math.sin(2 * t) * (1 - air) * (1 - look) * (1 - abs(hit)) - .34 * look), at=(h.x + .055 * s, h.y, h.z - .018 * b - .13 * dip + .20 * up - .16 * hit), way=w, free=(HIP[0] + .05 * s, HIP[1], HIP[2] - .018 * b - .09 * dip + .07 * up - .11 * hit), claw_R=R(0, OPEN * .8 * smooth(A, A + 2, f) * (1 - smooth(B - 1, B + 1, f)), 0))
         return plant(u, P, FR, (FL[0], FL[1], .0 + .10 * .13 * tap, -.28 * tap, FL[4]))
     round2(u, n, at, [('spark', 51, .55, 3), ('spark', 62, .8, 6)])
     flip(u, A, B, 1.0, -1)
@@ -69,10 +75,10 @@ def act_walk(u):
     # a stroll with half a smithy on her shoulder: hips rolling, head nodding to the tune she whistles, the free arm swinging wide; on every fourth step she hitches the hammer up and lets it fall back
     n = 40; S = 1.66 * n / 24 / 2
     def at(f):
-        ph = 2 * f / n; t = TAU * ph; c = math.cos(t); s = math.sin(t - .3); up = cyc(2 * ph, (.0, -.045), (.20, -.075), (.60, .035), (.82, .02)); h = bump(f, 25, 35); land = kit.ring((f - 35) / 24, 3., 9) * (f >= 35); bob = math.sin(TAU * f / n * 2 + .6)
+        ph = 2 * f / n; t = TAU * ph; c = math.cos(t); s = math.sin(t - .3); up = cyc(2 * ph, (.0, -.055), (.20, -.095), (.60, .045), (.82, .025)); h = bump(f, 25, 35); land = kit.ring((f - 35) / 24, 3., 9) * (f >= 35); bob = math.sin(TAU * f / n * 2 + .6)
         yaw = .20 * c; x = -.075 * s
-        P = st(drop=.075 - up + .03 * land, x=x, hips=(.05, -.15 * s, yaw), spine=(-.03, .13 * s, -yaw * .9), chest=(-.05 - .06 * h + .05 * land, .08 * s, -yaw * 1.1 - .06), head=(.02 + .10 * math.sin(2 * t + .8) - .06 * h, .14 * bob, yaw * .8 + .10 + .14 * math.sin(TAU * f / n)),
-               at=(REST[0] + x - .02 * c, REST[1] - .05 * c + .03, REST[2] + up - .02 + .16 * h - .05 * land), way=(OVER[0], OVER[1] - .16 * h, OVER[2] + .10 * h + .04 * math.sin(2 * t - 1.)), free=(.66 + x, -.02 + .44 * c, .84 + up + .12 * abs(c)), elb=(.9, .7, -.1))
+        P = st(drop=.075 - up + .03 * land, x=x, hips=(.05, -.15 * s, yaw), spine=(-.07, .13 * s, -yaw * .9), chest=(-.10 - .08 * h + .06 * land, .08 * s, -yaw * 1.1 - .06), head=(-.36 + .09 * math.sin(2 * t + .8) - .06 * h, .16 * bob, yaw * .8 + .10 - .65 * math.sin(TAU * f / n + .4)),
+               at=(REST[0] + x - .02 * c, REST[1] - .05 * c + .03, REST[2] + up * 1.25 - .0 + .24 * h - .06 * land), way=(OVER[0], OVER[1] - .22 * h, OVER[2] + .14 * h + .07 * math.sin(2 * t - 1.)), free=(.66 + x, -.02 + .44 * c, .84 + up + .12 * abs(c)), elb=(.9, .7, -.1))
         return plant(u, P, step(ph, S, .54, .15, .65, .32, tuck=.04), step(ph + .5, S, .54, .15, .65, .32, tuck=.04), wide=-.03, out=.20)
     round2(u, n, at, [('spark', 36, .45, 3)])
 
@@ -89,7 +95,7 @@ def act_attack(u):
     drive(u, n, [(0, st(), dict(fr=F(), fl=L())), (3, gather, dict(fr=F(), fl=L())), (8, top, dict(fr=F(0, .02, .10, .7), fl=L(0, -.12, .16, -.3))), (9, merge(top, {'hips': Lo(0, .02, .01)}), dict(fr=F(0, .02, .11, .75), fl=L(0, -.18, .18, -.3), go='snap')),
                  (11, fall, dict(fr=F(0, .04, .04, .5), fl=L(0, -.44, .06, -.2))), (HIT, slam, dict(fr=F(0, .02, .05, .6), fl=L(0, -.46))), (13, merge(slam, {'hips': Lo(0, 0, -.02)}), dict(fr=F(0, .02, .05, .6), fl=L(0, -.46))), (16, spring, dict(fr=F(0, 0, .03, .4), fl=L(0, -.46), go='in')),
                  (19, tap, dict(fr=F(0, 0, .02, .3), fl=L(0, -.46))), (20, tap, dict(fr=F(0, 0, .02, .3), fl=L(0, -.46))),
-                 (25, two(drop=.08, y=-.14, hips=(0, 0, -.05), spine=(-.05, 0, 0), chest=(-.06, 0, 0), head=(-.02, 0, .1), at=(-.20, -.44, 1.36), way=d_(12, -.02), gap=.30, off=.35, free=(.50, -.30, 1.05)), dict(fr=F(0, .01, .05, .1), fl=L(0, -.22, .04))), (29, st(drop=.10, at=off_(REST, (0, 0, -.05))), dict(fr=F(), fl=L())), (n, st(), dict(fr=F(), fl=L()))],
+                 (25, two(drop=.08, y=-.14, hips=(0, 0, -.05), spine=(-.05, 0, 0), chest=(-.06, 0, 0), head=(-.15, 0, 0), at=(-.20, -.44, 1.36), way=d_(12, -.02), gap=.30, off=.35, free=(.50, -.30, 1.05)), dict(fr=F(0, .01, .05, .1), fl=L(0, -.22, .04))), (29, st(drop=.10, at=off_(REST, (0, 0, -.05))), dict(fr=F(), fl=L())), (n, st(), dict(fr=F(), fl=L()))],
           [('sparkH', HIT, 1.3, 4), ('sparkH', 19, .6, 3)])
 
 def act_attack2(u):
@@ -100,10 +106,10 @@ def act_attack2(u):
     under = two(drop=.24, x=-.02, y=-.16, hips=(.14, 0, -.15), spine=(.12, 0, -.10), chest=(.10, 0, -.15), head=(-.22, 0, .30), at=(-.42, -.46, .94), way=(-.60, -.62, -.40), axle=(0, 0, 1), gap=.22)
     rip = two(drop=.05, x=.02, y=-.34, hips=(-.06, 0, .30), spine=(-.05, 0, .16), chest=(-.05, 0, .20), head=(-.10, 0, -.25), at=(-.05, -.80, 1.20), way=(.05, -.98, .10), axle=(.3, 0, 1), gap=.22)
     over = two(drop=-.02, x=.04, y=-.30, hips=(-.14, 0, .42), spine=(-.18, 0, .16), chest=(-.20, 0, .22), head=(-.16, 0, -.30), at=(.02, -.50, 1.76), way=(.22, -.30, .92), axle=(.6, 0, .8), gap=.24, off=.4, free=(.55, -.60, 1.45))
-    home = st(drop=.02, y=-.14, hips=(-.05, 0, .05), spine=(-.10, 0, 0), chest=(-.12, 0, 0), head=(-.02, 0, .10), at=(-.30, -.36, 1.44), way=(.06, .30, .95), free=(.62, -.40, 1.10))
+    home = st(drop=.02, y=-.14, hips=(-.05, 0, .05), spine=(-.10, 0, 0), chest=(-.12, 0, 0), head=(-.20, 0, .02), at=(-.30, -.36, 1.50), way=(.06, .30, .95), free=(.62, -.40, 1.10))
     drive(u, n, [(0, st(), dict(fr=F(), fl=L())), (4, roll, dict(fr=F(-.02, .06), fl=L(0, -.02))), (8, low, dict(fr=F(-.02, .08, 0, 0, -.3), fl=L(0, -.04, .08, -.3))), (9, merge(low, {'hips': Lo(0, .02, -.01)}), dict(fr=F(-.02, .08, 0, 0, -.3), fl=L(0, -.12, .10, -.3), go='snap')),
                  (11, under, dict(fr=F(0, .06, .03, .4), fl=L(0, -.40, .02, -.1))), (HIT2, rip, dict(fr=F(0, .0, .08, .8, .2), fl=L(0, -.42))), (15, over, dict(fr=F(.02, -.06, .14, .9, .3), fl=L(0, -.42, .03, .3))), (18, merge(over, {'hips': Lo(0, .02, -.01), '@at': Lo(-.03, .04, -.02), '@way': Lo(-.04, .12, 0)}), dict(fr=F(.02, -.10, .12, .7, .3), fl=L(0, -.42, .02, .2))),
-                 (23, home, dict(fr=F(0, -.04, .03, .2), fl=L(0, -.26))), (27, st(drop=.13, hips=(.06, 0, -.10), at=off_(REST, (0, 0, -.08)), head=(.10, .10, .22), free=off_(HIP, (0, 0, -.06))), dict(fr=F(), fl=L(0, -.04))), (n, st(), dict(fr=F(), fl=L()))],
+                 (23, home, dict(fr=F(0, -.04, .03, .2), fl=L(0, -.26))), (27, st(drop=.13, hips=(.06, 0, -.10), at=off_(REST, (0, 0, -.08)), head=(-.12, .10, .02), free=off_(HIP, (0, 0, -.06))), dict(fr=F(), fl=L(0, -.04))), (n, st(), dict(fr=F(), fl=L()))],
           [('sparkH', HIT2, 1.2, 4)])
 
 def act_clap4(u):
@@ -115,10 +121,10 @@ def act_clap4(u):
     toss_ = merge(slam, {'hips': {'l': (0, .04, .20), 'r': (-.12, 0, 0)}, 'spine': R(-.10), 'chest': R(-.10), 'head': R(.30), '@at': Lo(0, .02, .05), 'tab_F': R(-.75), 'tab_F2': R(-.45), 'tab_B': R(.85), 'tab_B2': R(.45), 'tab_B3': R(.30), 'braid_L': R(-.9), 'braid_R': R(.9)})
     hang_ = merge(slam, {'hips': {'l': (0, .02, .02), 'r': (0, 0, 0)}, 'head': R(.10)}); grin = merge(slam, {'hips': {'l': (0, .02, .06), 'r': (-.04, 0, 0)}, 'spine': R(-.05), 'head': R(-.12, .20, .15)})
     WR, WL = F(-.12, -.04, 0, 0, -.25), L(.12, .02, 0, 0, .25)
-    def laugh(f, P): q = math.sin(TAU * (f - 21) / 4) * bump(f, 20, 30); P['chest'] = R(P['chest']['r'][0] + .06 * q, 0, P['chest']['r'][2]); P['hips'] = {**P['hips'], 'l': off_(P['hips']['l'], (0, 0, .018 * q))}; return P
+    def laugh(f, P): q = math.sin(TAU * (f - 21) / 4) * bump(f, 20, 30); P['chest'] = R(P['chest']['r'][0] + .09 * q, 0, P['chest']['r'][2]); P['hips'] = {**P['hips'], 'l': off_(P['hips']['l'], (0, 0, .030 * q))}; return P
     drive(u, n, [(0, st(), dict(fr=F(), fl=L())), (3, dip, dict(fr=F(), fl=L())), (8, leap, dict(fr=F(-.04, .06, .26, .6), fl=L(.04, .08, .30, .5))), (9, merge(leap, {'hips': Lo(0, 0, .02)}), dict(fr=F(-.05, .06, .28, .6), fl=L(.05, .06, .32, .5), go='snap')),
                  (k, slam, dict(fr=WR, fl=WL)), (k + 1, merge(slam, {'hips': Lo(0, 0, -.03)}), dict(fr=WR, fl=WL)), (k + 4, toss_, dict(fr=off_(WR, (0, 0, .07, .3, 0)), fl=off_(WL, (0, 0, .09, .3, 0)))), (k + 7, hang_, dict(fr=WR, fl=WL)), (k + 10, grin, dict(fr=WR, fl=WL)), (k + 15, grin, dict(fr=WR, fl=WL)),
-                 (32, st(drop=.09, y=.02, spine=(-.08, 0, 0), at=(-.34, -.40, 1.34), way=(.02, .30, .95), free=(.56, -.20, 1.05)), dict(fr=F(-.03, 0, .04), fl=L(.02))), (n, st(), dict(fr=F(), fl=L()))],
+                 (32, st(drop=.09, y=.02, spine=(-.08, 0, 0), at=(-.34, -.40, 1.44), way=(.02, .35, .93), free=(.56, -.20, 1.05)), dict(fr=F(-.03, 0, .04), fl=L(.02))), (n, st(), dict(fr=F(), fl=L()))],
           [('sparkH', k, 2.0, 9), ('spark', k, 1.1, 6), ('spark', k + 13, .7, 4)], laugh)
 
 def act_hammer(u):
@@ -127,8 +133,8 @@ def act_hammer(u):
     n = 38; k = MOVES['hammer'][0]
     back = two(drop=.10, y=.24, hips=(-.22, 0, -.35), spine=(-.22, 0, -.20), chest=(-.22, 0, -.25), head=(.05, 0, .60), at=(-.20, .22, 1.62), way=d_(-85, -.08), gap=.30)
     loose = two(drop=.04, y=-.40, hips=(.14, 0, .20), spine=(.16, 0, .14), chest=(.14, 0, .20), head=(-.30, 0, -.20), at=(-.16, -.98, 1.66), way=d_(62, -.02), gap=.22, off=.25, free=(.30, -.90, 1.50))
-    after_ = st(drop=.16, y=-.50, hips=(.42, 0, .42), spine=(.30, 0, .20), chest=(.22, 0, .25), head=(-.62, 0, -.45), at=(.10, -1.02, .92), way=(.05, -.45, .90), free=(.72, .20, 1.20), claw_R=R(0, OPEN, 0))
-    wait = st(drop=.10, y=-.06, hips=(-.02, 0, .50), spine=(-.04, 0, .16), chest=(-.05, 0, .22), head=(-.02, .06, -.72), at=(-.24, -.74, 1.42), way=(-.05, -.20, .98), claw_R=R(0, OPEN, 0), free=(.40, .12, .96))
+    after_ = st(drop=.16, y=-.50, hips=(.42, 0, .42), spine=(.30, 0, .20), chest=(.22, 0, .25), head=(-.62, 0, -.45), at=(.10, -1.02, .92), way=(.05, -.45, .90), free=(.74, .10, .92), claw_R=R(0, OPEN, 0))
+    wait = st(drop=.10, y=-.06, hips=(-.02, 0, .50), spine=(-.04, 0, .16), chest=(-.05, 0, .22), head=(-.16, .06, -.80), at=(-.24, -.74, 1.42), way=(-.05, -.20, .98), claw_R=R(0, OPEN, 0), free=(.40, .12, .96))
     call = merge(wait, {'hips': Lo(0, .03, .01), 'head': R(-.06, .10, 0), '@at': Lo(-.02, .05, .08), 'claw_R': R(0, -.55, 0)})
     pull = st(drop=.13, y=.10, hips=(-.12, 0, -.20), spine=(-.12, 0, -.15), chest=(-.14, 0, -.25), head=(-.05, 0, .42), at=(-.48, -.30, 1.66), way=(-.06, .10, .99), free=(.62, -.30, 1.10))
     drive(u, n, [(0, st(), dict(fr=F(), fl=L())), (6, back, dict(fr=F(0, .10), fl=L(0, -.10, .20, -.5))), (7, merge(back, {'hips': Lo(0, .02, 0)}), dict(fr=F(0, .10), fl=L(0, -.18, .22, -.5), go='snap')), (k, loose, dict(fr=F(0, .04, .10, .8), fl=L(0, -.44))),
