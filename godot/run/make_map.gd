@@ -188,6 +188,7 @@ static func makeMap(run: Dictionary) -> Dictionary:
 		if n.type == "midboss" and others.size():
 			n.enemy.rule = others[int(n.enemy.seed) % others.size()].id
 	Sim.Twists.deal(Run.mapSeed(run), floors, Run.loopOf(run) > 1)
+	Sim.Twists.dealElites(int(run.seed), floors, run.get("elitesMet", []))
 	provingGround(run, floors)
 	return {"floors": floors}
 

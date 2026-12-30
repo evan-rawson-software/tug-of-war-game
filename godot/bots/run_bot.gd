@@ -659,7 +659,8 @@ func battle(rec: Dictionary) -> void:
 		run.dare = {"id": o.dare, "stops": [int(node.id)], "keys": best_three()}
 		if o.dare == "gauntlet" and node.type != "elite" and not o.dare_gift:
 			node.type = "elite"
-			node.enemy = Run.makeEnemy(run, node).merged({"modifier": node.enemy.get("modifier")}, true)
+			var own = Sim.Twists.nextElite(int(run.seed), Run.elitesMet(run))
+			node.enemy = Run.makeEnemy(run, node).merged({"modifier": own if own != null else node.enemy.get("modifier")}, true)
 	var dare = Run.dareAt(run, node)
 	var kept = run.get("dare")
 	if o.dare_gift: run.dare = null

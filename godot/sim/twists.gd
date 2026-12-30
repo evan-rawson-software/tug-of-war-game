@@ -1,6 +1,7 @@
 # Battle twists: one rule that both sides fight under (Evan, 2026-12-22, from the ideas for the critic's score: "Do all of them
 # simultaneously"). Every battle and elite between the mid-run boss and the last boss has one, two on the tier Wild Lands, shown on the run map from the start.
-# They are RUN.TWISTS in game_data.json: id, name, text, their numbers (v), and `on`: false leaves one out of new runs.
+# They are RUN.TWISTS in game_data.json: id, name, text, their numbers (v), and `on`: false leaves one out of new runs. Those marked `elite` are the
+# elites' own (dealElites).
 #
 # Any battle can have any of them, one or several: give Sim.newBattle opts.twists = ["fog", "rust"]. A stop's twist is
 # node.enemy.modifier, the second one node.enemy.second (Run.twists), and Run.battleSetup passes them on. What each one does is in sim.gd, where st.twists and side.twists hold
@@ -28,11 +29,45 @@ static func rules(ids: Array, seed_value = 0) -> Dictionary:
 			out.ley = out.ley.merged({"row": int(rows[int(Rng.new(int(seed_value) ^ 0x1E711E).next() * rows.size())])})
 	return out
 
+# ---------- an elite's own twist ----------
+# Every elite is fought under one of these, in place of the twist its stop would have (Evan, 2026-12-30: "Give one of the new mechanics to each elite
+# fight"). They are the RUN.TWISTS marked `elite`: a new one needs only its entry there, and no other battle is dealt it. `on` false leaves it out;
+# with none on, elites have the twist of their stop, as before.
+# The run's seed shuffles them once, and an elite gets the next one: none comes again until every other one has been met.
+static func pool(elite: bool) -> Array:
+	return GD.RUN.get("TWISTS", []).filter(func(t): return t.get("on", true) and t.get("elite", false) == elite).map(func(t): return t.id)
+
+static func isElite(id) -> bool:
+	var t = info(id)
+	return t != null and t.get("elite", false)
+
+# the next elite's, or null when there are none. met: the ones this run has had or has on its map, in any order
+static func nextElite(seed_value: int, met: Array) -> Variant:
+	var r := Rng.new(seed_value ^ 0x2F6E2B1D)
+	var best = null
+	var least := INF
+	for id in pool(true):
+		var cost: float = met.count(id) + r.next() * 0.5
+		if cost < least:
+			least = cost; best = id
+	return best
+
+# gives a new map's elites theirs, floor by floor. met: those of an Endless run's earlier maps
+static func dealElites(seed_value: int, floors: Array, met: Array) -> void:
+	var had := met.duplicate()
+	for row in floors:
+		for n in row:
+			if n.type != "elite": continue
+			var id = nextElite(seed_value, had)
+			if id == null: return
+			n.enemy.modifier = id
+			had.append(id)
+
 # gives the stops of act two their twists. Its own random numbers, so the rest of a seed's run stays as it was. A stop gets the twist
 # seen least on the roads that lead to it and on its own floor, so a run meets as many different ones as it can
 # from_start: a later loop of an Endless run, where every battle has one, the last boss's too
 static func deal(seed_value: int, floors: Array, from_start := false) -> void:
-	var ids: Array = GD.RUN.get("TWISTS", []).filter(func(t): return t.get("on", true)).map(func(t): return t.id)
+	var ids := pool(false)
 	if ids.is_empty(): return
 	var r := Rng.new(seed_value ^ 0x7A3D19C5)
 	var before := {}   # stop id -> {twist: how near the last one on a road to it was, 1 for the stop right before}

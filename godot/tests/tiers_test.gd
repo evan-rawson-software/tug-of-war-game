@@ -231,7 +231,7 @@ func _wild() -> bool:
 	late.echo = {"name": "Someone"}
 	ok(Run.twists(old, late).is_empty(), "none where an Echo stands")
 	# every pair plays to its end
-	var ids: Array = GD.RUN.TWISTS.filter(func(t): return t.on).map(func(t): return t.id)
+	var ids: Array = Sim.Twists.pool(false) + Sim.Twists.pool(true)
 	for i in ids.size():
 		for k in range(i + 1, ids.size()):
 			if ids[i] in ["tight", "ley"] and ids[k] in ["tight", "ley"]: continue

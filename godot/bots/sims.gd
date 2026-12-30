@@ -74,7 +74,9 @@ func _initialize() -> void:
 	if why == "": why = patch(a.patch)
 	if why != "": return stop(why)
 	if a.twist != "":
-		for t in GD.RUN.TWISTS: t.on = t.id == a.twist
+		var elite: bool = a.twist == "none" or preload("res://godot/sim/twists.gd").isElite(a.twist)
+		for t in GD.RUN.TWISTS:
+			if a.twist == "none" or t.get("elite", false) == elite: t.on = t.id == a.twist   # an elite's own leaves the other battles' as they are, and the other way round
 	if a.piece != "": # one of the processes
 		var recs := []
 		if not a.seen: bot.old_units = old_units

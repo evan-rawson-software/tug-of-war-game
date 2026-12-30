@@ -46,6 +46,10 @@ func _map(all: Array) -> void:
 				if n.type == "midboss":   # Split Lane is his, and only his
 					ok(tw != null and tw.id == "riven", "the mid-run boss splits the lane")
 					continue
+				var own: bool = n.type == "elite" and Twists.pool(true).size() > 0   # elites have their own, in act one too (elite_fights_test.gd)
+				if own:
+					ok(tw != null and tw.id in Twists.pool(true), "seed %d floor %d: an elite has one of its own" % [s, n.floor])
+					continue
 				ok((tw != null) == (act == 2 and n.type in ["battle", "elite"]), "seed %d floor %d: a twist on every fight of act two and nowhere else" % [s, n.floor])
 				if tw == null: continue
 				ok(tw.on, "only twists that are on are dealt")

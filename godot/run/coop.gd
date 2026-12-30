@@ -94,7 +94,7 @@ static func nextLoop(coop: Dictionary) -> void:
 	for r in coop.runs: Run.turnLoop(r)
 	var r0: Dictionary = coop.runs[0]
 	for k in ["loop", "climbed", "at", "visited"]: coop[k] = r0[k]
-	var holder := {"seed": coop.seed, "endless": true, "loop": coop.loop, "climbed": coop.climbed, "team": coop.n, "relics": [], "pool": [], "map": null}
+	var holder := {"seed": coop.seed, "endless": true, "loop": coop.loop, "climbed": coop.climbed, "team": coop.n, "relics": [], "pool": [], "map": null, "elitesMet": r0.elitesMet}
 	holder.rng = Run.to_i32(Run.mapSeed(holder) ^ 0x5bd1e995)
 	holder.map = MakeMap.makeMap(holder)
 	_teamMap(holder)

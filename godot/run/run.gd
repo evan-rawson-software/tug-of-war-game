@@ -481,7 +481,15 @@ static func twist(n: Dictionary):
 static func twists(run: Dictionary, n: Dictionary) -> Array:
 	var one = twist(n)
 	var two = Sim.Twists.info(n.enemy.get("second")) if one != null and tierRule(run, "wild") != null else null
-	return [one, two].filter(func(t): return t != null)
+	var dare = dareAt(run, n)
+	return [one, two].filter(func(t): return t != null and not (t.get("elite", false) and dare != null and dare.id == "sundered"))   # there each player has a lane alone: an elite's own is about the one lane
+# the elites' own twists this run has had, or will meet on its map
+static func elitesMet(run: Dictionary, only_past := false) -> Array:
+	var out: Array = run.get("elitesMet", []).duplicate()
+	for row in run.map.floors:
+		for n in row:
+			if n.type == "elite" and Sim.Twists.isElite(n.enemy.get("modifier")) and (not only_past or _has_num(run.visited, n.id)): out.append(n.enemy.modifier)
+	return out
 
 # ---- difficulty tiers (Evan: ascension style, one new rule per tier, and they stack). run.tier 0 is the normal game;
 # tier n has the first n rules of RUN.TIERS. What a rule needs is with it there.
@@ -555,6 +563,7 @@ static func nextLoop(run: Dictionary) -> void:
 	_spoils(run)
 	log_(run, "Loop %d begins." % loopOf(run))
 static func turnLoop(run: Dictionary) -> void:
+	run.elitesMet = elitesMet(run, true)
 	run.climbed = int(run.get("climbed", 0)) + run.map.floors.size()
 	run.loop = loopOf(run) + 1
 	run.at = null
@@ -1679,9 +1688,11 @@ static func _strike(run: Dictionary, ev: Dictionary, choice: Dictionary) -> bool
 			if n.type == "elite": continue
 			dare.was[str(int(n.id))] = {"type": n.type, "enemy": n.enemy}
 			n.type = "elite"
-			var mod = n.enemy.get("modifier")   # what the map says of this stop stays true
+			var was: Dictionary = n.enemy
+			var own = Sim.Twists.nextElite(int(run.seed), elitesMet(run)) if not Sim.Twists.isElite(was.get("modifier")) else null   # an elite's own twist
 			n.enemy = makeEnemy(run, n)
-			n.enemy.modifier = mod
+			n.enemy.modifier = own if own != null else was.get("modifier")   # else what the map says of this stop stays true
+			if was.has("second"): n.enemy.second = was.second
 		_spoils(run)
 	run.dare = dare
 	log_(run, "Accepted " + ev.title + ".")
