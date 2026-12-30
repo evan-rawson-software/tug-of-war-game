@@ -31,4 +31,14 @@ His: Gold, one unit, an ability at each level up to 5, one a faction. The heroes
 A hero who isn't killed pays the enemy no bounty and keeps his place, so he snowballs: fixed battles say little about him. Tune heroes in whole runs
 (`godot/bots/sims.gd` with `force=ID upgrade_to=ID`), a new seed for every run.
 
-BALANCE_TABLE
+Solo Normal runs won when a run starts with the building and has it upgraded between battles, 80 runs each, seeds 7500 to 7680 (2026-12-30; within 11 points either way).
+Ordinary runs on maps of the same kind: 32% of 120. Other Gold buildings forced the same way: Wraithspire 42%, Winterguard Keep 25%, Stonebreaker Gate 12%, Furnace Works 5%.
+
+| Hero | Won | Hero | Won |
+|---|---|---|---|
+| Corvin Vale | 35% | Morthen Coldgrave | 31% |
+| Brunna Thunderhand | 24%, then a little stronger | Ixara Flamedancer | 37% |
+| Linnea Greenbough | 40%, then a little weaker | Saela Sunfeather | 39% |
+| Drogath Stonejaw | 37% | Aurum | 32% |
+
+The test player rates every hero the same (`ValueBot.power`), since half of what they are is what they learn.
