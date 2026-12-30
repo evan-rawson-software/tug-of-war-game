@@ -1,0 +1,111 @@
+{
+ "slug": "corvin_vale",
+ "hit": 6,
+ "abilityHit": null,
+ "actions": {
+  "idle": 108,
+  "walk": 18,
+  "attack": 18,
+  "attack2": 18,
+  "blink": 30,
+  "parry": 22,
+  "execute": 34,
+  "die": 50
+ },
+ "tier": 2,
+ "element": "Shadow",
+ "groups": {
+  "base": 11032,
+  "blade_good": 56,
+  "blade_worn": 112,
+  "E_Shadow_0": 648,
+  "E_Shadow_1": 864,
+  "E_Shadow_2": 1040,
+  "W_0": 172,
+  "E_Fire_0": 464,
+  "E_Fire_1": 884,
+  "E_Fire_2": 940,
+  "E_Fire_blade": 816,
+  "E_Frost_0": 404,
+  "E_Frost_1": 420,
+  "E_Frost_2": 400,
+  "E_Frost_blade": 216,
+  "E_Storm_0": 352,
+  "E_Storm_1": 1352,
+  "E_Storm_2": 588,
+  "E_Storm_blade": 304,
+  "E_Earth_0": 276,
+  "E_Earth_1": 792,
+  "E_Earth_2": 792,
+  "E_Earth_blade": 376,
+  "E_Light_0": 556,
+  "E_Light_1": 916,
+  "E_Light_2": 920,
+  "E_Light_blade": 280,
+  "E_Aether_0": 125,
+  "E_Aether_1": 212,
+  "E_Aether_2": 254,
+  "E_Aether_blade": 138,
+  "E_Shadow_blade": 496
+ },
+ "top": 2.113,
+ "mounts": {},
+ "tris": [
+  11736,
+  12600,
+  14080
+ ],
+ "light": [
+  5500,
+  6072,
+  7166
+ ],
+ "palette": {
+  "own": [
+   "#47414f",
+   "#28232f",
+   "#110e16"
+  ],
+  "clothD": [
+   "#47414f",
+   "#28232f",
+   "#110e16"
+  ],
+  "ownD": [
+   "#4a3c44",
+   "#281f2a",
+   "#100b12"
+  ],
+  "hair": [
+   "#5c4a52",
+   "#33262e",
+   "#140e13"
+  ],
+  "skin": [
+   "#f3cfae",
+   "#c28a74",
+   "#6a3a3c"
+  ],
+  "cloth": [
+   "#f4ead6",
+   "#bcaaa4",
+   "#4e4152"
+  ]
+ },
+ "hit2": 6,
+ "stride": 2.55,
+ "moves": {
+  "blink": [
+   13,
+   0.2
+  ],
+  "parry": [
+   4,
+   0.04
+  ],
+  "execute": [
+   8,
+   0.04
+  ]
+ }
+}
