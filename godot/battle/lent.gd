@@ -1,5 +1,5 @@
 # A unique building (GD.UNIQUE_BUILDINGS), or a commander's own, and its unit are drawn with another's models until they have their own: "look" in game_data.json
-# is the id of the building that lends them. Their own files go before it. The ones made so
+# is the id of the building that lends them: one with the same tiles, also when turned (building_models.gd _turned). Their own files go before it. The ones made so
 # far are Ink Legend's only, so "look" stays for the other two art sets.
 extends RefCounted
 

@@ -8,7 +8,7 @@ const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 
 # until a hero's building has its own model: a lent one that stands on the same tiles, where there is one, so that the base looks right
-const PLINTH := {"n_brunna": "d_light"}
+const PLINTH := {"n_corvin": "c_dais", "n_brunna": "d_light", "n_linnea": "q_stag", "n_drogath": "d_shadow", "n_morthen": "de_fire", "n_ixara": "c_pen", "n_saela": "e_earth", "n_aurum": "o_fire"}
 
 var run: Dictionary
 
