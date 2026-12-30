@@ -811,7 +811,7 @@ func _step_flying(sdt: float) -> void:
 		keep.append(sh)
 		if k < 0: continue
 		match sh.kind:
-			"hammer": hammer_flies(a.lerp(b, k) + Vector3(0, sin(k * PI) * 1.2, 0), a - b, 1.0 - k, sh.units.team_col(sh.units.whose(sh.r.u)))
+			"hammer": hammer_flies(a.lerp(b, k) + Vector3(0, sin(k * PI) * 1.2, 0), a - b, 1.0 - k, sh.r, sh.units)
 			"harpoon":
 				var h := a.lerp(b, k)
 				var dir := (b - a).normalized()
@@ -831,9 +831,10 @@ func _step_flying(sdt: float) -> void:
 # Hammer throw: a hero's hammer turning over as it flies (battle_fx.gd has its way out, _step_flying its way back), and where it lands
 const HAMMER := 1.7
 const BOLT := Color("#8a74ff")
-func hammer_flies(p: Vector3, dir: Vector3, t: float, cloth: Color) -> void:
-	var y := Basis(Vector3.UP, atan2(dir.x, dir.z)) * Basis(Vector3.RIGHT, t * (9.0 if fx.calm else 20.0)) * Basis(Vector3.UP, PI / 2)
-	fx.hammers.add_xf(Transform3D(y.scaled_local(Vector3.ONE * HAMMER), p), cloth)
+func hammer_flies(p: Vector3, dir: Vector3, t: float, r, units) -> void:
+	var y := Basis(Vector3.UP, atan2(dir.x, dir.z)) * Basis(Vector3.RIGHT, t * (9.0 if fx.calm else 20.0))
+	if units.Weapon.has(r, "hammer"): units.weapons.put(r, "hammer", p, y)      # her own
+	else: fx.hammers.add_xf(Transform3D((y * Basis(Vector3.UP, PI / 2)).scaled_local(Vector3.ONE * HAMMER), p), units.team_col(units.whose(r.u)))      # (a unit without one of that name)
 	_glow(p, 1.1, BOLT, 0.6)
 
 func hammer_lands(at: Vector3, r, units) -> void:

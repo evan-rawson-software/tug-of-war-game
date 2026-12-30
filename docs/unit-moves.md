@@ -44,7 +44,7 @@ A hero (the one unit of a hero building) has several abilities, so in place of `
 - `moves.py` writes them into the meta (`moves`). In the game `battle_units.gd` `play_move(rec, event)` plays the clip and `battle_abilities.gd` calls it for every event that names the unit (`id`), so a new ability needs no
   list: give its event the clip's name, or the clip the event's. An event without a clip of its name does what it does for any unit.
 - `retime(fn, (0, 0), (15, 11), (40, 28), (56, 38))` in `moves_kit.py` plays a clip at another pace: made at leisure, then cut to a fight's length, the great moment last.
-- A hero who casts and has one of the bones shots leave from (`load`, `tip`, `loop` ...) sends them from there: Linnea's and Morthen's `load` has no parts and moves to the free hand for the second blow. Ixara's right ring (`loop`) is gone from her hand from the hit frame until frame 15.
+- A hero who casts and has one of the bones shots leave from (`load`, `tip`, `loop` ...) sends them from there: Linnea's and Morthen's `load` has no parts and moves to the free hand for the second blow. Ixara's right ring (`loop`) is gone from her hand from the hit frame until frame 15. What flies is her own ring, and Brunna's own hammer (`godot/battle/thrown_weapon.gd` draws the unit's model with that bone alone).
 - A move starts and ends near the idle stance and runs .5 to 1.2 s (1.6 at most). It takes the place of the walk or blow under it, and a second one cuts the first short.
 - What the two threads that make them agreed on; the rules' own events win, and renaming a clip is renaming its function:
 

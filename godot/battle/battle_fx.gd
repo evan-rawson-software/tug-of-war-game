@@ -8,6 +8,9 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const Big := preload("res://godot/battle/tower_arrow.gd")
 const Small := preload("res://godot/battle/small_shots.gd")
 const Units := preload("res://godot/battle/battle_units.gd")
+const Weapon := preload("res://godot/battle/thrown_weapon.gd")
+const RING := "loop"       # the bone Ixara's ring blade hangs on
+const RING_SIZE := 1.35    # and how much larger it flies, to be seen
 const TowerShot := preload("res://godot/battle/tower_shot.gd")
 const Abilities := preload("res://godot/battle/battle_abilities.gd")
 const Scars := preload("res://godot/battle/battle_scars.gd")
@@ -331,6 +334,7 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 			s.kind = "arrow" if r.type == "archer" else "stone"
 			s.s = r.kind.scale * (1.0 + 0.08 * r.look.stage) * 0.85 if r.type == "archer" else (0.2 if ball else 0.3) * r.kind.scale
 			s.hh = far * 0.12 if r.type == "archer" else far * 0.1 if ball else maxf(2.0, far * 0.3)
+			if r.u.hero and r.type == "archer" and Weapon.has(r, RING): s.kind = "ring"; s.units = units      # Ixara: her ring blade, not an arrow
 			if r.type == "siege": s.col = Color(units.BALL.get(r.kind.slug, "#8a8178"))
 			if f.shot.goblin: s.rider = units.thrown(r.u); s.riders = units
 		elif r.type == "flyer": s.from = units.spit(r, s.from)
@@ -411,7 +415,13 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 				if s.look.stage >= 2: _tail(s, p, sdt)
 			"hammer":
 				var p: Vector3 = _way(s, k)
-				abilities.hammer_flies(p, B - A, s.t, s.units.team_col(s.units.whose(s.r.u))); _comet(s, k)
+				abilities.hammer_flies(p, B - A, s.t, s.r, s.units); _comet(s, k)
+			"ring":      # it spins flat as it flies, tipped towards the camera
+				var p: Vector3 = _way(s, k); var d: Vector3 = _way(s, minf(1.0, k + 0.03)) - p
+				var flat := Basis(Vector3.RIGHT, -0.9) * Basis(Vector3.BACK, s.t * (12.0 if calm else 26.0))
+				s.units.weapons.put(s.r, RING, p, flat, RING_SIZE)
+				_element(s, p, d if d.length_squared() > 1e-8 else B - A, k)
+				if s.look.stage >= 2: _tail(s, p, sdt)
 			"big":
 				var p := _way(s, k); var d := _way(s, minf(1.0, k + 0.02)) - _way(s, maxf(0.0, k - 0.02))
 				if d.length_squared() > 1e-10: p += d.normalized() * s.s * (1.0 - k)      # it leaves with its feathers at the crystal, and strikes with its point
@@ -590,6 +600,7 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 		if not old: _on_fx(f, units, towers)
 	_seen = fxl.duplicate()
 	jolt = maxf(0.0, jolt - rdt * 0.6)
+	units.weapons.begin()
 	_step_shots(st, sdt, rdt, units)
 	_draw_leaving(sdt if st.phase == "combat" else rdt)
 	scars.calm = calm
@@ -597,6 +608,7 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	snares.update(st, units, rings, sdt, rdt)
 	cart.update(st, sdt, rdt)
 	abilities.frame(fxl, units, sdt, t, sdt if st.phase == "combat" else rdt)
+	units.weapons.done()
 	abilities.marks(st, units, sdt, t)
 	elements.calm = calm; elements.step(sdt if st.phase == "combat" else rdt, rdt)
 	_step_parts(_glows, sdt, rdt)
