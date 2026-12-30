@@ -52,6 +52,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | bonus damage | what an aura added to other buildings' units | support |
 | bonus | what 2, 4 or 6 different buildings of a faction or element give (Automata copies count for theirs) | tag |
 | trait | the one special a building can be found with, or get from The Alchemist's Vat: Thorns, Shielded, Volatile, Freezing, Vampiric, Splitting. Its name is enough on a card | quirk, affix, modifier |
+| outpost | the place halfway in The Outpost's battle. You "take", "hold" and "lose" it | flag, point, camp, checkpoint |
 | small copy | what a unit with Splitting leaves two of when it dies | half, clone, piece, spawnling |
 | teammate | the other players in co-op | partner, ally (allies are units) |
 | allies, enemies | units | friends, foes |

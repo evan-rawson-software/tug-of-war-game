@@ -26,7 +26,7 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | X | □ | `tow_inspect` | Battle build phase: pick up the building under the cursor, or the one selected. In a fight: select the next unit on the lane and show its stats (press again for the next one). Elsewhere: the screen's info button, if it has one. |
 | Y | △ | `tow_alt` | The screen's second action: Turn while placing a building (each press is the next of its 1, 2 or 4 ways round), the next unit on the lane in the build phase with no card picked, your tower's target in a fight, Reroll in the starting shop or at a market. |
 | LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs in Settings and Run history, and step through the commanders. Battle build phase: pick the previous or next building card to place. In a fight: your tower's previous or next target. |
-| RT | R2 | `tow_speed` | Battle: the next speed (×1, ×2, ×4); in co-op, your vote for it. In a Split Lane battle, in the build phase: the other lane for the card in hand or the building selected. |
+| RT | R2 | `tow_speed` | Battle: the next speed (×1, ×2, ×4); in co-op, your vote for it. In the build phase of a Split Lane battle: the other lane for the card in hand or the building selected; of The Outpost: whether the building selected spawns there. |
 | Menu (☰) | Options | `tow_main` | The screen's main action, the gold button: Fight, New run, Begin run, Continue. |
 | View (⧉) | Share / Create | `tow_settings` | Open or close Settings. |
 | Right stick | same | `tow_look_x`, `tow_look_y` | Scroll the screen; in a battle, pan the camera. |
@@ -67,6 +67,7 @@ and the buttons show the letter printed there.
 | N (build phase) | Open or close the last round's damage, like the Last round button over the map. It is open until you close it, and then stays closed until you open it again | |
 | 1 to 6 (tower with no element yet) | Pick the tower's element; T opens the pick again, Esc leaves it for later | |
 | L (Split Lane battles) | The other lane for the card in hand or the building selected, like the Lane button | |
+| L (The Outpost's battles) | Whether the building selected spawns at the outpost, like the Outpost button | |
 | 1 to 8 (tower at level 3 with no faction yet) | Pick the tower's faction, the same way | |
 | V (Ilvane, round 1) | Open or close the pick of her tower's element; 1 to 6 change it | |
 | K (Fenja, after a round) | Open or close the row of enemies to tame; 1 to 3 pick one, again gives it back | |
