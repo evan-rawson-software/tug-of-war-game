@@ -199,6 +199,7 @@ func _play(s: int, forced: bool, old := false) -> void:
 				return
 	_sound(r)
 	var done: int = r.battles.won + r.battles.lost
+	ok(r.map.floors.reduce(func(k, row): return k + row.filter(func(n): return n.get("lost", false)).size(), 0) == r.battles.lost, "the map marks the battles lost, no others")
 	var at_boss: bool = Run.node(r, r.at).type == "boss"
 	var lives := int(Run.CFG().lives)
 	if at_boss: ok(done >= (10 if old else 7) and done <= (12 if old else 9), "%d battles in a completed run" % done)

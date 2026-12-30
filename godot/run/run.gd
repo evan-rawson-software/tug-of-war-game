@@ -1172,6 +1172,7 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 		run.battles.won += 1
 	else:
 		run.battles.lost += 1
+		n.lost = true      # the map marks it (war_map.gd)
 	var foe: String = n.echo.name if n.get("echo") != null else n.enemy.name
 	if n.get("echo") != null:
 		if run.get("echoesMet") == null:

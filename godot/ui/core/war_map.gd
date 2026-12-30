@@ -313,7 +313,7 @@ func _stop(id: int) -> void:
 			draw_arc(Vector2.ZERO, 124.0 if t == "boss" else 112.0, 0, TAU, 72, Color("#fffbe8") if sel else GOLD, 8, true)
 			draw_set_transform(Vector2.ZERO)
 		_sprite(t + ".png", p + Vector2(0, 98 if t == "boss" else 64), 1.0, Color(1, 1, 1, 0.75) if s in ["done", "lost"] else Color.WHITE)
-		if s == "done": _tick(p + Vector2(46, 42), 17)
+		if s == "done": _tick(p + Vector2(46, 42), 17, _node[id].get("lost", false))
 		elif t == "boss": _twists(id, [p + Vector2(66, -46), p + Vector2(82, 14)], 62.0)   # the last boss of an Endless run's later loops has one too
 		return
 	var r := stop_radius(id)
@@ -335,16 +335,20 @@ func _stop(id: int) -> void:
 	if dare != null and s != "done":
 		var w := Vector2.ONE * (56.0 if r > 40 else 48.0)
 		draw_texture_rect(Icons.dare(dare.id, 96), Rect2(p + Vector2(-r, -r) * 0.72 - w / 2, w), false, Color(1, 1, 1, a))
-	if s == "done": _tick(p + Vector2(r * 0.72, r * 0.68), 12)
+	if s == "done": _tick(p + Vector2(r * 0.72, r * 0.68), 12, _node[id].get("lost", false))
 
 # the battle twists' badges
 func _twists(id: int, at: Array, w: float, a := 1.0) -> void:
 	var tw := Run.twists(_d.run if _d.get("run") != null else {}, _node[id])
 	for i in tw.size(): draw_texture_rect(Icons.twist(tw[i].id, 96), Rect2(at[i] - Vector2(w, w) / 2, Vector2(w, w)), false, Color(1, 1, 1, a))
 
-func _tick(p: Vector2, r: float) -> void:
+# a stop you have passed: a green tick, or for a battle you lost a red cross
+func _tick(p: Vector2, r: float, lost := false) -> void:
 	draw_circle(p, r, INK, true, -1, true)
-	draw_circle(p, r - 2.5, Color("#4f8a3a"), true, -1, true)
+	draw_circle(p, r - 2.5, Color("#9c2f26" if lost else "#4f8a3a"), true, -1, true)
+	if lost:
+		for way in [-1.0, 1.0]: draw_line(p + Vector2(-0.34 * way, -0.34) * r, p + Vector2(0.34 * way, 0.34) * r, Color("#fff6dc"), 3, true)
+		return
 	draw_polyline(PackedVector2Array([p + Vector2(-r * 0.4, 0), p + Vector2(-r * 0.1, r * 0.35), p + Vector2(r * 0.45, -r * 0.35)]), Color("#fff6dc"), 3, true)
 
 func _banner() -> void:
