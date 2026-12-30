@@ -1,4 +1,6 @@
-# Tug of War Game
+# Not Another Step
+
+Called Tug Of War until 2026-12-30. The repository, the folder players' saves are in and the names inside save files keep the old name, so that nothing is lost.
 
 A roguelite deckbuilder, base builder, tug of war autobattler, made in Godot 4.7 for Steam (Windows, Linux and Steam Deck): the whole run in 3D, solo or in co-op.
 

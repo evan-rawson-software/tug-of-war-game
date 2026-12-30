@@ -1,4 +1,6 @@
-# Tug of War Game: design decisions
+# Not Another Step: design decisions
+
+The game's name (Evan, 2026-12-30): "Not Another Step", in place of Tug Of War. Saves stay in the folder with the old name (`custom_user_dir_name` in `project.godot`), and save files, co-op rooms and Echoes keep their old marks (`tugofwar.…`, `tow`): changing any of them would make players' runs, settings and unlocks vanish. `godot/tests/title_test.gd` checks it.
 
 Decisions confirmed by the project owner, Evan, starting 2026-12-15. Anything not listed here is undecided and must be asked, not assumed. Questions go to him one at a time.
 
