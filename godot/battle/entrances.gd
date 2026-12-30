@@ -27,6 +27,7 @@ const PACE := 1.7            # an entrance never runs faster than this many time
 const NEXT := 0.06           # seconds from one building's units to the next one's, as the buildings bounce (base_board.gd hop_spawners)
 const FIRST := 0.08
 const MOST := 7              # after so many buildings the rest go together
+const LATER := 0.45          # how much later they come down from The Outpost, so that the camera is there
 const EXTRA := 0.24          # how much later one more than usual comes
 const LEAP := 0.34           # a leap's length, and a little more for every metre
 const LEAP_M := 0.012
@@ -134,7 +135,7 @@ func _leap(r, c: Come) -> void:
 	if mine.is_empty(): came.emit("leap", Vector3(r.x, 1.0, r.z))
 	if not mine.has(u.src): mine[u.src] = [mini(mine.size(), MOST), 0]
 	var turn: Array = mine[u.src]
-	c.wait = FIRST + NEXT * turn[0] + 0.035 * mini(turn[1], 4) + (EXTRA if c.extra else 0.0)
+	c.wait = (LATER if post != null else 0.0) + FIRST + NEXT * turn[0] + 0.035 * mini(turn[1], 4) + (EXTRA if c.extra else 0.0)
 	turn[1] += 1
 
 # what shows as it sets out (a leap's shows as it lands)

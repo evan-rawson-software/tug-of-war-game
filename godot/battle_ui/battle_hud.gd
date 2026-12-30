@@ -599,6 +599,7 @@ func _layout() -> void:
 		banner_lbl.add_theme_font_size_override("font_size", floori(banner_lbl.get_theme_font_size("font_size") * room / banner_lbl.size.x)); banner_lbl.reset_size()
 	var bw := maxf(maxf(banner_lbl.size.x, banner_sub.size.x) + UI.px(160), banner_lbl.size.x / 0.84)
 	var by := (UI.px(80) + console_top()) * 0.42
+	if ctl and ctl.outpost() and ctl.st.phase == "combat": by = console_top() - UI.px(85)   # clear of the outpost, where new units come down
 	rib.grow = banner_sub.size.y * (1.0 - 1.0 / maxi(1, banner_sub.get_line_count()))   # a line for each twist
 	rib.size = Vector2(bw, UI.px(130) + rib.grow); rib.position = Vector2(vs.x / 2.0 - bw / 2.0, by - UI.px(65))
 	banner_lbl.position = Vector2(vs.x / 2.0 - banner_lbl.size.x / 2.0, by - UI.px(56))
