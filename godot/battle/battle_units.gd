@@ -612,7 +612,7 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 			var left := 1.0 - _hopped(r)
 			nx += r.out.x * left + r.away * _apart(r); nz += r.out.z * left
 		if r.come:
-			entrances.step(r, nx, nz, sdt, rdt)
+			entrances.step(r, nx, nz, fall, rdt)   # (fall: a round may end while one still comes, and it would stay unseen all build phase)
 			if r.come:
 				var off := entrances.off(r)
 				nx += off.x; nz += off.z

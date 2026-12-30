@@ -15,11 +15,12 @@ vec4 mask_at(vec2 p) {
 
 // Past the mask's sides a part of it comes again, moved by a whole repeat of the paving (flagstone.png), so each stone's edge still falls on a stone
 const float PAVING = 10.24;
-vec4 floor_mask() {
-	vec4 m = mask_at(wxz);
-	float w = smoothstep(15.5, 17.0, abs(wxz.y));
-	return w > 0.0 ? mix(m, mask_at(wxz - vec2(0.0, sign(wxz.y) * PAVING)), w) : m;
+vec4 mask_wide(vec2 p) {
+	vec4 m = mask_at(p);
+	float w = smoothstep(15.5, 17.0, abs(p.y));
+	return w > 0.0 ? mix(m, mask_at(p - vec2(0.0, sign(p.y) * PAVING)), w) : m;
 }
+vec4 floor_mask() { return mask_wide(wxz); }
 
 // 0 at the player's tower, 1 at the enemy's
 float enemy_side() {
