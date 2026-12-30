@@ -136,6 +136,9 @@ class Unit:
 	var dragged: int = 0
 	var tamed: bool = false    # Fenja: an enemy she paid for (comeTamed)
 	var kin = null             # tamed: the building it came from, for its look and its card: {"def", "level", "path"}, or null
+	var giant: bool = false    # the Sleeping Giant, awake (Sim.wakeGiant): of no faction or element
+	var riseT: float = 0.0     # he is getting up: he neither acts nor can be hurt
+	var wall: float = -1.0     # while the giant sleeps ahead of it: how far it can walk, and where it strikes him (Sim.walled). -1: the way is free
 	var lord: bool = false     # the last boss himself, out of his tower (see gateBreaks), and the damage he has dealt
 	var dmgDone: float = 0.0
 	# for speed only: the unit's place in st.units this tick (see indexUnits()), and its position when the tick's
@@ -221,6 +224,10 @@ class Unit:
 
 	# How near it has to be to strike this one. Range is measured between middles, and bodies are pushed apart till they only touch: two
 	# big ones (a Titan and the Warlord) would stand chest to chest out of each other's reach, so whoever touches its target can hit it
+	# whether the sleeping giant lies between it and this enemy: it can shoot over him, but not walk to it
+	func over(e: Unit) -> bool:
+		return wall >= 0 and not flying and (e.pos > wall if side == 0 else e.pos < wall)
+
 	func reachOf(e: Unit) -> float:
 		var touch := rad + e.rad + 0.1
 		return rng if rng > touch else touch
@@ -250,6 +257,7 @@ class Unit:
 			if walks:
 				pos += dx * k
 				lat += dy * k
+		elif wall >= 0: pos = move_toward(pos, wall, step)
 		elif not flying: pos += step if side == 0 else -step
 		else: pos = move_toward(pos, goal, step)
 
@@ -271,7 +279,7 @@ class Unit:
 				walks = true
 				pos += dx * k
 				lat += dy * k
-		elif absf((L if side == 0 else 0.0) - pos) <= rng:
+		elif absf((wall if wall >= 0 else L if side == 0 else 0.0) - pos) <= rng:   # the tower, or the giant asleep before it
 			return 3 if cd <= 0 else 1
 		else:
 			onward(spd * f * dt)
@@ -292,6 +300,7 @@ class Shot:
 	var gun: int = -1          # co-op: the player (their side) whose shot of the shared tower this is; -1: the tower's own, or a Spiresinger's
 	var whose: int             # a tower's: the side whose levels and element it carries
 	var landed: bool = false
+	var giant: bool = false    # it flies at the sleeping giant, not at the tower
 	func missed() -> bool: return by != null and blows.is_empty() and dmg == 0   # its shooter was blinded
 	var at := Vector2.ZERO     # where it landed (pos, lat), for what draws the battle
 
@@ -489,6 +498,7 @@ class SideState:
 	var towerCount := Building.new()   # what its tower has done, counted as a building's is (its def is empty)
 	var restCount := Building.new()    # what no building of its has done: storm bolts, a Bone Colossus, units whose building was sold
 	var champCount := Building.new()   # what the last boss himself, or the Headsman, has done
+	var giantCount := Building.new()   # what the giant has done since he joined it
 	var tameCount := Building.new()    # what the enemies Fenja tamed have done
 	var catches: Array = []  # Fenja: the enemies killed this round that she could tame (Unit),
 	var cages: Array = []    # the ones on offer now, after the round (cagesOf),
