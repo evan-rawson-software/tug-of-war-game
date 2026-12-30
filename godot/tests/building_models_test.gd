@@ -73,6 +73,7 @@ func _ink() -> void:
 	if gs: gs.debug.art_set = "ink"
 	ok(BM.art() == "ink", "Ink Legend is the art drawn")
 	for def in GD.BUILDINGS + (GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS).filter(func(b): return Lent.building(b.id) == "" or Ink.has_building(b.id)): if _ink_files(def.id): _ink_one(def)
+	for def in preload("res://godot/battle/tools/hero_defs.gd").all(): if Ink.has_building(def.id) and _ink_files(def.id): _ink_one(def)
 	if _ink_files("gold_mine"): _ink_mine()
 	_ink_in_builds()
 	if gs: gs.debug.art_set = art

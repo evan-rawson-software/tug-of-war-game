@@ -84,6 +84,8 @@ heads from `units/chimera.py`: after a change there, build both.
 **Fenja's own** (`c_pen` Whistler's Pen with the `trapper`) are only here in the same way. The Trapper moves on the Cobblekin's rig with clips of its own (it hits on frame 10, its ability lands on frame 14).
 The Pen takes its collar, bell, whistle and trap from `units/trapper.py`: after a change there, build both. What a tamed unit wears is not a model file: see "Tamed units" in [unit-looks.md](unit-looks.md).
 
+**Hero buildings** (`n_…`, `tools/blender/ink/heroes.json`) are only here in the same way, each with its hero: `INK.md`, "Heroes", says what makes one, and [unit-moves.md](unit-moves.md) how their several ability moves are named and called.
+
 ## The stops of a run
 
 The scenes behind the menus and at a run's stops (Evan, 2026-12-26: "do a pass on the 3d models for the forge and any other similar events etc. Anything that was generated prior to us selecting our 3d art style") are in this look too: the Forge, the market and the Quartermaster, events, rewards, the camp and Run history, the war table, and the run's end.
