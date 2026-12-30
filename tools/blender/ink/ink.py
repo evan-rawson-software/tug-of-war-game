@@ -280,6 +280,12 @@ def pack(path, cut=False):
         v = {'buffer': 0, 'byteOffset': len(out), 'byteLength': y.nbytes}
         if st: v['byteStride'] = st
         out.extend(y.tobytes()); views.append(v); return len(views) - 1
+    had = set()
+    for m in j.get('meshes', []):       # meshes alike share their numbers in the file: each gets its own, or they would be packed twice
+        for p in m['primitives']:
+            for q, k in [(p['attributes'], k) for k in p['attributes']] + [(p, 'indices')]:
+                if q[k] in had: j['accessors'].append(dict(j['accessors'][q[k]])); q[k] = len(j['accessors']) - 1
+                had.add(q[k])
     old = list(range(len(j['accessors']))); done = set()
     def put(i, y, ct, norm=False, ty=None, st=None):
         a = j['accessors'][i]; a['bufferView'] = view(y, st); a.pop('byteOffset', None); a['componentType'] = ct; a.pop('normalized', None)

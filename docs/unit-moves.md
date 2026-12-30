@@ -62,6 +62,16 @@ A hero (the one unit of a hero building) has several abilities, so in place of `
 - Aurum's `rebuild` begins in the heap that `die` ends in, so the rules have to leave that heap lying (a dead unit is sunk or burnt otherwise), and send the event when it starts to rise: it stands 1.25 s later.
 - `anim_film.tscn --units brunna_thunderhand --strip` has a row for each move; `--move clap4` films one alone. It, the checks and the build know the heroes from `tools/blender/ink/heroes.json` until the game's data has them.
 
+## The Sleeping Giant
+He is of no faction, element or building, and has three clips no other unit has (`moves/sleeping_giant.py`, played by `godot/battle/sleeper.gd`):
+
+- `sleep` loops, on his back; `flinch` is played over it as he is struck, once a second at most. Both begin and end in one pose, which `wake` begins in and `idle` follows, so a change of one is a change of all three (`unit_models_test.gd`, `_giant`).
+- In these clips he lies behind the spot he will stand on: his feet stay near it and his middle is `AWAY` metres of the model behind. `sleeper.gd` has the same number, and moves him back to the middle of the lane, and turns him to the other side, while he takes the last steps of `wake`.
+- `wake` runs as long as the rules give him to get up (`rise` in the twist's numbers); another time there stretches or squeezes it.
+- His cloth is grey while he sleeps (`Ink.NEUTRAL`), and his side's colour runs into it as he gets up. In a team it is the whole team's blue: he is nobody's in particular.
+- He is 11.5 world units long and drawn at `SIZE` 2.75; on a team's lane he sleeps longer (`TEAM_WIDER`) and stands a little taller. His light copy has 9,500 triangles, since there is one of him and he is seen big.
+- To see him: `battle_demo.tscn -- --giant 0/26 --shots <dir> --shot a:t=27,gx=1,zoom=0.5` wakes him 26 seconds in, on your side (1: on the enemy's).
+
 ## Looking at it
 
 ```bash

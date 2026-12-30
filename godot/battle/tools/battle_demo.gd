@@ -11,6 +11,7 @@
 #   Each --shot is name:key=value,...  t = battle seconds (combat time), zoom (1 = whole lane), panx / panz (world units
 #   from the framing's centre), build=1 (the build view), units=N (top the lane up to N units first).
 #   --hero brunna_thunderhand puts that hero into the thick of the fight, one on each side, at the size the game draws heroes; hero=1 in a --shot looks at yours, hero=2 at the enemy's.
+#   --giant 0/40 puts the Sleeping Giant across the lane; he wakes 40 battle seconds in, on side 0 (yours) or 1. gx=1 in a --shot looks at the middle of the lane, where he lies, gx=2 at him once he is up.
 #   you=3/0.55 and foe=4/0.3 in a --shot (or --tower you=3/0.55,foe=4/0.3 for the whole battle) give that side's tower
 #   so many upgrades and that share of its life; watch=1 looks at your tower, 2 at the enemy's; lord=1 breaks the last boss's gate.
 # Benchmark (frame time and the view's own CPU time with N units on the lane):
@@ -30,6 +31,7 @@ var players := 1       # 2 to 4: co-op
 var sunder := false    # the Sundered Field
 var ground := -1
 var hero := ""
+var giant := []        # the Sleeping Giant: [whom he joins, when he wakes (battle seconds)]
 var heroes := []       # that hero, on either side
 var speed := 1.0
 var paused := false
@@ -57,6 +59,7 @@ func _ready() -> void:
 			"--seed": seed_value = int(args[i + 1]); i += 1
 			"--coop": players = 2
 			"--hero": hero = args[i + 1]; i += 1
+			"--giant": giant = [int(args[i + 1].get_slice("/", 0)), float(args[i + 1].get_slice("/", 1))]; i += 1
 			"--sunder": sunder = true
 			"--ground": ground = int(args[i + 1]); i += 1
 			"--players": players = int(args[i + 1]); i += 1
@@ -102,6 +105,7 @@ func new_battle() -> void:
 		for k in players - 1: sc.pools.append(ids.slice(k * 6, k * 6 + 6))
 		opts["coop"] = range(players - 1).map(func(k): return {"ids": sc.pools[k], "enemy": Sim.rollEnemy(seed_value + 101 + k), "player": {}, "foe": {}})
 	opts.sunder = sunder
+	if giant.size(): opts.twists = ["giant"]
 	var foe := Sim.rollEnemy(seed_value)
 	if ground >= 0: foe.ground = ground
 	st = Sim.newBattle(sc.pool, foe, opts)
@@ -264,6 +268,9 @@ func _heroes() -> void:
 
 func _step_battle() -> void:
 	if st.phase == "combat" and st.time > 8.0: _heroes()
+	if giant.size() and st.has("giant") and st.giant.asleep and st.phase == "combat":
+		if st.time >= giant[1]: st.giant.dealt = [0.0, 0.0]; st.giant.dealt[giant[0]] = st.giant.max; st.giant.hp = 0.0
+		else: st.giant.hp = maxf(st.giant.hp, 1.0)
 	if st.phase == "build":
 		_build_phase(); Sim.startRound(st)
 	_tick()
@@ -298,6 +305,7 @@ func _shots(dir: String, shots: Array) -> void:
 			view.camera.centre_on(c / maxi(1, n) + Vector3(o.panx, 0, o.panz))
 		for u in heroes: if view.units.recs.has(u.id): view.units.recs[u.id].tall = 1.25      # (battle_units.gd HERO, once their rules are in)
 		if o.get("hero", 0.0) > 0: for u in heroes: if u.side == int(o.hero) - 1 and view.units.recs.has(u.id): view.camera.centre_on(Vector3(view.units.recs[u.id].x + o.panx, 0, view.units.recs[u.id].z + o.panz))
+		if o.get("gx", 0.0) > 0: view.camera.centre_on(Vector3(L.wx(st.giant.unit.pos if o.gx > 1 and st.giant.unit != null else st.giant.pos) + o.panx, 0, o.panz))
 		if o.watch > 0: view.camera.centre_on(Vector3((L.TOWER_X[0] if o.watch < 2 else view.field.foe_x) + o.panx, 0, o.panz))
 		view.camera.snap()
 		_update_hud()

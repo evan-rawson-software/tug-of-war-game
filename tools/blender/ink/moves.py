@@ -126,7 +126,7 @@ def stride(p, given=None, C=None):
     return round(float(np.median(s)), 3) if s else None
 
 # ---------------------------------------------------------------- checking
-METRE = 1.2; SIZE = {'ironhide': .82, 'stone_titan': .9, 'the_ashen_warlord': 1.36, 'skeleton': 1.15, 'flung_goblin': 1.4}      # battle_units.gd SIZE
+METRE = 1.2; SIZE = {'ironhide': .82, 'stone_titan': .9, 'the_ashen_warlord': 1.36, 'skeleton': 1.15, 'flung_goblin': 1.4, 'sleeping_giant': 2.75}      # battle_units.gd SIZE
 HERO = {b['unit']['name'].lower().replace(' ', '_') for b in json.load(open(os.path.join(HERE, 'heroes.json')))}      # battle_units.gd HERO: drawn 1.25 times as big
 def rules(slug):
     D = json.load(open(os.path.join(REPO, 'godot', 'data', 'game_data.json'))); us = [b['unit'] for b in D['BUILDINGS'] + D['COMMANDER_BUILDINGS'] + D.get('UNIQUE_BUILDINGS', []) + D.get('HERO_BUILDINGS', []) + json.load(open(os.path.join(HERE, 'heroes.json'))) if b.get('unit')] + list(D['SUMMONS'].values())
@@ -136,7 +136,7 @@ def check(slug):
     body = next(b for b in ('chest', 'body', 'torso', 'spine', 'hips') if b in bones); head = next((b for b in ('head', 'rhead') if b in bones), body); fly = u.get('kind') == 'flying'; siege = u.get('kind') == 'siege'
     P = lambda c, b: C[c][b][:, :3, 3]
     far = lambda c, b: float(np.linalg.norm(np.ptp(P(c, b)[:, 1:], axis=0))) / top        # how far a bone travels, seen from the side, as a share of its height
-    small = .8 * (.5 if slug in ('stone_titan', 'furnace_golem', 'the_ashen_warlord', 'rimehorn', 'bone_colossus') else 1)
+    small = .8 * (.5 if slug in ('stone_titan', 'furnace_golem', 'the_ashen_warlord', 'rimehorn', 'bone_colossus', 'sleeping_giant') else 1)
     st = m.get('stride'); n = len(P('walk', body)) - 1; line = ['%s  %s spd %s ivl %s rng %s' % (slug, u.get('kind'), u.get('spd'), u.get('ivl'), u.get('rng'))]
     if st and u.get('spd'):
         rate = u['spd'] * .5 / (METRE * SIZE.get(slug, 1) * (1.25 if slug in HERO else 1)) / st * n / 24; line.append('walk %d frames, stride %.2f, plays at x%.2f, %.1f loops a second; body %.3f head %.3f' % (n, st, rate, rate * 24 / n, far('walk', body), far('walk', head)))
