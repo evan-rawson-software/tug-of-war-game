@@ -1790,7 +1790,7 @@ static func triggerSide(st: Dictionary, si: int) -> void:
 	if over != null:
 		var n: int = st.units.size()
 		spawnBuilding(st, si, over, 0.0, true, waves(side, over))
-		side.did("Automata", st.units.size() - n)
+		side.did("Automata", st.units.size() - n if not isHero(over.def) else 1)   # a hero is stronger for it, and no more of him come
 
 # Tidecaller's Conch: whether a building's units come in waves, twice as many each time it spawns, whatever makes it spawn
 static func waves(side: SideState, b: Building) -> bool:
