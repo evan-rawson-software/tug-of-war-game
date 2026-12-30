@@ -157,9 +157,9 @@ func about(c, b) -> String:
 	_add(r, b)
 	return _tip(r)
 
-# The Sundered Field: each player has a strip and an enemy of their own
+# The Sundered Field: each player has a strip and an enemy of their own (Split Lane has strips too, but there both teams fight as one)
 func _alone() -> bool:
-	return ctl.players() > 1 and int(ctl.st.get("strips", 0)) > 1
+	return ctl.sundered()
 
 # the players' sides, yours first
 func _team() -> Array:

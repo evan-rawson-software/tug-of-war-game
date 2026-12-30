@@ -98,7 +98,7 @@ func _mark(si: int, k: String) -> Mark:
 func _pick(st: Dictionary) -> void:
 	var ctl = hud.ctl
 	var best := -1.0; var bs = null; var bk := ""
-	var alone: bool = ctl.players() > 1 and int(st.get("strips", 0)) > 1     # The Sundered Field: each fights an enemy of their own
+	var alone: bool = ctl.sundered()     # The Sundered Field: each fights an enemy of their own
 	for s in st.sides:
 		if s.big.is_empty() or alone and s.team == 1 and s.idx != ctl.me + 1: continue
 		for k: String in s.big:
