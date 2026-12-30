@@ -48,14 +48,14 @@ const LONG := ["coop_net_test", "coop_ui_test", "ui_run_test", "echoes_test", "c
 # the tests of each area. `quick` runs those of every area with a change in it, and ALWAYS
 const ALWAYS := ["cards_test", "controller_test", "first_frame_test", "coop_save_test"]
 const AREAS := {
-	"godot/sim/": ["says_test", "roles_test", "battles_test", "factions_test", "elements_test", "relics_test", "traits_test", "twists_test", "elite_fights_test", "targets_test", "holds_test", "counts_test", "empty_lane_test", "tower_aim_test", "pick_up_test", "echoes_test"],
+	"godot/sim/": ["says_test", "giant_test", "roles_test", "battles_test", "factions_test", "elements_test", "relics_test", "traits_test", "twists_test", "elite_fights_test", "targets_test", "holds_test", "counts_test", "empty_lane_test", "tower_aim_test", "pick_up_test", "echoes_test"],
 	"godot/data/": ["roles_test", "battles_test", "factions_test", "run_test", "events_test", "commanders_test", "copies_test", "tiers_test", "echoes_test", "stage_test"],
 	"godot/run/": ["run_test", "events_test", "deck_test", "tiers_test", "elite_fights_test", "copies_test", "uniques_test", "endless_test", "commanders_test", "coop_test"],
 	"godot/net/": ["coop_net_test", "coop_resume_test", "coop_missing_test", "tower_aim_net_test", "tower_picks_net_test", "tame_net_test", "speed_vote_test", "steam_invite_test"],
 	"godot/steam/": ["steam_offline_test", "echo_proof_test", "echoes_test", "steam_invite_test"],
 	"godot/bots/": ["battles_test", "run_test"],
 	"godot/ui/": ["ui_run_test", "map_test", "small_screen_test", "relic_cards_test", "bonus_card_test", "uniques_ui_test"],
-	"godot/battle_ui/": ["says_test", "player_colors_test", "bonus_signs_test", "hud_test", "screen_test", "controls_test", "build_box_test", "damage_list_test", "picking_test", "read_units_test", "report_test", "partners_test", "foe_gold_test"],
+	"godot/battle_ui/": ["says_test", "giant_ui_test", "player_colors_test", "bonus_signs_test", "hud_test", "screen_test", "controls_test", "build_box_test", "damage_list_test", "picking_test", "read_units_test", "report_test", "partners_test", "foe_gold_test"],
 	"godot/battle/": ["entrances_test", "element_fx_test", "skeletons_test", "screen_test", "player_colors_test", "shots_test", "unit_motion_test", "tower_looks_test", "lands_test", "scars_test", "warlord_test", "lane_looks_test"],
 	"godot/ink/": ["lands_test", "player_colors_test", "lane_looks_test", "tower_looks_test", "unit_models_test", "building_models_test"],
 	"assets/": ["unit_models_test", "building_models_test", "tower_looks_test", "sound_test", "relic_icons_test"],

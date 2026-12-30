@@ -205,10 +205,11 @@ func _wild() -> bool:
 		var last := []
 		var stops := []
 		for row in r.map.floors: stops += row
+		var mid: int = stops.filter(func(n): return n.type == "midboss")[0].floor   # an elite before him has its own twist and no other
 		for n in stops:
 			var tw := Run.twists(r, n).map(func(t): return t.id)
 			var one := n.get("enemy") != null and Run.twist(n) != null
-			ok(tw.size() == (0 if not one else 1 if n.type == "midboss" else 2), "seed %d floor %d: %s" % [s, n.floor, tw])
+			ok(tw.size() == (0 if not one else 1 if n.type == "midboss" or n.type == "elite" and n.floor < mid else 2), "seed %d floor %d: %s" % [s, n.floor, tw])
 			ok(Run.twists(easy, n).size() == int(one), "one on the tier below")
 			if tw.size() < 2: continue
 			ok(tw[0] == n.enemy.modifier and tw[0] != tw[1] and not (tw[0] in ["tight", "ley"] and tw[1] in ["tight", "ley"]), "two that go together: %s" % [tw])
