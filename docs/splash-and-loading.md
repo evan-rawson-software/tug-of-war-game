@@ -22,4 +22,4 @@ Evan, 2026-12-23: "On the main menu, the animated 3d background is out of date. 
 
 ## The logo and the key art
 
-Original art. The logo and the icon's emblem are made in Blender by `logo.py` in `tools/blender/logo/` (see its README). The key art shows the game's own Ink Legend models since 2026-12-23, taken by `godot/ink/tools/ink_art.tscn` with the sky and land of `tools/blender/ink/splash.py` (`docs/ink-legend.md`). Files: `godot/ui/theme/textures/logo.png`, `splash_art.jpg`, `boot_splash.png`, `icon.png`.
+Original art. The logo, NOT ANOTHER STEP over blue and red war cloth with a sword driven down behind it, is drawn in the Ink Legend look by `title.py` in `tools/blender/logo/`, and the icon's emblem is made in Blender by `logo.py` there (see its README). The key art shows the game's own Ink Legend models since 2026-12-23, taken by `godot/ink/tools/ink_art.tscn` with the sky and land of `tools/blender/ink/splash.py` (`docs/ink-legend.md`). Files: `godot/ui/theme/textures/logo.png`, `splash_art.jpg`, `boot_splash.png`, `icon.png`.

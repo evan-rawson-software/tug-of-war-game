@@ -3,8 +3,10 @@ config_version=5
 
 [application]
 
-config/name="Tug Of War"
+config/name="Not Another Step"
 config/description="Roguelite tug of war autobattler"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="godot/app_userdata/Tug Of War"
 config/features=PackedStringArray("4.7", "Forward Plus")
 run/main_scene="res://godot/ui/main.tscn"
 boot_splash/bg_color=Color(0.0431, 0.0431, 0.0667, 1)

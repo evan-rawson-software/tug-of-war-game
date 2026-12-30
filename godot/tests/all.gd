@@ -58,6 +58,7 @@ const AREAS := {
 	"godot/battle_ui/": ["says_test", "player_colors_test", "bonus_signs_test", "hud_test", "screen_test", "cart_view_test", "giant_ui_test", "controls_test", "build_box_test", "damage_list_test", "picking_test", "read_units_test", "report_test", "partners_test", "foe_gold_test"],
 	"godot/battle/": ["hero_fx_test", "entrances_test", "element_fx_test", "skeletons_test", "screen_test", "player_colors_test", "shots_test", "unit_motion_test", "tower_looks_test", "lands_test", "scars_test", "warlord_test", "lane_looks_test"],
 	"godot/ink/": ["lands_test", "player_colors_test", "lane_looks_test", "tower_looks_test", "unit_models_test", "building_models_test"],
+	"project.godot": ["title_test"],
 	"assets/": ["unit_models_test", "building_models_test", "tower_looks_test", "sound_test", "relic_icons_test"],
 }
 

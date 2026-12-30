@@ -1,4 +1,4 @@
-# Handoff prompt: Tug Of War Game
+# Handoff prompt: Not Another Step (until 2026-12-30: Tug Of War)
 
 Paste everything below the line into a new session.
 
@@ -27,7 +27,7 @@ Rules 1, 2, 3, 5, 7, 9 and 10 are his instructions. Rules 4, 6 and 8 are habits 
 
 ## The game
 
-A roguelite deckbuilder, base builder, tug of war autobattler for Steam. You place buildings on a grid. Each 26-second round the buildings trigger, mostly spawning units that march down one lane and fight; between rounds there is an untimed build phase. Destroy the enemy tower to win.
+Not Another Step: a roguelite deckbuilder, base builder, tug of war autobattler for Steam. You place buildings on a grid. Each 26-second round the buildings trigger, mostly spawning units that march down one lane and fight; between rounds there is an untimed build phase. Destroy the enemy tower to win.
 
 - **Buildings:** 48, one per pairing of 8 factions and 6 elements: 40 spawners and 8 auras. On top of them each commander brings one of their own, and a run can hold one of 4 unique ones. Each has its own shape of 1 to 7 tiles that turns but never mirrors, and fitting them is part of the challenge. An aura strengthens the spawners it touches.
 - **Rolls and traits:** a building on offer has rolled health and damage, up to 25% up or down, with a colour for how good the roll is. Some have a trait (Thorns, Shielded and so on); a rare one is Aether, which counts for your strongest element.

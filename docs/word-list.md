@@ -16,6 +16,10 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 6. **Cut what the icon, the picture, the colour or the title already says.** No "in reach", "m", "of the battle" unless it changes a choice.
 7. **Every number is the game's own.** `godot/tests/cards_test.gd` compares texts with the rules: add new texts to it.
 
+## The game's name
+
+**Not Another Step** (Evan, 2026-12-30), with those capitals, everywhere players see it. Not "Tug Of War", its name before. "Tug of war" in small letters may still say how it plays.
+
 ## The words
 
 | Use | For | Not |
