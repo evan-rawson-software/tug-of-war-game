@@ -177,6 +177,9 @@ func _brunna() -> void:
 	ok(play(3, func(): return big.hp < 9e4 and big.stunT > 0) and n("hammer") == 1 and weak != null, "Hammer throw: at the most health")
 	Sim.stun(u, 5)
 	ok(not (u.stunT > 0), "Unshakable")
+	st.sides[1 - S].levels["Frost"] = 6
+	for i in 2 * int(C.shatterStacks): Sim.applyChill(st, weak, u)
+	ok(not (u.slowT > 0) and not (u.frozenT > 0), "Unshakable: nor do six Frost buildings freeze her")
 
 func _linnea() -> void:
 	battle()

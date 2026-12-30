@@ -2542,7 +2542,7 @@ static func applyChill(st: Dictionary, att: Unit, tgt: Unit) -> void:
 	var ss: SideState = st.sides[att.owner]
 	if has(ss, "Frost", att): applySlow(tgt, C("frostTime"), 1 - bonusC(ss, "Frost", "frostSlow"))
 	else: applySlow(tgt, C("chillTime"), 1 - C("chillSlow"))
-	if st.sides[att.owner].lv("Frost") >= 6:
+	if st.sides[att.owner].lv("Frost") >= 6 and not tgt.trUnstoppable:   # who can't be slowed or frozen doesn't take ×2 damage as if it were
 		tgt.chill += 1
 		if tgt.chill >= int(C("shatterStacks")):
 			tgt.chill = 0
