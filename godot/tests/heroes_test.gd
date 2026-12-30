@@ -65,6 +65,14 @@ func _building() -> void:
 	Sim.startRound(st)
 	ok(mine.call().size() == 1 and mine.call()[0] != u, "one who fell is back in the next round")
 
+	# sold and placed again while he stands: still one, who learns with the new building
+	u = mine.call()[0]
+	st.phase = "build"; st.round += 1
+	Sim.sell(st, 0, b.uid)
+	b = Sim.place(st, 0, "n_brunna", at[0], at[1], at[2])
+	Sim.startRound(st)
+	ok(mine.call() == [u] and u.src == b.uid and Sim.heroOf(st, 0, b) == u, "his building sold and placed again sends no second one")
+
 func _spot(id: String):
 	for y in int(C.gridH):
 		for x in int(C.gridW):

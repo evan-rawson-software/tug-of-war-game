@@ -1099,9 +1099,10 @@ static func renew(st: Dictionary, u: Unit, spec: Dictionary, L: int) -> void:
 	u.shield = maxf(u.shield, was)
 	ab(st, "renew", u, u, 0.6, {"up": int(u.maxHp > had)})
 
+# by his name, since there is only one: he may still stand from before his building was sold and placed again, or be up again as himself (comeBack)
 static func heroOf(st: Dictionary, si: int, b: Building) -> Unit:
 	for u: Unit in st.units:
-		if u.hero and not u.dead and u.owner == si and u.src == b.uid: return u
+		if not u.dead and u.owner == si and not u.tamed and u.name == b.def.unit.name: return u
 	return null
 
 # whatever would send one more of him (War Drums, a Moonwell, a relic) makes him stronger instead
@@ -1650,6 +1651,10 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		spec.n = 1.0
 		paid = minf(paid, 1.0)
 		if hero != null:
+			if hero.summon:   # up again as himself: his building's once more
+				hero.summon = false
+				hero.bounty = worth if paid else 0
+			hero.hero = true; hero.src = b.uid
 			renew(st, hero, spec, b.level)
 			if more > 0: hearten(hero, more)
 			return
