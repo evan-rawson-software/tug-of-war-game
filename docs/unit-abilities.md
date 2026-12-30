@@ -41,6 +41,7 @@ Kept abilities (effect only, the unit plays its normal attack; but the Lancer, m
 - 'gdive'    Gargoyle's Crushing dive: its first hit on an enemy, or on the tower. pos/lat = Gargoyle. t 0.5
 - 'fling'    Doomflinger drops a goblin. pos/lat = landing point. t 0.5
 - 'cinder'   Cinder Ghoul (or anything with deathBurst or the Volatile trait) explodes on death. pos/lat = it, r. t 0.5
+- 'blaze'    an enemy that dies burning explodes (the Flame Adept's Wildfire). pos/lat = it, r. t 0.6
 - 'split'    a unit with Splitting fell and left two small copies. id = the one that fell, pos/lat = it, ids = the two (`Unit.piece`). t 0.5. The
   fallen one swells and bursts, and the two hop out of it (battle_units.gd `SWELL`, `HOP`; docs/unit-looks.md)
 Summons (Evan, 2026-12-19: "Build both"; bodies marked * play their `ability` move):
@@ -55,6 +56,7 @@ Beastkin and Automata (Evan, 2026-12-22: "Both now"; bodies marked * play their 
 - 'lockon'     a Coldsteel Sentry's shot at the same enemy again. pos/lat = target, n = shots in a row (0 to 10). t 0.25
 - 'relay'      a Spark Drone's hit jumping on. pos/lat = first target, b = the next. t 0.2
 - 'reassemble'* a Cobblekin rising out of two. pos/lat = it. t 0.6
+- 'mirror'* a fallen Decoy's copy (Mirror image). pos/lat = it. t 0.6
 - 'lure'*      a Decoy drawing a ranged enemy's fire (at most every 3 s each). pos/lat = it. t 0.5
 - 'meltdown'*  a Furnace Golem going below 30% health. pos/lat = it. t 0.6
 - 'charged'    a unit leaving with a Beacon Relay's shield. pos/lat = it. t 0.5

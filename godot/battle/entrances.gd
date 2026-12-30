@@ -87,7 +87,7 @@ func clear() -> void:
 # the event (Sim.ab) that brought unit id up, or null
 func _event(id: int):
 	for f in units._st.fx:
-		if f.get("k") == "ab" and (f.get("up") == id or f.a in ["relight", "reassemble", "wake"] and f.id == id): return f
+		if f.get("k") == "ab" and (f.get("up") == id or f.a in ["relight", "reassemble", "mirror", "wake"] and f.id == id): return f
 	return null
 
 func begin(r) -> void:
@@ -100,7 +100,7 @@ func begin(r) -> void:
 	var name := str(u.name)
 	if f != null and f.has("up"): c.how = "rise"
 	elif f != null and f.a == "relight": c.how = "stand"
-	elif f != null and f.a == "reassemble": c.how = "build"
+	elif f != null and f.a in ["reassemble", "mirror"]: c.how = "build"
 	elif f != null and f.a == "wake" or name == "Bone Colossus": c.how = "giant"; c.big = true
 	elif name == "Greater Demon": c.how = "gate"; c.big = true
 	elif name == "The Headsman": c.how = "drop"; c.big = true

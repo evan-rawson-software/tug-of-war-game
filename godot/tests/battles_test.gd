@@ -98,10 +98,6 @@ func _paths() -> void:
 			var s: Sim.SideState = x.s
 			ok(Sim.needsPath(x0.b, 4) and not Sim.needsPath(x.b, 4) and x.b.path == p, key + ": pending until picked")
 			match d.id + p:
-				"h_shadowA":
-					Sim.startRound(x.st)
-					while x.st.phase == "combat": Sim.tick(x.st, float(GD.CFG.dt))
-					ok(x.st.phase == "over" or s.scout.size() >= mini(1, x.st.sides[1].placed.size()), "Scouting reveals an enemy building")
 				"h_shadowB":
 					var c = Sim.place(x.st, 0, "h_earth", 3, 1)
 					ok(c != null and Sim.effectiveSpec(s, c).traits.get("cloak") and not x.b in Sim.neighbors(s, c), "Wider net reaches a diagonal spawner")
@@ -112,6 +108,12 @@ func _paths() -> void:
 				"e_lightB": ok(Sim.place(x.st, 0, "h_earth", 1, 2, 1) != null and Sim.retriggered(s).size() == 2, "Twin wells fires two spawners")
 				_:
 					ok(spec(x0) != spec(x), key + ": changes its units")
+					if d.id + p == "h_shadowA":
+						var hid := Sim.makeUnit(x.st, 0, Sim.effectiveSpec(s, x.o), 50.0, null, null, null, false)
+						var prey := Sim.makeUnit(x.st, 1, Sim.effectiveSpec(x0.s, x0.o), 51.0, null, null, null, false)
+						var hard: float = Sim.blow(x.st, hid, prey).m
+						hid.first = false
+						ok(near(hard, (1 + float(d.paths.A.v)) * Sim.blow(x.st, hid, prey).m), key + ": the first attack only, twice as hard")
 					if d.id + p == "d_stormB": ok(near(spec(x0)[2] / spec(x)[2], 1 + float(d.paths.B.v)) and spec(x0)[1] == spec(x)[1], key + ": units beside it attack faster, no harder")
 					if d.paths[p].get("grow", false):
 						var x5 := setup(d.id, 5, p)

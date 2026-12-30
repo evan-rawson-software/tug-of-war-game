@@ -15,6 +15,7 @@ compare at a glance:
 | Rarity strip | The tile's top edge in the rarity colour (Bronze, Silver, Gold) |
 | Picture | The building's 3D model (see Pictures below) |
 | Shape | The tiles it takes on the base, in the picture's top right corner (`Tile._plan`), on every card of a building: shops, rewards, events, the Forge, the deck (Evan, 2026-12-28: "You should see a buildings shape in the card in the shop / draft so you dont have to click on it to see the shape") |
+| Role | What its unit is good for, in the picture's top left corner (`Tile._role`; `docs/roles.md`); beside a trait's badge, or under it where the shape is wide. None on an aura |
 | Name | Cinzel, two lines at most |
 | Badges | Faction, element and rarity, and the aura mark on auras (icons, below) |
 | Footer | Price in crowns (red when you can't afford it); a Deal, Full price or Sold note stands over the card |
@@ -243,7 +244,8 @@ The stat pictures are the files `godot/battle_ui/icons/s_hp.svg`, `s_dmg.svg`, `
 battle's rich text names the same files (`ui_skin.gd` `img("s_hp")`).
 
 The damage and armor icons are the files `godot/battle_ui/icons/k_*.svg`, drawn by `godot/battle_ui/tools/type_icons.py`, on every screen
-(`Icons.type("Heavy")`, `UI.img("k_Heavy")`). Factions, elements and the aura mark are the round ones.
+(`Icons.type("Heavy")`, `UI.img("k_Heavy")`). Factions, elements and the aura mark are the round ones. A unit's role is a white mark on a
+dark banner with a gold edge (`role_*.svg`, `Icons.role("Tank")`, `docs/roles.md`).
 
 Tooltips are written like this: `Humans faction`, `Aura: affects units from adjacent buildings`,
 `Piercing damage: strong vs Light, weak vs Medium`, `Takes 3 tiles`.

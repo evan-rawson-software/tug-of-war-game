@@ -183,17 +183,25 @@ func drop(r) -> void:
 	_trails.append(r.trail); r.trail = null
 
 # ---------- moments ----------
-# a blow (or a shot) of a powerful unit lands: sparks of its element, a shock ring for the strongest; big: its flourish
-func blow(r, at: Vector3, big: bool) -> void:
+# the element a unit strikes with (element_fx.gd's number), -1 for one that has none
+func element(r) -> int: return -1 if r.look.own_el else r.look.el
+
+# a blow (or a shot) of a unit lands: what its element does there, bigger with its level, and a shock ring for the strongest; big: its flourish; way: where it came from
+func blow(r, at: Vector3, big: bool, way := Vector3.ZERO) -> void:
 	var s: int = r.look.stage
-	if fx == null or _bursts >= BURSTS: return
+	if fx == null: return
+	var el := element(r)
+	if el >= 0:
+		if way == Vector3.ZERO: way = at - Vector3(r.x, at.y, r.z)
+		fx.elements.hit(el, at, way, s, big, clampf((_around(at.x, at.z) - 4.0) / 8.0, 0.0, 1.0), clampf(r.size, 0.8, 1.35))
+	if _bursts >= BURSTS or (s < 2 and r.look.made < Looks.MASTER): return
 	if r.look.made >= Looks.MASTER: fx.sparks(at, _own(r), roundi((7 if r.look.made == Looks.FLAWLESS else 4) * (0.5 if calm else 1.0)), 2.8, 0.4, 0.09, -5.0, 1.0)
 	if s < 2: return
 	if not big and randf() > thin: return
 	_bursts += 1
 	var c: Color = r.look.col
-	fx.sparks(at, c, roundi((3 + 2 * s) * (1.6 if big else 1.0) * (0.5 if calm else thin)), 2.6 + 0.5 * s, 0.35, 0.07 + 0.012 * s, -5.0, 0.9)
-	if big: fx.flash(at, c, 0.9 + 0.3 * s, 0.22)
+	if el < 0: fx.sparks(at, c, roundi((3 + 2 * s) * (1.6 if big else 1.0) * (0.5 if calm else thin)), 2.6 + 0.5 * s, 0.35, 0.07 + 0.012 * s, -5.0, 0.9)
+	if big and el < 0: fx.flash(at, c, 0.9 + 0.3 * s, 0.22)
 	if big and s >= 3: _shocks.append([Vector3(at.x, 0.07, at.z), 0.0, 0.9 + 0.45 * (s - 2), c])
 
 # it steps onto the lane

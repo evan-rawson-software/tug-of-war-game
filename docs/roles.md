@@ -11,9 +11,9 @@ and armor types"
 What is his: that units have roles, the three kinds he names, no defensive ranged units, and a way out of a blow for frail melee units. The
 list of roles, who has which, the names and all numbers are Claude's: placeholders to change after a playtest.
 
-Each building that spawns units has a `role` in `godot/data/game_data.json`. It is one word beside the unit's name on the building's sheet, in
-the battle's details panel and in a build card's tooltip (`ROLES` in `godot/ui/core/card_text.gd` has the words and their tooltips). It does
-nothing by itself. `godot/tests/roles_test.gd` holds the rules below; `-- list` prints every unit's numbers.
+Each building that spawns units has a `role` in `godot/data/game_data.json`. It is an icon on every building card, in shops and in battle, and
+the icon with one word beside the unit's name on the building's sheet, in the battle's details panel and in a build card's tooltip (`ROLES` in
+`godot/ui/core/card_text.gd` has the words and their tooltips). It does nothing by itself. `godot/tests/roles_test.gd` holds the rules below; `-- list` prints every unit's numbers.
 
 | Role | Stands for | Who |
 |---|---|---|
@@ -28,6 +28,23 @@ nothing by itself. `godot/tests/roles_test.gd` holds the rules below; `-- list` 
 | Control | stuns, slows, drags | Thunder Rider, Earthshaker, Rimefiend, Shade Imp, Fallen Lancer |
 | Anti-air | best against flyers | Wyvern Rider |
 | Scaling | stronger the longer a battle goes | Wraith; Stone Titan |
+
+## The icons
+
+Evan, 2026-12-29: "Build it", to an icon for the unit's role on building cards in the shop and in battle, so a shelf can be compared without
+opening every sheet. Claude's choices: one dark banner with a gold edge for all of them, so the shape says "role" and the white mark says which
+(damage types are square, armor is a shield, factions and elements are round); no color per role, since color already says faction, element and
+roll; top left on a shop card, over the name on a battle card; nothing on an aura, which has no unit. `godot/battle_ui/tools/role_icons.py`
+draws them.
+
+| Role | Mark | Role | Mark |
+|---|---|---|---|
+| Fighter | crossed swords | Swarm | three people |
+| Tank | a shield | Support | a plus |
+| Assassin | a dagger | Control | a swirl |
+| Glass cannon | cross hairs | Anti-air | a bird over an arrow |
+| Splash | a burst | Scaling | rising bars |
+| Siege | a cracked tower | | |
 
 ## For new buildings: assassins
 

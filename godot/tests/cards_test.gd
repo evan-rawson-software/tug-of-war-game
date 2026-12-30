@@ -63,29 +63,29 @@ func _numbers() -> void:
 		"h_frost": [[G.challengeEvery, cap, G.challengeTime], [cap, v.call("h_frost", "A")], [pc(v.call("h_frost", "B"))]],
 		"h_storm": [[tr.call("h_storm").charge], [cap], []],
 		"h_earth": [[tr.call("h_earth").spears], [v.call("h_earth", "A")], [1 + v.call("h_earth", "B")]],
-		"h_shadow": [[], [v.call("h_shadow", "A")], []],
+		"h_shadow": [[], [1 + v.call("h_shadow", "A")], []],
 		"h_light": [[G.consEvery, pc(tr.call("h_light").consecrate), G.consTime], [pc(v.call("h_light", "A"))], [S.avenge, v.call("h_light", "B")]],
 		"d_fire": [[cap], [v.call("d_fire", "A")], [pc(v.call("d_fire", "B"))]],
 		"d_frost": [[S.sunder, S.sunderT], [cap - 1, pc(v.call("d_frost", "A"))], [pc(v.call("d_frost", "B"))]],
 		"d_storm": [[S.arcs, pc(au.call("d_storm").traits.chainPct)], [S.chainN, S.arcs], [pc(v.call("d_storm", "B"))]],
 		"d_earth": [[tr.call("d_earth").quake], [S.after, cap, v.call("d_earth", "A")], [pc(v.call("d_earth", "B"))]],
 		"d_shadow": [[S.weak, S.weakT], [pc(v.call("d_shadow", "A"))], [cap - 1]],
-		"d_light": [[share.call("d_light"), cap - 1, G.breachEvery, tr.call("d_light").breach], [v.call("d_light", "A"), tr.call("d_light").breach], []],
-		"e_fire": [[S.burnT], [v.call("e_fire", "A")], []],
+		"d_light": [[share.call("d_light"), cap - 1, G.breachEvery, tr.call("d_light").breach], [pc(v.call("d_light", "A"))], []],
+		"e_fire": [[S.burnT], [cap], []],
 		"e_frost": [[], [v.call("e_frost", "A")], [1 + v.call("e_frost", "B")]],
 		"e_storm": [[S.pierce], [S.pierceN], [pc(v.call("e_storm", "B"))]],
 		"e_earth": [[S.regen], [pc(v.call("e_earth", "A"))], [pc(v.call("e_earth", "B"))]],
 		"e_shadow": [[tr.call("e_shadow").blink], [S.fin, S.finAt], [pc(v.call("e_shadow", "B")), S.dotT]],
 		"e_light": [[], [pc(v.call("e_light", "A"))], [2]],
-		"o_fire": [[share.call("o_fire"), cap - 1, S.fling], [1 + v.call("o_fire", "A")], [v.call("o_fire", "B")]],
+		"o_fire": [[share.call("o_fire"), cap - 1, S.fling], [], [v.call("o_fire", "B")]],
 		"o_frost": [[G.howlEvery, pc(tr.call("o_frost").howl), G.howlTime], [], [pc(v.call("o_frost", "B"))]],
-		"o_storm": [[G.harpoonEvery, tr.call("o_storm").harpoon], [1 + v.call("o_storm", "A")], [v.call("o_storm", "B")]],
+		"o_storm": [[G.harpoonEvery, tr.call("o_storm").harpoon], [1 + v.call("o_storm", "A")], [3, v.call("o_storm", "B")]],
 		"o_earth": [[S.kill, S.killMax], [pc(v.call("o_earth", "A"))], [pc(v.call("o_earth", "B"))]],
 		"o_shadow": [[], [pc(v.call("o_shadow", "A"))], [pc(v.call("o_shadow", "B")), S.dotT]],
 		"o_light": [[G.bristleEvery, G.bristleTime, pc(tr.call("o_light").bristle)], [pc(v.call("o_light", "A"))], []],
 		"u_fire": [[cap], [pc(v.call("u_fire", "A")), pc(v.call("u_fire", "A"))], [cap, pc(v.call("u_fire", "B")), S.ashT]],
 		"u_frost": [[pc(G.skeletonPct)], [1 + v.call("u_frost", "A")], [cap, v.call("u_frost", "B")]],
-		"u_storm": [[pc(tr.call("u_storm").lifesteal)], [pc(v.call("u_storm", "A"))], [v.call("u_storm", "B")]],
+		"u_storm": [[pc(tr.call("u_storm").lifesteal)], [pc(v.call("u_storm", "A"))], []],
 		"u_earth": [[share.call("u_earth"), cap - 1], [cap], [v.call("u_earth", "B")]],
 		"u_shadow": [[S.harvest, S.harvestMax], [pc(v.call("u_shadow", "A"))], [pc(v.call("u_shadow", "B"))]],
 		"u_light": [[], [S.mendN, pc(v.call("u_light", "A"))], [pc(v.call("u_light", "B")), S.riteT]],
@@ -94,7 +94,7 @@ func _numbers() -> void:
 		"de_storm": [[share.call("de_storm"), cap - 1, S.ramp], [], [4, v.call("de_storm", "B")]],
 		"de_earth": [[1 + tr.call("de_earth").breaker], [pc(v.call("de_earth", "A"))], [pc(v.call("de_earth", "B"))]],
 		"de_shadow": [[G.snareHold, G.snareMax], [cap], [pc(v.call("de_shadow", "B"))]],
-		"de_light": [[], [v.call("de_light", "A")], [v.call("de_light", "B")]],
+		"de_light": [[], [pc(v.call("de_light", "A"))], [1 + v.call("de_light", "B")]],
 		"b_fire": [[], [v.call("b_fire", "A")], [v.call("b_fire", "B")]],
 		"b_frost": [[roundf(1 / G.trampleSmall), G.trampleSlow], [v.call("b_frost", "A")], [pc(v.call("b_frost", "B"))]],
 		"b_storm": [[pc(tr.call("b_storm").mob), pc(tr.call("b_storm").mob * G.mobCap)], [pc(v.call("b_storm", "A"))], [pc(v.call("b_storm", "B")), S.ashT]],
@@ -105,7 +105,7 @@ func _numbers() -> void:
 		"a_frost": [[pc(G.lockStep), pc(G.lockStep * G.lockMax)], [5, v.call("a_frost", "A")], [pc(v.call("a_frost", "B"))]],
 		"a_storm": [[1, cap - 1, pc(tr.call("a_storm").relay)], [pc(v.call("a_storm", "A"))], [4, v.call("a_storm", "B")]],
 		"a_earth": [[2, 1], [pc(v.call("a_earth", "A"))], [cap, v.call("a_earth", "B")]],
-		"a_shadow": [[], [pc(v.call("a_shadow", "A"))], [v.call("a_shadow", "B")]],
+		"a_shadow": [[], [pc(v.call("a_shadow", "A"))], [pc(v.call("a_shadow", "B"))]],
 		"a_light": [[pc(au.call("a_light").traits.charged)], [v.call("a_light", "A")], [pc(v.call("a_light", "B"))]],
 	}
 	for b in GD.BUILDINGS:
@@ -277,6 +277,43 @@ func _measure() -> Dictionary:
 	S.kill = pc(a.growth)
 	for i in 100: Sim.kill(st, unit(1), a, {})
 	S.killMax = pc(a.growth)
+	# Shared blood: what a Wight heals, the most hurt ally nearby heals too
+	field()
+	var wight := unit(0, {"lifesteal": 0.3}.merged(path_traits("u_stormB")))
+	var worst := unit(0)
+	var scratched := unit(0)
+	var enemy := unit(1)
+	for u in [wight, worst, scratched]: u.maxHp = 1000.0; u.hp = 900.0
+	worst.hp = 100.0
+	Sim.hitUnit(st, wight, enemy)
+	ok(wight.hp > 900 and near(worst.hp - 100, wight.hp - 900) and scratched.hp == 900, "Shared blood heals the most hurt ally as much as the Wight")
+	# Net throw: every 3rd hit stuns, on the ground too
+	field()
+	var rider := unit(0, path_traits("o_stormB"))
+	var netted := unit(1)
+	for i in 2: Sim.hitUnit(st, rider, netted)
+	ok(netted.stunT == 0, "Net throw waits for the 3rd hit")
+	Sim.hitUnit(st, rider, netted)
+	ok(near(netted.stunT, float(GD.DEF.o_storm.paths.B.v)), "Net throw's 3rd hit stuns")
+	# Mirror image: one copy, and the copy leaves none
+	field()
+	var decoy := unit(0, path_traits("a_shadowB"))
+	Sim.kill(st, decoy, unit(1), {})
+	var copies: Array = st.units.filter(func(x): return x.owner == 0 and not x.dead)
+	ok(copies.size() == 1 and near(copies[0].hp, decoy.maxHp * float(GD.DEF.a_shadow.paths.B.v)) and copies[0].bounty == 0, "a Decoy leaves a copy with less health")
+	Sim.kill(st, copies[0], unit(1), {})
+	ok(st.units.filter(func(x): return x.owner == 0 and not x.dead).is_empty(), "and the copy leaves none")
+	# Wildfire: an enemy that dies burning bursts among its own, even once the Adept has fallen, and one that isn't burning doesn't
+	for lit in [true, false]:
+		field()
+		var adept := unit(0, {"burn": true}.merged(path_traits("e_fireA")))
+		var burning := unit(1)
+		var beside: Array = range(4).map(func(_i): return unit(1))
+		var friend := unit(0)
+		if lit: Sim.setBurn(burning, adept, 3.0, 1.0)
+		if lit: adept.dead = true
+		Sim.kill(st, burning, null, {})
+		ok(beside.filter(func(x): return x.hp < x.maxHp).size() == (int(GD.CFG.splashCap) if lit else 0) and friend.hp == friend.maxHp, "Wildfire: %s" % ("a burning enemy bursts" if lit else "no fire, no burst"))
 	# Blood frenzy: one Grunt's kill counts for all of that player's, near or far, and for nobody else
 	field()
 	a = unit(0, {"growOnKill": true}.merged(path_traits("o_earthA")))
@@ -424,8 +461,8 @@ func _sheets() -> void:
 		var all := _nodes(sheet)
 		var words := all.map(func(n): return (n.text if n is Label or n is RichTextLabel else "") + " " + (n.tooltip_text if n is Control else ""))
 		ok(not "\n".join(words).to_lower().contains("partner"), b.id + ": the card still speaks of partners")
-		# Evan, 2026-12-22: "don't display icons for Spawner or unit type"
-		ok(not all.any(func(n): return n is TextureRect and kind_tip.search(n.tooltip_text) != null), b.id + ": an icon for the spawner or the unit type")
+		# Evan, 2026-12-22: "don't display icons for Spawner or unit type" (what it is good for is another matter, and has one: docs/roles.md)
+		ok(not all.any(func(n): return n is TextureRect and kind_tip.search(n.tooltip_text) != null and n.tooltip_text != Kit.CT.role_tip(b)), b.id + ": an icon for the spawner or the unit type")
 		ok(size.search("\n".join(words)) == null, b.id + ": the size is written out")
 		ok(all.any(func(n): return n.name == "Footprint" and n is TextureRect and n.texture != null), b.id + ": no drawn footprint")
 		var at := func(what: String): return words.find_custom(func(w): return w.strip_edges().begins_with(what))

@@ -4,6 +4,8 @@
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/hud_test.gd
 extends SceneTree
 
+const Icons := preload("res://godot/ui/core/icons.gd")
+
 var fails := 0
 func ok(c: bool, what: String) -> void:
 	if c: return
@@ -86,6 +88,10 @@ func _run() -> void:
 			for ty in [["DamageType", def.unit.dt], ["ArmorType", def.unit.at]]:
 				ok(card.get_node(ty[0]).texture == load("res://godot/battle_ui/icons/k_%s.svg" % ty[1]), "%s: %s on its card" % [id, ty[1]])
 				ok("k_%s.svg[/img]\u00a0[b]%s[/b]" % [ty[1], ty[1]] in hud.details_stats.text, "%s: %s named in the console" % [id, ty[1]])
+			var what: Control = card.get_node("Role")   # and what they are good for (docs/roles.md)
+			ok(what.texture == Icons.role(def.role) and Icons.role_file(def.role) + ".svg[/img]" in hud.details_stats.text, id + ": its role's icon, on its card and in the console")
+			var at := what.get_global_rect()
+			ok(card.get_global_rect().encloses(at) and ["DamageType", "Kin", "Key"].all(func(k): return not at.intersects((card.get_node(k) as Control).get_global_rect())), id + ": the role's icon has a place of its own")
 			ok("s_dmg.svg[/img]" in hud.details_stats.text and "s_haste.svg[/img]\u00a0[b]%ss[/b]" % Ctl._n(ctl.card_unit(def).ivl) in hud.details_stats.text, id + ": attack speed stands apart from damage (Evan, 2026-12-27)")
 		worst = maxi(worst, n)
 		ok(n <= 42, "%s: %d words in the console" % [id, n])   # 40, the word for its roll (Evan, 2026-12-24) and the one for its role

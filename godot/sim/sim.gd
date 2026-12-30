@@ -1321,6 +1321,7 @@ static func auraPath(s: Dictionary, ak: String, v: float) -> void:
 	match ak:
 		"d_stormA": t.chainN = 2; t.chainPct = v
 		"d_stormB": s.ivl /= 1 + v
+		"h_shadowA": t.backstab = maxf(num(t.get("backstab")), v)
 		"e_earthA": t.regenRate = maxf(num(t.get("regenRate")), v)
 		"e_earthB": t.bark = maxf(num(t.get("bark")), minf(0.75, v))
 		"u_frostA": t.boneArmy = maxf(num(t.get("boneArmy")), v)
@@ -1356,7 +1357,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"d_earthB": t.livingStone = v
 		"d_shadowA": t.binding = minf(0.6, v)
 		"d_shadowB": t.spreadRune = true
-		"d_lightA": t.breachEvery = v
+		"d_lightA": t.splash = t.splash.merged({"pct": v}, true)
 		"d_lightB": t.flak = true
 		"e_fireA": t.wildfire = v
 		"e_fireB": t.phoenix = true
@@ -1366,7 +1367,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"e_stormB": s.rng *= 1 + v
 		"e_shadowA": t.execute = v
 		"e_shadowB": t.bleed = v
-		"o_fireA": t.bigGob = v
+		"o_fireA": t.launchAll = true
 		"o_fireB": t.pitch = v
 		"o_frostA": t.packAll = true
 		"o_frostB": t.hamstring = minf(0.6, v)
@@ -1385,7 +1386,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 			t.deathBurst = {"r": float(d.r) * (1 + v), "dmg": float(d.dmg) * (1 + v)}
 		"u_fireB": t.ashCloud = minf(0.6, v)
 		"u_stormA": t.lifesteal = v
-		"u_stormB": t.wither = v
+		"u_stormB": t.sharedBlood = true
 		"u_earthA": t.shrapnel = v
 		"u_earthB": t.plague = v
 		"u_shadowA": t.hungerStep = v
@@ -1400,7 +1401,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"de_earthB": t.crushDive = v
 		"de_shadowA": t.wide = true
 		"de_shadowB": t.soulFeast = v
-		"de_lightA": t.rehook = float(pathDef(b).v) / pathK(L if L else b.level)
+		"de_lightA": t.ironChains = v
 		"de_lightB": t.hardLanding = v
 		"b_fireA": t.embers = v
 		"b_fireB": t.lastSpark = v
@@ -1421,7 +1422,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"a_earthA": t.bond = v
 		"a_earthB": t.looseStones = v
 		"a_shadowA": t.mirror = minf(0.9, v)
-		"a_shadowB": t.smoke = v
+		"a_shadowB": t.copy = minf(1.0, v)
 		"c_musterA": t.warSong = v
 		"c_musterB": t.shieldWall = minf(0.75, v)
 		"c_spireA": t.song = v
@@ -1848,7 +1849,7 @@ static func startRound(st: Dictionary) -> bool:
 		for u in st.units:
 			if u.owner == si:
 				Abilities.unhook(u)
-				u.hookOn = true; u.hookCd = 0.0; u.pull = null
+				u.hookOn = true; u.pull = null
 				u.sneakOn = true; u.behind = false
 				if not truthy(u.traits.get("eye")):
 					u.ramp = 0
@@ -1938,10 +1939,10 @@ static func fightsAir(u: Unit) -> bool:
 	return u.trAir or canHitAir(u)
 
 static func aimable(e: Unit, air: bool) -> bool:
-	return not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and (not e.flying or air or e.pinT > 0)
+	return not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and (not e.flying or air)
 
 static func heal(u: Unit, x: float) -> void:
-	if u.dead or u.witherT > 0 or not (x > 0):
+	if u.dead or not (x > 0):
 		return
 	u.hp = minf(u.maxHp, u.hp + x)
 
@@ -2340,9 +2341,15 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				e.blindT = 3
 				e.blindP = maxf(e.blindP if e.blindT > 0 else 0.0, float(TT.ashCloud))
 		st.depth -= 1
+	# Wildfire: an enemy that dies burning from a Flame Adept bursts, which can set off the next one
+	if tgt.burnT > 0 and tgt.burnBy != null and truthy(tgt.burnBy.traits.get("wildfire")) and st.depth < 6:
+		var lit: Unit = tgt.burnBy
+		st.depth += 1
+		ab(st, "blaze", tgt, tgt, 0.6, {"r": C("wildfireR")})
+		for e in nearestN(st, tgt.side, tgt, C("wildfireR"), int(C("splashCap")), tgt): dealDamage(st, lit, e, lit.dmg * float(lit.traits.wildfire), lit.dt, {})
+		st.depth -= 1
 	if truthy(TT.get("lastSpark")): emberAt(st, tgt, tgt, float(TT.lastSpark), C("zoneR"))
-	if truthy(TT.get("smoke")):
-		near(st, tgt.side, tgt, C("pathR"), func(a): if a != tgt: a.vanishT = maxf(a.vanishT, float(TT.smoke)))
+	if truthy(TT.get("copy")): copyOf(st, tgt)
 	if truthy(TT.get("reassemble")) and not tgt.reborn: reassemble(st, tgt)
 	if truthy(TT.get("deathStun")):
 		ab(st, "tremor", tgt, tgt, 0.7, {"r": 4.0})
@@ -2420,11 +2427,23 @@ static func comeBack(st: Dictionary, u: Unit, lamp: Building):
 # Splitting: a fallen unit leaves SPLIT_N small copies of itself, each with this share of its health, its damage and what grows with them.
 # They don't split again, pay no bounty and count for nothing that Ysolt gains from her dead; else they are units like it
 const SPLIT_N := 2
+static func copyOf(st: Dictionary, u: Unit) -> void:   # Mirror image: a copy with less health takes its place, and leaves none itself
+	if st.units.size() > SAFETY_MAX_UNITS: return
+	var tr: Dictionary = u.traits.duplicate()
+	for x in ["copy", "splitting", "cloak", "coins", "summonOnDeath"]: tr.erase(x)
+	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * float(u.traits.copy), "dmg": u.dmg, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
+		u.pos, u.src, u.sf, u.se, true, u.lat, u.strip)
+	r.champion = u.champion
+	r.nth = u.nth
+	r.growth = u.growth
+	r.tamed = u.tamed; r.kin = u.kin
+	ab(st, "mirror", r, r, 0.6)
+
 static func split(st: Dictionary, u: Unit) -> void:
 	if st.units.size() > SAFETY_MAX_UNITS: return
 	var part := float(u.traits.splitting)
 	var tr: Dictionary = u.traits.duplicate()
-	for x in ["splitting", "cloak", "coins", "reassemble", "summonOnDeath"]: tr.erase(x)
+	for x in ["splitting", "cloak", "coins", "reassemble", "summonOnDeath", "copy"]: tr.erase(x)
 	if truthy(tr.get("shielded")): tr.shielded = float(tr.shielded) * part
 	for x in ["volatile", "deathBurst"]:
 		if truthy(tr.get(x)): tr[x] = tr[x].merged({"dmg": float(tr[x].dmg) * part}, true)
@@ -2501,6 +2520,7 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	var T: Dictionary = u.traits
 	var m = 1 + u.growth
 	if u.first and truthy(T.get("diveBomb")): m *= 1 + float(T.diveBomb)
+	if u.first and truthy(T.get("backstab")): m *= 1 + float(T.backstab)
 	# Crushing dive: the first blow on each enemy (on the tower: towerBlow())
 	if truthy(T.get("crushDive")) and not u.met.has(tgt.id):
 		u.met[tgt.id] = true
@@ -2557,6 +2577,15 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	var out := {"m": m, "lock": u.lockRow, "spear": spear}
 	if ambush: out["ambush"] = true
 	return out
+
+# the hurt allies near it, the most hurt first
+static func hurtNear(st: Dictionary, u: Unit) -> Array:
+	var hurt = []
+	for a in st.bySide[u.side]:
+		if not a.dead and a != u and a.strip == u.strip and dist(a, u) <= 12 and a.hp < a.maxHp: hurt.append(a)
+	return ssort(hurt, func(a, b):
+		var dd: float = a.hp / a.maxHp - b.hp / b.maxHp
+		return dd if dd != 0 else float(a.id - b.id))
 
 # a blow lands on tgt; b: what it carries, or nothing for one struck and landing now
 static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> void:
@@ -2621,9 +2650,6 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 			if not e.dead: stun(e, float(c4.t))
 		ab(st, "clap4", u, u, 0.6, {"r": float(c4.r), "big": truthy(c4.dmg)})
 	if truthy(T.get("burn")): setBurn(tgt, u, 3.0 if typeof(T.burn) == TYPE_BOOL else float(T.burn), u.dmg * 0.15)
-	if truthy(T.get("wildfire")) and truthy(T.get("burn")):
-		var o = nearestN(st, tside, tp, C("wildfireR"), 1, tgt)
-		if o.size(): setBurn(o[0], u, 3, u.dmg * 0.15 * float(T.wildfire))
 	var landed: bool = not u.hasHit   # its first hit is the first that lands: a dodge doesn't use up a stun or a freeze
 	u.hasHit = true
 	if landed and truthy(T.get("charge")):
@@ -2634,13 +2660,17 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 	if landed and truthy(T.get("frostbite")): freeze(tgt, float(T.frostbite))
 	if truthy(T.get("frozenSolid")) and u.nh % 4 == 0: freeze(tgt, float(T.frozenSolid))
 	if landed and truthy(T.get("freezing")): freeze(tgt, float(T.freezing))
-	if truthy(T.get("wither")): tgt.witherT = maxf(tgt.witherT, float(T.wither))
 	if truthy(T.get("bleed")): setDot(tgt, u, done * float(T.bleed) / 3)
 	if truthy(T.get("poison")): setDot(tgt, u, done * float(T.poison) / 3)
-	if truthy(T.get("net")) and tgt.flying: tgt.pinT = maxf(tgt.pinT, float(T.net))
+	if truthy(T.get("net")) and u.nh % 3 == 0: stun(tgt, float(T.net))
 	if truthy(T.get("lifesteal")):
 		healBy(st, u, u, done * float(T.lifesteal))
 		ab(st, "drain", u, tp, 0.4, {"b": pt(u)})
+		if truthy(T.get("sharedBlood")):
+			var hurt := hurtNear(st, u)
+			if hurt.size():
+				healBy(st, u, hurt[0], done * float(T.lifesteal))
+				ab(st, "mend", u, u, 0.35, {"b": pt(hurt[0])})
 	if truthy(T.get("vampiric")):
 		healBy(st, u, u, done * float(T.vampiric))
 		ab(st, "drain", u, tp, 0.4, {"b": pt(u)})
@@ -2718,10 +2748,10 @@ static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 	var T: Dictionary = u.traits
 	var at := {"pos": enemyTowerPos(st, u.side), "lat": u.lat * 0.4}
 	var out := {"d": u.dmg * (1 + u.growth) * (C("structSiege") if u.dt == "Siege" else C("structOther")), "breach": false}
-	# Breach shot: every breachEvery-th shell at the tower (Siege shells: every 2nd) deals T.breach times the damage
+	# Breach shot: every breachEvery-th shell at the tower deals T.breach times the damage
 	if truthy(T.get("breach")):
 		u.breachN += 1
-		if u.breachN % int(orf(T.get("breachEvery"), C("breachEvery"))) == 0:
+		if u.breachN % int(C("breachEvery")) == 0:
 			out.d *= float(T.breach)
 			out.breach = true
 			ab(st, "breach", u, u, 0.45, {"b": at, "air": shotTime(u.kind)})
@@ -2730,6 +2760,7 @@ static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 		out.d *= 1 + float(T.crushDive)
 		ab(st, "gdive", u, u, 0.5)
 	u.towerHit = true
+	if u.first and truthy(T.get("backstab")): out.d *= 1 + float(T.backstab)
 	if truthy(T.get("ramp")): out.d *= 1 + 0.1 * u.ramp
 	if u.weakT > 0: out.d *= 0.75
 	if u.melt: out.d *= C("meltDmg")
@@ -2810,12 +2841,6 @@ static func fling(st: Dictionary, u: Unit, at: Dictionary) -> void:
 	var g = summon(st, u.owner, "gobling", at.pos + (-1 if u.side == 0 else 1), u, at.lat)
 	if g == null: return
 	ab(st, "fling", u, g, 0.5)
-	if truthy(u.traits.get("bigGob")):
-		var k = 1 + float(u.traits.bigGob)
-		g.maxHp *= k
-		g.hp = g.maxHp
-		g.dmg *= k
-		stoneskin(st.sides[u.owner], g)
 
 # tgt is a Unit, or null for the enemy tower
 static func attack(st: Dictionary, u: Unit, tgt) -> void:
@@ -2842,13 +2867,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 			if shot != null: shot.blows.append(b)
 			else: hitUnit(st, u, tgt, b)
 	if truthy(T.get("heal")):
-		var hurt = []
-		for a in st.bySide[u.side]:
-			if not a.dead and a != u and a.strip == u.strip and dist(a, u) <= 12 and a.hp < a.maxHp and not (a.witherT > 0):
-				hurt.append(a)
-		hurt = ssort(hurt, func(a, b):
-			var dd: float = a.hp / a.maxHp - b.hp / b.maxHp
-			return dd if dd != 0 else float(a.id - b.id))
+		var hurt := hurtNear(st, u)
 		var lim = 3 if truthy(T.get("massMend")) else 1
 		for i in mini(lim, hurt.size()):
 			var a: Unit = hurt[i]
@@ -2857,7 +2876,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 			if truthy(T.get("darkRite")):
 				a.riteT = 2
 				a.riteP = float(T.darkRite)
-	if shot != null and truthy(T.get("launch")) and u.atk % 2 == 1: shot.goblin = true
+	if shot != null and truthy(T.get("launch")) and (u.atk % 2 == 1 or truthy(T.get("launchAll"))): shot.goblin = true
 	u.first = false
 	u.cloaked = false
 	u.atk += 1
@@ -2920,7 +2939,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		var dx: float = e.pos - upos
 		if absf(dx) > acq or e.strip != strip:
 			continue
-		if e.cloaked or (e.flying and not air and not (e.pinT > 0)):
+		if e.cloaked or (e.flying and not air):
 			continue
 		var dy: float = e.lat - ulat
 		var d: float = sqrt(dx * dx + dy * dy)
@@ -3133,7 +3152,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		if u.trHook:
 			if u.pull != null and (u.pull.dead or u.pull.dragBy != u):
 				if not u.pull.dragOn and u.pull.dead:   # it fell before the chain got there: he pulls the chain back in
-					u.hookOn = true; u.hookCd = 0.0
+					u.hookOn = true
 				u.pull = null
 			if u.hookOn and u.pull == null and met: Abilities.hook(st, u)
 			if u.pull != null: continue   # he stands and pulls
@@ -3573,7 +3592,7 @@ static func towerWard(st: Dictionary, side: SideState, at: Dictionary):
 		if u.dead or u.dugT > 0 or absf(u.pos - home) > C("towerRng"): continue
 		var s: float = hyp(u.pos - at.pos, u.lat - at.lat)
 		if side.towerEl == "Light":
-			if u.hp >= u.maxHp or u.witherT > 0: continue
+			if u.hp >= u.maxHp: continue
 			s = u.hp / u.maxHp
 		if s < bs:
 			bs = s; best = u
@@ -3750,19 +3769,6 @@ static func endRound(st: Dictionary) -> void:
 		s.catches = []
 		s.dealUsed = false
 		setUnlocked(s, st.round)
-	for s in st.sides:
-		var n = 0
-		for b in s.placed:
-			if base_id(b.def) == "h_shadow" and b.path == "A":
-				n += int(floorf(pathVal(b) + 1e-9))
-		var foe = st.sides[s.idx ^ 1] if (s.idx ^ 1) < st.sides.size() else null
-		if not n or foe == null:
-			continue
-		for b in foe.placed:
-			if n <= 0: break
-			if not s.scout.has(b.uid):
-				s.scout.append(b.uid)
-				n -= 1
 	if st.echo != null:
 		st.sides[1].gold = 0.0
 	else:

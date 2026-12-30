@@ -14,6 +14,7 @@ const Coop := preload("res://godot/run/coop.gd")
 const Result := preload("res://godot/battle_ui/battle_result.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Look := preload("res://godot/battle_ui/ui_skin.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
@@ -38,7 +39,7 @@ const TRAIT := {
 	"breaker": "Tower breaker", "launch": "Goblin toss", "summonOnKill": "Kills become Skeletons", "harvest": "Soul harvest", "ramp": "Tempest",
 	"charge": "Thunder charge", "consecrate": "Consecrate", "spray": "Flame spray",
 	"quake": "Quake", "howl": "Howl", "snare": "Trap", "spears": "Set spears", "challenge": "Taunt", "feast": "Bone feast", "stomp": "Brimstone stomp",
-	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Decoy", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
+	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Decoy", "copy": "Mirror image", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
 	"graves": "Mass grave", "coins": "Burial coins", "recast": "Recast", "chimera": "Chimera", "tamer": "Litter", "plated": "Plating",
 	"thorns": "Thorns", "shielded": "Shielded", "volatile": "Volatile", "freezing": "Freezing", "vampiric": "Vampiric", "splitting": "Splitting",   # found with the building (RUN.TRAITS)
@@ -1131,7 +1132,7 @@ func info() -> Dictionary:
 		if b != null and Sim.champions(s).has(b):   # one for the whole group
 			who = "Champion " + made
 			Sim.asGiant(spec, n)
-		out.stats = "[b]%s[/b]   " % who + ("[hint=%s][color=%s]%s[/color][/hint]   " % [CT.role_tip(def), GOLD_T, CT.role(def)] if CT.role(def) != "" else "") + stat_line(spec, _roll_num(CT.hp(spec.hp), def, 0), spec.dmg, _roll_num("%s", def, 1))
+		out.stats = "[b]%s[/b]   " % who + ("[hint=%s]%s [color=%s]%s[/color][/hint]   " % [CT.role_tip(def), Look.img(Icons.role_file(CT.role(def)), 20), GOLD_T, CT.role(def)] if CT.role(def) != "" else "") + stat_line(spec, _roll_num(CT.hp(spec.hp), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
 		out.stats = "[hint=Bonus damage for units from adjacent buildings]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
 		if L > 1: out.stats += "   [hint=Bonus health for units from adjacent buildings]%s [b]+%d%%[/b][/hint]" % [Look.img("s_hp", 20), 10 * (L - 1)]
@@ -1421,14 +1422,6 @@ func met_lines(from := [me + 1] + far_foes()) -> Array:
 			var x: Dictionary = by[l.name]
 			x.last += l.last; x.lane += l.lane; x.air = x.air or l.air; x.sides.append(k)
 	return by.values()
-
-func scouted() -> Array:
-	var ids: Array = side().scout
-	var out := []
-	for id in ids:
-		for b in foe().placed:
-			if b.uid == id: out.append(b)
-	return out
 
 func enemy_info() -> Dictionary:
 	var e: Dictionary = st.enemy

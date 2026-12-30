@@ -145,22 +145,18 @@ func tick() -> void: play(C.dt)
 
 func _paths() -> void:
 	battle()
-	var secs: float = GD.DEF.de_light.paths.A.v
-	var u := lancer(46, {"rehook": secs})
+	var u := lancer(46, {"ironChains": 0.4})
 	line()
-	for i in 4: foe("ranged", 55 + i)
-	play(0.1)
-	ok(n("hook") == 1, "Second throw: the first")
-	play(secs - 0.3)
-	ok(n("hook") == 1, "not again before %s seconds" % secs)
-	play(0.6)
-	ok(n("hook") == 2 and taken()[0] != taken()[1], "and then on someone else")
+	foe("ranged", 58)
+	play(1.0, func(): return n("hook") == 1)
+	ok(is_equal_approx(u.shield, u.maxHp * 0.4), "Iron chains: a shield as he throws")
 	battle()
-	u = lancer(46, {"hardLanding": 1.5})
+	u = lancer(46, {"hardLanding": 5.0})
 	line()
 	var e := foe("ranged", 58)
 	play(2.0, func(): return n("hooked") == 1)
-	ok(is_equal_approx(e.stunT, 1.5), "Hard landing: stunned for 1.5 seconds")
+	var plain: float = u.dmg * GD.TYPE_TABLE[u.dt][e.at]
+	ok(e.maxHp - e.hp > plain * 5.0, "Hard landing: the hook hurts, %s of %s" % [e.maxHp - e.hp, plain])
 	# what the building gives, and how it grows
 	battle()
 	st.phase = "build"
@@ -170,8 +166,8 @@ func _paths() -> void:
 		var t: Dictionary = Sim.effectiveSpec(st.sides[0], b).traits
 		var t6: Dictionary = Sim.effectiveSpec(st.sides[0], b, 6).traits
 		ok(t.get("hook"), "it is in the building")
-		if p == "A": ok(t.rehook == 8.0 and t6.rehook < 8.0, "Second throw comes sooner with levels")
-		else: ok(t.hardLanding == 1.5 and t6.hardLanding > 1.5, "Hard landing lasts longer with levels")
+		if p == "A": ok(t.ironChains == 0.4 and t6.ironChains > 0.4, "Iron chains grows with levels")
+		else: ok(t.hardLanding == 5.0 and t6.hardLanding > 5.0, "Hard landing hits harder with levels")
 
 func _drag() -> void:
 	battle()

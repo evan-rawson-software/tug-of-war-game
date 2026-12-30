@@ -50,7 +50,6 @@ func _riven_shots(pre: String) -> void:
 	await _finish_round_from_build()
 	for id in ctl.loadout_ids(): ctl.side().gold = 9000.0; put.call(id, -1)
 	for i in ctl.side().placed.size(): ctl.side().placed[i].strip = i % 2
-	ctl.side().scout = [ctl.foe().placed[0].uid]
 	ctl.deselect(); scr.board.sync(); scr.hud.refresh()
 	await _wait(1.0)
 	scr.hud.hide_banner()

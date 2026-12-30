@@ -35,6 +35,6 @@ const PLAYS := {
 
 	# faster and harder than its own shells, so the tower's bar shows how much more a breach takes
 	"d_light": {"secs": 4.0, "siege": true, "shows": ["breach"], "cast": [{"who": "me", "x": 0.0, "z": 0.0, "spec": {"dmg": 180.0, "ivl": 1.5}, "set": {"breachN": 1}}]},
-	"d_lightA": {"secs": 4.8, "siege": true, "shows": ["breach"], "cast": [{"who": "me", "x": 0.0, "z": 0.0, "spec": {"dmg": 180.0, "ivl": 1.1}}]},
+	"d_lightA": {"secs": 3.6, "shows": [[2, "hit"], [3, "hit"]], "cast": [{"who": "me", "x": -4.0, "z": 0.0, "spec": {"ivl": 1.8}}, {"who": "dummy", "x": 3.0, "z": 0.2, "life": 9}, {"who": "dummy", "x": 3.8, "z": 1.8, "life": 1.1}, {"who": "dummy", "x": 3.8, "z": -1.6, "life": 1.1}]},
 	"d_lightB": {"secs": 3.4, "shows": [[1, "dead"], [2, "dead"], [3, "dead"]], "cast": [{"who": "me", "x": -4.0, "z": 0.0, "spec": {"ivl": 1.8}}, {"who": "flyer", "foe": true, "x": 3.2, "z": 0.1, "still": true, "life": 0.95}, {"who": "flyer", "foe": true, "x": 4.2, "z": -1.3, "still": true, "life": 1.5}, {"who": "flyer", "foe": true, "x": 4.2, "z": 1.3, "still": true, "life": 1.15}]},
 }

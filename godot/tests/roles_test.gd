@@ -5,6 +5,7 @@
 extends "res://godot/tests/test.gd"
 
 const CT := preload("res://godot/ui/core/card_text.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
 const Abilities := preload("res://godot/sim/abilities.gd")
 const BACK := ["ranged", "caster", "siege"]
 const WAY_OUT := ["blink", "slip", "tunnel"]   # Shadowstep, Pounce, Tunnel
@@ -40,7 +41,9 @@ func _numbers() -> void:
 			ok(WAY_OUT.any(func(t): return u.traits.has(t)), "%s is a frail melee unit (%.1f s) and needs a way out of a blow" % [u.name, lasts])
 		if role == "Tank": ok(u.kind == "melee" and lasts > 25 and bulk > 240, "%s is a tank: %.1f s, %.0f health for 500 gold" % [u.name, lasts, bulk])
 		if role in ["Glass cannon", "Assassin"]: ok(lasts < 8, "%s hits hard for its health: %.1f s" % [u.name, lasts])
-	for r in CT.ROLES: ok(seen.has(r), r + ": somebody has it")
+	for r in CT.ROLES:
+		ok(seen.has(r), r + ": somebody has it")
+		ok(Icons.role(r) != null, r + ": it has an icon")
 
 func battle() -> void:
 	st = Sim.newBattle([], {"pool": [], "opening": [], "seed": 5}, {"echo": {"rounds": []}})

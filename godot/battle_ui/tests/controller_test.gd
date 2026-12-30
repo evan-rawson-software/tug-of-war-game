@@ -144,7 +144,7 @@ func play(seed_v: int) -> int:
 			c.strip(); c.hint_line(); c.info()
 		if r.randf() < 0.3: c.upgrade_mine()
 		if r.randf() < 0.2: c.upgrade_tower()
-		c.income_line(); c.bonus_lines(c.side()); c.seen_lines(); c.scouted(); c.enemy_info()
+		c.income_line(); c.bonus_lines(c.side()); c.seen_lines(); c.enemy_info()
 		c.deselect()
 		var rnd: int = c.st.round
 		if not c.start_round(): print("FAIL: start round"); fails += 1

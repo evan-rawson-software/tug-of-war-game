@@ -104,7 +104,7 @@ func ability(f: Dictionary) -> void:
 	var x := L.wx(float(f.pos)); var z := way.z(float(f.pos), float(f.lat))
 	match str(f.a):
 		"stomp": hit("scorch", x, z, _wide(float(f.r)) * 1.35)
-		"cinder": hit("scorch", x, z, _wide(float(f.r)) * 0.95)
+		"cinder", "blaze": hit("scorch", x, z, _wide(float(f.r)) * 0.95)
 		"quake": hit("crater", x, z, _wide(float(f.r)) * 1.3)
 		"wake": hit("crater", x, z, 2.7)
 		"tremor": hit("crater", x, z, _wide(float(f.r)) * 1.15)

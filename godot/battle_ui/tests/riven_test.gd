@@ -217,10 +217,7 @@ func _marks() -> void:
 	ok(r[0].get_meta("lane") == ctl.road(), "and it follows the choice")
 	ctl.deselect(); await frames()
 	ok(not r.has(0), "gone with the ghost")
-	# the enemy's, once scouted
-	ctl.side().scout = [ctl.foe().placed[0].uid]; hud.refresh(); await frames()
-	var row: Array = hud.scouting._scout_rows(ctl).filter(func(x): return x.get("road", -1) >= 0)
-	ok(row.size() == 1 and row[0].road == ctl.foe().placed[0].strip, "a scouted building says its road")
+	# the enemy's
 	scr.board.view_side = ctl.foe(); scr.board.start_over(); await frames()
 	ok(scr.board._roads.size() == ctl.foe().placed.filter(func(x): return x.def.kind == "spawner").size(), "the enemy's base shows theirs")
 	scr.board.view_side = null; scr.board.start_over()

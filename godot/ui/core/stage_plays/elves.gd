@@ -6,9 +6,9 @@ const PLAYS := {
 	# one hit, and the fire finishes the dummy
 	"e_fire": {"secs": 3.6, "view": [{"x": 4.8, "z": 0.7}], "shows": [[1, "burnT"]], "cast": [
 		{"who": "me", "still": true, "spec": {"ivl": 9.0}, "x": -3.4, "z": -0.7}, {"who": "dummy", "x": 3.2, "z": 0.7, "life": 2.0, "hp": 0.44, "spec": {"at": "Unarmored"}}]},
-	"e_fireA": {"secs": 3.4, "shows": [[1, "burnT"], [2, "burnT"]], "cast": [
-		{"who": "me", "still": true, "spec": {"ivl": 9.0}, "x": -3.6, "z": -1.0}, {"who": "dummy", "x": 2.2, "z": 0.0, "life": 1.6, "spec": {"at": "Unarmored"}},
-		{"who": "dummy", "x": 3.9, "z": 1.3, "life": 1.6, "spec": {"at": "Unarmored"}}]},
+	"e_fireA": {"secs": 3.6, "shows": ["blaze", [2, "hit"]], "cast": [
+		{"who": "me", "still": true, "spec": {"ivl": 9.0}, "x": -3.6, "z": -1.0}, {"who": "dummy", "x": 2.6, "z": 0.0, "life": 2.0, "hp": 0.44, "spec": {"at": "Unarmored"}},
+		{"who": "dummy", "x": 3.9, "z": 1.7, "life": 9}, {"who": "dummy", "x": 3.9, "z": -1.7, "life": 9}]},
 	"e_fireB": {"secs": 3.8, "shows": ["burst"], "cast": [
 		{"who": "me", "still": true, "x": -1.3, "z": 0.9}, {"who": "brute", "foe": true, "x": 1.1, "z": 0.0, "dmg": 0.3, "life": 1.4, "set": {"cd": 0.3}}]},
 	"e_frost": {"secs": 3.4, "shows": ["dive"], "cast": [

@@ -11,9 +11,8 @@ const PLAYS := {
 	# little health, so that what each blow gives back can be seen on its bar
 	"u_storm": {"secs": 3.8, "shows": ["drain"], "view": [{"x": -1.1, "z": -0.6, "y": 3.3}], "cast": [{"who": "me", "x": -1.1, "z": -0.6, "hp": 0.2, "spec": {"hp": 30}}, {"who": "dummy", "x": 1.1, "z": 0.6}]},
 	"u_stormA": {"secs": 3.8, "shows": ["drain"], "view": [{"x": -1.1, "z": -0.6, "y": 3.3}], "cast": [{"who": "me", "x": -1.1, "z": -0.6, "hp": 0.1, "spec": {"hp": 100}}, {"who": "dummy", "x": 1.1, "z": 0.6}]},
-	# the priest heals its friend until the Wight has struck; after that no beam comes
-	"u_stormB": {"secs": 4.4, "shows": ["mend", [1, "witherT"]], "do": [{"at": 1.3, "who": 0, "set": {"spd": 5.5}}], "cast": [{"who": "me", "x": -3.2, "z": 0.2, "spec": {"spd": 0}}, {"who": "e_shadow", "x": 1.0, "z": 0.8, "foe": true, "still": true, "life": 9, "hp": 0.2},
-		{"who": "caster", "x": 3.6, "z": -1.4, "foe": true, "still": true, "dmg": 0.06, "spec": {"heal": true, "ivl": 0.6}}]},
+	# each blow heals the Skeleton beside it as much as itself
+	"u_stormB": {"secs": 3.8, "shows": ["drain", "mend"], "view": [{"x": -1.1, "z": -0.6, "y": 3.3}], "cast": [{"who": "me", "x": -1.1, "z": -0.6, "hp": 0.2, "spec": {"hp": 30}}, {"who": "skeleton", "x": -2.6, "z": 1.6, "hp": 0.15, "still": true}, {"who": "dummy", "x": 1.1, "z": 0.6}]},
 	"u_earth": {"secs": 3.8, "shows": ["grave"], "cast": [{"who": "me", "x": -4.2, "z": -0.6}, {"who": "dummy", "x": 3.0, "z": 1.4, "life": 1}, {"who": "dummy", "x": 4.8, "z": -0.9, "life": 3}]},
 	# a skeleton's burst is small beside the shot, so the dummies it is to fell have very little life
 	"u_earthA": {"secs": 3.6, "shows": ["grave", "cinder"], "view": [{"x": 7.4, "z": 2.8}], "cast": [{"who": "me", "x": -4.2, "z": -0.6}, {"who": "dummy", "x": 2.0, "z": 1.4, "life": 1}, {"who": "e_shadow", "x": 5.4, "z": 0.4, "foe": true, "still": true, "life": 0.4, "dmg": 0.3, "set": {"cd": 1.6}},

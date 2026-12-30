@@ -201,6 +201,12 @@ static func brass(g: String, px := 40) -> Texture2D:
 static func type(t: String) -> Texture2D:
 	return load("res://godot/battle_ui/icons/k_%s.svg" % t)
 
+# what a unit is good for (card_text.gd ROLES), drawn by godot/battle_ui/tools/role_icons.py
+static func role(r: String) -> Texture2D:
+	return load("res://godot/battle_ui/icons/%s.svg" % role_file(r))
+
+static func role_file(r: String) -> String: return "role_" + r.replace(" ", "_")
+
 # a difficulty tier's mark by its rule's id ("normal" for none)
 static func tier(id: String, px := 40) -> Texture2D:
 	var t: Array = TIER.get(id, TIER.normal)

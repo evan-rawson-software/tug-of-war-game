@@ -33,6 +33,6 @@ const PLAYS := {
 	"a_shadowA": {"secs": 3.4, "shows": ["lure"], "cast": [{"who": "me", "still": true, "x": -2.8, "z": 0.0},
 		{"who": "archer", "foe": true, "still": true, "x": 3.4, "z": -1.3, "dmg": 0.12, "life": 4}, {"who": "archer", "foe": true, "still": true, "x": 3.6, "z": 1.3, "dmg": 0.12, "life": 4}]},
 	# with the Decoy gone the enemy has nobody to aim at and stands there, shot
-	"a_shadowB": {"secs": 3.2, "shows": [[1, "vanishT"]], "cast": [{"who": "me", "still": true, "x": -1.0, "z": -1.2, "hp": 0.2}, {"who": "archer", "still": true, "x": -3.2, "z": 1.8, "dmg": 0.05},
-		{"who": "archer", "foe": true, "still": true, "x": 3.8, "z": 0.2, "dmg": 0.3, "life": 5, "set": {"cd": 0.7}}]},
+	"a_shadowB": {"secs": 3.4, "shows": ["mirror"], "do": [{"at": 1.2, "who": 0, "kill": true, "by": 1}], "cast": [{"who": "me", "still": true, "x": -1.0, "z": 0.0, "hp": 0.2},
+		{"who": "archer", "foe": true, "still": true, "x": 3.8, "z": 0.2, "dmg": 0.1, "life": 9}]},
 }

@@ -67,12 +67,10 @@ class Unit:
 	var hit: float = 0.0
 	var blindT: float = 0.0
 	var blindP: float = 0.0
-	var witherT: float = 0.0
 	var riteT: float = 0.0
 	var riteP: float = 0.0
 	var avengeT: float = 0.0
 	var vanishT: float = 0.0
-	var pinT: float = 0.0
 	var dotT: float = 0.0
 	var dotDps: float = 0.0
 	var dotBy = null
@@ -129,10 +127,9 @@ class Unit:
 	var lockRow: int = 0         # shots in a row at it, which go on past the bonus's cap (Frost rounds)
 	var melt: bool = false
 	var reborn: bool = false
-	# Chain hook. The Lancer: whether he has it in hand, seconds until it is back (Second throw), and whom he is pulling. Who is
+	# Chain hook. The Lancer: whether he has it in hand and whom he is pulling. Who is
 	# pulled: by whom, seconds until it stands before him, whether the chain has reached it, from where, and the round it last was
 	var hookOn: bool = true
-	var hookCd: float = 0.0
 	var pull: Unit = null
 	var dragBy: Unit = null
 	var dragT: float = 0.0
@@ -182,11 +179,9 @@ class Unit:
 		if invT > 0: invT -= dt
 		if slowT > 0: slowT -= dt
 		if blindT > 0: blindT -= dt
-		if witherT > 0: witherT -= dt
 		if riteT > 0: riteT -= dt
 		if avengeT > 0: avengeT -= dt
 		if vanishT > 0: vanishT -= dt
-		if pinT > 0: pinT -= dt
 		# unit abilities: statuses run out, cooldowns count down, Set spears comes back (Bristling line)
 		if tauntT > 0: tauntT -= dt
 		if howlT > 0: howlT -= dt
@@ -204,9 +199,6 @@ class Unit:
 		if spearT > 0:
 			spearT -= dt
 			if spearT <= 0: spearOn = true
-		if hookCd > 0:
-			hookCd -= dt
-			if hookCd <= 0: hookOn = true
 
 	# For speed only: a unit's turn in steps, as methods for the same reason as countDown(). Together they are tick()'s full path
 	# with the parts that can't apply to this unit now left out, in the same order and arithmetic. lo and hi are the ends of
@@ -237,9 +229,9 @@ class Unit:
 		var touch := rad + e.rad + 0.1
 		return rng if rng > touch else touch
 
-	# whether this enemy can't fight back: it doesn't reach flyers, or the unit is still cloaked. A pinned flyer is on the ground
+	# whether this enemy can't fight back: it doesn't reach flyers, or the unit is still cloaked
 	func safeFrom(e: Unit) -> bool:
-		return cloaked or (flying and pinT <= 0 and not e.trFightsAir)
+		return cloaked or (flying and not e.trFightsAir)
 
 	# whether it leaves this enemy be rather than turn round for it: one that can't fight back and is behind it. It strikes it while it is
 	# in reach, but never goes back down the lane after it, except to where its own front line fights, or when only flyers are left of its
@@ -542,7 +534,6 @@ class SideState:
 	var twists = {}      # the battle's twists (twists.gd): id -> its numbers
 	var head = {}
 	var dare = null       # the dare this player took on this battle (GD.RUN.EVENTS)
-	var scout: Array = []
 	var trophies: int = 0
 	var masterwork: bool = false   # 6 Dwarves: this round's free upgrade is there to take
 	var hornAt: int = 0      # the relic Last Horn: the round it blew (0: not yet)

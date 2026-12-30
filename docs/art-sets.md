@@ -73,7 +73,7 @@ Sizes: Warband models stand within about 10% of their Classic heights; the game'
 without the clip plays its attack. The rules never wait on it: a battle plays out the same with either set, or with no models at all.
 
 `battle_abilities.gd` starts it on twenty of the ability events in `st.fx` (`docs/unit-abilities.md`): `spears`, `challenge`,
-`consecrate`, `howl`, `bristle`, `harpoon`, `breach`, `feast`, `stomp`, `dig`, `surface`, `pounce`, `trample`, `reassemble`, `lure`, `meltdown`,
+`consecrate`, `howl`, `bristle`, `harpoon`, `breach`, `feast`, `stomp`, `dig`, `surface`, `pounce`, `trample`, `reassemble`, `mirror`, `lure`, `meltdown`,
 `song`, `snare`, `wake` and `hook`. Every other unit keeps its plain attack.
 High-level shooters, casters and siege engines also use it as their flourish: see `docs/unit-looks.md`.
 
