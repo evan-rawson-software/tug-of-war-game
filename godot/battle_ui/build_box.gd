@@ -200,8 +200,7 @@ func arrange(cmds: Array) -> void:
 	tags.mine.panel.visible = hud.ctl.at < 0 or 2 * hud.ctl.at == hud.ctl.me   # close to a teammate's base it would read as theirs
 	tags.mine.lv.text = "" if s.twists.has("veins") else "Lv %d" % s.mine
 	tags.mine.lv.visible = tags.mine.lv.text != ""
-	tags.tower.name.text = "Your tower" if hud.ctl.players() > 1 else "Tower"
-	tags.tower.lv.text = "Lv %d" % s.towerLvl
+	tags.tower.lv.text = ("Your Lv %d" if hud.ctl.players() > 1 else "Lv %d") % s.towerLvl   # the team's tower, everyone's own level
 
 	_ways(cmds)
 
@@ -355,7 +354,7 @@ func follow() -> void:
 	if cam.global_position.y < 1.0: return   # not placed yet
 	var vs: Vector2 = hud.root.size
 	var solid := [Rect2(vs.x / 2.0 - UI.px(BOX_ROOM.x / 2.0), _hand_top - UI.px(BOX_ROOM.y), UI.px(BOX_ROOM.x), UI.px(BOX_ROOM.y))]   # so that they don't jump as it does
-	for c in [hud.map_panel, hud.mid_panel, corner, over_map.get_child(0) if over_map.get_child_count() else over_map, last_pop, hud.gold_panel, hud.partners, hud.scouting, hud.bonuses, hud.tower_you, hud.tower_foe, hud.foe_gold, hud.quit_btn, hud.root.get_node("RoundPlaque"), hud.twist_chips, hud.strip_panel, hud.prompt_lbl]:
+	for c in [hud.map_panel, hud.mid_panel, corner, over_map.get_child(0) if over_map.get_child_count() else over_map, last_pop, hud.gold_panel, hud.partners, hud.scouting, hud.bonuses, hud.tower_you, hud.tower_foe, hud.foe_gold, hud.quit_btn, hud.root.get_node("RoundPlaque"), hud.twist_chips, hud.last_chip, hud.overtime_chip, hud.strip_panel, hud.prompt_lbl]:
 		if c.is_visible_in_tree() and c.size.x > 1: solid.append(c.get_global_rect())
 	solid.append(Rect2(hand.position.x, _hand_top, hand.size.x, vs.y))
 	solid.append_array(hud.names.places())
@@ -368,8 +367,8 @@ func follow() -> void:
 	for k in ["mine", "tower"]:
 		var p: Control = tags[k].panel
 		p.reset_size()
-		var own: Vector2 = hud.board.span(cam) if k == "mine" and hud.ctl.players() > 1 else Vector2(-INF, INF)
-		var close: Variant = _at_mine(hud.board.mine_outline(cam), hud.board.mine_screen(cam), bases, own, p.size, vs, solid.slice(1), solid[0], tiles) if k == "mine" else null
+		var own: Vector2 = hud.board.span(cam) if hud.ctl.players() > 1 else Vector2(-INF, INF)
+		var close: Variant = _at_mine(hud.board.mine_outline(cam), hud.board.mine_screen(cam), bases, own, p.size, vs, solid.slice(1), solid[0], tiles) if k == "mine" else _over_base(hud.board.outline(cam), hud.board.tower_box(cam).get_center().x, own, p.size, vs, solid) if hud.ctl.players() > 1 else null
 		if close != null: p.position = close.round()
 		else: p.position = _beside(hud.board.mine_box(cam) if k == "mine" else hud.board.tower_box(cam), p.size, vs, solid, tiles, k == "mine", own).round()
 		solid.append(p.get_rect())
@@ -410,6 +409,18 @@ func _at_mine(shape: PackedVector2Array, mid: Vector2, bases: Array, own: Vector
 				var ring := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 				for b in bases: if b.size() and Geometry2D.intersect_polygons(b, ring).size(): cost += UI.px(120)
 				if cost < least and not tiles.any(func(t): return r.grow(UI.px(6)).has_point(t)): least = cost; best = r.position
+	return best
+
+# co-op: the tower's tag on the far wall of your own base, over its tiles, as near the tower as the HUD leaves room. Under the tower, where it goes
+# in solo, it would lie over a teammate's base. null: no room there
+func _over_base(tiles: PackedVector2Array, to: float, own: Vector2, size: Vector2, vs: Vector2, solid: Array) -> Variant:
+	var screen := Rect2(Vector2.ZERO, vs).grow(-UI.px(EDGE)); var best: Variant = null
+	if tiles.is_empty(): return null
+	var top := INF
+	for v in tiles: top = minf(top, v.y)
+	for i in 13:
+		var r := Rect2(lerpf(own.x, maxf(own.x, own.y - size.x), i / 12.0), top - size.y - UI.px(2), size.x, size.y)
+		if screen.encloses(r) and _first(r, solid) == null and (best == null or absf(r.get_center().x - to) < absf(best.x + size.x / 2.0 - to)): best = r.position
 	return best
 
 # how far a shape on the screen reaches between two lines: its least and its greatest y between two x (flat), or x between two y
