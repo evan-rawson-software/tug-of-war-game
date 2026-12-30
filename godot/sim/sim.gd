@@ -315,6 +315,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		if n > 1 and truthy(opts.get("sunder")):
 			s.strip = s.idx >> 1
 			if s.idx % 2: s.edge += float(GD.COOP_CFG.sunderFoe)
+		if s.idx % 2 and Outpost.on(st): s.edge += float(st.twists.outpost["foe" if s.peak == null else "foeLate"]) * s.grow
 		if s.idx % 2 and st.has("giant"): s.edge += float(st.twists.giant["foe" if s.peak == null else "foeLate"]) * s.grow   # late: whose strongest building comes a level higher (after the mid-run boss)
 		# he has two roads to fill, so what he earns less is made up for; never more than that (Evan, 2026-12-17: no extra enemy gold or income)
 		if s.idx % 2 and s.twists.has("riven") and s.bonusIncome < 0: s.bonusIncome = minf(0.0, s.bonusIncome + float(s.twists.riven.income))
