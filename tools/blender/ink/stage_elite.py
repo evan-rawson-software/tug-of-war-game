@@ -3,7 +3,7 @@ its `flag`, a piece of its own that hangs from the pole's top. The Siege Cart: `
 (one, round its own middle, turning about y) and `wreck`, what is left of it all. Neutral wood and iron; the flag, and the cloth over the roof, are in slot `team` and take whatever colour the game gives them.
 In the battle's world units: the lookout's floor is 2.6 up, its pole ends 8.4 up; the cart is 4.8 long and 3 high. Placed by godot/ui/stage/props.gd put('elite', ...)."""
 from stage_common import *
-PAL_ = dict(PAL_, wood=['#a9744a', '#6b442f', '#29191f'], hide=['#c79a68', '#865f42', '#38242a'], stone=['#aaa3ad', '#6d667c', '#2a2537'], dirt=['#6b4c3e', '#45303a', '#1d141c'])
+PAL_ = dict(PAL_, wood=['#8d5f45', '#573a30', '#22161d'], hide=['#b48a60', '#74523d', '#30202a'], stone=['#aaa3ad', '#6d667c', '#2a2537'], dirt=['#6b4c3e', '#45303a', '#1d141c'])
 FLOOR, TOP = 2.60, 8.40; POLE = V((0, .62, 0))
 def rope(P, r=.030, pal='hide', ink=.5, n=9): return T(tube([V(p) for p in P], [r] * len(P), 5, n, smooth=0), pal, ink)
 def stake(a, b, w, pal='wood', ink=1., seed=0, tip=.26):
