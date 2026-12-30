@@ -10,7 +10,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - The tower's faction, picked at level 3 out of those you brought: it counts as one building of that faction.
 - Structure armor: Siege deals 150% to towers, everything else 100%.
 - Lane: 120 long and 14 wide. Units have body size and cannot overlap on the same layer (ground or air).
-- Grid: 8 by 8. The centre 6 by 6 is open at the start; 3 more tiles open each round in a fixed order.
+- Grid: 8 by 8, with 36 tiles open. It never grows. Each commander has a base of their own: Magra Thousand-Tents 44, Ser Odrane 28, Ilvane Towersong 40, Hadrum the Patient 36, Ysolt Gravetithe 40, Pell Patternmaker 36, Ozrith Manyskin 34, Fenja Wildwhistle 36.
 - Building levels: no cap. Each level adds 30% of base unit health and damage, times a quarter more, the same for every unit; upgrades add no units. Level cost is 60% of base price, rising by 25% per level. Auras give affected units +10% health and damage per level.
 - Upgrade paths: level 4 (or arriving at it) picks path A or B for the battle. After the pick each level also adds 25% of the path's number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the 3-enemy splash cap.
 - Every building arrives at level 1, but for Ser Odrane's and, in Endless, a Perfect one that was upgraded. An upgrade between battles rolls its health and damage again, at least 2 colours better (run layer).

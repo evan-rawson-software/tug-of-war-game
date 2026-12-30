@@ -11,7 +11,7 @@ var st: Dictionary
 var you: Sim.SideState
 
 func run() -> bool:
-	return _data() and _bases() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _ozrith() and _chimera() and _fenja() and _pen() and _team() and _runs() and _markets() and _counts()
+	return _data() and _bases() and _heroes_fit() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _ozrith() and _chimera() and _fenja() and _pen() and _team() and _runs() and _markets() and _counts()
 
 func battle(who, ids: Array, opts := {}) -> void:
 	st = Sim.newBattle(ids, Sim.rollEnemy(5), opts.merged({"player": {"rules": {"commander": who} if who != null else {}}}))
@@ -59,10 +59,10 @@ func _bases() -> bool:
 		ok(seen.size() == g[0].size() + g[1].size() and g[0].size() >= 12, c.id + ": each tile once")
 		ok(you.unlocked.size() == g[0].size(), c.id + ": round 1 opens the first tiles")
 		ok(spot(you, GD.DEF[c.building]) != null, c.id + ": the own building fits from the start")
-		to_round(2)
-		ok(you.unlocked.size() == g[0].size() + int(c.per), c.id + ": %d more in round 2" % c.per)
 		Sim.setUnlocked(you, 99)
-		ok(you.unlocked.size() == seen.size(), c.id + ": and in time all of them")
+		ok(you.unlocked.size() == g[0].size(), c.id + ": it never grows")
+		ok(c.baseText.ends_with(" %d tiles." % g[0].size()), c.id + ": the card says how many tiles")
+		ok(g[1].size() >= int(Sim.C("stakesTiles")), c.id + ": Surveyor's Stakes has tiles to open")
 		ok(st.sides[1].cmd == null and st.sides[1].unlocked.size() != 0, "the enemy has the usual base")
 		battle(c.id, ["h_fire"], {"twists": ["tight"]})
 		ok(you.unlocked.size() == int(st.twists.tight.start) or you.unlocked.size() == GD.grid_for(int(st.twists.tight.start))[0].size(), c.id + ": Tight Quarters is as tight as ever")
@@ -71,6 +71,19 @@ func _bases() -> bool:
 			Sim.setUnlocked(st.sides[0], 99)
 			var row := int(st.twists.ley.row)
 			ok(st.sides[0].unlocked.keys().any(func(t): return t.y == row), "%s reaches the glowing row %d" % [c.id, row])
+	return true
+
+# every building of the game, the heroes' too, has a place on every base, also in Tight Quarters; a hero with the commander's own beside it
+func _heroes_fit() -> bool:
+	for tw in [[], ["tight"], ["ley"]]:
+		for c in [null] + GD.RUN.COMMANDERS:
+			var who = null if c == null else c.id
+			battle(who, ["h_fire"], {"twists": tw})
+			for d in GD.BUILDINGS + GD.UNIQUE_BUILDINGS + GD.HERO_BUILDINGS:
+				ok(spot(you, d) != null, "%s fits %s's base %s" % [d.name, who, tw])
+			if c == null: continue
+			put(c.building)
+			for d in GD.HERO_BUILDINGS: ok(spot(you, d) != null, "%s fits beside %s, %s" % [d.name, GD.DEF[c.building].name, tw])
 	return true
 
 func _magra() -> bool:
@@ -522,6 +535,7 @@ func _ozrith() -> bool:
 
 func _chimera() -> bool:
 	var bs := _patch([["o_earth", "thorns"], ["d_fire", "freezing"], ["c_chimera", "shielded"]])
+	for y in 8: for x in 8: you.unlocked[Vector2i(x, y)] = true
 	var far: Sim.Building = null
 	var d := _found("e_light", "volatile")
 	you.loadout.append(d)
