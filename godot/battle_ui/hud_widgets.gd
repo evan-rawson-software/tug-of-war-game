@@ -103,6 +103,34 @@ class ArmyBar extends Control:
 				if ink: draw_string_outline(f, at, UI.CT.whole(ceilf(army[i])), al, r.size.x - UI.px(10), _px(), UI.px(4), Color(0.05, 0.03, 0.05, 0.9))
 				else: draw_string(f, at, UI.CT.whole(ceilf(army[i])), al, r.size.x - UI.px(10), _px(), Color.WHITE)
 
+# the Siege Cart's way from your tower (left) to the enemy's: where it stands, in the colour of who pushes it
+class CartTrack extends Control:
+	var share := 0.5
+	var lead := -1
+	var up := true
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(UI.px(150), UI.px(18)); size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	func put(st: Dictionary) -> void:
+		var c: Dictionary = st.cart
+		var now := [clampf(c.pos / st.laneLen, 0.0, 1.0), c.lead if st.phase == "combat" else -1, c.up]
+		if now == [share, lead, up]: return
+		share = now[0]; lead = now[1]; up = now[2]; queue_redraw()
+	func _draw() -> void:
+		var m := size.y / 2.0; var e := size.y * 0.42; var a := e + 2.0; var b := size.x - e - 2.0; var h := size.y * 0.16
+		draw_rect(Rect2(a - 2, m - h - 2, b - a + 4, h * 2 + 4), Color("#0d0a10")); draw_rect(Rect2(a, m - h, b - a, h * 2), Color("#4a3f4e"))
+		var x := lerpf(a, b, share); var mid := (a + b) / 2.0
+		if up and absf(x - mid) > 1.0: draw_rect(Rect2(minf(x, mid), m - h, absf(x - mid), h * 2), UI.side_col(0 if x > mid else 1))
+		draw_rect(Rect2(mid - 1, m - h - 2, 2, h * 2 + 4), Color(1, 1, 1, 0.5))
+		for i in 2:
+			var at := Vector2([a, b][i], m)
+			draw_circle(at, e + 1.5, Color("#0d0a10"), true, -1.0, true); draw_circle(at, e, UI.side_col(i), true, -1.0, true)
+		if not up: return
+		var s := size.y * 0.5
+		var c: Color = Color("#e8dcc0") if lead < 0 else UI.side_col(lead).lightened(0.35)
+		var p := PackedVector2Array([Vector2(x - s * 0.8, m + s * 0.75), Vector2(x - s * 0.8, m - s * 0.25), Vector2(x, m - s * 0.95), Vector2(x + s * 0.8, m - s * 0.25), Vector2(x + s * 0.8, m + s * 0.75)])
+		draw_colored_polygon(p, c); p.append(p[0]); draw_polyline(p, Color("#0d0a10"), 2.0, true)
+
 # a tower's crest: a shield in the side's colour with a tower glyph
 class Crest extends Control:
 	var side := 0

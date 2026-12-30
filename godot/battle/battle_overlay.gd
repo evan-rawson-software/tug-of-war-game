@@ -209,6 +209,48 @@ func _draw_aims(cam: Camera3D, units, pxu: float) -> void:
 		taken[q.id] = n + 1
 		_mark_target(at, size + n * (w + 4.0), q.col, w if q.mine else maxf(1.5, w * 0.7))
 
+# the Siege Cart: how many units of each team stand near it, with an arrow the way it rolls, and what a tower lost to the last one
+func _draw_cart(cam: Camera3D, st: Dictionary, sz: Vector2, k: float) -> void:
+	var cart = view.fx.cart
+	var font := UI.font("bold")
+	if cart.on and st.phase == "combat":
+		var p3 := Vector3(cart.x, cart.TALL, 0)
+		if not cam.is_position_behind(p3):
+			var p := cam.unproject_position(p3).round()
+			count_plate(self, p, roundf(clampf(13.0 * k, 17.0, 26.0) * bar_scale), st.cart.n, st.cart.lead, font)
+	for r in cart.rams: r[2] += view.real_dt
+	cart.rams = cart.rams.filter(func(r): return r[2] < 1.8)
+	for r in cart.rams:
+		var p3 := Vector3(L.TOWER_X[0] if r[0] == 0 else view.field.foe_x, 4.0, 0)
+		if cam.is_position_behind(p3): continue
+		var fs := roundi(clampf(24.0 * k, 30.0, 46.0) * bar_scale)
+		var text := "−%d" % roundi(r[1])
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var at := cam.unproject_position(p3) - Vector2(w / 2.0, 26.0 * r[2])
+		at.x = clampf(at.x, 10.0, sz.x - w - 10.0); at.y = maxf(at.y, fs * 1.4)
+		var a := clampf((1.8 - r[2]) / 0.5, 0.0, 1.0)
+		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(INK, a)); draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.86, 0.45, a))
+
+# yours on the left, theirs on the right, between them an arrow the way it goes. at: the middle of its foot; fs: the figures' size
+static func count_plate(c: CanvasItem, at: Vector2, fs: float, n: Array, lead: int, font: Font) -> void:
+	var w := fs * 1.35; var h := fs * 1.3; var mid := fs * 1.05
+	var r := Rect2(at.x - w - mid / 2.0, at.y - h, w * 2.0 + mid, h)
+	c.draw_rect(r.grow(3.0), INK); c.draw_rect(r.grow(1.5), GOLD); c.draw_rect(r, Color("#241d2c"))
+	for i in 2:
+		var b := Rect2(r.position.x + i * (w + mid), r.position.y, w, h)
+		c.draw_rect(b, UI.side_col(i).darkened(0.05 if lead == i else 0.45))
+		var t := str(int(n[i])); var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs)).x
+		var y := b.get_center().y + (font.get_ascent(int(fs)) - font.get_descent(int(fs))) / 2.0
+		c.draw_string_outline(font, Vector2(b.get_center().x - tw / 2.0, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs), 4, INK)
+		c.draw_string(font, Vector2(b.get_center().x - tw / 2.0, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs), Color.WHITE if lead == i else Color(1, 1, 1, 0.8))
+	arrow(c, r.get_center(), fs * 0.36, lead)
+
+# the way it goes: to the enemy tower (0), to yours (1), or a bar for neither
+static func arrow(c: CanvasItem, m: Vector2, s: float, lead: int) -> void:
+	if lead < 0: c.draw_rect(Rect2(m - Vector2(s, s * 0.22), Vector2(s * 2.0, s * 0.44)), Color(1, 1, 1, 0.45)); return
+	var d := 1.0 if lead == 0 else -1.0
+	c.draw_colored_polygon(PackedVector2Array([m + Vector2(-d * s * 0.8, -s), m + Vector2(d * s, 0), m + Vector2(-d * s * 0.8, s)]), Color("#ffe89a"))
+
 func _draw() -> void:
 	if view == null or view.state == null: return
 	var t0 := Time.get_ticks_usec()
@@ -241,6 +283,7 @@ func _draw() -> void:
 			var p := cam.unproject_position(p3)
 			if p.x < -40 or p.x > sz.x + 40 or p.y < -40 or p.y > sz.y + 40: continue
 			bar(p.x, p.y, 15.0 * k * bar_scale * (1.5 if r.big > 1.0 else 1.0) * r.part, maxf(3.0, roundf(3.2 * minf(1.5, k) * bar_scale)), fr, r.chip, u.side, false)
+	_draw_cart(cam, st, sz, k)
 	_draw_aims(cam, units, pxu)
 	_draw_badges(k, pxu)
 	_draw_risen(cam, units, sz, pxu)

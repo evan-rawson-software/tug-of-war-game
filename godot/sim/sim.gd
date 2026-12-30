@@ -18,6 +18,7 @@ const Rng := preload("res://godot/sim/rng.gd")
 const Abilities := preload("res://godot/sim/abilities.gd")
 const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Twists := preload("res://godot/sim/twists.gd")
+const Cart := preload("res://godot/sim/cart.gd")
 
 const DTYPES := ["Slashing", "Piercing", "Magic", "Siege"]
 const ATYPES := ["Unarmored", "Light", "Medium", "Heavy"]
@@ -321,6 +322,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		recount(s)
 	if n > 1: _allied(sides)
 	for i in 2: st.gates[i] = gatesPassed(sides[i])
+	st.cart = Cart.make(st)
 	st.echo = opts.get("echo")
 	if st.echo != null:
 		sides[1].gold = 0.0
@@ -3183,6 +3185,7 @@ static func step(st: Dictionary, dt: float) -> void:
 	var living := pushApart(st, px, units)
 	if st.snares.size(): Abilities.springSnares(st, px.lo, px.hi)
 	fireTowers(st, dt, px, lord)
+	if st.cart != null: Cart.step(st, dt)
 	if st.t >= px.roundTime and st.shots.size(): flyShots(st, dt, true)
 	blowHorns(st, L)
 	wearOff(st.fx, dt)
@@ -3691,6 +3694,7 @@ static func endRound(st: Dictionary) -> void:
 	st.history1[st.round] = t1
 	st.round += 1
 	st.phase = "build"
+	if st.cart != null: Cart.round_over(st)
 	st.fx.clear()
 	st.zones.clear()
 	for s in st.sides:

@@ -1337,7 +1337,7 @@ func start_battle() -> void:
 
 func _fill_twists() -> void:
 	for c in twist_chips.get_children(): twist_chips.remove_child(c); c.queue_free()
-	roads = null; strips = null; lane_bars.clear()
+	roads = null; strips = null; track = null; lane_bars.clear()
 	var dare = ctl.dare()
 	for t in ctl.twists() + ([dare] if dare != null else []):
 		var p := UI.panel("slab", Vector4(16, 4, 18, 5)); p.name = "Twist_" + t.id
@@ -1347,10 +1347,14 @@ func _fill_twists() -> void:
 		h.add_child(UI.label(t.name, 16, Color("#e6d4ff"), "bold", 3))
 		p.tooltip_text = ctl.cap(t.text)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if t.id == "cart":
+			track = Widgets.CartTrack.new(); track.name = "Track"; h.add_child(track)
 		if t.id == "riven": _make_roads(p)
 		else: twist_chips.add_child(p)
 	if ctl.sundered(): _make_strips()
 	_fill_rules()
+
+var track: Control   # Siege Cart: how far it has come
 
 # the last boss's rules, side by side in fire's colours
 var rule_row: HBoxContainer
@@ -1489,6 +1493,7 @@ func refresh(_force := false) -> void:
 	_round_refresh()
 	_roads_refresh()
 	_lanes_refresh()
+	if track and ctl.st.get("cart") != null: track.put(ctl.st)
 	_speed_refresh()
 	_prompts_refresh()
 	_layout()
@@ -1602,6 +1607,7 @@ func frame(dt: float) -> void:
 			if want != was or want == "unit": _mid_refresh()
 			else: _damage_refresh()
 			_lanes_refresh()
+			if track and ctl.st.get("cart") != null: track.put(ctl.st)
 			_cmd_refresh()
 			_layout()
 	# the banner

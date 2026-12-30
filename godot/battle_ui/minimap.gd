@@ -274,6 +274,7 @@ func _draw_marks() -> void:
 		_marks.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y)), UI.hp_grad(i)[1])
 		_marks.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y * 0.4)), UI.hp_grad(i)[0])
 		if _hurt[i] > 0.0: _put(MARK.ring, to_map(_tower_x(i), 0), (34 + 14 * (1.0 - _hurt[i] / HURT)) * e, Color(cols[1 - i].lightened(0.4), _hurt[i] / HURT))
+	if st.get("cart") != null and st.cart.up: _draw_cart(st, cols, e)
 	# units: those on foot, then those in the air over their shadows, then whoever wears a crown
 	var air := []
 	var crowned := []
@@ -305,6 +306,16 @@ func _draw_marks() -> void:
 		if f.get("k") == "ab" and f.get("pos") != null:
 			var a := clampf(float(f.t) * 3.0, 0, 0.9)
 			_put(MARK.glow, _at(f), dot * 2.6, Color(1, 0.9, 0.55, a * 0.7))
+
+# the Siege Cart, in the colour of who pushes it, with a point the way it goes
+func _draw_cart(st: Dictionary, cols: Array, e: float) -> void:
+	var lead: int = st.cart.lead if st.phase == "combat" else -1
+	var at := to_map(L.wx(st.cart.pos), 0); var d := (to_map(L.wx(st.cart.pos) + 1.0, 0) - at).normalized(); var s := Vector2(-d.y, d.x)
+	var box := func(k: float) -> PackedVector2Array: return PackedVector2Array([at - (d * 7.5 + s * 5.0) * k * e, at + (d * 7.5 - s * 5.0) * k * e, at + (d * 7.5 + s * 5.0) * k * e, at + (-d * 7.5 + s * 5.0) * k * e])
+	_marks.draw_colored_polygon(box.call(1.35), Color("#140c10")); _marks.draw_colored_polygon(box.call(1.0), Color("#e8dcc0") if lead < 0 else cols[lead])
+	if lead >= 0:
+		var w := d * (1.0 if lead == 0 else -1.0)
+		for q in [[1.5, Color("#140c10")], [1.0, cols[lead]]]: _marks.draw_colored_polygon(PackedVector2Array([at + w * (10.5 * e) - s * 6.0 * e * q[0], at + w * (10.5 + 7.0 * q[0]) * e, at + w * (10.5 * e) + s * 6.0 * e * q[0]]), q[1])
 
 # your buildings: each a block in your colour, in its own shape, with an ink line round it. In co-op every player's, in theirs
 func _draw_base() -> void:
