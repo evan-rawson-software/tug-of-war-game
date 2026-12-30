@@ -73,9 +73,8 @@ static func _measure(b: Dictionary) -> void:
 		for x in b.w:
 			if b.shape[y][x] == "#": b.cells.append([x, y])
 
-# How the base grows: a centred gridStart x gridStart square is open at the start, then unlockPerRound tiles a round, ring by ring
-# outward: each ring's edge tiles clockwise from the top, then its corners (Evan, 2026-12-18: "Make the bases bigger"; 2026-12-19:
-# "Have more of the grid open from the start").
+# The base. It never grows (Evan, 2026-12-30: "Yes, 36 tiles", for space to be "A real choice"): CFG.base says which tiles are open, as a
+# commander's does (base_of), and which Surveyor's Stakes adds. Tight Quarters is the centred square of grid_for.
 static func _grid() -> void:
 	_grids.clear()
 	var g := rows_of(CFG.base) if CFG.has("base") else grid_for(int(CFG.gridStart))
@@ -109,9 +108,9 @@ static func grid_for(s: int) -> Array:
 	_grids[s] = [first, order]
 	return _grids[s]
 
-# The base of a commander (RUN.COMMANDERS), as grid_for gives one: `base` holds a text for each row, back row first. 0 is a tile open at
-# the start, 2 to 9, then a, b and so on the round a tile opens in, and . one that never does. `per` tiles open each round, so with
-# Surveyor's Stakes they come sooner, in the same order.
+# The base of a commander (RUN.COMMANDERS), as grid_for gives one: `base` holds a text for each row, back row first. 0 is a tile
+# of the base, 2 and up one that only Surveyor's Stakes adds, the lowest first, and . one that never opens. `per` more tiles would open
+# each round (Sim.perRound); it is 0 for everybody.
 static var _bases := {}
 static func base_of(c: Dictionary) -> Array:
 	if not _bases.has(c.id): _bases[c.id] = rows_of(c.base)

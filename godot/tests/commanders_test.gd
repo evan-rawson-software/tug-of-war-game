@@ -11,7 +11,7 @@ var st: Dictionary
 var you: Sim.SideState
 
 func run() -> bool:
-	return _data() and _bases() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _ozrith() and _chimera() and _fenja() and _pen() and _team() and _runs() and _markets() and _counts()
+	return _data() and _bases() and _heroes_fit() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _ozrith() and _chimera() and _fenja() and _pen() and _team() and _runs() and _markets() and _counts()
 
 func battle(who, ids: Array, opts := {}) -> void:
 	st = Sim.newBattle(ids, Sim.rollEnemy(5), opts.merged({"player": {"rules": {"commander": who} if who != null else {}}}))
@@ -71,6 +71,19 @@ func _bases() -> bool:
 			Sim.setUnlocked(st.sides[0], 99)
 			var row := int(st.twists.ley.row)
 			ok(st.sides[0].unlocked.keys().any(func(t): return t.y == row), "%s reaches the glowing row %d" % [c.id, row])
+	return true
+
+# every building of the game, the heroes' too, has a place on every base, also in Tight Quarters; a hero with the commander's own beside it
+func _heroes_fit() -> bool:
+	for tw in [[], ["tight"], ["ley"]]:
+		for c in [null] + GD.RUN.COMMANDERS:
+			var who = null if c == null else c.id
+			battle(who, ["h_fire"], {"twists": tw})
+			for d in GD.BUILDINGS + GD.UNIQUE_BUILDINGS + GD.HERO_BUILDINGS:
+				ok(spot(you, d) != null, "%s fits %s's base %s" % [d.name, who, tw])
+			if c == null: continue
+			put(c.building)
+			for d in GD.HERO_BUILDINGS: ok(spot(you, d) != null, "%s fits beside %s, %s" % [d.name, GD.DEF[c.building].name, tw])
 	return true
 
 func _magra() -> bool:

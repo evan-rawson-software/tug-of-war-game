@@ -213,8 +213,8 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | Where | Before | After |
 |---|---|---|
 | Lattice Compass | aura buildings reach every building within 2 tiles, not only the ones touching them. | your auras reach 2 tiles. |
-| Surveyor's Stakes | your base opens every battle with 6 more tiles. | you start every battle with 6 more tiles. |
-| Surveyor's Stakes, short | +6 tiles from the start | +6 starting tiles |
+| Surveyor's Stakes | your base opens every battle with 6 more tiles. | your base has 6 more tiles. |
+| Surveyor's Stakes, short | +6 tiles from the start | +6 tiles |
 | Mixed Ranks Pennant | your units deal +4% damage for each kind of spawner you have placed (melee, ranged, caster, siege, flying). | your units deal +4% damage for each unit type you have (melee, ranged, caster, siege, flying). |
 | Mixed Ranks Pennant, short | +4% dmg per spawner kind | +4% damage per unit type |
 | Skyhook Charm | your melee units can hit flying units. | your melee units can hit flyers. |
@@ -241,7 +241,7 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | The Sundered Field, − | A chasm splits the lane: each of you holds one strip alone, against enemies 8% stronger | Each player fights alone, vs enemies with +8% health and damage |
 | Swarm Lord | its spawners send 1 extra unit, each with 50% health. | its buildings spawn 1 more unit, but all its units have 50% less health. |
 | Last Stand | once its tower drops below 40% life, its units deal 1.9x damage. | when the boss is below 40% health, its units deal ×1.9 damage. |
-| Tight Quarters | both bases start with only 9 open tiles. | both sides start with 3 by 3 tiles. |
+| Tight Quarters | both bases start with only 9 open tiles. | both sides have only 5 by 5 tiles. |
 | Ley Line | buildings on the glowing row send units with 40% more damage. | units from buildings on the glowing row deal +40% damage. |
 | Thick Fog | no unit has a range above 7. | max range is 7. |
 | Scorched Ground | units walking the middle of the lane lose 4% of their health a second. | ground units in the middle of the lane lose 4% health per second. |
@@ -258,16 +258,16 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | Twin Crowns | The last boss has both boss rules. | The last boss has two special rules instead of one. |
 | Magra Thousand-Tents | Your first building each round costs 25% less. Upgrades cost 35% more. | Your first building each round costs 25% less. Building upgrades cost 35% more. |
 | Magra Thousand-Tents, tower | Shots start weak and gain 2 damage for each building in your base. | −15 damage, but +3 for each building in your base. |
-| Magra Thousand-Tents, base | Wide, and quick to grow. | Wide. Unlocks 4 tiles a round. |
+| Magra Thousand-Tents, base | Wide, and quick to grow. | Wide. 44 tiles. |
 | Ser Odrane | Your buildings arrive one level higher. | Your buildings start 1 level higher. |
 | Ser Odrane, tower | Shoots two enemies at once, each for 25% less damage. | Shoots 2 enemies at once for 25% less damage. |
-| Ser Odrane, base | Small, and it stays small. | Small. Unlocks 2 tiles a round. |
+| Ser Odrane, base | Small, and it stays small. | Small. 28 tiles. |
 | Ilvane Towersong | At each market you can change one building's element. | At each market, you can change one building's element for 40 crowns. |
 | Ilvane Towersong, tower | Has its element from the first round, but 1,500 less life. | You pick its element before round 1. −1,500 health. |
-| Ilvane Towersong, base | A star with narrow corners. | A star. Unlocks 3 tiles a round. |
+| Ilvane Towersong, base | A star with narrow corners. | A star. 40 tiles. |
 | Hadrum the Patient | Income starts 15 lower, but grows twice as fast. | −15 income at the start, but it grows by 100 each round instead of 50 (gold is ten times bigger since 2026-12-26). |
 | Hadrum the Patient, tower | 1,000 more life, but a third less damage. | +1,000 health. −15 damage. |
-| Hadrum the Patient, base | Two halls with rock between. | Two halves. Unlocks 3 tiles a round. |
+| Hadrum the Patient, base | Two halls with rock between. | Two halves. 36 tiles. |
 | Out of the Ashes | at half life, fire takes both armies and he comes out to fight. Kill him to win. | at 50% tower health, all units vanish and the boss comes out to fight. Kill him to win. |
 
 ## Names
