@@ -77,6 +77,21 @@ func _building() -> void:
 	Sim.startRound(st)
 	ok(mine.call() == [u] and u.src == b.uid and Sim.heroOf(st, 0, b) == u, "his building sold and placed again sends no second one")
 
+	# nor as the champion of the Champion's Dais: whatever would send one more of him makes him half as strong again, no more
+	var war := func(ids: Array, rules: Dictionary) -> Sim.Unit:
+		st = Sim.newBattle(ids, Sim.rollEnemy(3), {"player": {"rules": rules}})
+		Sim.setBase(st, 1, {"b": []})
+		st.sides[0].gold = 1e6
+		for id in ids:
+			var to = EnemyAi.aiSpot(st, GD.DEF[id], 0)
+			Sim.place(st, 0, id, to.x, to.y, to.z)
+		Sim.startRound(st)
+		ok(mine.call().size() == 1, "one hero: %s %s" % [ids, rules])
+		return mine.call()[0]
+	var plain: Sim.Unit = war.call(["n_brunna", "c_dais"], {})
+	var twice: Sim.Unit = war.call(["n_brunna", "c_dais"], {"conch": 1})
+	ok(plain.champion and near(twice.maxHp, plain.maxHp * 1.5) and near(twice.dmg, plain.dmg * 1.5) and twice.bounty == plain.bounty, "the Dais's champion with the Conch: ×%.2f" % (twice.maxHp / plain.maxHp))
+
 func _spot(id: String):
 	for y in int(C.gridH):
 		for x in int(C.gridW):

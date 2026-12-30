@@ -1640,6 +1640,11 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	var giant: bool = champ.has(b)
 	var made := madeAs(side, b)
 	var worth := bountyOf(b, made)
+	var more := 0.0
+	if isHero(b.def):   # never a second one: what more would come makes him stronger, also as the Dais's champion
+		more = spec.n - 1
+		spec.n = 1.0
+		paid = minf(paid, 1.0)
 	if giant:
 		worth *= int(paid)   # one that is worth the whole group
 		paid = minf(paid, 1.0)
@@ -1647,9 +1652,6 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		spec.n = 1.0
 		spec.rad = maxf(1.6, num(spec.rad))
 	if isHero(b.def):
-		var more: float = spec.n - 1
-		spec.n = 1.0
-		paid = minf(paid, 1.0)
 		if hero != null:
 			if hero.summon:   # up again as himself: his building's once more
 				hero.summon = false
