@@ -937,11 +937,11 @@ func muzzle(r: Rec) -> Vector3:
 
 # a hero who throws its hammer stands without it until it is back
 func hand(r: Rec) -> Vector3:
-	var b := r.skel.find_bone("hammer")
+	var b := r.skel.find_bone("hammer") if r.skel else -1
 	return r.node.global_transform * r.skel.get_bone_global_pose(b).origin if b >= 0 else Vector3(r.x, top_of(r) * 0.6, r.z)
 
 func arm(r: Rec, on: bool) -> void:
-	var b := r.skel.find_bone("hammer")
+	var b := r.skel.find_bone("hammer") if r.skel else -1
 	if b >= 0: r.skel.set_bone_pose_scale(b, Vector3.ONE if on else Vector3.ONE * 0.001)
 
 # where a flyer's shot leaves from: its mouth or its weapon, as its blow has it; `was` for one with neither
