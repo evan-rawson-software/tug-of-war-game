@@ -48,10 +48,14 @@ const SECTIONS := {
 	"broken_off": {"len": 10.0, "ends": ["c", "b"], "tags": ["crags", "ruins"], "edge": [[0.26, 5.6, 3.6], [0.31, 0.9, 0.7], [0.7, 0.2, 0.4], [0.82, 2.0, 1.2]]},
 }
 
+# the shelf The Outpost's lookout stands on: dealt only for that battle, always in the middle (deal.gd)
+const LOOKOUT := {"len": 11.0, "ends": ["b", "b"], "edge": [[0.18, 4.0, 2.6], [0.5, 4.7, 3.0], [0.82, 4.0, 2.6]]}
+
 const LUMP := [[0.0, 0.5], [0.3, 1.0], [1.0, 1.12]]
 
 static func build(id: String, s: Draw.Site) -> void:
 	match id:
+		"lookout": _lookout(s)
 		"blades": _blades(s)
 		"mist_gap": _mist_gap(s)
 		"open_bay": _open_bay(s)
@@ -211,6 +215,11 @@ static func dead(s: Draw.Site, p: Vector3, h: float, lean: float, w := 0.3) -> A
 # nothing but the brink and the mist, a few heads of rock deep below
 static func _mist_gap(s: Draw.Site) -> void:
 	for k in 3: crag(s, 0.18 + 0.3 * k + s.rnd(-0.08, 0.08), s.rnd(1.4, 3.0), -s.rnd(1.6, 3.4), s.rnd(0.7, 1.3))
+
+# bare rock, so that the lookout's shape is clear: only stones, at both ends of it, and low rock beyond the brink
+static func _lookout(s: Draw.Site) -> void:
+	for u in [0.10, 0.90]: stone(s, s.verge(u, 0.6), s.rnd(0.5, 0.8), s.rnd(0.35, 0.6))
+	for k in 2: crag(s, 0.2 + 0.6 * k, s.rnd(1.4, 2.4), -s.rnd(2.4, 3.6), s.rnd(0.8, 1.3))
 
 # a bay bitten deep into the rock, a slim spire in it
 static func _open_bay(s: Draw.Site) -> void:

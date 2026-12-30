@@ -175,11 +175,11 @@ static func _noise1(k: int, x: float, f: float) -> float:
 var _dealt_seed := 1
 var ground := -1                      # which stop of the run this is (enemy.ground): battle_view.gd sets it
 func _deal() -> void:
-	var key := [_dealt_seed, ground, half_len(), half_wide(), way.lanes, way.gap, Deal.force.hash()]
+	var key := [_dealt_seed, ground, half_len(), half_wide(), way.lanes, way.gap, Deal.force.hash(), clearing > 0.0]
 	if key == _d_for: return
 	_d_for = key
 	var bands: int = way.lanes if way.gap else maxi(1, roundi(half_wide() / 7.5))
-	_d = Deal.deal(_dealt_seed, ground, half_len(), half_wide(), bands)
+	_d = Deal.deal(_dealt_seed, ground, half_len(), half_wide(), bands, clearing > 0.0)
 	_prof.clear(); _xs.clear()
 	var at := {}
 	for side in [-1, 1]:
@@ -572,7 +572,7 @@ func _slabs(B: Draw.Brush, r: Callable, paving: Array) -> void:
 # ---------- plants ----------
 # every kind is made once and drawn many times (plants.gd): what is seen of it, and what its outline and its shadow need
 static var _grown := {}
-var clearing := 0.0                   # with The Outpost: how far to each side of the lane's middle nothing grows on the far edge, where its lookout stands (battle_view.gd)
+var clearing := 0.0                   # with The Outpost: how far to each side of the lane's middle nothing grows on the far edge, where its lookout stands on a shelf of its own (battle_view.gd, deal.gd)
 func _plant(list: Array) -> void:
 	var by := {}
 	for p in list:

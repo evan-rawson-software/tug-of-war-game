@@ -31,12 +31,14 @@ const BANNER := 3.8       # the stretch by each tower where the banners stand
 static var force := {}
 
 static func shape_of(layer: String, id: String) -> Dictionary:
+	if id == "lookout": return Far.LOOKOUT
 	return {"far": Far, "near": Near, "back": Back, "path": Path, "mark": Marks, "camp": Camps}[layer].SECTIONS[id]
 
 # {"theme", "second", "mark", "camp", "far": [], "near": [], "back": [], "path": [], "gorge": [], "sway", "prof": {-1: [[x, out, ledge]], 1: ...}}
 # a placed section: {"layer", "id", "x0", "x1", "mir", "seed"}, and for the path "y0", "y1", "flip"
-# hl, hw: half the lane's length and width. bands: how many rows of path sections lie side by side
-static func deal(seed_value: int, ground: int, hl: float, hw: float, bands: int) -> Dictionary:
+# hl, hw: half the lane's length and width. bands: how many rows of path sections lie side by side. post: The Outpost's lookout stands in the middle of the
+# far side (battle/outpost_view.gd), so a bare shelf wide enough for it is laid there, and the landmark beside that
+static func deal(seed_value: int, ground: int, hl: float, hw: float, bands: int, post := false) -> Dictionary:
 	var r := Kit.rng((seed_value * 2654435761) & 0xFFFFFFFF if seed_value else 7)
 	var more := hl - 26.75
 	var used := {}
@@ -57,9 +59,16 @@ static func deal(seed_value: int, ground: int, hl: float, hw: float, bands: int)
 			var at := lerpf(a + ln * 0.75, b - ln * 0.75, lerpf(0.12, 0.88, r.call()))
 			var mir: bool = m.get("mirror", true) and r.call() < 0.5
 			var e: Array = m.ends if not mir else [m.ends[1], m.ends[0]]
-			parts += _fill(layer, a, at - ln / 2, g0, e[0], d, used, r)
-			parts.append(_put("mark", d.mark, at - ln / 2, at + ln / 2, mir, r))
-			parts += _fill(layer, at + ln / 2, b, e[1], g1, d, used, r)
+			var stand := [["mark", d.mark, at, ln, mir, e]]      # in the order they stand: what, where its middle is, how long
+			if post:
+				var w: float = Far.LOOKOUT.len / 2.0; var off := (w + ln / 2 + 7.0) * (1.0 if at > 0.0 else -1.0)
+				if absf(at) < absf(off): at = clampf(off, a + ln / 2, b - ln / 2); stand[0][2] = at
+				stand.insert(1 if at < 0.0 else 0, [layer, "lookout", 0.0, w * 2.0, false, Far.LOOKOUT.ends])
+			var x := a; var g := g0
+			for q in stand:
+				parts += _fill(layer, x, q[2] - q[3] / 2, g, q[5][0], d, used, r)
+				parts.append(_put(q[0], q[1], q[2] - q[3] / 2, q[2] + q[3] / 2, q[4], r)); x = parts[-1].x1; g = q[5][1]
+			parts += _fill(layer, x, b, g, g1, d, used, r)
 		else: parts += _fill(layer, a, b, g0, g1, d, used, r)
 		parts.append(_gate(b, g1))
 		parts += _fill(layer, hl + 1.4, end, g1, "*", d, used, r)

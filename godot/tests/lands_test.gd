@@ -77,6 +77,14 @@ func _deals() -> void:
 				if absf(a.x1 - b.x0) > 0.01: continue
 				var ea := _end(a, 1); var eb := _end(b, 0)
 				ok(ea == eb or ea == "*" or eb == "*", what + "%s and %s don't fit" % [a.id, b.id])
+	# The Outpost's: its lookout has a bare shelf of its own in the middle, wide enough for it, and the landmark beside that
+	for s in 60:
+		var lane: Array = LANES[s % LANES.size()]; var hl: float = lane[0] * (1.0 if s % 2 else 1.4)
+		var d := Deal.deal(s * 7919 + 1, -1, hl, lane[1], lane[2], true); var what := "outpost, seed %d: " % s
+		var at: Array = d.far.filter(func(p): return p.x0 < 4.0 and p.x1 > -4.0)
+		ok(at.size() == 1 and at[0].id == "lookout" and d.far.filter(func(p): return p.layer == "mark").size() == 1, what + str(at))
+		for i in range(1, d.far.size()): ok(d.far[i].x0 > d.far[i - 1].x1 - 0.01, what + "%s runs into %s" % [d.far[i - 1].id, d.far[i].id])
+		for q in d.prof[-1]: if absf(q[0]) < 3.2: ok(q[1] >= 3.9, what + "no rock under the lookout")
 	ok(far.size() == 150, "150 battles, %d battlefields" % far.size())
 	ok(twice <= all * 0.05, "sections that come twice in a battlefield: %d of %d" % [twice, all])
 	for layer in LAYERS: for id in LAYERS[layer].SECTIONS: ok(met.has("%s %s" % [layer, id]), "%s %s never comes" % [layer, id])
