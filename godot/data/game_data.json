@@ -218,7 +218,7 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.16, 0.08, 0.06], "bossStats": [0, 0.1, -0.05, -0.16], "chasmHalf": 1.2, "sunderFoe": 0.08},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.15, 0.08, 0.03], "bossStats": [0, 0, -0.05, -0.16], "chasmHalf": 1.2, "sunderFoe": 0.08},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
@@ -1308,7 +1308,7 @@
    "hourglassRounds": 12,
    "hourglassCrowns": 120,
    "relicTagMax": 1, "relicLean": {"win": 2, "shop": 1, "first": 1},
-   "upgradeRanks": 2, "tierFoe": {"dmg": 0.1, "hp": 0.05, "early": 0.5}
+   "upgradeRanks": 2, "soloFoe": 0.1, "tierFoe": {"dmg": 0.1, "hp": 0.05, "early": 0.5}
   },
   "DECK": {"size": 10, "most": 4, "price": 60, "priceStep": 30},
   "TRAITS": [

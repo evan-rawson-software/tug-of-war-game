@@ -59,6 +59,7 @@ func _foes() -> bool:
 				var o: Dictionary = Run.battleSetup(r, r.pool.map(func(e): return e.key)).opts
 				var k := tier * (0.5 if n.floor < mid else 1.0) * (0.0 if n.type == "boss" else 1.0)
 				ok(not o.player.has("up") and (not o.enemy.has("up") if k == 0 else is_equal_approx(o.enemy.up.dmg, 0.1 * k) and is_equal_approx(o.enemy.up.hp, 0.05 * k)), "tier %d, %s on floor %d: %s" % [tier, n.type, n.floor, o.enemy.get("up")])
+				ok(is_equal_approx(o.enemy.units, n.enemy.adv.units + (0.0 if n.type == "boss" else float(Run.CFG().soloFoe))), "alone, every enemy but the last boss is stronger by the same share: %s" % o.enemy.units)
 	ok(Run.tierFoeText(0) == "" and Run.tierFoeText(5) == "Enemies: +50% damage, +25% health" and "Half before the mid-run boss" in Run.tierFoeText(5, true), "in words: " + Run.tierFoeText(5))
 	# in the fight itself: the same enemy building's units on Normal and on tier 5
 	var got := []
@@ -90,6 +91,7 @@ func _foes() -> bool:
 	at_stop(d, f, ["h_fire", "h_earth"])
 	d.dare = {"id": "duel", "stops": [f.id], "keys": [], "was": {}}
 	ok(not Run.battleSetup(d, d.pool.map(func(e): return e.key)).opts.enemy.has("up"), "none in the Glass Duel")
+	ok(not Run.battleSetup(d, d.pool.map(func(e): return e.key)).opts.enemy.has("units"), "nor solo's share")
 	return true
 
 func _spoils() -> bool:

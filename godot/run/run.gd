@@ -1049,6 +1049,8 @@ static func battleSetup(run: Dictionary, keys: Array):
 	var en: Dictionary = n.enemy
 	run.inBattle = n.id
 	var enemyOpts: Dictionary = en.adv.duplicate()
+	# alone, every enemy but the last boss is this much stronger still; a team's share is by its size (Sim.teamFoe)
+	if n.type != "boss" and not run.get("team", false): enemyOpts.units = float(enemyOpts.get("units", 0.0)) + float(CFG().soloFoe) * float(enemyOpts.get("grow", 1.0))
 	var tough := tierFoe(run, n)
 	if not tough.is_empty(): enemyOpts.up = tough
 	var rules := rulesAt(run, n)
