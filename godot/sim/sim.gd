@@ -1078,8 +1078,9 @@ static func isHero(def: Dictionary) -> bool: return def.get("hero", false)
 # what a hero knows at this level
 static func known(def: Dictionary, L: int) -> Array: return def.abilities.slice(0, L)
 
-# A hero who still stands as the round begins isn't joined by another: it is healed, and has what its building has learnt since
-static func renew(st: Dictionary, u: Unit, spec: Dictionary, L: int) -> void:
+# A hero who still stands as the round begins isn't joined by another: it is healed, has what its building has learnt since, and the shields
+# one who arrives would have (more: Charged shells' and Unbroken's, as a share of its health), but never on top of what is left of the last ones
+static func renew(st: Dictionary, u: Unit, spec: Dictionary, L: int, more := 0.0) -> void:
 	var had := u.maxHp
 	u.maxHp = float(spec.hp) * u.vet
 	u.hp *= u.maxHp / had
@@ -1093,10 +1094,11 @@ static func renew(st: Dictionary, u: Unit, spec: Dictionary, L: int) -> void:
 	var side: SideState = st.sides[u.owner]
 	if truthy(u.traits.get("flock")): side.flock = u
 	var was := u.shield
+	u.shield = 0.0
 	stoneskin(side, u)
 	if truthy(u.traits.get("livingStone")): u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
 	if truthy(u.traits.get("shielded")): u.shield += float(u.traits.shielded)
-	u.shield = maxf(u.shield, was)
+	u.shield = maxf(u.shield + u.maxHp * more, was)
 	ab(st, "renew", u, u, 0.6, {"up": int(u.maxHp > had)})
 
 # by his name, since there is only one: he may still stand from before his building was sold and placed again, or be up again as himself (comeBack)
@@ -1657,7 +1659,8 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 				hero.summon = false
 				hero.bounty = worth if paid else 0
 			hero.hero = true; hero.src = b.uid
-			renew(st, hero, spec, b.level)
+			renew(st, hero, spec, b.level, (float(spec.traits.charged) if shells else 0.0) + champ.get(b, 0.0))
+			if shells: ab(st, "charged", hero, hero, 0.5)
 			if more > 0: hearten(hero, more)
 			return
 		spec.hp *= 1 + C("heroMore") * more

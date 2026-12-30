@@ -79,6 +79,7 @@ func _building() -> void:
 
 	# nor as the champion of the Champion's Dais: whatever would send one more of him makes him half as strong again, no more
 	var war := func(ids: Array, rules: Dictionary) -> Sim.Unit:
+		for id in ids: Run.defForId(id)
 		st = Sim.newBattle(ids, Sim.rollEnemy(3), {"player": {"rules": rules}})
 		Sim.setBase(st, 1, {"b": []})
 		st.sides[0].gold = 1e6
@@ -91,6 +92,17 @@ func _building() -> void:
 	var plain: Sim.Unit = war.call(["n_brunna", "c_dais"], {})
 	var twice: Sim.Unit = war.call(["n_brunna", "c_dais"], {"conch": 1})
 	ok(plain.champion and near(twice.maxHp, plain.maxHp * 1.5) and near(twice.dmg, plain.dmg * 1.5) and twice.bounty == plain.bounty, "the Dais's champion with the Conch: ×%.2f" % (twice.maxHp / plain.maxHp))
+
+	# the shields one who arrives has come back each round for one who still stands, and don't pile up
+	for x in [[["n_brunna", "a_light"], 0.4], [["n_brunna#-#Dwarves#Storm###shielded"], -1.0]]:
+		u = war.call(x[0], {})
+		var first := u.shield
+		ok(first > 0 and (x[1] < 0 or near(first, u.maxHp * x[1])), "%s: he arrives with %s" % [x[0], first])
+		for left in [0.0, first]:
+			u.shield = left
+			st.phase = "build"; st.round += 1
+			Sim.startRound(st)
+			ok(near(u.shield, first), "%s: again %s in the next round, with %s left: %s" % [x[0], first, left, u.shield])
 
 func _spot(id: String):
 	for y in int(C.gridH):
