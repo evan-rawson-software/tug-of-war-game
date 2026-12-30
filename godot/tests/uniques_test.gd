@@ -149,11 +149,11 @@ func _lantern() -> void:
 	var r := after_death(["u_fire", "u_earth"])
 	ok(r[1].size() == r[0].size() and r[1].all(func(u): return u.name == GD.SUMMONS.skeleton.name), "without it, Skeletons")
 	r = after_death(["u_fire", "q_lantern"])
-	ok(r[1].size() == r[0].size() and r[1].all(func(u): return u.name == r[0][0].name and is_equal_approx(u.hp, u.maxHp * 0.5) and is_equal_approx(u.maxHp, r[0][0].maxHp) and u.dmg == r[0][0].dmg), "with it, themselves at half health")
+	ok(r[1].size() == r[0].size() and r[1].all(func(u): return u.name == r[0][0].name and is_equal_approx(u.hp, u.maxHp * 0.75) and is_equal_approx(u.maxHp, r[0][0].maxHp) and u.dmg == r[0][0].dmg), "with it, themselves at 75% health")
 	for u in r[1]: Sim.kill(st, u, null, null)
 	ok(not st.units.any(func(u): return not u.dead and u.summon), "once")
-	r = after_death(["u_fire", "q_lantern"], "A"); ok(r[1].all(func(u): return is_equal_approx(u.hp, u.maxHp * 0.75)), "Bright flame: 75%")
-	r = after_death(["u_fire", "q_lantern"], "B"); ok(r[1].size() and r[1].all(func(u): return is_equal_approx(u.invT, 1.5)), "Last light: 1.5s")
+	r = after_death(["u_fire", "q_lantern"], "A"); ok(r[1].all(func(u): return is_equal_approx(u.hp, u.maxHp)), "Bright flame: full health")
+	r = after_death(["u_fire", "q_lantern"], "B"); ok(r[1].size() and r[1].all(func(u): return is_equal_approx(u.invT, 2)), "Last light: 2s")
 	GD.CFG.reanimChance = 0.3
 	r = after_death(["h_earth", "q_lantern"]); ok(r[1].is_empty(), "units that don't revive stay down")
 
@@ -168,7 +168,7 @@ func _parley() -> void:
 	ok(Sim.has(s, "Humans", elf) and not Sim.has(s, "Fire", elf), "Humans' too, but no element's")
 	path("q_parley", ""); var lvl: float = spec("e_frost").hp / more.hp
 	path("q_parley", "A"); var on := GD.FACTIONS.filter(func(f): return s.lv(f) >= 2).size()
-	ok(on == 2 and is_equal_approx(spec("e_frost").hp, more.hp * (1 + 0.04 * on) * lvl), "Alliance: +4%% for each of %d" % on)
+	ok(on == 2 and is_equal_approx(spec("e_frost").hp, more.hp * (1 + 0.06 * on) * lvl), "Alliance: +6%% for each of %d" % on)
 	battle(["h_earth", "h_fire", "h_storm", "h_frost", "u_fire", "q_parley"])
 	ok(s.counts.Humans == 5 and s.lv("Humans") == 2, "never above 2")
 	battle(["d_fire", "d_storm", "h_fire", "q_parley"])
@@ -190,8 +190,8 @@ func _beggar() -> void:
 		st.round = round_n
 		Sim.startRound(st)
 		var n := func(d): return st.units.filter(func(u): return u.src == b(d.id).uid).size()
-		ok(n.call(bronze[0]) == bronze[0].unit.n + int(round_n == 3) and n.call(gold[0]) == gold[0].unit.n, "round %d: Bronze spawns %d more" % [round_n, int(round_n == 3)])
+		ok(n.call(bronze[0]) == bronze[0].unit.n + int(round_n == 2) and n.call(gold[0]) == gold[0].unit.n, "round %d: Bronze spawns %d more" % [round_n, int(round_n == 2)])
 	path("q_beggar", "")   # the same level without the path
 	var plain := [spec(bronze[0].id).hp, spec(gold[0].id).hp]
 	path("q_beggar", "A"); ok(is_equal_approx(spec(bronze[0].id).hp, plain[0] * 1.1) and is_equal_approx(spec(gold[0].id).hp, plain[1]), "Rags to riches: Bronze only")
-	path("q_beggar", "B"); ok(is_equal_approx(spec(bronze[0].id).traits.shieldWall, 0.2) and not spec(gold[0].id).traits.has("shieldWall"), "Thick skins: Bronze only")
+	path("q_beggar", "B"); ok(is_equal_approx(spec(bronze[0].id).traits.shieldWall, 0.5) and not spec(gold[0].id).traits.has("shieldWall"), "Thick skins: Bronze only")

@@ -64,7 +64,7 @@ func counted() -> void:
 	ok(four.sides[0].lv("Orcs") == 4 and four.sides[0].big.is_empty(), "four of a kind have none")
 	var st := battle(["Undead"], ["Humans"], ["q_lantern"]); fight(st, 4)
 	ok(st.sides[0].big.get("q_lantern", 0.0) > 0, "Widow's Lantern counts who comes back")
-	st = battle([], ["Humans"], ["q_beggar", "o_earth", "h_fire", "d_fire"]); fight(st, 2); Sim.startRound(st)
+	st = battle([], ["Humans"], ["q_beggar", "o_earth", "h_fire", "d_fire"]); fight(st, 1); Sim.startRound(st)
 	ok(st.sides[0].big.get("q_beggar", 0.0) == st.sides[0].placed.filter(func(b): return b.def.rarity == "Bronze" and b.def.kind == "spawner").size(), "The Beggar King's Hall: one more for each Bronze building (%s)" % st.sides[0].big)
 	for id in Signs.SIGNS: ok(Signs.title(id) != "", id + " has a name")
 	# nothing in the battle reads it
