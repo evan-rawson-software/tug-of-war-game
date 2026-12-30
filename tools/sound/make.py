@@ -125,6 +125,17 @@ def launch(r):
     t=T(.32); ph=np.cumsum(curve(.32,[(0,r.u(60,75)),(.16,r.u(95,115)),(.32,r.u(50,65))])*slow(r,.32,40,.12))/SR
     cr=bp((np.exp(-(ph%1)*6)+.15)*r.standard_normal(len(t)),600,2600,1)*np.sin(np.pi*t/.32)**1.5; add(y,cr/np.abs(cr).max(),a+.10,.16)
     return air(sat(y,1.3),.11,.4,3600)
+def cartroll(r):
+    # the siege cart under way: iron tyres grinding over stones, one dry axle that groans and then squeals each time the wheel comes round, boards knocking
+    s=2.6; y=np.zeros(n_(s)); t=T(s); fade=np.clip(t/.25,0,1)*np.clip((s-t)/.45,0,1)
+    d=noise(r,s,lambda t,f: hump(f,110,1.)+.40*hump(f,330,1.1)+.05*hump(f,1500,1.))*slow(r,s,7,.35)*slow(r,s,28,.25); add(y,d/np.abs(d).max()*fade,0,.80)
+    for k in range(3):
+        L=r.u(.42,.55); at=.18+.76*k+r.u(-.04,.04); f0=r.u(85,105); q=T(L); u=q/L     # wood on wood sticks and lets go, faster and faster: that is the groan
+        ph=np.cumsum(curve(L,[(0,f0*.62),(L*.35,f0),(L*.7,f0*1.55),(L,f0*1.2)])*slow(r,L,26,.10))/SR; x=np.exp(-(ph%1)*7)-.14+.05*r.standard_normal(len(q))
+        c=sum(a*bp(x,c*.88,c*1.13,1) for c,a in ((290,1.),(610,.9),(1180,.55),(2050,.22)))*np.sin(np.pi*u)**.8; add(y,c/np.abs(c).max(),at,.42*r.u(.8,1.))
+        add(y,wood(r,.16,r.u(170,230),.07,8,.6),at+L*.9,.34); add(y,thump(r,.2,95,58,.03,.13,260,1.2),at+L*.9,.42)
+    for k in range(9): add(y,wood(r,.09,r.u(260,520),.03,7,.5),r.u(.1,s-.5),r.u(.05,.14))
+    add(y,grit(r,s-.3,34,.05,s-.5,300,1300,'stone',.012,1.),0,.10); return air(sat(y*1.0,1.2),.11,.4,3200)
 def crash(r):
     # a boulder landing: the ground takes it, it splits, pieces and dust scatter
     s=1.6; y=np.zeros(n_(s)); add(y,thump(r,.7,r.j(100,.08),36,.05,.5,190,1.6),0,.9); add(y,burst(r,.6,60,420,.006,.45),0,.9); add(y,click(r,3.,400,2600),0,.16)
@@ -391,12 +402,12 @@ def ui_unique(r):
     for k,m in enumerate([4,6,8]): q=modes(r,1.5,f*m*np.array([1,1.003,2.76]),[1,.6,.15],[1.3,1.1,.3],hard=.2); add(y,q/np.abs(q).max(),.72+.13*k,.17-.03*k)
     sh=noise(r,1.4,lambda t,q: np.clip(t/.1,0,1)*np.exp(-t/.4)*hump(q,6500,.8))*slow(r,1.4,24,.5); add(y,sh/np.abs(sh).max(),.55,.07); return air(y,.34,1.3,5000)
 ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow':(bow,5),'arrowhit':(arrowhit,5),'heavy':(heavy,5),'fire':(fire,5),'fall':(fall,5),'bolt':(bolt,5),'ui_click':(ui_click,3),'ui_coin':(ui_coin,3),'ui_place':(ui_place,3),'horn':(horn,2),
- 'launch':(launch,3),'crash':(crash,4),'cannon':(cannon,3),'gun':(gun,3),'crossbow':(crossbow,5),'rock':(rock,5),'frost':(frost,4),'storm':(storm,5),'shadow':(shadow,4),'light':(light,4),
+ 'launch':(launch,3),'crash':(crash,4),'cartroll':(cartroll,3),'cannon':(cannon,3),'gun':(gun,3),'crossbow':(crossbow,5),'rock':(rock,5),'frost':(frost,4),'storm':(storm,5),'shadow':(shadow,4),'light':(light,4),
  'howl':(howl,3),'quake':(quake,3),'shield':(shield,3),'bless':(bless,2),'charge':(charge,3),'chain':(chain,3),'snap':(snap,4),'pop':(pop,4),'blast':(blast,3),'bones':(bones,3),'muster':(muster,3),'land':(land,4),'colossus':(colossus,2),'hellgate':(hellgate,2),'dive':(dive,3),'thunder':(thunder,3),'tower_hit':(tower_hit,4),'tower_fall':(tower_fall,1),
  'win':(win,1),'loss':(loss,1),'ui_hover':(ui_hover,3),'ui_confirm':(ui_confirm,2),'ui_back':(ui_back,2),'ui_page':(ui_page,3),'ui_whoosh':(ui_whoosh,2),'ui_deny':(ui_deny,2),'ui_chime':(ui_chime,1),'ui_upgrade':(ui_upgrade,3),'ui_unique':(ui_unique,1)}
 # how loud each sits beside the others, in decibels (a sword hit is 0), by the loudest tenth of a second as the ear weighs it
 BASE=.11
-LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-4,'zap':-4,'gun':-3,'launch':1,'cannon':4,'crash':4,
+LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-4,'zap':-4,'gun':-3,'launch':1,'cannon':4,'crash':4,'cartroll':-3,
  'fall':-4,'howl':-3,'quake':1,'shield':0,'bless':-5,'charge':3,'chain':1,'snap':1,'pop':0,'blast':4,'bones':-2,'muster':-2,'land':-3,'colossus':3,'hellgate':3,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
  'ui_hover':-12,'ui_click':0,'ui_confirm':2,'ui_back':-1,'ui_coin':1,'ui_page':-3,'ui_whoosh':-3,'ui_deny':1,'ui_chime':2,'ui_upgrade':3,'ui_place':5,'ui_unique':4}
 TUNED={}

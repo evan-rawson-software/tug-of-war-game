@@ -386,7 +386,8 @@ func _ink_unit(who: String, slug: String, k: BU.Kind) -> void:
 	for a in ["attack", "attack2"]: if acts.has(a) and u.get("ivl"): ok(acts[a] / BU.FPS <= maxf(1.0, float(u.ivl)) * 1.2, "%s: its %s clip runs %.2f s, but it strikes every %.2f" % [who, a, acts[a] / BU.FPS, u.ivl])
 	if slug == BOSS: for q in [["slam", 40], ["roar", 52]]: ok(J.get(q[0]) == q[1], "%s: %s is on frame %s, not %d" % [who, q[0], J.get(q[0]), q[1]])
 	if u.kind != "flying" and u.kind != "siege" and J.get("stride") != null:
-		var rate: float = float(u.spd) * 0.5 / k.scale / float(J.stride) * acts.walk / BU.FPS
+		var tall: float = BU.HERO if Heroes.all().any(func(b): return Heroes.slug(b) == slug) else 1.0      # a hero is drawn bigger, so its steps are longer
+		var rate: float = float(u.spd) * 0.5 / (k.scale * tall) / float(J.stride) * acts.walk / BU.FPS
 		ok(rate > 0.8 and rate < 1.3, "%s: its feet slide: the walk plays %.2f times as fast as it was made" % [who, rate])
 	for a in ["idle", "walk"]: ok(_open(fa.get_animation(a)) < 0.03, "%s: its %s clip does not close" % [who, a])
 	var fs: Skeleton3D = fn.find_child("Skeleton3D", true, false); var ls: Skeleton3D = ln.find_child("Skeleton3D", true, false)
