@@ -19,7 +19,7 @@ var on := false                   # there is one
 var x := 0.0                      # where it is drawn, in the world
 var col := IDLE
 var _body: Node3D; var _wheels: Array[MeshInstance3D] = []; var _log: MeshInstance3D; var _wreck: MeshInstance3D
-var _cloth: Array[ShaderMaterial] = []
+var _cloth: Array[ShaderMaterial] = []; var _torn: Array[ShaderMaterial] = []     # the cart's, and the wreck's
 var _dyed := Color.BLACK
 var _ring: MeshInstance3D
 var _mat: ShaderMaterial
@@ -35,18 +35,20 @@ var _swing := 0.0
 
 func setup() -> void:
 	_body = Node3D.new(); _body.name = "Body"; add_child(_body)
-	_part(_body, "cart", Vector3.ZERO); _log = _part(_body, "ram", Vector3.ZERO)
-	for sx in [-1.12, 1.12]: for sz in [-0.98, 0.98]: _wheels.append(_part(_body, "wheel", Vector3(sx, WHEEL, sz)))
-	_wreck = _part(self, "wreck", Vector3.ZERO); _wreck.scale = Vector3.ONE * SIZE
+	_part(_body, "cart", Vector3.ZERO, _cloth); _log = _part(_body, "ram", Vector3.ZERO, _cloth)
+	for sx in [-1.12, 1.12]: for sz in [-0.98, 0.98]: _wheels.append(_part(_body, "wheel", Vector3(sx, WHEEL, sz), _cloth))
+	_wreck = _part(self, "wreck", Vector3.ZERO, _torn); _wreck.scale = Vector3.ONE * SIZE
 	_mat = ShaderMaterial.new(); _mat.shader = RING; _mat.render_priority = -6      # over the marks on the ground, under the units' shadows
 	_ring = MeshInstance3D.new(); _ring.name = "Ring"; _ring.material_override = _mat; _ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ring); clear()
 
-func _part(to: Node3D, group: String, at: Vector3) -> MeshInstance3D:
+func _part(to: Node3D, group: String, at: Vector3, cloth: Array[ShaderMaterial]) -> MeshInstance3D:
 	var m := Props.put(to, "elite", group, at, 0.0, 1.0, {"cloth": IDLE})
 	var q: Material = m.material_override
-	while q is ShaderMaterial: _cloth.append(q); q = q.next_pass
+	while q is ShaderMaterial: cloth.append(q); q = q.next_pass
 	return m
+
+func _team_col(team: int) -> Color: return Color(L.TEAMS[team].main) if fx == null else fx.power.units.team_col(team)
 
 # its cloth: the colour in the light, in shade and in shadow
 func _dye(c: Color) -> void:
@@ -71,7 +73,7 @@ func update(st: Dictionary, sdt: float, rdt: float) -> void:
 	if on: x = lerpf(x, to, 1.0 - exp(-(sdt if fights else rdt) * 16.0)) if absf(to - x) > 0.002 else to
 	_show = move_toward(_show, 1.0 if on else 0.0, rdt * (3.0 if on else 8.0))
 	var lead: int = c.lead if fights else -1
-	col = col.lerp(IDLE if lead < 0 else Color(L.TEAMS[lead].main) if fx == null else fx.power.units.team_col(lead), 1.0 - exp(-rdt * 10.0))
+	col = col.lerp(IDLE if lead < 0 else _team_col(lead), 1.0 - exp(-rdt * 10.0))
 	_turn -= (x - was) / (WHEEL * SIZE)
 	if on and fights and absf(x - was) > 1e-4 and not fx.calm:
 		_dust -= sdt
@@ -113,5 +115,6 @@ func ram(f: Dictionary) -> void:
 	fx.scars.hit("crater", at.x, 0.0, 3.0)
 	if not fx.calm: fx.jolt = maxf(fx.jolt, 0.3)
 	_wreck.position = Vector3(at.x, 0, 0); _lies = WRECK
+	for m in _torn: Props.dye(m, _team_col(int(f.s)))      # in the colour of the team that broke it, also once the round is over
 	rams.append([foe, float(f.d), 0.0])
 var rams := []                    # [whose tower, how much, seconds ago], for the number over it (battle_overlay.gd)
