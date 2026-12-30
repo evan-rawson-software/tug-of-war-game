@@ -8,7 +8,9 @@ His: Gold, one unit, an ability at each level up to 5, one a faction. The heroes
 - The data is `HERO_BUILDINGS` in `godot/data/game_data.json`; each ability `gives` traits. Rules that are the heroes' own are in `godot/sim/hero_abilities.gd`,
   the rest are traits other units have too. What the screens say is in `godot/ui/core/heroes.gd`. `docs/building-roster.md` lists every ability.
 - **He comes back.** A hero who fell is back in the next round. One who still stands is healed, learns what his building has learnt since, and fights on from where he is.
-- **There is only one.** Whatever would send one more unit (War Drums, Moonwell, a relic) gives him 50% more health and damage instead. A run is offered each hero
+  The shields he would arrive with (Beacon Relay's, Unbroken's, Shielded) come back too, never on top of what is left of them.
+- **There is only one.** Whatever would send one more unit (War Drums, Moonwell, a relic) gives him 50% more health and damage instead, also as the champion of the
+  Champion's Dais, and never makes him weaker (Last Horn's half health isn't his). His building sold and placed again, he is the same hero. A run is offered each hero
   once, and nothing copies one (Pell, the Glass Duel's prize, the Casting Floor, Splitting). Enemies never have one, but for your own in the Glass Duel.
 - **No upgrade paths.** The ability of level 4 takes that place.
 - **He grows less with a level than others** (`CFG.heroGrow`), because each level brings an ability. With the full growth, runs that started with a hero won about 80%.
