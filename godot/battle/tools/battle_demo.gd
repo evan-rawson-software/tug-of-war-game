@@ -10,6 +10,7 @@
 #         --shot start:t=1 --shot mid:t=55 --shot close:t=55,zoom=0.3,panx=0,panz=0 [--seed 3] [--players 2] [--size 1600x900]
 #   Each --shot is name:key=value,...  t = battle seconds (combat time), zoom (1 = whole lane), panx / panz (world units
 #   from the framing's centre), build=1 (the build view), units=N (top the lane up to N units first).
+#   --hero brunna_thunderhand puts that hero into the thick of the fight, one on each side, at the size the game draws heroes; hero=1 in a --shot looks at yours, hero=2 at the enemy's.
 #   you=3/0.55 and foe=4/0.3 in a --shot (or --tower you=3/0.55,foe=4/0.3 for the whole battle) give that side's tower
 #   so many upgrades and that share of its life; watch=1 looks at your tower, 2 at the enemy's; lord=1 breaks the last boss's gate.
 # Benchmark (frame time and the view's own CPU time with N units on the lane):
@@ -28,6 +29,8 @@ var seed_value := 3
 var players := 1       # 2 to 4: co-op
 var sunder := false    # the Sundered Field
 var ground := -1
+var hero := ""
+var heroes := []       # that hero, on either side
 var speed := 1.0
 var paused := false
 var acc := 0.0
@@ -53,6 +56,7 @@ func _ready() -> void:
 		match a:
 			"--seed": seed_value = int(args[i + 1]); i += 1
 			"--coop": players = 2
+			"--hero": hero = args[i + 1]; i += 1
 			"--sunder": sunder = true
 			"--ground": ground = int(args[i + 1]); i += 1
 			"--players": players = int(args[i + 1]); i += 1
@@ -243,7 +247,20 @@ func _run_to(t: float, warm := 3.0, top_up := 0) -> void:
 		view.alpha = 1.0
 		view.draw(L.DT)
 
+func _heroes() -> void:
+	if hero == "": return
+	var d: Dictionary = load("res://godot/battle/tools/hero_defs.gd").all().filter(func(b): return b.unit.name.to_lower().replace(" ", "_") == hero)[0]
+	var mid := 0.0; var n := 0
+	for u in st.units: mid += u.pos; n += 1
+	mid = mid / n if n else st.laneLen / 2.0
+	heroes = heroes.filter(func(u): return u in st.units)
+	for si in 2:
+		if heroes.any(func(u): return u.side == si): continue
+		var u = Sim.makeUnit(st, si, d.unit.duplicate(true), mid + (-9.0 if si == 0 else 9.0), null, d.faction, d.element, false, 2.5 if si == 0 else -2.5)
+		u.hp = 1e6; u.maxHp = 1e6; heroes.append(u)
+
 func _step_battle() -> void:
+	if st.phase == "combat" and st.time > 8.0: _heroes()
 	if st.phase == "build":
 		_build_phase(); Sim.startRound(st)
 	_tick()
@@ -276,6 +293,8 @@ func _shots(dir: String, shots: Array) -> void:
 			for r in view.units.recs.values():
 				if absf(r.x - mx) < 6.0: c += Vector3(r.x, 0, r.z); n += 1
 			view.camera.centre_on(c / maxi(1, n) + Vector3(o.panx, 0, o.panz))
+		for u in heroes: if view.units.recs.has(u.id): view.units.recs[u.id].tall = 1.25      # (battle_units.gd HERO, once their rules are in)
+		if o.get("hero", 0.0) > 0: for u in heroes: if u.side == int(o.hero) - 1 and view.units.recs.has(u.id): view.camera.centre_on(Vector3(view.units.recs[u.id].x + o.panx, 0, view.units.recs[u.id].z + o.panz))
 		if o.watch > 0: view.camera.centre_on(Vector3((L.TOWER_X[0] if o.watch < 2 else view.field.foe_x) + o.panx, 0, o.panz))
 		view.camera.snap()
 		_update_hud()
