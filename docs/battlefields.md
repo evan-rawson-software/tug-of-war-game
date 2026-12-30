@@ -18,6 +18,7 @@ Every battle is fought on a mountain path in Ink Legend's look, put together fro
 | `camps.gd` | 4 | the enemy's camp |
 
 - **Joints.** A side's section ends straight (`a`), 2.4 m out (`b`) or 4.6 m out (`c`), and only like ends meet. Between its ends its edge goes where it likes, but never in over the walking ground. The whole side also sways slowly by up to 4 m. The rock, the path's rim and its ink line are drawn as one from end to end, so no joint shows.
+- **The Outpost.** Its battle deals a bare shelf of rock (`LOOKOUT` in `far.gd`) into the middle of the far side, for the lookout to stand on, and the landmark beside it. No other battle has it.
 - **Fit.** Sections are mirrored now and then and stretched by a third at most, so any length and width of lane is filled: solo, 2 to 4 players, and split lanes.
 - **Themes.** Pines, bamboo, ruins, water, shrine, bones, crags. A battlefield takes its landmark's theme and a second one, and most of its sections come from those two. What lies between the towers is dealt first. Nothing comes twice while others are left.
 - **The same for everyone.** Everything comes from the enemy's seed and `enemy.ground` (`Run.groundOf`: the map's number and how many stops deep), both whole numbers. So a co-op team, a loaded run and a battle fought again have the same battlefield, and nothing is saved. A run goes through the landmarks in its own order, so two fights in a row never have the same one. A battle without `enemy.ground` picks its landmark from the seed.
