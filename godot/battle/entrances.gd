@@ -112,18 +112,18 @@ func begin(r) -> void:
 	if c.how == "leap": _leap(r, c)
 	else: _start(r, c)
 
-# one that fell and is up again in the same moment, so that it never left the lane (a hero's Rebirth: "stand", or Rebuild: "build")
-func again(r, how: String) -> void:
-	var c := Come.new(); r.come = c
-	c.how = how; c.col = units.team_col(units.whose(r.u)); c.dur = DUR[how]; c.at = Vector2(r.x, r.z)
-	_start(r, c)
-
 # the lookout of The Outpost, for one whose building sends its units there now
 func _post(u):
 	var st: Dictionary = units._st
 	if not st.has("outpost") or st.outpost.team != u.side or u.src == null or absf(u.pos - st.laneLen / 2.0) > 14.0: return null
 	var b = Sim.byUid(st.sides[u.owner], u.src)
 	return Vector3(L.wx(st.laneLen / 2.0), 2.6, -st.laneHalf * L.SZ - 1.5) if b != null and b.ahead > 0 else null
+
+# one that fell and is up again in the same moment, so that it never left the lane (a hero's Rebirth: "stand", or Rebuild: "build")
+func again(r, how: String) -> void:
+	var c := Come.new(); r.come = c
+	c.how = how; c.col = units.team_col(units.whose(r.u)); c.dur = DUR[how]; c.at = Vector2(r.x, r.z)
+	_start(r, c)
 
 func _leap(r, c: Come) -> void:
 	var u = r.u
