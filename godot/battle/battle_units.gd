@@ -146,6 +146,7 @@ class Rec:
 	var walk := 0.0
 	var atk_t := 9.0
 	var cd := 0.0
+	var beat := 0.0               # seconds from its last blow to the next, when its pace changes (Rage, Fire dance)
 	var hit_prev := 0.0
 	var hit_t := 9.0
 	var dodge_t := 9.0
@@ -744,7 +745,7 @@ func _step(r: Rec, u, sdt: float, mv: float) -> void:
 	if sdt > 0: r.spd = lerpf(r.spd, mv / sdt, minf(1.0, sdt * 10.0))
 	if not frozen: r.walk = lerpf(r.walk, 1.0 if r.spd > 0.35 * r.size else 0.0, minf(1.0, sdt * 9.0))
 	if u.cd > r.cd + 0.05:
-		r.atk_t = 0.0
+		r.atk_t = 0.0; r.beat = u.cd
 		r.tg_pos = spot(u.struck, u.side)   # not its target now: the blow may have killed that one, and it looks for the next
 		r.swings += 1
 		if power and not (r.type in ["archer", "siege", "caster"] or u.rng > 4.0): power.blow(r, r.tg_pos.lerp(Vector3(r.x, r.tg_pos.y, r.z), 0.25), r.grand)
@@ -775,14 +776,15 @@ func _attack_time(k: Kind, cd: float, atk_t: float, ivl: float, in_r: bool, whic
 # where unit r's swing is (_attack_time), choosing at the start of each one whether it is a flourish: with power
 # (level 4 and up) every few blows are, and the blow lands at the same moment either way
 func _swing(r: Rec, u) -> float:
-	var ca := _attack_time(r.kind, u.cd, r.atk_t, u.ivl, r.in_r, _which(r))
+	var ivl: float = r.beat if u.trPace and r.beat > 0.0 else u.ivl      # (Rage, Fire dance)
+	var ca := _attack_time(r.kind, u.cd, r.atk_t, ivl, r.in_r, _which(r))
 	if ca < 0.0 or ca < r.ca_prev - 1e-4:
 		var n: int = EVERY[r.look.stage]
 		var g: bool = (power != null or r.kind.own) and n > 0 and (r.swings + r.id) % n == n - 1
 		var other: bool = r.kind.second_len > 0 and (r.swings + r.id) % 2 == 1
 		if g != r.grand or other != r.second:
 			r.grand = g; r.second = other
-			ca = _attack_time(r.kind, u.cd, r.atk_t, u.ivl, r.in_r, _which(r))
+			ca = _attack_time(r.kind, u.cd, r.atk_t, ivl, r.in_r, _which(r))
 	r.ca_prev = ca
 	return ca
 

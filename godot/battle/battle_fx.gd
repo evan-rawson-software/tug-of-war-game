@@ -93,6 +93,7 @@ var hooks: Batch
 var hammers: Batch    # a hero's hammer on its way (Hammer throw), the bolts of her Thunderclap, and the gold rings under heroes
 var shocks: Batch
 var crests: Batch
+var bits := {}        # the other heroes' small things by name: leaf, ice, flake, lance, cog, cut (small_shots.gd)
 var pops: Batch       # the burst of a unit that splits
 var streaks: Batch    # what a unit that leaps out of its building draws behind it (entrances.gd)
 var _glows: Array = []
@@ -145,6 +146,8 @@ func _ready() -> void:
 	hooks = Batch.new(self, Big.mesh(Small.hook()) if drawn else _hook_mesh(), ink if drawn else im, 4, false)
 	hammers = Batch.new(self, Big.mesh(Small.hammer()), ink, 2, false); shocks = Batch.new(self, Big.mesh(Small.shock()), ink, 2, false); crests = Batch.new(self, Big.mesh(Small.crest()), ink, 4, true)
 	pops = Batch.new(self, Big.mesh(Small.pop()), ink, 8, false)
+	var small := {"leaf": Small.leaf(), "ice": Small.ice(), "flake": Small.flake(), "lance": Small.lance(), "cog": Small.cog(), "cut": Small.cut()}
+	for b in small: bits[b] = Batch.new(self, Big.mesh(small[b]), ink, 8, false)
 	var tm := StandardMaterial3D.new(); tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; tm.vertex_color_use_as_albedo = true; tm.vertex_color_is_srgb = true
 	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; tm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	streaks = Batch.new(self, bx, tm, 32, false)
@@ -563,6 +566,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 
 func begin_frame() -> void:
 	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); shells.begin(); bangs.begin(); stars.begin(); casts.begin(); stones.begin(); links.begin(); hooks.begin(); hammers.begin(); shocks.begin(); crests.begin(); pops.begin(); streaks.begin(); elements.begin()
+	for b in bits.values(): b.begin()
 
 # st: the battle; sdt battle seconds this frame; rdt real seconds; t: real clock (for crackle)
 func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Array) -> void:
@@ -607,10 +611,11 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	for z in st.zones:
 		var p := way.at(z.pos, z.lat, 0.04)
 		var poison: bool = z.poison
-		var c := Color("#8FC85A") if poison else Color("#F28A3C")
+		var snow: bool = z.has("slow")   # a Blizzard: battle_abilities.gd draws the storm over it
+		var c := Color("#8FC85A") if poison else Color("#F28A3C") if not snow else Color("#8fd0f4")
 		var a := clampf(z.t * 2.0, 0.0, 1.0) * (0.55 + 0.12 * sin(t * 6.0 + p.x))
 		patches.add(p, z.r * L.SZ * 2.2, Color(c, a))
-		if sdt > 0 and randf() < sdt * 22.0:
+		if not snow and sdt > 0 and randf() < sdt * 22.0:
 			var q := p + Vector3((randf() - 0.5) * z.r * 1.4, 0.1, (randf() - 0.5) * z.r * 1.2)
 			_emit(_glows, GLOW_CAP, q, Vector3(0, 1.2 + randf(), 0), 0.7, 0.12, 0.03, c.lightened(0.3), 1.0, 0, 0.5)
 	_draw_parts(_glows, glow)
@@ -619,3 +624,4 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 
 func end_frame() -> void:
 	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); shells.end(); bangs.end(); stars.end(); casts.end(); stones.end(); links.end(); hooks.end(); hammers.end(); shocks.end(); crests.end(); pops.end(); streaks.end(); elements.end()
+	for b in bits.values(): b.end()

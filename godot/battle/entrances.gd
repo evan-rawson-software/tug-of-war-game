@@ -110,6 +110,12 @@ func begin(r) -> void:
 	if c.how == "leap": _leap(r, c)
 	else: _start(r, c)
 
+# one that fell and is up again in the same moment, so that it never left the lane (a hero's Rebirth: "stand", or Rebuild: "build")
+func again(r, how: String) -> void:
+	var c := Come.new(); r.come = c
+	c.how = how; c.col = units.team_col(units.whose(r.u)); c.dur = DUR[how]; c.at = Vector2(r.x, r.z)
+	_start(r, c)
+
 func _leap(r, c: Come) -> void:
 	var u = r.u
 	var home = units.home_of.call(u) if units.home_of.is_valid() else null
@@ -244,7 +250,7 @@ func along(r) -> void:
 			var p := Vector3(lerpf(c.from.x, c.at.x, q), c.from.y * (1.0 - q) + (0.45 if calm else 1.0) * c.high * 4.0 * q * (1.0 - q) + 0.7 * r.size, lerpf(c.from.z, c.at.y, q))
 			if i > 0: streak(last, p, 0.34 * r.size * float(i) / n, col)
 			last = p
-	elif c.how == "build":
+	elif c.how == "build" and not r.u.hero:   # (Aurum's own pieces: battle_abilities.gd)
 		var q := minf(1.0, k / 0.5)
 		for i in 9:
 			var a := i * 2.399; var far := (1.5 + 0.7 * fmod(i * 0.618, 1.0)) * (1.0 - q * q)

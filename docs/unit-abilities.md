@@ -77,6 +77,23 @@ A hero's (the one unit of a hero building, u.hero; Evan, 2026-12-29: "that unit 
 - 'hammer'*   Brunna's Hammer throw. pos/lat = her, b = target, fly, air = seconds until it lands. t 0.5. The hammer is drawn from its Shot (the one with a
   `stun`), leaves her hand (battle_units.gd `arm`) and flies back to it
 - 'renew'     a hero who still stands is healed as the round begins. pos/lat = it, up = it is stronger than before. t 0.6
+- 'riposte'   Corvin strikes back after a dodge. pos/lat = him, b = target. t 0.3. Two violet crescents cut through the enemy
+- 'vanish'    Corvin melts into shadow after a kill. pos/lat = him, t = how long nobody can aim at him: he is see-through (u.vanishT) and trails dark smoke.
+  Kill chain has no event of its own: it is a 'blink'
+- 'bark'*     Linnea's Living armor. pos/lat = the ally that gets it, on = its id, b = her. t 0.6. Leaves fly from her and close round it
+- 'rebirth'*  Linnea raises an ally that fell. pos/lat = the ally, on = its id, b = her. t 0.8. Leaves and green light; it gets up off the ground (entrances.gd `again`)
+- 'undying'*  Drogath is Too angry to die. pos/lat = him, t = for how long: a red burst, then red light, tongues of red and steam until it is over
+- 'trophy'    Drogath's Collector gains by a kill. pos/lat = him. t 0.6. A tooth drops onto him: quiet, as it comes often
+- 'blizzard'* Morthen's storm. pos/lat = its middle, r, t = how long it lasts, ids = the enemies Deep freeze holds as it starts: they stand in crystals
+  while u.frozenT > 0. It is a st.zones entry with `slow` too
+- 'inferno'*  Ixara throws a glaive at each of the nearest. pos/lat = her, ids = the targets (their 'shot's come with it). t 0.6. Two burning crescents run round her.
+  Her Combustion is a 'blaze'
+- 'lance'*    Saela's every 4th attack at an enemy. pos/lat = her, b = target, fly, air = seconds until it lands. t 0.3. A golden lance, then a shaft of light and a star where it struck
+- 'sunburst'* Saela's sun. pos/lat = her, ids = enemies hit and blinded, heals = allies healed. t 0.7. Rays strike the enemies, green strokes rise round the allies
+- 'field'*    Aurum's Guardian field. pos/lat = him, r. t 0.8. An open dome of gold ribs
+- 'rebuild'   Aurum gets up again. pos/lat = him, on = his own id. t 0.8. Wheels and plates fly together (entrances.gd `again`)
+Rage and Fire dance (u.trPace) change how long a unit waits between attacks: its swing is timed by the wait the rules last gave it (battle_units.gd `beat`), not by u.ivl.
+Pictures of all of these: `godot/battle/tools/hero_fx_shots.gd`.
 A hero's 'zap' has hero = true: it leaps over the heads between them, in a stronger bolt.
 'harpoon' and 'breach' also have air = how long that shot flies.
 The other fx kinds: 'shot', 'tshot', 'zap', 'bolt', 'burst', 'horn' (the relic Last Horn).
