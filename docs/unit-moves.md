@@ -59,6 +59,7 @@ A hero (the one unit of a hero building) has several abilities, so in place of `
 | Ixara Flamedancer | `throw` with a spin, `inferno` long spin with the blades in a ring |
 | Saela Sunfeather | `dive`, `sunburst` wings spread wide |
 
+- Aurum's `rebuild` begins in the heap that `die` ends in, so the rules have to leave that heap lying (a dead unit is sunk or burnt otherwise), and send the event when it starts to rise: it stands 1.25 s later.
 - `anim_film.tscn --units brunna_thunderhand --strip` has a row for each move; `--move clap4` films one alone. It, the checks and the build know the heroes from `tools/blender/ink/heroes.json` until the game's data has them.
 
 ## Looking at it

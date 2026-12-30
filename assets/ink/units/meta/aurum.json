@@ -1,0 +1,87 @@
+{
+ "slug": "aurum",
+ "hit": 12,
+ "abilityHit": null,
+ "actions": {
+  "idle": 108,
+  "walk": 30,
+  "attack": 30,
+  "attack2": 30,
+  "challenge": 34,
+  "field": 38,
+  "rebuild": 38,
+  "die": 40
+ },
+ "tier": 2,
+ "element": "Light",
+ "groups": {
+  "base": 13910,
+  "E_Light_0": 396,
+  "E_Light_1": 420,
+  "E_Light_2": 1040,
+  "W_0": 224,
+  "E_Fire_0": 444,
+  "E_Fire_1": 988,
+  "E_Frost_0": 384,
+  "E_Frost_1": 440,
+  "E_Storm_0": 332,
+  "E_Storm_1": 1408,
+  "E_Earth_0": 256,
+  "E_Earth_1": 836,
+  "E_Shadow_0": 416,
+  "E_Shadow_1": 904,
+  "E_Aether_0": 105,
+  "E_Aether_1": 223,
+  "E_Fire_2": 940,
+  "E_Frost_2": 400,
+  "E_Storm_2": 588,
+  "E_Earth_2": 792,
+  "E_Shadow_2": 920,
+  "E_Aether_2": 254
+ },
+ "top": 2.905,
+ "mounts": {},
+ "tris": [
+  14306,
+  14726,
+  15766
+ ],
+ "light": [
+  5500,
+  5726,
+  6430
+ ],
+ "palette": {
+  "own": [
+   "#6d6884",
+   "#413c58",
+   "#1d1930"
+  ],
+  "ownD": [
+   "#4d4864",
+   "#2f2a45",
+   "#151222"
+  ],
+  "iron": [
+   "#5d5975",
+   "#37334d",
+   "#181526"
+  ]
+ },
+ "hit2": 12,
+ "moves": {
+  "challenge": [
+   12,
+   0.15
+  ],
+  "field": [
+   13,
+   0.2
+  ],
+  "rebuild": [
+   30,
+   1.25
+  ]
+ },
+ "stride": 1.667
+}
