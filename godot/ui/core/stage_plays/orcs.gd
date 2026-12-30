@@ -4,8 +4,8 @@ extends RefCounted
 const PLAYS := {
 	"o_fire": {"secs": 3.5, "shows": ["fling", [2, "hit"]], "cast": [
 		{"who": "me", "still": true, "x": -4.2, "z": -0.6, "set": {"atk": 1}}, {"who": "dummy", "x": 3.8, "z": 1.0, "life": 3.0}, {"who": "dummy", "x": 4.3, "z": -1.3, "life": 3.0}]},
-	"o_fireA": {"secs": 3.3, "shows": ["fling"], "cast": [
-		{"who": "me", "still": true, "x": -4.2, "z": -0.6, "set": {"atk": 1}}, {"who": "brute", "foe": true, "still": true, "x": 4.0, "z": 0.2, "dmg": 0.012, "life": 1.25}]},
+	"o_fireA": {"secs": 3.6, "shows": ["fling"], "cast": [
+		{"who": "me", "still": true, "x": -4.2, "z": -0.6, "spec": {"ivl": 1.3}, "set": {"cd": 0.3}}, {"who": "brute", "foe": true, "still": true, "x": 4.0, "z": 0.2, "dmg": 0.012, "life": 9}]},
 	"o_fireB": {"secs": 3.6, "shows": ["burst"], "cast": [
 		{"who": "me", "x": -3.9, "z": -0.8}, {"who": "dummy", "x": 3.2, "z": -0.3, "life": 2.4}, {"who": "dummy", "x": 3.8, "z": 1.6, "life": 2.4}]},
 	"o_frost": {"secs": 3.0, "shows": ["howl", [1, "howlT"]], "cast": [

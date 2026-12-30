@@ -114,7 +114,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Sunfire Circle** (Fire, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 2 x Flame Adept, caster, Magic damage, Unarmored armor. Health 27, damage 9.6 every 1.2s, range 14, speed 7. Bounty 22 gold.
 - Ability: Burn: Enemies hit burn for 3s.
-- Path A, Wildfire: Also burns 1 enemy beside the target. Grows 25% of 1 per level after 4.
+- Path A, Wildfire: Burning enemies explode on death, hitting up to 3 enemies. Grows 25% of 2 per level after 4.
 - Path B, Phoenix: The first Adept to die each round revives at full health. Does not grow.
 
 **Frostwing Aerie** (Frost, spawner, Bronze, 5 tiles, 500 gold)
@@ -152,7 +152,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Doomflinger Pit** (Fire, spawner, Gold, 6 tiles, 1100 gold)
 - Unit: 1 x Doomflinger, siege, Siege damage, Unarmored armor. Health 99, damage 86 every 3s, range 22, speed 4. Bounty 100 gold.
 - Ability: Goblin toss: 60% splash damage to 2 more enemies. Every 2nd shot spawns a goblin. Can't hit flyers.
-- Path A, Big goblins: Goblins have ×2 health and damage. Grows 25% of 1 per level after 4.
+- Path A, Goblin rain: Every shot spawns a goblin. Does not grow.
 - Path B, Burning pitch: Shots leave burning ground for 3s. Grows 25% of 3 per level after 4.
 
 **Frostfang Kennels** (Frost, spawner, Bronze, 4 tiles, 500 gold)

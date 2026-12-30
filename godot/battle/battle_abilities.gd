@@ -17,7 +17,7 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 	"gold": "#ffd76a", "dust": "#c9b08a", "bone": "#efe6d2", "blood": "#ff3b2a", "heal": "#c8ffd0", "drain": "#8fe07a", "soul": "#5fe39a"}
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.9, "rise": 0.9, "harvest": 0.6,
-	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
+	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "blaze": 0.6, "feast": 0.5, "stomp": 0.5,
 	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "mirror": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35}
 # moves whose key moment (the throw, the stamp) must come this soon after the event, in seconds, because what they do is seen at once: they skip the rest of their wind-up
 const SOON := {"harpoon": 0.04, "breach": 0.04, "pounce": 0.2, "blink": 0.2, "spears": 0.25, "consecrate": 0.3, "stomp": 0.3, "trample": 0.3, "challenge": 0.4}
@@ -220,6 +220,12 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(A, Color("#d8d2c8"), 1.4, 0.15); fx.puffs(A, Color("#a59c8e"), 4, 0.5, 0.5, 0.4, 0.2, 0.5)
 		"fling":
 			fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 9, 0.7, 0.7, 0.9, 0.4, 0.6); fx.sparks(Vector3(A.x, 0.2, A.z), Color("#d8c7a6"), 6, 3, 0.4, 0.07, -12, 1.4)
+		"blaze":  # Wildfire: a burning enemy bursts. It is in the thick of the fight, so the fire goes up over the heads, toward the camera
+			var up: Vector3 = A + Vector3(0, 0.5, 0) + fx._eye().z * 1.3
+			fx.elements.hit(fx.elements.number("Fire"), up, Vector3.RIGHT, 4, true, 0.0, 1.35)
+			fx.flash(up, Color("#ffb15a"), 3.6, 0.22); fx.flash(up, Color("#fff1c0"), 1.8, 0.12)
+			for c in [Color("#ffd27a"), Color("#ff5a1f")]: fx.sparks(up, c, 8, 7, 0.6, 0.14, -6, 1.4)
+			fx.puffs(up, Color("#4a3c38"), 5, 0.8, 0.9, 0.7, 1.3, 0.5)
 		"cinder":
 			fx.flash(A, Color("#ffb15a"), 3.4, 0.25); fx.flash(A, Color("#fff1c0"), 1.6, 0.12)
 			for c in [Color("#F28A3C"), Color("#ffd27a"), Color("#ff5a1f")]: fx.sparks(A, c, 9, 7, 0.6, 0.13, -6, 1.2)
@@ -423,7 +429,7 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 			if not s.get("air", false):
 				var R: float = s.r * (0.5 + 0.9 * _ease(k))
 				_ring(A.x, A.z, R, R * 0.9, s.col, (1.0 - k) * 0.9)
-		"cinder":
+		"cinder", "blaze":
 			var R := maxf(1.0, s.r)
 			_ring(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), _c("fire"), 1 - k)
 			_glow_ground(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), Color("#ff7a2a"), (1 - k) * 0.5)

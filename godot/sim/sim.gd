@@ -1319,7 +1319,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"e_stormB": s.rng *= 1 + v
 		"e_shadowA": t.execute = v
 		"e_shadowB": t.bleed = v
-		"o_fireA": t.bigGob = v
+		"o_fireA": t.launchAll = true
 		"o_fireB": t.pitch = v
 		"o_frostA": t.packAll = true
 		"o_frostB": t.hamstring = minf(0.6, v)
@@ -2280,6 +2280,13 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				e.blindT = 3
 				e.blindP = maxf(e.blindP if e.blindT > 0 else 0.0, float(TT.ashCloud))
 		st.depth -= 1
+	# Wildfire: an enemy that dies burning from a Flame Adept bursts, which can set off the next one
+	if tgt.burnT > 0 and tgt.burnBy != null and truthy(tgt.burnBy.traits.get("wildfire")) and st.depth < 6:
+		var lit: Unit = tgt.burnBy
+		st.depth += 1
+		ab(st, "blaze", tgt, tgt, 0.6, {"r": C("wildfireR")})
+		for e in nearestN(st, tgt.side, tgt, C("wildfireR"), int(C("splashCap")), tgt): dealDamage(st, lit, e, lit.dmg * float(lit.traits.wildfire), lit.dt, {})
+		st.depth -= 1
 	if truthy(TT.get("lastSpark")): emberAt(st, tgt, tgt, float(TT.lastSpark), C("zoneR"))
 	if truthy(TT.get("copy")): copyOf(st, tgt)
 	if truthy(TT.get("reassemble")) and not tgt.reborn: reassemble(st, tgt)
@@ -2574,9 +2581,6 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 	if truthy(T.get("aftershock")) and u.nh % 3 == 0:
 		for e in nearestN(st, tside, tp, C("quakeR"), splashCap, null): stun(e, float(T.aftershock))
 	if truthy(T.get("burn")): setBurn(tgt, u, 3.0 if typeof(T.burn) == TYPE_BOOL else float(T.burn), u.dmg * 0.15)
-	if truthy(T.get("wildfire")) and truthy(T.get("burn")):
-		var o = nearestN(st, tside, tp, C("wildfireR"), 1, tgt)
-		if o.size(): setBurn(o[0], u, 3, u.dmg * 0.15 * float(T.wildfire))
 	var landed: bool = not u.hasHit   # its first hit is the first that lands: a dodge doesn't use up a stun or a freeze
 	u.hasHit = true
 	if landed and truthy(T.get("charge")):
@@ -2766,12 +2770,6 @@ static func fling(st: Dictionary, u: Unit, at: Dictionary) -> void:
 	var g = summon(st, u.owner, "gobling", at.pos + (-1 if u.side == 0 else 1), u, at.lat)
 	if g == null: return
 	ab(st, "fling", u, g, 0.5)
-	if truthy(u.traits.get("bigGob")):
-		var k = 1 + float(u.traits.bigGob)
-		g.maxHp *= k
-		g.hp = g.maxHp
-		g.dmg *= k
-		stoneskin(st.sides[u.owner], g)
 
 # tgt is a Unit, or null for the enemy tower
 static func attack(st: Dictionary, u: Unit, tgt) -> void:
@@ -2807,7 +2805,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 			if truthy(T.get("darkRite")):
 				a.riteT = 2
 				a.riteP = float(T.darkRite)
-	if shot != null and truthy(T.get("launch")) and u.atk % 2 == 1: shot.goblin = true
+	if shot != null and truthy(T.get("launch")) and (u.atk % 2 == 1 or truthy(T.get("launchAll"))): shot.goblin = true
 	u.first = false
 	u.cloaked = false
 	u.atk += 1

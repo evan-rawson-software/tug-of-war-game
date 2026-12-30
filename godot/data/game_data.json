@@ -457,7 +457,7 @@
    "unit": {"name": "Flame Adept", "n": 2, "hp": 27, "dmg": 9.6, "ivl": 1.2, "rng": 14, "spd": 7, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"burn": true}},
    "card": {"name": "Burn", "text": "Enemies hit burn for 3s."},
    "paths": {
-    "A": {"name": "Wildfire", "text": "Also burns 1 enemy beside the target.", "v": 1, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Wildfire", "text": "Burning enemies explode on death, hitting up to 3 enemies.", "v": 2, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Phoenix", "text": "The first Adept to die each round revives at full health.", "v": null, "fit": {"base": 1}, "grow": false}
    }
   },
@@ -557,7 +557,7 @@
    "unit": {"name": "Doomflinger", "n": 1, "hp": 99, "dmg": 86, "ivl": 3, "rng": 22, "spd": 4, "kind": "siege", "dt": "Siege", "at": "Unarmored", "traits": {"splash": {"r": 3, "pct": 0.6}, "launch": true}},
    "card": {"name": "Goblin toss", "text": "60% splash damage to 2 more enemies. Every 2nd shot spawns a goblin. Can't hit flyers."},
    "paths": {
-    "A": {"name": "Big goblins", "text": "Goblins have ×2 health and damage.", "v": 1, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Goblin rain", "text": "Every shot spawns a goblin.", "v": null, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Burning pitch", "text": "Shots leave burning ground for 3s.", "v": 3, "fit": {"base": 1, "melee": 0.6}, "grow": true}
    }
   },

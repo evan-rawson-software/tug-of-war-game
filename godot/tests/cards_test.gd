@@ -71,13 +71,13 @@ func _numbers() -> void:
 		"d_earth": [[tr.call("d_earth").quake], [S.after, cap, v.call("d_earth", "A")], [pc(v.call("d_earth", "B"))]],
 		"d_shadow": [[S.weak, S.weakT], [pc(v.call("d_shadow", "A"))], [cap - 1]],
 		"d_light": [[share.call("d_light"), cap - 1, G.breachEvery, tr.call("d_light").breach], [pc(v.call("d_light", "A"))], []],
-		"e_fire": [[S.burnT], [v.call("e_fire", "A")], []],
+		"e_fire": [[S.burnT], [cap], []],
 		"e_frost": [[], [v.call("e_frost", "A")], [1 + v.call("e_frost", "B")]],
 		"e_storm": [[S.pierce], [S.pierceN], [pc(v.call("e_storm", "B"))]],
 		"e_earth": [[S.regen], [pc(v.call("e_earth", "A"))], [pc(v.call("e_earth", "B"))]],
 		"e_shadow": [[tr.call("e_shadow").blink], [S.fin, S.finAt], [pc(v.call("e_shadow", "B")), S.dotT]],
 		"e_light": [[], [pc(v.call("e_light", "A"))], [2]],
-		"o_fire": [[share.call("o_fire"), cap - 1, S.fling], [1 + v.call("o_fire", "A")], [v.call("o_fire", "B")]],
+		"o_fire": [[share.call("o_fire"), cap - 1, S.fling], [], [v.call("o_fire", "B")]],
 		"o_frost": [[G.howlEvery, pc(tr.call("o_frost").howl), G.howlTime], [], [pc(v.call("o_frost", "B"))]],
 		"o_storm": [[G.harpoonEvery, tr.call("o_storm").harpoon], [1 + v.call("o_storm", "A")], [3, v.call("o_storm", "B")]],
 		"o_earth": [[S.kill, S.killMax], [pc(v.call("o_earth", "A"))], [pc(v.call("o_earth", "B"))]],
@@ -303,6 +303,17 @@ func _measure() -> Dictionary:
 	ok(copies.size() == 1 and near(copies[0].hp, decoy.maxHp * float(GD.DEF.a_shadow.paths.B.v)) and copies[0].bounty == 0, "a Decoy leaves a copy with less health")
 	Sim.kill(st, copies[0], unit(1), {})
 	ok(st.units.filter(func(x): return x.owner == 0 and not x.dead).is_empty(), "and the copy leaves none")
+	# Wildfire: an enemy that dies burning bursts among its own, even once the Adept has fallen, and one that isn't burning doesn't
+	for lit in [true, false]:
+		field()
+		var adept := unit(0, {"burn": true}.merged(path_traits("e_fireA")))
+		var burning := unit(1)
+		var beside: Array = range(4).map(func(_i): return unit(1))
+		var friend := unit(0)
+		if lit: Sim.setBurn(burning, adept, 3.0, 1.0)
+		if lit: adept.dead = true
+		Sim.kill(st, burning, null, {})
+		ok(beside.filter(func(x): return x.hp < x.maxHp).size() == (int(GD.CFG.splashCap) if lit else 0) and friend.hp == friend.maxHp, "Wildfire: %s" % ("a burning enemy bursts" if lit else "no fire, no burst"))
 	# Blood frenzy: one Grunt's kill counts for all of that player's, near or far, and for nobody else
 	field()
 	a = unit(0, {"growOnKill": true}.merged(path_traits("o_earthA")))

@@ -41,6 +41,7 @@ Kept abilities (effect only, the unit plays its normal attack; but the Lancer, m
 - 'gdive'    Gargoyle's Crushing dive: its first hit on an enemy, or on the tower. pos/lat = Gargoyle. t 0.5
 - 'fling'    Doomflinger drops a goblin. pos/lat = landing point. t 0.5
 - 'cinder'   Cinder Ghoul (or anything with deathBurst or the Volatile trait) explodes on death. pos/lat = it, r. t 0.5
+- 'blaze'    an enemy that dies burning explodes (the Flame Adept's Wildfire). pos/lat = it, r. t 0.6
 - 'split'    a unit with Splitting fell and left two small copies. id = the one that fell, pos/lat = it, ids = the two (`Unit.piece`). t 0.5. The
   fallen one swells and bursts, and the two hop out of it (battle_units.gd `SWELL`, `HOP`; docs/unit-looks.md)
 Summons (Evan, 2026-12-19: "Build both"; bodies marked * play their `ability` move):
