@@ -125,7 +125,11 @@ func _draw() -> void:
 	if w <= 0: return
 	var x := UI.px(10) - w
 	var fs := _type_size()
-	var top: Control = _box.get_child(0)   # the mine's row: your unit's name stands before it
+	# a column of its own, with your unit's name for a head: a line parts it from the list, or the name reads as one with the enemy mine beside it
+	var plate := Rect2(-w, 0, w + UI.px(1), size.y).grow(-UI.px(3)); var line := UI.px(4)
+	draw_rect(plate.grow_side(SIDE_RIGHT, line - plate.end.x), Color(UI.side_col(shots.mine if shots else 0), 0.3))
+	draw_rect(Rect2(line, plate.position.y, UI.px(2), plate.size.y), Color(Color(P.GOLD_LIGHT), 0.6))
+	var top: Control = _box.get_child(0)   # the mine's row
 	var y := _box.position.y + top.position.y + top.size.y / 2.0
 	if my_def != null and my_def.get("unit") != null:
 		var px := minf(top.size.y, UI.px(26))
