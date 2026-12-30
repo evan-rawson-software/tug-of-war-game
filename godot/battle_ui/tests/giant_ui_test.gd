@@ -35,7 +35,7 @@ func _battle(side: int) -> void:
 	g.dealt = [g.max * 0.6, g.max * 0.4] if side == 0 else [g.max * 0.3, g.max * 0.7]; g.hp = 0.0
 	Sim.tick(st, 0.05); await frames()
 	ok(g.side == side and not g.asleep, "he joins side %d" % side)
-	ok(hud.banner.visible and hud.banner_lbl.text == ["The giant joins you", "The giant joins the enemy"][side], "it says so: %s" % hud.banner_lbl.text)
+	ok(hud.news.find_children("*", "Label", true, false).any(func(l): return l.text == ["The giant joins you", "The giant joins the enemy"][side]), "it says so")
 	ok(scr.view.sleeper._node == null and scr.view.units.recs.has(g.unit.id), "he gets up")
 	ctl.sel_unit = g.unit.id; hud.refresh(); await frames()
 	ok(hud.unit_card.visible, "his card opens")

@@ -264,7 +264,7 @@ func _draw_marks() -> void:
 	if _front_a > 0.0: _draw_front(st, cols, e)
 	# co-op: your team's units each in their player's colour
 	var team: Array = range(ctl.players()).map(func(p): return Color(L.player_col(p)).lightened(0.12)) if ctl.players() > 1 else []
-	var col := func(u) -> Color: return cols[1] if u.side else (cols[0] if team.is_empty() else team[u.owner >> 1])
+	var col := func(u) -> Color: return cols[1] if u.side else (cols[0] if team.is_empty() or u.giant else team[u.owner >> 1])
 	# the towers' life, under their feet
 	for i in 2:
 		var sd = st.sides[i]

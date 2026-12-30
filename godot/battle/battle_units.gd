@@ -221,7 +221,7 @@ static func team_col(side: int) -> Color:
 	return Color(["#2f7fd8", "#e39400"][side]) if safe_teams else Color(L.TEAMS[side].main)
 
 # whose colour a unit wears: its side's, or in co-op its player's (player_colors.gd)
-func whose(u) -> int: return Players.FIRST + (int(u.owner) >> 1) if player_cols and u.side == 0 else int(u.side)
+func whose(u) -> int: return Players.FIRST + (int(u.owner) >> 1) if player_cols and u.side == 0 and not u.giant else int(u.side)
 
 # the setting changed: the units on the lane change their cloth
 func set_safe(on: bool) -> void:
@@ -957,7 +957,7 @@ func _marks() -> void:
 		var u = r.u
 		if u.dugT > 0: continue
 		var rr: float = ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size
-		if player_cols and u.side == 0:
+		if player_cols and u.side == 0 and not u.giant:
 			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.12 * 2, Color(L.player_col(u.owner >> 1)))
 		if r.special != "": rings.add(Vector3(r.x, 0.049, r.z), rr * 2, Traits.TraitMark.colour(r.special))
 		if u.shield > 0 and r.special != "shielded": rings.add(Vector3(r.x, 0.052, r.z), rr * 0.9 * 2, Color("#C9C2B0"))

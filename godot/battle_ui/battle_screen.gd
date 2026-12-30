@@ -559,7 +559,7 @@ func _watch_giant() -> void:
 	_giant_up = true
 	if ctl.st.phase != "combat": return
 	var mine: bool = ctl.st.giant.side == 0
-	hud.show_banner("The giant joins you" if mine else "The giant joins the enemy", "", Color(P_GOLD()) if mine else Color("#ffb4a0"), 1 if mine else 2)
+	hud.tell("The giant joins you" if mine else "The giant joins the enemy", UI.side_col(0 if mine else 1), 5.0)   # a banner would hide him getting up
 
 static func P_GOLD() -> String: return "#f0cf85"
 

@@ -184,7 +184,7 @@ func _rows_of(of: Array, living: Dictionary) -> Array:
 		_extra(by, "tamed%d" % s.idx, "Tamed", s.tameCount, Icons.faction("Beastkin", 96))
 	var first = ctl.st.sides[i]    # the tower and the last boss belong to each team's first side
 	if last and (own or i == 1): _extra(by, "tower", "Enemy tower" if i == 1 else ("Your tower" if ctl.players() == 1 else "Your team's tower"), first.towerCount)
-	if ctl.st.has("giant") and ctl.st.giant.side == i:
+	if ctl.st.has("giant") and ctl.st.giant.side == i and (own or i == 1):
 		_extra(by, "giant", ctl.st.giant.unit.name, first.giantCount, Icons.twist("giant", 96))
 		if by.has("giant"): by.giant.gone = ctl.st.giant.unit.dead and not last
 	if i == 1:
