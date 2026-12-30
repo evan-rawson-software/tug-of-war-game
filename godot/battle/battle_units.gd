@@ -73,7 +73,7 @@ const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftn
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip", "loop"]
 # flyers that shoot: the bone each of their two blows shoots from, whose far end the shot leaves (`spit`)
-const SPITS := {"wyvern_rider": ["jaw", "tip"], "spark_drone": ["tip", "tip"], "wraith": ["hand_R", "hand_R"]}
+const SPITS := {"wyvern_rider": ["jaw", "tip"], "spark_drone": ["tip", "tip"], "wraith": ["hand_R", "hand_R"], "saela_sunfeather": ["tip", "tip"]}
 const BRUTES := ["The Ashen Warlord", "The Headsman", "Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem", "Stone Titan"]
 const SWINGS := ["attack", "attack2", "grand"]    # Rec.anim while it strikes
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}

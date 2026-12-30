@@ -323,6 +323,7 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 			if r.type == "siege": s.col = Color(units.BALL.get(r.kind.slug, "#8a8178"))
 			if f.shot.goblin: s.rider = units.thrown(r.u); s.riders = units
 		elif r.type == "flyer": s.from = units.spit(r, s.from)
+		elif r.kind.moves and r.kind.launch >= 0: s.from = units.muzzle(r)      # a hero's spell leaves its staff or its hand
 	_shots.append(s)
 
 func _land(s: Dictionary) -> void:
