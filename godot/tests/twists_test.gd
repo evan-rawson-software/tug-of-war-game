@@ -91,11 +91,9 @@ func _battles() -> void:
 	var plain := battle([])
 	# Tight Quarters
 	var st := battle(["tight"])
-	for s in st.sides: ok(s.unlocked.size() == 9 and s.unlocked.has(Vector2i(3, 3)), "Tight Quarters: 9 tiles in the middle")
-	Sim.setUnlocked(st.sides[0], 3)
-	ok(st.sides[0].unlocked.size() == 9 + 2 * int(GD.CFG.unlockPerRound), "Tight Quarters: the base still grows")
+	for s in st.sides: ok(s.unlocked.size() == 25 and s.unlocked.has(Vector2i(3, 3)), "Tight Quarters: 25 tiles in the middle")
 	Sim.setUnlocked(st.sides[0], 40)
-	ok(st.sides[0].unlocked.size() == int(GD.CFG.gridW * GD.CFG.gridH) and GD.START_CELLS.size() == 36, "Tight Quarters: to the whole base")
+	ok(st.sides[0].unlocked.size() == 25 and GD.START_CELLS.size() == 36, "Tight Quarters: all battle long")
 	_ley_line()
 	# Thick Fog and Rust Moon, on both sides' units
 	st = battle(["fog", "rust"], ["h_fire", "e_storm"])
@@ -167,7 +165,7 @@ func _ley_line() -> void:
 			var on := put(st, "h_earth", mine, si)
 			ok(near(Sim.effectiveSpec(side, on).dmg, dmg * (1 + nums("ley").dmg)), "Ley Line: more damage on row %d" % row)
 			Sim.sell(st, si, on.uid)
-			ok(near(Sim.effectiveSpec(side, put(st, "h_earth", [1, 4 if row < 3 else 0, 0], si)).dmg, dmg), "Ley Line: not away from row %d" % row)
+			ok(near(Sim.effectiveSpec(side, put(st, "h_earth", [1, 4 if row < 3 else 2, 0], si)).dmg, dmg), "Ley Line: not away from row %d" % row)
 		Sim.setUnlocked(st.sides[0], 3)
 		ok(range(1, 6).all(func(x): return st.sides[0].unlocked.has(Vector2i(x, row))), "Ley Line: row %d is open by round 3" % row)
 		ok(st.sides[0].unlocked.size() == GD.START_CELLS.size() + 2 * int(GD.CFG.unlockPerRound), "Ley Line: no more tiles than usual")
@@ -175,7 +173,7 @@ func _ley_line() -> void:
 		var at = EnemyAi.aiSpot(st, GD.DEF.h_earth)
 		ok(Sim.onLey(st.sides[1], Smart.ghost(GD.DEF.h_earth, [at.x, at.y, at.z])), "Ley Line: the enemy builds on row %d" % row)
 	ok(seen.size() == nums("ley").rows.size(), "Ley Line: every one of its rows comes up")
-	ok(nums("ley").rows.all(func(y): return absi(int(y) - 3) >= 2), "Ley Line: never the middle three, where the bonus comes for free")
+	ok(nums("ley").rows.all(func(y): return absf(float(y) - 3.5) >= 2), "Ley Line: never the middle three, where the bonus comes for free")
 	ok(not nums("ley").has("row"), "Ley Line: a battle leaves the game's numbers alone")
 
 func _whole(all: Array) -> void:

@@ -444,7 +444,7 @@ static func gridOf(side: SideState) -> Array:
 		return [grid[0], grid[1].map(func(c): return Vector2i(c.x, last - c.y))]
 	return grid
 
-# a commander's base. Tight Quarters opens the usual few tiles, then the rest of it in its own order. Ley Line: the tiles on the
+# a commander's base. Tight Quarters is the same few tiles for everybody. Ley Line: the tiles on the
 # glowing side open first, and a base that never reaches the glowing row (Odrane's) moves a row toward it
 static func _cmdGrid(side: SideState) -> Array:
 	var g: Array = GD.base_of(side.cmd)
@@ -454,7 +454,7 @@ static func _cmdGrid(side: SideState) -> Array:
 	if side.twists.has("ley"):
 		var row := int(side.twists.ley.row)
 		var up := -1 if row * 2 < int(C("gridH")) - 1 else 1
-		if not (g[0] + g[1]).any(func(c): return c.y == row):
+		if not (g[0] + (g[1] if perRound(side) else [])).any(func(c): return c.y == row):
 			g = [g[0].map(func(c): return c + Vector2i(0, up)), g[1].map(func(c): return c + Vector2i(0, up))]
 		var near_row := func(c): return (c.y * 2 - int(C("gridH")) + 1) * up > 0
 		return [g[0], g[1].filter(near_row) + g[1].filter(func(c): return not near_row.call(c))]
