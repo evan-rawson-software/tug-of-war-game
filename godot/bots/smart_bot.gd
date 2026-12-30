@@ -26,6 +26,7 @@ const DEFAULTS := {
 	"random_paths": false,
 	"outpost": true,    # The Outpost: whether it picks the best buildings for it, or leaves the first ones it placed there
 	"road": "match",    # Split Lane: how it shares its buildings out over the two roads (EnemyAi.pickRoads)
+	"crowd": 0.0,       # Siege Cart: what each unit more that a building spawns adds to its worth there
 	"tower_aim": "",    # what it has its tower attack (Sim.aimTower), looked at once a second: "" the nearest enemy, as the tower does by itself and as the aim for win
 	                    # rates is set, "danger" the one in reach that deals the most damage, "worst" the one that deals the least
 	"tower": 0,         # upgrades the tower to this level (0: never, as the aim for win rates is set)
@@ -273,6 +274,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			if Sim.truthy(side.rules.get("bell")): k *= 1.4    # it comes twice this round
 			if Sim.truthy(side.rules.get("drill")) and d.unit.kind != cd.unit.kind and Sim.pennantKinds(side) == 1: k *= 0.35   # it would end the bonus
 			var w: float = power(d, 1) * (1.0 + rate(d)) * ring.call(d)
+			if st.cart != null: w *= 1.0 + float(o.crowd) * (float(d.unit.n) - 1)
 			if o.pick_up and not _room(side, d):
 				var way = way_for(side, d, carry, worth)
 				if way != null and w > way[0] * 1.05: opts.append([(w - way[0]) / c * k, func(): return swap_in(st, way, d, null)])

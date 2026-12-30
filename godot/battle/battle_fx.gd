@@ -12,6 +12,7 @@ const TowerShot := preload("res://godot/battle/tower_shot.gd")
 const Abilities := preload("res://godot/battle/battle_abilities.gd")
 const Scars := preload("res://godot/battle/battle_scars.gd")
 const Snares := preload("res://godot/battle/battle_snares.gd")
+const Cart := preload("res://godot/battle/siege_cart.gd")
 const Elements := preload("res://godot/battle/element_fx.gd")
 const SPRITE := 0
 const SPRITE_ADD := 1
@@ -108,6 +109,7 @@ var jolt := 0.0       # how far the ground shakes now, in world units (battle_vi
 signal heard(kind: String, at: Vector3)   # an effect with a sound started: an ability's name, tshot, tgun, tspell, zap, bolt or tower_hit
 var scars             # battle_scars.gd: the marks big attacks leave on the ground
 var snares            # battle_snares.gd: the Shade Imps' snares on the road
+var cart              # siege_cart.gd: the Siege Cart
 signal ability_used(id: int)   # a unit's ability event started (the HUD's portrait replays its move)
 var fx_usec := 0      # time spent in update() last frame
 var abilities         # battle_abilities.gd: the units' ability effects and status markers
@@ -158,6 +160,7 @@ func _ready() -> void:
 	elements = Elements.new(self)
 	scars = Scars.new(); scars.name = "Scars"; scars.drawn = drawn; add_child(scars)
 	snares = Snares.new(); snares.name = "Snares"; add_child(snares); snares.setup(Batch, drawn)
+	cart = Cart.new(); cart.name = "Cart"; cart.fx = self; add_child(cart); cart.setup(Batch)
 
 func _sprite(sh: int, tex: String, bb: bool) -> Material:
 	var m := StandardMaterial3D.new()
@@ -224,6 +227,7 @@ func clear() -> void:
 	if elements: elements.clear()
 	if scars: scars.clear()
 	if snares: snares.clear()
+	if cart: cart.clear()
 
 # something enormous sets its foot down, or falls: the picture shakes a little and settles
 func shake(k: float) -> void:
@@ -539,7 +543,7 @@ func _beam(a: Vector3, b: Vector3, thick: float, c: Color, into := beam) -> void
 
 # ---------- reading the battle's effects ----------
 func _on_fx(f: Dictionary, units, towers: Array) -> void:
-	if f.k in ["zap", "bolt", "horn"]: heard.emit(f.k, way.at(f.pos if f.has("pos") else f.b.pos, f.lat if f.has("lat") else f.b.lat, 1.0))
+	if f.k in ["zap", "bolt", "horn", "ram"]: heard.emit(f.k, way.at(f.pos if f.has("pos") else f.b.pos, f.lat if f.has("lat") else f.b.lat, 1.0))
 	match f.k:
 		"ab":
 			abilities.start(f, units)
@@ -557,6 +561,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			flash(Vector3(x, 0.6, z), Color("#cfe8ff"), 3.2, 0.3); sparks(Vector3(x, 0.3, z), Color("#e6f3ff"), 18, 7, 0.45, 0.11, -9, 1)
 			puffs(Vector3(x, 0.2, z), Color("#b9ad98"), 6, 0.7, 0.8, 1.2, 0.6, 0.5)
 			scars.thunder(x, z)
+		"ram": cart.ram(f)
 		"horn":   # the relic Last Horn, over the tower that blows it
 			var at := Vector3(L.wx(f.pos), 3.0, 0)
 			flash(at, Color("#ffd86a"), 4.5, 0.6); sparks(at, Color("#ffe9a8"), 30, 7, 0.9, 0.13, -3, 2)
@@ -590,6 +595,7 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	scars.calm = calm
 	scars.update(units, sdt, sdt if st.phase == "combat" else rdt)
 	snares.update(st, units, rings, sdt, rdt)
+	cart.update(st, sdt, rdt)
 	abilities.frame(fxl, units, sdt, t, sdt if st.phase == "combat" else rdt)
 	abilities.marks(st, units, sdt, t)
 	elements.calm = calm; elements.step(sdt if st.phase == "combat" else rdt, rdt)

@@ -91,6 +91,7 @@ class Unit:
 	var tt: float = 0.0
 	# with nobody to fight: the enemy near it that can't be aimed at for a moment (vanishT, dugT). It stays with that one instead of marching on
 	var wait: Unit = null
+	var leash := INF              # Siege Cart: with nobody to fight it goes no further than this, level with the cart (cart.gd)
 	var walks: bool = false      # whether it took a step this tick. One that stands and fights isn't shoved along by who walks into it (pushApart)
 	var foeBy: Unit = null       # who last shot it from range, and how many seconds more it remembers (see answer())
 	var foeT: float = 0.0
@@ -271,6 +272,8 @@ class Unit:
 				pos += dx * k
 				lat += dy * k
 		elif wall >= 0: pos = move_toward(pos, wall, step)
+		elif leash != INF:   # (only units on the ground have one)
+			pos = maxf(pos, minf(leash, pos + step)) if side == 0 else minf(pos, maxf(leash, pos - step))
 		elif not flying: pos += step if side == 0 else -step
 		else: pos = move_toward(pos, goal, step)
 

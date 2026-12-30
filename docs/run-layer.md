@@ -165,6 +165,15 @@ A tenth, Crumbling Walls (both towers start with 50% of their life), is built bu
 - Tried and dropped: taking it only when no enemy is near (nobody had it until round 4), and sending every building there (whoever held it first won 67%, against 59%).
 - In code: `godot/sim/outpost.gd`, `st.outpost`, `Building.ahead`; drawn by `godot/battle/outpost_view.gd`, with a stand-in made of the battlefield's own shapes.
 
+**Siege Cart** (id `cart`) is another. The idea is Evan's pick (2026-12-30): "the side with more units beside it pushes it into the other's tower". The name, the numbers and the rest below are Claude's.
+
+- The cart starts in the middle of the lane. Both teams' units within 10 m of it along the lane count (`v.r`; across, the whole lane), one each, whatever their size, flyers too. The team with more of them pushes it toward the other tower: 2.5 m a second for one unit more, 0.5 faster for each further one, 5 at most (`v.spd`, `v.each`, `v.top`). With as many on both sides, or nobody, it stands.
+- It stays where it is between rounds. At a tower it takes 15% of the health that tower began the battle with (`v.hit`) and breaks; the next round begins with a new one in the middle, so there is one hit a round at most. It hurts no unit and no building, and nobody can attack it.
+- Units on the ground with nobody to fight stay level with it instead of leaving it behind (`Unit.leash`, `v.lead`); whoever is past it already goes on. They walk round it.
+- On screen: the ground on which units count and the cart's cloth take the colour of who pushes it, with arrows the way it goes; both counts stand over it; the chip under the round shows how far it has come between the towers, also while you build; the minimap has it too.
+- In code: `godot/sim/cart.gd` (rules, `st.cart`) and `godot/battle/siege_cart.gd` (looks; the model is a stand-in built there). `godot/tests/cart_test.gd`.
+- Measured 2026-12-30 on elite copies of every fight from the third stop on, the same fights with and without it: solo 47% of 163 won, 50% without; two players 48% of 136, 49% without. With 20% instead of 15% it was harder: 43 against 50% solo, 37 against 47% for two. The enemy gets about two hits in a fight, the test player less than one, and who hits first wins three fights in four. An enemy that prefers buildings with more units made no difference, so it builds as always.
+
 **Sleeping Giant** (id `giant`) is one of the elites' own twists (Evan, 2026-12-30, picking from four ideas for new battle mechanics: "it blocks the middle, then joins whoever does more damage to it"). The name, the numbers and the rest below are Claude's.
 
 - A giant sleeps across the middle of the lane. Nobody on foot gets past him, so units with nobody to fight attack him in place of the tower, and shooters fire over him at enemies in range. Flyers cross, and those with nobody to fight attack him too.
