@@ -614,6 +614,8 @@ func _layout() -> void:
 func _place_scouting(vs: Vector2, m: float) -> void:
 	var over: Control = partners if partners.visible else gold_panel
 	scouting.position = Vector2(vs.x - scouting.size.x - m, over.position.y + over.size.y + UI.px(6))
+	# where the enemy's gold reaches in to where your unit's verdicts come up beside the list, the list keeps under it
+	if foe_gold.visible and foe_gold.position.x + foe_gold.size.x > scouting.position.x - UI.px(150): scouting.position.y = maxf(scouting.position.y, foe_gold.position.y + foe_gold.size.y + UI.px(4))
 
 # the tooltip: over the command card for a command, over the console for a chip, beside a floating list for its rows
 func _place_tip(vs: Vector2, m: float) -> void:
@@ -993,6 +995,7 @@ func _cmd_refresh() -> void:
 		cap.add_theme_color_override("default_color", Color("#2a1806") if kind == "gold" else Color("#f3e6c8"))
 		cap.add_theme_constant_override("outline_size", 0 if kind == "gold" else UI.px(3))
 		(b.get_node("Key") as Label).text = "" if pad_mode else str(e.get("key", ""))
+		(b.get_node("Key") as Label).add_theme_font_size_override("font_size", UI.fs(12.0 if str(e.get("key", "")).length() < 3 else 9.5, "display"))   # "Del" would run into the picture
 		(b.get_node("Key") as Label).add_theme_color_override("font_color", Color("#5a2a08") if kind == "gold" else Color("#ffe08a"))
 		(b.get_node("Badge") as Label).text = str(e.get("badge", ""))
 		b.set_meta("tip", _key_in_tip.sub(e.get("tip", ""), "", true) if pad_mode else e.get("tip", ""))
@@ -1092,7 +1095,7 @@ func _tag(show: Array, by: Dictionary, room: float) -> Control:
 		if show.size() == 2:   # the first shares the room, and leaves the second at least one face
 			var lead := mini(by[show[0]].size(), maxi(1, most - by[show[1]].size()))
 			some = lead if i == 0 else most - lead
-		for unit in by[k].slice(0, some): h.add_child(Face.make(Lists.def_of(ctl, unit), 1, shots, px, Icons.badge("boss", 96)))
+		for unit in by[k].slice(0, some): h.add_child(Face.make(Lists.def_of(ctl, unit), 1, shots, px, Lists.mark_of(ctl, unit)))
 	for x in h.get_children(): x.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 

@@ -155,6 +155,15 @@ static func def_of(ctl, unit: String):
 	for d in GD.DEF.values(): if d.get("unit") != null and d.unit.name == unit: return d
 	return null
 
+# the mark of an enemy no building sends: the last boss's own, or for a Skeleton, a goblin or a Greater Demon that of its faction
+static func mark_of(ctl, unit: String) -> Texture2D:
+	if _lord(ctl, unit): return Icons.badge("boss", 96)
+	if ctl.st.get("headsman") != null and ctl.st.headsman.name == unit: return Icons.dare("headsman", 96)
+	if ctl.st.has("giant") and unit == GD.SUMMONS.giant.name: return Icons.twist("giant", 96)
+	return Icons.faction({GD.SUMMONS.greaterDemon.name: "Demons", GD.SUMMONS.gobling.name: "Orcs"}.get(unit, "Undead"), 96)
+
+static func _lord(ctl, unit: String) -> bool: return ctl.st.get("lord") != null and ctl.st.lord.name == unit
+
 # the icon in the row of a faction or element, for the sign of its bonus (bonus_signs.gd); null when it has none
 func icon_of(tag: String) -> Control:
 	if _box == null or not visible: return null
@@ -205,7 +214,7 @@ func _unit_row(ctl, l: Dictionary, side, faces := []) -> Dictionary:
 	if l.dt != null: tip += "\n%s %s" % [UI.img("k_" + str(l.dt), 16), CT.dmg_tip(str(l.dt))]
 	tip += "\n%s %s" % [UI.img("k_" + str(l.at), 16), CT.arm_tip(str(l.at))]
 	if l.el != null: tip += "\n" + ElementTip.bb(l.el, 16.0, true, side.top, true)
-	return {"face": def_of(ctl, l.name), "name": l.name, "end": "×%d" % l.last, "on": l.last > 0, "tip": tip, "foe": Match.of_seen(l), "far": faces.size() > 0}
+	return {"face": def_of(ctl, l.name), "mark": mark_of(ctl, l.name), "name": l.name, "end": "×%d" % l.last, "on": l.last > 0, "tip": tip, "foe": Match.of_seen(l), "far": faces.size() > 0}
 
 # whose enemies stand under the line. With one partner their enemy's mine heads them, as yours does
 func _far_head(ctl) -> Dictionary:
@@ -222,7 +231,7 @@ static func _who(ctl, k: int) -> String: return str(ctl.partner_name(k / 2)).rep
 static func _most(ctl, lines: Array, n: int) -> Array:
 	var worth := func(l) -> float:
 		var d = def_of(ctl, l.name)
-		return maxf(1.0, l.last) * float(d.get("bounty", 10)) if d != null else INF   # the last boss himself
+		return INF if _lord(ctl, l.name) else maxf(1.0, l.last) * float(d.get("bounty", 10) if d != null else 1)
 	if lines.size() > n:
 		var by := {}
 		for l in lines: by[l.name] = worth.call(l)
@@ -259,7 +268,7 @@ func _row(r: Dictionary) -> Control:
 		g.custom_minimum_size = Vector2.ONE * UI.px(22); g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(g)
 	elif r.has("icon"): h.add_child(_icon(UI.icon_tex(r.icon), 22))
-	if r.has("foe"): h.add_child(Face.make(r.face, 1, shots, UI.px(_face), Icons.badge("boss", 96)))
+	if r.has("foe"): h.add_child(Face.make(r.face, 1, shots, UI.px(_face), r.mark))
 	if r.get("road", -1) >= 0: h.add_child(_icon(UI.icon_tex("road_%d" % r.road), 20))
 	var n := UI.label(str(r.name), 15, r.get("col", P.TEXT if r.on else Color(MUTE)), "bold", 3)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
