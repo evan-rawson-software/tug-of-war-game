@@ -170,18 +170,18 @@ static func row(ln: Array, px := 38) -> HBoxContainer:
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return Kit.hbox(14, [ic, l])
 
-# ---------- the base from above, back row first: gold tiles are open in round 1, the paler a tile the later it opens ----------
+# ---------- the base from above, back row first: gold tiles are its own; paler ones open in later rounds, for a base that grows ----------
 class Plan extends Control:
 	var first: Array
 	var later: Array
 	var cell := 20.0
 	func setup(c: Dictionary, px: float) -> Control:
 		var g := GD.base_of(c)
-		first = g[0]; later = g[1]
+		first = g[0]; later = g[1] if int(c.per) else []
 		cell = px / float(GD.CFG.gridW)
 		custom_minimum_size = Vector2(px, cell * float(GD.CFG.gridH))
 		name = "BasePlan"
-		tooltip_text = "Your base. Gold tiles are unlocked from the start, pale ones later."
+		tooltip_text = "Your base." if later.is_empty() else "Your base. Gold tiles are unlocked from the start, pale ones later."
 		return self
 	func _draw() -> void:
 		var r := func(c: Vector2i, grow: float) -> Rect2: return Rect2(Vector2(c) * cell, Vector2(cell, cell)).grow(grow)
