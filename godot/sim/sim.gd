@@ -2791,7 +2791,7 @@ static func wakeGiant(st: Dictionary) -> void:
 	u.riseT = float(v.rise)
 	u.invT = u.riseT
 	g.unit = u
-	ab(st, "giant", u, u, u.riseT, {"r": float(v.half)})
+	ab(st, "wake", u, u, 0.9, {"n": 5})   # the ground bursts, as round the Cradle's Titans
 
 # ---------- shots ----------
 # A shot does nothing until it strikes (Evan, 2026-12-23: "it should happen only when the projectile actually strikes the target"):
@@ -2862,7 +2862,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	var giant: bool = tower and u.wall >= 0   # who sleeps before it
 	if tower and not giant and not u.flying: st.sides[u.side].siegeT[u.strip] = st.time + C("siegeTime")
 	var T: Dictionary = u.traits
-	u.struck = Vector3(frontOf(st, u), u.lat, 2) if tower else Vector3(tgt.pos, tgt.lat, 1 if tgt.flying else 0)
+	u.struck = Vector3(st.giant.pos, u.lat * 0.8, 3) if giant else Vector3(enemyTowerPos(st, u.side), u.lat, 2) if tower else Vector3(tgt.pos, tgt.lat, 1 if tgt.flying else 0)
 	var shot: Shot = loose(st, u, u.owner, tgt, u.kind) if u.rng > 4 and (tower or not truthy(T.get("spray"))) else null
 	for i in hits:
 		if u.blindT > 0 and st.rng.next() < u.blindP:

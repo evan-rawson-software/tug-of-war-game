@@ -84,6 +84,25 @@ static func gate_at(st: Dictionary) -> float:
 	var r = st.sides[1].rules
 	return float(GD.CFG.gateAt) if st.get("lord") == null and r is Dictionary and GD.RUN.has("BOSS_PHASE") and r.get(GD.RUN.BOSS_PHASE.id) else 0.0
 
+# over the giant asleep: how much of his health each team has taken, yours from the left, theirs from the right. Where they meet he wakes, and
+# whoever is past the mark in the middle has him
+func _draw_race(cam: Camera3D, st: Dictionary, k: float, sz: Vector2) -> void:
+	if not st.has("giant") or not st.giant.asleep: return
+	var p3: Vector3 = view.sleeper.top()
+	if cam.is_position_behind(p3): return
+	var p := cam.unproject_position(p3)
+	var w := roundf(96.0 * k); var h := roundf(9 * minf(1.5, k))
+	if p.x < -w or p.x > sz.x + w or p.y < -40 or p.y > sz.y + 40: return
+	race(self, Rect2(roundf(p.x - w / 2), roundf(p.y - h), w, h), st.giant, [bar_cols(0), bar_cols(1)])
+
+static func race(on: CanvasItem, r: Rect2, g: Dictionary, cols: Array) -> void:
+	on.draw_rect(r.grow(3), INK); on.draw_rect(r.grow(1.5), GOLD); on.draw_rect(r, TRACK)
+	for i in 2:
+		var w := r.size.x * clampf(g.dealt[i] / g.max, 0.0, 1.0)
+		var q := Rect2(r.position.x if i == 0 else r.end.x - w, r.position.y, w, r.size.y)
+		on.draw_rect(q, cols[i][1]); on.draw_rect(Rect2(q.position, Vector2(w, r.size.y * 0.42)), cols[i][0])
+	on.draw_rect(Rect2(roundf(r.get_center().x) - 1, r.position.y - 3, 3, r.size.y + 6), CREAM)
+
 var badges := true              # the traits' badges (the building sheets' little stage has its own words)
 var _marks: Array = []          # this frame's: [unit's id, place, trait, building]
 var _tops: Array = []           # the badges drawn last: [trait, where]
@@ -244,6 +263,7 @@ func _draw() -> void:
 	_draw_aims(cam, units, pxu)
 	_draw_badges(k, pxu)
 	_draw_risen(cam, units, sz, pxu)
+	_draw_race(cam, st, k, sz)
 	# each tower's life, over its crystal
 	for i in view.field.towers.size():
 		var tw = view.field.towers[i]

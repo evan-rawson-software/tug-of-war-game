@@ -14,6 +14,7 @@ const Fx := preload("res://godot/battle/battle_fx.gd")
 const Power := preload("res://godot/battle/unit_power.gd")
 const Cam := preload("res://godot/battle/battle_camera.gd")
 const Entrances := preload("res://godot/battle/entrances.gd")
+const Sleeper := preload("res://godot/battle/sleeper.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
 const Bounty := preload("res://godot/battle/bounty_text.gd")
 const Ink := preload("res://godot/ink/ink.gd")
@@ -29,6 +30,7 @@ var cpu_usec := 0             # time spent in this view's scripts last frame (mi
 var field
 var units
 var fx
+var sleeper                   # sleeper.gd: the giant asleep in the middle of the lane
 var camera: Camera3D
 var overlay: Control
 var bounty: Control           # bounty_text.gd: the gold your team earns; off until a screen turns it on
@@ -52,6 +54,7 @@ func _ready() -> void:
 	power.fx = fx; fx.power = power; units.power = power; power.units = units
 	units.shadows = fx.shadows; units.rings = fx.rings; units.light = fx.patches
 	units.entrances = Entrances.new(fx, units); units.entrances.came.connect(units.arrived.emit)
+	sleeper = Sleeper.new(units, fx); sleeper.name = "Sleeper"; add_child(sleeper)
 	camera = Cam.new(); camera.name = "Camera"; add_child(camera)
 	camera.current = true
 	var cl := CanvasLayer.new(); cl.name = "Overlay"; add_child(cl)
@@ -141,6 +144,7 @@ func show_battle(st: Dictionary) -> void:
 	units.refresh_art()
 	field.refresh_art()
 	units.prefetch(st)
+	sleeper.show_battle(st)
 	var lv: Array = st.sides.slice(0, 2).map(field.Tower.level_of)
 	var kinds: Array = range(2).map(func(i): return field.Tower.kind_of(st, i))
 	field.Tower.trim(lv + lv.map(func(n): return n + 1), kinds)
@@ -203,6 +207,7 @@ func draw(rdt: float) -> void:
 		if st.phase != "combat": sdt = 0.0 if not ticked else sdt
 		_vclock = vclock
 		units.update(st, sdt, a, ticked, rdt)
+		sleeper.update(st, rdt)
 		if st.get("lord") != null: _gate(st, rdt)
 		for i in 2: field.towers[i].update(st.sides[i], rdt, _t, fx, st.sides.filter(func(s): return i == 0 and s.team == 0 and s.idx > 0))
 		fx.update(st, sdt, rdt, _t, units, field.towers)
