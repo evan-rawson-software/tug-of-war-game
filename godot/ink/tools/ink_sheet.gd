@@ -54,6 +54,7 @@ func _read(p: String) -> Ink.Source:
 	var lp := ProjectSettings.localize_path(path); var s := Ink.source(lp if lp.begins_with("res://") else path, n); s.set_meta("scene", n)
 	if s.meta.has("shape") and not o.has("noguard"):      # one of its own units at the door, as the game shows it
 		var D = preload("res://godot/sim/game_data.gd"); D.ensure(); var df = D.DEF.get(str(s.meta.id))
+		for h in preload("res://godot/battle/tools/hero_defs.gd").all(): if h.id == str(s.meta.id): df = h
 		if df != null and df.get("unit") != null: s.set_meta("guard", "res://assets/ink/units/lod/%s.glb" % String(df.unit.name).to_lower().replace(" ", "_"))
 	return s
 

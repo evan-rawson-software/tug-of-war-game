@@ -127,6 +127,7 @@ def stride(p, given=None, C=None):
 
 # ---------------------------------------------------------------- checking
 METRE = 1.2; SIZE = {'ironhide': .82, 'stone_titan': .9, 'the_ashen_warlord': 1.36, 'skeleton': 1.15, 'flung_goblin': 1.4}      # battle_units.gd SIZE
+HERO = {b['unit']['name'].lower().replace(' ', '_') for b in json.load(open(os.path.join(HERE, 'heroes.json')))}      # battle_units.gd HERO: drawn 1.25 times as big
 def rules(slug):
     D = json.load(open(os.path.join(REPO, 'godot', 'data', 'game_data.json'))); us = [b['unit'] for b in D['BUILDINGS'] + D['COMMANDER_BUILDINGS'] + D.get('UNIQUE_BUILDINGS', []) + D.get('HERO_BUILDINGS', []) + json.load(open(os.path.join(HERE, 'heroes.json'))) if b.get('unit')] + list(D['SUMMONS'].values())
     return next((u for u in us if u['name'].lower().replace(' ', '_') == slug), {})
@@ -138,7 +139,7 @@ def check(slug):
     small = .8 * (.5 if slug in ('stone_titan', 'furnace_golem', 'the_ashen_warlord', 'rimehorn', 'bone_colossus') else 1)
     st = m.get('stride'); n = len(P('walk', body)) - 1; line = ['%s  %s spd %s ivl %s rng %s' % (slug, u.get('kind'), u.get('spd'), u.get('ivl'), u.get('rng'))]
     if st and u.get('spd'):
-        rate = u['spd'] * .5 / (METRE * SIZE.get(slug, 1)) / st * n / 24; line.append('walk %d frames, stride %.2f, plays at x%.2f, %.1f loops a second; body %.3f head %.3f' % (n, st, rate, rate * 24 / n, far('walk', body), far('walk', head)))
+        rate = u['spd'] * .5 / (METRE * SIZE.get(slug, 1) * (1.25 if slug in HERO else 1)) / st * n / 24; line.append('walk %d frames, stride %.2f, plays at x%.2f, %.1f loops a second; body %.3f head %.3f' % (n, st, rate, rate * 24 / n, far('walk', body), far('walk', head)))
         if not .85 <= rate <= 1.2: w.append('the walk plays at x%.2f: its feet should cover %.2f m a loop (they cover %.2f), or the loop take %d frames' % (rate, st * rate, st, round(n / rate)))
         for f in feet(C):
             v, off = planted(P('walk', f)); s = v * n

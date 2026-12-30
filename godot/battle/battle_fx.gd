@@ -330,6 +330,7 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 			if r.type == "siege": s.col = Color(units.BALL.get(r.kind.slug, "#8a8178"))
 			if f.shot.goblin: s.rider = units.thrown(r.u); s.riders = units
 		elif r.type == "flyer": s.from = units.spit(r, s.from)
+		elif r.kind.moves and r.kind.launch >= 0: s.from = units.muzzle(r)      # a hero's spell leaves its staff or its hand
 		if f.shot.stun > 0.0:   # Hammer throw: the hammer itself, out of her hand (battle_abilities.gd brings it back)
 			s.kind = "hammer"; s.type = "siege"; s.from = units.hand(r); s.hh = maxf(0.8, s.from.distance_to(s.to) * 0.22)
 			units.arm(r, false); s.units = units

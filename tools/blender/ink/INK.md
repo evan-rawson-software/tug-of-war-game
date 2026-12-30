@@ -94,7 +94,7 @@ cd tools/blender/ink
 INK_QUICK=1 INK_OUT=/tmp/<you> /home/claude/bl/bin/python units/<slug>.py 2>&1 | grep "INK\|WARN\|Error\|line"     # a few seconds: own element only, no shading
 /home/claude/sheet.sh /tmp/<you>/units/<slug>.glb review /tmp/<you>/r.png        # three sides and level 10 beside the knight; battle size below
 /home/claude/sheet.sh /tmp/<you>/units/<slug>.glb moves  /tmp/<you>/m.png size=230x260     # idle, walk, attack, ability, die
-/home/claude/sheet.sh /tmp/<you>/units/<slug>.glb close  /tmp/<you>/c.png size=700x900 zoom=3 y=1.8 yaw=20      # the face; k=v: yaw pitch zoom y el lev roll team anim at
+/home/claude/sheet.sh /tmp/<you>/units/<slug>.glb close  /tmp/<you>/c.png size=700x900 zoom=3 y=1.8 yaw=20      # the face; k=v: yaw pitch zoom y el lev roll team pose at
 /home/claude/bl/bin/python units/<slug>.py 2>&1 | grep "INK\|WARN\|Error"     # the real one, into assets/ink (half a minute)
 /home/claude/sheet.sh assets/ink/units/<slug>.glb elements /tmp/<you>/e.png size=230x300       # all seven elements at levels 1, 5 and 10
 ```
