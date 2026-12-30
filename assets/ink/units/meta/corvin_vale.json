@@ -15,7 +15,7 @@
  "tier": 2,
  "element": "Shadow",
  "groups": {
-  "base": 11032,
+  "base": 11128,
   "blade_good": 56,
   "blade_worn": 112,
   "E_Shadow_0": 648,
@@ -48,17 +48,17 @@
   "E_Aether_blade": 138,
   "E_Shadow_blade": 496
  },
- "top": 2.113,
+ "top": 2.077,
  "mounts": {},
  "tris": [
-  11736,
-  12600,
-  14080
+  11832,
+  12696,
+  14176
  ],
  "light": [
   5500,
-  6072,
-  7166
+  6070,
+  7160
  ],
  "palette": {
   "own": [
@@ -93,7 +93,6 @@
   ]
  },
  "hit2": 6,
- "stride": 2.55,
  "moves": {
   "blink": [
    13,
@@ -107,5 +106,6 @@
    8,
    0.04
   ]
- }
+ },
+ "stride": 2.55
 }

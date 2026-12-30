@@ -6,7 +6,7 @@ HC = V((0, -.040, 1.800)); FK = 1.10; GR = V((0, -.02, -.07))
 SH, EL, HN = {s: V((s * .205, .0, 1.545)) for s in (-1, 1)}, {s: V((s * .275, .012, 1.255)) for s in (-1, 1)}, {s: V((s * .305, -.03, .985)) for s in (-1, 1)}
 HIP, KNEE, ANK = {s: V((s * .095, 0, 1.03)) for s in (-1, 1)}, {s: V((s * .115, -.01, .575)) for s in (-1, 1)}, {s: V((s * .125, .02, .115)) for s in (-1, 1)}
 TL, TL2 = {s: V((s * .085, .055, 1.115)) for s in (-1, 1)}, {s: V((s * .20, .19, .80)) for s in (-1, 1)}
-CPW = [(.085, .125, 1.595), (.110, .260, 1.25), (.145, .375, .88), (.205, .540, .46)]
+CPW = [(.010, .125, 1.595), (.030, .275, 1.25), (.090, .385, .88), (.185, .540, .46)]
 def bones(B):       # the Nightblade's body; his own coat tails, half cape, sash ends, queue, plume, hat and mask
     B = {k: v for k, v in B.items() if k not in ('scarf', 'peak', 'tab_F', 'cape', 'cape2')}
     at = {'hips': (0, 0, 1.08), 'spine': (0, 0, 1.18), 'chest': (0, 0, 1.38), 'head': (0, -.01, 1.645), 'dagger_R': HN[-1] + GR, 'dagger_L': HN[1] + GR}
@@ -91,13 +91,14 @@ U.use('base', 'chest')
 def mantle(u, v):
     a = mix(-.42, 3.95, u); sd = max(0, S(a)); r = mix(.092, .165 + .150 * sd ** 1.4, v ** .8); e = S(u * pi) ** .5
     return V((S(a) * r * 1.02, -C(a) * r * (.92 if C(a) > 0 else .86) + .008, 1.640 - (.030 * v + (.090 + .150 * sd ** 1.5 + .05 * max(0, C(a))) * v ** 2.1) + .020 * sd * S(v * pi)))
-mt = sheet(mantle, 22, 4, .011, 'team', 'lining', 1.3, 50); U.soft(mt, lambda c: {'chest': 1 - .55 * sm(.15, .27, c.x), 'arm_L': .55 * sm(.15, .27, c.x)}); mt['freev'] = [.35 * f for f in mt['freev']]
+mt = sheet(mantle, 22, 4, .011, 'team', 'lining', 1.3, 50); U.soft(mt, lambda c: {'chest': 1 - .80 * sm(.12, .24, c.x), 'arm_L': .80 * sm(.12, .24, c.x)}); mt['freev'] = [.35 * f for f in mt['freev']]
+U.use('base', 'arm_L'); limb(SH[1] + V((-.02, 0, .030)), EL[1], [(-.10, .040), (.0, .088), (.16, .090), (.44, .100), (.45, .070)], 'field', 10, .7, .1, (1, -.3, 0)); U.use('base', 'chest')      # under it the sleeve is the same cloth: it is seen when the arm lifts through
 q = mantle(0, .55) + V((-.012, -.022, -.006))
 T(loft([[q + V((S(2 * pi * i / 9) * r, -y, C(2 * pi * i / 9) * r)) for i in range(9)] for r, y in ((.044, -.012), (.050, .006), (.036, .018), (.030, .010), (.012, .022))], smooth=25), 'metal', .7)
 CP = spline(CPW, 61)
 def half(u, v):         # from the left shoulder across the back; its hem runs down to one long corner on the left
-    a = u * 2 - 1; L = (.62 + .38 * sm(-1, .80, a)) - .06 * sm(.80, 1., a); t = v * L; i = min(int(t * 60), 59); c = CP[i].lerp(CP[i + 1], t * 60 - i); w = mix(.205, .455, t ** .8)
-    return c + V((a * w, .080 * S(a * 6.5 + .8) * t ** .7 - .13 * abs(a) ** 2.2 * (1 - t) ** .8, -.050 * a * a * (1 - t)))
+    a = u * 2 - 1; L = (.62 + .38 * sm(-1, .80, a)) - .06 * sm(.80, 1., a); t = v * L; i = min(int(t * 60), 59); c = CP[i].lerp(CP[i + 1], t * 60 - i); w = mix(.190, .470, t ** 1.25)
+    return c + V((a * w, .090 * S(a * 6.5 + .8) * sm(.30, 1.05, t) - .13 * abs(a) ** 2.2 * (1 - t) ** .8, -.050 * a * a * (1 - t)))
 cp_ = keep(U.chain(sheet(half, 18, 9, .012, 'team', 'lining', 1.6, 55), 'cape', 'cape2', 'cape3'), 1.5)
 
 # ------------------------------------------------------------------ head: one half smiles, the other is gold
@@ -135,9 +136,9 @@ HT = HC + V((0, .012, .075)); nh = len(F.new); U.use('base', 'hat')
 CR = [(0., .300), (2.22, .265), (-2.22, .265)]      # the corners: angle from the front, how far out
 def corner(a): return max(math.exp(-(((a - c + pi) % (2 * pi) - pi) / .42) ** 2) for c, _ in CR)
 def ro(a):
-    k = corner(a); return mix(.168, .285, k ** 1.3)
+    k = corner(a); return mix(.150, .268, k ** 1.3)
 def brim(u, v):
-    a = u * 2 * pi; k = corner(a); r = mix(.108, ro(a), v ** .75); up = (.118 * (1 - k) + .045 * k) * v ** 1.5; w = 1 - .16 * (1 - k) * v; return HT + V((S(a) * r * w, -C(a) * r * w * 1.04, up - .012 * (1 - v)))
+    a = u * 2 * pi; k = corner(a); r = mix(.108, ro(a), v ** .75); up = (.130 * (1 - k) + .055 * k) * v ** 1.4; w = 1 - .16 * (1 - k) * v; return HT + V((S(a) * r * w, -C(a) * r * w * 1.04, up - .012 * (1 - v)))
 keep(sheet(brim, 36, 3, .012, 'own', 'own', 1.5, 40, True, ref=HT + V((0, 0, -.5))), 2)
 rs = []
 for i in range(36): p, q = brim(i / 36, 1), brim(i / 36, .80); d = (p - q).normalized(); t = (brim((i + 1) / 36, 1) - brim((i - 1) / 36, 1)).normalized(); n = d.cross(t); rs.append([p + d * .012, p + n * .015 - d * .010, p - d * .030, p - n * .015 - d * .010])
@@ -149,7 +150,7 @@ for (dx, dy, dz), L, w in (((.30, .92, .52), .50, .060),):
     d = V((dx, dy, dz)).normalized(); pts = [q0 - d * .03, q0 + d * L * .28 + UP * .035, q0 + d * L * .66 + UP * .040, q0 + d * L * .95 - UP * .055, q0 + d * L * 1.02 - UP * .17]
     o = keep(leaf(pts, [.018, w, w * 1.15, w * .8, 0], .28, (1, -.2, .45), 11, 'team', 1.1, 50), 1.6)
 T(ball(.030, q0 + V((.006, -.01, -.01)), (.7, 1, 1), 8, 4, 0), 'metal', .6)
-HX = Matrix.Translation(HT) @ Euler((-.17, .20, 0)).to_matrix().to_4x4() @ Matrix.Translation(-HT); xf(HX, F.new[nh:])
+HX = Matrix.Translation(HT) @ Euler((-.26, .22, 0)).to_matrix().to_4x4() @ Matrix.Translation(-HT); xf(HX, F.new[nh:])
 
 # ------------------------------------------------------------------ the rapier: a needle in a great gold basket
 g = HN[-1] + GR; B = lambda x, y, z: g + V((x, y, z)); U.use('base', 'dagger_R')
@@ -194,7 +195,7 @@ for a in (0, 1): n = Matrix.Rotation(a * pi / 2, 3, d) @ d.orthogonal().normaliz
 hatM = HX @ Matrix.Translation(HT + V((0, .02, .055))) @ Matrix.Diagonal((.95, .95, .92, 1))
 sho = [{'at': SH[s] + V((s * .035, .01, .070 + .03 * (s > 0))), 's': s, 'bone': b, 'k': .84, 'first': s < 0} for s, b in ((-1, 'arm_R'), (1, 'arm_L'))]
 wp = [{'M': Matrix.Translation(g) @ Matrix.Diagonal((.74, .8, .97, 1)), 'bone': 'dagger_R'}, {'M': Matrix.Translation(g2) @ Matrix.Diagonal((.72, .8, .44, 1)), 'bone': 'dagger_L'}]
-sg = {'at': half(.52, .50) + V((0, .10, 0)), 'k': .95, 'rot': (-.28, 0, pi), 'bone': 'cape', 'on': [cp_]}
+sg = {'at': half(.50, .40) + V((0, .10, 0)), 'k': .80, 'rot': (-.28, 0, pi), 'bone': 'cape', 'on': [cp_]}
 rest = [e for e in ELEMENTS if e != 'Shadow']
 if not QUICK: U.kit(crest={'M': hatM, 'bone': 'hat'}, shoulders=sho, weapon=wp, sign=sg, back={'at': (0, .17, 1.48), 'k': .9}, feet={}, only=rest)
 U.kit(shoulders=[{**q, 'first': False} for q in sho], weapon=wp, sign=sg, back={'at': (0, .17, 1.48), 'k': .92}, feet={}, only=['Shadow'])

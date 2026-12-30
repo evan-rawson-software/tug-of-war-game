@@ -9,12 +9,12 @@ CL = [('cape', (0, .10, -.34), .20, .30, .8), ('cape2', (0, .10, -.34), .17, .27
 FR, FL = (-.02, -.17, 0, 0, .05), (.04, .20, 0, 0, .95)      # the feet: (dx, dy, dz, pitch, yaw); the front one at the foe, the back one turned out
 GR_, GL_ = (-.20, -.60, 1.26), (.42, -.06, 1.30)             # his guard: the right hand; the left one's mark (when it isn't behind his back)
 AIM = (1.38, 0, .04); OUT = (1.2, 0, -.3)
-BACK, BAIM = V((.05, .205, -.27)), Euler((PI - .18, .42, 0)).to_quaternion()      # the left fist on his spine, the dagger down under the cape (in the chest's frame)
+BACK, BAIM = V((.10, .175, -.25)), Euler((PI - .18, .42, 0)).to_quaternion()      # the left fist on his spine, the dagger down under the cape (in the chest's frame)
 
 def pose(drop=.06, r=AIM, l=OUT, hx=0., hy=0., tw=.95, lean=0., side=0., head=(0, 0, 0), back=1., thin=0., turn=0., air=0., **kw):
     """tw: turned to his left, his right shoulder at the foe; lean: bent forward (minus: arched back); side: leaning to his left; back: 1 = the left hand behind his back; air: how much the coat, the cape and the sash fly out behind."""
     to = lambda k, sd_, w, z: (k * lean * math.cos(w * tw), sd_ * side - k * lean * math.sin(w * tw), z * tw)      # he bends toward the foe, not toward where his chest looks
-    P = merge({'hips': {'l': (hx, hy, -drop), 'r': to(.12, .12, .48, .48)}, 'spine': R(*to(.40, .30, .72, .24)), 'chest': R(*to(.40, .30, 1., .28)), 'head': R(-.62 * lean + head[0], -.50 * side + head[1], -.95 * tw + head[2]),
+    P = merge({'hips': {'l': (hx, hy, -drop), 'r': to(.12, .12, .48, .48)}, 'spine': R(*to(.40, .30, .72, .24)), 'chest': R(*to(.40, .30, 1., .28)), 'head': R(-.62 * lean + head[0] - .13, -.50 * side + head[1], -.95 * tw + head[2]),
                'turn': Lo(turn), 'back': Lo(back), 'thin': Lo(thin), 'air': Lo(air), 'cape': R(.12), 'cape2': R(.10), 'cape3': R(.05), 'tail_R': R(.05), 'tail_L': R(.05), 'sash': R(), 'sash2': R(), 'queue': R(.5 * air), 'plume': R(-.15 * air)}, kw)
     P['aims'] = {'dagger_R': r, 'dagger_L': l}; return P
 
@@ -24,7 +24,7 @@ def finish(u, P):
     if k > .004:
         Q = {a: b for a, b in P.items() if a != 'aims'}; C = _rig(u).fk(Q, 'chest'); to = C @ BACK
         if k < 1: to = (_rig(u).fk(Q, 'hand_L') @ V(GRIP)).lerp(to, k); to += C.to_3x3() @ V((.16, 0, 0)) * math.sin(PI * k)      # round his flank, not through it
-        P = grab(u, P, '_L', to, GRIP, tuple(C.to_3x3() @ V((.9, .45 * k + .2, .05)))); a = Euler(P['aims']['dagger_L'], 'XYZ').to_quaternion(); q = a.slerp(C.to_3x3().to_quaternion() @ BAIM, k); P['aims'] = {**P['aims'], 'dagger_L': tuple(q.to_euler('XYZ'))}
+        P = grab(u, P, '_L', to, GRIP, tuple(C.to_3x3() @ V((1., .5 - .55 * k, -.15)))); a = Euler(P['aims']['dagger_L'], 'XYZ').to_quaternion(); q = a.slerp(C.to_3x3().to_quaternion() @ BAIM, k); P['aims'] = {**P['aims'], 'dagger_L': tuple(q.to_euler('XYZ'))}
     for sd in ('_R', '_L'):
         t = P.get('thigh' + sd, {}).get('r', (0, 0, 0)); a = P['tail' + sd]['r']; P['tail' + sd] = {'r': (max(a[0], min(.80, .92 * t[0] + .10 * a[0] + .06)), a[1] + .5 * t[1], a[2])}
     Q = {a: b for a, b in P.items() if a != 'aims'}      # the wind of his own speed blows straight back, however he is turned
