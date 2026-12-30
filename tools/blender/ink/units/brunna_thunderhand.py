@@ -52,7 +52,7 @@ def aw(c):
 U.use('base', 'tab_F'); ap = keep(sheet(apron, 20, 6, .014, 'team', 'lining', 1.4, 50), 1.6); U.soft(ap, aw)
 for u, v, L, w in ((.44, .88, .20, .040), (.57, .92, .13, .032), (.36, .92, .10, .026)): p = apron(u, v); o = leaf([p + V((0, -.012, -.02)), apron(u + .01, v - L * .7) + V((0, -.014, 0)), apron(u - .01, v - L * 1.4) + V((0, -.012, 0))], [w, w * .7, 0], .15, (0, -1, .1), 0, 'ink', 0); detail(U.soft(o, aw))          # scorched
 U.use('base', 'hips')
-T(move(plate([(-.115, .035), (-.075, .075), (.075, .075), (.115, .035), (.060, .012), (.050, -.030), (.085, -.075), (-.085, -.075), (-.050, -.030), (-.060, .012)], .034, crown=.016, smooth=20), (0, -.318, .945)), 'metal', .9)          # the buckle: an anvil
+T(move(plate([(-.115, .035), (-.075, .075), (.075, .075), (.115, .035), (.060, .012), (.050, -.030), (.085, -.075), (-.085, -.075), (-.050, -.030), (-.060, .012)], .034, crown=.016, smooth=20), (0, -.350, .925), (-.10, 0, 0)), 'metal', .9)          # the buckle: an anvil
 U.use('base', 'tab_B')
 for s, L, w in ((-1, .74, .185), (1, .66, .175)):          # two tails
     def tail(u, v, s=s, L=L, w=w):
@@ -91,7 +91,7 @@ def plait(pts, w, k, bs, nrm, ring_w, streak=False):
     for i in range(k):          # fat links, leaning left and right in turn
         a, b = P[i], P[i + 1]; d = (b - a).normalized(); x = d.cross(nrm).normalized(); n_ = x.cross(d); q = w * (.88 + .24 * S(pi * (i + .6) / k)); z = 1 if i % 2 else -1
         leaf([a - d * q * .45 - x * z * q * .30, a.lerp(b, .5) + x * z * q * .10 + nrm * .012, b + d * q * .30 + x * z * q * .25], [q * .50, q, q * .30], .78, nrm, 4, 'own' if streak and i == k - 1 else 'hair', 1., 60)
-        leaf([b - d * q * .16 - x * z * q * .62 + n_ * q * .56, b + n_ * q * .84, b + d * q * .22 + x * z * q * .56 + n_ * q * .52], [0, q * .13, 0], .7, nrm, 0, 'ink', 0)
+        leaf([b - d * q * .16 - x * z * q * .46 + n_ * q * .60, b + n_ * q * .84, b + d * q * .22 + x * z * q * .42 + n_ * q * .56], [0, q * .13, 0], .7, nrm, 0, 'ink', 0)
     a = P[-1]; d = (P[-1] - P[-2]).normalized(); M = frame(a, d, nrm)
     T(loft([[M @ v for v in kr((0, 0, z), r, r * .85, r * .85, .1 * r, 8)] for z, r in ((-.035, ring_w * .8), (-.030, ring_w), (.030, ring_w), (.035, ring_w * .8))], smooth=30), 'metal', .9)
     for x_, L in ((-.02, .13), (.02, .16)): leaf([a + d * .02, a + d * (.02 + L * .45) + d.cross(nrm) * x_, a + d * (.02 + L) + d.cross(nrm) * x_ * 1.5], [w * .5, w * .55, 0], .7, nrm, 4, 'own' if streak else 'hair', .8, 60)
