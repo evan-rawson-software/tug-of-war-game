@@ -161,9 +161,9 @@ A tenth, Crumbling Walls (both towers start with 50% of their life), is built bu
 - The bigger army beside it takes it: units within 8 m (`r`), counted by health and shield, more than 1.2 times the other side's (`more`), for 3 seconds (`take`). An even fight stands still, and with nobody there what was begun runs back. Units in Stealth or underground don't count. It stays with its holder, also with nobody near, until the others take it.
 - Each player picks up to 2 buildings (`n`), for free, in any build phase. The first ones placed are picked by themselves, and one more pick replaces the oldest. As a round starts, those of the side that holds the outpost send their units from there. All other units start at home.
 - The enemy picks too: its strongest and slowest units (`Outpost.pickBest`), as do the test players and the AI that plays for a missing friend.
-- On the screen: a lookout with a flag in its holder's colour, the ground around it in the same colour, filling from the middle as it is taken; the flag and the same bar under the round; a line as it changes hands; a flag on the picked buildings; the Outpost button (L, or RT on a controller) in a building's box. New units leap from the lookout.
+- On the screen: a lookout with a flag in its holder's colour, the ground around it in the same colour, filling from the middle as it is taken; the flag and the same bar under the round; the chip jumps with a sound as it changes hands; a flag on the picked buildings; the Outpost button (L, or RT on a controller) in a building's box. New units leap from the lookout.
 - Tried and dropped: taking it only when no enemy is near (nobody had it until round 4), and sending every building there (whoever held it first won 67%, against 59%).
-- In code: `godot/sim/outpost.gd`, `st.outpost`, `Building.ahead`; drawn by `godot/battle/outpost_view.gd`, with a stand-in made of the battlefield's own shapes.
+- In code: `godot/sim/outpost.gd`, `st.outpost`, `Building.ahead`; drawn by `godot/battle/outpost_view.gd`; the lookout and its flag are models of the `elite` set (`docs/ink-legend.md`).
 
 **Siege Cart** (id `cart`) is another. The idea is Evan's pick (2026-12-30): "the side with more units beside it pushes it into the other's tower". The name, the numbers and the rest below are Claude's.
 

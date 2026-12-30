@@ -1,5 +1,5 @@
 # The Outpost on the battle screen (sim/outpost.gd; the rules are tested in tests/outpost_test.gd): picking a building for it by mouse, key and
-# controller, the flags in the base, the chip under the round with who holds it, the line as it changes hands, where the new units leap from,
+# controller, the flags in the base, the chip under the round with who holds it, where the new units leap from,
 # that no other battle shows any of it, and co-op copies kept in step.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/outpost_test.gd
 extends "res://godot/battle_ui/tests/riven_test.gd"
@@ -47,12 +47,11 @@ func _panel() -> void:
 
 func _hold() -> void:
 	ok(hud.post != null and hud.post.is_visible_in_tree() and "Nobody" in hud.post.chip.tooltip_text, "the chip says that nobody holds it")
-	var told := func() -> Array: return hud.news.get_children().map(func(p): return p.get_child(0).get_child(1).text)
 	ctl.start_round(); await frames()
 	ok(road_btn() == null and not ctl.can_ahead(), "no picking in a fight")
-	for x in [[0, "Outpost taken", "You hold"], [1, "Outpost lost", "The enemy holds"]]:
+	for x in [[0, "You hold"], [1, "The enemy holds"]]:
 		ctl.st.outpost.merge({"team": x[0], "by": -1, "t": 0.0}, true); await frames()
-		ok(told.call().has(x[1]) and x[2] in hud.post.chip.tooltip_text, "%s: %s, %s" % [x[0], told.call(), hud.post.chip.tooltip_text])
+		ok(x[1] in hud.post.chip.tooltip_text and hud.post._s[0] == x[0] and hud.news.get_child_count() == 0, "%s: %s" % [x[0], hud.post.chip.tooltip_text])
 	for px in [Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		for tx in [1.0, 1.3]:
 			root.size = px; scr.set_access({"text": tx}); await frames(); hud = scr.hud
@@ -61,6 +60,11 @@ func _hold() -> void:
 				var c: Control = hud.get(n)
 				ok(not c.is_visible_in_tree() or c.size.x < 3 or c.size.y < 3 or not c.get_global_rect().grow(-1).intersects(box), "%s, text %s: clear of %s" % [px, tx, n])
 	scr.set_access({}); root.size = Vector2i(1920, 1080); await frames(); hud = scr.hud
+	var flag := func() -> Vector3: return scr.view.outpost._flags[2].material_override.get_shader_parameter("team")
+	var red: Vector3 = flag.call()
+	scr.set_access({"colorblind": true}); await frames(); hud = scr.hud
+	ok(flag.call() != red, "the enemy's flag follows the colourblind-safe colours: %s, %s" % [red, flag.call()])
+	scr.set_access({}); await frames(); hud = scr.hud
 	# the next round's units leap from the lookout
 	while ctl.st.phase == "combat": ctl.advance(1.0); await frames(1)
 	if ctl.st.phase == "over": return
