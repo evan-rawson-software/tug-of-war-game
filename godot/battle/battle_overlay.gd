@@ -221,7 +221,7 @@ func _draw_cart(cam: Camera3D, st: Dictionary, sz: Vector2, k: float) -> void:
 	for r in cart.rams: r[2] += view.real_dt
 	cart.rams = cart.rams.filter(func(r): return r[2] < 1.8)
 	for r in cart.rams:
-		var p3 := Vector3(L.TOWER_X[0] if r[0] == 0 else view.field.foe_x, 4.0, 0)
+		var p3 := Vector3(L.TOWER_X[0] + 5.5 if r[0] == 0 else view.field.foe_x - 5.5, 3.6, 0)   # in front of it: the gold for its health goes up over the tower
 		if cam.is_position_behind(p3): continue
 		var fs := roundi(clampf(24.0 * k, 30.0, 46.0) * bar_scale)
 		var text := "−%d" % roundi(r[1])

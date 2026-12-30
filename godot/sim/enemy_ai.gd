@@ -27,7 +27,6 @@ static func aiScore(st: Dictionary, def: Dictionary, info, ei: int = 1) -> float
 			var air: bool = def.unit.kind == "ranged" or def.unit.kind == "caster" or def.unit.kind == "flying" or Sim.truthy(def.unit.traits.get("reach"))
 			if fly > 0.25:
 				s += 4 if air else -4
-		if side.twists.has("cart"): s += float(side.twists.cart.crowd) * (float(def.unit.n) - 1)   # more bodies push the cart
 	else:
 		var nsp = 0
 		for b in side.placed:

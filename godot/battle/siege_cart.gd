@@ -6,7 +6,7 @@ extends Node3D
 const L := preload("res://godot/battle/battle_lane.gd")
 const Big := preload("res://godot/battle/tower_arrow.gd")
 const RING := preload("res://godot/battle/shaders/cart_ring.gdshader")
-const IDLE := Color("#b9ac92")    # nobody pushes it
+const IDLE := Color("#6f6553")    # nobody pushes it
 const TALL := 3.5                 # how high over the ground its counts stand
 const WHEEL := 0.56
 const SIZE := 1.12
