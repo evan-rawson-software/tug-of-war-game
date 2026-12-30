@@ -2566,8 +2566,7 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	var as_: SideState = st.sides[u.owner]
 	var T: Dictionary = u.traits
 	var m = 1 + u.growth
-	if u.first and truthy(T.get("diveBomb")): m *= 1 + float(T.diveBomb)
-	if u.first and truthy(T.get("backstab")): m *= 1 + float(T.backstab)
+	m *= opener(u)
 	# Crushing dive: the first blow on each enemy (on the tower: towerBlow())
 	if truthy(T.get("crushDive")) and not u.met.has(tgt.id):
 		u.met[tgt.id] = true
@@ -2800,6 +2799,10 @@ static func splash(st: Dictionary, u: Unit, tside: int, tp: Dictionary, base: fl
 	if truthy(T.get("pitch")) or truthy(T.get("plague")):
 		zoneAt(st, u, tp, float(T.pitch) if truthy(T.get("pitch")) else float(T.plague), not truthy(T.get("pitch")))
 
+# what Dive bomb and Backstab make of its first attack, on a unit, the tower or the sleeping giant: any of them uses it up
+static func opener(u: Unit) -> float:
+	return (1 + num(u.traits.get("diveBomb"))) * (1 + num(u.traits.get("backstab"))) if u.first else 1.0
+
 # one blow of u's at the enemy tower, settled as it is struck or shot: {d: its damage, breach: a Breach shot}
 static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 	var T: Dictionary = u.traits
@@ -2817,7 +2820,7 @@ static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 		out.d *= 1 + float(T.crushDive)
 		ab(st, "gdive", u, u, 0.5)
 	u.towerHit = true
-	if u.first and truthy(T.get("backstab")): out.d *= 1 + float(T.backstab)
+	out.d *= opener(u)
 	if truthy(T.get("ramp")): out.d *= 1 + 0.1 * u.ramp
 	if u.flying: out.d *= lead(st.sides[u.owner])
 	if truthy(T.get("lance")) and u.atk % int(T.lance.every) == int(T.lance.every) - 1: out.d *= float(T.lance.mult)
@@ -2873,7 +2876,9 @@ static func frontOf(st: Dictionary, u: Unit) -> float:
 # one blow at him, settled as it is struck or shot, like towerBlow
 static func giantBlow(st: Dictionary, u: Unit) -> Dictionary:
 	var T: Dictionary = u.traits
-	var d: float = u.dmg * (1 + u.growth) * float(GD.TYPE_TABLE[u.dt][GD.SUMMONS.giant.at])
+	var d: float = u.dmg * (1 + u.growth) * float(GD.TYPE_TABLE[u.dt][GD.SUMMONS.giant.at]) * opener(u)
+	if truthy(T.get("crushDive")) and not u.met.has(0): d *= 1 + float(T.crushDive)   # the first hit on each target; 0 is no unit's id
+	u.met[0] = true
 	if truthy(T.get("ramp")): d *= 1 + 0.1 * u.ramp
 	if u.flying: d *= lead(st.sides[u.owner])
 	if truthy(T.get("lance")) and u.atk % int(T.lance.every) == int(T.lance.every) - 1: d *= float(T.lance.mult)

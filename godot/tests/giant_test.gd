@@ -108,6 +108,12 @@ func _rises() -> void:
 func _shots() -> void:
 	var st := battle(1, 4)
 	var bow := Sim.makeUnit(st, 0, GD.DEF.h_frost.unit, 40.0, 0, "Humans", "Frost", true, 0.0)
+	for x in [["h_shadowA", "backstab", 1.0], ["o_stormA", "diveBomb", 2.0], ["de_earthB", "crushDive", 0.6]]:   # "their first attack", "first hit on each target": on him and the tower too
+		for blow: Callable in [Sim.giantBlow, Sim.towerBlow]:
+			var u := Sim.makeUnit(st, 0, GD.DEF.h_frost.unit.merged({"traits": {x[1]: x[2]}}, true), 40.0, 0, "Humans", "Frost", true, 0.0)
+			var one: float = blow.call(st, u).d
+			u.first = false
+			ok(absf(one / blow.call(st, u).d - 1 - x[2]) < 1e-6, "%s: the first attack on %s" % [x[1], blow.get_method()])
 	ok(bow.wall >= 0 and Sim.frontOf(st, bow) == st.giant.pos, "whoever has nobody to fight strikes him")
 	st.giant.asleep = false
 	Sim.hitGiant(st, bow, 100.0)
