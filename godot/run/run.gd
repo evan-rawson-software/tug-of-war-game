@@ -320,16 +320,17 @@ static func defFor(e, copy: int = 0):
 	var rolled := hasRoll(roll)
 	var nth := copy if copy > 1 else 0
 	var trait_id := str(e.get("trait", ""))
-	if e.faction == base.faction and e.element == base.element and not rolled and not nth and trait_id == "":
+	var vat: bool = e.get("vat", false)
+	if e.faction == base.faction and e.element == base.element and not rolled and not nth and trait_id == "" and not vat:
 		return base
 	var parts = [base.id, "-", e.faction, e.element]
-	if rolled or nth or trait_id != "":
+	if rolled or nth or trait_id != "" or vat:
 		parts.append("_".join(roll.slice(0, 2).map(func(x): return str(int(x)))) if rolled else "")
-	if nth or trait_id != "":
+	if nth or trait_id != "" or vat:
 		parts.append(str(nth) if nth else "")
-	if trait_id != "":
+	if trait_id != "" or vat:
 		parts.append(trait_id)
-	if e.get("vat", false): parts.append("v")
+	if vat: parts.append("v")
 	var id = "#".join(parts)
 	if GD.DEF.has(id):
 		return GD.DEF[id]
@@ -343,7 +344,7 @@ static func defFor(e, copy: int = 0):
 	if trait_id != "":
 		d.trait = trait_id
 		if d.get("unit") != null: d.unit = d.unit.merged({"traits": d.unit.traits.merged(TRAIT(trait_id).gives, true)}, true)
-	if e.get("vat", false):   # on top of its roll, whatever that is or becomes
+	if vat:   # on top of its roll, whatever that is or becomes
 		d.vat = vatLeft()
 		d.unit = d.unit.merged({"hp": float(d.unit.hp) * (100 - int(GD.RUN.VAT.health)) / 100}, true)
 	GD.DEF[id] = d

@@ -331,6 +331,10 @@ func _vat() -> bool:
 	z.slots = 40
 	for id in ["h_fire", "o_shadow", "u_storm", "u_frost"]: Run.addToPool(z, id, Run.rollFor(z, id))
 	ok(Run.vatCan(z).size() <= 1 and not Run.vatOpen(z), "Ozrith finds everything with a trait already")
+	# the card before you say yes: a commander's own building, without a roll, shows what it loses too
+	var own := Run.newRun(5, 0, "ysolt")
+	var dips: Dictionary = preload("res://godot/ui/core/upgrade_view.gd").dipped(own, own.pool[0]).rows[0]
+	ok(own.pool[0].get("roll") == null and dips.way == -1, "the Vat's card shows the health a commander's own building loses: %s" % [dips])
 	# how often: once a run, before a boss and beside a dare too, never at the Challenge, and not at all with weight 0
 	for f in [4, 7]:
 		r = star_deck(32)
