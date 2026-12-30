@@ -7,7 +7,7 @@ A set is a file with a group for each prop: its foot at the origin, z = 0 the gr
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ink_build import *
 import ink, importlib
-SETS = ['common', 'forge', 'market', 'stops']
+SETS = ['common', 'forge', 'market', 'stops', 'elite']
 
 def make(nm, D):
     m = importlib.import_module('stage_' + nm); Forge(3)
