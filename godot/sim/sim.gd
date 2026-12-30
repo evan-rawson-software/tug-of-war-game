@@ -1105,10 +1105,10 @@ static func heroOf(st: Dictionary, si: int, b: Building) -> Unit:
 		if not u.dead and u.owner == si and not u.tamed and u.name == b.def.unit.name: return u
 	return null
 
-# whatever would send one more of him (War Drums, a Moonwell, a relic) makes him stronger instead
+# whatever would send one more of him (War Drums, a Moonwell, a relic) makes him stronger instead, never weaker: Last Horn's half health isn't his
 static func hearten(u: Unit, n: float, hpMult := 0.0) -> void:
 	var k := 1 + C("heroMore") * n
-	var h := k * (hpMult if hpMult else 1.0)
+	var h := k * maxf(1.0, hpMult)
 	u.dmg *= k
 	u.maxHp *= h
 	u.hp *= h

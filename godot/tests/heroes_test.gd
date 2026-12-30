@@ -60,6 +60,10 @@ func _building() -> void:
 	ok(mine.call() == [u] and near(u.hp, u.maxHp) and u.maxHp > most and u.traits.has("chainN"), "whoever still stands isn't joined by another: he is healed, and knows what his building has learnt")
 	Sim.spawnBuilding(st, 0, b, 0.0, true)
 	ok(mine.call() == [u] and u.maxHp > most * 1.4, "one more time makes him stronger instead")
+	var before := [u.maxHp, u.dmg]
+	st.sides[0].rules.horn = 1; st.sides[0].towerHp = st.sides[0].towerMaxHp * 0.4
+	Sim.blowHorns(st, st.laneLen)
+	ok(near(u.maxHp, before[0] * 1.5) and near(u.dmg, before[1] * 1.5), "so does Last Horn, whose units come with half their health")
 	Sim.kill(st, u, null, {})
 	st.units = []; st.phase = "build"; st.round += 1
 	Sim.startRound(st)
