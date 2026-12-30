@@ -76,7 +76,7 @@ static func _measure(b: Dictionary) -> void:
 # "Have more of the grid open from the start").
 static func _grid() -> void:
 	_grids.clear()
-	var g := grid_for(int(CFG.gridStart))
+	var g := rows_of(CFG.base) if CFG.has("base") else grid_for(int(CFG.gridStart))
 	START_CELLS = g[0]
 	UNLOCK_ORDER = g[1]
 
@@ -112,17 +112,19 @@ static func grid_for(s: int) -> Array:
 # Surveyor's Stakes they come sooner, in the same order.
 static var _bases := {}
 static func base_of(c: Dictionary) -> Array:
-	if _bases.has(c.id): return _bases[c.id]
+	if not _bases.has(c.id): _bases[c.id] = rows_of(c.base)
+	return _bases[c.id]
+
+static func rows_of(rows: Array) -> Array:
 	var first := []
 	var later := []
-	for y in c.base.size():
-		for x in str(c.base[y]).length():
-			var t: String = c.base[y][x]
+	for y in rows.size():
+		for x in str(rows[y]).length():
+			var t: String = rows[y][x]
 			if t == "0": first.append(Vector2i(x, y))
 			elif t != ".": later.append([t.hex_to_int() * 100 + later.size(), Vector2i(x, y)])
 	later.sort()
-	_bases[c.id] = [first, later.map(func(p): return p[1])]
-	return _bases[c.id]
+	return [first, later.map(func(p): return p[1])]
 
 static func commander(id) -> Variant:
 	for c in RUN.COMMANDERS:
