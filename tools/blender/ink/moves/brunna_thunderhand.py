@@ -59,7 +59,7 @@ def act_idle(u):
                head=(-.36 + .03 * b - .30 * up + .30 * hit + .30 * look, .10 * math.sin(2 * t) - .14 * look, .0 + .50 * math.sin(2 * t) * (1 - air) * (1 - look) * (1 - abs(hit)) - .34 * look), at=(h.x + .055 * s, h.y, h.z - .018 * b - .13 * dip + .20 * up - .16 * hit), way=w, free=(HIP[0] + .05 * s, HIP[1], HIP[2] - .018 * b - .09 * dip + .07 * up - .11 * hit), claw_R=R(0, OPEN * .8 * smooth(A, A + 2, f) * (1 - smooth(B - 1, B + 1, f)), 0))
         return plant(u, P, FR, (FL[0], FL[1], .0 + .10 * .13 * tap, -.28 * tap, FL[4]))
     round2(u, n, at, [('spark', 51, .55, 3), ('spark', 62, .8, 6)])
-    flip(u, A, B, 1.0, -1)
+    flip(u, A, B, 1.7, -1)
 
 OPEN = 1.25
 def flip(u, f0, f1, high, turns):
@@ -117,7 +117,7 @@ def act_clap4(u):
     n = 36; k = MOVES['clap4'][0]
     dip = two(drop=.24, y=.02, hips=(.12, 0, -.10), spine=(.12, 0, 0), chest=(.10, 0, 0), head=(-.25, 0, .10), at=(-.30, -.38, 1.10), way=(.03, .40, .92))
     leap = two(drop=-.24, y=-.02, hips=(-.14, 0, 0), spine=(-.22, 0, 0), chest=(-.24, 0, 0), head=(-.10, 0, 0), at=(-.10, -.05, 1.98), way=d_(-32, -.03), gap=.30)
-    slam = two(drop=.30, y=-.18, hips=(.34, 0, 0), spine=(.34, 0, 0), chest=(.26, 0, 0), head=(-.50, 0, 0), at=(-.10, -.62, 1.00), way=d_(136, .02), gap=.20)
+    slam = two(drop=.30, y=-.10, hips=(.34, 0, 0), spine=(.32, 0, 0), chest=(.24, 0, 0), head=(-.58, 0, 0), at=(-.10, -.92, .80), way=d_(108, .02), gap=.20)
     toss_ = merge(slam, {'hips': {'l': (0, .04, .20), 'r': (-.12, 0, 0)}, 'spine': R(-.10), 'chest': R(-.10), 'head': R(.30), '@at': Lo(0, .02, .05), 'tab_F': R(-.75), 'tab_F2': R(-.45), 'tab_B': R(.85), 'tab_B2': R(.45), 'tab_B3': R(.30), 'braid_L': R(-.9), 'braid_R': R(.9)})
     hang_ = merge(slam, {'hips': {'l': (0, .02, .02), 'r': (0, 0, 0)}, 'head': R(.10)}); grin = merge(slam, {'hips': {'l': (0, .02, .06), 'r': (-.04, 0, 0)}, 'spine': R(-.05), 'head': R(-.12, .20, .15)})
     WR, WL = F(-.12, -.04, 0, 0, -.25), L(.12, .02, 0, 0, .25)
