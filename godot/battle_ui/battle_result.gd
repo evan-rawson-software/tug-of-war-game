@@ -31,7 +31,7 @@ func report() -> Dictionary:
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [ceilf(maxf(0, T0.towerHp)), T0.towerMaxHp], "enemy": [ceilf(maxf(0, T1.towerHp)), T1.towerMaxHp],   # rounded up, as over the battle
 		"bounty": [p.bounty, e.bounty], "rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
-		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)], "tamed": [_count_row(p.tameCount), _count_row(e.tameCount)],
+		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)], "tamed": [_count_row(p.tameCount), _count_row(e.tameCount)], "giant": _giant(),
 		"bonus": ctl.bonus_lines(p), "enemy_bonus": ctl.bonus_lines(e), "beat": why[0], "beat_short": why[1]}
 
 # a side's buildings, the most damage first
@@ -41,10 +41,14 @@ func _rows_of(s) -> Array:
 	rows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	return rows
 
+# the Sleeping Giant's, for each side: he fought for one of them
+func _giant() -> Array:
+	return range(2).map(func(i): return _count_row(st.sides[i].giantCount))
+
 # co-op: what of the report is one player's own
 func part_of(s) -> Dictionary:
 	var e = ctl.foe()
-	return {"rows": _rows_of(s), "rest": [_rest_row(s), _rest_row(e)], "tamed": [_count_row(s.tameCount), _count_row(e.tameCount)], "bonus": ctl.bonus_lines(s), "bounty": [s.bounty, e.bounty]}
+	return {"rows": _rows_of(s), "rest": [_rest_row(s), _rest_row(e)], "tamed": [_count_row(s.tameCount), _count_row(e.tameCount)], "giant": _giant(), "bonus": ctl.bonus_lines(s), "bounty": [s.bounty, e.bounty]}
 
 # in co-op the whole enemy team's buildings, so that every player reads the same reason: the rows of the base you faced, and the others'
 func _team_rows(erows: Array, faced) -> Array:

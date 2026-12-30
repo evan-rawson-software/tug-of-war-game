@@ -491,4 +491,5 @@ A run finds one at most (an Endless run one in each loop). They have no roll.
 - Skeleton: melee, Slashing damage, Unarmored armor. Health 48, damage 6.4 every 1.1s.
 - Flung Goblin: melee, Slashing damage, Unarmored armor. Health 24, damage 4 every 1s.
 - Bone Colossus: melee, Siege damage, Heavy armor. Health 720, damage 36 every 1.6s.
+- Sleeping Giant: melee, Siege damage, Heavy armor. Health 2000, damage 50 every 1.8s.
 - Greater Demon: melee, Magic damage, Heavy armor. Health 880, damage 60 every 1.5s.

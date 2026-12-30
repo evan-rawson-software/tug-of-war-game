@@ -307,6 +307,7 @@ func _process(dt: float) -> void:
 	if ctl.at >= 0 and [view.camera.pan, view.camera.zoom] != _went: ctl.at = -1; hud.refresh()
 	if _frame_wait >= 0.0 and ctl.is_build() and is_equal_approx(view.camera.build_k, 1.0) and absf(view.camera._zoom / view.camera.zoom - 1.0) < 0.02:   # and its zoom, after Home
 		_frame_base()
+	_watch_giant()
 	hud.frame(dt)
 	_camera_keys()
 	_place_button()
@@ -549,6 +550,16 @@ func _show_gate() -> void:
 		if view.camera.turn == 0.0: view.camera.turn = turned
 		view.camera.settle_view()
 		_frame_wait = 0.0
+
+# the Sleeping Giant gets up: whose he is now
+var _giant_up := false
+func _watch_giant() -> void:
+	if not ctl.st.has("giant") or ctl.st.giant.asleep: _giant_up = false; return
+	if _giant_up: return
+	_giant_up = true
+	if ctl.st.phase != "combat": return
+	var mine: bool = ctl.st.giant.side == 0
+	hud.tell("The giant joins you" if mine else "The giant joins the enemy", UI.side_col(0 if mine else 1), 5.0)   # a banner would hide him getting up
 
 static func P_GOLD() -> String: return "#f0cf85"
 

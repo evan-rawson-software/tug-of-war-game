@@ -264,7 +264,7 @@ func _draw_marks() -> void:
 	if _front_a > 0.0: _draw_front(st, cols, e)
 	# co-op: your team's units each in their player's colour
 	var team: Array = range(ctl.players()).map(func(p): return Color(L.player_col(p)).lightened(0.12)) if ctl.players() > 1 else []
-	var col := func(u) -> Color: return cols[1] if u.side else (cols[0] if team.is_empty() else team[u.owner >> 1])
+	var col := func(u) -> Color: return cols[1] if u.side else (cols[0] if team.is_empty() or u.giant else team[u.owner >> 1])
 	# the towers' life, under their feet
 	for i in 2:
 		var sd = st.sides[i]
@@ -274,6 +274,12 @@ func _draw_marks() -> void:
 		_marks.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y)), UI.hp_grad(i)[1])
 		_marks.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y * 0.4)), UI.hp_grad(i)[0])
 		if _hurt[i] > 0.0: _put(MARK.ring, to_map(_tower_x(i), 0), (34 + 14 * (1.0 - _hurt[i] / HURT)) * e, Color(cols[1 - i].lightened(0.4), _hurt[i] / HURT))
+	if st.has("giant") and st.giant.asleep:   # how much of his health each side has taken, round him
+		var p := to_map(L.wx(st.giant.pos), 0); var rr := 9.0 * e
+		_marks.draw_circle(p, rr + 1.4 * e, Color("#140c10")); _marks.draw_circle(p, rr, Color("#4a3f4e")); _marks.draw_circle(p, rr * 0.6, Color("#a39c92"))
+		for i in 2:
+			var part: float = clampf(st.giant.dealt[i] / st.giant.max, 0.0, 1.0)
+			if part > 0.0: _marks.draw_arc(p, rr * 0.8, PI / 2, PI / 2 + (TAU if i == 0 else -TAU) * part, 24, cols[i], rr * 0.4)
 	if st.get("cart") != null and st.cart.up: _draw_cart(st, cols, e)
 	# The Outpost: a flag at the middle of the lane, in its holder's colour
 	if st.has("outpost"):
@@ -384,7 +390,7 @@ func _draw_one(on: Control, placed: Array, from: Transform2D, col: Color) -> voi
 				block.call(quad.call(Vector2(t), x0, y0, x1, y1), col)
 
 static func _bulk(u) -> float:
-	return 1.7 if u.nth > 0 else clampf(u.rad, 0.8, 1.7)      # (nth: a Stone Titan)
+	return 1.7 if u.nth > 0 else 2.2 if u.giant else clampf(u.rad, 0.8, 1.7)      # (nth: a Stone Titan)
 
 # the ground each army holds, in its colour, up to a bright line where they meet
 func _draw_front(st: Dictionary, cols: Array, e: float) -> void:

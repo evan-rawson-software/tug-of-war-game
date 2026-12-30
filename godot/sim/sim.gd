@@ -260,6 +260,8 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"golds": [], "purse": [0, 0], "gates": [0, 0],   # bounties: what each team's gold leaves over (payTeam), and how many marks each team's tower has fallen past (gateBounty)
 	}
 	sides[1].foe = enemy
+	if st.twists.has("giant") and not st.strips:   # he needs one whole lane
+		st["giant"] = {"hp": 0.0, "max": 0.0, "dealt": [0.0, 0.0], "asleep": true, "side": -1, "round": 0, "unit": null, "pos": st.laneLen / 2}
 	# the team's one tower starts with a tower's life for every player (Evan, 2026-12-23), before anything a market, a level or a rule does to it
 	for i in 2:
 		var more: float = C("towerHp") * float(GD.COOP_CFG.towerGrow if i == 0 else GD.COOP_CFG.foeTowerGrow) * (n - 1)
@@ -314,6 +316,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 			s.strip = s.idx >> 1
 			if s.idx % 2: s.edge += float(GD.COOP_CFG.sunderFoe)
 		if s.idx % 2 and st.twists.has("cart"): s.edge += float(st.twists.cart["foe" if s.peak == null else "foeLate"]) * s.grow   # late: whose strongest building comes a level higher (after the mid-run boss)
+		if s.idx % 2 and st.has("giant"): s.edge += float(st.twists.giant["foe" if s.peak == null else "foeLate"]) * s.grow
 		# he has two roads to fill, so what he earns less is made up for; never more than that (Evan, 2026-12-17: no extra enemy gold or income)
 		if s.idx % 2 and s.twists.has("riven") and s.bonusIncome < 0: s.bonusIncome = minf(0.0, s.bonusIncome + float(s.twists.riven.income))
 		if s.idx < 2 and s.grow != 1.0:   # towers as big as the armies that reach them, or one lost round would end a late battle
@@ -324,6 +327,9 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		setUnlocked(s, 1)
 		recount(s)
 	if n > 1: _allied(sides)
+	if st.has("giant"):
+		st.giant.max = jround(float(st.twists.giant.hp) * n * giantK(st))
+		st.giant.hp = st.giant.max
 	for i in 2: st.gates[i] = gatesPassed(sides[i])
 	st.cart = Cart.make(st)
 	st.echo = opts.get("echo")
@@ -1468,7 +1474,7 @@ static func pennantKinds(side: SideState) -> int:
 	return k.size()
 
 static func has(side: SideState, tag: String, u: Unit) -> bool:
-	if u.lord: return false   # the boss himself is of no faction or element
+	if u.lord or u.giant: return false   # the boss himself is of no faction or element
 	var lv = side.lv(tag)
 	return wide(side, tag) or (lv >= 2 and (u.sf == tag or u.se == tag or (u.se == GD.AETHER and side.top.has(tag))))
 
@@ -1514,6 +1520,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.ix = st.units.size() - 1
 	u.p0 = u.pos
 	st.bySide[u.side].append(u)
+	if st.has("giant"): u.wall = walled(st, u)
 	var px = st.get("posIndex")
 	if px != null: px.join(u)
 	if side.spawnTally != null:
@@ -1865,7 +1872,7 @@ static func startRound(st: Dictionary) -> bool:
 		side.masterwork = side.lv("Dwarves") >= 6   # for the next build phase
 		side.big = {}
 		side.spawnLog = {}
-		for b in owned(side) + [side.towerCount, side.restCount, side.champCount, side.tameCount]: b.was = b.counts()
+		for b in owned(side) + [side.towerCount, side.restCount, side.champCount, side.tameCount, side.giantCount]: b.was = b.counts()
 		for u in st.units:
 			if u.owner == si:
 				Abilities.unhook(u)
@@ -1977,6 +1984,7 @@ static func countOf(side: SideState, u: Unit) -> Building:
 	var b = byUid(side, u.src) if u.src else null
 	if b != null: return b
 	if u.tamed: return side.tameCount
+	if u.giant: return side.giantCount
 	return side.champCount if u.lord or (not u.src and u.name == GD.SUMMONS.headsman.name) else side.restCount
 
 static func applySlow(tgt: Unit, time: float, pct: float) -> void:
@@ -2289,6 +2297,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			return
 	if HeroAbilities.upAgain(st, tgt): return
 	tgt.dead = true
+	if tgt.giant: st.giant["fell"] = st.round
 	if tgt.bounty:
 		for s in st.sides:
 			if s.team != ts.team and cmdV(s, "tame") and (att == null or att.owner == s.idx):
@@ -2824,6 +2833,80 @@ static func hitTower(st: Dictionary, u: Unit, d: float) -> void:
 	countOf(as_, u).gate += d - over
 	credit(as_, u, d, over)
 
+# ---------- the Sleeping Giant ----------
+# An elite's battle (Evan, 2026-12-30, from four ideas for new battle mechanics: "it blocks the middle, then joins whoever does more damage to
+# it"). A twist of the battle like Split Lane: opts.twists has "giant", its numbers are v in RUN.TWISTS. st.giant is
+#   {pos, hp, max, dealt: [each team's damage to him], asleep, side: the team he joined (-1: none yet), round he woke in, unit: him, once awake}
+# Asleep he lies across the whole lane. Nobody walks past, and whoever has nobody to fight strikes him in place of the enemy tower (Unit.wall).
+# He is no unit then: nothing but plain damage does anything to him. When his health is gone he gets up as a unit of the team that took
+# more of it (a tie is yours) and fights like any other, units and the tower, till he falls. Nobody earns gold for him.
+static func giantK(st: Dictionary) -> float:   # as strong as the enemy's units are at this stop, whomever he joins
+	return st.sides[1].edge
+
+# where a unit has to stop for him, or -1: he is up, or it stands behind him already
+static func walled(st: Dictionary, u: Unit) -> float:
+	var g: Dictionary = st.giant
+	var half := float(st.twists.giant.half)
+	if not g.asleep or (not u.flying and (u.pos > g.pos if u.side == 0 else u.pos < g.pos)): return -1.0
+	return g.pos - half if u.side == 0 else g.pos + half
+
+# keeps a unit on its own side of him. One that a step of its own took past him (a Nightblade behind who struck it) goes on from there
+static func _bar(st: Dictionary, u: Unit, pos: float) -> float:
+	if u.flying: return pos
+	if pos > st.giant.pos if u.side == 0 else pos < st.giant.pos:
+		u.wall = -1.0
+		return pos
+	return minf(pos, u.wall) if u.side == 0 else maxf(pos, u.wall)
+
+# what a unit with nobody to fight strikes: the giant asleep before it, or the enemy tower
+static func frontOf(st: Dictionary, u: Unit) -> float:
+	return st.giant.pos if u.wall >= 0 else enemyTowerPos(st, u.side)
+
+# one blow at him, settled as it is struck or shot, like towerBlow
+static func giantBlow(st: Dictionary, u: Unit) -> Dictionary:
+	var T: Dictionary = u.traits
+	var d: float = u.dmg * (1 + u.growth) * float(GD.TYPE_TABLE[u.dt][GD.SUMMONS.giant.at])
+	if truthy(T.get("ramp")): d *= 1 + 0.1 * u.ramp
+	if u.flying: d *= lead(st.sides[u.owner])
+	if truthy(T.get("lance")) and u.atk % int(T.lance.every) == int(T.lance.every) - 1: d *= float(T.lance.mult)
+	if u.weakT > 0: d *= 0.75
+	if u.melt: d *= C("meltDmg")
+	if truthy(T.get("liveShell")) and u.shield > 0: d *= 1 + float(T.liveShell)
+	if truthy(T.get("trophies")): d *= 1 + float(T.trophies) * st.sides[u.owner].trophies
+	return {"d": d * (1 + overtimePush(st.round)) * lastStand(st, st.sides[u.owner])}
+
+static func hitGiant(st: Dictionary, u: Unit, d: float) -> void:
+	var g: Dictionary = st.giant
+	if not g.asleep or g.hp <= 0: return   # a shot that came too late
+	var over := clampf(d - g.hp, 0.0, d)
+	g.hp -= d
+	g.dealt[u.side] += d - over
+	u.hasHit = true
+	st.sides[u.owner].dealt[u.dt] += d
+	credit(st.sides[u.owner], u, d, over)
+
+static func wakeGiant(st: Dictionary) -> void:
+	var g: Dictionary = st.giant
+	var v: Dictionary = st.twists.giant
+	g.asleep = false
+	g.hp = 0.0
+	g.side = 0 if g.dealt[0] >= g.dealt[1] else 1
+	g.round = st.round
+	for u in st.units:
+		u.wall = -1.0
+		u.tt = 0.0
+	var spec: Dictionary = GD.SUMMONS.giant.duplicate()
+	spec.hp = jround(spec.hp * giantK(st) * st.players)
+	spec.dmg *= giantK(st) * (1 + float(v.team) * (st.players - 1))
+	var u := makeUnit(st, g.side, spec, g.pos, 0, null, null, true, 0.0)
+	u.giant = true
+	u.shield = 0.0
+	u.trSlow = true
+	u.riseT = float(v.rise)
+	u.invT = u.riseT
+	g.unit = u
+	ab(st, "wake", u, u, 0.9, {"n": 5})   # the ground bursts, as round the Cradle's Titans
+
 # ---------- shots ----------
 # A shot does nothing until it strikes (Evan, 2026-12-23: "it should happen only when the projectile actually strikes the target"):
 # not its damage, nor what comes with it. It is in the air for CFG.shotTime and follows its target. If the target falls first, the
@@ -2840,7 +2923,8 @@ static func loose(st: Dictionary, by, owner: int, tgt, kind: String, gun := -1, 
 	s.dur = shotTime(kind)
 	s.t = s.dur
 	st.shots.append(s)
-	var b: Dictionary = pt(tgt) if tgt != null else {"pos": enemyTowerPos(st, by.side), "lat": by.lat * 0.4}
+	var b: Dictionary = pt(tgt) if tgt != null else {"pos": frontOf(st, by), "lat": by.lat * (0.8 if by.wall >= 0 else 0.4)}
+	s.giant = tgt == null and by.wall >= 0
 	if by != null: st.fx.append({"k": "shot", "id": by.id, "a": pt(by), "b": b, "s": by.side, "t": 0.12, "fly": by.flying, "shot": s})
 	else: st.fx.append({"k": "tshot", "s": owner, "b": b, "t": 0.15, "fly": tgt.flying, "shot": s, "el": st.sides[s.whose].towerEl})
 	return s
@@ -2860,12 +2944,14 @@ static func flyShots(st: Dictionary, dt: float, all := false) -> void:
 static func land(st: Dictionary, s: Shot) -> void:
 	var u := s.by
 	var tgt := s.tgt
-	s.at = Vector2(tgt.pos, tgt.lat) if tgt != null else Vector2(enemyTowerPos(st, u.side), u.lat * 0.4)
+	s.at = Vector2(tgt.pos, tgt.lat) if tgt != null else Vector2(st.giant.pos, u.lat * 0.8) if s.giant else Vector2(enemyTowerPos(st, u.side), u.lat * 0.4)
 	if u == null:
 		var side: SideState = st.sides[s.owner]
 		if not tgt.dead: side.dealt.Other += towerShot(st, st.sides[s.whose], tgt)
 		return
-	if tgt == null:
+	if s.giant:
+		for b in s.blows: hitGiant(st, u, b.d)
+	elif tgt == null:
 		for i in s.blows.size(): hitTower(st, u, s.blows[i].d)
 	elif s.dmg > 0:
 		dealDamage(st, u, tgt, s.dmg, u.dt, {})
@@ -2876,7 +2962,7 @@ static func land(st: Dictionary, s: Shot) -> void:
 	elif s.blows.size() and truthy(u.traits.get("splash")):
 		splash(st, u, tgt.side, pt(tgt), u.dmg * s.blows[0].m, int(C("splashCap")), null)
 	if s.goblin:
-		var at: Dictionary = pt(tgt) if tgt != null else {"pos": enemyTowerPos(st, u.side), "lat": u.lat * 0.4}
+		var at: Dictionary = pt(tgt) if tgt != null else {"pos": s.at.x, "lat": s.at.y}
 		fling(st, u, at)
 
 static func fling(st: Dictionary, u: Unit, at: Dictionary) -> void:
@@ -2889,16 +2975,18 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	var as_: SideState = st.sides[u.owner]
 	var hits = 2 if (as_.lv("Elves") >= 6 and (u.atk + 1) % int(C("doubleEvery")) == 0 and not u.lord) else 1
 	var tower: bool = tgt == null
-	if tower and not u.flying: st.sides[u.side].siegeT[u.strip] = st.time + C("siegeTime")
+	var giant: bool = tower and u.wall >= 0   # who sleeps before it
+	if tower and not giant and not u.flying: st.sides[u.side].siegeT[u.strip] = st.time + C("siegeTime")
 	var T: Dictionary = u.traits
-	u.struck = Vector3(enemyTowerPos(st, u.side), u.lat, 2) if tower else Vector3(tgt.pos, tgt.lat, 1 if tgt.flying else 0)
+	u.struck = Vector3(st.giant.pos, u.lat * 0.8, 3) if giant else Vector3(enemyTowerPos(st, u.side), u.lat, 2) if tower else Vector3(tgt.pos, tgt.lat, 1 if tgt.flying else 0)
 	var shot: Shot = loose(st, u, u.owner, tgt, u.kind) if u.rng > 4 and (tower or not truthy(T.get("spray"))) else null
 	for i in hits:
 		if u.blindT > 0 and st.rng.next() < u.blindP:
 			continue
 		if tower:
-			var b := towerBlow(st, u)
+			var b := giantBlow(st, u) if giant else towerBlow(st, u)
 			if shot != null: shot.blows.append(b)
+			elif giant: hitGiant(st, u, b.d)
 			else: hitTower(st, u, b.d)
 		elif not tgt.dead:
 			# Snipe: a back-line marksman shooting a ranged unit, caster or siege
@@ -2934,14 +3022,14 @@ static func answer(u: Unit, by: Unit) -> void:
 
 # the shooter it remembers, if it can still go for it
 static func foeOf(u: Unit) -> Unit:
-	return u.foeBy if u.foeT > 0 and not u.foeBy.dead and aimable(u.foeBy, canHitAir(u)) else null
+	return u.foeBy if u.foeT > 0 and not u.foeBy.dead and aimable(u.foeBy, canHitAir(u)) and not (u.over(u.foeBy) and dist(u.foeBy, u) > u.rng) else null
 
 static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	u.wait = null
 	if u.trPasses:
 		return null
 	# Challenge: a taunted unit goes for the Knight that challenged it while it lives and can be aimed at
-	if u.tauntT > 0 and u.tauntBy != null and not u.tauntBy.dead and aimable(u.tauntBy, canHitAir(u)):
+	if u.tauntT > 0 and u.tauntBy != null and not u.tauntBy.dead and aimable(u.tauntBy, canHitAir(u)) and not (u.over(u.tauntBy) and dist(u.tauntBy, u) > u.rng):
 		return u.tauntBy
 	var backline: bool = u.trBackline
 	var rideThrough: bool = u.trRideThrough
@@ -2965,6 +3053,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var lure = null; var ld := 1e9
 	var side_step: float = px.sideStep if px != null else C("sideStep")
 	var picky: bool = u.flying or u.cloaked   # it may be safe from some of them: it doesn't turn round for those (letsGo)
+	var barred: bool = u.wall >= 0 and not u.flying   # the giant sleeps in its way: those behind him only from where it stands (Unit.over)
 	var ranged: bool = urng > 4   # Lure: whoever attacks from range shoots it first
 	var back = null; var kd := 1e9
 	var seek = null; var sd := 1e9
@@ -2986,6 +3075,8 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		var dy: float = e.lat - ulat
 		var d: float = sqrt(dx * dx + dy * dy)
 		if d > acq and absf(dx) > u.sight:   # it sees across the whole lane: nobody walks past an enemy
+			continue
+		if barred and d > urng and u.over(e):
 			continue
 		var c: float = absf(dx) + side_step * absf(dy)   # front first: one level with it at the side, before one straight ahead that is further on
 		if e.vanishT > 0 or e.dugT > 0:
@@ -3037,7 +3128,7 @@ static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> 
 	u.alone = front == null or (u.alone and u.tg != null and absf(front - u.pos) > C("flyBack"))
 	u.sight = C("sight") + (u.rng if u.alone else 0.0)   # it looks further than it strikes, or it would lose whoever walks out of its reach
 	u.goal = tower
-	if lord: return
+	if lord or u.wall >= 0: return   # with nobody to fight it strikes the sleeping giant (Unit.onward)
 	if u.alone and u.tg == null:
 		var past := pastIt(st, u)
 		if past != null:
@@ -3181,6 +3272,9 @@ static func step(st: Dictionary, dt: float) -> void:
 		if u.trRegen and u.hp < u.maxHp: healBy(st, u, u, u.maxHp * orf(u.traits.get("regenRate"), 0.02) * dt)
 		if u.trUnstoppable:
 			u.frozenT = 0; u.stunT = 0; u.slowT = 0
+		if u.riseT > 0:
+			u.riseT -= dt
+			continue
 		if u.dragT > 0:
 			var hauled := Abilities.drag(st, u, dt)
 			px.moved(u)
@@ -3211,7 +3305,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		u.cd -= dt * f * (px.swift[u.owner] if elv >= 3 or (elv >= 2 and (u.sf == "Elves" or u.se == "Elves")) else 1.0)
 		if elv >= 4: f *= px.swift[u.owner]   # as act()
 		var dir = 1 if u.side == 0 else -1
-		var tp: float = L if u.side == 0 else 0.0   # enemyTowerPos(u.side)
+		var tp: float = u.wall if u.wall >= 0 else L if u.side == 0 else 0.0   # enemyTowerPos(u.side), or the giant asleep before it
 		u.tt = u.tt - dt
 		var tgt = u.tg
 		if tgt == null or tgt.dead or tgt.cloaked or u.tt <= 0:
@@ -3355,7 +3449,7 @@ static func scorch(st: Dictionary, dt: float, L: float) -> void:
 		st.scorchT -= 0.5
 		for ui in st.units.size():
 			var u: Unit = st.units[ui]
-			if not u.dead and not u.flying and absf(u.pos - L / 2) <= float(burn.half): dealDamage(st, null, u, u.maxHp * float(burn.hp) * 0.5, null, {"tick": true})
+			if not u.dead and not u.flying and not u.giant and absf(u.pos - L / 2) <= float(burn.half): dealDamage(st, null, u, u.maxHp * float(burn.hp) * 0.5, null, {"tick": true})
 
 # what lasts a while and then goes: `t` is the seconds left
 static func wearOff(list: Array, dt: float) -> void:
@@ -3451,6 +3545,7 @@ static func pushApart(st: Dictionary, px: PosIndex, units: Array) -> int:
 		elif lat < -W: lat = -W
 		if pos < 0: pos = 0
 		elif pos > L: pos = L
+		if u.wall >= 0: pos = _bar(st, u, pos)
 		u.lat = lat
 		u.pos = pos
 		if u.side == 0:
@@ -3505,6 +3600,7 @@ static func settle(st: Dictionary, px: PosIndex, lord) -> void:
 	var e: SideState = st.sides[1]
 	if lord != null: e.towerHp = 0.0 if lord.dead else lord.hp
 	gateBounty(st)
+	if st.has("giant") and st.giant.asleep and st.giant.hp <= 0: wakeGiant(st)
 	if lord == null and p.towerHp > 0 and e.towerHp <= e.towerMaxHp * C("gateAt") and truthy(e.rules.get("warlord")):
 		gateBreaks(st)
 		return
@@ -3783,13 +3879,13 @@ static func endRound(st: Dictionary) -> void:
 			side.towerHp = maxf(side.towerHp, minf(whole, side.towerHp + cmdV(side, "mend") * side.grow))
 		if side.rules.has("satchel"):   # Surgeon's Satchel
 			for u in st.units:
-				if u.owner == si and not u.dead and not u.lord:
+				if u.owner == si and not u.dead and not u.lord and not u.giant:
 					var back := clampf(u.maxHp - u.hp, 0.0, u.maxHp * C("satchel"))
 					countOf(side, u).healed += back
 					u.hp += back
 		if side.lv("Humans") >= 6:
 			for u in st.units:
-				if u.owner == si and not u.dead and not u.lord:
+				if u.owner == si and not u.dead and not u.lord and not u.giant:
 					side.did("Humans", 1)
 					u.maxHp *= 1 + C("veteran"); u.hp *= 1 + C("veteran"); u.dmg *= 1 + C("veteran"); u.vet *= 1 + C("veteran")
 	var t: Dictionary = st.sides[0].spawnTally if st.sides[0].spawnTally != null else newTally()

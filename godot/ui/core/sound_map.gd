@@ -7,7 +7,7 @@ const UNIT := {
 	"Grunt": "sword", "Clansman": "sword", "Skeleton": "sword", "Pauper": "sword", "Flung Goblin": "sword",
 	"Pikeman": "spear", "Thunder Rider": "spear", "Fallen Lancer": "spear", "Wyvern Rider": "spear", "Rimehorn": "spear", "Saela Sunfeather": "spear", "White Stag": "spear",
 	"Frost Wolf": "bite", "Cinderfox": "bite", "Duskpanther": "bite", "Burrowback": "bite", "Cinder Ghoul": "bite", "Shade Imp": "bite", "Chimera": "bite",
-	"The Ashen Warlord": "heavy", "The Headsman": "heavy", "Frostbreaker": "heavy", "Brunna Thunderhand": "heavy", "Drogath Stonejaw": "heavy", "Aurum": "heavy", "Earthshaker": "heavy", "Furnace Golem": "heavy", "Bone Colossus": "heavy", "Blank": "heavy", "Greater Demon": "heavy",
+	"The Ashen Warlord": "heavy", "The Headsman": "heavy", "Sleeping Giant": "heavy", "Frostbreaker": "heavy", "Brunna Thunderhand": "heavy", "Drogath Stonejaw": "heavy", "Aurum": "heavy", "Earthshaker": "heavy", "Furnace Golem": "heavy", "Bone Colossus": "heavy", "Blank": "heavy", "Greater Demon": "heavy",
 	"Cobblekin": "rock", "Gargoyle": "rock", "Stone Titan": "rock",
 	"Wraith": "shadow", "Spark Drone": "storm",
 	"Coldsteel Sentry": "crossbow", "Rimefiend": "frost", "Dawn Cannon": "cannon",

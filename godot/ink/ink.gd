@@ -21,7 +21,8 @@ const METAL := [["#c07238", "#6d3320", "#f2b583"], ["#aebfd2", "#566479", "#ffff
 const TEAMS := [["#2f72ea", "#1d3f9f", "#101d50"], ["#e03a2c", "#94182a", "#4a0c20"], ["#f39a12", "#a95a0c", "#4c260c"]]
 const Players := preload("res://godot/run/player_colors.gd")
 # a team's three colours. After TEAMS come co-op's players (player_colors.gd)
-static func cloth(team: int) -> Array: return TEAMS[team] if team < TEAMS.size() else Players.COLOURS[(team - TEAMS.size()) % 4].cloth
+const NEUTRAL := ["#a39c92", "#6a645f", "#332f33"]   # -1: nobody's (the Sleeping Giant asleep)
+static func cloth(team: int) -> Array: return NEUTRAL if team < 0 else TEAMS[team] if team < TEAMS.size() else Players.COLOURS[(team - TEAMS.size()) % 4].cloth
 # a building's roofs, light, shade and shadow: its faction's colour (the interface's, palette.gd FCOL, in this look's steps; the Humans' greyer than the blue side)
 const FACTIONS := {"Humans": ["#5a78a8", "#374a75", "#181d38"], "Dwarves": ["#c98f36", "#825828", "#33211a"], "Elves": ["#3da468", "#206649", "#0f2c2b"], "Orcs": ["#ad6038", "#6f3829", "#2c1618"],
 	"Undead": ["#826db8", "#4c3f7c", "#201a3c"], "Demons": ["#b23540", "#6d1c33", "#2c0d1d"], "Beastkin": ["#a7b03c", "#68722d", "#2a2e1c"], "Automata": ["#389da3", "#1f626a", "#102b36"]}

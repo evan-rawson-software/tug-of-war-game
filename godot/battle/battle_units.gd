@@ -28,14 +28,15 @@ const Ink := preload("res://godot/ink/ink.gd")               # the Ink Legend ar
 const Traits := preload("res://godot/battle/unit_traits.gd") # what its building's trait hangs on a unit
 const Collar := preload("res://godot/battle/unit_collar.gd") # what a tamed unit wears
 const Flinch := preload("res://godot/battle/unit_flinch.gd") # how a struck one gives way
+const Sleeper := preload("res://godot/battle/sleeper.gd")     # the giant in the middle of the lane, till he gets up
 const Entrances := preload("res://godot/battle/entrances.gd") # how a new unit comes onto the lane
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
 const METRE := 1.2                               # world units per metre of the models
 # The Skeleton and the Flung Goblin, which a fight calls up in the middle of the crowd, are drawn bigger than they were modelled, so that they are
 # as easy to see as the smaller units a building sends (Evan, 2026-12-29: "Check the size of other spawned units like skeletons and goblins")
-const SIZE := {"skeleton": 1.15, "flung_goblin": 1.4, "ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 1.36, "the_headsman": 1.9}
-const MODEL := {"the_headsman": "grunt"}         # units drawn with another's model, in their own size and look
+const SIZE := {"skeleton": 1.15, "flung_goblin": 1.4, "ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 1.36, "the_headsman": 1.9, "sleeping_giant": 2.0}
+const MODEL := {"the_headsman": "grunt", "sleeping_giant": "stone_titan"}         # units drawn with another's model, in their own size and look
 const FPS := 24.0
 # the attack frame (24 a second) on which the blow lands
 # (Classic's; a Warband model's own meta json gives its frames)
@@ -76,7 +77,7 @@ const BLINK := 1.5           # a slide longer than this (world units) is a blink
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip", "loop"]
 # flyers that shoot: the bone each of their two blows shoots from, whose far end the shot leaves (`spit`)
 const SPITS := {"wyvern_rider": ["jaw", "tip"], "spark_drone": ["tip", "tip"], "wraith": ["hand_R", "hand_R"], "saela_sunfeather": ["tip", "tip"]}
-const BRUTES := ["The Ashen Warlord", "The Headsman", "Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem", "Stone Titan"]
+const BRUTES := ["The Ashen Warlord", "The Headsman", "Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem", "Stone Titan", "Sleeping Giant"]
 const SWINGS := ["attack", "attack2", "grand"]    # Rec.anim while it strikes
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
 const FALLBACK := {"flying": "frostwing", "siege": "doomflinger", "caster": "flame_adept", "ranged": "ember_archer"}
@@ -225,7 +226,7 @@ static func team_col(side: int) -> Color:
 	return Color(["#2f7fd8", "#e39400"][side]) if safe_teams else Color(L.TEAMS[side].main)
 
 # whose colour a unit wears: its side's, or in co-op its player's (player_colors.gd)
-func whose(u) -> int: return Players.FIRST + (int(u.owner) >> 1) if player_cols and u.side == 0 else int(u.side)
+func whose(u) -> int: return Players.FIRST + (int(u.owner) >> 1) if player_cols and u.side == 0 and not u.giant else int(u.side)
 
 # the setting changed: the units on the lane change their cloth
 func set_safe(on: bool) -> void:
@@ -477,7 +478,7 @@ func prefetch(st: Dictionary, per_kind := 4) -> void:
 		if names[nm] and k.ink == null: Looks.hull(_mesh_of(k.pool[0]).mesh)
 	# what a building or a fallen unit may call up: read now, not in the middle of the fight
 	# (the last boss only where he comes)
-	for q in GD.SUMMONS: if q != "warlord" or st.get("lord") != null or (st.sides.size() > 1 and st.sides[1].rules.get("warlord")): kind(slug_of(GD.SUMMONS[q]))
+	for q in GD.SUMMONS: if (q != "warlord" and q != "giant") or q == "giant" and st.has("giant") or q == "warlord" and (st.get("lord") != null or (st.sides.size() > 1 and st.sides[1].rules.get("warlord"))): kind(slug_of(GD.SUMMONS[q]))
 
 func _make(k: Kind) -> Node3D:
 	var n: Node3D = k.scene.instantiate()
@@ -674,9 +675,9 @@ func _aim(r: Rec, u) -> void:
 		r.tg_pos = spot(Vector3(tg.pos, tg.lat, 1 if tg.flying else 0), u.side)
 	else:
 		if way.gap: want = atan2(signf(want), signf(want) * way.slope(r.x) * way.side(way.lane(u.lat)))   # down its own lane, which bends
-		var tp := L.LEN + (foe_x - L.TOWER_X[1]) / L.SX if u.side == 0 else 0.0
+		var tp: float = u.wall if u.wall >= 0 else L.LEN + (foe_x - L.TOWER_X[1]) / L.SX if u.side == 0 else 0.0
 		r.in_r = absf(tp - u.pos) <= u.rng + 0.05
-		r.tg_pos = spot(Vector3(tp, u.lat, 2), u.side)
+		r.tg_pos = spot(Vector3(_st.giant.pos, u.lat * 0.8, 3) if u.wall >= 0 else Vector3(tp, u.lat, 2), u.side)
 	var dy := wrapf(want - r.yaw, -PI, PI)
 	r.yaw += dy * clampf(_sdt * 8.0 + (1.0 if r.age < 0.05 else 0.0), 0.0, 1.0)
 
@@ -736,7 +737,7 @@ var foe_x: float = L.TOWER_X[1]   # where the enemy's tower stands
 var way := L.Way.new()            # and where the lanes lie
 func spot(at: Vector3, side: int) -> Vector3:
 	if at.z == 2: return Vector3((foe_x if side == 0 else L.TOWER_X[0]) - (1.2 if side == 0 else -1.2), 2.8, L.wz(at.y) * 0.3)
-	return way.at(at.x, at.y, 2.4 if at.z == 1 else 1.1)
+	return way.at(at.x, at.y, 2.4 if at.z == 1 else 1.6 if at.z == 3 else 1.1)
 
 # how far into the next tick the drawing is (0 to 1)
 func part() -> float: return _last_alpha
@@ -826,7 +827,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	var k := r.kind
 	var s := k.scale
 	if r.boss and r.boss.coming(): s *= r.boss.size()
-	elif r.age < 0.3 and r.come == null and r.hop < 0.0:
+	elif r.age < 0.3 and r.come == null and r.hop < 0.0 and not u.giant:
 		var q := r.age / 0.3 - 1.0
 		s *= maxf(0.05, 1.0 + 2.2 * q * q * q + 1.2 * q * q)
 	var dying := r.dying >= 0
@@ -925,6 +926,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	var at := r.from if dives else Vector2(r.x, r.z)
 	r.node.position = Vector3(at.x - fxx * back - fzz * side, y, at.y - fzz * back + fxx * side)
 	r.node.basis = Basis.from_euler(Vector3(-0.16 * h + fl.z, r.yaw + fl.y, 0.22 * d2 + fl.w), EULER_ORDER_YXZ).scaled_local(Vector3(wide, 1.0 / wide, wide) * s)
+	if u.giant and u.riseT > 0.0: r.node.transform = Sleeper.rising(r, u.riseT, _st)
 	if fl.w or r.come and fl.z: r.node.position += Vector3(0, k.mid * s, 0) - r.node.basis.orthonormalized() * Vector3(0, k.mid * s, 0)   # a flyer rolls about its body, not the ground, and so does a goblin that tumbles
 	# struck flash, frozen tint, cloak, and a pulse on glowing parts as a blow lands
 	var f := Vector4.ZERO
@@ -980,7 +982,7 @@ func _marks() -> void:
 		var u = r.u
 		if u.dugT > 0: continue
 		var rr: float = ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size
-		if player_cols and u.side == 0:
+		if player_cols and u.side == 0 and not u.giant:
 			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.12 * 2, Color(L.player_col(u.owner >> 1)))
 		if r.special != "": rings.add(Vector3(r.x, 0.049, r.z), rr * 2, Traits.TraitMark.colour(r.special))
 		if u.shield > 0 and r.special != "shielded": rings.add(Vector3(r.x, 0.052, r.z), rr * 0.9 * 2, Color("#C9C2B0"))

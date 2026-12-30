@@ -94,7 +94,7 @@ func _event(id: int):
 
 func begin(r) -> void:
 	var u = r.u
-	if u.lord: return
+	if u.lord or u.giant: return
 	var c := Come.new(); r.come = c
 	c.col = units.team_col(units.whose(u))
 	if u.piece: c.how = "piece"; c.dur = 0.0; return      # it hops out of the one that fell

@@ -292,7 +292,7 @@ var way := L.Way.new():
 
 func _launch(f: Dictionary, units, towers: Array) -> void:
 	var s := {"shot": f.shot, "kind": "orb", "r": null, "look": null, "t": 0.0, "dur": f.shot.dur, "tower": false, "hh": 0.0, "type": "", "el": -1, "sd": randf()}
-	s.to = units.spot(Vector3(f.b.pos, f.b.lat, 2 if f.shot.tgt == null else 1 if f.shot.tgt.flying else 0), f.s)
+	s.to = units.spot(Vector3(f.b.pos, f.b.lat, 3 if f.shot.giant else 2 if f.shot.tgt == null else 1 if f.shot.tgt.flying else 0), f.s)
 	s.off = Vector3.ZERO
 	if f.shot.missed():   # a blinded unit's shot goes into the ground beside its target
 		s.off = Vector3(0.0, -s.to.y + 0.1, 1.3 if s.to.z < 0.0 else -1.3)

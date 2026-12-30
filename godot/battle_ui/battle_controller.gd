@@ -1580,7 +1580,7 @@ func unit_info() -> Dictionary:
 	var src = null
 	if u.side == 0 and u.src and u.owner < st.sides.size(): src = Sim.byUid(st.sides[u.owner], u.src)
 	var whose := "Ally" if u.side == 0 else "Enemy"
-	if players() > 1 and u.side == 0: whose = "Yours" if u.owner == me else partner_name(u.owner >> 1).replace("[", "[lb]")
+	if players() > 1 and u.side == 0 and not u.giant: whose = "Yours" if u.owner == me else partner_name(u.owner >> 1).replace("[", "[lb]")
 	var from := _maker(u)
 	var hp := "%s/%s" % [CT.hp(clampi(ceili(u.hp), 0, roundi(u.maxHp))), CT.hp(u.maxHp)]
 	var def := def_of_unit(u.name)

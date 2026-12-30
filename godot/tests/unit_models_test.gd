@@ -46,7 +46,7 @@ func run() -> bool:
 	for u in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS).filter(func(b): return b.get("unit") != null and not b.unit.has("look")).map(func(b): return b.unit) + GD.SUMMONS.values():
 		var s: String = u.name.to_lower().replace(" ", "_")
 		if BU.MODEL.has(s):   # drawn with another unit's model
-			ok(BU.MODEL[s] in index and bu.slug_of(u) == s, u.name + " borrows a model that isn't there")
+			ok((BU.MODEL[s] in index or only_v2.has(BU.MODEL[s])) and bu.slug_of(u) == s, u.name + " borrows a model that isn't there")
 			continue
 		units[s] = u
 		if only_v2.has(s):

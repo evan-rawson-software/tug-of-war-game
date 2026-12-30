@@ -1349,7 +1349,7 @@ func start_battle() -> void:
 
 func _fill_twists() -> void:
 	for c in twist_chips.get_children(): twist_chips.remove_child(c); c.queue_free()
-	roads = null; strips = null; track = null; lane_bars.clear(); post = null
+	roads = null; strips = null; track = null; lane_bars.clear(); post = null; giant_bar = null
 	var dare = ctl.dare()
 	for t in ctl.twists() + ([dare] if dare != null else []):
 		var p := UI.panel("slab", Vector4(16, 4, 18, 5)); p.name = "Twist_" + t.id
@@ -1359,6 +1359,7 @@ func _fill_twists() -> void:
 		h.add_child(UI.label(t.name, 16, Color("#e6d4ff"), "bold", 3))
 		p.tooltip_text = ctl.cap(t.text)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if t.id == "giant" and ctl.st.has("giant"): giant_bar = _under(p, Widgets.GiantBar.new(ctl.st))
 		if t.id == "cart":
 			track = Widgets.CartTrack.new(); track.name = "Track"; h.add_child(track)
 		if t.id == "outpost": _make_post(p, h, ic)
@@ -1368,6 +1369,15 @@ func _fill_twists() -> void:
 	_fill_rules()
 
 var track: Control   # Siege Cart: how far it has come
+
+# the Sleeping Giant's: who is ahead while he sleeps, then his health in the colour of the side he joined
+var giant_bar: Control
+func _under(p: Control, c: Control) -> Control:
+	var h := p.get_child(0); p.remove_child(h)
+	var v := VBoxContainer.new(); v.name = "Lines"; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_theme_constant_override("separation", UI.px(3))
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(h); v.add_child(c); p.add_child(v)
+	return c
 
 # the last boss's rules, side by side in fire's colours
 var rule_row: HBoxContainer
@@ -1465,16 +1475,21 @@ func _make_post(chip: Control, row: HBoxContainer, icon: Control) -> void:
 	_post_team = int(ctl.st.outpost.team)
 	post.put(ctl.st)
 
-# each frame of a fight: the bar follows, and a line says it as the outpost changes hands
+# each frame of a fight: the bar follows, and the chip jumps with a sound as the outpost changes hands (no line of text: it would lie over the flag)
 func _post_step() -> void:
 	if post == null or not is_instance_valid(post) or not ctl.st.has("outpost"): return
 	post.put(ctl.st)
 	var now := int(ctl.st.outpost.team)
 	if now == _post_team: return
-	var was := _post_team
 	_post_team = now
 	if now < 0 or ctl.st.phase == "over": return
-	tell("Outpost taken" if now == 0 else "Outpost lost" if was == 0 else "Enemy took the outpost", UI.side_col(now), 3.0)
+	UI.sfx("chime" if now == 0 else "deny")
+	if calm: return
+	var chip := post.chip
+	chip.pivot_offset = chip.size / 2.0
+	var tw := chip.create_tween()
+	tw.tween_property(chip, "scale", Vector2.ONE * 1.3, 0.12)
+	tw.tween_property(chip, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _pic_rect(pic: String, px: float) -> TextureRect:
 	var t := TextureRect.new(); t.name = "Flag"; t.texture = UI.icon_tex(pic); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

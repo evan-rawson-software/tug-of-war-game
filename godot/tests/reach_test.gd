@@ -12,7 +12,7 @@ func run() -> bool:
 		var u = GD.DEF[id].get("unit")
 		if u != null and u.kind == "melee": all.append(u)
 	var big := all.filter(func(u): return u.has("rad"))
-	for k in ["headsman", "warlord", "colossus", "greaterDemon"]: big.append(GD.SUMMONS[k])
+	for k in ["headsman", "warlord", "colossus", "greaterDemon", "giant"]: big.append(GD.SUMMONS[k])
 	ok(big.size() >= 6, "there are big ones to try (%d)" % big.size())
 	var n := 0
 	for a in all + big:
