@@ -1461,16 +1461,21 @@ func _make_post(chip: Control, row: HBoxContainer, icon: Control) -> void:
 	_post_team = int(ctl.st.outpost.team)
 	post.put(ctl.st)
 
-# each frame of a fight: the bar follows, and a line says it as the outpost changes hands
+# each frame of a fight: the bar follows, and the chip jumps with a sound as the outpost changes hands (no line of text: it would lie over the flag)
 func _post_step() -> void:
 	if post == null or not is_instance_valid(post) or not ctl.st.has("outpost"): return
 	post.put(ctl.st)
 	var now := int(ctl.st.outpost.team)
 	if now == _post_team: return
-	var was := _post_team
 	_post_team = now
 	if now < 0 or ctl.st.phase == "over": return
-	tell("Outpost taken" if now == 0 else "Outpost lost" if was == 0 else "Enemy took the outpost", UI.side_col(now), 3.0)
+	UI.sfx("chime" if now == 0 else "deny")
+	if calm: return
+	var chip := post.chip
+	chip.pivot_offset = chip.size / 2.0
+	var tw := chip.create_tween()
+	tw.tween_property(chip, "scale", Vector2.ONE * 1.3, 0.12)
+	tw.tween_property(chip, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _pic_rect(pic: String, px: float) -> TextureRect:
 	var t := TextureRect.new(); t.name = "Flag"; t.texture = UI.icon_tex(pic); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
