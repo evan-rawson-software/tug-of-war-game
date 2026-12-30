@@ -44,6 +44,10 @@ const TRAIT := {
 	"graves": "Mass grave", "coins": "Burial coins", "recast": "Recast", "chimera": "Chimera", "tamer": "Litter", "plated": "Plating",
 	"thorns": "Thorns", "shielded": "Shielded", "volatile": "Volatile", "freezing": "Freezing", "vampiric": "Vampiric", "splitting": "Splitting",   # found with the building (RUN.TRAITS)
 	"lonely": "Last of its kind", "blink": "Shadowstep", "sneak": "Teleports to the back line", "slip": "Can't be targeted after a pounce",
+	# the heroes', by the names of the abilities that give them (HERO_BUILDINGS)
+	"riposte": "Riposte", "vanish": "Vanish", "rechain": "Kill chain", "clap4": "Thunderclap", "hammer": "Hammer throw", "barkGift": "Living armor", "rebirth": "Rebirth",
+	"rage": "Rage", "trophyHunt": "Collector", "undying": "Too angry to die", "blizzard": "Blizzard", "deepFreeze": "Deep freeze", "fireDance": "Fire dance", "combust": "Combustion", "inferno": "Inferno",
+	"flock": "Lead the flock", "lance": "Sun lance", "sunburst": "Sunburst", "field": "Guardian field", "rebuild": "Rebuild",
 }
 const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
@@ -1615,6 +1619,7 @@ const STATUS := [
 	["frozenT", "Frozen", "#cfeeff", "Can't move or attack. Takes ×2 damage."],
 	["stunT", "Stunned", "#fff1a0", "Can't move or attack."],
 	["dragT", "Hooked", "#e9eef2", "Being pulled by a Fallen Lancer."],
+	["vanishT", "Hidden", "#b9a4e6", "Can't be targeted."],
 	["dugT", "Tunneling", "#c9a66b", "Can't be hit."],
 	["invT", "Invulnerable", "#F2E3A0", "Takes no damage."],
 ]
@@ -1631,7 +1636,20 @@ func statuses(u) -> Array:
 	if u.melt: out.append({"name": "Meltdown", "t": 0.0, "col": "#ff7a2a", "text": "×2 damage, but burns itself."})
 	if u.lockN > 0: out.append({"name": "Locked on +%d%%" % roundi(u.lockN * float(GD.CFG.lockStep) * 100), "t": 0.0, "col": "#8fe0e4", "text": "Bonus damage against the same target."})
 	if truthy_trait(u, "spears") and u.spearOn: out.append({"name": "Spears set", "t": 0.0, "col": "#f4ead2", "text": "Next hit deals ×2 damage and knocks back."})
+	if u.trHeroic: _hero_statuses(u, out)
 	return out
+
+# what a hero's abilities have built up
+func _hero_statuses(u, out: Array) -> void:
+	var says := func(what: String, more: float, text: String) -> void:
+		if more >= 0.005: out.append({"name": "%s +%d%%" % [what, roundi(more * 100)], "t": 0.0, "col": GOLD_T, "text": text})
+	var T: Dictionary = u.traits
+	if u.riposte: out.append({"name": "Riposte ready", "t": 0.0, "col": GOLD_T, "text": "Next hit deals ×%s damage." % _n(T.riposte)})
+	if T.has("rage"): says.call(TRAIT.rage, float(T.rage) * (1 - u.hp / u.maxHp), "Bonus attack speed.")
+	if T.has("fireDance"): says.call(TRAIT.fireDance, minf(float(T.fireDance.max), float(T.fireDance.step) * u.ramp), "Bonus attack speed.")
+	if T.has("trophyHunt") and u.src:
+		var b = Sim.byUid(st.sides[u.owner], u.src)
+		if b != null: says.call(TRAIT.trophyHunt, Sim.HeroAbilities.hunted(T, b.harvest) - 1, "Bonus health and damage from kills.")
 
 static func truthy_trait(u, k: String) -> bool:
 	return u.traits is Dictionary and Sim.truthy(u.traits.get(k))
