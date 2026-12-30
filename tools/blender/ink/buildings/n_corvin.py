@@ -64,10 +64,10 @@ def RS(sd):
         p = RP(sd, t, v); a = RP(sd, min(t + .02, 1), v) - RP(sd, max(t - .02, 0), v); b = RP(sd, t, min(v + .05, 1)) - RP(sd, t, max(v - .05, 0)); n = a.cross(b); return p, (n if n.z > 0 else -n).normalized()
     return fn
 for t, yy in ((0, -1), (1, 1)):         # the gables, plaster between timbers, and the gold edge
-    G = [RP(-1, t, v) for v in (.90, .5, .2)] + [RP(1, t, v) for v in (0, .2, .5, .90)]; y = (-.63 if t == 0 else .80); g = [V((mix(.465, p.x, .95), y, p.z - .10)) for p in G]; keep(raw(g, [tuple(range(len(g)))], 'plate', .8, 0., V((0, yy, 0))), 9)
+    G = [RP(-1, t, v) for v in (.90, .5, .2)] + [RP(1, t, v) for v in (0, .2, .5, .90)]; y = (-.60 if t == 0 else .80); g = [V((mix(.465, p.x, .95), y, p.z - .10)) for p in G]; keep(raw(g, [tuple(range(len(g)))], 'plate', .8, 0., V((0, yy, 0))), 9)
     for sd in (-1, 1): keep(leaf([RP(sd, t, v) + V((0, yy * .012, .004)) for v in (0, .22, .52, .82, 1.)], [.030, .036, .034, .032, .024], .8, V((sd * -.25, yy, .5)), 0, 'metal', .9), 3); leaf([RP(sd, i / 8, 1.) + V((sd * .010, 0, -.012)) for i in range(9)], [.024] * 9, .8, (sd, 0, .5), 0, 'metal', .6)
 leaf([RP(1, i / 10, 0) + UP * .012 for i in range(11)], [.024] * 11, 1., UP, 0, 'metal', .8)
-GM = lambda x, z: V((.40 + x - .16 * (z - 2.12) / .7, -.642, z)); board(GM(-.38, 2.10), GM(.48, 2.15), .030, FR_); board(GM(0, 2.12), GM(0, 2.80), .024, FR_); shutters(frame(GM(0, 2.20) + V((0, -.012, 0)), UP, FR_), .080, .27)
+GM = lambda x, z: V((.40 + x - .16 * (z - 2.12) / .7, -.612, z)); board(GM(-.38, 2.10), GM(.48, 2.15), .030, FR_); board(GM(0, 2.12), GM(0, 2.80), .024, FR_); shutters(frame(GM(0, 2.20) + V((0, -.012, 0)), UP, FR_), .080, .27)
 for s in (-1, 1): board(GM(s * .32 + .02, 2.14), GM(s * .13, 2.52), .024, FR_)
 pk = RP(1, 0, 0); keep(T(loft([ring(pk + V((0, .03, .0)) + V((0, -.20, 1)) * z, r, None, 6) for z, r in ((-.06, .035), (-.01, .055), (.03, .05), (.06, .025), (.09, .036), (.25, .0))], (True, True), 20), 'metal', .9), 3)
 tiles(RS(-1), [(.10, .40), (.20, .68), (.33, .30), (.45, .58), (.58, .34), (.70, .66), (.82, .40), (.92, .66)], .009, .20); tiles(RS(1), [(.93, .45), (.96, .7)], .009, .2)
