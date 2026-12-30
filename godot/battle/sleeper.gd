@@ -4,6 +4,7 @@
 extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
+const Ink := preload("res://godot/ink/ink.gd")
 const TEAM_WIDER := 0.45      # how much longer he is for every lane's width more that a team's lane has
 const STONE := Color("#8f8a80")
 
@@ -29,6 +30,7 @@ func show_battle(st: Dictionary) -> void:
 	_g = st.giant
 	_k = units.kind("sleeping_giant")
 	_node = units._make(_k); add_child(_node)
+	if _k.ink: Ink.dress(units._mesh_of(_node), _k.ink, -1)
 	units._mesh_of(_node).set_instance_shader_parameter("team_col", Vector3(STONE.r, STONE.g, STONE.b))
 	_s = size(_k, st)
 	_had = _g.dealt[0] + _g.dealt[1]

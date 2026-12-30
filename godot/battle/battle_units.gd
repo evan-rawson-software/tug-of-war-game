@@ -35,7 +35,7 @@ const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 const METRE := 1.2                               # world units per metre of the models
 # The Skeleton and the Flung Goblin, which a fight calls up in the middle of the crowd, are drawn bigger than they were modelled, so that they are
 # as easy to see as the smaller units a building sends (Evan, 2026-12-29: "Check the size of other spawned units like skeletons and goblins")
-const SIZE := {"skeleton": 1.15, "flung_goblin": 1.4, "ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 1.36, "the_headsman": 1.9, "sleeping_giant": 2.3}
+const SIZE := {"skeleton": 1.15, "flung_goblin": 1.4, "ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 1.36, "the_headsman": 1.9, "sleeping_giant": 2.0}
 const MODEL := {"the_headsman": "grunt", "sleeping_giant": "stone_titan"}         # units drawn with another's model, in their own size and look
 const FPS := 24.0
 # the attack frame (24 a second) on which the blow lands

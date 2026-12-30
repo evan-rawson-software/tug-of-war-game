@@ -21,6 +21,7 @@ const DEFAULTS := {
 	"elements": true,   # weighs a spawner by how its element does against the units the enemy had last round
 	"pick_up": true,    # back into the inventory with a building to make room for a stronger one, and into the base again when there is room
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
+	"giant": "race",    # the Sleeping Giant: "race" buys units instead of digging while he sleeps, "save" digs as ever
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
 	"random_paths": false,
 	"road": "match",    # Split Lane: how it shares its buildings out over the two roads (EnemyAi.pickRoads)
@@ -218,7 +219,8 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 	var spawners := Sim.ssort(defs.filter(func(d): return d.kind == "spawner"), func(a, b): return carry_val(b) - carry_val(a))
 	var cd = carry_def(ids, want)
 	if cd == null: return
-	if st.round >= 2 and st.round <= o.mine_to and side.mine < mini(4, st.round - 1): Sim.upgradeMine(st, me)
+	var race: bool = o.giant == "race" and st.has("giant") and st.giant.asleep
+	if st.round >= 2 and st.round <= o.mine_to and not race and side.mine < mini(4, st.round - 1): Sim.upgradeMine(st, me)
 	var even: bool = Sim.truthy(side.rules.get("scales"))
 	if side.placed.size(): tower(st)
 	var worth := func(b: Sim.Building) -> float:

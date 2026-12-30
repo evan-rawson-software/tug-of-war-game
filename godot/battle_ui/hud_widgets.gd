@@ -103,6 +103,29 @@ class ArmyBar extends Control:
 				if ink: draw_string_outline(f, at, UI.CT.whole(ceilf(army[i])), al, r.size.x - UI.px(10), _px(), UI.px(4), Color(0.05, 0.03, 0.05, 0.9))
 				else: draw_string(f, at, UI.CT.whole(ceilf(army[i])), al, r.size.x - UI.px(10), _px(), Color.WHITE)
 
+# the Sleeping Giant's bar under his name (battle_overlay.gd draws the same one over him)
+class GiantBar extends Control:
+	const Overlay := preload("res://godot/battle/battle_overlay.gd")
+	var st: Dictionary
+	var _was := []
+	func _init(state: Dictionary) -> void:
+		st = state; mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(UI.px(150), UI.px(13) + 6)
+	func now() -> Array:
+		var g: Dictionary = st.giant
+		return [g.dealt[0], g.dealt[1], g.side, 0.0 if g.unit == null or g.unit.dead else g.unit.hp]
+	func _process(_dt: float) -> void:
+		var n := now()
+		if n != _was: _was = n; queue_redraw()
+	func _draw() -> void:
+		var g: Dictionary = st.giant
+		var r := Rect2(Vector2.ZERO, size).grow(-3)
+		if g.asleep: Overlay.race(self, r, g); return
+		draw_rect(r.grow(3), Color("#0d0a10")); draw_rect(r.grow(2), Color("#b98a3a")); draw_rect(r, Color("#241d2c"))
+		var c: Color = UI.side_col(g.side)
+		var w: float = r.size.x * clampf(now()[3] / g.unit.maxHp, 0.0, 1.0)
+		draw_rect(Rect2(r.position, Vector2(w, r.size.y)), c.darkened(0.1)); draw_rect(Rect2(r.position, Vector2(w, r.size.y * 0.45)), c.lightened(0.18))
+
 # a tower's crest: a shield in the side's colour with a tower glyph
 class Crest extends Control:
 	var side := 0

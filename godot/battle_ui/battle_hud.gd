@@ -1337,7 +1337,7 @@ func start_battle() -> void:
 
 func _fill_twists() -> void:
 	for c in twist_chips.get_children(): twist_chips.remove_child(c); c.queue_free()
-	roads = null; strips = null; lane_bars.clear()
+	roads = null; strips = null; lane_bars.clear(); giant_bar = null
 	var dare = ctl.dare()
 	for t in ctl.twists() + ([dare] if dare != null else []):
 		var p := UI.panel("slab", Vector4(16, 4, 18, 5)); p.name = "Twist_" + t.id
@@ -1347,10 +1347,20 @@ func _fill_twists() -> void:
 		h.add_child(UI.label(t.name, 16, Color("#e6d4ff"), "bold", 3))
 		p.tooltip_text = ctl.cap(t.text)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if t.id == "giant" and ctl.st.has("giant"): giant_bar = _under(p, Widgets.GiantBar.new(ctl.st))
 		if t.id == "riven": _make_roads(p)
 		else: twist_chips.add_child(p)
 	if ctl.sundered(): _make_strips()
 	_fill_rules()
+
+# the Sleeping Giant's: who is ahead while he sleeps, then his health in the colour of the side he joined
+var giant_bar: Control
+func _under(p: Control, c: Control) -> Control:
+	var h := p.get_child(0); p.remove_child(h)
+	var v := VBoxContainer.new(); v.name = "Lines"; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_theme_constant_override("separation", UI.px(3))
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(h); v.add_child(c); p.add_child(v)
+	return c
 
 # the last boss's rules, side by side in fire's colours
 var rule_row: HBoxContainer

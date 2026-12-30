@@ -93,15 +93,16 @@ func _draw_race(cam: Camera3D, st: Dictionary, k: float, sz: Vector2) -> void:
 	var p := cam.unproject_position(p3)
 	var w := roundf(96.0 * k); var h := roundf(9 * minf(1.5, k))
 	if p.x < -w or p.x > sz.x + w or p.y < -40 or p.y > sz.y + 40: return
-	race(self, Rect2(roundf(p.x - w / 2), roundf(p.y - h), w, h), st.giant, [bar_cols(0), bar_cols(1)])
+	race(self, Rect2(roundf(p.x - w / 2), roundf(p.y - h), w, h), st.giant)
 
-static func race(on: CanvasItem, r: Rect2, g: Dictionary, cols: Array) -> void:
+static func race(on: CanvasItem, r: Rect2, g: Dictionary) -> void:
 	on.draw_rect(r.grow(3), INK); on.draw_rect(r.grow(1.5), GOLD); on.draw_rect(r, TRACK)
 	for i in 2:
 		var w := r.size.x * clampf(g.dealt[i] / g.max, 0.0, 1.0)
+		var c: Color = UI.side_col(i)
 		var q := Rect2(r.position.x if i == 0 else r.end.x - w, r.position.y, w, r.size.y)
-		on.draw_rect(q, cols[i][1]); on.draw_rect(Rect2(q.position, Vector2(w, r.size.y * 0.42)), cols[i][0])
-	on.draw_rect(Rect2(roundf(r.get_center().x) - 1, r.position.y - 3, 3, r.size.y + 6), CREAM)
+		on.draw_rect(q, c.darkened(0.05)); on.draw_rect(Rect2(q.position, Vector2(w, r.size.y * 0.42)), c.lightened(0.25))
+	on.draw_rect(Rect2(roundf(r.get_center().x) - 1, r.position.y - 2, 3, r.size.y + 4), CREAM)
 
 var badges := true              # the traits' badges (the building sheets' little stage has its own words)
 var _marks: Array = []          # this frame's: [unit's id, place, trait, building]
