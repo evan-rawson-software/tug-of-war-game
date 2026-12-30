@@ -1193,7 +1193,7 @@ func info() -> Dictionary:
 				if not (w in own_words): chip.call(w)
 		for id in relic_marks(s).by.get(b.uid, []):
 			var x := relic(id)
-			chip.call("◆ " + str(x.name), relic_tip(x))
+			chip.call("◆ " + str(x.name) + (" +%d%%" % roundi(100 * Sim.rooted(st.round, b)) if id == "r_acorn" else ""), relic_tip(x))   # (the Acorn's bonus is each building's own, so it stands here and not in the list)
 		if def.kind == "spawner" and Sim.onLey(s, b): chip.call("[color=#8fe0ff]Ley Line[/color] +%d%% damage" % roundi(100 * float(s.twists.ley.dmg)))
 	if def.get("paths") != null and not out.picking and (b == null or b.path == null and not Sim.hasBoth(b, b.level)):
 		var tip := []
