@@ -160,7 +160,7 @@ func _ready() -> void:
 	elements = Elements.new(self)
 	scars = Scars.new(); scars.name = "Scars"; scars.drawn = drawn; add_child(scars)
 	snares = Snares.new(); snares.name = "Snares"; add_child(snares); snares.setup(Batch, drawn)
-	cart = Cart.new(); cart.name = "Cart"; cart.fx = self; add_child(cart); cart.setup(Batch)
+	cart = Cart.new(); cart.name = "Cart"; cart.fx = self; add_child(cart); cart.setup()
 
 func _sprite(sh: int, tex: String, bb: bool) -> Material:
 	var m := StandardMaterial3D.new()

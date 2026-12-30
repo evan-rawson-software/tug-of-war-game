@@ -1,4 +1,4 @@
-"""Renders the game's logo (or, with "icon", its emblem) with a clear background.
+"""Renders the emblem for the window icon (with "icon"). Without it: the logo from when the game was called Tug Of War; title.py draws today's.
   python3 logo.py OUT.png WIDTH SAMPLES [icon]      needs: pip install bpy fonttools shapely scipy pillow; run cloth.py first
 Original art: the letters are Cinzel Black (SIL Open Font License) reshaped and carved here; everything else is modelled here."""
 import sys,os; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)

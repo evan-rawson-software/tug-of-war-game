@@ -1,22 +1,26 @@
 # The Siege Cart as you see it (the rules are in sim/cart.gd): a battering ram under a roof on four wheels, in the colour of the team that
 # pushes it, and round it the ground on which units count. Drawn from st.cart and the 'ram' events in st.fx; it changes neither.
-# The model is a stand-in built here, with a ram at both ends, so it never has to turn.
+# The model (assets/ink/stage/elite.glb, docs/ink-legend.md) has a ram at both ends, so it never has to turn.
 extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
-const Big := preload("res://godot/battle/tower_arrow.gd")
+const Props := preload("res://godot/ui/stage/props.gd")
 const RING := preload("res://godot/battle/shaders/cart_ring.gdshader")
-const IDLE := Color("#6f6553")    # nobody pushes it
+const IDLE := Color("#9a96a4")    # nobody pushes it
 const TALL := 3.5                 # how high over the ground its counts stand
-const WHEEL := 0.56
+const WHEEL := 0.6
 const SIZE := 1.12
+const ROLL := 2.4                 # its creak comes again after so many seconds under way
+const WRECK := 2.6                # how long what is left of it lies there
 
 var fx                            # battle_fx.gd
 var way := L.Way.new()
 var on := false                   # there is one
 var x := 0.0                      # where it is drawn, in the world
 var col := IDLE
-var _body; var _wheels            # Batch
+var _body: Node3D; var _wheels: Array[MeshInstance3D] = []; var _log: MeshInstance3D; var _wreck: MeshInstance3D
+var _cloth: Array[ShaderMaterial] = []
+var _dyed := Color.BLACK
 var _ring: MeshInstance3D
 var _mat: ShaderMaterial
 var _turn := 0.0
@@ -25,61 +29,33 @@ var _dust := 0.0
 var _go := 0.0
 var _run := 0.0
 var _key := []
+var _creak := 0.0
+var _lies := 0.0                  # seconds the wreck still lies there
+var _swing := 0.0
 
-func setup(batch) -> void:
-	var m := Big.material()
-	_body = batch.new(self, Big.mesh(_parts()), m, 1, false); _wheels = batch.new(self, Big.mesh(_wheel()), m, 4, false)
+func setup() -> void:
+	_body = Node3D.new(); _body.name = "Body"; add_child(_body)
+	_part(_body, "cart", Vector3.ZERO); _log = _part(_body, "ram", Vector3.ZERO)
+	for sx in [-1.12, 1.12]: for sz in [-0.98, 0.98]: _wheels.append(_part(_body, "wheel", Vector3(sx, WHEEL, sz)))
+	_wreck = _part(self, "wreck", Vector3.ZERO); _wreck.scale = Vector3.ONE * SIZE
 	_mat = ShaderMaterial.new(); _mat.shader = RING; _mat.render_priority = -6      # over the marks on the ground, under the units' shadows
 	_ring = MeshInstance3D.new(); _ring.name = "Ring"; _ring.material_override = _mat; _ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ring); clear()
 
+func _part(to: Node3D, group: String, at: Vector3) -> MeshInstance3D:
+	var m := Props.put(to, "elite", group, at, 0.0, 1.0, {"cloth": IDLE})
+	var q: Material = m.material_override
+	while q is ShaderMaterial: _cloth.append(q); q = q.next_pass
+	return m
+
+# its cloth: the colour in the light, in shade and in shadow
+func _dye(c: Color) -> void:
+	if c.is_equal_approx(_dyed): return
+	_dyed = c
+	for m in _cloth: Props.dye(m, c)
+
 func clear() -> void:
-	on = false; _show = 0.0; _key = []; visible = false
-
-# ---------- the model ----------
-static func _box(at: Vector3, s: Vector3, b := Basis()) -> PackedVector3Array:
-	var p := []; for i in 8: p.append(at + b * (Vector3(i & 1, (i >> 1) & 1, (i >> 2) & 1) - Vector3.ONE * 0.5) * 1.0 if s == Vector3.ONE else at + b * ((Vector3(i & 1, (i >> 1) & 1, (i >> 2) & 1) - Vector3.ONE * 0.5) * s))
-	var f := []
-	for q in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]: f.append([p[q[0]], p[q[1]], p[q[2]]]); f.append([p[q[0]], p[q[2]], p[q[3]]])
-	return Big._solid(f)
-
-# a pole from a to b
-static func _pole(a: Vector3, b: Vector3, r: float) -> PackedVector3Array:
-	return Transform3D(Basis(Quaternion(Vector3.UP, (b - a).normalized())), a) * Big._rod(r, 0.0, a.distance_to(b))
-
-static func _tip(at: Vector3, d: float) -> PackedVector3Array:
-	var f := []; var n := 6
-	for i in n:
-		var p := at + Vector3(0, cos(i * TAU / n), sin(i * TAU / n)) * 0.36; var q := at + Vector3(0, cos((i + 1) * TAU / n), sin((i + 1) * TAU / n)) * 0.36
-		f.append_array([[at + Vector3(d * 0.62, 0, 0), p, q], [at, p, q]])
-	return Big._solid(f)
-
-static func _parts() -> Array:
-	var out := [[Big.WOOD, _box(Vector3(0, 0.78, 0), Vector3(2.7, 0.24, 1.36))]]
-	for s in [-1.0, 1.0]:
-		out.append([Big.BIND, _box(Vector3(s * 0.95, 0.60, 0), Vector3(0.16, 0.16, 1.9))])      # the axles
-		for e in [-1.0, 1.0]: out.append([Big.WOOD, _box(Vector3(s * 1.05, 1.35, e * 0.56), Vector3(0.18, 1.0, 0.18)), 1])
-		# the roof's two slopes, each with a band of the team's cloth across it
-		var tilt := Basis(Vector3.RIGHT, s * 0.72); var mid := Vector3(0, 2.12, s * 0.56)
-		out.append([Big.WOOD, _box(mid, Vector3(2.75, 0.13, 1.42), tilt), 1 if s < 0 else 0])
-		out.append([Big.OWN, _box(mid + tilt * Vector3(0, 0.085, 0), Vector3(1.25, 0.07, 1.46), tilt)])
-		for e in [-1.0, 1.0]: out.append([Big.BIND, _box(mid + tilt * Vector3(e * 1.22, 0.08, 0), Vector3(0.16, 0.08, 1.46), tilt)])
-		out.append([Big.STEEL, _tip(Vector3(s * 2.0, 1.22, 0), s)])
-		out.append([Big.BIND, _box(Vector3(s * 1.86, 1.22, 0), Vector3(0.24, 0.66, 0.66))])
-	out.append([Big.WOOD, _pole(Vector3(-1.8, 1.22, 0), Vector3(1.8, 1.22, 0), 0.27)])
-	out.append([Big.BIND, _box(Vector3(0, 2.62, 0), Vector3(2.8, 0.16, 0.2))])
-	return out
-
-static func _wheel() -> Array:
-	var out := [[Big.WOOD, Transform3D(Basis(Vector3.RIGHT, PI / 2)) * _round(WHEEL, 0.20)], [Big.BIND, Transform3D(Basis(Vector3.RIGHT, PI / 2)) * _round(0.17, 0.32)]]
-	for i in 3: out.append([Big.BIND, _box(Vector3.ZERO, Vector3(WHEEL * 1.72, 0.12, 0.25), Basis(Vector3.BACK, i * PI / 3))])
-	return out
-static func _round(r: float, wide: float) -> PackedVector3Array:
-	var f := []; var n := 10
-	for i in n:
-		var p := Vector3(cos(i * TAU / n) * r, 0, sin(i * TAU / n) * r); var q := Vector3(cos((i + 1) * TAU / n) * r, 0, sin((i + 1) * TAU / n) * r); var h := Vector3(0, wide / 2, 0)
-		f.append_array([[p - h, q - h, q + h], [p - h, q + h, p + h], [-h, p - h, q - h], [h, p + h, q + h]])
-	return Big._solid(f)
+	on = false; _show = 0.0; _key = []; _lies = 0.0; visible = false
 
 # ---------- every frame ----------
 func update(st: Dictionary, sdt: float, rdt: float) -> void:
@@ -100,14 +76,19 @@ func update(st: Dictionary, sdt: float, rdt: float) -> void:
 	if on and fights and absf(x - was) > 1e-4 and not fx.calm:
 		_dust -= sdt
 		if _dust <= 0.0: _dust = 0.16; fx.puffs(Vector3(x - signf(x - was) * 1.3, 0.2, (randf() - 0.5) * 1.8), Color("#cbbca0"), 1, 0.4, 0.5, 0.5, 0.4, 0.35)
-	_body.begin(); _wheels.begin()
-	if _show > 0.01:
-		var k := SIZE * (0.6 + 0.4 * _show)
-		var at := Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3(x, 0.0, 0))
-		_body.add_xf(at, col)
-		for sx in [-0.95, 0.95]: for sz in [-0.98, 0.98]: _wheels.add_xf(at * Transform3D(Basis(Vector3.BACK, _turn), Vector3(sx, WHEEL, sz)), col)
+		_creak -= rdt
+		if _creak <= 0.0: _creak = ROLL; fx.heard.emit("cartroll", Vector3(x, 1.0, 0))
+	_swing = move_toward(_swing, 0.0 if lead < 0 else (0.18 if lead == 0 else -0.18), sdt * 0.5)
+	_body.visible = _show > 0.01
+	_dye(col)
+	if _body.visible:
+		_body.position = Vector3(x, 0, 0); _body.scale = Vector3.ONE * SIZE * (0.6 + 0.4 * _show)
+		_log.position.x = _swing + (sin(_turn * 1.3) * 0.06 if lead >= 0 else 0.0)
+		for w in _wheels: w.rotation.z = _turn
 		fx.shadows.add_xf(Transform3D(Basis.from_scale(Vector3(5.4, 1, 3.6)), Vector3(x, 0.04, 0)), Color(1, 1, 1, 0.8 * _show))
-	_body.end(); _wheels.end()
+	if _lies > 0.0: _lies = maxf(0.0, _lies - (sdt if fights else rdt))
+	_wreck.visible = _lies > 0.0
+	_wreck.position.y = -1.6 * (1.0 - minf(1.0, _lies / 0.5))      # at the end it sinks into the ground
 	_ground(st, lead, sdt)
 
 func _ground(st: Dictionary, lead: int, sdt: float) -> void:
@@ -131,5 +112,6 @@ func ram(f: Dictionary) -> void:
 	fx.puffs(at + Vector3(0, 0.6, 0), Color("#cbbca0"), 8, 1.4, 1.5, 1.6, 1.4, 0.6)
 	fx.scars.hit("crater", at.x, 0.0, 3.0)
 	if not fx.calm: fx.jolt = maxf(fx.jolt, 0.3)
+	_wreck.position = Vector3(at.x, 0, 0); _lies = WRECK
 	rams.append([foe, float(f.d), 0.0])
 var rams := []                    # [whose tower, how much, seconds ago], for the number over it (battle_overlay.gd)
