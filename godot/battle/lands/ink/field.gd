@@ -148,6 +148,9 @@ func _mats() -> void:
 	_mats_all = [_mat, _leaf, _far, _hull, _hull_far, _road_mat, _strokes, _grass_mat, _wing_mat]
 	_tell()
 
+# for what a battle's own rule puts on the lane (outpost_view.gd): drawn as all that stands here, in both sides' cloth
+func ink_mat() -> ShaderMaterial: _mats(); return _mat
+
 func _cloth() -> void:     # both sides' cloth, whatever the team colours are now
 	var pal: PackedVector3Array = _mat.get_shader_parameter("pal")
 	for i in 2:

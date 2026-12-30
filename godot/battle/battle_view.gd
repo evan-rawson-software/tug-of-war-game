@@ -15,6 +15,7 @@ const Power := preload("res://godot/battle/unit_power.gd")
 const Cam := preload("res://godot/battle/battle_camera.gd")
 const Entrances := preload("res://godot/battle/entrances.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
+const OutpostView := preload("res://godot/battle/outpost_view.gd")
 const Bounty := preload("res://godot/battle/bounty_text.gd")
 const Ink := preload("res://godot/ink/ink.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
@@ -31,6 +32,7 @@ var units
 var fx
 var camera: Camera3D
 var overlay: Control
+var outpost: Node3D = null    # outpost_view.gd, in a battle with The Outpost
 var bounty: Control           # bounty_text.gd: the gold your team earns; off until a screen turns it on
 var way := L.Way.new()        # where the lane, or a Split Lane battle's two, lies on the ground
 var power                     # unit_power.gd: what the units' levels show round them
@@ -165,6 +167,10 @@ func _lay(st: Dictionary) -> void:
 	if st.get("enemy") != null: seed_v = int(st.enemy.get("seed", 1)) if st.enemy.get("seed") != null else 1
 	field.ground = int(st.enemy.get("ground", -1)) if st.get("enemy") != null else -1
 	field.build_scenery(seed_v if seed_v else 1)
+	if outpost != null: outpost.queue_free(); outpost = null
+	if st.has("outpost"):
+		outpost = OutpostView.new(); outpost.name = "Outpost"; add_child(outpost)
+		outpost.lay(st, field)
 
 # a unit's ability move: its model's `ability` clip once (Warband), else its attack; for the rules' ability signal
 func play_ability(unit_id: int) -> bool:
@@ -207,6 +213,7 @@ func draw(rdt: float) -> void:
 		for i in 2: field.towers[i].update(st.sides[i], rdt, _t, fx, st.sides.filter(func(s): return i == 0 and s.team == 0 and s.idx > 0))
 		fx.update(st, sdt, rdt, _t, units, field.towers)
 		bounty.step(st, rdt)
+		if outpost != null: outpost.tick(st, rdt)
 		camera.h_offset = fx.jolt * 0.7 * sin(_t * 47.0); camera.v_offset = fx.jolt * sin(_t * 39.0 + 1.0)
 	fx.end_frame()
 	cpu_usec = Time.get_ticks_usec() - t0

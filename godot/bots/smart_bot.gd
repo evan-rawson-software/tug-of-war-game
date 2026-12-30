@@ -23,6 +23,7 @@ const DEFAULTS := {
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
 	"random_paths": false,
+	"outpost": true,    # The Outpost: whether it picks the best buildings for it, or leaves the first ones it placed there
 	"road": "match",    # Split Lane: how it shares its buildings out over the two roads (EnemyAi.pickRoads)
 	"tower_aim": "",    # what it has its tower attack (Sim.aimTower), looked at once a second: "" the nearest enemy, as the tower does by itself and as the aim for win
 	                    # rates is set, "danger" the one in reach that deals the most damage, "worst" the one that deals the least
@@ -207,6 +208,7 @@ func build(st: Dictionary, ids: Array, want := "") -> void:
 	_buy(st, ids, want)
 	tame_best(st, _least * 0.3)   # what is left over would only wait for the next round
 	if Sim.riven(st): EnemyAi.pickRoads(st, me, o.road)
+	if Sim.Outpost.on(st) and o.outpost: Sim.Outpost.pickBest(st, me)
 
 func _buy(st: Dictionary, ids: Array, want: String) -> void:
 	var side: Sim.SideState = st.sides[me]
