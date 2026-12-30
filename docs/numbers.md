@@ -25,6 +25,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `text` | The ability in full, on the detail sheet. |
 | `paths` | The two upgrade paths, `A` and `B`. `v` is the path's number; `grow` says whether each level after the pick adds to it, `growTo` until which level; `fit` is what the enemy AI likes it against (`base` always, the rest by what it has seen). |
 
+`HERO_BUILDINGS` (one a faction, `hero`: `docs/heroes.md`) have `abilities` in place of `paths`: five of them, each with a `name`, a `text` and the traits it `gives` from that level on.
+
 `COMMANDER_BUILDINGS` (one for each commander, named in `commander`) and `UNIQUE_BUILDINGS` (rare finds that change a rule: `unique`, rarity `Unique`, no stat roll) have the same fields, and are never an enemy's. `look`, on a building or its unit, is the building whose model it borrows in the art sets where it has none of its own. `like`, on the Mustering Field's unit: as how many units it counts for its levels and bounty, since `n` grows with the base.
 
 `SUMMONS` are the units that no building spawns: those that rise in battle, the Headsman and the last boss. `TYPE_TABLE` is damage type against armor (Siege has no bonus against Heavy: Evan, sixth playtest). `FACTIONS` and `ELEMENTS` are the lists of both, in the order they show. `BONUS_INFO` holds each bonus's name and texts for 2, 4 and 6 buildings; the numbers in them are typed by hand, so change them with the ones in `CFG`.
@@ -98,6 +100,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `swarmN`, `swarmHp`, `lastStandAt`, `lastStandDmg` | The boss rules: Swarm Lord's extra units and their health, Last Stand's share of tower life and its damage. Both eased by Evan's "Ease the ramp" (2026-12-19), then partly put back by balance pass 4. |
 | `gateAt` | The last boss's second phase begins when his tower is down to this share of its life. What is left is then the Ashen Warlord's own life; the rest of him is in `SUMMONS.warlord` (its `hp` is not used). |
 | `pathLevel`, `pathGrow`, `pathR` | The level an upgrade path is picked at, what each level after it adds to the path's number, and how near "nearby" is for path effects. |
+| `heroMore`, `heroHeal`, `heroGrow` | Hero buildings: how much more health and damage a hero has for each extra unit anything else would add; the share of his missing health he gets back as a new round begins; how much of what a level adds to other units it adds to him (every level brings an ability too). |
 | `abNear` | How near an enemy must be before Consecrate, Howl and Bristle fire. |
 | `devotionR`, `consEvery`, `consTime` | Consecrate's reach, wait and length. |
 | `packR`, `howlEvery`, `howlTime` | Howl's reach, wait and length. |
@@ -152,7 +155,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `startCrowns`, `startStock`, `startRerolls` | The starting shop: 200 crowns without a commander (Evan, 2026-12-26: "Let's start with 40 more crowns"; 160 before; each commander has their own `crowns`), 8 buildings, a free reroll. Crowns left over stay with you (Evan). |
 | `winCrowns`, `eliteCrowns`, `lossCrowns`, `skipValue` | Crowns for a win, extra for an elite, for a loss, and for skipping a reward. |
 | `rerollBase`, `rerollStep` | A market reroll's price, and what each later one adds. It resets at each market (Evan: "Keep resetting"). |
-| `weights`, `eliteWeights` | How often each rarity is offered. |
+| `weights`, `eliteWeights` | How often each rarity is offered. The hero buildings share the Gold places with the other Gold ones, so Gold itself comes as often as without them. |
 | `rollMax`, `rollSteps`, `rollRanks` | Stat rolls: up to 25% either way (Evan, 2026-12-24; 40% before), in 8 even steps each way, rounded to whole percents; how good a roll must be for each colour, worst to best. The steps set how rare each colour is, `rollMax` only what it is worth. |
 | `uniqueChance` | How many runs hold a unique building (2 in 3). |
 | `uniqueFrom`, `uniqueLate` | It lies in the first market or elite reward. From this floor on (0 is the first) it may also turn up in any other battle's reward, with this chance; the mid-run boss has it if nothing else did. |

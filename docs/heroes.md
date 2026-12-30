@@ -1,0 +1,34 @@
+# Hero buildings
+
+Evan, 2026-12-29: "I want to create a set of new gold rarity buildings called hero buildings. These buildings only spawn a single unit and that unit has
+abilities that unlock each level up to level 5." and "Make one per faction". 2026-12-30, to a lineup of eight with their abilities: "Build all 8".
+
+His: Gold, one unit, an ability at each level up to 5, one a faction. The heroes, their names, abilities, numbers and the rules below are Claude's.
+
+- The data is `HERO_BUILDINGS` in `godot/data/game_data.json`; each ability `gives` traits. Rules that are the heroes' own are in `godot/sim/hero_abilities.gd`,
+  the rest are traits other units have too. What the screens say is in `godot/ui/core/heroes.gd`. `docs/building-roster.md` lists every ability.
+- **He comes back.** A hero who fell is back in the next round. One who still stands is healed, learns what his building has learnt since, and fights on from where he is.
+- **There is only one.** Whatever would send one more unit (War Drums, Moonwell, a relic) gives him 50% more health and damage instead. A run is offered each hero
+  once, and nothing copies one (Pell, the Glass Duel's prize, the Casting Floor, Splitting). Enemies never have one, but for your own in the Glass Duel.
+- **No upgrade paths.** The ability of level 4 takes that place.
+- **He grows less with a level than others** (`CFG.heroGrow`), because each level brings an ability. With the full growth, runs that started with a hero won about 80%.
+- **They share the Gold places** in shops and rewards with the other Gold buildings, so Gold comes as often as before.
+- **Elements.** Every faction but the Orcs had one element in which it only has an aura. Its hero has that element. The Orc's is Earth.
+
+| Building | Hero | Role | Made for |
+|---|---|---|---|
+| The Masked House | Corvin Vale | Assassin | the enemy back line, one kill after another |
+| The Storm Anvil | Brunna Thunderhand | Control | holding a crowd in place |
+| The Elder Oak | Linnea Greenbough | Support | an army of strong units around her: alone she does little |
+| Stonejaw Hall | Drogath Stonejaw | Fighter | long battles, when he gets the kills |
+| The Rime Crypt | Morthen Coldgrave | Splash | groups that stand together |
+| The Pyre Stage | Ixara Flamedancer | Glass cannon | damage, behind a front line that holds |
+| Sunfeather Eyrie | Saela Sunfeather | Anti-air | flyers, and leading her own |
+| The Gilded Vault | Aurum | Tank | standing in front: little damage |
+
+## Balance
+
+A hero who isn't killed pays the enemy no bounty and keeps his place, so he snowballs: fixed battles say little about him. Tune heroes in whole runs
+(`godot/bots/sims.gd` with `force=ID upgrade_to=ID`), a new seed for every run.
+
+BALANCE_TABLE
