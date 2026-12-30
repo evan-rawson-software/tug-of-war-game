@@ -156,12 +156,12 @@ def cw(c):
 U.soft(cp_, cw)
 U.use('base', 'pad_L'); sl = SH[1]; jg2 = [rgc.uniform(0, 1) for _ in range(13)]
 def drape_(u, v):       # the part that lies over the shoulder and hangs over the arm
-    b = u * 2 - 1; i = int(round(u * 12)); L = 1.02 - .10 * abs(b) - .16 * jg2[i] - .05 * (i % 2); q = v * L; r = .300; arc = 1.95 * r; f = .032 * (abs(S(u * pi * 3.5)) * 2 - 1) * sm(.2, .8, v)
-    if q < arc: a = -.75 + q / r * (1.95 / 1.95); x, z = (r + f) * S(a), (r + f) * C(a) * .88 - .06 * max(0, C(a))
-    else: a = -.75 + 1.95; x, z = (r + f) * S(a) + (q - arc) * .10, r * C(a) * .88 - (q - arc)
+    b = u * 2 - 1; i = int(round(u * 12)); L = .68 - .10 * abs(b) - .16 * jg2[i] - .05 * (i % 2); q = v * L; r = .275 + .03 * v; arc = .60 * r; f = .032 * (abs(S(u * pi * 3.5)) * 2 - 1) * sm(.2, .8, v)
+    if q < arc: a = .60 + q / r; x, z = (r + f) * S(a), (r + f) * C(a) * .88 - .06 * max(0, C(a))
+    else: a = 1.20; x, z = (r + f) * S(a) + (q - arc) * .10, r * C(a) * .88 - (q - arc)
     return sl + V((x + .02, b * (.330 + .06 * v) * (1 - .18 * (1 - v)), z + .02 - .10 * abs(b) ** 1.8))
 keep(sheet(drape_, 12, 8, .016, 'team', 'lining', 1.6, 50, ref=sl - V((.1, 0, .3))), 1.6)
-sp_ = slabplate(sl + V((-.01, .01, .01)), 1, .355, .300, .15, -.62, 1.16, 'ownD', 'metal', 6, 4, 0, .034, .16, 1.6, .0, 6)      # one shoulder in dark iron, rimmed with gold
+sp_ = slabplate(sl + V((-.01, .01, .01)), 1, .325, .270, .16, -.02, 1.36, 'ownD', 'metal', 6, 4, 0, .028, .16, 1.6, -.02, 6)      # one shoulder in dark iron, rimmed with gold
 for u, v0, v1 in ((.50, .22, .80),): leaf([sp_(u, mix(v0, v1, t)) + (sp_(u, mix(v0, v1, t)) - sl).normalized() * .010 for t in (0, .5, 1)], [.004, .020, 0], .4, (.6, 0, .8), 0, 'ink', 0)
 U.use('base', 'chest'); c0 = body_f((.40, 0, 2.20)) + V((0, -.055, 0)); nn = V((.35, -1, .30)).normalized(); Mb = frame(c0, V((0, .3, 1)), nn)
 on(Mb, T(loft([ring((0, y, 0), r, r, 12, 2, XX, UP) for y, r in ((.04, .125), (-.004, .148), (-.026, .138), (-.034, .100))], smooth=25), 'metal', 1.1)); on(Mb, T(ball(.080, (0, -.034, 0), (1, .5, 1), 8, 5, 0), 'stone', .8))
