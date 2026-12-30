@@ -24,12 +24,15 @@ static func _dyed(mat: ShaderMaterial, c: Color) -> ShaderMaterial:
 	var top: ShaderMaterial = null; var last: ShaderMaterial = null; var q := mat
 	while q != null:
 		var d: ShaderMaterial = q.duplicate()
-		d.set_shader_parameter("team", Vector3(c.r, c.g, c.b))
-		for k in [["teamD", 1.08, 0.62], ["teamK", 1.0, 0.27]]: var e := Color.from_hsv(c.h, minf(1.0, c.s * k[1]), c.v * k[2]); d.set_shader_parameter(k[0], Vector3(e.r, e.g, e.b))
+		dye(d, c)
 		if last != null: last.next_pass = d
 		else: top = d
 		last = d; q = q.next_pass
 	return top
+
+static func dye(m: ShaderMaterial, c: Color) -> void:
+	m.set_shader_parameter("team", Vector3(c.r, c.g, c.b))
+	for k in [["teamD", 1.08, 0.62], ["teamK", 1.0, 0.27]]: var e := Color.from_hsv(c.h, minf(1.0, c.s * k[1]), c.v * k[2]); m.set_shader_parameter(k[0], Vector3(e.r, e.g, e.b))
 
 # a picture standing in the scene (a relic's, a faction's sign), px: how many metres high; always turned to the camera unless flat
 static func picture(parent: Node3D, tex: Texture2D, at: Vector3, high: float, flat := false) -> Sprite3D:
