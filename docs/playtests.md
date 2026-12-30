@@ -353,3 +353,13 @@ Full report: `docs/critic-pass-26-report.md`. Played 4b7af9f. Verdict: "Would fi
 Tried in test runs, not in the game: paths from level 3 and the other path too at level 6: 59 of 200 solo Normal runs won, 51 of the same 200 without it.
 
 Fixed: 11 bugs, listed in the report (rules version 59). The ideas in the report are the critic's, not decisions.
+
+## Twenty-seventh playtest (2026-12-30)
+Full report: `docs/critic-pass-27-report.md`. Played ed4d866, the first pass with the heroes, the three elite fights and bases that never grow. Verdict: "Would finish and recommend". Choice depth 3 to 4 (room is a real choice now) and looks in play 3 to 4, the rest unchanged. Seven runs by hand, six won: Normal with Ozrith 8 to 0, Ser Odrane as a newcomer 8 to 0, Pell 5 to 2; nobody, starting with Corvin Vale, lost 4 to 3; tier 3 with Ser Odrane 7 to 0, tier 4 with Ysolt 7 to 0; co-op with Hadrum and Fenja 7 to 0. The usual test player wins 3 of 100 runs on tier 3.
+
+Tried in test runs on the same seeds, not in the game:
+- One elite in each half of every run: 26% of 270 solo Normal runs won, 23% without it; 1.37 relics a run, 0.75 without. At least one elite a run: 26%.
+- Hero levels 35% cheaper with `heroGrow` 0.4 (0.55): 43% of 160 runs that start with a hero won, 38% without; level 5 in 83% of fights (68%), in round 8.3 (10.1).
+- A hero who survived begins the next round at the base when no unit of his side stands ahead of him: for Corvin, Linnea, Morthen, Ixara and Saela 41% of 100 won (40%), dead within 5 seconds in 7% of those rounds (24%); for Brunna, Drogath and Aurum 13% of 60 (33%). Always back to the base: 35% of 100 and 10% of 30.
+
+Fixed: 26 bugs, listed in the report (rules version 78). The ideas in the report are the critic's, not decisions.
