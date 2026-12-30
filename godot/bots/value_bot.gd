@@ -38,7 +38,7 @@ static func power(def: Dictionary, level: int) -> float:
 	if u.traits.has("graves"): return 1.6 * u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # as many as after a middling round
 	if u.traits.has("tamer"): return pen_k * u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)
 	if u.traits.has("chimera"): return 1.5 * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # with about three traits
-	if Sim.isHero(def): return Sim.heroMult(level) * might(u.hp, u.dmg, u.ivl) * hero_k[mini(level, 5) - 1]
+	if Sim.isHero(def): return 155.0 * Sim.heroMult(level) * hero_k[mini(level, 5) - 1]   # as much for each: half of what they are is what they learn
 	return u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)
 
 static var hero_k := [1.1, 1.25, 1.35, 1.5, 1.7]   # what a hero's abilities add to its numbers
