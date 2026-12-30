@@ -137,6 +137,9 @@ model, was made for an older 1×1, 1×2, 2×1 or 2×2 box and is fitted by `buil
 - otherwise it goes on the run of tiles that needs the least shrinking, the one nearest the middle, and across rather than back. The side
   that has room, and the height, shrink up to a third less than the other side.
 
+In Ink Legend nothing is fitted: a model stands as it was made. One that another building borrows (`look`, `godot/battle/lent.gd`) is turned by quarters
+until it covers that building's tiles, so borrow one with the same tiles, turned or not; a tile it leaves bare looks free.
+
 For a Warband model the other tiles stay plain paving. For a Classic one every tile, or part of one, that it leaves empty gets a small
 **yard piece** in the faction's style; two kinds take turns where there are two:
 

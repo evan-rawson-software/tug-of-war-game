@@ -16,7 +16,7 @@ func _initialize() -> void:
 	var C := GD.CFG
 	var spawners := GD.BUILDINGS.filter(func(b): return b.kind == "spawner").size()
 	var o := ["# Building roster (generated from godot/data/game_data.json)", "",
-		"Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Most numbers are placeholders chosen so the game plays; `docs/numbers.md` says which ones Evan decided. The eight factions have %d buildings (%d spawners and %d auras); each commander's own building and the unique ones come after them. Every building has two upgrade paths, picked at level %s in battle (Evan approved the draft on 2026-12-19)." % [GD.BUILDINGS.size(), spawners, GD.BUILDINGS.size() - spawners, n(C.pathLevel)], "",
+		"Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Most numbers are placeholders chosen so the game plays; `docs/numbers.md` says which ones Evan decided. The eight factions have %d buildings (%d spawners and %d auras); each commander's own building and the unique ones come after them. Every building but the heroes' has two upgrade paths, picked at level %s in battle (Evan approved the draft on 2026-12-19)." % [GD.BUILDINGS.size(), spawners, GD.BUILDINGS.size() - spawners, n(C.pathLevel)], "",
 		"## Numbers for every battle",
 		"- Round length %s seconds. Starting gold %s. Base income %s in round 1, growing by %s every round." % [n(C.roundTime), n(C.startGold), n(C.baseIncome), n(C.incomeGrowth)],
 		"- Gold mine: +%s gold a round per level, up to level %s; upgrade costs %s then +%s per level." % [n(C.mineIncome), n(C.mineMax), n(C.mineBaseCost), n(C.mineStepCost)],
@@ -39,6 +39,8 @@ func _initialize() -> void:
 		for b in GD.BUILDINGS.filter(func(x): return x.faction == f): o.append_array(entry(b, C))
 	o.append_array(["## Commander buildings", "", "Each comes with its commander and is never on offer.", ""])
 	for b in GD.COMMANDER_BUILDINGS: o.append_array(entry(b, C))
+	o.append_array(["## Hero buildings", "", "Gold, one a faction, one of each a run. Each sends one hero, who learns an ability a level up to level 5 (docs/heroes.md).", ""])
+	for b in GD.HERO_BUILDINGS: o.append_array(entry(b, C))
 	o.append_array(["## Unique buildings", "", "A run finds one at most (an Endless run one in each loop). They have no roll.", ""])
 	for b in GD.UNIQUE_BUILDINGS: o.append_array(entry(b, C))
 	o.append("## Summoned units")
@@ -54,6 +56,9 @@ static func entry(b: Dictionary, C: Dictionary) -> Array:
 	var o := []
 	o.append("**%s** (%s, %s, %s, %d tile%s, %s gold)" % [b.name, tag(b), b.kind, b.rarity, b.cells.size(), "s" if b.cells.size() > 1 else "", n(b.cost)])
 	if b.has("unit"): o.append("- Unit: %s x %s" % [n(b.unit.n), unit(b.unit, ", range %s, speed %s" % [n(b.unit.rng), n(b.unit.spd)], ", ")] + " Bounty %s gold." % n(b.bounty))
+	if b.has("abilities"):
+		for i in b.abilities.size(): o.append("- Lv %d, %s: %s" % [i + 1, b.abilities[i].name, b.abilities[i].text])
+		return o + [""]
 	o.append("- Ability: %s: %s" % CT.short(b))
 	if b.kind == "aura": o.append("- Support: every spawner it touches deals %s more damage, and %s more for each level. Supports on one spawner add up, to at most %s more (placeholders)." % [pct(C.supportDmg), pct(C.supportStep), pct(C.supportCap)])
 	for p in ["A", "B"]:

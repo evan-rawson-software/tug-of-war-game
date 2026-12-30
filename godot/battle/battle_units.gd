@@ -51,6 +51,8 @@ const HIT := {
 const CHAMPION := 1.55
 const CHAMP_COL := Color("#ffd36a")
 const TALL := 4.6
+# a hero (a hero building's one unit) is drawn this much bigger, on a gold ring with four points
+const HERO := 1.25
 # the Cradle's Titans: each is drawn this much bigger than the one before, up to TITAN_MOST
 const TITAN_STEP := 0.05
 const TITAN_MOST := 1.2
@@ -73,7 +75,7 @@ const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftn
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip", "loop"]
 # flyers that shoot: the bone each of their two blows shoots from, whose far end the shot leaves (`spit`)
-const SPITS := {"wyvern_rider": ["jaw", "tip"], "spark_drone": ["tip", "tip"], "wraith": ["hand_R", "hand_R"]}
+const SPITS := {"wyvern_rider": ["jaw", "tip"], "spark_drone": ["tip", "tip"], "wraith": ["hand_R", "hand_R"], "saela_sunfeather": ["tip", "tip"]}
 const BRUTES := ["The Ashen Warlord", "The Headsman", "Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem", "Stone Titan"]
 const SWINGS := ["attack", "attack2", "grand"]    # Rec.anim while it strikes
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
@@ -99,6 +101,7 @@ class Kind:
 	var ability_len := 0.0        # the `ability` clip's length, 0 if the model has none
 	var clips := {}               # every clip's length, by name
 	var ability_hit := 0.0        # its key frame, in seconds
+	var moves := {}               # a hero's own moves, named like the battle events that call for them: [key frame, seconds from the event to it] (docs/unit-moves.md)
 	var second_len := 0.0         # the `attack2` clip: its other blow, struck in turn with the first. 0 if the model has none
 	var second_hit := 0.0
 	var second_fit: Looks.Fit = null   # and that one's trail
@@ -144,6 +147,7 @@ class Rec:
 	var walk := 0.0
 	var atk_t := 9.0
 	var cd := 0.0
+	var beat := 0.0               # seconds from its last blow to the next, when its pace changes (Rage, Fire dance)
 	var hit_prev := 0.0
 	var hit_t := 9.0
 	var dodge_t := 9.0
@@ -193,6 +197,7 @@ static var _fits := {}             # model path -> its pieces (unit_looks.gd), k
 var shadows                       # sprite batches (battle_fx.gd)
 var rings
 var light                         # soft light on the ground (battle_fx.gd): under a champion's feet
+var crests                        # the gold rings under heroes (battle_fx.gd)
 var selected := -1
 var pointed := -1                 # the unit under the mouse, where a click would take it
 var player_cols := false          # co-op: each player's units in their own colour, and a ring in it at their feet
@@ -298,10 +303,18 @@ func _notification(what: int) -> void:
 func play_ability(id: int, clip := "ability", late := 0.0) -> bool:
 	var r: Rec = recs.get(id)
 	if r == null or r.dying >= 0: return false
+	if r.abil_t >= 0 and r.anim == "ability": r.anim = ""      # one move cuts another short
 	r.abil_clip = clip if r.kind.clips.has(clip) else "attack"
 	r.abil_t = late
 	r.from = Vector2(r.x, r.z)
 	return true
+
+# an ability event may have a move of its own on this unit, a clip named like it. False if it has none
+const MOVE_OF := {"riposte": "parry", "undying": "roar", "rebirth": "roots", "lance": "dive"}   # events that share a clip or go by another name
+func play_move(r: Rec, event: String) -> bool:
+	if not r.kind.moves.has(event): event = MOVE_OF.get(event, event)
+	var m = r.kind.moves.get(event)
+	return m != null and r.kind.clips.has(event) and play_ability(r.id, event, maxf(0.0, float(m[0]) / FPS - float(m[1])))
 
 # a Burrowback on its way under: its body still shows, where it dug in, while the rules already move it along below
 static func diving(r: Rec) -> bool:
@@ -354,6 +367,7 @@ func kind(slug: String) -> Kind:
 		k.ability_len = ap.get_animation("ability").length
 	var meta: Dictionary = k.ink.meta if k.ink else (_meta(slug) if k.art == "warband" else {})
 	k.marks = meta
+	k.moves = meta.get("moves", {})
 	k.own = slug == Warlord.SLUG
 	k.hit = minf(k.attack_len, (float(meta.hit) if meta.get("hit") != null else float(HIT.get(MODEL.get(slug, slug), roundi(k.attack_len * FPS * 0.4)))) / FPS)
 	k.ability_hit = minf(k.ability_len, float(meta.abilityHit) / FPS) if meta.get("abilityHit") != null else k.ability_len * 0.4
@@ -431,7 +445,7 @@ static func _meta(slug: String) -> Dictionary:
 # which rarity and element a model's pieces are made for: [tier, element, {name, kind}], from the building that sends it
 static func _rarity(slug: String) -> Array:
 	GD.ensure()
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + GD.HERO_BUILDINGS:
 		if b.get("unit") != null and String(b.unit.name).to_lower().replace(" ", "_") == slug:
 			return [Looks.TIERS.get(b.rarity, 0), maxi(0, Looks.ELEMENTS.find(b.element)), b.unit]
 	for q in GD.SUMMONS.values():
@@ -496,6 +510,7 @@ func _acquire(u) -> Rec:
 	r.big = grown(r.kind) if u.champion else 1.0
 	r.tall = clampf(1.0 + TITAN_STEP * (u.nth - 1), 1.0, TITAN_MOST)
 	r.size *= r.tall
+	if u.hero and r.big == 1.0: r.tall = HERO      # (its `rad` makes it wider already)
 	if r.big > 1.0: r.size = r.big * 1.1
 	r.lift = 0.0; r.part = 1.0; r.splits = false; r.hop = -1.0; r.out = Vector3.ZERO; r.come = null
 	if u.piece:
@@ -525,7 +540,7 @@ func _acquire(u) -> Rec:
 func _release(r: Rec) -> void:
 	if power: power.drop(r)
 	remove_child(r.node)
-	r.ap.stop()
+	r.ap.stop(); arm(r, true)
 	r.kind.pool.append(r.node)
 
 # a goblin on its way through the air with a Doomflinger's stone: [its kind, its model], for battle_fx.gd to move about and give back
@@ -597,7 +612,7 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 			var left := 1.0 - _hopped(r)
 			nx += r.out.x * left + r.away * _apart(r); nz += r.out.z * left
 		if r.come:
-			entrances.step(r, nx, nz, sdt, rdt)
+			entrances.step(r, nx, nz, fall, rdt)   # (fall: a round may end while one still comes, and it would stay unseen all build phase)
 			if r.come:
 				var off := entrances.off(r)
 				nx += off.x; nz += off.z
@@ -740,7 +755,7 @@ func _step(r: Rec, u, sdt: float, mv: float) -> void:
 	if sdt > 0: r.spd = lerpf(r.spd, mv / sdt, minf(1.0, sdt * 10.0))
 	if not frozen: r.walk = lerpf(r.walk, 1.0 if r.spd > 0.35 * r.size else 0.0, minf(1.0, sdt * 9.0))
 	if u.cd > r.cd + 0.05:
-		r.atk_t = 0.0
+		r.atk_t = 0.0; r.beat = u.cd
 		r.tg_pos = spot(u.struck, u.side)   # not its target now: the blow may have killed that one, and it looks for the next
 		r.swings += 1
 		if power and not (r.type in ["archer", "siege", "caster"] or u.rng > 4.0): power.blow(r, r.tg_pos.lerp(Vector3(r.x, r.tg_pos.y, r.z), 0.25), r.grand)
@@ -771,14 +786,15 @@ func _attack_time(k: Kind, cd: float, atk_t: float, ivl: float, in_r: bool, whic
 # where unit r's swing is (_attack_time), choosing at the start of each one whether it is a flourish: with power
 # (level 4 and up) every few blows are, and the blow lands at the same moment either way
 func _swing(r: Rec, u) -> float:
-	var ca := _attack_time(r.kind, u.cd, r.atk_t, u.ivl, r.in_r, _which(r))
+	var ivl: float = r.beat if u.trPace and r.beat > 0.0 else u.ivl      # (Rage, Fire dance)
+	var ca := _attack_time(r.kind, u.cd, r.atk_t, ivl, r.in_r, _which(r))
 	if ca < 0.0 or ca < r.ca_prev - 1e-4:
 		var n: int = EVERY[r.look.stage]
 		var g: bool = (power != null or r.kind.own) and n > 0 and (r.swings + r.id) % n == n - 1
 		var other: bool = r.kind.second_len > 0 and (r.swings + r.id) % 2 == 1
 		if g != r.grand or other != r.second:
 			r.grand = g; r.second = other
-			ca = _attack_time(r.kind, u.cd, r.atk_t, u.ivl, r.in_r, _which(r))
+			ca = _attack_time(r.kind, u.cd, r.atk_t, ivl, r.in_r, _which(r))
 	r.ca_prev = ca
 	return ca
 
@@ -929,6 +945,15 @@ func muzzle(r: Rec) -> Vector3:
 	if r.kind.launch < 0: return Vector3(r.x, 1.4, r.z)
 	return r.node.global_transform * r.skel.get_bone_global_pose(r.kind.launch).origin
 
+# a hero who throws its hammer stands without it until it is back
+func hand(r: Rec) -> Vector3:
+	var b := r.skel.find_bone("hammer") if r.skel else -1
+	return r.node.global_transform * r.skel.get_bone_global_pose(b).origin if b >= 0 else Vector3(r.x, top_of(r) * 0.6, r.z)
+
+func arm(r: Rec, on: bool) -> void:
+	var b := r.skel.find_bone("hammer") if r.skel != null else -1   # (a practice dummy has no bones)
+	if b >= 0: r.skel.set_bone_pose_scale(b, Vector3.ONE if on else Vector3.ONE * 0.001)
+
 # where a flyer's shot leaves from: its mouth or its weapon, as its blow has it; `was` for one with neither
 func spit(r: Rec, was: Vector3) -> Vector3:
 	if r.kind.spits.is_empty(): return was
@@ -967,6 +992,7 @@ func _marks() -> void:
 			var up := clampf(r.age / 0.4, 0.0, 1.0)
 			if light: light.add(Vector3(r.x, 0.047, r.z), rr * 3.6 * up, Color(CHAMP_COL, 0.34))
 			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.08 * 2 * up, Color(CHAMP_COL, 0.95)); rings.add(Vector3(r.x, 0.051, r.z), rr * 0.93 * 2 * up, Color(CHAMP_COL, 0.5))
+		if u.hero and crests: crests.add_xf(Transform3D(Basis.from_scale(Vector3.ONE * rr * 1.2 * clampf(r.age / 0.4, 0.01, 1.0)), Vector3(r.x, 0.05, r.z)), Color.WHITE)
 		if u.id == pointed and u.id != selected: rings.add(Vector3(r.x, 0.055, r.z), rr * 1.25 * 2, Color(1.0, 0.92, 0.7, 0.6))
 		if u.id == selected: rings.add(Vector3(r.x, 0.056, r.z), rr * 1.25 * 2, Color("#D9A441"))
 	traits.end(); collars.end()

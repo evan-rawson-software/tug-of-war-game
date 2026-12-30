@@ -1,6 +1,7 @@
 # Films every move of units on plain ground, from the battle's own angle and by its own rules, to judge and compare animations.
 #   xvfb-run godot --path . --rendering-driver opengl3 res://godot/battle/tools/anim_film.tscn -- --out <dir> [--units grunt,skeleton | all] [--part 0/4]
 #         [--size 480x360] [--level 1] [--strip] [--side 0] [--foe: show the opponent] [--plain: without its ability in the fight, so that the rows line up] [--walk 6: how far it walks up]
+#         [--move clap4: a hero's own move in place of its ability; without it all its moves, one after the other (a strip has a row for each)]
 # Each unit: it walks up, strikes (or shoots) a sturdy opponent for a while, is struck, dodges, does its ability move, stands, falls.
 # Writes <dir>/<unit>/f0000.png ... at 24 a second (--strip: one sheet a unit, <dir>/<unit>.png, a row for each part).
 extends Node
@@ -9,6 +10,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
+const Heroes := preload("res://godot/battle/tools/hero_defs.gd")
 const View := preload("res://godot/battle/battle_view.tscn")
 const FPS := 24
 
@@ -41,7 +43,7 @@ func _ready() -> void:
 	var m := ShaderMaterial.new(); m.shader = sh; g.material_override = m; g.position.y = -0.01; view.add_child(g)
 	cam = Camera3D.new(); cam.fov = 12; view.add_child(cam); cam.current = true
 	var all := []
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS: if b.get("unit") != null: all.append(_slug(b.unit.name))
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + Heroes.all(): if b.get("unit") != null: all.append(_slug(b.unit.name))
 	for q in GD.SUMMONS.values(): all.append(_slug(q.name))
 	var want: Array = []
 	for s in (all if a["--units"] == "all" else Array(a["--units"].split(","))): if not s in want: want.append(s)
@@ -52,7 +54,7 @@ func _ready() -> void:
 static func _slug(s) -> String: return String(s).to_lower().replace(" ", "_")
 
 func _def(slug: String) -> Dictionary:
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS: if b.get("unit") != null and _slug(b.unit.name) == slug: return b
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + Heroes.all(): if b.get("unit") != null and _slug(b.unit.name) == slug: return b
 	for q in GD.SUMMONS.values(): if _slug(q.name) == slug: return {"id": "", "rarity": "Bronze", "faction": "Undead", "element": "Shadow", "unit": q}
 	return {}
 
@@ -85,7 +87,9 @@ func _film(slug: String) -> void:
 	var dt := 1.0 / FPS; var acc := 0.0; var marks := {}; var ims := []; var f := 0
 	var hits := 0; var phase := "walk"; var left := 999; var dead := false
 	var ab := float(k.ability_len)
-	while f < 760:
+	var todo: Array = [a["--move"]] if a.has("--move") else k.moves.keys(); var began := []; todo = todo.duplicate()
+	if todo: ab = float(k.clips[todo[0]])
+	while f < 1100:
 		acc += dt
 		while acc >= L.DT:
 			st.phase = "combat"; Sim.tick(st, L.DT); acc -= L.DT
@@ -100,7 +104,9 @@ func _film(slug: String) -> void:
 				"blows": phase = "struck"; marks.struck = f; left = 34
 				"struck":
 					phase = "ability"; marks.ability = f; left = int((ab if ab > 0 else 0.2) * FPS) + 8
-					if ab > 0: view.play_ability(u.id)
+					if todo: began.append([f, left]); view.units.play_ability(u.id, todo.pop_front())
+					elif ab > 0: view.play_ability(u.id)
+				"ability" when todo: left = int(k.clips[todo[0]] * FPS) + 8; began.append([f, left]); view.units.play_ability(u.id, todo.pop_front())
 				"ability": phase = "stand"; marks.stand = f; left = 46
 				"stand":
 					phase = "die"; marks.die = f; left = int(view.units.DEATH[view.units.type_of(u)] * FPS) + 4; _drop(u)
@@ -122,6 +128,8 @@ func _film(slug: String) -> void:
 		var C := vp.size; var beat: float = u.ivl * FPS; var loop_: float = k.walk_len * FPS / (k.walk_len / maxf(0.01, k.stride) * u.spd * L.SX / k.scale if k.stride > 0.15 else 1.0)
 		var h1: float = marks.blows + beat if u.ivl < 2.6 else marks.blows + 0.0
 		var rows := [[maxf(8, marks.blows - loop_ - 1), loop_ / 10.0], [h1 - 8, 2.0], [h1 + beat - 8, 2.0], [marks.struck, 3.4], [marks.ability, (marks.stand - marks.ability) / 10.0], [marks.stand, 4.6], [marks.die, (ims.size() - marks.die) / 10.0]]
+		if began: rows.remove_at(4)
+		for i in began.size(): rows.insert(4 + i, [began[i][0], began[i][1] / 10.0])
 		var sheet := Image.create(C.x * 10, C.y * rows.size(), false, Image.FORMAT_RGB8)
 		for r in rows.size(): for c in 10: sheet.blit_rect(ims[clampi(roundi(rows[r][0] + rows[r][1] * c), 0, ims.size() - 1)], Rect2i(Vector2i.ZERO, C), Vector2i(c * C.x, r * C.y))
 		sheet.save_png(folder + ".png")

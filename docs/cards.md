@@ -111,6 +111,17 @@ still with Calm effects), and a co-op team reads who found it. Until it has a mo
 drawn with (`godot/battle/lent.gd`): one of the same shape, since each model stands on a plinth made for its shape. Its own files go before that, so once they are in, remove `look`.
 Test: `godot/ui/tests/uniques_ui_test.gd`. Pictures: `godot/ui/tools/unique_shots.gd`.
 
+**Hero buildings** (`"hero": true`, `GD.HERO_BUILDINGS`; `godot/ui/core/heroes.gd`). One unit, and an ability at each level up to 5 in place of the
+two paths (Evan, 2026-12-29). The card has a star in a laurel on its corner; the word "Hero" stands beside the roll's on the sheet and in battle.
+
+- **Sheet:** the unit's name without a number, its stats beside the stage, and a list of the five abilities, `Lv 1` to `Lv 5`: those learnt in full
+  ink, the others paler with their level in an empty frame.
+- **Battle:** the details and the unit's panel have the ability's line while there is one, and a chip for each from level 2 on. What the next
+  level teaches stands by its numbers ("+ Hammer throw"), with its text in the Upgrade button's tooltip, and all still to come in the chip
+  "Lv 4–5 abilities".
+
+Test: `godot/ui/tests/hero_card_test.gd`. Pictures: `godot/ui/tools/hero_shots.gd`.
+
 **Hover.** Where buildings are picked, a hovered tile shows its sheet in the inspector without being chosen; leaving brings the chosen
 one back. Relics, boons and wares: see Choosing a tile. With a controller each tile shows as it is reached.
 
@@ -134,7 +145,7 @@ a line under the badges ("Strong against, weak to") and the battle console a chi
    building are"). In battle the details panel names them the same way, the build cards wear both icons in their lower corners, and a
    card's tooltip names them. What they are good and bad against shows beside the enemies met (`godot/battle_ui/matchups.gd`).
 4. Auras: the ability and what units from adjacent buildings gain, with no stage and no stats.
-5. The two **upgrade paths**, side by side in two boxes with "or" between them, under "Pick one at Lv 4". A path
+5. The two **upgrade paths** (a hero's five abilities stand here instead: Hero buildings, above), side by side in two boxes with "or" between them, under "Pick one at Lv 4". A path
    gets stronger with every later level (a loading tip says so); only one that stops doing so says when.
 
 There is no icon for the building's kind or the unit's type. The ability line (`card`) and the two paths' lines are written once, beside
@@ -159,7 +170,7 @@ your unit going left to right. The camera only stands closer than a battle's can
 - **Then its abilities, one by one** (Evan, 2026-12-23: "a looping animation of it moving, attacking and using its abilities one by
   one"). A short scene of 2 to 4.5 seconds for the unit's own ability, then one for its path once it has one, with the ability's name
   at the foot of the picture, and it starts over. While the player points at a path's box on the sheet, the stage shows that path,
-  starting with its scene. The scenes are in `stage_plays/`, one file for each faction, one for the commanders' buildings and one for the uniques, and `stage_scenes.gd` says how to write one.
+  starting with its scene. The scenes are in `stage_plays/`, one file for each faction, one for the commanders' buildings, one for the uniques and one for the heroes, and `stage_scenes.gd` says how to write one. A hero's stage plays every ability it knows at the level shown.
   A scene may set a unit up (its health, when an ability is ready), but the rules do the rest. **A new spawner or path needs a
   scene:** `godot/tests/stage_test.gd` fails without one, and plays each to see that its ability really happens.
 - **One thing isn't true to size:** units that shoot stand 6 to 9 m from the dummy, not at their full range (up to 24 m), or they

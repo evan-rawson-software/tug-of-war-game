@@ -1,0 +1,91 @@
+{
+ "slug": "morthen_coldgrave",
+ "hit": 14,
+ "abilityHit": null,
+ "actions": {
+  "idle": 88,
+  "walk": 44,
+  "attack": 38,
+  "attack2": 38,
+  "cast": 38,
+  "blizzard": 38,
+  "die": 52
+ },
+ "tier": 2,
+ "element": "Frost",
+ "groups": {
+  "base": 10495,
+  "W_0": 200,
+  "E_Fire_0": 548,
+  "E_Fire_1": 728,
+  "E_Fire_2": 940,
+  "E_Frost_0": 504,
+  "E_Frost_1": 440,
+  "E_Frost_2": 480,
+  "E_Storm_0": 524,
+  "E_Storm_1": 1268,
+  "E_Storm_2": 588,
+  "E_Earth_0": 300,
+  "E_Earth_1": 616,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 468,
+  "E_Shadow_1": 644,
+  "E_Shadow_2": 920,
+  "E_Light_0": 576,
+  "E_Light_1": 836,
+  "E_Light_2": 920,
+  "E_Aether_0": 127,
+  "E_Aether_1": 168,
+  "E_Aether_2": 254
+ },
+ "top": 2.875,
+ "mounts": {},
+ "tris": [
+  10999,
+  11439,
+  11919
+ ],
+ "light": [
+  4697,
+  4985,
+  5321
+ ],
+ "palette": {
+  "own": [
+   "#f1fbff",
+   "#b4cfdd",
+   "#4a6480"
+  ],
+  "ownD": [
+   "#8fb0c4",
+   "#4d6c88",
+   "#1b2942"
+  ],
+  "cloth": [
+   "#dcd6e2",
+   "#948ba6",
+   "#3a3150"
+  ],
+  "bone": [
+   "#f0eee2",
+   "#aeaab4",
+   "#474360"
+  ],
+  "iron": [
+   "#4a4a60",
+   "#292838",
+   "#12111b"
+  ]
+ },
+ "hit2": 14,
+ "moves": {
+  "cast": [
+   11,
+   0.12
+  ],
+  "blizzard": [
+   11,
+   0.3
+  ]
+ }
+}

@@ -91,6 +91,10 @@ var tower_kinds: Array = []   # how each player's shots look (TowerShot.kinds)
 var stones: Batch
 var links: Batch      # a Chain hook's chain, and the hook at its end
 var hooks: Batch
+var hammers: Batch    # a hero's hammer on its way (Hammer throw), the bolts of her Thunderclap, and the gold rings under heroes
+var shocks: Batch
+var crests: Batch
+var bits := {}        # the other heroes' small things by name: leaf, ice, flake, lance, cog, cut (small_shots.gd)
 var pops: Batch       # the burst of a unit that splits
 var streaks: Batch    # what a unit that leaps out of its building draws behind it (entrances.gd)
 var _glows: Array = []
@@ -142,7 +146,10 @@ func _ready() -> void:
 	im.next_pass = edge
 	links = Batch.new(self, Big.mesh(Small.link()) if drawn else _link_mesh(), ink if drawn else im, 32, false)
 	hooks = Batch.new(self, Big.mesh(Small.hook()) if drawn else _hook_mesh(), ink if drawn else im, 4, false)
+	hammers = Batch.new(self, Big.mesh(Small.hammer()), ink, 2, false); shocks = Batch.new(self, Big.mesh(Small.shock()), ink, 2, false); crests = Batch.new(self, Big.mesh(Small.crest()), ink, 4, true)
 	pops = Batch.new(self, Big.mesh(Small.pop()), ink, 8, false)
+	var small := {"leaf": Small.leaf(), "ice": Small.ice(), "flake": Small.flake(), "lance": Small.lance(), "cog": Small.cog(), "cut": Small.cut()}
+	for b in small: bits[b] = Batch.new(self, Big.mesh(small[b]), ink, 8, false)
 	var tm := StandardMaterial3D.new(); tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; tm.vertex_color_use_as_albedo = true; tm.vertex_color_is_srgb = true
 	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; tm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	streaks = Batch.new(self, bx, tm, 32, false)
@@ -327,6 +334,10 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 			if r.type == "siege": s.col = Color(units.BALL.get(r.kind.slug, "#8a8178"))
 			if f.shot.goblin: s.rider = units.thrown(r.u); s.riders = units
 		elif r.type == "flyer": s.from = units.spit(r, s.from)
+		elif r.kind.moves and r.kind.launch >= 0: s.from = units.muzzle(r)      # a hero's spell leaves its staff or its hand
+		if f.shot.stun > 0.0:   # Hammer throw: the hammer itself, out of her hand (battle_abilities.gd brings it back)
+			s.kind = "hammer"; s.type = "siege"; s.from = units.hand(r); s.hh = maxf(0.8, s.from.distance_to(s.to) * 0.22)
+			units.arm(r, false); s.units = units
 	_shots.append(s)
 
 func _land(s: Dictionary) -> void:
@@ -350,6 +361,7 @@ func _land(s: Dictionary) -> void:
 			puffs(Vector3(b.x, 0.3, b.z), Color("#b49d7c"), 7, 0.6, 0.8, 0.9, 0.7, 0.6); sparks(Vector3(b.x, 0.4, b.z), Color("#d8c7a6"), 8, 4, 0.5, 0.08, -12, 1.2)
 			# by the rules' own place, so that every screen of a co-op battle has the hole in the same spot
 			if s.shot.landed and not s.shot.missed(): scars.shell(way.at(s.shot.at.x, s.shot.at.y))
+		"hammer": abilities.hammer_lands(b, s.r, s.units)
 		_:
 			if s.el < 0 or s.shot.missed(): sparks(b, s.col, 7, 3.0, 0.35, 0.08); flash(b, s.col, 0.9, 0.16)
 	if s.tower: elements.hit(s.el, b, b - s.from, TOWER_STAGE)
@@ -397,6 +409,9 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 						who.basis = (Basis(Vector3.UP, atan2(B.x - A.x, B.z - A.z)) * Basis(Vector3.RIGHT, 0.5 if calm else TAU * k)).scaled(Vector3.ONE * s.rider[0].scale)
 						who.position = p + Vector3(0, s.s + 0.3, 0) - who.basis.orthonormalized() * Vector3(0, mid, 0)
 				if s.look.stage >= 2: _tail(s, p, sdt)
+			"hammer":
+				var p: Vector3 = _way(s, k)
+				abilities.hammer_flies(p, B - A, s.t, s.units.team_col(s.units.whose(s.r.u))); _comet(s, k)
 			"big":
 				var p := _way(s, k); var d := _way(s, minf(1.0, k + 0.02)) - _way(s, maxf(0.0, k - 0.02))
 				if d.length_squared() > 1e-10: p += d.normalized() * s.s * (1.0 - k)      # it leaves with its feathers at the crystal, and strikes with its point
@@ -500,7 +515,8 @@ func _tail(s: Dictionary, p: Vector3, sdt: float) -> void:
 	if sdt > 0 and not calm and st >= 3 and s.el < 0: _emit(_glows, GLOW_CAP, p, Vector3((randf() - 0.5) * 0.8, 0.2, (randf() - 0.5) * 0.8), 0.35, big * 0.7, 0.02, s.look.col, 0.8, 0, 1)
 
 # lightning: a jagged bolt from a to b whose kinks change a few times a second, so it crackles
-func _lightning(a: Vector3, b: Vector3, col: Color, thick: float, alpha: float, seed_v: int) -> void:
+# solid: with a body of its colour round it, which shows on pale ground too
+func _lightning(a: Vector3, b: Vector3, col: Color, thick: float, alpha: float, seed_v: int, solid := false) -> void:
 	var n := 6
 	var pts := []
 	var s := seed_v
@@ -516,13 +532,14 @@ func _lightning(a: Vector3, b: Vector3, col: Color, thick: float, alpha: float, 
 		pts.append(p)
 	for i in n:
 		_beam(pts[i], pts[i + 1], thick * 3, Color(col, alpha * 0.25))
+		if solid: _beam(pts[i], pts[i + 1], thick * 2.2, Color(col, alpha * 0.9), streaks)
 		_beam(pts[i], pts[i + 1], thick, Color(1, 1, 1, alpha))
 
-func _beam(a: Vector3, b: Vector3, thick: float, c: Color) -> void:
+func _beam(a: Vector3, b: Vector3, thick: float, c: Color, into := beam) -> void:
 	var d := b - a; var ln := d.length()
 	if ln < 1e-4: return
 	var basis := Basis(Quaternion(Vector3.UP, d / ln)).scaled_local(Vector3(thick, ln, thick))
-	beam.add_xf(Transform3D(basis, (a + b) / 2), c)
+	into.add_xf(Transform3D(basis, (a + b) / 2), c)
 
 # ---------- reading the battle's effects ----------
 func _on_fx(f: Dictionary, units, towers: Array) -> void:
@@ -537,7 +554,8 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 		"shot", "tshot": _launch(f, units, towers)
 		"zap":
 			var p := way.at(f.b.pos, f.b.lat, 1.0)
-			sparks(p, Color("#cfe8ff"), 6, 4, 0.3, 0.09); flash(p, Color("#9fd0ff"), 0.9, 0.15)
+			var hero: bool = f.get("hero", false)
+			sparks(p, Color("#cfe8ff"), 12 if hero else 6, 4, 0.3, 0.09); flash(p, Color("#9fd0ff"), 1.2 if hero else 0.9, 0.15)
 		"bolt":
 			var x := L.wx(f.pos); var z := way.z(f.pos, f.lat)
 			flash(Vector3(x, 0.6, z), Color("#cfe8ff"), 3.2, 0.3); sparks(Vector3(x, 0.3, z), Color("#e6f3ff"), 18, 7, 0.45, 0.11, -9, 1)
@@ -553,7 +571,8 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			if fire: puffs(Vector3(x, 0.5, z), Color("#5b4e4a"), 4, 0.6, 0.9, 0.5, 1.2, 0.45)
 
 func begin_frame() -> void:
-	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); shells.begin(); bangs.begin(); stars.begin(); casts.begin(); stones.begin(); links.begin(); hooks.begin(); pops.begin(); streaks.begin(); elements.begin()
+	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); big.begin(); shells.begin(); bangs.begin(); stars.begin(); casts.begin(); stones.begin(); links.begin(); hooks.begin(); hammers.begin(); shocks.begin(); crests.begin(); pops.begin(); streaks.begin(); elements.begin()
+	for b in bits.values(): b.begin()
 
 # st: the battle; sdt battle seconds this frame; rdt real seconds; t: real clock (for crackle)
 func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Array) -> void:
@@ -577,7 +596,7 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	scars.update(units, sdt, sdt if st.phase == "combat" else rdt)
 	snares.update(st, units, rings, sdt, rdt)
 	cart.update(st, sdt, rdt)
-	abilities.frame(fxl, units, sdt, t)
+	abilities.frame(fxl, units, sdt, t, sdt if st.phase == "combat" else rdt)
 	abilities.marks(st, units, sdt, t)
 	elements.calm = calm; elements.step(sdt if st.phase == "combat" else rdt, rdt)
 	_step_parts(_glows, sdt, rdt)
@@ -586,7 +605,10 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 		var al: float = minf(1.0, f.t * 8.0)
 		if f.k != "zap" and f.k != "bolt" and f.k != "burst": continue
 		var sd := int(floor(t * 14.0)) * 7 + roundi(float(f.pos if f.get("pos") != null else (f.b.pos if f.get("b") != null else 0.0)) * 13.0)
-		if f.k == "zap":
+		if f.k == "zap" and f.get("hero", false):      # a hero's lightning leaps over the heads between them
+			var a := way.at(f.a.pos, f.a.lat, 1.6); var b := way.at(f.b.pos, f.b.lat, 1.2); var top := (a + b) / 2 + Vector3(0, minf(2.0, 0.7 + 0.35 * a.distance_to(b)), 0)
+			_lightning(a, top, Abilities.BOLT, 0.075, al, sd + 1, true); _lightning(top, b, Abilities.BOLT, 0.075, al, sd + 2, true)
+		elif f.k == "zap":
 			_lightning(way.at(f.a.pos, f.a.lat, 1.1), way.at(f.b.pos, f.b.lat, 1.0), Color("#9fd0ff"), 0.05, al, sd + 1)
 		elif f.k == "bolt":
 			_lightning(way.at(f.pos, f.lat) + Vector3(1.2, 16, -0.8), way.at(f.pos, f.lat, 0.1), Color("#a9d6ff"), 0.12, al, sd + 3)
@@ -596,10 +618,11 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	for z in st.zones:
 		var p := way.at(z.pos, z.lat, 0.04)
 		var poison: bool = z.poison
-		var c := Color("#8FC85A") if poison else Color("#F28A3C")
+		var snow: bool = z.has("slow")   # a Blizzard: battle_abilities.gd draws the storm over it
+		var c := Color("#8FC85A") if poison else Color("#F28A3C") if not snow else Color("#8fd0f4")
 		var a := clampf(z.t * 2.0, 0.0, 1.0) * (0.55 + 0.12 * sin(t * 6.0 + p.x))
 		patches.add(p, z.r * L.SZ * 2.2, Color(c, a))
-		if sdt > 0 and randf() < sdt * 22.0:
+		if not snow and sdt > 0 and randf() < sdt * 22.0:
 			var q := p + Vector3((randf() - 0.5) * z.r * 1.4, 0.1, (randf() - 0.5) * z.r * 1.2)
 			_emit(_glows, GLOW_CAP, q, Vector3(0, 1.2 + randf(), 0), 0.7, 0.12, 0.03, c.lightened(0.3), 1.0, 0, 0.5)
 	_draw_parts(_glows, glow)
@@ -607,4 +630,5 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	fx_usec = Time.get_ticks_usec() - t0
 
 func end_frame() -> void:
-	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); shells.end(); bangs.end(); stars.end(); casts.end(); stones.end(); links.end(); hooks.end(); pops.end(); streaks.end(); elements.end()
+	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); big.end(); shells.end(); bangs.end(); stars.end(); casts.end(); stones.end(); links.end(); hooks.end(); hammers.end(); shocks.end(); crests.end(); pops.end(); streaks.end(); elements.end()
+	for b in bits.values(): b.end()

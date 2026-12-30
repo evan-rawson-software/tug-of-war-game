@@ -50,7 +50,7 @@ func _ready() -> void:
 	units = Units.new(); units.name = "Units"; add_child(units)
 	power = Power.new(); power.name = "Power"; add_child(power)
 	power.fx = fx; fx.power = power; units.power = power; power.units = units
-	units.shadows = fx.shadows; units.rings = fx.rings; units.light = fx.patches
+	units.shadows = fx.shadows; units.rings = fx.rings; units.light = fx.patches; units.crests = fx.crests
 	units.entrances = Entrances.new(fx, units); units.entrances.came.connect(units.arrived.emit)
 	camera = Cam.new(); camera.name = "Camera"; add_child(camera)
 	camera.current = true

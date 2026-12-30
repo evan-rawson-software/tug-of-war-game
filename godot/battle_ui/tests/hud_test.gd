@@ -63,6 +63,10 @@ func _run() -> void:
 		var u = GD.DEF[id].get("unit")
 		if u != null: for k in u.traits: ok(Ctl.TRAIT.has(k), "%s's %s has a name" % [u.name, k])
 	for t in load("res://godot/run/run.gd").TRAITS(): ok(Ctl.TRAIT.get(t.id) == t.name, "%s has its name" % t.id)
+	var named := {}   # a hero's own traits are called what the ability is that gives them
+	for d in GD.HERO_BUILDINGS: for a in d.abilities: for k in a.gives: if k in load("res://godot/sim/hero_abilities.gd").ALL + ["clap4", "hammer"] and not named.has(k): named[k] = a.name
+	for k in named: ok(Ctl.TRAIT.get(k) == named[k], "%s is %s, not %s" % [k, named[k], Ctl.TRAIT.get(k)])
+	ok(named.size() == 20, "every hero's trait was looked at: %d" % named.size())
 	for id in GD.SUMMONS:
 		for k in GD.SUMMONS[id].traits: ok(Ctl.TRAIT.has(k), "%s's %s has a name" % [id, k])
 
@@ -100,6 +104,7 @@ func _run() -> void:
 		ctl.cell_tap(spot[0].x, spot[0].y); ctl.select_building(ctl.side().placed[0].uid); await frames(1)
 		ok(hud.details_stats.text != "" and hud.details_ability.text != "", id + ": stats and ability show")
 		var b = ctl.side().placed[0]
+		if Sim.isHero(def): continue   # no paths: godot/ui/tests/hero_card_test.gd
 		while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 99990.0; ctl.upgrade()
 		await frames(1)
 		ok(ctl.info().picking and hud.box.path_row.is_visible_in_tree() and hud.box.paths[0].name.text.contains(def.paths.A.name) and hud.box.paths[1].name.text.contains(def.paths.B.name) and hud.command("PathA") != null and hud.command("PathB") != null and hud.command("Upgrade") == null, id + ": both paths show when it's time to pick")
