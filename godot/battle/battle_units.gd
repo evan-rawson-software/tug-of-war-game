@@ -35,8 +35,8 @@ const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 const METRE := 1.2                               # world units per metre of the models
 # The Skeleton and the Flung Goblin, which a fight calls up in the middle of the crowd, are drawn bigger than they were modelled, so that they are
 # as easy to see as the smaller units a building sends (Evan, 2026-12-29: "Check the size of other spawned units like skeletons and goblins")
-const SIZE := {"skeleton": 1.15, "flung_goblin": 1.4, "ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 1.36, "the_headsman": 1.9, "sleeping_giant": 2.0}
-const MODEL := {"the_headsman": "grunt", "sleeping_giant": "stone_titan"}         # units drawn with another's model, in their own size and look
+const SIZE := {"skeleton": 1.15, "flung_goblin": 1.4, "ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 1.36, "the_headsman": 1.9, "sleeping_giant": 2.75}
+const MODEL := {"the_headsman": "grunt"}         # units drawn with another's model, in their own size and look
 const FPS := 24.0
 # the attack frame (24 a second) on which the blow lands
 # (Classic's; a Warband model's own meta json gives its frames)
@@ -268,7 +268,7 @@ func _file(slug: String, art: String) -> String:
 # Beastkin and Automata were never made in Classic
 func _path(slug: String) -> String:
 	if art_set == "": art_set = wanted_art()
-	for a in [art_set, "warband", "classic"]:
+	for a in [art_set, "warband", "classic", "ink"]:      # (what was made for Ink Legend only is drawn so in the older sets too)
 		for p in [_file(slug, a), _light(slug, a)]:
 			if ResourceLoader.exists(p): return p
 	return _file(slug, art_set)
@@ -303,7 +303,7 @@ func _notification(what: int) -> void:
 # late: how far into the clip it starts
 func play_ability(id: int, clip := "ability", late := 0.0) -> bool:
 	var r: Rec = recs.get(id)
-	if r == null or r.dying >= 0: return false
+	if r == null or r.dying >= 0 or r.u.giant and r.u.riseT > 0.0: return false      # (the giant is getting up: sleeper.gd)
 	if r.abil_t >= 0 and r.anim == "ability": r.anim = ""      # one move cuts another short
 	r.abil_clip = clip if r.kind.clips.has(clip) else "attack"
 	r.abil_t = late
@@ -511,6 +511,7 @@ func _acquire(u) -> Rec:
 	r.big = grown(r.kind) if u.champion else 1.0
 	r.tall = clampf(1.0 + TITAN_STEP * (u.nth - 1), 1.0, TITAN_MOST)
 	r.size *= r.tall
+	if u.giant: r.tall = Sleeper.awake(_st)
 	if u.hero and r.big == 1.0: r.tall = HERO      # (its `rad` makes it wider already)
 	if r.big > 1.0: r.size = r.big * 1.1
 	r.lift = 0.0; r.part = 1.0; r.splits = false; r.hop = -1.0; r.out = Vector3.ZERO; r.come = null
@@ -731,6 +732,7 @@ func _ink_marks(on: bool) -> void:
 		_hard = GradientTexture2D.new(); _hard.gradient = g; _hard.fill = GradientTexture2D.FILL_RADIAL; _hard.fill_from = Vector2(0.5, 0.5); _hard.fill_to = Vector2(1.0, 0.5); _hard.width = 128; _hard.height = 128
 	m.albedo_texture = _hard if on else _soft
 
+var asleep := []                  # the giant's clip while he sleeps, and how far into it he is (sleeper.gd)
 var _lordless := false          # the last frame drew this battle, and the last boss wasn't out yet
 # where on the screen's lane an attack goes; at: as the rules keep it in Unit.struck
 var foe_x: float = L.TOWER_X[1]   # where the enemy's tower stands
@@ -857,7 +859,8 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		elif sdt > 0:
 			r.aw = (1.0 if ca >= hit - 1e-6 else minf(1.0, r.aw + sdt / 0.08)) if ca >= 0 else maxf(0.0, r.aw - sdt / 0.12)
 			r.aw_hit = hit
-		if r.come and r.come.how == "stand" and r.come.t < r.come.dur:      # its fall, backwards
+		if u.giant and u.riseT > 0.0: Sleeper.stir(r, u.riseT, _st, asleep); r.anim = "wake"
+		elif r.come and r.come.how == "stand" and r.come.t < r.come.dur:      # its fall, backwards
 			ap.play("die"); ap.seek(minf(k.die_len, 1.1) * (1.0 - r.come.k()), true); r.anim = "up"
 		elif abil: pass
 		elif ca >= 0:
@@ -891,7 +894,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	# the root: place, facing, size; a jolt back when struck, a lean aside on a dodge; sinking at the end of a death
 	var h := 0.0; var d2 := 0.0; var y := 0.0
 	if not dying:
-		if r.hit_t < 0.5 and r.boss == null: h = r.hit_t / 0.05 if r.hit_t < 0.05 else exp(-9.0 * (r.hit_t - 0.05)) * cos(18.0 * (r.hit_t - 0.05))
+		if r.hit_t < 0.5 and r.boss == null and not u.giant: h = r.hit_t / 0.05 if r.hit_t < 0.05 else exp(-9.0 * (r.hit_t - 0.05)) * cos(18.0 * (r.hit_t - 0.05))
 		if r.dodge_t < 0.45: d2 = sin(minf(1.0, r.dodge_t / 0.45) * PI)
 		if r.come: y = entrances.off(r).y
 	elif not r.splits:
@@ -926,12 +929,12 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	var at := r.from if dives else Vector2(r.x, r.z)
 	r.node.position = Vector3(at.x - fxx * back - fzz * side, y, at.y - fzz * back + fxx * side)
 	r.node.basis = Basis.from_euler(Vector3(-0.16 * h + fl.z, r.yaw + fl.y, 0.22 * d2 + fl.w), EULER_ORDER_YXZ).scaled_local(Vector3(wide, 1.0 / wide, wide) * s)
-	if u.giant and u.riseT > 0.0: r.node.transform = Sleeper.rising(r, u.riseT, _st)
+	if u.giant and not dying: Sleeper.rising(r, u.riseT, _st)
 	if fl.w or r.come and fl.z: r.node.position += Vector3(0, k.mid * s, 0) - r.node.basis.orthonormalized() * Vector3(0, k.mid * s, 0)   # a flyer rolls about its body, not the ground, and so does a goblin that tumbles
 	# struck flash, frozen tint, cloak, and a pulse on glowing parts as a blow lands
 	var f := Vector4.ZERO
 	if not dying:
-		f.x = clampf(u.hit / 0.15, 0.0, 1.0) * (0.45 if r.boss else 1.0)   # he is always being struck
+		f.x = clampf(u.hit / 0.15, 0.0, 1.0) * (0.45 if r.boss or u.giant else 1.0)   # these two are always being struck
 		if r.come: f.x = -entrances.flat(r)      # new: still a cutout in its side's colour
 		f.y = 1.0 if u.frozenT > 0 else 0.0
 		f.z = 1.0 if u.cloaked or u.vanishT > 0 or absf(r.ox) > BLINK else 0.0   # a blink across the lane is a shadow while it slides

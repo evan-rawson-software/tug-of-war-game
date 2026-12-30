@@ -1,40 +1,46 @@
-# The Sleeping Giant while he sleeps (Sim.wakeGiant): he lies across the lane on his back, breathes, and flinches as he is struck. Awake he
-# is a unit like any other (battle_units.gd), which gets up out of this very pose (rising). Looks only: it reads the battle and never changes it.
-# His model is a stand-in, a Titan's, till he has one of his own.
+# The Sleeping Giant while he sleeps (Sim.wakeGiant): he lies across the lane on his back and snores, and flinches as he is struck. Awake he
+# is a unit like any other (battle_units.gd), but for his first two seconds, in which he gets up out of this very pose: stir() and rising().
+# His clips sleep, flinch and wake are in tools/blender/ink/moves/sleeping_giant.py. Looks only: it reads the battle and never changes it.
 extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const Ink := preload("res://godot/ink/ink.gd")
-const TEAM_WIDER := 0.45      # how much longer he is for every lane's width more that a team's lane has
-const STONE := Color("#8f8a80")
+const TEAM_WIDER := 0.5      # how much longer he is for every lane's width more that a team's lane has
+const AWAY := 1.08            # his middle lies this far behind the spot he gets up on (metres of the model; AWAY in his moves)
+const TURN := [0.52, 0.94]    # the part of getting up in which he steps round to face the other side
 
 var units
 var fx
 var _k = null                 # his Kind
 var _node: Node3D
+var _ap: AnimationPlayer
 var _g := {}                  # st.giant
 var _t := 0.0
-var _hurt := 0.0              # a jolt, 1 as he is struck hard
 var _had := 0.0               # the damage he had at the last look
+var _calm := 0.0              # how long till he flinches again
 var _z := []                  # the Zs over him
 var _s := 1.0
 
 func _init(u, f) -> void: units = u; fx = f
 
-func show_battle(st: Dictionary) -> void:
-	_g = {}
+func _gone() -> void:
 	if _node: _node.queue_free(); _node = null
 	for z in _z: z.queue_free()
 	_z.clear()
+
+func show_battle(st: Dictionary) -> void:
+	_g = {}; _gone()
 	if not st.has("giant") or not st.giant.asleep: return
 	_g = st.giant
 	_k = units.kind("sleeping_giant")
 	_node = units._make(_k); add_child(_node)
-	if _k.ink: Ink.dress(units._mesh_of(_node), _k.ink, -1)
-	units._mesh_of(_node).set_instance_shader_parameter("team_col", Vector3(STONE.r, STONE.g, STONE.b))
+	Ink.dress(units._mesh_of(_node), _k.ink, -1)
 	_s = size(_k, st)
 	_had = _g.dealt[0] + _g.dealt[1]
-	_node.transform = lying(_k, _g.pos, _s)
+	_node.transform = lying(_g.pos, _s)
+	_ap = _node.find_child("AnimationPlayer", true, false)
+	_ap.get_animation("sleep").loop_mode = Animation.LOOP_LINEAR
+	_ap.play("sleep"); _ap.advance(0.0)
 	for i in 3:
 		var z := Label3D.new(); z.text = "Z"; z.billboard = BaseMaterial3D.BILLBOARD_ENABLED; z.font_size = 96; z.outline_size = 26; z.pixel_size = 0.011
 		z.modulate = Color("#fff4d0"); z.outline_modulate = Color("#241d2c"); z.no_depth_test = true
@@ -43,41 +49,78 @@ func show_battle(st: Dictionary) -> void:
 static func size(k, st: Dictionary) -> float:
 	return k.scale * (1.0 + TEAM_WIDER * (float(st.laneHalf) / L.LANE_HALF - 1.0))
 
-# on his back across the lane, his head at the far side
-static func lying(k, pos: float, s: float) -> Transform3D:
-	var b := Basis(Vector3.RIGHT, -PI / 2).scaled(Vector3.ONE * s)
-	return Transform3D(b, Vector3(L.wx(pos), 0.42 * s, k.top * s * 0.5))
+# how much bigger he is on a team's lane once he is up, so that he doesn't shrink to a child of himself as he rises
+static func awake(st: Dictionary) -> float: return 1.0 + 0.35 * TEAM_WIDER * (float(st.laneHalf) / L.LANE_HALF - 1.0)
 
-# how he gets up, as the rules give him time to: left is what remains of it. Slowly at first, and he sways as he stands
-static func rising(r, left: float, st: Dictionary) -> Transform3D:
-	var q := 1.0 - clampf(left / maxf(0.1, float(st.twists.giant.rise)), 0.0, 1.0)
-	return lying(r.kind, r.u.pos, r.node.basis.get_scale().y).interpolate_with(r.node.transform, smoothstep(0.12, 0.9, q))
+# across the lane, his head at the far side
+static func lying(pos: float, s: float) -> Transform3D:
+	return Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(L.wx(pos), 0.0, AWAY * s))
+
+# how he gets up, in the time the rules give him: left is what remains of it. was: the clip he slept in, and where in it (units.asleep)
+static func stir(r, left: float, st: Dictionary, was: Array) -> void:
+	var ap: AnimationPlayer = r.ap
+	if r.anim != "wake":
+		if was.size() and left > float(st.twists.giant.rise) - 0.25: ap.play(was[0]); ap.seek(was[1], true)
+		ap.play("wake", 0.15)
+	var to: float = _risen(left, st) * float(r.kind.clips.wake)
+	var d := to - ap.current_animation_position
+	if d >= 0.0 and d < 0.25: ap.advance(d)
+	else: ap.seek(to, true)
+
+static func _risen(left: float, st: Dictionary) -> float: return 1.0 - clampf(left / maxf(0.1, float(st.twists.giant.rise)), 0.0, 1.0)
+
+# where he is while he does it: he comes from where he lay to his place and turns to the other side, and his side's colour runs into his cloth
+static func rising(r, left: float, st: Dictionary) -> void:
+	if left <= 0.0:
+		if r.mi.has_meta("dye"):
+			if r.mi.material_override == r.mi.get_meta("dye")[0]: r.mi.material_override = r.mi.get_meta("dye")[1]
+			r.mi.remove_meta("dye")
+		return
+	var q := _risen(left, st)
+	var k := smoothstep(TURN[0], TURN[1], q)
+	var to: Transform3D = r.node.transform
+	var one: float = to.basis.get_scale().y
+	var s := lerpf(size(r.kind, st), one, smoothstep(0.1, 0.9, q))
+	r.node.transform = Transform3D(Basis(Vector3.UP, r.yaw * k).scaled(Vector3.ONE * s), lying(r.u.pos, s).origin.lerp(to.origin, k))
+	# (every unit in one look shares its material, so he gets a copy to dye; whatever dresses him anew meanwhile puts the shared one back on)
+	var dye: Array = r.mi.get_meta("dye", [null, null])
+	if r.mi.material_override != dye[0]:
+		dye = [null, r.mi.material_override]
+		var last: ShaderMaterial = null; var n: ShaderMaterial = dye[1]
+		while n != null:
+			var c: ShaderMaterial = n.duplicate()
+			if last: last.next_pass = c
+			else: dye[0] = c
+			last = c; n = n.next_pass
+		r.mi.material_override = dye[0]; r.mi.set_meta("dye", dye)
+	_dye(dye[0], dye[1], smoothstep(0.12, 0.62, q))
+
+static func _dye(m: ShaderMaterial, full: ShaderMaterial, k: float) -> void:
+	while m != null:
+		for i in 3:
+			var c: String = ["team", "teamD", "teamK"][i]
+			m.set_shader_parameter(c, Ink._v(Ink.NEUTRAL[i]).lerp(full.get_shader_parameter(c), k))
+		m = m.next_pass
 
 # where his bar hangs
 func top() -> Vector3:
-	return Vector3(L.wx(_g.pos), 3.0 * _s / 2.0 + 0.8, 0) if _g.size() else Vector3.ZERO
+	return Vector3(L.wx(_g.pos), 1.72 * _s + 0.6, 0) if _g.size() else Vector3.ZERO
 
 func update(st: Dictionary, rdt: float) -> void:
 	if _node == null: return
-	if not _g.asleep:
-		_node.queue_free(); _node = null
-		for z in _z: z.queue_free()
-		_z.clear()
-		return
-	_t += rdt
+	if not _g.asleep: _gone(); return
+	_t += rdt; _calm -= rdt
 	var now: float = _g.dealt[0] + _g.dealt[1]
-	if now > _had + _g.max * 0.004 and _hurt < 0.3: _hurt = 1.0
+	if now > _had + _g.max * 0.004 and _calm <= 0.0:
+		_calm = 0.95
+		_ap.play("flinch", 0.06); _ap.seek(0.0, false)
 	_had = now
-	_hurt = maxf(0.0, _hurt - rdt * 3.0)
-	var at := lying(_k, _g.pos, _s)
-	var breath := 1.0 + 0.045 * sin(_t * 1.7)
-	at.basis = at.basis * Basis.from_scale(Vector3(1, 1, breath)) * Basis(Vector3.UP, 0.05 * _hurt * sin(_t * 40.0))
-	_node.transform = at
-	var ap: AnimationPlayer = _node.find_child("AnimationPlayer", true, false)
-	if ap.current_animation != "idle": ap.play("idle")
-	ap.advance(rdt * 0.25)
-	units.shadows.add(Vector3(L.wx(_g.pos), 0.034, 0), 5.0 * _s / 2.0, Color(1, 1, 1, 0.8))
+	_ap.advance(rdt)
+	if not _ap.is_playing() or _ap.current_animation == "": _ap.play("sleep", 0.12); _ap.advance(0.0)
+	units.asleep = [_ap.current_animation, _ap.current_animation_position]
+	var x := L.wx(_g.pos)
+	units.shadows.add(Vector3(x, 0.034, -0.9 * _s), 2.5 * _s, Color(1, 1, 1, 0.85)); units.shadows.add(Vector3(x, 0.034, 0.6 * _s), 2.2 * _s, Color(1, 1, 1, 0.7))
 	for i in _z.size():
-		var q := fmod(_t / 3.2 + i / 3.0, 1.0)
-		_z[i].position = Vector3(L.wx(_g.pos) + 0.5 + q * 0.9 + 0.2 * sin(q * 9.0), 1.6 * _s / 2.0 + q * 2.6, -_k.top * _s * 0.42)
-		_z[i].scale = Vector3.ONE * (0.5 + 0.9 * q); _z[i].modulate.a = sin(PI * q); _z[i].outline_modulate.a = sin(PI * q)
+		var q := fmod(_t / 4.0 + i / 3.0, 1.0)
+		_z[i].position = Vector3(x + 0.5 + q * 0.9 + 0.2 * sin(q * 9.0), 1.45 * _s + q * 2.6, -1.35 * _s)
+		_z[i].scale = Vector3.ONE * (0.6 + 1.0 * q); _z[i].modulate.a = sin(PI * q); _z[i].outline_modulate.a = sin(PI * q)

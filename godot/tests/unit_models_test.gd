@@ -27,6 +27,8 @@ const ABILITY := {"pikeman": 0.6, "winterguard_knight": 0.7, "paladin": 0.9, "fr
 # a sixth action, 'emerge': he comes out of his gate (godot/battle/warlord.gd)
 const BOSS := "the_ashen_warlord"
 const BOSS_LIGHT := [12000, 2400 * 1024]
+# the Sleeping Giant, one of him and as long as the lane is wide, may have as many; and he has clips for his sleep in place of an ability (_giant)
+const GIANT := "sleeping_giant"
 
 var dir := "res://assets/units"
 var units := {}   # slug -> its numbers in game_data.json
@@ -49,6 +51,7 @@ func run() -> bool:
 			ok((BU.MODEL[s] in index or only_v2.has(BU.MODEL[s])) and bu.slug_of(u) == s, u.name + " borrows a model that isn't there")
 			continue
 		units[s] = u
+		if s == GIANT: continue      # made for Ink Legend only, like the heroes
 		if only_v2.has(s):
 			ok(FileAccess.file_exists(dir + "/v2/lod/%s.glb" % s), u.name + " has no Warband model, and no Classic one to fall back on")
 			continue
@@ -364,15 +367,15 @@ func _ink_unit(who: String, slug: String, k: BU.Kind) -> void:
 	# its triangles, in its own element
 	for i in 2:
 		var n: int = Ink.mesh(L, own, tier, i * 2, 1).surface_get_array_index_len(0) / 3
-		ok(n <= (BOSS_LIGHT[0] if slug == BOSS else INK_LIGHT[i]), "%s: light model has %d triangles at level %d" % [who, n, i * 9 + 1])
+		ok(n <= (BOSS_LIGHT[0] if slug in [BOSS, GIANT] else INK_LIGHT[i]), "%s: light model has %d triangles at level %d" % [who, n, i * 9 + 1])
 	# it has moves of its own (docs/unit-moves.md): every clip the game plays, the same in the full and the light copy, blows inside them and quick enough for how
 	# often it strikes, loops that close, and a walk whose feet keep up with it
 	var fn: Node = Ink.unit_scene(Ink.unit_path(slug, true))[0].instantiate(); var ln: Node = k.scene.instantiate()
 	var fa: AnimationPlayer = fn.find_child("AnimationPlayer", true, false); var la: AnimationPlayer = ln.find_child("AnimationPlayer", true, false)
 	var acts: Dictionary = J.get("actions", {}); var u: Dictionary = units[slug]
 	for a in ["idle", "walk", "attack", "die"]: ok(fa.has_animation(a), "%s: no %s clip" % [who, a])
-	ok(fa.has_animation("ability") or J.has("moves") or slug in ["skeleton", "flung_goblin"], who + ": no ability clip")
-	for q in {"burrowback": ["dig"], "the_ashen_warlord": ["emerge"]}.get(slug, []): ok(fa.has_animation(q), "%s: no %s clip" % [who, q])
+	ok(fa.has_animation("ability") or J.has("moves") or slug in ["skeleton", "flung_goblin", GIANT], who + ": no ability clip")
+	for q in {"burrowback": ["dig"], "the_ashen_warlord": ["emerge"], GIANT: ["sleep", "flinch", "wake"]}.get(slug, []): ok(fa.has_animation(q), "%s: no %s clip" % [who, q])
 	ok(fa.get_animation_list().size() == la.get_animation_list().size() and fa.get_animation_list().size() == acts.size(), who + ": its two copies and its meta json don't have the same clips")
 	for a in fa.get_animation_list():
 		if la.has_animation(a): ok(_same_clip(fa.get_animation(a), la.get_animation(a)), "%s: the light copy's %s clip is not the full one's" % [who, a])
@@ -385,6 +388,7 @@ func _ink_unit(who: String, slug: String, k: BU.Kind) -> void:
 		if acts.has(a): ok(acts[a] / BU.FPS <= 1.6, "%s: its move %s runs %.2f s" % [who, a, acts[a] / BU.FPS])
 	for a in ["attack", "attack2"]: if acts.has(a) and u.get("ivl"): ok(acts[a] / BU.FPS <= maxf(1.0, float(u.ivl)) * 1.2, "%s: its %s clip runs %.2f s, but it strikes every %.2f" % [who, a, acts[a] / BU.FPS, u.ivl])
 	if slug == BOSS: for q in [["slam", 40], ["roar", 52]]: ok(J.get(q[0]) == q[1], "%s: %s is on frame %s, not %d" % [who, q[0], J.get(q[0]), q[1]])
+	if slug == GIANT: _giant(who, fn, fa)
 	if u.kind != "flying" and u.kind != "siege" and J.get("stride") != null:
 		var tall: float = BU.HERO if Heroes.all().any(func(b): return Heroes.slug(b) == slug) else 1.0      # a hero is drawn bigger, so its steps are longer
 		var rate: float = float(u.spd) * 0.5 / (k.scale * tall) / float(J.stride) * acts.walk / BU.FPS
@@ -404,6 +408,22 @@ func _ink_unit(who: String, slug: String, k: BU.Kind) -> void:
 	ok(units[slug].kind == "flying" or absf(low) <= 0.15, "%s does not stand on the ground (%.2f m)" % [who, low])
 	for n in [fn, ln]: n.free()
 	ink_looks(who, L, func(mi, team, el, t, lev, finish): Ink.wear(mi, L, team, el, t, lev, finish))
+
+# how the Sleeping Giant lies and gets up (sleeper.gd): one pose runs into the next, and getting up takes the time the rules give it
+func _giant(who: String, n: Node, ap: AnimationPlayer) -> void:
+	var sk: Skeleton3D = n.find_child("Skeleton3D", true, false)
+	var at := func(clip: String, end: bool) -> PackedVector3Array:
+		for b in sk.get_bone_count(): sk.reset_bone_pose(b)
+		ap.play(clip); ap.seek(ap.get_animation(clip).length if end else 0.0, true); ap.advance(0.0)
+		return PackedVector3Array(range(sk.get_bone_count()).map(func(b): return sk.get_bone_global_pose(b).origin))
+	var all := range(sk.get_bone_count()); var lies: PackedVector3Array = at.call("sleep", false)
+	for q in [["flinch", false, lies, "starts"], ["flinch", true, lies, "ends"], ["wake", false, lies, "starts"], ["wake", true, at.call("idle", false), "ends"]]:
+		var d := _apart(at.call(q[0], q[1]), q[2], all)
+		ok(d <= 0.25, "%s: %s %s %.2f m from where it should" % [who, q[0], q[3], d])
+	ok(_open(ap.get_animation("sleep")) < 0.03, who + ": his sleep does not close")
+	ok(lies[sk.find_bone("head")].z < -1.5 and lies[sk.find_bone("head")].y < 1.4 and lies[sk.find_bone("foot_L")].z > lies[sk.find_bone("head")].z + 2.0, who + " does not lie on his back with his head at the far side")
+	var rise: float = GD.RUN.TWISTS.filter(func(t): return t.id == "giant")[0].v.rise
+	ok(absf(ap.get_animation("wake").length - rise) < 0.1, "%s gets up in %.2f s, the rules give him %.2f" % [who, ap.get_animation("wake").length, rise])
 
 # how far a loop's last pose is from its first (metres, or a turn's distance)
 static func _open(a: Animation) -> float:
