@@ -166,3 +166,17 @@ def play(u, n, keys, cloth=(), after=None):
         if after: P = after(f, P) or P
         u.key(f, P)
     if cloth: u.old['secondary'](u, n, list(cloth))
+
+def retime(fn, *pts):
+    """The same clip at another pace: pts = (frame as made, frame it is played on), rising, from the first frame to the last. A long move made short enough for a fight without hurrying its great moment."""
+    def run(u):
+        import kit
+        fn(u)
+        def at(x):
+            for a, b in zip(pts, pts[1:]):
+                if x <= b[0]: return a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0])
+            return pts[-1][1] + x - pts[-1][0]
+        for c in kit.fcurves_of(u.ao.animation_data.action):
+            for k in c.keyframe_points: h, m, l = (at(q[0]) for q in (k.handle_left, k.co, k.handle_right)); k.handle_left[0], k.co[0], k.handle_right[0] = h, m, l
+            c.update()
+    return run

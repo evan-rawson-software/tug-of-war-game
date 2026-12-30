@@ -3,7 +3,7 @@
 # strikes; then its ability; then its path's, once it has one (or while the player points at that path on the sheet).
 # Every scene is a tiny battle fought by the game's own rules (godot/sim/sim.gd), so what shows is what happens on the lane.
 # The abilities' scenes are in stage_plays/, a file for each faction, under the building's id ("h_fire") and the id with the
-# path's letter ("h_fireA"). godot/tests/stage_test.gd plays them all and checks that each ability really happens (`shows`).
+# path's letter ("h_fireA"); a hero's under the id with the level that teaches the ability ("n_brunna1"). godot/tests/stage_test.gd plays them all and checks that each ability really happens (`shows`).
 #
 # A scene:
 #   secs    how long it plays (keep it short: 2 to 4 seconds)
@@ -30,6 +30,7 @@
 #           fallen bring gold), or
 #           [place in the cast, "property"]: that property of that unit goes above 0 (or true). A list; all of them
 #   name    given by plan(): the ability's name, shown at the foot of the picture
+#   knows   given by plan(): how many of its abilities a hero has here
 extends RefCounted
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -49,10 +50,17 @@ const PLAYS := {
 	"a": preload("res://godot/ui/core/stage_plays/automata.gd"),
 	"c": preload("res://godot/ui/core/stage_plays/commanders.gd"),
 	"q": preload("res://godot/ui/core/stage_plays/uniques.gd"),
+	"n": preload("res://godot/ui/core/stage_plays/heroes.gd"),
 }
 
-static func plan(def: Dictionary, path = null) -> Array:
+static func plan(def: Dictionary, path = null, level := 1) -> Array:
 	var out := [walk_and_strike(def.unit)]
+	if Sim.isHero(def):   # all that it has learnt by this level
+		var knows := Sim.known(def, level)
+		for i in knows.size():
+			var one := play(def, str(i + 1))
+			if not one.is_empty(): out.append(one.merged({"name": str(knows[i].name), "knows": i + 1}))
+		return out
 	var own := play(def)
 	if not own.is_empty(): out.append(own.merged({"name": str(def.card.name)}))
 	var more := play(def, str(path)) if path != null else {}

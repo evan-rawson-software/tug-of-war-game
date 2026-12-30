@@ -60,6 +60,16 @@ class Unit:
 	var extra: bool = false    # one more than its building sends by itself: a bonus, a relic, an aura or a unique building sent it too. Only the drawing asks
 	var bounty: int = 0        # the gold the other team earns when it falls (bountyOf). 0: nobody paid for it (a Skeleton, a free spawn)
 	var ramp: int = 0
+	var hero: bool = false     # a hero building's one unit (Sim.isHero)
+	var vet: float = 1.0       # what Veterans have added to it, which a hero keeps as it is renewed (renew)
+	var hammerCd: float = 0.0
+	# the heroes' own (hero_abilities.gd): when each timed ability is due again (st.time), whether a dodge has readied Riposte, the round
+	# it last got up again by itself or raised an ally, how many it raised then, and the round it last was Too angry to die
+	var ready: Dictionary = {}
+	var riposte: bool = false
+	var upRound: int = 0
+	var upN: int = 0
+	var angryRound: int = 0
 	var dead: bool = false
 	var hit: float = 0.0
 	var blindT: float = 0.0
@@ -164,6 +174,8 @@ class Unit:
 	var trTrample: bool = false
 	var trBlink: bool = false
 	var trSneak: bool = false
+	var trHeroic: bool = false       # an ability of hero_abilities.gd
+	var trPace: bool = false         # Rage or Fire dance: how long until its next attack changes
 	var trBeast: bool = false        # tunnel, trail, trample, leap or meltdown: the tick's extra steps for Beastkin and Automata
 
 	# The countdowns every tick runs, as a method because a method reads and writes its own unit's fields much faster
@@ -192,6 +204,7 @@ class Unit:
 		if bristleCd > 0: bristleCd -= dt
 		if consCd > 0: consCd -= dt
 		if stompCd > 0: stompCd -= dt
+		if hammerCd > 0: hammerCd -= dt
 		if trampT > 0: trampT -= dt
 		if lureT > 0: lureT -= dt
 		if blinkCd > 0: blinkCd -= dt
@@ -294,6 +307,7 @@ class Shot:
 	var tgt: Unit = null       # what it flies at, or null for the enemy tower
 	var dur: float             # seconds in the air, and those left
 	var t: float
+	var stun: float = 0.0      # Hammer throw: it stuns whom it hits
 	var blows: Array = []      # what it strikes with: a blow() or towerBlow(); two for an Elf's double shot, none when its shooter missed
 	var dmg: float = 0.0       # an Opening volley's
 	var goblin: bool = false   # a Doomflinger's stone with a goblin on it
@@ -539,6 +553,7 @@ class SideState:
 	var twists = {}      # the battle's twists (twists.gd): id -> its numbers
 	var head = {}
 	var dare = null       # the dare this player took on this battle (GD.RUN.EVENTS)
+	var flock: Unit = null   # Lead the flock: the hero who leads its flyers
 	var trophies: int = 0
 	var masterwork: bool = false   # 6 Dwarves: this round's free upgrade is there to take
 	var hornAt: int = 0      # the relic Last Horn: the round it blew (0: not yet)

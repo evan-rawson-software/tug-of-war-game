@@ -1,6 +1,6 @@
 # Building roster (generated from godot/data/game_data.json)
 
-Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Most numbers are placeholders chosen so the game plays; `docs/numbers.md` says which ones Evan decided. The eight factions have 48 buildings (40 spawners and 8 auras); each commander's own building and the unique ones come after them. Every building has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19).
+Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Most numbers are placeholders chosen so the game plays; `docs/numbers.md` says which ones Evan decided. The eight factions have 48 buildings (40 spawners and 8 auras); each commander's own building and the unique ones come after them. Every building but the heroes' has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19).
 
 ## Numbers for every battle
 - Round length 26 seconds. Starting gold 1500. Base income 400 in round 1, growing by 50 every round.
@@ -388,6 +388,74 @@ Each comes with its commander and is never on offer.
 - Ability: Litter: Also spawns one more of the enemy you tamed, at half health and damage.
 - Path A, Twins: Spawns two more, not one. Does not grow.
 - Path B, Good care: Tamed units have +25% health and damage. Grows 25% of 0.25 per level after 4.
+
+## Hero buildings
+
+Gold, one a faction, one of each a run. Each sends one hero, who learns an ability a level up to level 5 (docs/heroes.md).
+
+**The Masked House** (Humans Shadow, spawner, Gold, 4 tiles, 1100 gold)
+- Unit: 1 x Corvin Vale, melee, Piercing damage, Medium armor. Health 185, damage 38 every 0.8s, range 2.5, speed 9. Bounty 100 gold.
+- Lv 1, Shadowstep: Teleports to the enemy back line. Dodges a hit every 5s.
+- Lv 2, Riposte: After a dodge, his next hit deals ×3 damage.
+- Lv 3, Execute: ×2 damage to enemies below 30% health.
+- Lv 4, Vanish: Kills heal 25% health, and he can't be targeted for 1.5s.
+- Lv 5, Kill chain: After a kill, teleports to the next back line enemy.
+
+**The Storm Anvil** (Dwarves Storm, spawner, Gold, 5 tiles, 1100 gold)
+- Unit: 1 x Brunna Thunderhand, melee, Siege damage, Heavy armor. Health 700, damage 43 every 1.6s, range 3, speed 4.5. Bounty 100 gold.
+- Lv 1, Thunderclap: Every 4th hit stuns up to 3 enemies for 1s.
+- Lv 2, Chain lightning: Hits jump to 2 more enemies for 25% damage.
+- Lv 3, Unshakable: Can't be stunned, frozen or slowed.
+- Lv 4, Hammer throw: Every 10s, ×2 damage and a 1s stun to the enemy with the most health.
+- Lv 5, Thunderstorm: Thunderclap hits up to 5 enemies and also deals 50% damage.
+
+**The Elder Oak** (Elves Earth, spawner, Gold, 4 tiles, 1100 gold)
+- Unit: 1 x Linnea Greenbough, caster, Magic damage, Unarmored armor. Health 200, damage 66 every 1.4s, range 14, speed 6.5. Bounty 100 gold.
+- Lv 1, Mend: Attacks also heal the most hurt ally nearby.
+- Lv 2, Living armor: Every 6s, shields the front ally for 30% of its health.
+- Lv 3, Roots: Every 4th hit stuns for 1.5s.
+- Lv 4, Bloom: Mend also heals 2 more allies.
+- Lv 5, Rebirth: The first 3 allies to die near her each round revive at 50% health.
+
+**Stonejaw Hall** (Orcs Earth, spawner, Gold, 4 tiles, 1100 gold)
+- Unit: 1 x Drogath Stonejaw, melee, Slashing damage, Medium armor. Health 550, damage 38 every 1.3s, range 3, speed 6. Bounty 100 gold.
+- Lv 1, Cleave: Hits up to 2 more enemies for 50% damage.
+- Lv 2, Blood feast: Heals for 25% of the damage he deals.
+- Lv 3, Rage: Attacks up to 60% faster as his health drops.
+- Lv 4, Collector: +4% health and damage per kill, all battle long (max +60%).
+- Lv 5, Too angry to die: Once a round, can't die for 4s.
+
+**The Rime Crypt** (Undead Frost, spawner, Gold, 4 tiles, 1100 gold)
+- Unit: 1 x Morthen Coldgrave, caster, Magic damage, Unarmored armor. Health 165, damage 70 every 2s, range 15, speed 5. Bounty 100 gold.
+- Lv 1, Ice burst: Hits also deal 60% damage to 2 enemies nearby.
+- Lv 2, Bitter cold: Hits slow enemies by 30%.
+- Lv 3, Raise dead: Enemies he kills rise as Skeletons.
+- Lv 4, Blizzard: Every 8s, a storm damages and slows enemies for 4s.
+- Lv 5, Deep freeze: Blizzard starts by freezing enemies for 2s.
+
+**The Pyre Stage** (Demons Fire, spawner, Gold, 5 tiles, 1100 gold)
+- Unit: 1 x Ixara Flamedancer, ranged, Slashing damage, Light armor. Health 135, damage 52 every 1.1s, range 14, speed 7. Bounty 100 gold.
+- Lv 1, Burning glaives: Hits burn enemies for 3s.
+- Lv 2, Piercing throw: Also hits 2 enemies behind the target for 60% damage.
+- Lv 3, Fire dance: +8% attack speed per attack (max +80%). Resets each round.
+- Lv 4, Combustion: Burning enemies explode on death for 20% of their health.
+- Lv 5, Inferno: Every 8s, throws a glaive at up to 6 enemies at once.
+
+**Sunfeather Eyrie** (Beastkin Light, spawner, Gold, 5 tiles, 1100 gold)
+- Unit: 1 x Saela Sunfeather, flying, Piercing damage, Light armor. Health 185, damage 34 every 1.1s, range 10, speed 9. Bounty 100 gold.
+- Lv 1, Sky hunter: ×2 damage to flyers.
+- Lv 2, Blinding light: Hits make enemies miss 30% of attacks for 3s.
+- Lv 3, Lead the flock: All your flyers deal +20% damage.
+- Lv 4, Sun lance: Every 4th attack deals ×3 damage.
+- Lv 5, Sunburst: Every 8s, blinds and damages 5 enemies and heals 5 allies.
+
+**The Gilded Vault** (Automata Light, spawner, Gold, 6 tiles, 1100 gold)
+- Unit: 1 x Aurum, melee, Siege damage, Heavy armor. Health 1100, damage 18 every 1.6s, range 3, speed 4.5. Bounty 100 gold.
+- Lv 1, Taunt: Every 6s, up to 3 enemies must attack Aurum for 3s.
+- Lv 2, Mirror plating: Ranged attackers take 40% of their damage back.
+- Lv 3, Self-repair: Heals 2% of its health per second.
+- Lv 4, Guardian field: Every 8s, shields nearby allies for 10% of Aurum's health.
+- Lv 5, Rebuild: Once a round, revives at 50% health.
 
 ## Unique buildings
 

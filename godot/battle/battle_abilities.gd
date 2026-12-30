@@ -18,10 +18,14 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.9, "rise": 0.9, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "blaze": 0.6, "feast": 0.5, "stomp": 0.5,
-	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "mirror": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35}
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "mirror": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35, "clap4": 0.6, "hammer": 0.5, "renew": 0.6,
+	"riposte": 0.3, "bark": 0.6, "rebirth": 0.8, "trophy": 0.6, "inferno": 0.6, "lance": 0.3, "sunburst": 0.7, "field": 0.8, "rebuild": 0.8}   # (what lasts as long as its card says has the event's own t: vanish, undying, blizzard)
 # moves whose key moment (the throw, the stamp) must come this soon after the event, in seconds, because what they do is seen at once: they skip the rest of their wind-up
-const SOON := {"harpoon": 0.04, "breach": 0.04, "pounce": 0.2, "blink": 0.2, "spears": 0.25, "consecrate": 0.3, "stomp": 0.3, "trample": 0.3, "challenge": 0.4}
-const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap"]
+const SOON := {"harpoon": 0.04, "breach": 0.04, "pounce": 0.2, "blink": 0.2, "spears": 0.25, "consecrate": 0.3, "stomp": 0.3, "trample": 0.3, "challenge": 0.4, "clap4": 0.06, "hammer": 0.04,
+	"bark": 0.12, "rebirth": 0.2, "undying": 0.2, "blizzard": 0.2, "inferno": 0.04, "lance": 0.04, "sunburst": 0.15, "field": 0.2}
+const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap", "blizzard"]
+const TO_ALLY := ["bark", "rebirth"]      # it happens to the ally `on`; b is where the hero stands
+const QUIET := ["snap", "trophy"]         # the HUD's portrait doesn't stir for these
 
 var fx                     # battle_fx.gd
 var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
@@ -102,16 +106,20 @@ func start(f: Dictionary, units) -> void:
 	var s := {"t0": maxf(0.05, float(T0.get(name, f.get("t", 0.4)))), "a": fx.way.at(float(f.pos), float(f.lat)), "b": Vector3.ZERO,
 		"r": float(f.get("r", 0.0)) if f.get("r") != null else 0.0, "reach": 0.0, "col": _c("storm")}
 	var at_target: bool = name in AT_TARGET
-	var near = _near(units, float(f.pos), float(f.lat), int(f.s)) if at_target and not name in ["grave", "fling", "embertrail"] else null
+	var near = _near(units, float(f.pos), float(f.lat), int(f.s)) if at_target and not name in ["grave", "fling", "embertrail", "blizzard"] else null
 	s.a.y = _mid(units, near, false) if at_target else _mid(units, actor if actor != null else _near(units, float(f.pos), float(f.lat), 1 - int(f.s)), name == "dive" or name == "gdive")
 	if actor != null and not at_target: s.a.x = actor.x; s.a.z = actor.z
-	if f.get("b") != null and f.b.get("pos") != null:
+	if name in TO_ALLY:
+		var it = _live(units, f.get("on"))
+		if it != null: s.a = Vector3(it.x, _mid(units, it, false), it.z)
+		s.b = fx.way.at(float(f.b.pos), float(f.b.lat), _mid(units, actor, false))
+	elif f.get("b") != null and f.b.get("pos") != null:
 		var bx := L.wx(float(f.b.pos)); var bz: float = fx.way.z(float(f.b.pos), float(f.b.lat))
 		var own = actor if name == "drain" else null
 		var nb = own if own != null else (null if name == "breach" else _near(units, float(f.b.pos), float(f.b.lat), 1 - int(f.s) if name in ["mend", "drain"] else int(f.s)))
 		var by := 2.6 if name == "breach" else _mid(units, nb, fly)
 		if own != null: bx = own.x; bz = own.z
-		s.b = Vector3(bx, by, bz)
+		s.b = Vector3(bx, by, bz); s.to = nb
 		if name == "spray":
 			var dl := Vector2(float(f.b.pos) - float(f.pos), float(f.b.lat) - float(f.lat)).length()
 			if dl < 1e-3: dl = 1.0
@@ -128,10 +136,11 @@ func start(f: Dictionary, units) -> void:
 	if name == "pierce" and actor != null: s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
-	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "mirror", "lure", "meltdown", "song", "snare", "wake", "hook"]:
+	if actor != null and units.play_move(actor, name): pass      # a hero: a clip named like the event
+	elif f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "mirror", "lure", "meltdown", "song", "snare", "wake", "hook", "clap4", "hammer", "bark", "rebirth", "undying", "blizzard", "inferno", "lance", "sunburst", "field"]:
 		units.play_ability(int(f.id), "dig" if name == "dig" else "ability", maxf(0.0, actor.kind.ability_hit - SOON[name]) if actor != null and SOON.has(name) else 0.0)
-	if name == "blink" and actor != null: units.play_ability(int(f.id), "ability", maxf(0.0, actor.kind.ability_hit - SOON.blink))      # it bursts out of its shadow where it comes out
-	if f.get("id") != null and name != "snap": fx.ability_used.emit(int(f.id))
+	elif name == "blink" and actor != null: units.play_ability(int(f.id), "ability", maxf(0.0, actor.kind.ability_hit - SOON.blink))      # it bursts out of its shadow where it comes out
+	if f.get("id") != null and not name in QUIET: fx.ability_used.emit(int(f.id))
 	if f.get("up") != null: units.rise(int(f.up), s.a)
 	fx.heard.emit(name, s.a)
 	_burst(name, f, s, units)
@@ -290,6 +299,53 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 				var a := i / 12.0 * TAU
 				_puff(Vector3(A.x + cos(a) * 0.8, 0.2, A.z + sin(a) * 0.8), Vector3(cos(a) * 3.2, 0.6, sin(a) * 3.0), 1.1 + randf() * 0.3, 0.9, 2.0, Color("#e9dcc0"), 0.9)
 			fx.shake(0.3)
+		# heroes (Evan, 2026-12-29)
+		"clap4":  # Thunderclap: the ground bursts under her; Thunderstorm: the sky comes down on her as well
+			var big: bool = f.get("big", false); var rx: float = s.r * L.SX; var rz: float = s.r * L.SZ
+			fx.flash(Vector3(A.x, 0.6, A.z), Color("#efe6ff"), 3.0 if big else 2.4, 0.2); fx.sparks(Vector3(A.x, 0.4, A.z), Color("#e6f3ff"), 22 if big else 12, 7, 0.45, 0.11, -9, 1)
+			for i in 14:
+				var a := i / 14.0 * TAU
+				_puff(Vector3(A.x + cos(a) * rx * 0.55, 0.15, A.z + sin(a) * rz * 0.55), Vector3(cos(a) * rx * 1.5, 0.6, sin(a) * rz * 1.5), 0.8 + randf() * 0.3, 0.4, 1.0, _c("dust"), 0.75)
+			if big: fx.scars.thunder(A.x, A.z); fx.shake(0.14)
+		"hammer": fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 3, 0.5, 0.5, 0.5, 0.3, 0.45)   # (its flight: hammer_flies)
+		# Corvin
+		"riposte": fx.flash(B, Color("#e6d9ff"), 2.2, 0.14); fx.sparks(B, Color("#efe6ff"), 14, 6.5, 0.35, 0.1, -8, 1)
+		"vanish":  # he goes up in smoke where the kill was; what trails him is drawn as it lives
+			fx.puffs(Vector3(A.x, 0.5, A.z), SMOKE, 9, 0.7, 0.8, 0.8, 0.9, 0.8); fx.sparks(A, _c("shadow"), 8, 3, 0.5, 0.09, 1.5, 0.9)
+		# Linnea
+		"bark": pass   # (leaves: _leaves)
+		"rebirth":
+			fx.flash(Vector3(A.x, 0.7, A.z), Color("#d6ff9a"), 2.8, 0.28); fx.sparks(Vector3(A.x, 0.3, A.z), Color("#b8f06a"), 14, 2.8, 0.7, 0.1, 2.5, 1.4)
+			_again(units, f, "stand")
+		# Drogath
+		"undying":  # Too angry to die: a roar, and he burns with rage until it is over
+			fx.flash(A, Color("#ff5a3a"), 4.0, 0.3); fx.sparks(A, Color("#ff3b2a"), 18, 7, 0.55, 0.13, -5, 1.2); fx.puffs(Vector3(A.x, 0.2, A.z), _c("dust"), 8, 0.7, 0.7, 1.3, 0.4, 0.6); fx.shake(0.12)
+		"trophy": pass   # (quiet: it comes with every kill)
+		# Morthen
+		"blizzard":
+			fx.flash(Vector3(A.x, 0.8, A.z), Color("#dff4ff"), 3.4, 0.3); fx.sparks(Vector3(A.x, 0.4, A.z), Color("#cfefff"), 18, 6, 0.6, 0.12, -4, 1.4)
+			for id in f.get("ids", []):      # Deep freeze: ice shuts round each of them
+				var r = _live(units, id)
+				if r != null: fx.sparks(Vector3(r.x, 0.5, r.z), Color("#e6f8ff"), 8, 4, 0.4, 0.1, -9, 1.2)
+		# Ixara
+		"inferno":
+			fx.flash(A, Color("#ffb15a"), 3.2, 0.2)
+			for c in [Color("#ffd27a"), Color("#ff5a1f")]: fx.sparks(A, c, 12, 7, 0.55, 0.13, -5, 0.8)
+		# Saela
+		"lance":
+			fx.flash(A, Color("#fff1b0"), 1.8, 0.14)
+			_flying.append({"kind": "lance", "from": A, "to": B, "r": s.get("to"), "units": units, "t": 0.0, "dur": f.get("air", 0.2)})
+		"sunburst": fx.flash(A + Vector3(0, 1.4, 0), Color("#fff1b0"), 4.2, 0.3)
+		# Aurum
+		"field":
+			fx.flash(A, Color("#ffe9a0"), 3.2, 0.25)
+			for r in units.recs.values():      # whoever stands inside has a shield now
+				if r.dying < 0 and r.side == int(f.s) and r.id != f.id and Vector2(r.u.pos - float(f.pos), r.u.lat - float(f.lat)).length() <= s.r: fx.sparks(Vector3(r.x, 0.3, r.z), _c("gold"), 5, 1.6, 0.6, 0.09, 2.5, 1.4)
+		"rebuild":
+			fx.puffs(Vector3(A.x, 0.3, A.z), Color("#e6d9b8"), 7, 0.8, 0.7, 1.2, 0.5, 0.6); fx.sparks(A, Color("#ffd76a"), 14, 6, 0.5, 0.12, -9, 1.2)
+			_again(units, f, "build")
+		"renew":
+			fx.sparks(Vector3(A.x, 0.3, A.z), _c("gold"), 7, 1.4, 0.7, 0.08, 2.5, 1.4)
 		_:
 			var u = _live(units, f.get("id"))
 			var c := Color("#ffffff")
@@ -297,7 +353,8 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(A, c, 1.4, 0.2)
 
 # ---------- every frame while each event lives ----------
-func frame(fxl: Array, units, sdt: float, t: float) -> void:
+# fly: the same, but a battle or round that ends lets what is in the air finish its way
+func frame(fxl: Array, units, sdt: float, t: float, fly: float) -> void:
 	for f in fxl:
 		if f.get("k") != "ab": continue
 		var s = _state_of(f)
@@ -310,7 +367,7 @@ func frame(fxl: Array, units, sdt: float, t: float) -> void:
 		for f in fxl:
 			if is_same(f, e[0]): keep.append(e); break
 	_st = keep
-	_step_flying(sdt)
+	_step_flying(fly)
 
 func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt: float, t: float, units) -> void:
 	var A: Vector3 = s.a; var B: Vector3 = s.b
@@ -479,6 +536,89 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 					_glow(p, 0.62, s.col, na); _glow(p, 0.26, Color.WHITE, na); _beam(p + Vector3(0.09, 0, 0), p + Vector3(0.09, 0.42, 0), 0.045, s.col.lightened(0.4), na); _beam(p + Vector3(0.09, 0.42, 0), p + Vector3(0.26, 0.3, 0), 0.05, s.col.lightened(0.4), na)
 			var c := minf(1.0, k * 2.6)
 			if k < 0.55: _ring(B.x, B.z, 1.5 - 0.9 * _ease(c), 1.5 - 0.9 * _ease(c), s.col, 0.9 * c, 0.08); _glow_ground(B.x, B.z, 0.9, 0.9, s.col, 0.5 * c)
+		"clap4":
+			var big: bool = f.get("big", false); var q := _ease(minf(1.0, k * 2.4)); var rx: float = s.r * L.SX * q; var rz: float = s.r * L.SZ * q
+			_ring(A.x, A.z, rx, rz, Color("#6a58d8"), (1 - k) * 1.2, 0.07); _ring(A.x, A.z, rx * 0.8, rz * 0.8, Color("#e6dcff"), (1 - k) * 0.8, 0.065); _glow_ground(A.x, A.z, rx, rz, Color("#8f7cff"), (1 - k) * (0.75 if big else 0.5))
+			var h := (2.3 if big else 1.6) * sin(PI * minf(1.0, k * 1.25 + 0.14))      # the bolts shoot up out of the ring, then sink back
+			if k < 0.55: fx.shocks.add_xf(Transform3D(Basis.from_scale(Vector3(rx, h, rz)) * Basis(Vector3.UP, fx._eye().get_euler().y), Vector3(A.x, 0.05, A.z)), BOLT)
+			var sd := int(floor(t * 16)) * 11
+			for i in 7:      # and lightning runs round it
+				var a := (i + sd * 0.13) / 7.0 * TAU; var b := a + 0.75
+				fx._lightning(Vector3(A.x + cos(a) * rx * 0.8, 0.25, A.z + sin(a) * rz * 0.8), Vector3(A.x + cos(b) * rx * 0.95, 0.3, A.z + sin(b) * rz * 0.95), BOLT, 0.05, al, sd + i, true)
+			if big and k < 0.55:
+				for i in 3:      # out of the sky, with a kink on the way
+					var to := Vector3(A.x + (i - 1) * 0.5, A.y * (1.6 if i == 1 else 0.2), A.z + (0.0 if i == 1 else 0.5)); var mid := to + Vector3((i - 1) * 1.6 + 0.7 * sin(sd + i * 2.0), 4.2, -0.6); var w := 0.11 if i == 1 else 0.075
+					fx._lightning(Vector3(A.x + (i - 1) * 1.2, 13, A.z - 1.5), mid, BOLT, w, 1 - k / 0.55, sd + i * 31, true); fx._lightning(mid, to, BOLT, w, 1 - k / 0.55, sd + i * 17, true)
+		"renew":
+			var r = _live(units, f.get("id")); var x: float = r.x if r != null else A.x; var z: float = r.z if r != null else A.z
+			var R := 0.8 + 0.9 * _ease(k); _ring(x, z, R, R, Color("#ffb928"), 1 - k)
+			for i in 7:      # short strokes of gold rise round it
+				var q := clampf(k * 1.5 - (i * 3 % 7) * 0.07, 0.0, 1.0); var p := Vector3(x + cos(i * TAU / 7) * 1.05, 0.3 + A.y * 2.0 * q, z + sin(i * TAU / 7) * 0.95)
+				if q > 0.0 and q < 1.0: fx._beam(p, p + Vector3(0, 0.55 * sin(PI * q), 0), 0.09, Color("#ffc93c", 0.95), fx.streaks)
+			_glow_ground(x, z, 1.2, 1.2, _c("gold"), (1 - k) * 0.6); _glow(Vector3(x, A.y * (0.5 + k), z), 1.6, Color("#ffe9a8"), sin(PI * k) * 0.5)
+		"riposte":  # one cut up and one down through the enemy, on the camera's side of the crowd
+			var eye: Basis = fx._eye(); var way := 1.0 if B.x >= A.x else -1.0
+			for i in 2:
+				var q := k * 1.7 - i * 0.45
+				if q > 0.0 and q < 1.0: fx.bits.cut.add_xf(Transform3D(eye * Basis(Vector3.BACK, (1.0 - 2.0 * i) * (_ease(q) * 1.9 - 1.1) + (0.0 if way > 0 else PI)) * Basis.from_scale(Vector3(1.0, 1.0, 1.0) * (1.5 - 0.25 * i) * sin(PI * minf(1.0, q * 0.8 + 0.2))), B + eye.z * 1.6 - Vector3(way * 0.7, 0, 0)), Color("#8a63e0"))
+		"vanish":
+			var r = _live(units, f.get("id"))
+			if r != null:
+				_glow_ground(r.x, r.z, 1.1, 1.0, Color("#8a63e0"), 0.6 * al); _ring(r.x, r.z, 0.85, 0.75, Color("#6a4fb0"), 0.5 * al)
+				if sdt > 0 and randf() < sdt * 20: _puff(Vector3(r.x + (randf() - 0.5) * 0.7, 0.3 + randf() * A.y, r.z + (randf() - 0.5) * 0.5), Vector3(0, 0.7, 0), 0.7, 0.3, 0.75, SMOKE, 0.65)
+		"bark":
+			var r = _live(units, f.get("on"))
+			if r != null: _leaves(B, r, units, k, 11, 1.25, 0.5)
+		"rebirth":
+			var r = _live(units, f.get("on")); var at: Vector3 = A if r == null else Vector3(r.x, A.y, r.z)
+			var R := 0.6 + 1.0 * _ease(k)
+			_ring(at.x, at.z, R, R * 0.9, Color("#5fae2e"), (1 - k) * 1.2); _glow_ground(at.x, at.z, 1.8, 1.7, Color("#9be04a"), al * 0.8)
+			for i in 6:      # a soft pillar of green light, as over a Skeleton that rises
+				var y := 3.6 * _ease(minf(1.0, k * 2.5)) * i / 5.0
+				_glow(Vector3(at.x, y, at.z), 1.5 - 0.14 * i, Color("#9be04a"), al * 0.55); _glow(Vector3(at.x, y, at.z), 0.6 - 0.05 * i, Color("#f4ffdc"), al * 0.6)
+			if r != null: _leaves(B, r, units, k, 13, 0.8, 1.5)
+		"undying":
+			var r = _live(units, f.get("id"))
+			if r != null: _rage(r, units, s.t0 - float(f.t), al, sdt, t)
+		"trophy":  # a tooth drops onto his chain
+			var r = _live(units, f.get("id")); var q := k / 0.55
+			if r != null:
+				var top: float = units.top_of(r); var near: Vector3 = fx._eye().z * 0.9 * r.size
+				if q < 1.0: fx.bits.ice.add_xf(Transform3D((fx._eye() * Basis(Vector3.BACK, PI + 0.5 * sin(q * 9.0))).scaled_local(Vector3.ONE * 0.95 * minf(1.0, q * 8.0)), Vector3(r.x, lerpf(top + 1.9, top * 0.8, q * q), r.z) + near), Color("#f3e6c4"))
+				else: _glow(Vector3(r.x, top * 0.62, r.z) + near, 0.9, Color("#ffcf7a"), (1 - k) * 1.6)
+		"blizzard": _storm(f, s, units, sdt, t)
+		"inferno":  # she spins, and two burning cuts run out round her as the glaives leave
+			var q := _ease(k); var turn := q * 4.6
+			_ring(A.x, A.z, 2.3 * q, 2.1 * q, Color("#e8541a"), (1 - k) * 1.2); _glow_ground(A.x, A.z, 2.3 * q, 2.1 * q, Color("#ff7a2a"), (1 - k) * 0.7)
+			if k < 0.75:
+				for i in 2: fx.bits.cut.add_xf(Transform3D((Basis(Vector3.RIGHT, 0.35) * Basis(Vector3.UP, i * PI - turn) * Basis(Vector3.RIGHT, -PI / 2)).scaled_local(Vector3(1, 1, 1.6) * (0.9 + 1.1 * q) * minf(1.0, (0.75 - k) * 5.0)), Vector3(A.x, A.y, A.z)), Color("#ff6a1f"))
+		"lance": pass   # (_step_flying)
+		"sunburst": _sun(f, s, k, al, units)
+		"field":  # a dome of gold ribs grows over them and fades from the top down; it is open, so the fight shows through it
+			var r = _live(units, f.get("id")); var x: float = r.x if r != null else A.x; var z: float = r.z if r != null else A.z
+			var q := _ease(minf(1.0, k * 2.2)); var rx: float = s.r * L.SX * q; var rz: float = s.r * L.SZ * q; var out := minf(1.0, (1 - k) * 2.2)
+			_ring(x, z, rx, rz, Color("#e0a020"), out, 0.07); _glow_ground(x, z, rx, rz, _c("gold"), out * 0.45)
+			var on := func(a: float, up: float) -> Vector3: return Vector3(x + cos(a) * cos(up) * rx * 0.95, 0.1 + sin(up) * 3.4 * q, z + sin(a) * cos(up) * rz * 0.95)
+			for i in 10:
+				for j in 5:
+					var c := clampf(out * 2.2 - j * 0.28, 0.0, 1.0)
+					if c > 0.02: _stroke(on.call(i * TAU / 10 + k * 0.5, j * 0.29), on.call(i * TAU / 10 + k * 0.5, (j + 1) * 0.29), 0.085 - 0.008 * j, Color("#ffc93c"), c)
+				_stroke(on.call(i * TAU / 10 + k * 0.5, 0.58), on.call((i + 1) * TAU / 10 + k * 0.5, 0.58), 0.06, Color("#ffe08a"), out * 0.9)
+		"rebuild":  # his plates and wheels fly in from all round, and he stands there again (entrances.gd `again`)
+			var q := minf(1.0, k / 0.30); var size := 1.4; var r = _live(units, f.get("id"))
+			if r != null: size = r.size
+			if k < 0.42:
+				var s0 := minf(1.0, (0.42 - k) * 9.0)
+				for i in 14:
+					var a := i * 2.399; var far := (1.7 + 0.8 * fmod(i * 0.618, 1.0)) * size * (1.0 - q * q) + 0.25
+					var p := Vector3(A.x + cos(a) * far, 0.25 + A.y * 1.7 * fmod(i * 0.377, 1.0) * q + sin(q * PI) * 0.8, A.z + sin(a) * far); var turn := Basis(Vector3(cos(a), 0.4, sin(a)).normalized(), k * 14.0 + i)
+					if i % 3 == 0: fx.bits.cog.add_xf(Transform3D(turn.scaled_local(Vector3.ONE * 0.42 * size * s0), p), Color.WHITE)
+					else: fx.stones.add_xf(Transform3D(turn.scaled_local(Vector3(0.24, 0.09, 0.3) * size * s0), p), Color("#e8b53a") if i % 3 == 1 else Color("#c9ced6"))
+			else:
+				if not s.has("up"): s.up = true; fx.flash(A, Color("#fff1b0"), 3.4, 0.25); fx.sparks(A, _c("gold"), 14, 5, 0.5, 0.11, -6, 1)
+				var o := (k - 0.42) / 0.58; var R := size * (0.8 + 1.0 * _ease(o))
+				_ring(A.x, A.z, R, R * 0.9, Color("#e0a020"), (1 - o) * 1.2); _glow_ground(A.x, A.z, R, R, _c("gold"), (1 - o) * 0.7)
+				fx.bits.cog.add_xf(Transform3D(Basis(Vector3.UP, o * 1.6).scaled_local(Vector3(1, 0.3, 1) * R * 1.05 * minf(1.0, (1 - o) * 4.0)), Vector3(A.x, 0.08, A.z)), Color.WHITE)
 		"wake":
 			var R := (2.6 + 0.3 * minf(5.0, float(f.get("n", 1)))) * _ease(k)
 			_ring(A.x, A.z, R, R * 0.9, _c("earth"), (1 - k) * 0.95); _glow_ground(A.x, A.z, R, R * 0.9, Color("#c8f07a"), (1 - k) * 0.4)
@@ -491,6 +631,109 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 			_rubble(A, k, 18, 3.4, 1.6)
 			var k2 := maxf(0.0, (k - 0.22) / 0.78)
 			if k2 > 0: _ring(A.x, A.z, R * L.SX * 0.8 * _ease(k2), R * L.SZ * 0.75 * _ease(k2), _c("earth"), (1 - k2) * 0.8)
+
+# ---------- the heroes' ----------
+const SMOKE := Color("#3a3050")
+
+# a stroke that shows on pale ground too: a body of its colour with light in it
+func _stroke(a: Vector3, b: Vector3, thick: float, c: Color, al: float) -> void:
+	if al <= 0.01: return
+	fx._beam(a, b, thick, Color(c, minf(1.0, al)), fx.streaks); _beam(a, b, thick * 2.0, c, al * 0.3)
+
+# the unit an event raised again gets up, though it never left the lane (entrances.gd)
+func _again(units, f: Dictionary, how: String) -> void:
+	var r = _live(units, f.get("on"))
+	if r != null and units.entrances != null and r.boss == null: units.entrances.again(r, how)
+
+# leaves fly from the hero (from) to unit r and wind up round it, from `wide` of its width to `end` of it
+func _leaves(from: Vector3, r, units, k: float, n: int, wide: float, end: float) -> void:
+	var top: float = units.top_of(r); var eye: Basis = fx._eye()
+	for i in n:
+		var q := k * 1.3 - i * 0.3 / n
+		if q <= 0.0 or q >= 1.0: continue
+		var on := minf(1.0, q / 0.35); var up := clampf((q - 0.25) / 0.75, 0.0, 1.0)
+		var a := i * 2.399 + q * 6.0; var w: float = (0.45 + lerpf(wide, end, up) * 0.75) * r.size
+		var p := from.lerp(Vector3(r.x + cos(a) * w, 0.25 + top * 0.95 * up * (0.6 + 0.4 * fmod(i * 0.618, 1.0)), r.z + sin(a) * w), _ease(on)) + Vector3(0, sin(on * PI) * 1.1, 0) + eye.z * 0.6
+		fx.bits.leaf.add_xf(Transform3D((eye * Basis(Vector3.BACK, a * 1.3) * Basis(Vector3.RIGHT, 0.7 * sin(q * 11.0 + i))).scaled_local(Vector3.ONE * (0.62 + 0.2 * fmod(i * 0.377, 1.0)) * minf(1.0, (1.0 - q) * 5.0)), p), Color("#7cc832") if i % 3 else Color("#c9a24a"))
+	_ring(r.x, r.z, r.size * 1.15, r.size * 1.05, Color("#4f9a28"), sin(PI * minf(1.0, k * 1.1)))
+	if k > 0.45: _glow(Vector3(r.x, top * 0.5, r.z) + eye.z * r.size, 2.2 * r.size, Color("#b8f06a"), (1 - k) * 0.9)
+
+# Too angry to die: he glows red, steam shoots off his shoulders and the ground under him pulses. age: seconds since it began
+func _rage(r, units, age: float, al: float, sdt: float, t: float) -> void:
+	var top: float = units.top_of(r); var size: float = r.size; var eye: Basis = fx._eye(); var p := Vector3(r.x, top * 0.55, r.z)
+	var beat := 0.5 + 0.5 * sin(t * (4.0 if fx.calm else 11.0)); var on := minf(1.0, age * 6.0) * al
+	if age < 0.22: fx.pops.add_xf(Transform3D(eye.scaled_local(Vector3.ONE * size * (1.5 + 5.0 * age)), p + eye.z * -0.6), Color("#e0261a"))
+	_glow(p + eye.z * 0.8 * size, size * (2.5 + 0.3 * beat), Color("#ff2a1a"), on * (0.42 + 0.16 * beat)); _glow_ground(r.x, r.z, size * 1.9, size * 1.8, Color("#ff2a1a"), on * 0.75)
+	for i in 2:
+		var q := fmod(age * 1.5 + i * 0.5, 1.0); _ring(r.x, r.z, size * (0.9 + 1.0 * q), size * (0.85 + 0.9 * q), Color("#d81f14"), on * (1 - q), 0.07)
+	for i in 6:      # and tongues of red run up him
+		var q := fmod(age * (0.9 if fx.calm else 1.7) + i * 0.618, 1.0); var b: Vector3 = Vector3(r.x, 0.2 + top * 1.05 * q, r.z) + eye.x * ((i % 3) - 1.0 + 0.3 * sin(i * 2.0)) * 0.75 * size + eye.z * 2.0 * size
+		fx._beam(b, b + Vector3(0, 0.8 * size * sin(PI * q), 0), 0.15, Color("#f0200f" if i % 2 else "#ff7a3a", 0.95 * on), fx.streaks)
+	if sdt <= 0: return
+	for w in [-1.0, 1.0]:
+		if randf() < sdt * (8 if fx.calm else 17): _puff(Vector3(r.x + w * 0.45 * size, top * 0.85, r.z) + eye.z * 0.3, Vector3(w * (1.4 + randf()), 1.3 + randf() * 0.8, 0), 0.6, 0.22 * size, 0.6 * size, Color("#f6e7e0"), 0.75)
+	if randf() < sdt * 16: _emit(_on(r, top * 0.55, size, eye.z, 0.2, 1.5), Vector3(0, 2.0, 0), 0.5, 0.3 * size, 0.05, Color("#ff4a2a"), 0.95, 0, 0.5)
+
+# Blizzard: wind runs round in the storm and carries flakes, more of it at the edge than over the fight; whom Deep freeze holds stands in crystals
+func _storm(f: Dictionary, s: Dictionary, units, sdt: float, t: float) -> void:
+	var A: Vector3 = s.a; var age: float = s.t0 - float(f.t); var on := minf(1.0, age * 4.0) * minf(1.0, float(f.t) * 2.0)
+	var W := maxf(1.0, s.r) * (L.SX + L.SZ) * 0.5 * _ease(minf(1.0, age * 2.5)); var spin := age * (1.6 if fx.calm else 3.4); var eye: Basis = fx._eye()
+	_ring(A.x, A.z, W * 1.02, W * 0.96, Color("#3f9fd8"), on * 0.95, 0.07); _ring(A.x, A.z, W * 0.8, W * 0.75, Color("#e6f8ff"), on * 0.6, 0.065)
+	for i in 9:      # threads of wind
+		var a := i * 2.399 - spin * (1.0 + 0.25 * (i % 3)); var R := W * (0.98 - 0.13 * (i % 3)); var y := 0.35 + 0.42 * (i % 5); var last := Vector3.ZERO
+		for j in 5:
+			var b := a - j * 0.2; var p := Vector3(A.x + cos(b) * R, y + 0.05 * j, A.z + sin(b) * R * 0.94) + eye.z * 0.8
+			if j > 0: _stroke(last, p, 0.15 - 0.025 * j, Color("#4aa9e4") if i % 2 else Color("#f2fbff"), on * (0.9 - 0.15 * j))
+			last = p
+	for i in 9:      # flakes, blown round and down
+		var q := fmod(age * (0.45 + 0.04 * (i % 4)) + i * 0.618, 1.0); var a := i * 2.399 - spin * 0.8; var R := W * (0.55 + 0.45 * fmod(i * 0.377, 1.0))
+		fx.bits.flake.add_xf(Transform3D((eye * Basis(Vector3.BACK, spin + i)).scaled_local(Vector3.ONE * (0.42 + 0.14 * fmod(i * 0.733, 1.0)) * on * minf(1.0, minf(q, 1.0 - q) * 6.0 + 0.01)), Vector3(A.x + cos(a) * R, 3.0 * (1.0 - q) + 0.2, A.z + sin(a) * R * 0.94)), Color("#6cc3f2"))
+	if sdt > 0 and randf() < sdt * 9:
+		var a := randf() * TAU
+		_puff(Vector3(A.x + cos(a) * W * 0.8, 0.3, A.z + sin(a) * W * 0.75), Vector3(sin(a) * 2.2, 0.3, -cos(a) * 2.0), 0.9, 0.5, 1.1, Color("#eaf7ff"), 0.6)
+	for id in f.get("ids", []):
+		var r = _live(units, id)
+		if r == null or r.u.frozenT <= 0: continue
+		var up: float = _ease(minf(1.0, age * 5.0)) * minf(1.0, r.u.frozenT * 6.0)
+		for i in 5:      # leaning out from its feet, on the camera's side
+			var a := lerpf(-0.35, PI + 0.35, i / 4.0); var at: Vector3 = Vector3(cos(a), 0, sin(a)) * 0.62 * r.size
+			fx.bits.ice.add_xf(Transform3D((Basis(Vector3(at.z, 0, -at.x).normalized(), 0.38) * Basis(Vector3.UP, i * 1.7)).scaled_local(Vector3.ONE * r.size * (0.85 + 0.35 * (i % 2)) * up), Vector3(r.x + at.x, 0.0, r.z + at.z)), Color("#7fd0f7"))
+
+# Sunburst: a sun opens over her; its rays strike the enemies and rest softly on the allies it heals
+func _sun(f: Dictionary, s: Dictionary, k: float, al: float, units) -> void:
+	var me = _live(units, f.get("id")); var A: Vector3 = s.a; var eye: Basis = fx._eye()
+	if me != null: A = Vector3(me.x, units.top_of(me) * 0.8, me.z)
+	var near: Vector3 = eye.z * 1.8; var sun: Vector3 = A + Vector3(0, 1.5, 0) + near;      # (near: over the crowd and her own wings)
+	var big := _ease(minf(1.0, k * 4.0)) * minf(1.0, (1 - k) * 3.5)
+	fx.stars.add_xf(Transform3D((eye * Basis(Vector3.BACK, k * 1.6)).scaled_local(Vector3.ONE * 3.4 * big), sun), Color("#ffb928")); _glow(sun, 3.4 * big, Color("#ffe08a"), 0.7)
+	for id in f.get("ids", []):
+		var r = _live(units, id)
+		if r == null: continue
+		var to := Vector3(r.x, units.top_of(r) * 0.55, r.z) + near; var q := clampf(k / 0.22, 0.0, 1.0); var out := minf(1.0, maxf(0.0, 0.8 - k) * 3.0)
+		_stroke(sun, sun.lerp(to, q), 0.16 * out, Color("#ffc21f"), out); _beam(sun, sun.lerp(to, q), 0.05, Color.WHITE, out)
+		if q >= 1.0: fx.stars.add_xf(Transform3D((eye * Basis(Vector3.BACK, -k * 3.0)).scaled_local(Vector3.ONE * 1.9 * out), to), Color("#ffd24a")); _ring(r.x, r.z, 0.5 + 0.9 * k, 0.45 + 0.85 * k, Color("#e0a020"), out)
+	for id in f.get("heals", []):
+		var r = _live(units, id)
+		if r == null: continue
+		var top: float = units.top_of(r)
+		_ring(r.x, r.z, r.size * (0.8 + 0.5 * k), r.size * (0.75 + 0.45 * k), Color("#58b84a"), (1 - k) * 1.1); _glow(Vector3(r.x, top * 0.5, r.z) + eye.z * 0.6, 1.8 * r.size, _c("heal"), sin(PI * k) * 0.6)
+		for i in 4:      # short strokes rise round whoever is healed, as in `renew`
+			var q := clampf(k * 1.4 - (i * 3 % 4) * 0.1, 0.0, 1.0); var p: Vector3 = Vector3(r.x, 0.2 + top * q, r.z) + eye.x * (i - 1.5) * 0.5 * r.size + near
+			if q > 0.0 and q < 1.0: fx._beam(p, p + Vector3(0, 0.6 * sin(PI * q), 0), 0.12, Color("#4fc63a", 0.95), fx.streaks)
+
+# Sun lance: the lance on its way, and the shaft of light it leaves for a moment
+const LANCE := 3.6
+const LINGER := 0.22
+func _lance_flies(sh: Dictionary, k: float) -> void:
+	var eye: Basis = fx._eye(); var near: Vector3 = eye.z * 2.4      # over the heads, and over her own wings
+	var a: Vector3 = sh.from + near; var b: Vector3 = sh.to + near; var d := (b - a).normalized(); var p := a.lerp(b, minf(1.0, k))
+	if k < 1.0:
+		fx.bits.lance.add_xf(fx.Big.pose(p + d * LANCE * 0.3, d, LANCE), Color.WHITE); _glow(p, 2.0, Color("#ffe08a"), 0.8); _stroke(a, p, 0.16, Color("#ffc93c"), 0.95); _beam(a, p, 0.55, Color("#ffd24a"), 0.4)
+		return
+	var o: float = (sh.t - sh.dur) / LINGER
+	_stroke(a, b, 0.34 * (1 - o), Color("#ffc21f"), 1 - o * 0.6); _beam(a, b, 0.14 * (1 - o), Color.WHITE, 1 - o); _beam(a, b, 0.9 * (1 - o), Color("#ffe08a"), (1 - o) * 0.4)
+	fx.stars.add_xf(Transform3D((eye * Basis(Vector3.BACK, o)).scaled_local(Vector3.ONE * (2.3 + 1.0 * _ease(o)) * minf(1.0, (1 - o) * 3.0)), b), Color("#ffb928"))
+	_ring(sh.to.x, sh.to.z, 0.6 + 1.1 * _ease(o), 0.55 + 1.0 * _ease(o), Color("#e0a020"), (1 - o) * 1.2)
 
 # what a unit throws about as it bursts in two. One that explodes as well (Volatile) has its flash and smoke already
 func _pop(f: Dictionary, s: Dictionary) -> void:
@@ -544,8 +787,19 @@ func _step_flying(sdt: float) -> void:
 		sh.t += sdt
 		var k: float = sh.t / sh.dur
 		var a: Vector3 = sh.from; var b: Vector3 = sh.to
+		if sh.kind == "hammer":      # back to her hand, wherever she has gone since
+			if sh.r.dying >= 0: continue
+			b = sh.units.hand(sh.r)
+		if sh.kind == "lance":      # after whoever it was meant for
+			if sh.r != null and sh.r.dying < 0 and k < 1.0: sh.to = Vector3(sh.r.x, b.y, sh.r.z); b = sh.to
+			if k >= 1.0 and not sh.has("hit"):
+				sh.hit = true
+				fx.flash(b, Color("#fff1b0"), 3.4, 0.22); fx.sparks(b, Color("#ffd24a"), 18, 7, 0.5, 0.13, -8, 1.2); fx.heard.emit("lance_hit", b)
+			if sh.t < sh.dur + LINGER: keep.append(sh); _lance_flies(sh, k)
+			continue
 		if k >= 1.0:
 			match sh.kind:
+				"hammer": sh.units.arm(sh.r, true)
 				"harpoon":
 					fx.flash(b, Color.WHITE, 2.0, 0.12); fx.sparks(b, Color("#f4e2c0"), 10, 5, 0.3, 0.09, -10, 0.6)
 				"breach":
@@ -557,6 +811,7 @@ func _step_flying(sdt: float) -> void:
 		keep.append(sh)
 		if k < 0: continue
 		match sh.kind:
+			"hammer": hammer_flies(a.lerp(b, k) + Vector3(0, sin(k * PI) * 1.2, 0), a - b, 1.0 - k, sh.units.team_col(sh.units.whose(sh.r.u)))
 			"harpoon":
 				var h := a.lerp(b, k)
 				var dir := (b - a).normalized()
@@ -572,6 +827,20 @@ func _step_flying(sdt: float) -> void:
 				var h := a.lerp(b, k); var t0 := a.lerp(b, maxf(0.0, k - 0.45))
 				_beam(t0, h, 0.07, Color("#fff0d0"), 0.9)
 	_flying = keep
+
+# Hammer throw: a hero's hammer turning over as it flies (battle_fx.gd has its way out, _step_flying its way back), and where it lands
+const HAMMER := 1.7
+const BOLT := Color("#8a74ff")
+func hammer_flies(p: Vector3, dir: Vector3, t: float, cloth: Color) -> void:
+	var y := Basis(Vector3.UP, atan2(dir.x, dir.z)) * Basis(Vector3.RIGHT, t * (9.0 if fx.calm else 20.0)) * Basis(Vector3.UP, PI / 2)
+	fx.hammers.add_xf(Transform3D(y.scaled_local(Vector3.ONE * HAMMER), p), cloth)
+	_glow(p, 1.1, BOLT, 0.6)
+
+func hammer_lands(at: Vector3, r, units) -> void:
+	fx.flash(at, Color("#efe6ff"), 3.0, 0.2); fx.sparks(at, Color("#e6f3ff"), 16, 7, 0.45, 0.12, -9, 1); fx.puffs(Vector3(at.x, 0.2, at.z), _c("dust"), 6, 0.7, 0.7, 0.9, 0.5, 0.6)
+	if at.y < 2.0: fx.scars.thunder(at.x, at.z)
+	fx.heard.emit("bolt", at)
+	_flying.append({"kind": "hammer", "from": at, "to": at, "r": r, "units": units, "t": 0.0, "dur": 0.55})
 
 # somewhere on the side of unit r's body that faces the camera, from lo to hi of its middle's height
 func _on(r, mid: float, size: float, near: Vector3, lo: float, hi: float) -> Vector3:

@@ -54,6 +54,7 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
+const Heroes := preload("res://godot/ui/core/heroes.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
@@ -746,11 +747,11 @@ func _build_commands() -> Array:
 		var pr: float = ctl.price(def)
 		var own: int = ctl.owned(def)
 		var hs: int = ctl.head_start(id)
-		var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s   %s   %s\n" % [def.name, key, RollMark.word_bb(RollMark.of(def)) + "   ", _tags(def, 18),
+		var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s   %s   %s\n" % [def.name, key, RollMark.word_bb(RollMark.of(def)) + "   " + Heroes.word_bb(def), _tags(def, 18),
 			Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 		var ct: Dictionary = ctl.card_text(def)
 		if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  %s\n" % [CT.unit_lead(def), UI.img(Icons.role_file(CT.role(def)), 18) + " " + CT.role(def)]
-		tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + _trait_line(def) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
+		tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + ("\n" + Heroes.later_bb(def, 1, true) if Heroes.is_one(def) else "") + _trait_line(def) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
 		if def.get("unit") != null: # its damage and armor by name; what they are good and bad against shows beside the enemies met
 			var u: Dictionary = ctl.card_unit(def)
 			tipt += "\n%s %s   %s %s" % [UI.img("k_" + str(u.dt), 17), u.dt, UI.img("k_" + str(u.at), 17), CT.arm_name(u.at)]
@@ -787,8 +788,9 @@ func _build_commands() -> Array:
 					"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s" % [x.name, Keys.label("Path" + p), x.text, "" if sp.pending else "\n" + ctl.next_level()],
 					"act": func(): ctl.path_button(p)})
 		else:
+			var learns: Dictionary = ctl.next_ability()   # a hero's
 			out.append({"btn": _named_cmd("Upgrade"), "at": "box", "key": "U", "glyph": "upgrade", "cap": "Upgrade\n" + _price(sp.cost), "enabled": sp.can_upgrade, "kind": "gold" if sp.can_upgrade else "cmd",
-				"tip": "[b][color=#f0cf85]Upgrade to Lv %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s" % [b.level + 1, ctl.next_level()], "act": func(): ctl.upgrade()})
+				"tip": "[b][color=#f0cf85]Upgrade to Lv %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s%s" % [b.level + 1, ctl.next_level(), "" if learns.is_empty() else "\n[b]%s:[/b] %s" % [learns.name, learns.text]], "act": func(): ctl.upgrade()})
 		if ctl.can_road(): out.append(_road_cmd())
 		out.append({"btn": _named_cmd("PickUp"), "at": "box", "key": Keys.label("PickUp"), "glyph": "move", "cap": "Pick up", "enabled": true,
 			"tip": "[b][color=#f0cf85]Pick up %s[/color][/b]  [color=#ffe08a](%s)[/color]\nPlace it again for free, at the same level." % [def.name, Keys.label("PickUp")], "act": func(): ctl.pick_up()})
@@ -1259,13 +1261,14 @@ func _details_refresh() -> void:
 	var b = ctl.shown()
 	if not building(): portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.fs(20 / UI.boost), def.name]
-	head += RollMark.word_bb(RollMark.of(def)) + "   "
+	head += RollMark.word_bb(RollMark.of(def)) + "   " + Heroes.word_bb(def)
 	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level
 	head += "%s  %s" % [_tags(def, 19), Icons.footprint_bb(ctl.cells_of(def, b), UI.px(8))]
 	details_head.text = head
 	var x: Dictionary = ctl.info()
 	details_stats.text = x.stats
-	details_ability.text = x.ability + _trait_line(def, b)
+	details_ability.text = (x.ability + _trait_line(def, b)).trim_prefix("\n")
+	details_ability.visible = details_ability.text != ""
 	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.shown_side().top))
 	var did: String = box.last_list.about(ctl, b) if building() else ""
 	if did != "": x.chips.append({"t": "%s %s last round" % [UI.img("s_dmg", 15), ctl.fmt(b.round_counts()[0])], "tip": did})

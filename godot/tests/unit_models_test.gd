@@ -14,6 +14,7 @@ extends "res://godot/tests/test.gd"
 const BU := preload("res://godot/battle/battle_units.gd")
 const Ink := preload("res://godot/ink/ink.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
+const Heroes := preload("res://godot/battle/tools/hero_defs.gd")
 const FPS := 24.0
 const ACTIONS := ["idle", "walk", "attack", "die"]
 # the bones of what a unit holds or carries, by how their names begin; and the units whose many parts need a bigger light copy
@@ -61,6 +62,7 @@ func run() -> bool:
 		var s: String = bu.slug_of(b.unit); var own: String = b.unit.name.to_lower().replace(" ", "_")
 		if s == own or Ink.has_unit(own): units[own] = b.unit
 		if s != own: ok(s in index or only_v2.has(s), b.unit.name + " borrows a model that isn't there")
+	for b in Heroes.all(): if Ink.has_unit(Heroes.slug(b)): units[Heroes.slug(b)] = b.unit
 	_champions()
 	for s in BU.HIT: ok(s in index or only_v2.has(s), "hit frame for an unknown model " + s)
 	for s in index:
@@ -369,7 +371,7 @@ func _ink_unit(who: String, slug: String, k: BU.Kind) -> void:
 	var fa: AnimationPlayer = fn.find_child("AnimationPlayer", true, false); var la: AnimationPlayer = ln.find_child("AnimationPlayer", true, false)
 	var acts: Dictionary = J.get("actions", {}); var u: Dictionary = units[slug]
 	for a in ["idle", "walk", "attack", "die"]: ok(fa.has_animation(a), "%s: no %s clip" % [who, a])
-	ok(fa.has_animation("ability") or slug in ["skeleton", "flung_goblin"], who + ": no ability clip")
+	ok(fa.has_animation("ability") or J.has("moves") or slug in ["skeleton", "flung_goblin"], who + ": no ability clip")
 	for q in {"burrowback": ["dig"], "the_ashen_warlord": ["emerge"]}.get(slug, []): ok(fa.has_animation(q), "%s: no %s clip" % [who, q])
 	ok(fa.get_animation_list().size() == la.get_animation_list().size() and fa.get_animation_list().size() == acts.size(), who + ": its two copies and its meta json don't have the same clips")
 	for a in fa.get_animation_list():
@@ -378,6 +380,9 @@ func _ink_unit(who: String, slug: String, k: BU.Kind) -> void:
 	ok(J.get("hit") != null and J.hit > 0 and J.hit < acts.attack, who + ": its blow lands outside its attack")
 	ok(J.has("hit2") == acts.has("attack2") and (not acts.has("attack2") or J.hit2 > 0 and J.hit2 < acts.attack2), who + ": its second blow lands outside its clip")
 	ok(not acts.has("ability") or J.get("abilityHit") != null and J.abilityHit >= 0 and J.abilityHit < acts.ability, who + ": its ability's moment is outside its clip")
+	for a in J.get("moves", {}):      # a hero's moves, named like the events that call for them
+		ok(k.moves.has(a) and acts.has(a) and J.moves[a][0] >= 0 and J.moves[a][0] < acts[a] and J.moves[a][1] >= 0.0, "%s: its move %s has no clip, or its moment is outside it" % [who, a])
+		if acts.has(a): ok(acts[a] / BU.FPS <= 1.6, "%s: its move %s runs %.2f s" % [who, a, acts[a] / BU.FPS])
 	for a in ["attack", "attack2"]: if acts.has(a) and u.get("ivl"): ok(acts[a] / BU.FPS <= maxf(1.0, float(u.ivl)) * 1.2, "%s: its %s clip runs %.2f s, but it strikes every %.2f" % [who, a, acts[a] / BU.FPS, u.ivl])
 	if slug == BOSS: for q in [["slam", 40], ["roar", 52]]: ok(J.get(q[0]) == q[1], "%s: %s is on frame %s, not %d" % [who, q[0], J.get(q[0]), q[1]])
 	if u.kind != "flying" and u.kind != "siege" and J.get("stride") != null:

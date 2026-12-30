@@ -21,6 +21,19 @@ Everything here is original art. Take nothing from another game's characters, ar
 8. **Finish**: `W_0` (only when worn): arrows stuck in it, cracks (black strokes), a bandage, a broken tip: two or three pieces. The shader fades, scratches, muddies and tears by itself. `W_2` (flawless) can stay empty: the shader draws the foil.
 9. It **moves** with the old model's clips. Shapes must hold up at the extremes of the attack, ability and die clips: no gaps at joints (overlap limbs, put `ink` in the joint), nothing poking through cloth or shields.
 
+## Heroes
+A hero building sends out one person with a name (Evan, 2026-12-29: "a set of new gold rarity buildings called hero buildings"). Among fifty soldiers a player has to find him at once and know him by his outline.
+1. **A person, not a soldier with more gold.** A face one remembers, bare or half masked: age, hair, a scar, a look. Hair, beard or horns are his own and part of the outline. No helmet that hides him.
+2. **One great thing that is his alone**, as big as he is or nearly: Brunna's hammer, Drogath's stone jaw, Aurum's shield. It is the outline, the weapon and what the building shows.
+3. **Gold in few, broad pieces** (slot `metal`), on the great thing and near the head, never as filigree all over: he should be the only one on the field with gold that large.
+4. **The team's colour in one big moving piece** (a cloak, apron, coat, sash) that is longer than a soldier's, and once more in front. In co-op it is the player's own colour, so it has to carry him alone.
+5. **Uneven**: one shoulder, one sleeve, one braid thrown back. Soldiers are symmetrical, people aren't.
+6. His own element is in the great thing (`E_<Element>_0` is already rich at level 1); at level 10 it takes him over.
+7. **Size**: the game draws every hero 1.25 times as big and puts a gold ring with four points under him, so leave the ground plain (no ring of your own; `feet` of the kit stays). Model heights: Corvin 2.15, Brunna 2.25, Linnea 2.2, Morthen 2.3, Ixara 2.15, Saela as Frostwing's elf and wings 2.2 wide,
+   Drogath 2.95, Aurum 3.0. No taller: times 1.25 that is as high as anything on the field may be.
+8. His building may send only him, so it is his home: his great thing stands on it at building size, and nothing on it could be another's.
+Triangles as for a unit, light copy up to 5,500. Moves: `docs/unit-moves.md`, "Heroes". `InkUnit('brunna_thunderhand', ..., old='frostbreaker')` takes the skeleton and first clips of a unit built like him; rarity, element and tiles come from `heroes.json` until the game's data has them.
+
 ## Size and budget
 
 - Same height as the old model within 10% (the build warns), feet on z = 0, facing -Y, metres. Hit areas and tile sizes are the game's: a figure must not become much wider or deeper than the old one either.
@@ -81,7 +94,7 @@ cd tools/blender/ink
 INK_QUICK=1 INK_OUT=/tmp/<you> /home/claude/bl/bin/python units/<slug>.py 2>&1 | grep "INK\|WARN\|Error\|line"     # a few seconds: own element only, no shading
 /home/claude/sheet.sh /tmp/<you>/units/<slug>.glb review /tmp/<you>/r.png        # three sides and level 10 beside the knight; battle size below
 /home/claude/sheet.sh /tmp/<you>/units/<slug>.glb moves  /tmp/<you>/m.png size=230x260     # idle, walk, attack, ability, die
-/home/claude/sheet.sh /tmp/<you>/units/<slug>.glb close  /tmp/<you>/c.png size=700x900 zoom=3 y=1.8 yaw=20      # the face; k=v: yaw pitch zoom y el lev roll team anim at
+/home/claude/sheet.sh /tmp/<you>/units/<slug>.glb close  /tmp/<you>/c.png size=700x900 zoom=3 y=1.8 yaw=20      # the face; k=v: yaw pitch zoom y el lev roll team pose at
 /home/claude/bl/bin/python units/<slug>.py 2>&1 | grep "INK\|WARN\|Error"     # the real one, into assets/ink (half a minute)
 /home/claude/sheet.sh assets/ink/units/<slug>.glb elements /tmp/<you>/e.png size=230x300       # all seven elements at levels 1, 5 and 10
 ```

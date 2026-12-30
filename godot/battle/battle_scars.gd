@@ -109,6 +109,7 @@ func ability(f: Dictionary) -> void:
 		"wake": hit("crater", x, z, 2.7)
 		"tremor": hit("crater", x, z, _wide(float(f.r)) * 1.15)
 		"trample": hit("ice", x, z, _wide(float(f.r)) * 1.2)
+		"blizzard": hit("ice", x, z, _wide(float(f.r)) * 0.95)
 		"charge": hit("bolt", L.wx(float(f.b.pos)), way.z(float(f.b.pos), float(f.b.lat)), 2.2)
 		"hooked":   # the furrow of what a Chain hook dragged in, up to where it lies
 			var b := _ground(f.b); var d := Vector2(x - b.x, z - b.z)

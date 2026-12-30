@@ -318,6 +318,10 @@ func _coop() -> void:
 		if alive(0).size() and alive(1).size(): break
 	for side in 2:   # a side that has nobody left on the lane gets a Knight, so there is one of each to read
 		if alive(side).is_empty(): Sim.makeUnit(ctl.st, side, Sim.GD.DEF.h_frost.unit.duplicate(true), 50.0 + 20.0 * side, 0, "Humans", "Frost", false, 0.0)
+	for k in 200:   # whoever still came as the round ended stands on the lane soon
+		if s.view.units.recs.values().all(func(r): return r.come == null): break
+		await process_frame
+	ok(s.view.units.recs.values().all(func(r): return r.come == null), "co-op: everybody has arrived")
 	await frames()
 	hud.hide_banner(); net.asked.clear()
 	var was := Session.battle_hash(ctl.st)
