@@ -96,6 +96,13 @@ func _rises() -> void:
 	for i in 60: if st.phase == "combat": Sim.tick(st, 0.05)
 	ok(u.pos != at or u.atk > 0, "then he fights")
 	ok(not Sim.has(st.sides[0], "Humans", u), "he is of no faction")
+	st = battle(1, 4, {"player": {"rules": {"commander": "ysolt"}}})
+	Sim.startRound(st)
+	st.giant.hp = 0.0; st.giant.dealt = [1.0, 0.0]
+	Sim.tick(st, 0.05)
+	var gold: float = st.sides[0].gold
+	Sim.kill(st, st.giant.unit, null, {})
+	ok(st.giant.unit.dead and st.sides[0].gold == gold, "nor does Ysolt earn anything when he falls")
 
 # a shot in the air when he wakes is spent
 func _shots() -> void:

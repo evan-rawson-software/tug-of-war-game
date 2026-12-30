@@ -2318,7 +2318,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	if not tgt.piece:
 		ts.deathsRound += 1
 		ts.deathsAll += 1
-	var toll := (0.0 if tgt.piece else cmdV(ts, "toll")) + num(tgt.traits.get("coins"))   # Ysolt: every one of hers that dies, whatever it was, and Burial coins
+	var toll := (0.0 if tgt.piece or tgt.giant else cmdV(ts, "toll")) + num(tgt.traits.get("coins"))   # Ysolt: every one of hers that dies, whatever it was but for the Sleeping Giant, and Burial coins
 	if toll:
 		ts.gold += toll
 		ts.tollRound += toll
