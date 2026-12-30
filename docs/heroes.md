@@ -14,6 +14,10 @@ His: Gold, one unit, an ability at each level up to 5, one a faction. The heroes
   once, and nothing copies one (Pell, the Glass Duel's prize, the Casting Floor, Splitting). Enemies never have one, but for your own in the Glass Duel.
 - **No upgrade paths.** The ability of level 4 takes that place.
 - **He grows less with a level than others** (`CFG.heroGrow`), because each level brings an ability. With the full growth, runs that started with a hero won about 80%.
+- **His levels cost less than others'** (`CFG.heroUp`, 35% less; Evan, 2026-12-30, on critic pass 27's third suggestion: "Yes, cheaper levels"), so that players see the abilities each
+  level brings. In critic pass 27's hand runs nobody who had to find a hero got him past level 3. For it he grows a little less with each level (`heroGrow` 0.4, was 0.55). 160 runs that begin
+  with a hero, the same maps before and after: level 5 in 83% of fights (68%), in round 8.3 (10.1), and 43% of runs won (38%, within chance).
+- **He stays where he stands when a round ends**, also the fragile ones. Walking back to the front line: "Not yet" (Evan, 2026-12-30).
 - **They share the Gold places** in shops and rewards with the other Gold buildings, so Gold comes as often as before.
 - **Elements.** Every faction but the Orcs had one element in which it only has an aura. Its hero has that element. The Orc's is Earth.
 
