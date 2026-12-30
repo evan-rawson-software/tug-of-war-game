@@ -42,3 +42,6 @@ Ordinary runs on maps of the same kind: 32% of 120. Other Gold buildings forced 
 | Drogath Stonejaw | 37% | Aurum | 32% |
 
 The test player rates every hero the same (`ValueBot.power`), since half of what they are is what they learn.
+
+With all eight on offer, solo Normal runs won 24% of 450 against 28% on the same maps without them: within chance. A hero was used in 15% of 900 runs, and those
+runs won as often (47%) as runs that used another Gold building.
