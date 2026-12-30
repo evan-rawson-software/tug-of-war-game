@@ -16,6 +16,7 @@ extends RefCounted
 const GD := preload("res://godot/sim/game_data.gd")
 const Rng := preload("res://godot/sim/rng.gd")
 const Abilities := preload("res://godot/sim/abilities.gd")
+const HeroAbilities := preload("res://godot/sim/hero_abilities.gd")
 const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Twists := preload("res://godot/sim/twists.gd")
 
@@ -1075,6 +1076,7 @@ static func renew(st: Dictionary, u: Unit, spec: Dictionary, L: int) -> void:
 	u.sup = spec.sup
 	u.level = L
 	var side: SideState = st.sides[u.owner]
+	if truthy(u.traits.get("flock")): side.flock = u
 	var was := u.shield
 	stoneskin(side, u)
 	if truthy(u.traits.get("livingStone")): u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
@@ -1195,6 +1197,10 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		s.dmg *= ck
 	if b.harvest and truthy(s.traits.get("harvest")):   # for its Wraiths alone: a Casting Floor may spawn others by now
 		var k = 1 + minf(1.0, orf(s.traits.get("hungerStep"), 0.02) * b.harvest)
+		s.hp *= k
+		s.dmg *= k
+	if truthy(s.traits.get("trophyHunt")):
+		var k := HeroAbilities.hunted(s.traits, b.harvest)
 		s.hp *= k
 		s.dmg *= k
 	s.hp *= side.edge * side.hpUp
@@ -1520,7 +1526,9 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trRegen = truthy(t.get("regen"))
 	u.trUnstoppable = truthy(t.get("unstoppable"))
 	u.trConsecrate = truthy(t.get("consecrate"))
-	u.trAbility = truthy(t.get("challenge")) or u.trConsecrate or truthy(t.get("howl")) or truthy(t.get("bristle")) or truthy(t.get("stomp")) or truthy(t.get("snare")) or truthy(t.get("hammer"))
+	u.trAbility = truthy(t.get("challenge")) or u.trConsecrate or truthy(t.get("howl")) or truthy(t.get("bristle")) or truthy(t.get("stomp")) or truthy(t.get("snare")) or truthy(t.get("hammer")) or HeroAbilities.TIMED.any(func(k): return t.has(k))
+	u.trHeroic = HeroAbilities.ALL.any(func(k): return t.has(k))
+	u.trPace = t.has("rage") or t.has("fireDance")
 	u.trBackline = truthy(t.get("backline"))
 	u.trPasses = truthy(t.get("passes"))
 	u.trRideThrough = truthy(t.get("rideThrough"))
@@ -1639,6 +1647,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		u.extra = i >= own
 		u.level = b.level
 		u.hero = isHero(b.def)
+		if truthy(u.traits.get("flock")): side.flock = u
 		if truthy(spec.traits.get("titan")):
 			u.nth = nth
 			ab(st, "wake", u, u, 0.9, {"n": u.nth})
@@ -2163,19 +2172,15 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		return 0.0
 	var ts: SideState = st.sides[tgt.owner]
 	if fl.get("direct", false) and has(ts, "Shadow", tgt) and st.rng.next() < bonusC(ts, "Shadow", "evasion"):
-		if ts.lv("Shadow") >= 6:
-			tgt.ambush = true
-		tgt.hit = -0.25
+		dodged(ts, tgt)
 		return 0.0
 	var phys: bool = dtype == "Piercing" or dtype == "Slashing"
 	var T: Dictionary = tgt.traits
 	if fl.get("direct", false) and truthy(T.get("phase")) and phys and st.rng.next() < float(T.phase):
-		if ts.lv("Shadow") >= 6: tgt.ambush = true
-		tgt.hit = -0.25
+		dodged(ts, tgt)
 		return 0.0
 	if tgt.trBlink and tgt.blinkCd <= 0 and not fl.get("tick", false) and Abilities.blink(st, tgt, att):
-		if ts.lv("Shadow") >= 6: tgt.ambush = true   # a dodge like any other
-		tgt.hit = -0.25
+		dodged(ts, tgt)
 		return 0.0
 	var m: float = float(GD.TYPE_TABLE[dtype][tgt.at]) if truthy(dtype) else 1.0
 	if not st.has("evenRing"): m *= matchup(fl.el if fl.has("el") else (elementOf(att) if att != null else null), elementOf(tgt))
@@ -2216,7 +2221,12 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		fl.count.dmgDone += total
 		fl.count.over += over
 	if tgt.hp <= 0:
-		if has(ts, "Light", tgt) and not tgt.divine:
+		if truthy(T.get("undying")) and tgt.angryRound != st.round:   # Too angry to die
+			tgt.angryRound = st.round
+			tgt.hp = 1
+			tgt.invT = float(T.undying)
+			ab(st, "undying", tgt, tgt, tgt.invT)
+		elif has(ts, "Light", tgt) and not tgt.divine:
 			tgt.divine = true
 			tgt.hp = 1
 			tgt.invT = bonusC(ts, "Light", "divineTime")
@@ -2233,6 +2243,11 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		else:
 			kill(st, tgt, att, fl)
 	return total
+
+static func dodged(ts: SideState, u: Unit) -> void:
+	if ts.lv("Shadow") >= 6: u.ambush = true
+	if truthy(u.traits.get("riposte")): u.riposte = true
+	u.hit = -0.25
 
 # what an attacker's damage is multiplied by while enemies with Terror are near it; the strongest Terror counts
 static func terror(st: Dictionary, att: Unit) -> float:
@@ -2261,6 +2276,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			tgt.invT = 0.3
 			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.4, "c": "#F28A3C"})
 			return
+	if HeroAbilities.upAgain(st, tgt): return
 	tgt.dead = true
 	if tgt.bounty:
 		for s in st.sides:
@@ -2301,6 +2317,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			if truthy(T.get("frenzy")):   # Blood frenzy: every other Grunt this player has gains too, wherever it stands and whichever building sent it
 				for a in st.bySide[att.side]:
 					if a != att and not a.dead and a.owner == att.owner and truthy(a.traits.get("growOnKill")): a.growth = minf(1.5, a.growth + float(T.frenzy))
+		if att.trHeroic: HeroAbilities.killed(st, att, b)
 		if truthy(T.get("harvest")) and b != null:
 			b.harvest += 1
 			ab(st, "harvest", att, tgt, 0.6)
@@ -2348,6 +2365,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		ab(st, "blaze", tgt, tgt, 0.6, {"r": C("wildfireR")})
 		for e in nearestN(st, tgt.side, tgt, C("wildfireR"), int(C("splashCap")), tgt): dealDamage(st, lit, e, lit.dmg * float(lit.traits.wildfire), lit.dt, {})
 		st.depth -= 1
+	if tgt.burnT > 0 and st.depth < 6: HeroAbilities.combust(st, tgt)
 	if truthy(TT.get("lastSpark")): emberAt(st, tgt, tgt, float(TT.lastSpark), C("zoneR"))
 	if truthy(TT.get("copy")): copyOf(st, tgt)
 	if truthy(TT.get("reassemble")) and not tgt.reborn: reassemble(st, tgt)
@@ -2527,6 +2545,14 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 		m *= 1 + float(T.crushDive)
 		ab(st, "gdive", u, u, 0.5)
 	var ambush := u.ambush
+	if u.riposte:
+		m *= float(T.riposte)
+		u.riposte = false
+		ab(st, "riposte", u, u, 0.3, {"b": pt(tgt)})
+	if truthy(T.get("lance")) and u.atk % int(T.lance.every) == int(T.lance.every) - 1:
+		m *= float(T.lance.mult)
+		ab(st, "lance", u, u, 0.3, {"b": pt(tgt), "fly": tgt.flying, "air": shotTime(u.kind)})
+	if u.flying: m *= lead(as_)
 	if ambush:
 		m *= C("ambushDmg")
 		u.ambush = false
@@ -2577,6 +2603,9 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	var out := {"m": m, "lock": u.lockRow, "spear": spear}
 	if ambush: out["ambush"] = true
 	return out
+
+# Lead the flock: what the damage of a side's flyers is multiplied by
+static func lead(side: SideState) -> float: return 1.0 if side.flock == null or side.flock.dead else 1 + num(side.flock.traits.get("flock"))
 
 # the hurt allies near it, the most hurt first
 static func hurtNear(st: Dictionary, u: Unit) -> Array:
@@ -2762,6 +2791,8 @@ static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 	u.towerHit = true
 	if u.first and truthy(T.get("backstab")): out.d *= 1 + float(T.backstab)
 	if truthy(T.get("ramp")): out.d *= 1 + 0.1 * u.ramp
+	if u.flying: out.d *= lead(st.sides[u.owner])
+	if truthy(T.get("lance")) and u.atk % int(T.lance.every) == int(T.lance.every) - 1: out.d *= float(T.lance.mult)
 	if u.weakT > 0: out.d *= 0.75
 	if u.melt: out.d *= C("meltDmg")
 	if truthy(T.get("liveShell")) and u.shield > 0: out.d *= 1 + float(T.liveShell)
@@ -3115,7 +3146,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		if q > 0:
 			if q > 1:
 				attack(st, u, u.tg if q == 2 else null)
-				u.cd = u.ivl
+				u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
 			if u.pos < 0 or u.pos > L:   # flung or summoned past the end of the lane: back in, also when it only stands there
 				u.pos = clampf(u.pos, 0, L)
 				px.moved(u)
@@ -3198,7 +3229,7 @@ static func step(st: Dictionary, dt: float) -> void:
 			var hits: bool = dist(tgt, u) <= u.reachOf(tgt)
 			if u.cd <= 0 and (hits or there):   # at the tower's edge it strikes the tower while the small ones keep out of its reach
 				attack(st, u, tgt if hits else null)
-				u.cd = u.ivl
+				u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
 			if not there:
 				u.walks = true
 				u.pos += dir * u.spd * f * C("trampleSpd") * dt
@@ -3213,7 +3244,7 @@ static func step(st: Dictionary, dt: float) -> void:
 			if d <= u.reachOf(tgt):
 				if u.cd <= 0:
 					attack(st, u, tgt)
-					u.cd = u.ivl
+					u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
 			elif (u.flying or u.cloaked) and u.letsGo(tgt):
 				u.tg = null
 				u.onward(u.spd * f * dt)
@@ -3225,7 +3256,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		elif absf(tp - u.pos) <= u.rng:
 			if u.cd <= 0:
 				attack(st, u, null)
-				u.cd = u.ivl
+				u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
 		else:
 			u.onward(u.spd * f * dt)
 		if u.pos < 0: u.pos = 0
@@ -3292,12 +3323,13 @@ static func burnZones(st: Dictionary, dt: float, splashCap: int) -> void:
 		var z = st.zones[i]
 		z.t -= dt
 		var src = z.by if z.by != null and not z.by.dead else null
-		for e in nearestN(st, z.foe, z, z.r, splashCap, null):
+		for e in nearestN(st, z.foe, z, z.r, z.get("n", splashCap), null):
+			if z.has("slow"): applySlow(e, 0.5, z.slow)   # a Blizzard
 			dealDamage(st, src, e, z.dps * dt, null, {"el": elementOf(z.by), "tick": true})
 		z.fxT -= dt
 		if z.fxT <= 0:
 			z.fxT = 0.6
-			st.fx.append({"k": "burst", "pos": z.pos, "lat": z.lat, "t": 0.3, "c": "#8FC85A" if z.poison else "#F28A3C"})
+			st.fx.append({"k": "burst", "pos": z.pos, "lat": z.lat, "t": 0.3, "c": "#8FC85A" if z.poison else "#F28A3C" if not z.has("slow") else "#A9DDF5"})
 		if z.t <= 0:
 			st.zones.remove_at(i)
 		i -= 1

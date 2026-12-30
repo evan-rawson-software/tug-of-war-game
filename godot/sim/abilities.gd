@@ -3,6 +3,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const HeroAbilities := preload("res://godot/sim/hero_abilities.gd")
 
 static func abilities(st: Dictionary, u: Sim.Unit) -> void:
 	var T: Dictionary = u.traits
@@ -63,6 +64,7 @@ static func abilities(st: Dictionary, u: Sim.Unit) -> void:
 			s.dmg = u.dmg * float(h.mult) * (1 + u.growth)
 			s.stun = float(h.t)
 			Sim.ab(st, "hammer", u, u, 0.5, {"b": Sim.pt(most), "air": s.dur, "fly": most.flying})
+	if u.trHeroic: HeroAbilities.timed(st, u)
 	if Sim.truthy(T.get("snare")) and u.snared != st.round and Sim.foeNear(st, u, Sim.C("snareNear")): laySnare(st, u)
 
 # Snare: once a round, as the enemy comes near, a Shade Imp lays a snare where it walks. It stays there, round after round, until an

@@ -63,6 +63,13 @@ class Unit:
 	var hero: bool = false     # a hero building's one unit (Sim.isHero)
 	var vet: float = 1.0       # what Veterans have added to it, which a hero keeps as it is renewed (renew)
 	var hammerCd: float = 0.0
+	# the heroes' own (hero_abilities.gd): when each timed ability is due again (st.time), whether a dodge has readied Riposte, the round
+	# it last got up again by itself or raised an ally, how many it raised then, and the round it last was Too angry to die
+	var ready: Dictionary = {}
+	var riposte: bool = false
+	var upRound: int = 0
+	var upN: int = 0
+	var angryRound: int = 0
 	var dead: bool = false
 	var hit: float = 0.0
 	var blindT: float = 0.0
@@ -164,6 +171,8 @@ class Unit:
 	var trTrample: bool = false
 	var trBlink: bool = false
 	var trSneak: bool = false
+	var trHeroic: bool = false       # an ability of hero_abilities.gd
+	var trPace: bool = false         # Rage or Fire dance: how long until its next attack changes
 	var trBeast: bool = false        # tunnel, trail, trample, leap or meltdown: the tick's extra steps for Beastkin and Automata
 
 	# The countdowns every tick runs, as a method because a method reads and writes its own unit's fields much faster
@@ -534,6 +543,7 @@ class SideState:
 	var twists = {}      # the battle's twists (twists.gd): id -> its numbers
 	var head = {}
 	var dare = null       # the dare this player took on this battle (GD.RUN.EVENTS)
+	var flock: Unit = null   # Lead the flock: the hero who leads its flyers
 	var trophies: int = 0
 	var masterwork: bool = false   # 6 Dwarves: this round's free upgrade is there to take
 	var hornAt: int = 0      # the relic Last Horn: the round it blew (0: not yet)
