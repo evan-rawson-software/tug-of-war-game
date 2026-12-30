@@ -62,8 +62,9 @@ U.use('base', 'head')
 Q = Hull([(2.285, .050, .055, .05, .012, -.075), (2.325, .092, .105, .10, .010, -.05), (2.40, .124, .135, .135, .006, -.03), (2.52, .140, .145, .155, .004, -.02), (2.64, .142, .142, .160, 0, -.02), (2.73, .115, .115, .135, 0, -.015), (2.775, .05, .05, .06, 0, -.01)], p=2.2, n=18)
 hood = Q.body('ownD', 1.1, smooth=50, back=('ink', lambda p: p.center.z < 2.36))
 keep(hood, 2.2)
+keep(Q.body('metal', .9, .014, 40, zs=[2.60, 2.64, 2.70, 2.735, 2.782]), 2.)          # a gold crown: what one sees of it from above
 def mask(u, v):
-    a = (u * 2 - 1) * 1.42; z = mix(2.735 - .06 * abs(u * 2 - 1) ** 2, 2.275 + .15 * abs(u * 2 - 1) ** 1.6, v); return Q.at(a, z, .016 + .010 * (1 - v))
+    a = (u * 2 - 1) * 1.42; z = mix(2.70 - .05 * abs(u * 2 - 1) ** 2, 2.275 + .15 * abs(u * 2 - 1) ** 1.6, v); return Q.at(a, z, .016 + .010 * (1 - v))
 m = keep(sheet(mask, 12, 8, .016, 'metal', 'ink', 1., 60, ref=(0, .1, 2.5)), 3.)
 q = lambda a, z, o=.024: Q.at(a, z, o)
 P = [mask(i / 12, 0) for i in range(13)] + [mask(1, j / 5) for j in range(1, 6)][:4] + [mask(1 - i / 12, 1) for i in range(13)] + [mask(0, 1 - j / 5) for j in range(1, 5)]
@@ -76,7 +77,7 @@ leaf([q(0, 2.595, .026), q(0, 2.50, .046), q(0, 2.435, .062), q(0, 2.418, .040)]
 detail(leaf([q(-.32, 2.372, .024), q(0, 2.364, .030), q(.32, 2.372, .024)], [.001, .010, .001], .4, (0, -1, 0), 0, 'ink', 0))
 detail(leaf([q(0, 2.735, .020), q(0, 2.685, .032), q(0, 2.625, .030)], [.006, .024, 0], .4, (0, -1, .1), 0, 'mark', .4))
 c_ = q(.55, 2.55, .04); mend(m, c_, Q.nrm(.55, 2.55), UP, [(-.045, .165), (.005, .10), (-.015, .055), (.03, -.02), (.0, -.075), (.03, -.13)], .013, .55)          # one old break, through the left eye
-for s in (-1, 1): leaf([Q.at(s * 1.70, 2.66, .02), Q.at(s * 1.78, 2.52, .036), Q.at(s * 1.62, 2.38, .024)], [.030, .046, .018], .6, (s, 0, 0), 0, 'plate', .9)          # what holds the mask
+for s in (-1, 1): leaf([Q.at(s * 1.70, 2.62, .02), Q.at(s * 1.78, 2.52, .036), Q.at(s * 1.62, 2.38, .024)], [.030, .046, .018], .6, (s, 0, 0), 0, 'plate', .9)          # what holds the mask
 # the halo: a broad gold ring leaning back, broken high on its left; the piece that fell out hangs beside the gap
 U.use('base', 'halo'); HO = Matrix.Translation(H['halo']) @ Euler((-.80, 0, 0)).to_matrix().to_4x4()
 def arc(a0, a1, r, w, h, n, off=(0, 0, 0), ends=.35):
@@ -192,7 +193,7 @@ for x, y in ((-.62, .24), (-.10, .30)): T(move(lathe([(.045, -.012), (.055, .0),
 
 # ------------------------------------------------------------------ the light let out: only clips show it
 U.use('base', 'beam'); c = H['beam']
-for i in range(12): a = 2 * pi * i / 12; dd = V((S(a), -.35, C(a) * .95)).normalized(); wedge(c + dd * .10 + V((0, .02, 0)), dd, (1.25, .85)[i % 2], .105, (0, -1, .15), 'el', .5)
+for i in range(12): a = 2 * pi * i / 12; dd = V((S(a), -.35, C(a) * .95)).normalized(); wedge(c + dd * .10 + V((0, .02, 0)), dd, (1.25, .85)[i % 2] * (.62 if i == 0 else 1.), .105, (0, -1, .15), 'el', .5)
 for i in range(5): a = 2 * pi * i / 5 + .3; dd = V((S(a) * .38, -1, C(a) * .38)).normalized(); wedge(c + dd * .05, dd, 1.2, .10, V((C(a), 0, -S(a))), 'el', .5)
 
 # ------------------------------------------------------------------ its own light: rays on the halo

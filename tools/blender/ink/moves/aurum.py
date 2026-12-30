@@ -39,9 +39,9 @@ def act_idle(u):
     # a statue with a light in it. The light breathes; then it notices somebody small at its feet, and bows its head to look; and one of the doors has come ajar: it lays the great fist on it and presses it shut
     n = 108
     def at(f):
-        t = TAU * f / n; b = math.sin(3 * t); s = math.sin(t - .4); look = smooth(14, 26, f) * (1 - smooth(48, 58, f)); nod = bump(f, 30, 39); aj = smooth(40, 60, f) * (1 - smooth(76, 80, f)); see = smooth(54, 62, f) * (1 - smooth(82, 93, f)); up = smooth(58, 72, f) * (1 - smooth(82, 97, f)); push = bump(f, 74, 84); k = bell(f, 80) * (f < 104)
+        t = TAU * f / n; b = math.sin(3 * t); s = math.sin(t - .4); look = smooth(14, 26, f) * (1 - smooth(48, 58, f)); nod = bump(f, 30, 39); aj = smooth(40, 60, f) * (1 - smooth(76, 80, f)); see = smooth(50, 64, f) * (1 - smooth(86, 100, f)); up = smooth(59, 72, f) * (1 - smooth(82, 97, f)); push = bump(f, 74, 84); k = bell(f, 80) * (f < 104)
         P = st(drop=.060 + .022 * b + .035 * look + .02 * push, x=-.035 * s - .05 * look, y=-.03 * look, hips=(.02 * look, -.012 * s, -.16 - .06 * look + .10 * up), spine=(.01 - .018 * b + .07 * look + .02 * up, .02 * s, -.06 - .05 * look + .09 * up), chest=(-.022 * b + .08 * look + .02 * up, .02 * s, -.10 - .10 * look + .19 * up),
-               head=(.03 + .02 * b + .40 * look + .10 * nod + .34 * see, .12 * look - .06 * see, .0 - .55 * look + .0 * see), fist=V(FIST).lerp(V((.0, -.70 + .035 * push, 1.63)), up) + V((-.04 * s, .02 * b, .025 * b - .03 * look)), light=.95 + .22 * b + .5 * aj)
+               head=(.03 + .02 * b + .40 * look + .10 * nod + .34 * see, .12 * look - .06 * see, .0 - .55 * look + .0 * see), fist=V(FIST).lerp(V((.0, -.70 + .10 * push, 1.63)), up) + V((-.04 * s, .02 * b, .025 * b - .03 * look)), gate=V(GATE).lerp(V((.90, -.50, 1.235)), see), turn=(0, 0, mix(TURN[2], -.34, see)), light=.95 + .22 * b + .5 * aj)
         P['door_R'] = R(0, 0, -(.07 + .07 * b)); P['door_L'] = R(0, 0, .07 + .07 * b + .75 * aj * (1 - .1 * b)); P['hand_R'] = R(-.35 * up, 0, 0); return plant(u, rattle(P, .45 * k), FR, FL)
     round2(u, n, at)
 
@@ -144,7 +144,7 @@ def _fall(u, n=40):
     hit = st(drop=-.02, y=.16, hips=(-.12, 0, .06), spine=(-.14, 0, .05), chest=(-.18, .04, .08), head=(-.34, .10, .15), fist=(-1.05, -.35, 1.70), light=1.8, doors=.5, gate=(.86, -.42, 1.36), turn=(-.12, .06, -.30))
     slack = st(drop=.10, y=.12, hips=(.0, .04, .05), spine=(.05, .05, .04), chest=(.04, .05, .06), head=(.20, .12, .20), fist=(-1.0, -.32, 1.35), light=1.2, doors=.35, gate=(.88, -.40, 1.24), turn=(-.06, .05, -.30)); keep = {}
     def last(f, P):
-        q = smooth(8, 22, f); P['core'] = Sc(line(f, (0, 1), (3, 1.9), (9, 1.2), (20, .55), (30, .75))); P['door_R'] = R(0, 0, -line(f, (0, 0), (3, .5), (12, .30), (17, 1.5), (22, .95), (26, 1.05))); P['door_L'] = R(0, 0, line(f, (0, 0), (3, .5), (12, .35), (17, .5), (22, .20), (26, .26)))
+        q = smooth(8, 22, f); P['core'] = Sc(line(f, (0, 1), (3, 1.9), (9, 1.2), (20, .55), (30, .75))); P['door_R'] = R(0, 0, -line(f, (0, 0), (3, .5), (12, .30), (17, 2.1), (22, 1.7), (26, 1.85))); P['door_L'] = R(0, 0, line(f, (0, 0), (3, .5), (12, .35), (17, 1.9), (22, 1.35), (26, 1.5)))
         P = fin(u, P); keep.setdefault('n', 0)
         def go_(b, M0):
             pos, qt = HP(b); _, _, a, z = HEAP[b]; key_ = 'M' + b
