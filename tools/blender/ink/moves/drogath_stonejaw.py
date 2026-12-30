@@ -45,11 +45,11 @@ HIT = HIT2 = 10
 def act_attack(u):
     # the forehand: he turns his back on them with the blade out behind him, and brings it round flat, everything from his right to his left, a long step in; then tosses it back over his shoulder
     n = 24
-    wind = st(drop=.10, x=-.05, y=.16, hips=(-.04, 0, -.42), spine=(-.05, .05, -.32), chest=(-.10, .06, -.42), head=(.05, 0, 1.00), jaw=R(.10), at=(-.98, .56, 1.86), way=(-.50, .80, .34), axle=(.35, 0, 1), free=(.40, -.98, 1.95))
+    wind = st(drop=.32, x=-.05, y=.20, hips=(.04, 0, -.46), spine=(.04, .06, -.34), chest=(-.04, .08, -.44), head=(-.06, 0, 1.05), jaw=R(.10), at=(-.92, .92, 1.62), way=(-.30, .88, .42), axle=(.92, 0, .40), free=(.42, -1.02, 1.62))
     side = st(drop=.20, y=-.16, hips=(.04, 0, -.10), spine=(.06, 0, -.14), chest=(.04, 0, -.20), head=(-.02, 0, .40), jaw=R(.45), at=(-1.34, -.46, 1.62), way=(-.98, -.12, .10), axle=(.2, 0, 1), free=(.95, -.55, 1.55))
     cut = st(drop=.30, x=.04, y=-.44, hips=(.10, 0, .22), spine=(.14, 0, .16), chest=(.12, -.04, .22), head=(-.16, 0, -.35), jaw=R(.55), at=(-.42, -1.42, 1.36), way=(-.12, -.98, -.12), axle=(.15, 0, 1), free=(1.18, -.20, 1.40))
     over = st(drop=.33, x=.08, y=-.48, hips=(.12, 0, .44), spine=(.16, -.05, .30), chest=(.14, -.08, .40), head=(-.20, 0, -.75), jaw=R(.35), at=(.36, -1.30, 1.22), way=(.90, -.42, -.12), axle=(.1, 0, 1), free=(1.22, .12, 1.30))
-    drive(u, n, [(0, st(), dict(fr=F(), fl=L())), (3, st(drop=.17, y=.05, hips=(0, 0, -.28), spine=(.02, 0, -.18), chest=(-.02, 0, -.22), head=(.02, 0, .55), at=(-.98, .28, 1.42), way=(-.34, .92, -.06), axle=(.8, 0, .6), free=(.62, -.55, 1.55)), dict(fr=F(), fl=L())),
+    drive(u, n, [(0, st(), dict(fr=F(), fl=L())), (3, st(drop=.17, y=.05, hips=(0, 0, -.28), spine=(.02, 0, -.18), chest=(-.02, 0, -.22), head=(.02, 0, .55), at=(-.98, .28, 1.42), way=(-.24, .95, -.10), axle=(1, 0, .15), free=(.62, -.55, 1.55)), dict(fr=F(), fl=L())),
                  (6, wind, dict(fr=F(0, .04), fl=L(0, -.06, .16, -.35))), (8, merge(wind, {'hips': Lo(0, .03, -.02), '@at': Lo(.0, .03, 0)}), dict(fr=F(0, .04), fl=L(0, -.16, .18, -.35), go='snap')),
                  (9, side, dict(fr=F(0, .04, .0, .2), fl=L(0, -.52, .04, -.2))), (HIT, cut, dict(fr=F(0, .02, .04, .5), fl=L(0, -.62), go='out')), (12, over, dict(fr=F(0, .0, .07, .7), fl=L(0, -.62))), (15, merge(over, {'hips': Lo(0, .01, -.02), '@at': Lo(.03, .02, -.02)}), dict(fr=F(0, .0, .07, .7), fl=L(0, -.62))),
                  (18, st(drop=.16, y=-.26, hips=(0, 0, .12), chest=(-.06, 0, .10), head=(.02, 0, -.10), at=(-.30, -.98, 1.70), way=(.34, -.52, .78), axle=(1, .2, .3), free=(.95, -.20, 1.40)), dict(fr=F(0, 0, .02, .3), fl=L(0, -.40, .04))),
