@@ -153,6 +153,8 @@ For a Warband model the other tiles stay plain paving. For a Classic one every t
 | Demons | a pair of great horns; an ember pit between small horns |
 | Beastkin | long grass round a stone; a drying rack with a hide |
 | Automata | a gear on its axle; crates of scrap and a lamp |
+| Dragonkin | a clutch of eggs in a ring of stones; a small heap of gold |
+| Tidefolk | a tide pool with a shell at its edge; coral |
 
 ## Faction colours
 

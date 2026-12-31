@@ -17,17 +17,17 @@ the icon with one word beside the unit's name on the building's sheet, in the ba
 
 | Role | Stands for | Who |
 |---|---|---|
-| Fighter | even health and damage | Pikeman, Frostbreaker, Frost Wolf, Wight, Furnace Golem; Blank, Chimera, White Stag |
-| Tank | the most health for its price and the least damage | Winterguard Knight, Rimehorn, Ironhide, Cobblekin, Decoy |
-| Assassin | a lot of damage, little health, and a way to stay alive or to reach the back line | Nightblade (Shadowstep: teleports to the back line, dodges), Duskpanther (Pounce), Burrowback (Tunnel), Frostwing (flies, dives) |
-| Glass cannon | the most damage from behind, the least health | Stormbow, Flame Adept, Headhunter, Coldsteel Sentry |
-| Splash | hits groups | Firebrand, Storm Tyrant, Spark Drone, Cinder Ghoul (when it dies), Cinderfox (burning ground) |
-| Siege | made to break towers | Dawn Cannon, Doomflinger, Bonehurler, Gargoyle (flies; Tower breaker: ×2 damage to towers) |
-| Swarm | many cheap bodies | Grunt, Stormcrow; Clansman, Pauper |
-| Support | makes the rest of the army better | Ember Archer (Mark), Paladin (Consecrate), Runecaster (Weak), Pale Priest (heals); Spiresinger, Trapper |
+| Fighter | even health and damage | Pikeman, Frostbreaker, Frost Wolf, Wight, Furnace Golem; Blank, Chimera, White Stag, Wavebreaker |
+| Tank | the most health for its price and the least damage | Winterguard Knight, Rimehorn, Ironhide, Cobblekin, Decoy, Hoardguard, Shellback |
+| Assassin | a lot of damage, little health, and a way to stay alive or to reach the back line | Nightblade (Shadowstep: teleports to the back line, dodges), Duskpanther (Pounce), Burrowback (Tunnel), Frostwing (flies, dives), Icefin (Cold ambush: teleports to the back line) |
+| Glass cannon | the most damage from behind, the least health | Stormbow, Flame Adept, Headhunter, Coldsteel Sentry, Sunspear, Steamcaller |
+| Splash | hits groups | Firebrand, Storm Tyrant, Spark Drone, Cinder Ghoul (when it dies), Cinderfox (burning ground), Rimescale (pierces) |
+| Siege | made to break towers | Dawn Cannon, Doomflinger, Bonehurler, Gargoyle (flies; Tower breaker: ×2 damage to towers), Harpoon Cannon |
+| Swarm | many cheap bodies | Grunt, Stormcrow, Kobold; Clansman, Pauper |
+| Support | makes the rest of the army better | Ember Archer (Mark), Paladin (Consecrate), Runecaster (Weak), Pale Priest (heals), Moonray (flies, heals); Spiresinger, Trapper |
 | Control | stuns, slows, drags | Thunder Rider, Earthshaker, Rimefiend, Shade Imp, Fallen Lancer |
-| Anti-air | best against flyers | Wyvern Rider |
-| Scaling | stronger the longer a battle goes | Wraith; Stone Titan |
+| Anti-air | best against flyers | Wyvern Rider, Thunderdrake (flies, forces flyers to land) |
+| Scaling | stronger the longer a battle goes | Wraith; Stone Titan, Coinwyrm, the Golden Egg's Dragon |
 
 ## The icons
 
@@ -53,7 +53,8 @@ enemy back line to try to kill their squishy ranged units". The Nightblade does 
 have met it stands behind the nearest ranged, caster or siege enemy on its lane, another one than the other Nightblade's, and strikes the
 back line first from there on. It does so once a round, waits when the enemy has nobody back there, and keeps its dodge. The rule is the
 trait `sneak` (`Abilities.sneak`), so a new building only needs the trait. A new assassin needs a way to live there too (`WAY_OUT` in the
-test): a dodge, a second out of sight, or a tunnel.
+test): a dodge, a second out of sight, or a tunnel. The Icefin (2026-12-31) is the first one made to this: its way out is the second after its first hit in which
+nothing can target it.
 
 ## The numbers behind it
 
