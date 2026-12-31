@@ -16,6 +16,7 @@ var id := ""                # who is chosen
 var tier := 0               # the mark chosen in the row: the difficulty tier, or ENDLESS
 var _cards := {}            # commander id -> [button, its glow, its picture]
 var _grid: Control          # holds the cards
+var _names: Array = []      # the names on them
 var _marks: Array = []      # [button, its icon, its number, its lock, its ring]
 var _sheet: VBoxContainer
 var _said: VBoxContainer
@@ -68,6 +69,11 @@ func _lay() -> void:
 		for i in rows[r].size():
 			rows[r][i].position = Vector2(from + i * (w + GAP), r * (h + GAP)).round()
 			rows[r][i].size = Vector2(w, h).round()
+	# the names as large as they fit their cards: one size for all
+	var px := int(minf(36 * GameSettings.text_scale(), 40))
+	var f: Font = Theme_.font("display")
+	while px > Theme_.least(18) and _names.any(func(l): return f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w - 28): px -= 1
+	for l in _names: l.add_theme_font_size_override("font_size", px)
 
 func _card(c: Dictionary) -> void:
 	var b := Kit.btn("", "clear", lead.bind(c.id), "", "page")
@@ -102,7 +108,7 @@ func _card(c: Dictionary) -> void:
 	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	v.offset_left = 14; v.offset_right = -14; v.offset_bottom = -14; v.offset_top = -62 * ts
 	var nm := Kit.label(CUI.short(c), "Heading", false, HORIZONTAL_ALIGNMENT_CENTER)
-	nm.add_theme_font_size_override("font_size", int(minf(36 * ts, 40)))
+	_names.append(nm)
 	v.add_child(nm)
 	pic.add_child(v)
 	var far := Control.new()
