@@ -6,17 +6,19 @@ def ray3(b, d, L, sag=(0, 0, 0)):
     """A thorn as a curve: t -> point, from b along d, L long, its tip pulled off the line by sag."""
     b, d, s = V(b), V(d).normalized(), V(sag); return lambda t: b + d * L * t + s * t * t
 def thorn_(f, r, pal='bone', up=(0, -1, .2), n=6, ink=1., k=1.2, t0=0.): return keep(D.sweep([f(mix(t0, 1, t)) for t in (0, .3, .6, .85, 1)], [r * 1.25, r, r * .78, r * .48, 0], pal, up, .35, n, ink, 28), k)
+def hem_(o, slot='hide', v=.80):
+    """The lowest part of a cloth in another slot (before its freev is cleared)."""
+    f = o['freev']; uv = o.data.uv_layers['UV'].data
+    for p in o.data.polygons:
+        if sum(f[i] for i in p.vertices) / len(p.vertices) > v:
+            for l in p.loop_indices: uv[l].uv = ((PAL[slot] + .5) / NPAL, uv[l].uv[1])
 def leather(A, B, k=.88, sag=.17, belly=(0, .03, 0), pal='field', hem='hide', nu=4, ref=None, k2=None, ink=1.4, th=.014, t0=0.):
     """Skin between two thorns A(t), B(t) (thin: the same colour on both sides), its hem drawn up in an arch and edged in a pale slot. Returns (part, fn(u, t) -> point)."""
     rows = (0, .34, .66, .87, 1.) if hem else (0, .5, 1.); m = len(rows) - 1; k2 = k if k2 is None else k2; b = V(belly)
     def g(u, t): q = S(u * pi); t = mix(t0, mix(k, k2, u) * (1 - sag * q), t); return A(t).lerp(B(t), u) + b * q * S(min(1, t * 1.3) * pi)
     def fn(u, v): j = v * m; i = min(m - 1, int(j)); return g(u, mix(rows[i], rows[i + 1], j - i))
     o = keep(sheet(fn, nu, m, th, pal, pal, ink, 40, ref=ref), 1.7)
-    if hem:
-        f = o['freev']; uv = o.data.uv_layers['UV'].data
-        for p in o.data.polygons:
-            if sum(f[i] for i in p.vertices) / len(p.vertices) > .80:
-                for l in p.loop_indices: uv[l].uv = ((PAL[hem] + .5) / NPAL, uv[l].uv[1])
+    if hem: hem_(o, hem)
     o['freev'] = [0.] * len(o.data.vertices); return o, g
 def fold(g, u, a, b, n, w=.009, off=.012):
     """A pen stroke down a sail, on the side n looks to."""
