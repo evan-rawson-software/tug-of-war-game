@@ -66,7 +66,7 @@ func _run() -> void:
 	var named := {}   # a hero's own traits are called what the ability is that gives them
 	for d in GD.HERO_BUILDINGS: for a in d.abilities: for k in a.gives: if k in load("res://godot/sim/hero_abilities.gd").ALL + ["clap4", "hammer"] and not named.has(k): named[k] = a.name
 	for k in named: ok(Ctl.TRAIT.get(k) == named[k], "%s is %s, not %s" % [k, named[k], Ctl.TRAIT.get(k)])
-	ok(named.size() == 20, "every hero's trait was looked at: %d" % named.size())
+	ok(named.size() == load("res://godot/sim/hero_abilities.gd").ALL.size() + 1, "every hero's trait was looked at: %d" % named.size())   # those two more, and the Moonray's isn't a hero's
 	for id in GD.SUMMONS:
 		for k in GD.SUMMONS[id].traits: ok(Ctl.TRAIT.has(k), "%s's %s has a name" % [id, k])
 
