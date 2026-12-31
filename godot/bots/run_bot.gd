@@ -192,6 +192,8 @@ func unique_worth(id: String) -> float:
 		"q_lantern": return 0.1 * int(n.call("Undead")) - 0.15 + (0.1 if owned.any(func(e): return e.id == "u_frost") else 0.0)
 		"q_parley": return 0.1 * GD.FACTIONS.filter(func(f): return n.call(f) in [2, 3]).size() - 0.2 * int(GD.FACTIONS.any(func(f): return n.call(f) >= 4)) - 0.1
 		"q_beggar": return 0.06 * owned.reduce(func(s, e): return s + (1 if Run.BASE(e.id).rarity == "Bronze" else -1), 0) - 0.05
+		"q_egg": return 0.05 * int(n.call("Dragonkin")) - 0.03
+		"q_whirlpool": return 0.1 * int(n.call("Tidefolk")) - 0.15
 	return 0.0
 # with the White Stag it keeps its deck this small, and from then on only swaps
 const STAG_DECK := 5
