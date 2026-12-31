@@ -920,6 +920,7 @@ static func freeUpgrade(side: SideState, b: Building) -> bool:
 static func upgradeCost(side: SideState, b: Building) -> float:
 	if freeUpgrade(side, b): return 0.0
 	var c = float(b.def.cost) * (C("upBase") + C("upStep") * (b.level - 1))
+	if isHero(b.def): c *= C("heroUp")
 	var lv = side.lv("Dwarves")
 	c *= beggar(side, b.def)
 	if wide(side, "Dwarves") or (lv >= 2 and b.def.faction == "Dwarves"):
@@ -2474,6 +2475,9 @@ static func comeBack(st: Dictionary, u: Unit, lamp: Building):
 	r.champion = u.champion
 	r.nth = u.nth
 	r.tamed = u.tamed; r.kin = u.kin
+	r.hero = u.hero; r.level = u.level   # a hero is one at once, not from the next round on,
+	r.upRound = u.upRound; r.upN = u.upN   # and what he can do once a round (Rebuild, Rebirth) stays used up
+	if truthy(tr.get("flock")): st.sides[u.owner].flock = r
 	ab(st, "relight", r, r, 0.6)
 	st.sides[u.owner].did("q_lantern", 1)
 	return r

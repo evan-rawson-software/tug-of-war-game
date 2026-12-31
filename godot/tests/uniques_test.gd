@@ -152,6 +152,14 @@ func _lantern() -> void:
 	ok(r[1].size() == r[0].size() and r[1].all(func(u): return u.name == r[0][0].name and is_equal_approx(u.hp, u.maxHp * 0.75) and is_equal_approx(u.maxHp, r[0][0].maxHp) and u.dmg == r[0][0].dmg), "with it, themselves at 75% health")
 	for u in r[1]: Sim.kill(st, u, null, null)
 	ok(not st.units.any(func(u): return not u.dead and u.summon), "once")
+	battle(["n_morthen", "q_lantern"])   # a hero is still one when he comes back, and has nothing twice that he may do once a round
+	b("n_morthen").level = 3
+	Sim.startRound(st)
+	var h: Sim.Unit = st.units.filter(func(u): return u.hero)[0]
+	h.traits.flock = 0.2; s.flock = h; h.upRound = st.round; h.upN = 2
+	Sim.kill(st, h, null, null)
+	var back: Array = st.units.filter(func(u): return not u.dead and u.summon)
+	ok(back.size() == 1 and back[0].hero and back[0].level == 3 and back[0].upRound == st.round and back[0].upN == 2 and s.flock == back[0], "a hero comes back as the hero he was")
 	r = after_death(["u_fire", "q_lantern"], "A"); ok(r[1].all(func(u): return is_equal_approx(u.hp, u.maxHp)), "Bright flame: full health")
 	r = after_death(["u_fire", "q_lantern"], "B"); ok(r[1].size() and r[1].all(func(u): return is_equal_approx(u.invT, 2)), "Last light: 2s")
 	GD.CFG.reanimChance = 0.3
