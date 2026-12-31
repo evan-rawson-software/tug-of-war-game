@@ -136,7 +136,7 @@ static func blink(st: Dictionary, u: Sim.Unit, by) -> bool:
 	return true
 
 # stands behind this enemy, whom it strikes next, and nobody can aim at it for a moment
-static func step_behind(st: Dictionary, u: Sim.Unit, to: Sim.Unit) -> void:
+static func step_behind(st: Dictionary, u: Sim.Unit, to: Sim.Unit, how := "blink") -> void:
 	var from := Sim.pt(u)
 	if to != null:
 		var dir := 1 if u.side == 0 else -1
@@ -146,7 +146,7 @@ static func step_behind(st: Dictionary, u: Sim.Unit, to: Sim.Unit) -> void:
 		var px = st.get("posIndex")
 		if px != null: px.moved(u)
 	u.vanishT = maxf(u.vanishT, Sim.C("blinkHide"))
-	Sim.ab(st, "blink", u, from, 0.35, {"b": Sim.pt(u)})
+	if how != "": Sim.ab(st, how, u, from, 0.35, {"b": Sim.pt(u)})
 
 # Shadowstep, once a round: as soon as the lines have met, behind the nearest enemy that fights from the back line, one that no other
 # Nightblade is on if there is one. It keeps the step until there is somebody to go for, and fights on like any other until then
@@ -161,7 +161,11 @@ static func sneak(st: Dictionary, u: Sim.Unit) -> void:
 		if d < bd: bd = d; best = e
 	if best == null: return
 	u.sneakOn = false; u.behind = true
-	step_behind(st, u, best)
+	var from := Sim.pt(u)
+	step_behind(st, u, best, "blink" if not u.traits.has("wings") else "")
+	if u.traits.has("wings"):   # Kaelith leaps, and whoever he lands beside burns
+		for e in Sim.nearestN(st, 1 - u.side, u, float(u.traits.wings.r), int(Sim.C("splashCap")), null): Sim.setBurn(e, u, 3, u.dmg * float(u.traits.wings.dps))
+		Sim.ab(st, "wings", u, from, 0.6, {"b": Sim.pt(u), "r": float(u.traits.wings.r)})
 
 # Tunnel: near the enemy front line, once the lines have met, a Burrowback digs in and comes up behind it. True while it is underground.
 static func tunnel(st: Dictionary, u: Sim.Unit, front: Array, met: bool, dt: float) -> bool:
@@ -216,7 +220,7 @@ static func hook(st: Dictionary, u: Sim.Unit) -> void:
 	Sim.ab(st, "hook", u, u, Sim.C("hookAir") + Sim.C("hookTime") + 0.15, {"b": Sim.pt(best), "to": best.id, "air": Sim.C("hookAir")})
 
 static func unhook(e: Sim.Unit) -> void:
-	e.dragT = 0.0; e.dragBy = null; e.dragOn = false
+	e.dragT = 0.0; e.dragBy = null; e.dragOn = false; e.dragTo = -1.0
 
 # one step of whoever a chain is after. True while it is dragged: then it can do nothing else. It gets free when the Lancer falls
 static func drag(st: Dictionary, e: Sim.Unit, dt: float) -> bool:
@@ -231,13 +235,15 @@ static func drag(st: Dictionary, e: Sim.Unit, dt: float) -> bool:
 		e.dragOn = true
 		e.dragA = e.pos; e.dragB = e.lat
 	var k := clampf(1 - e.dragT / T, 0, 1)
-	var to: float = u.pos + (1 if u.side == 0 else -1) * (u.rng - 0.1)   # just within his reach
+	var grasped := e.dragTo >= 0   # Nereza's tentacles: straight up the lane, and she goes on with what she does
+	var to: float = e.dragTo if grasped else u.pos + (1 if u.side == 0 else -1) * (u.rng - 0.1)   # just within his reach
 	e.pos = clampf(e.dragA + (to - e.dragA) * k, 0, st.laneLen)
-	e.lat = e.dragB + (u.lat - e.dragB) * k
+	if not grasped: e.lat = e.dragB + (u.lat - e.dragB) * k
 	if e.dragT > 1e-6: return true
 	var from := {"pos": e.dragA, "lat": e.dragB}
 	unhook(e)
 	e.tg = null; e.tt = 0
+	if grasped: return true
 	u.pull = null
 	u.tg = e; u.tt = Sim.C("hookHold")   # he goes for it, whoever stands nearer
 	if Sim.truthy(u.traits.get("hardLanding")): Sim.dealDamage(st, u, e, u.dmg * (1 + float(u.traits.hardLanding)), u.dt, {})
