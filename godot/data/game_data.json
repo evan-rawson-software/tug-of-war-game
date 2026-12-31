@@ -1481,7 +1481,7 @@
    "hourglassRounds": 12,
    "hourglassCrowns": 120,
    "relicTagMax": 1, "relicLean": {"win": 2, "shop": 1, "first": 1},
-   "upgradeRanks": 2, "soloFoe": 0.1, "tierFoe": {"dmg": 0.1, "hp": 0.05, "early": 0.5}
+   "upgradeRanks": 2, "soloFoe": 0.15, "tierFoe": {"dmg": 0.1, "hp": 0.05, "early": 0.5}
   },
   "DECK": {"size": 10, "most": 4, "price": 60, "priceStep": 30},
   "TRAITS": [
