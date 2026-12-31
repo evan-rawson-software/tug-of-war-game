@@ -10,6 +10,7 @@ extends RefCounted
 const L := preload("res://godot/battle/battle_lane.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Units := preload("res://godot/battle/battle_units.gd")
+const Sea := preload("res://godot/battle/dragon_tide_fx.gd")      # what the Dragonkin and the Tidefolk do
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const POP := 0.20          # how long the burst of a unit that splits shows
 const POPS := 6             # more of them at once than this, and each throws less about
@@ -22,22 +23,24 @@ const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "
 	"riposte": 0.3, "bark": 0.6, "rebirth": 0.8, "trophy": 0.6, "inferno": 0.6, "lance": 0.3, "sunburst": 0.7, "field": 0.8, "rebuild": 0.8, "starlight": 0.9}   # (what lasts as long as its card says has the event's own t: vanish, undying, blizzard)
 # moves whose key moment (the throw, the stamp) must come this soon after the event, in seconds, because what they do is seen at once: they skip the rest of their wind-up
 const SOON := {"harpoon": 0.04, "breach": 0.04, "pounce": 0.2, "blink": 0.2, "spears": 0.25, "consecrate": 0.3, "stomp": 0.3, "trample": 0.3, "challenge": 0.4, "clap4": 0.06, "hammer": 0.04,
-	"bark": 0.12, "rebirth": 0.2, "undying": 0.2, "blizzard": 0.2, "inferno": 0.04, "lance": 0.04, "sunburst": 0.15, "field": 0.2}
-const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap", "blizzard"]
+	"grasp": 0.1, "kraken": 0.12, "moonmend": 0.2, "hoard": 0.15, "dragonform": 0.25, "bark": 0.12, "rebirth": 0.2, "undying": 0.2, "blizzard": 0.2, "inferno": 0.04, "lance": 0.04, "sunburst": 0.15, "field": 0.2}
+const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap", "blizzard", "kindle", "dread", "down", "boil", "tentacle", "scales"]
 const TO_ALLY := ["bark", "rebirth"]      # it happens to the ally `on`; b is where the hero stands
 const STAR := Color("#45f0b4")           # Aether's own
-const QUIET := ["snap", "trophy", "starlight"]         # the HUD's portrait doesn't stir for these
+const QUIET := ["snap", "trophy", "starlight", "kindle", "dread", "scales", "tentacle", "surge", "dragon"]         # the HUD's portrait doesn't stir for these
 
 var fx                     # battle_fx.gd
 var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
 var last_song := ""         # the element of the last Spiresinger who called the tower
+var sea: Sea               # and their two waves
 var _flying: Array = []    # harpoons, breach shells and snipe streaks in the air
 
 func _init(f) -> void:
 	fx = f
+	sea = Sea.new(self)
 
 func clear() -> void:
-	_st.clear(); _flying.clear()
+	_st.clear(); _flying.clear(); sea.clear()
 
 func _state_of(f: Dictionary):
 	for e in _st:
@@ -138,13 +141,13 @@ func start(f: Dictionary, units) -> void:
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
 	if actor != null and units.play_move(actor, name): pass      # a hero: a clip named like the event
-	elif f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "mirror", "lure", "meltdown", "song", "snare", "wake", "hook", "clap4", "hammer", "bark", "rebirth", "undying", "blizzard", "inferno", "lance", "sunburst", "field"]:
+	elif f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "mirror", "lure", "meltdown", "song", "snare", "wake", "hook", "clap4", "hammer", "bark", "rebirth", "undying", "blizzard", "inferno", "lance", "sunburst", "field", "grasp", "kraken", "moonmend", "hoard", "dragonform"]:
 		units.play_ability(int(f.id), "dig" if name == "dig" else "ability", maxf(0.0, actor.kind.ability_hit - SOON[name]) if actor != null and SOON.has(name) else 0.0)
 	elif name == "blink" and actor != null: units.play_ability(int(f.id), "ability", maxf(0.0, actor.kind.ability_hit - SOON.blink))      # it bursts out of its shadow where it comes out
 	if f.get("id") != null and not name in QUIET: fx.ability_used.emit(int(f.id))
 	if f.get("up") != null: units.rise(int(f.up), s.a)
 	fx.heard.emit(name, s.a)
-	_burst(name, f, s, units)
+	if not sea.burst(name, f, s, units): _burst(name, f, s, units)
 
 func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 	var A: Vector3 = s.a; var B: Vector3 = s.b
@@ -363,7 +366,7 @@ func frame(fxl: Array, units, sdt: float, t: float, fly: float) -> void:
 		if s == null: continue
 		var k := clampf(1.0 - float(f.t) / s.t0, 0, 1)
 		var al := minf(1.0, float(f.t) * 8.0)
-		_draw(str(f.a), f, s, k, al, sdt, t, units)
+		if not sea.draw(str(f.a), f, s, k, al, sdt, t, units): _draw(str(f.a), f, s, k, al, sdt, t, units)
 	var keep := []
 	for e in _st:
 		for f in fxl:
@@ -872,6 +875,7 @@ func _shines(r, u, top: float, size: float, t: float, ph: float) -> void:
 # ---------- status markers: what abilities left on each unit, every frame ----------
 func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 	var cam: Camera3D = units.get_viewport().get_camera_3d()
+	sea.look(st)
 	for r in units.recs.values():
 		if r.dying >= 0: continue
 		var u = r.u
@@ -889,6 +893,7 @@ func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 		if u.melt:
 			_glow(p, size * 2.1, Color("#ff6a1f"), 0.5 * (0.85 + 0.15 * sin(t * 15 + ph)))
 			if sdt > 0 and randf() < sdt * 8: _puff(Vector3(r.x + (randf() - 0.5) * 0.6, top * 0.8, r.z), Vector3(0, 1.4, 0), 0.8, 0.2, 0.7, Color("#cfc8bd"), 0.4)
+		sea.state(r, u, top, size, sdt, t, units)
 		if u.star > 1: _shines(r, u, top, size, t, ph)
 		if u.lockN > 0: _glow(Vector3(r.x, top * 0.8, r.z), size * (0.3 + 0.05 * u.lockN), Color("#8fe0e4"), 0.25 + 0.06 * u.lockN)
 		var g := clampf(u.growth / 1.5, 0, 1)
