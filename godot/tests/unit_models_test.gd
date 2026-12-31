@@ -60,7 +60,7 @@ func run() -> bool:
 		ok(FileAccess.file_exists(dir + "/lod/%s.glb" % s), u.name + " has no light model")
 		ok(BU.HIT.has(s), u.name + " has no hit frame in battle_units.gd HIT")
 		ok(bu.slug_of(u) == s, "%s is drawn as %s, not with its own model" % [u.name, bu.slug_of(u)])
-	for b in GD.UNIQUE_BUILDINGS + GD.COMMANDER_BUILDINGS:   # with its own model, or the one it borrows (lent.gd)
+	for b in GD.BUILDINGS + GD.UNIQUE_BUILDINGS + GD.COMMANDER_BUILDINGS:   # with its own model, or the one it borrows (lent.gd)
 		if b.get("unit") == null or not b.unit.has("look"): continue
 		var s: String = bu.slug_of(b.unit); var own: String = b.unit.name.to_lower().replace(" ", "_")
 		if s == own or Ink.has_unit(own): units[own] = b.unit

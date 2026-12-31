@@ -123,8 +123,9 @@ static func frame(def: Dictionary, tops: Dictionary, az: float, el: float, fov_d
 # {xf: from the old model's space (its origin on the plinth's top) to this one, sy: how much its height shrinks, empty: the
 # tiles it leaves free}. It goes on the run or block of tiles where it is biggest, the smallest such one, nearest the middle.
 static func fit(id: String, def: Dictionary) -> Dictionary:
-	if _fits.has(id): return _fits[id]
 	var s := shape_of(def)
+	var key: String = id + s.key      # (a lent model stands on more than one building's tiles)
+	if _fits.has(key): return _fits[key]
 	var box: Array = OLD_BOX.get(id, [1, 1])
 	var best := {}; var bk := [-1.0, 0, 0.0]
 	for bh in range(1, s.h + 1):
@@ -149,7 +150,7 @@ static func fit(id: String, def: Dictionary) -> Dictionary:
 	var b := Basis.from_scale(Vector3(best.sx, sy, best.sz))
 	if best.turned: b = Basis(Vector3.UP, PI / 2) * b
 	var out := {"xf": Transform3D(b, Vector3(best.at.x, Y0, best.at.y)), "sy": sy, "empty": s.cells.filter(func(c): return not (best.rect as Rect2i).has_point(c))}
-	_fits[id] = out
+	_fits[key] = out
 	return out
 
 # ---------- the yard ----------

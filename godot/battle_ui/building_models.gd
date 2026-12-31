@@ -74,7 +74,7 @@ static func _own(id: String) -> bool:
 	_load()
 	return _parts.has(id) or not _meta(id).is_empty() or _inked(id)
 
-# the building whose model is drawn for this one: its own, or for a unique without one the building that lends it (lent.gd)
+# the building whose model is drawn for this one: its own, or without one the building that lends it (lent.gd)
 static func _drawn(id: String) -> String:
 	var by := Lent.building(id)
 	return id if by == "" or _own(id) else by
@@ -114,7 +114,7 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	if _painted(wid) and not (o.get("classic", false) and _parts.has(wid)):
 		wb = _warband(wid, bool(o.get("full", false)))
 		if def.get("unit") != null and not o.get("no_guard", false): guard = _slug(str(def.unit.name))
-	var key := "%s|%d|%s|%s|%s|%s" % [id, team, def.element, TEAM[0], wb.get("path", ""), guard]
+	var key := "%s|%s|%s|%d|%s|%s|%s|%s" % [id, Shape.shape_of(def).key, def.faction, team, def.element, TEAM[0], wb.get("path", ""), guard]
 	if not _cache.has(key): _cache[key] = _build(id, def, team, wb if wb.is_empty() else {"M": wb, "id": wid}, guard)
 	var c: Dictionary = _cache[key]
 	var root := Node3D.new(); root.name = "Building"
@@ -300,14 +300,16 @@ static func _ink_model(id: String, def: Dictionary, lv: int, team: int, path: St
 
 static func _v3(v: Vector3) -> Array: return [v.x, v.y, v.z]
 
-# how many quarter turns clockwise bring a lent model onto the tiles (0 when it stands on them as it is, or on none of its turns)
+# how many quarter turns clockwise bring a lent model onto the tiles: onto all of them, or else onto some (0 when it stands on them as it is, or on none of its turns)
 static func _turned(made: String, key: String) -> int:
-	if made == key: return 0
 	var rows := made.split("/")
-	for t in 3:
+	var inside := -1      # the first turn that leaves some of its tiles free
+	for t in 4:
+		var now := "/".join(rows)
+		if now == key: return t
+		if inside < 0 and now.length() == key.length() and range(key.length()).all(func(i): return now[i] == key[i] or (now[i] == "." and key[i] == "#")): inside = t
 		rows = PackedStringArray(range(rows[0].length()).map(func(x): return "".join(range(rows.size() - 1, -1, -1).map(func(y): return rows[y][x]))))
-		if "/".join(rows) == key: return t + 1
-	return 0
+	return maxi(inside, 0)
 
 # how high the model stands on each tile, as _tops(): of what it always shows. tb: how a lent one is turned
 static func _ink_tops(S: Ink.Source, sh: Dictionary, tb: Basis) -> Dictionary:

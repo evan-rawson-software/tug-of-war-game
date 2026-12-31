@@ -275,7 +275,7 @@ func battle() -> void:
 	hud.refresh(); await look("the tower's faction")
 	var mine: Array = ctl.side().loadout.duplicate()   # as many as a team can bring
 	for f in GD.FACTIONS: ctl.side().loadout.append(GD.DEF.values().filter(func(d): return d.faction == f)[0])
-	hud.refresh(); await look("the tower's faction, of all eight")
+	hud.refresh(); await look("the tower's faction, of all there are")
 	ctl.side().loadout = mine; ctl.choose_faction(ctl.faction_choices()[0].fa); hud.refresh(); await look("the tower with both")
 	await tame(ctl, hud)
 	hud.pad_mode = true; hud.refresh(true); await look("the battle with a controller"); hud.pad_mode = false

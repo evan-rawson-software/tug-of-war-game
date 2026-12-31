@@ -579,7 +579,7 @@ func _star() -> bool:
 	ok(Run.defFor(saved(r).pool[3]).id == Run.defFor(r.pool[3]).id and not Run.starOpen(saved(r)), "Aether after a save, and once a run")
 	# every building can be turned, and stays what it was but for its element
 	var all: Array = (GD.BUILDINGS + GD.RUN.COMMANDERS.map(func(c): return GD.DEF[c.building])).filter(func(b): return not Sim.sings(b)).map(func(b): return b.id)
-	ok(all.size() == GD.BUILDINGS.size() + GD.RUN.COMMANDERS.size() - 1, "the 48 and the commanders' own, without the Spire: %d" % all.size())
+	ok(all.size() == GD.BUILDINGS.size() + GD.RUN.COMMANDERS.size() - 1, "the ordinary ones and the commanders' own, without the Spire: %d" % all.size())
 	var kinds := {}
 	for k in range(0, all.size(), 6):
 		r = star_deck(30 + k, all.slice(k, k + 6))
