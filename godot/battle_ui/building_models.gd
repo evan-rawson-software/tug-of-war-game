@@ -279,7 +279,7 @@ static func _ink_model(id: String, def: Dictionary, lv: int, team: int, path: St
 	Ink.wear_building(mi, S, side, el, tier, lev, finish, posmod(rot + turn, 4), fa)
 	var tops := _ink_tops(S, sh, tb)
 	cr = _v3(tb * Vector3(cr[0], cr[1], cr[2]))
-	if def.get("unit") != null and not o.get("no_guard", false):
+	if def.get("unit") != null and not o.get("no_guard", false) and float((S.meta.get("guard", [0, 0, 0, 1]) as Array)[3]) > 0.0:   # a height of 0: nobody at the door (The Golden Egg)
 		var gd := _ink_guard(_slug(str(def.unit.name)), side, el, tier, lev, finish)
 		if gd != null:
 			var a: Array = S.meta.get("guard", [Shape.at(sh, sh.front).x - 0.25, 0.0, Shape.at(sh, sh.front).z + 0.28, GUARD_H])

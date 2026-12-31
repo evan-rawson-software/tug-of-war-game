@@ -169,7 +169,7 @@ def act_wings(u):
 
 def act_dragonform(u):
     # the king is done with it: he folds up over his own heart, wings shut round him; it tears him open, arms, wings and jaws at the sky, and the roar does not end: he grows with it, and the fire climbs. The game puts the dragon there on the last frame, so it ends on that pose
-    n = 28; G = 1.35
+    n = 28; G = 1.15
     fold = st(drop=.44, y=.04, hips=(.22, 0, 0), spine=(.32, 0, 0), chest=(.32, 0, 0), nape=(.40, 0, 0), head=(.20, 0, 0), jaw=.0, at=(-.52, -.70, 1.10), way=(-.62, .62, .40), axle=(.8, .5, .2), free=(.34, -.80, 1.30), palm=(.8, 0, 0), w=wing((.55, -.10, .75), (-.10, -.32, -.95), (.55, -.60, 0), -.12, -.05), tail=((.1, 0, .3),) * 3, fr=F(-.10, .06, 0, 0, -.2), fl=L(.10, -.02, 0, 0, .2))
     def burst(k=0.): return st(drop=.10 - .05 * k, y=-.08, hips=(-.02, 0, 0), spine=(-.12, 0, 0), chest=(-.20, 0, 0), nape=(-.16 - .05 * k, 0, 0), head=(-.52, 0, 0), jaw=1.05, long=(.06, .14), at=(-1.16, -.66, 2.34), way=(-.34, -.40, .85), axle=(.9, -.3, .2), free=(1.28, -.20, 2.46), palm=(.5, 0, 0), elr=(-.5, .5, -.7), ell=(.5, .7, -.6),
                                w=wing((.70, .55, .85), (.58 - .06 * k, .78, .42 + .14 * k), (.08, -.46, .86), .58 + .06 * k, .54), tail=((.30, 0, .1), (.35, 0, .2), (.2, 0, .2)), fr=F(-.16, .06, 0, 0, -.25), fl=L(.16, -.04, 0, 0, .25))
