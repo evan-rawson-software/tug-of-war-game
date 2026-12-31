@@ -1,141 +1,208 @@
-# Oren Highwater: harbor master of the Tidefolk, and in no hurry. A broad old face the green of deep water, a wide mouth that has nearly smiled since the
-# last tide, long barbels for a moustache, fins for ears, barnacles where another man would have a scar. The cap and the oilskin of his office, and the
-# great shell at his shoulder that he will blow when it is time and not before.
+# Oren Highwater: captain of the Tidefolk for longer than there have been charts. His beard is the sea itself, breaking in curls under a broad blue-grey
+# face; his hat is the upturned boat he once went down with, and red coral has grown out of it like a crown. He looks at you as the tide does: calm, half
+# lidded, and quite sure of when it will come in.
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from portrait_kit import *
 
-start(12)
-DROP = 0.60
+start(14)
+DROP = 1.10; q_ = 1.6 if QUICK else 1.0
 def turned(rz, rx, ry, move):
     pv = Vector((0, 0.2, 0)); return Matrix.Translation(move) @ Matrix.Translation(pv) @ Euler((rx, ry, rz)).to_matrix().to_4x4() @ Matrix.Translation(-pv)
-HM = turned(0.40, 0.03, -0.04, (0.05, -0.10, -DROP)) @ Matrix.Scale(1.06, 4)
+HM = turned(0.32, 0.02, -0.03, (-0.06, -0.12, -DROP))
 
 def pnt(h, d='#2a1a12', l='#fff0d0', k=1.0, var=0.4): return lambda P, N, cav, wide: worn(P, flat(P, h) * (1 - var / 2 + var * noise(P, 7, 2))[:, None], cav, wide, lin(d), lin(l), k)
-def small(name, c, r, build, paint, mat, h=0.014):
-    c = A(c, float); r = A((r,) * 3 if np.isscalar(r) else r, float); q = Sculpt(c - r, c + r, h); build(q, c); return q.mesh(name, paint, mat)
-M_GOLD = material('gold', 0.28, 0.92, bump=0.1, bump_scale=9); GOLD = pnt('#dda03a', '#4a2510', '#ffe39a')
-M_SKIN = material('skin', 0.40, sss=0.06, sss_col=(0.3, 0.8, 0.7), bump=0.22, bump_scale=19, spec=0.5, coat=0.2); M_SHELL = material('shell', 0.4, bump=0.2, bump_scale=9, spec=0.5)
+def small(name, r, build, paint, mat, h=0.012, M=None):
+    """A small thing sculpted round the origin."""
+    r = (r,) * 3 if np.isscalar(r) else r; q = Sculpt(-A(r), A(r), h); build(q); o = q.mesh(name, paint, mat)
+    if M is not None: o.matrix_world = M
+    return o
+def put(o, M, s=1.0):
+    """A copy of o at M."""
+    c = bpy.data.objects.new(o.name, o.data); bpy.context.scene.collection.objects.link(c); c.matrix_world = M @ Matrix.Scale(s, 4); return c
+def facing(p, out, up=(0, 0, 1)):
+    """A frame at p whose -Y looks along out."""
+    y = -Vector(out).normalized(); x = y.cross(Vector(up)).normalized(); z = x.cross(y)
+    return Matrix.Translation(p) @ Matrix((x, y, z)).transposed().to_4x4()
+def grad(S, P, w=2.0):
+    f = lambda Q: ndimage.map_coordinates(S.D, ((Q - S.lo) / S.h).T, order=1, mode='nearest'); e = w * S.h
+    g = np.stack([f(P + e * v) - f(P - e * v) for v in np.eye(3)], 1); return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-6)
+AWAY = Matrix.Translation((0, 60, 0))
+M_BRASS = material('brass', 0.32, 0.9, bump=0.12, bump_scale=9); BRASS = pnt('#d99a34', '#3d1e0c', '#ffe8a0', 1.0, 0.35)
+M_SHELL = material('shell', 0.35, coat=0.3, bump=0.1, bump_scale=12); SHELL = pnt('#f0dcc0', '#6a4038', '#ffffff', 1.0, 0.25); PEARL = pnt('#f2ece6', '#8a7a90', '#ffffff', 0.8, 0.1)
 
-# ---------------------------------------------------------------- head: broad and low, eyes set wide, hardly a nose, a mouth from cheek to cheek
-E = A((0.44, -0.80, 1.20))
-def mouth_y(x): return -1.10 + 0.72 * x * x
-def mouth_z(x): return 0.50 + 0.34 * x * x + 0.05 * x + 0.10 * np.maximum(np.abs(x) - 0.45, 0)
-s = Sculpt((-1.7, -1.6, -1.6), (1.7, 1.4, 2.5), 0.0165)
-s.add(ell((0, 0.14, 1.42), (0.92, 0.98, 0.86)), 0); s.add(ell((0, -0.30, 0.86), (0.88, 0.68, 0.66)), 0.3)
-s.add(ell((0, -0.60, 0.48), (0.74, 0.50, 0.38)), 0.25); s.add(ell((0.60, -0.42, 0.62), (0.34, 0.36, 0.34)), 0.22, sym=True)                 # muzzle, cheeks gone heavy
-s.add(ell((0, -0.72, 0.10), (0.56, 0.36, 0.26)), 0.22); s.add(ell((0, -0.30, -0.18), (0.70, 0.55, 0.36)), 0.25)                          # the chin and the bag under it
-s.add(chain([(0, -0.98, 1.36), (0, -1.12, 1.12), (0, -1.18, 0.95)], [0.13, 0.14, 0.15], 8), 0.16); s.add(ell((0.12, -1.12, 0.90), (0.10, 0.11, 0.07)), 0.08, sym=True)
-s.cut(ell((0.085, -1.26, 0.90), (0.026, 0.07, 0.050), (0, 0, 0.3)), 0.02, sym=True)
-# eyes: heavy lids above and pouches below
-s.push(E + (0, -0.22, 0.02), (0.24, 0.2, 0.17), -0.07, sym=True); s.add(ell(E, 0.255), 0.07, sym=True)
-s.cut(ell(E + (0, -0.24, -0.035), (0.215, 0.20, 0.105), (0, 0.06, 0)), 0.02, sym=True)
-s.add(chain([E + (-0.23, -0.14, -0.02), E + (-0.02, -0.25, 0.10), E + (0.24, -0.06, -0.01)], [0.035, 0.062, 0.04], 12), 0.05, sym=True)
-s.crease([E + (-0.22, -0.14, 0.12), E + (0, -0.20, 0.24), E + (0.26, -0.02, 0.12)], 0.028, 0.055, sym=True); s.crease([E + (-0.20, -0.16, -0.15), E + (0.02, -0.18, -0.24), E + (0.24, -0.02, -0.14)], 0.026, 0.05, sym=True); s.crease([E + (-0.14, -0.16, -0.26), E + (0.04, -0.16, -0.34), E + (0.24, -0.02, -0.25)], 0.024, 0.032, sym=True)
-s.add(chain([(0.13, -1.03, 1.48), (0.42, -0.98, 1.58), (0.78, -0.62, 1.50)], [0.09, 0.115, 0.08], 10), 0.13, sym=True); s.push((-0.42, -1.0, 1.62), (0.22, 0.2, 0.09), 0.06)                       # one brow a little up
-s.crease([(0.05, -1.08, 1.42), (0.06, -1.02, 1.60)], 0.022, 0.035, sym=True, n=5)
-# the mouth: closed, long, up at the ends; fuller below
-gx = np.linspace(-0.74, 0.74, 21); M = [(x, mouth_y(x) - 0.04, mouth_z(x)) for x in gx]
-s.add(chain([(x, mouth_y(x) + 0.02, mouth_z(x) + 0.075) for x in gx], 0.055 + 0.035 * np.clip(1 - (gx / 0.74) ** 2, 0, 1)), 0.08); s.add(chain([(x, mouth_y(x) + 0.02, mouth_z(x) - 0.085) for x in gx], 0.055 + 0.055 * np.clip(1 - (gx / 0.74) ** 2, 0, 1)), 0.08)
-s.crease(M, 0.030, 0.13, n=30); s.push((0.82, -0.52, 0.74), (0.12, 0.14, 0.14), 0.05, sym=True); s.crease([(0.80, -0.68, 0.94), (0.88, -0.52, 0.74), (0.83, -0.50, 0.54)], 0.03, 0.055, sym=True)
-s.crease([(0.20, -1.14, 0.88), (0.50, -0.98, 0.84), (0.74, -0.74, 0.86)], 0.03, 0.045, sym=True); s.crease([(-0.40, -0.98, 0.18), (0, -1.08, 0.22), (0.40, -0.98, 0.18)], 0.035, 0.035); s.crease([(-0.5, -0.72, -0.10), (0, -0.88, -0.10), (0.5, -0.72, -0.10)], 0.035, 0.045)
-s.add(cap((0, 0.25, 0.5), (0, 0.42, -1.3), 0.66, 0.84), 0.25)
-for k in range(3): s.crease([(0.62 + 0.04 * k, -0.42 + 0.17 * k, 0.12 - 0.03 * k), (0.80 + 0.03 * k, -0.18 + 0.17 * k, -0.10), (0.72, -0.10 + 0.12 * k, -0.42)], 0.030, 0.075, sym=True, n=8)            # gills
-for x, y, z, w in ((-0.62, -0.75, 1.72, 0.05), (-0.50, -0.85, 1.78, 0.035), (0.30, -1.08, 0.72, 0.030), (-0.36, -1.0, 0.74, 0.026), (0.64, -0.72, 0.98, 0.034), (0.20, -1.0, 0.30, 0.032), (-0.70, -0.72, 0.98, 0.028)): s.add(ell(s.snap(A([(x, y, z)]))[0], w), 0.03)
-s.rough(0.010, 3.4, 3); s.rough(0.005, 9, 2, 4)
-
+# ---------------------------------------------------------------- the head: broad, weathered, long used to the wet
+EX, EZ = 0.345, 1.17
+s = Sculpt((-1.25, -1.45, -1.3), (1.25, 1.3, 2.6), 0.0155)
+s.add(ell((0, 0.16, 1.60), (0.84, 0.95, 0.84)), 0); s.add(ell((0, -0.22, 0.95), (0.74, 0.60, 0.80)), 0.3)
+s.add(chain([(0.70, 0.05, 0.85), (0.64, -0.18, 0.42), (0.36, -0.58, 0.10), (0, -0.72, 0.02)], [0.17, 0.18, 0.18, 0.18], 12), 0.22, True)
+s.add(ell((0.48, -0.62, 0.88), (0.24, 0.20, 0.17), (0, 0.3, 0.4)), 0.16, True)                                                             # cheeks
+s.add(chain([(0.08, -0.80, 1.43), (0.34, -0.83, 1.50), (0.66, -0.52, 1.40)], [0.085, 0.10, 0.07], 10), 0.16, True)                          # brow
+s.add(ell((0, -0.62, 0.55), (0.34, 0.26, 0.26)), 0.2)
+s.add(cap((0, 0.2, 0.5), (0, 0.28, -1.3), 0.58, 0.66), 0.2)
+# nose: broad and flat at the end, broken once
+s.add(chain([(0, -0.80, 1.40), (0.015, -0.98, 1.16), (0.0, -1.12, 0.96), (0, -1.13, 0.86)], [0.085, 0.105, 0.135, 0.13], 12), 0.11)
+s.add(ell((0.145, -1.00, 0.845), (0.105, 0.13, 0.095)), 0.08, True); s.cut(ell((0.085, -1.08, 0.755), (0.045, 0.08, 0.035), (0.3, 0, 0.3)), 0.03, True)
+s.crease([(0.10, -1.14, 0.97), (0.21, -1.04, 0.95), (0.26, -0.92, 0.84)], 0.022, 0.045, True); s.crease([(-0.10, -1.0, 1.20), (0.10, -1.02, 1.22)], 0.02, 0.025, n=5)
+# eyes: heavy lids over a very bright sea
+s.push((EX, -0.92, EZ), (0.21, 0.2, 0.15), -0.12, True); s.add(ell((EX, -0.60, EZ), 0.232), 0.05, True)
+s.add(chain([(EX - 0.21, -0.76, EZ - 0.02), (EX - 0.03, -0.86, EZ + 0.075), (EX + 0.22, -0.68, EZ + 0.01)], [0.030, 0.062, 0.040], 12), 0.04, True)
+s.cut(ell((EX, -0.86, EZ - 0.030), (0.205, 0.21, 0.102), (0, 0.12, 0)), 0.014, True)
+s.crease([(EX - 0.19, -0.80, EZ + 0.095), (EX, -0.86, EZ + 0.185), (EX + 0.25, -0.62, EZ + 0.075)], 0.022, 0.050, True)
+s.crease([(EX - 0.18, -0.80, EZ - 0.12), (EX + 0.02, -0.82, EZ - 0.185), (EX + 0.21, -0.68, EZ - 0.12)], 0.024, 0.045, True); s.crease([(EX - 0.14, -0.82, EZ - 0.20), (EX + 0.05, -0.80, EZ - 0.265), (EX + 0.24, -0.64, EZ - 0.19)], 0.020, 0.032, True)
+for a, b in (((0.58, -0.66, 1.18), (0.76, -0.38, 1.24)), ((0.59, -0.66, 1.12), (0.78, -0.38, 1.12)), ((0.57, -0.66, 1.06), (0.74, -0.40, 1.00))): s.crease([a, tuple((A(a) + A(b)) / 2 - (0, 0.03, 0)), b], 0.014, 0.020, True, 5)
+s.push((-0.34, -0.84, 1.60), (0.22, 0.2, 0.07), 0.04)
+s.crease([(0.045, -0.92, 1.36), (0.06, -0.86, 1.52)], 0.020, 0.030, True, 5)
+s.crease([(0.22, -0.98, 0.90), (0.42, -0.86, 0.72), (0.52, -0.72, 0.52)], 0.030, 0.026, True)
+for x, y, z, r_ in ((0.62, -0.52, 1.62, 0.030), (0.52, -0.62, 1.70, 0.022), (-0.66, -0.50, 1.58, 0.028), (0.20, -1.06, 1.04, 0.022), (-0.46, -0.72, 0.86, 0.022)): p = s.snap(A([(x, y, z)]))[0]; s.add(ell(p, r_), 0.03)
+s.rough(0.009, 3.4, 3)
 def skin(P, N, cav, wide):
-    n1 = noise(P, 2.4, 4); c = flat(P, '#33a07c') * (0.72 + 0.55 * n1)[:, None]; c = mix(c, lin('#1c6a74'), 0.55 * smooth(1.35, 1.9, P[:, 2] + 0.4 * (n1 - 0.5))); c = mix(c, lin('#1e6a80'), 0.6 * smooth(0.55, 1.0, np.abs(P[:, 0]) + 0.3 * P[:, 1]))
-    c = mix(c, lin('#c9dcae'), 0.75 * smooth(0.52, 0.10, P[:, 2] + 0.25 * np.abs(P[:, 0]) + 0.18 * (n1 - 0.5)) * (P[:, 1] < 0.2)); c = mix(c, lin('#e08a6a'), 0.42 * near(P, (0, -1.25, 0.94), (0.24, 0.3, 0.17))); c = mix(c, lin('#d98a70'), 0.30 * near(P, (0.62, -0.72, 0.84), 0.24, True))
-    d = noise(P, 5.2, 2, 6); c = mix(c, lin('#123f52'), 0.65 * smooth(0.66, 0.72, d) * smooth(0.75, 1.1, P[:, 2])); c = mix(c, lin('#8fe0c0'), 0.5 * smooth(0.30, 0.25, noise(P, 8.5, 2, 9)) * smooth(0.6, 0.9, P[:, 2]))
-    c = mix(c, lin('#16384a'), 0.55 * near(P, E + (0, -0.2, 0), (0.30, 0.34, 0.20), True)); c = mix(c, lin('#7c4a52'), 0.55 * line(P, [(x, mouth_y(x), mouth_z(x) - 0.02) for x in gx], 0.10, 0.4, n=24)); c = mix(c, lin('#1c1a26'), 0.9 * line(P, M, 0.024, 0.4, n=30, on=s))
-    return worn(P, c, cav * 1.5, wide * 1.2, lin('#0b2a34'), lin('#c8f4d8'), 0.95)
-HEAD = [s.mesh('head', skin, M_SKIN)]
-M_EYE = material('eye', 0.25, spec=0.3, coat=0.2, emit=0.10); LOOK = (0.05, -1, 0.03)
-HEAD += [eye(E * (sx, 1, 1) + (0, -0.015, 0), 0.215, '#f0b32a', M_EYE, M_EYE, LOOK, 0.42, 0.60, '#e8e6d2') for sx in (1, -1)]
-# barbels: two long ones from the lip, short ones under the chin
-M_BARB = material('barb', 0.4, bump=0.1, bump_scale=12, spec=0.5); bq = Sculpt((-1.9, -2.0, -1.9), (1.9, -0.2, 1.2), 0.016)
-for sx, w in ((-1, 0.0), (1, 0.10)):
-    bq.add(chain([(0.30 * sx, -1.10, 0.74), (0.60 * sx, -1.26, 0.70), (0.98 * sx, -1.12, 0.40), (1.15 * sx, -1.14, -0.18 - w), (1.04 * sx, -1.30, -0.72 - w), (1.24 * sx, -1.34, -1.12 - w)], [0.085, 0.085, 0.075, 0.06, 0.045, 0.015], 40), 0.0)
-    bq.add(chain([(0.20 * sx, -1.14, 0.76), (0.42 * sx, -1.36, 0.62), (0.62 * sx, -1.34, 0.24), (0.60 * sx, -1.38, -0.20 + w), (0.72 * sx, -1.42, -0.52 + w)], [0.07, 0.068, 0.058, 0.042, 0.012], 30), 0.0)
-    bq.add(chain([(0.26 * sx, -0.96, 0.02), (0.30 * sx, -1.10, -0.28), (0.24 * sx, -1.12, -0.62 - w), (0.32 * sx, -1.14, -0.86 - w)], [0.075, 0.062, 0.045, 0.012], 24), 0.0)
-bq.add(chain([(0, -1.04, 0.02), (0.02, -1.18, -0.34), (-0.05, -1.20, -0.76), (0.03, -1.22, -1.08)], [0.085, 0.072, 0.052, 0.012], 26), 0.0)
-def barb(P, N, cav, wide): t = smooth(0.7, -0.9, P[:, 2]); c = mix(flat(P, '#3f9c8c'), lin('#e2c98a'), t) * (0.8 + 0.4 * noise(P, 4, 3))[:, None]; f = (P[:, 2] / 0.13 + 0.3 * noise(P, 3, 2)) % 1; c = mix(c, lin('#1d5a66'), 0.7 * smooth(0.34, 0.26, np.abs(f - 0.5)) * (1 - 0.5 * t)); return worn(P, c, cav, wide, lin('#0b2a34'), lin('#f4f6d0'), 0.9)
-HEAD.append(bq.mesh('barbels', barb, M_BARB))
-def band(name, c, t, r): e = Vector(t).to_track_quat('Z', 'Y').to_euler(); return small(name, c, r + 0.16, lambda q, c: [q.add(torus(c + A(t) * k, r, 0.026, e), 0.012) for k in (-0.05, 0.0, 0.05)], GOLD, M_GOLD, 0.010)
-HEAD += [band('band', (-1.145, -1.15, -0.22), (0.02, -0.1, -1), 0.062), band('band', (1.145, -1.14, -0.30), (0.02, -0.1, -1), 0.062), band('band', (-0.02, -1.20, -0.58), (-0.1, -0.05, -1), 0.062)]
+    x = np.abs(P[:, 0]); c = flat(P, '#68b096') * (0.78 + 0.44 * noise(P, 2.6, 4))[:, None]; c = mix(c, lin('#a4cdb4'), 0.55 * near(P, (0, -1.0, 1.05), (0.55, 0.5, 0.5))); c = mix(c, lin('#3f7f84'), 0.55 * smooth(0.55, 0.85, x + 0.10 * noise(P, 3, 2)))
+    c = mix(c, lin('#c09a94'), 0.50 * near(P, (0, -1.18, 0.90), (0.22, 0.22, 0.14))); c = mix(c, lin('#c0b49c'), 0.4 * near(P, (0.48, -0.75, 0.90), (0.2, 0.3, 0.13), True))
+    sp = noise(P, 8.5, 2, 4); c = mix(c, lin('#2a6668'), 0.75 * smooth(0.62, 0.68, sp) * smooth(0.42, 0.62, x + 0.25 * (P[:, 2] > 1.5)))                      # mottled like a ray along the temples
+    c = worn(P, c, cav * 1.4, wide * 1.2, lin('#12283c'), lin('#cfeef0'), 0.9); c = mix(c, lin('#1a3f48'), 0.60 * near(P, (EX, -0.82, EZ - 0.01), (0.25, 0.3, 0.14), True))
+    return c
+M_SKIN = material('skin', 0.40, bump=0.2, bump_scale=22, spec=0.5); HEAD = [s.mesh('head', skin, M_SKIN)]
+def eye2(c, r, iris, rim, look, size, pupil, slit, white, mat):
+    """As eye() in the kit, with a glint below the lid."""
+    c = A(c, float); d = A(look, float); d /= np.linalg.norm(d); bpy.ops.mesh.primitive_uv_sphere_add(segments=160, ring_count=100, radius=1); o = bpy.context.active_object; me = o.data
+    V = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3); side = np.cross(d, (0, 0, 1)); side /= np.linalg.norm(side); up_ = np.cross(side, d); X, Y = V @ side, V @ up_
+    R_ = np.where(V @ d > 0, np.sqrt(X * X + Y * Y), 2) / size; an = np.arctan2(Y, X); rays = 0.8 + 0.4 * noise(np.stack([np.cos(an) * 3, np.sin(an) * 3, R_], 1), 3.0, 2)
+    col = mix(flat(V, white), lin('#4a1a1a'), 0.6 * smooth(1.2, 2.2, R_)); ic = mix(flat(V, rim), lin(iris), smooth(1.0, 0.60, R_)) * rays[:, None]; ic = mix(ic, np.clip(lin(iris) * 1.6 + 0.12, 0, 1), 0.75 * smooth(0.75, 0.35, R_)); ic = mix(ic, lin(rim) * 0.25, smooth(0.86, 1.0, R_))
+    pr = np.sqrt((X / slit) ** 2 + (Y / 2.1) ** 2) / size if slit != 1 else R_; ic = mix(ic, lin('#060305'), smooth(pupil + 0.05, pupil - 0.05, pr)); col = mix(col, ic, smooth(1.05, 0.97, R_))
+    hl = d - 0.24 * side + 0.14 * up_; hl /= np.linalg.norm(hl); col = mix(col, np.array([1, 0.98, 0.94], np.float32), smooth(0.19, 0.14, np.arccos(np.clip(V @ hl, -1, 1))))
+    me.vertices.foreach_set('co', (V * r + c).astype(np.float32).ravel()); a = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); q = np.ones((len(V), 4), np.float32); q[:, :3] = col; a.data.foreach_set('color', q.ravel()); me.materials.append(mat)
+    for p in me.polygons: p.use_smooth = True
+    return o
+M_EYE = material('eye', 0.22, spec=0.3, coat=0.2, emit=0.45)
+HEAD += [eye2((sx * EX, -0.615, EZ - 0.008), 0.200, '#28e0ee', '#0a6f9c', (-0.22, -1, -0.01), 0.74, 0.46, 1, '#e6f2ea', M_EYE) for sx in (1, -1)]
 
-# ---------------------------------------------------------------- fins for ears
-M_FIN = material('fin', 0.5, bump=0.15, bump_scale=20)
-def fin(sx, tear):
-    n = 5; lo, hi = -0.62, 0.80; root = lambda a: np.stack([0.86 + 0.02 * np.cos(a), 0.12 + 0.05 * np.sin(a), 0.98 + 0.34 * np.sin(a)], -1); L = lambda a: 0.80 + 0.16 * np.cos((a - 0.35) * 1.5); out = lambda a: np.stack([0.90 * np.cos(a), 0.34 * np.cos(a) + 0.05, np.sin(a) * 0.95], -1)
-    def fn(u, v): a = lo + (hi - lo) * u; k = u * n; r = L(a) * (1 - 0.26 * np.sin(np.pi * (k % 1)) ** 0.9) * v; p = root(a) + out(a) * r[..., None]; p[..., 1] += 0.09 * np.sin(np.pi * (k % 1)) * v; p[..., 0] *= sx; return p
-    def paint(P, u, v): c = mix(flat(P, '#1f6f86'), lin('#58c9b4'), smooth(0.1, 0.65, v)); c = mix(c, lin('#f0a06a'), 0.85 * smooth(0.70, 0.92, v)); return c * (0.8 + 0.4 * noise(P, 5, 3))[:, None]
-    r = [sheet('fin', fn, 101, 24, paint, M_FIN, 0.022, (lambda P, u, v: (np.abs(u * n - 3.55) < 0.16 * (v - 0.45) / 0.55) & (v > 0.45)) if tear else None)]
-    for k in range(n + 1): a = lo + (hi - lo) * k / n; q = np.stack([root(a) + out(a) * L(a) * t for t in np.linspace(0, 1.10, 12)]) * (sx, 1, 1); r.append(tube('ray', q, np.linspace(0.050, 0.012, 12), M_BARB, 10, '#1d6276'))
-    return r
-HEAD += fin(1, False) + fin(-1, True)
-HEAD.append(small('earring', (-1.22, 0.10, 0.44), 0.26, lambda q, c: q.add(torus(c, 0.125, 0.028, (math.pi / 2, 0, 0.5)), 0), GOLD, M_GOLD, 0.011))
-# barnacles on his temple
-def barnacle(c, r):
-    n = grad(c); e = Vector(n).to_track_quat('Z', 'Y').to_euler(); a = lambda k: A(c) + n * k
-    def b(q, _): q.add(cap(a(-0.03), a(r * 0.75), r, r * 0.52), 0); q.cut(cap(a(r * 0.55), a(r * 1.6), r * 0.34, r * 0.42), 0.015)
-    return small('barnacle', c, r * 2.2, b, pnt('#d8cfae', '#4a4034', '#fffbe4', 1.0), M_SHELL, 0.011)
-def grad(p): f = lambda Q: ndimage.map_coordinates(s.D, ((A(Q) - s.lo) / s.h).T, order=1, mode='nearest'); p = A([p], float); g = A([(f(p + 0.03 * v) - f(p - 0.03 * v))[0] for v in np.eye(3)]); return g / max(np.linalg.norm(g), 1e-6)
-for x, y, z, r in ((-0.74, -0.62, 1.62, 0.105), (-0.86, -0.42, 1.50, 0.085), (-0.82, -0.50, 1.36, 0.062), (-0.62, -0.80, 1.72, 0.058), (0.80, -0.55, 0.40, 0.070), (0.70, -0.70, 0.32, 0.050)): HEAD.append(barnacle(s.snap(A([(x, y, z)]))[0], r))
+# ears: webbed fins
+M_FIN = material('fin', 0.45, bump=0.15, bump_scale=20, spec=0.5); NR = 5
+for sx in (1, -1):
+    def fin(u, v):
+        a = np.radians(-38 + 112 * u); k = np.abs(np.sin(u * math.pi * (NR - 1))); L = (0.62 + 0.38 * np.sin(np.pi * (0.15 + 0.7 * u))) * (1 - 0.20 * k * v ** 3); r = 0.06 + v * L * 0.98
+        return np.stack([sx * (0.74 + r * np.cos(a)), 0.02 + 0.40 * r * v - 0.035 * (1 - k), 1.12 + r * np.sin(a)], -1)
+    def fin_p(P, u, v):
+        k = np.abs(np.sin(u * math.pi * (NR - 1))); c = mix(flat(P, '#2f7f96'), lin('#f08a5a'), smooth(0.25, 0.95, v)); c = mix(c, lin('#ffd2a0'), 0.7 * smooth(0.90, 0.97, v)); return mix(c, lin('#1c4c68'), 0.0 * k)
+    HEAD.append(sheet(f'fin{sx}', fin, 90, 34, fin_p, M_FIN, 0.035))
+    for i in range(NR):
+        a = np.radians(-38 + 112 * i / (NR - 1)); L = 0.62 + 0.38 * math.sin(math.pi * (0.15 + 0.7 * i / (NR - 1))); t = np.linspace(0, 1.10, 12); r = 0.02 + t * L
+        HEAD.append(tube(f'rib{sx}{i}', np.stack([sx * (0.74 + r * math.cos(a)), 0.02 + 0.40 * r * t - 0.07, 1.12 + r * math.sin(a)], 1), 0.050 * (1 - 0.85 * t / 1.1) + 0.004, M_FIN, 10, '#8cc8d0'))
 
-# ---------------------------------------------------------------- the cap of his office: navy, a short peak, a gold wave
-M_CLOTH = material('cloth', 0.85, bump=0.3, bump_scale=30, spec=0.2, sheen=0.2); M_PEAK = material('peak', 0.25, coat=0.5)
-q = Sculpt((-1.6, -1.6, 1.3), (1.6, 1.6, 2.9), 0.018); T = _T = (0.10, 0.05, 0)
-q.add(inter(ell((0, 0.16, 1.55), (0.99, 1.08, 1.0)), box((0, 0.1, 1.98), (1.4, 1.5, 0.22), (-0.10, 0, 0))), 0); q.add(ell((0.05, 0.22, 2.24), (1.24, 1.22, 0.30), (-0.12, 0.10, 0)), 0.06)
-for a in np.linspace(0, 2 * math.pi, 9)[:-1] + 0.2: q.crease([(0.05 + 0.25 * math.cos(a), 0.2 + 0.25 * math.sin(a), 2.52), (0.05 + 0.8 * math.cos(a), 0.2 + 0.8 * math.sin(a), 2.48), (0.05 + 1.2 * math.cos(a), 0.2 + 1.2 * math.sin(a), 2.25)], 0.05, 0.03 + 0.02 * math.sin(a * 3))
-q.push((-0.55, -0.75, 2.36), (0.35, 0.3, 0.16), -0.09); q.rough(0.014, 2.6, 3)
-def capp(P, N, cav, wide):
-    z = P[:, 2] + 0.10 * P[:, 1]; c = flat(P, '#27407a') * (0.65 + 0.7 * noise(P, 2.4, 4))[:, None]; bd = smooth(2.10, 2.07, z); c = mix(c, lin('#152348'), bd); c = mix(c, lin('#d99a35'), smooth(0.032, 0.022, np.abs(z - 2.06))); c = mix(c, lin('#d99a35'), smooth(0.026, 0.016, np.abs(z - 1.82))); c = mix(c, lin('#c9d8e0'), 0.5 * smooth(0.62, 0.75, noise(P, 4, 4, 7)) * (1 - bd)); return worn(P, c, cav * 1.2, wide, lin('#0a1024'), lin('#8fb0e8'), 0.8)
-CAP = [q.mesh('cap', capp, M_CLOTH)]
-def peak(u, v): a = -1.12 + 2.24 * u; r = 0.98 + 0.42 * v * np.cos(a * 1.30) ** 0.7; return np.stack([r * np.sin(a) * 1.0, 0.16 - r * np.cos(a) * 1.08, 1.86 - 0.26 * v * np.cos(a * 1.2) - 0.05 * np.abs(np.sin(a))], -1)
-CAP.append(sheet('peak', peak, 90, 20, lambda P, u, v: mix(flat(P, '#1a1c2c') * (0.8 + 0.5 * noise(P, 4, 2))[:, None], lin('#d99a35'), smooth(0.90, 0.93, v)), M_PEAK, 0.045))
-def badge(q, c):       # a wave about to break, on a gold ground
-    q.add(inter(cap(c + A((0, -1, 0)), c + A((0, 1, 0)), 0.23), box(c, (0.3, 0.045, 0.3))), 0); q.add(torus(c + A((0, -0.03, 0)), 0.215, 0.028, (math.pi / 2, 0, 0)), 0.01)
-    q.add(chain([c + A(p) for p in ((-0.17, -0.05, -0.09), (-0.04, -0.05, -0.06), (0.05, -0.05, 0.05), (0.00, -0.05, 0.14), (-0.09, -0.05, 0.10), (-0.06, -0.05, 0.03))], [0.04, 0.045, 0.045, 0.036, 0.028, 0.016], 24), 0.01); q.add(chain([c + A((-0.16, -0.05, -0.15)), c + A((0.0, -0.05, -0.16)), c + A((0.16, -0.05, -0.08))], 0.028, 10), 0.01)
-CAP.append(small('badge', (0, -1.00, 2.10), 0.34, badge, GOLD, M_GOLD, 0.010))
-for o in CAP: o.matrix_world = Matrix.Translation((0, 0, 0.0)) @ Euler((-0.03, 0.05, 0.0)).to_matrix().to_4x4() @ o.matrix_world
-for o in HEAD + CAP: o.matrix_world = HM @ o.matrix_world
+# ---------------------------------------------------------------- the sea: every lock of his beard is a wave, striped along its length, white along its crest, and breaks in a curl
+M_WAVE = material('wave', 0.45, spec=0.4); BANDS = [lin(h) for h in ('#1f6f86', '#4fa6b0', '#a4dcd8', '#f6fdf8')]
+def wave(name, pts, r0, R_, turn, y1=None, turns=1.15, foam=1.0, m=150, n=44):
+    """A lock from the root through pts, then a curl of radius R_ to the side turn (+1: to the picture's left going down, -1: right). pts are (x, y, z)."""
+    P = spline(pts, 60); d = P[-1] - P[-2]; a0 = math.atan2(d[2], d[0]); t = np.linspace(0, turns * 2 * math.pi, 90); rad = R_ * (1 - 0.70 * t / t[-1]); C = [P[-1]]; st = t[1] - t[0]
+    for i in range(1, 90): a = a0 + turn * t[i]; C.append(C[-1] + A((math.cos(a), -0.05, math.sin(a))) * rad[i] * st)
+    P = np.concatenate([P, A(C)[1:]]); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; g = np.linspace(0, L[-1], m); P = np.stack([np.interp(g, L, P[:, i]) for i in range(3)], 1); L0 = L[59]
+    T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); S_ = np.stack([T[:, 2], T[:, 0] * 0, -T[:, 0]], 1) * turn; S_ /= np.linalg.norm(S_, axis=1, keepdims=True); F = np.cross(T, S_); F *= np.sign(-F[:, 1:2]) + (F[:, 1:2] == 0)        # S_: away from the curl. F: to the front
+    k = g / g[-1]; r = r0 * np.interp(k, (0, 0.12, 0.45, 0.8, 1.0), (0.65, 0.95, 1.0, 0.62, 0.26)); r = np.minimum(r, np.interp(g, (0, L0, g[-1]), (9, R_ * 1.1, R_ * 0.33)))
+    th = np.linspace(0, 2 * math.pi, n, endpoint=False); co, si = np.cos(th), np.sin(th); u = np.arcsin(np.clip(co, -1, 1)) / (math.pi / 2)      # u: across the lock, -1 inside the curl to 1 on its crest
+    gr = sum(np.exp(-((u - q) / 0.055) ** 2) for q in (-0.42, 0.0, 0.40)) * (si > -0.2); crest = smooth(0.50, 0.85, u)
+    scal = np.abs(np.sin(g * math.pi / (r0 * 0.80)))[:, None] * crest[None] * foam; rr = r[:, None] * (1 - 0.13 * gr[None] + 0.17 * scal)
+    V = P[:, None] + (rr * co)[..., None] * S_[:, None] + (rr * si * 0.85)[..., None] * F[:, None]; V = V.reshape(-1, 3)
+    w = (np.tile(u, (m, 1)) + 0.05 * np.sin(g * 9)[:, None]).ravel(); col = np.tile(BANDS[0], (m * n, 1)); kk = np.repeat(k, n)
+    for q, h in ((-0.42, BANDS[1]), (0.0, BANDS[2]), (0.40, BANDS[3])): col = mix(col, h, smooth(q - 0.03, q + 0.03, w))
+    col = mix(col, BANDS[2], 0.45 * smooth(0.75, 1.0, kk) * (w < 0)); col = mix(col, lin('#1a4a5c'), 0.75 * (np.tile(gr, (m, 1)).ravel() > 0.5))
+    Fc = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(m - 1) for j in range(n)]; o = raw_mesh(name, V, Fc, col, M_WAVE); e = len(V)
+    b_ = [small(name + 'tip', r[-1] * 1.5, lambda q: q.add(ell((0, 0, 0), (r[-1] * 1.05,) * 3), 0), lambda P, N, a, b: flat(P, '#f6fdf8'), M_WAVE, 0.012, Matrix.Translation(P[-1]))]; HEAD.extend([o] + b_); return P
+# behind: long rollers. in front: shorter ones that break over them
+for i, (pts, r0, R_, tn) in enumerate((
+        ([(-0.66, -0.30, 0.52), (-0.88, -0.42, 0.05), (-1.02, -0.50, -0.45)], 0.27, 0.27, -1), ([(0.66, -0.30, 0.52), (0.88, -0.42, 0.05), (1.02, -0.50, -0.45)], 0.27, 0.27, 1),
+        ([(-0.40, -0.62, 0.25), (-0.58, -0.74, -0.35), (-0.62, -0.80, -1.00)], 0.27, 0.27, -1), ([(0.40, -0.62, 0.25), (0.58, -0.74, -0.35), (0.62, -0.80, -1.00)], 0.27, 0.27, 1),
+        ([(-0.22, -0.66, 0.20), (-0.26, -0.80, -0.40), (-0.24, -0.84, -0.84)], 0.28, 0.24, -1), ([(0.22, -0.66, 0.20), (0.28, -0.80, -0.40), (0.24, -0.84, -0.90)], 0.28, 0.24, 1), ([(0.0, -0.76, 0.20), (0.05, -0.92, -0.50), (0.0, -0.98, -1.22)], 0.31, 0.27, -1),
+        ([(-0.34, -0.80, 0.44), (-0.46, -0.98, 0.05), (-0.46, -1.06, -0.32)], 0.26, 0.23, -1), ([(0.34, -0.80, 0.44), (0.46, -0.98, 0.05), (0.46, -1.06, -0.32)], 0.26, 0.23, 1),
+        ([(0.0, -0.92, 0.50), (-0.05, -1.12, 0.10), (0.0, -1.20, -0.26)], 0.24, 0.20, 1))): wave(f'wave{i}', pts, r0, R_, tn)
+# the moustache: two breakers running out from under his nose
+wave('must0', [(-0.03, -1.10, 0.66), (-0.28, -1.14, 0.56), (-0.58, -0.98, 0.46), (-0.86, -0.78, 0.55)], 0.155, 0.175, -1); wave('must1', [(0.03, -1.10, 0.66), (0.28, -1.14, 0.56), (0.58, -0.98, 0.46), (0.86, -0.78, 0.55)], 0.155, 0.175, 1)
+# what the tide left in it: a starfish
+def star(q):
+    for i in range(5): a = i * 2 * math.pi / 5 + 0.3; q.add(chain([(0, 0, 0), (0.12 * math.sin(a), -0.01, 0.12 * math.cos(a)), (0.235 * math.sin(a + 0.12), 0.03, 0.235 * math.cos(a + 0.12))], [0.085, 0.062, 0.022], 8), 0.03)
+def star_p(P, N, cav, wide): c = flat(P, '#f08a1e') * (0.85 + 0.3 * noise(P, 6, 2))[:, None]; a = np.arctan2(P[:, 0], P[:, 2]) - 0.3; c = mix(c, lin('#ffe0a0'), 0.9 * (np.abs(np.sin(a * 2.5)) * np.hypot(P[:, 0], P[:, 2]) < 0.020) * (P[:, 1] < 0)); return worn(P, c, cav, wide, lin('#6a2408'), lin('#ffe8b0'), 0.8)
+HEAD.append(small('star', (0.28, 0.12, 0.28), star, star_p, M_SHELL, 0.009, facing((0.50, -1.36, -0.02), (0.1, -1, 0.15)) @ Matrix.Scale(1.25, 4)))
+# brows: spray blown back
+wave('brow0', [(-0.10, -1.00, 1.42), (-0.34, -1.03, 1.500), (-0.64, -0.82, 1.405)], 0.095, 0.075, -1, m=90, n=30); wave('brow1', [(0.10, -1.00, 1.41), (0.34, -1.03, 1.465), (0.64, -0.82, 1.36)], 0.095, 0.075, 1, m=90, n=30)
 
-# ---------------------------------------------------------------- body: an oilskin the yellow of a warning light, collar up, brass clasps
-M_OIL = material('oil', 0.42, bump=0.12, bump_scale=9, spec=0.5, coat=0.25)
-b = Sculpt((-3.1, -1.8, -4.4), (3.1, 1.9, -0.3), 0.026)
-b.add(ell((0, 0.35, -3.0), (2.05, 1.20, 1.9)), 0); b.add(ell((2.00, 0.4, -2.45), (0.88, 0.88, 1.2)), 0.4, True); b.add(ell((0.5, -0.55, -3.1), (0.95, 0.65, 1.0)), 0.35, True)
-FL = lambda z: np.interp(-z, (1.6, 2.6, 4.4), (0.30, 0.18, 0.12))
-b.crease([(0.30, -1.2, -1.6), (0.18, -1.5, -2.6), (0.12, -1.5, -4.2)], 0.035, 0.12, n=20); b.push((0.50, -1.1, -2.9), (0.26, 0.4, 1.4), 0.05)
-for x, z, dx, d in ((0.95, -2.0, 0.45, 0.07), (1.3, -2.3, 0.4, 0.06), (1.0, -3.0, 0.6, 0.06), (1.9, -2.5, 0.3, 0.07)): b.crease([(x, -1.0, z), (x + dx * 0.5, -1.0, z - 0.4), (x + dx, -0.8, z - 1.1)], 0.07, d, sym=True)
-b.rough(0.012, 2.2, 3)
-def oil(P, N, cav, wide):
-    n1 = noise(P, 1.7, 4); c = flat(P, '#dc9c1e') * (0.72 + 0.5 * n1)[:, None]; c = mix(c, lin('#a8651a'), 0.6 * smooth(0.55, 0.75, noise(P, 2.6, 4, 5))); e = P[:, 0] - FL(P[:, 2]); c = mix(c, lin('#5a2f10'), 0.8 * smooth(0.03, 0.01, np.abs(np.abs(e - 0.09) - 0.0)) * ((P[:, 2] / 0.11) % 1 > 0.4) * (P[:, 1] < 0)); return worn(P, c, cav * 1.4, wide, lin('#4a240c'), lin('#ffe69a'), 0.95)
-b.mesh('oilskin', oil, M_OIL); BODY = Sculpt.__new__(Sculpt); BODY.__dict__.update(b.__dict__); BODY.D = ndimage.gaussian_filter(b.D, 2.0)
-def collar(u, v): a = -math.pi + 0.42 + (2 * math.pi - 0.84) * u + math.pi; r = 1.02 + 0.34 * v; z = -1.62 + 0.86 * v ** 0.85 * (0.62 + 0.38 * smooth(0.2, 1.6, np.minimum(a, 2 * math.pi - a))) - 0.30 * np.cos(a); return np.stack([0.24 + r * np.sin(a) * 1.10 - 0.22 * smooth(0.4, 1.6, np.minimum(a, 2 * math.pi - a)), 0.38 - r * np.cos(a) * 0.98, z], -1)
-sheet('collar', collar, 160, 34, lambda P, u, v: mix(mix(flat(P, '#e8aa28') * (0.75 + 0.45 * noise(P, 2.6, 4))[:, None], lin('#5a2f10'), 0.8 * smooth(0.018, 0.008, np.abs(v - 0.88)) * ((u * 70) % 1 > 0.4)), lin('#24406e') * 0.8, 0.0 * v), M_OIL, 0.09)
-for z in (-2.05, -2.75):        # clasps
-    p = BODY.snap(A([(float(FL(z)) + 0.02, -1.7, z)]), 0.05, 30)[0]
-    small('clasp', p, (0.42, 0.2, 0.2), lambda q, c: (q.add(box(c + A((-0.17, -0.02, 0)), (0.13, 0.05, 0.13), r=0.03), 0), q.add(box(c + A((0.17, -0.02, 0)), (0.13, 0.05, 0.13), r=0.03), 0), q.add(torus(c + A((0.02, -0.06, 0)), 0.115, 0.028, (math.pi / 2, 0, 0), 1.0), 0.01), q.add(cap(c + A((-0.2, -0.08, 0)), c + A((0.16, -0.10, 0)), 0.035), 0.01)), GOLD, M_GOLD, 0.012)
+# ---------------------------------------------------------------- the hat: a clinker boat, keel up, with coral growing out of it
+M_WOOD = material('wood', 0.7, bump=0.5, bump_scale=10, stretch=(0.2, 1, 1), spec=0.3); NP = 4
+def hull(off, k=1.0):
+    def f(u, v):
+        x = u * 2 - 1; b_ = 1.82 - 0.20 * np.abs(x) ** 2.4; t_ = 2.68 - 0.86 * np.abs(x) ** 1.35; z = b_ + (t_ - b_) * v; st = (v * NP) % 1 * (v < 0.999)
+        y = -0.94 + 0.94 * np.abs(x) ** 2.2 + 0.30 * v ** 2 - 0.10 * np.sin(math.pi * v) + 0.075 * st - 0.02
+        return np.stack([1.72 * x * k, y * 1.0 + off, z], -1)
+    return f
+def hull_p(P, u, v):
+    st = (v * NP) % 1; i = np.floor(v * NP - 1e-4); Q = np.stack([u * 3, v * 40, i], 1).astype(np.float32); g = noise(Q, 1.0, 3, 3); c = mix(flat(P, '#5c4436'), lin('#a5866a'), smooth(0.35, 0.7, g)); c = c * (0.82 + 0.10 * ((i * 1.7) % 3))[:, None]
+    c = mix(c, lin('#4f8a7c'), 0.65 * smooth(0.52, 0.62, noise(P.astype(np.float32), 2.2, 4, 8)) * smooth(0.8, 0.2, v)); c = mix(c, lin('#1c1210'), 0.9 * smooth(0.10, 0.03, st) * (v > 0.02)); return mix(c, lin('#dcbc8c'), 0.6 * smooth(0.90, 0.98, st))
+HEAD.append(sheet('hull', hull(0.0), 160, 100, hull_p, M_WOOD, 0.06)); HEAD.append(sheet('hullb', lambda u, v: hull(0)(u, v) * A((0.97, -0.9, 0.99)) + A((0, 0.35, 0)), 60, 40, lambda P, u, v: flat(P, '#3a2620'), M_WOOD, 0.05))
+hd = Sculpt((-1.3, -1.2, 1.2), (1.3, 1.4, 2.8), 0.03); hd.add(ell((0, 0.14, 1.85), (0.98, 1.0, 0.72)), 0); hd.cut(box((0, 0, 1.2), (2, 2, 0.42)), 0.02); HEAD.append(hd.mesh('lining', pnt('#2a1c1e', '#0c080c', '#6a5048'), M_WOOD))
+u_ = np.linspace(0.0, 1.0, 80); top = hull(0)(u_, np.full(80, 0.985)); bot = hull(0)(u_, np.full(80, 0.02))
+def rope(name, P, r, h, d, l, k=26.0):      # a twisted line along P
+    P = spline(P, 200); g = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); U = np.cross(T, (0.1, 0.2, 1.0)); U /= np.linalg.norm(U, axis=1, keepdims=True); W = np.cross(T, U); n = 24; a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    ph = 1.5 * (a[None] - g[:, None] * k / 3 / r * 0.045); w = np.abs(np.sin(ph)); rr = r * (0.80 + 0.25 * w); V = P[:, None] + (rr * np.cos(a))[..., None] * U[:, None] + (rr * np.sin(a))[..., None] * W[:, None]
+    col = mix(np.tile(lin(d), (200 * n, 1)), lin(h), smooth(0.15, 0.5, w.ravel())); col = mix(col, lin(l), smooth(0.8, 1.0, w.ravel())); Fc = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(199) for j in range(n)]; return raw_mesh(name, V.reshape(-1, 3), Fc, col, M_BRASS)
+HEAD += [rope('gunwale', bot + A((0, -0.05, 0)), 0.080, '#dcb878', '#5a3418', '#fff0c8'), tube('keel', spline(top + A((0, -0.03, 0.02)), 60), 0.060, M_BRASS, 12, '#d99a34')]
+# coral
+M_CORAL = material('coral', 0.55, bump=0.3, bump_scale=24, spec=0.35); rs = np.random.RandomState(5); CORAL = []
+def grow(p, d, L, r, depth):
+    d = A(d, float); d /= np.linalg.norm(d); q = p + d * L * 0.5 + A((rs.normal() * 0.04, 0, 0)) * L; e = p + d * L; CORAL.append((spline([p, q, e], 7), np.linspace(r, r * 0.80, 7)))
+    if depth == 0: return
+    a0 = math.atan2(d[2], d[0]); k = 2 if depth < 3 else 3
+    for a in np.linspace(-0.62, 0.62, k) + rs.normal(size=k) * 0.12: grow(e, (math.cos(a0 + a), rs.normal() * 0.18, math.sin(a0 + a)), L * rs.uniform(0.60, 0.80), r * 0.80, depth - 1)
+for x, l, r, a, dp in ((-0.92, 0.17, 0.070, 0.60, 2), (-0.50, 0.25, 0.088, 0.30, 3), (0.06, 0.29, 0.098, 0.0, 3), (0.58, 0.24, 0.086, -0.32, 3), (0.96, 0.16, 0.068, -0.60, 2)):
+    p = hull(0)(A([(x / 1.72 + 1) / 2]), A([0.9]))[0]; grow(p + A((0, 0.04, -0.05)), (-math.sin(a), 0, math.cos(a)), l, r, dp)
+lo = np.min([c[0].min(0) for c in CORAL], 0) - 0.2; hi = np.max([c[0].max(0) for c in CORAL], 0) + 0.2; cq = Sculpt(lo, hi, 0.015)
+for P, r in CORAL: cq.add(chain(P, r), 0.03)
+cq.rough(0.012, 7, 2, 3); zc = float(hull(0)(A([0.5]), A([0.9]))[0][2])
+from scipy.spatial import cKDTree
+TIPS = cKDTree([c[0][-1] for c in CORAL if c[1][0] < 0.056] or [CORAL[-1][0][-1]])
+def coral(P, N, cav, wide):
+    c = flat(P, '#cc1a12') * (0.80 + 0.40 * noise(P, 3, 3))[:, None]; c = mix(c, lin('#ff9468'), 0.9 * smooth(0.10, 0.04, TIPS.query(P)[0])); c = mix(c, lin('#8a1420'), 0.7 * smooth(0.62, 0.70, noise(P, 14, 2, 6))); return worn(P, c, cav * 1.2, wide, lin('#4a0a18'), lin('#ff8a60'), 0.6)
+HEAD.append(cq.mesh('coral', coral, M_CORAL))
+# a scallop shell for a cockade, with a pearl in it
+def scallop(q):
+    q.add(inter(ell((0, 0.02, 0.0), (0.30, 0.10, 0.28)), half((0, 1, 0), 0.05)), 0); q.add(box((0, 0.0, -0.25), (0.13, 0.035, 0.055), r=0.02), 0.03)
+    for i in range(9): a = (i - 4) * 0.30; q.crease([(0.03 * math.sin(a), -0.09, -0.20), (0.18 * math.sin(a), -0.10, -0.20 + 0.22 * math.cos(a)), (0.33 * math.sin(a), -0.05, -0.20 + 0.45 * math.cos(a))], 0.012, 0.026, n=10)
+hp = lambda x, v: hull(0)(A([(x / 1.72 + 1) / 2]), A([v]))[0]
+HEAD.append(small('scallop', (0.36, 0.16, 0.36), scallop, lambda P, N, a, b: SHELL(P, N, a * 1.3, b), M_SHELL, 0.0085, facing(hp(0.0, 0.50) + A((0, -0.10, 0)), (0, -1, 0.10)) @ Matrix.Scale(1.05, 4)))
+HEAD.append(small('pearl', 0.12, lambda q: q.add(ell((0, 0, 0), 0.085), 0), PEARL, M_SHELL, 0.009, Matrix.Translation(hp(0.0, 0.50) + A((0, -0.24, -0.20)))))
+# barnacles
+def barn(q): q.add(chain([(0, 0.06, 0), (0, -0.03, 0), (0, -0.075, 0)], [0.135, 0.095, 0.066]), 0); q.cut(chain([(0, -0.22, 0), (0, -0.10, 0)], [0.062, 0.050]), 0.010)
+def barn_p(P, N, cav, wide):
+    a = np.arctan2(P[:, 2], P[:, 0]); r_ = np.hypot(P[:, 0], P[:, 2]); c = flat(P, '#efe8d4'); c = mix(c, lin('#a89c98'), 0.8 * (np.cos(a * 7) > 0.72) * (r_ > 0.085)); return mix(c, lin('#1c1822'), 0.97 * (r_ < 0.047) * (P[:, 1] < 0))
+BN = small('barnacle', 0.18, barn, barn_p, M_SHELL, 0.008, AWAY)
+for x, v, k in ((-0.86, 0.34, 1.35), (-0.64, 0.24, 0.95), (-1.06, 0.50, 0.95), (0.70, 0.62, 1.2), (0.90, 0.44, 0.9)): HEAD.append(put(BN, facing(hp(x, v) + A((0, -0.05, 0)), (0.5 * x, -1, 0.15)), k))
+for p, k in (((0.52, -0.62, 1.66), 0.50), ((0.42, -0.72, 1.72), 0.36)): q0 = s.snap(A([p])); HEAD.append(put(BN, facing(q0[0], grad(s, q0)[0]), k))
+for o in HEAD: o.matrix_world = HM @ o.matrix_world
 
-# ---------------------------------------------------------------- the great shell, slung on a rope at his shoulder (picture left)
-def conch():
-    q = Sculpt((-1.0, -0.8, -1.3), (1.0, 0.8, 1.5), 0.016); t = np.linspace(0, 1, 170); a = t * 4.6 * 2 * math.pi; r = 0.36 * (1 - t) ** 1.25 + 0.012; z = 0.10 + 1.15 * t ** 0.80; tb = 0.30 * (1 - t) ** 1.15 + 0.030
-    q.add(chain(np.stack([r * np.cos(a), r * np.sin(a) * 0.9, z], 1), tb), 0.02)
-    q.add(chain([(0.20, -0.05, 0.25), (0.14, -0.02, -0.35), (-0.02, 0.0, -1.0)], [0.42, 0.33, 0.07], 14), 0.10); q.add(ell((0.36, -0.16, -0.12), (0.38, 0.14, 0.66), (0.05, 0.12, 0.35)), 0.12)      # the body whorl and the flared lip
-    q.cut(ell((0.28, -0.36, -0.14), (0.17, 0.26, 0.50), (0.05, 0.14, 0.2)), 0.05)
-    for k in range(9): x = 0.05 + 0.70 * k; w = 0.62 - 0.02 * k; q.add(cap((0.42 * math.cos(x), 0.38 * math.sin(x), 0.36), (w * math.cos(x), w * 0.9 * math.sin(x), 0.46), 0.10, 0.012), 0.05)
-    q.rough(0.008, 5, 2)
-    def paint(P, N, cav, wide):
-        f = (P[:, 2] / 0.16 + 0.5 * np.sin(P[:, 0] * 4) + 0.5 * noise(P, 3, 2)) % 1; c = mix(flat(P, '#f0dcc0'), lin('#c96f52'), 0.8 * smooth(0.30, 0.20, np.abs(f - 0.5))) * (0.85 + 0.3 * noise(P, 4, 3))[:, None]; ins = near(P, (0.28, -0.22, -0.14), (0.30, 0.34, 0.62)); c = mix(c, lin('#e8627a'), np.clip(ins * 2.2, 0, 1)); c = mix(c, lin('#7a1c3a'), 0.9 * np.clip(ins * 2.4 - 1.5, 0, 1)); return worn(P, c, cav * 1.4, wide, lin('#5a2a1e'), lin('#fffaec'), 0.95)
-    o = q.mesh('conch', paint, M_SHELL); o.matrix_world = Matrix.Translation((-1.50, -1.45, -1.80)) @ Euler((0.10, -0.42, 0.25)).to_matrix().to_4x4() @ Matrix.Scale(1.08, 4); return o
-conch()
-M_ROPE = material('rope', 0.85, bump=0.3, bump_scale=30, spec=0.2)
-def rope(pts, r, n=120):
-    P = spline(pts, n); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); U = np.cross(T, (0.2, 1, 0.1)); U /= np.linalg.norm(U, axis=1, keepdims=True); W = np.cross(T, U); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
-    for j in range(3): a = L / (r * 5.5) * 2 * math.pi + j * 2.094; tube('rope', P + r * 0.52 * (np.cos(a)[:, None] * U + np.sin(a)[:, None] * W), r * 0.62, M_ROPE, 8, ('#d8bd86', '#c4a56c', '#b8965a')[j])
-rp = BODY.snap(A([(-1.30, -1.2, -1.60), (-0.85, -1.4, -2.05), (-0.30, -1.6, -2.60), (0.45, -1.6, -3.15), (1.15, -1.4, -3.70)]), 0.10, 30); rope(rp, 0.085); rope([(-1.40, -1.62, -1.45), (-1.62, -1.86, -1.66), (-1.98, -1.84, -1.76), (-2.10, -1.40, -1.66)], 0.075, 60)
+# ---------------------------------------------------------------- body: a storm coat, buttoned up, its collar turned to the weather
+b = Sculpt((-2.8, -1.7, -4.3), (2.8, 1.8, -0.8), 0.026)
+b.add(ell((0, 0.35, -3.2), (1.55, 0.95, 1.75)), 0); b.add(chain([(0, 0.32, -1.95), (0.90, 0.32, -2.02), (1.62, 0.32, -2.25)], [0.50, 0.48, 0.46], 10), 0.35, True); b.add(cap((1.78, 0.3, -2.4), (2.10, 0.08, -4.2), 0.48, 0.42), 0.22, True); base = b.D.copy()
+for x in (0.55, 1.05): b.crease([(x, -0.9, -2.3), (x * 1.08, -0.9, -3.0), (x, -0.9, -3.8)], 0.05, 0.055, True)
+for i in range(3): b.crease([(1.50, -0.4, -2.75 - 0.32 * i), (1.95, -0.3, -2.95 - 0.32 * i), (2.4, 0.1, -2.9 - 0.32 * i)], 0.045, 0.055, True)
+b.rough(0.03, 2.2, 3, 7); M_COAT = material('coat', 0.7, bump=0.25, bump_scale=30, spec=0.3)
+def coat(P, N, cav, wide): return worn(P, flat(P, '#135a6e') * (0.65 + 0.7 * noise(P, 1.8, 3, 4))[:, None], cav * 1.3, wide, lin('#04141e'), lin('#4f9aac'), 0.9)
+b.mesh('coat', coat, M_COAT); bb = Sculpt.__new__(Sculpt); bb.__dict__.update(b.__dict__); bb.D = ndimage.gaussian_filter(base, 2.0)
+def on_body(P, lift): return bb.snap(A(P, float), lift, 30)
+def collar(u, v):
+    a = (u * 2 - 1) * 2.45; bk = 0.5 + 0.5 * np.cos(a); r = 0.88 + (0.34 - 0.06 * bk) * v; z = -1.85 - 0.12 * (1 - bk) + (0.95 + 0.10 * bk) * v * (1 - 0.35 * smooth(0.80, 1.0, np.abs(u * 2 - 1)))
+    return np.stack([r * 1.22 * np.sin(a), 0.30 + r * 0.95 * np.cos(a), z], -1)
+def collar_p(P, u, v): c = flat(P, '#0f4c60') * (0.75 + 0.5 * noise(P, 3, 3))[:, None]; e = np.minimum(1 - v, np.minimum(u, 1 - u) * 5.5); return mix(c, lin('#e2a63c'), 1.0 * ((e > 0.05) & (e < 0.13)))
+sheet('collar', collar, 140, 40, collar_p, M_COAT, 0.08)
+# epaulettes: brass boards with a fringe of rope
+for sx in (1, -1):
+    E0 = Matrix.Translation((1.70 * sx, 0.18, -1.80)) @ Euler((0.10, 0.34 * sx, 0)).to_matrix().to_4x4()
+    small('board', (0.62, 0.62, 0.16), lambda q: (q.add(inter(cap((0, 0, -1), (0, 0, 1), 0.52), half((0, 0, 1), 0.045), half((0, 0, -1), 0.045)), 0), q.add(torus((0, 0, 0.02), 0.50, 0.062), 0.02), q.add(torus((0, 0, 0.04), 0.33, 0.026), 0.01)), BRASS, M_BRASS, 0.014, E0)
+    for i in range(21):
+        a = -math.pi * 0.98 + math.pi * 1.0 * i / 20 if sx > 0 else -math.pi * 0.02 - math.pi * 1.0 * i / 20; p = A(E0 @ Vector((0.50 * math.cos(a), 0.50 * math.sin(a), -0.03))); o_ = A((math.cos(a), math.sin(a), 0)); tube('fringe', spline([p, p + o_ * 0.09 + (0, 0, -0.16), p + o_ * 0.10 + (0, 0, -0.44)], 10), [0.045] * 9 + [0.030], M_BRASS, 8, '#e8b850' if i % 2 else '#c98a2c')
+# the clasp: brass, a breaking wave
+def clasp(q):
+    q.add(inter(cap((0, -1, 0), (0, 1, 0), 0.34), half((0, 1, 0), 0.04), half((0, -1, 0), 0.04)), 0); q.add(torus((0, -0.04, 0), 0.315, 0.038, (math.pi / 2, 0, 0)), 0.012)
+    t = np.linspace(0, 1.45 * math.pi * 2, 50); r = 0.215 * (1 - 0.80 * t / t[-1]); w = np.stack([-0.02 + r * np.cos(math.pi * 1.15 - t), np.full(50, -0.06), 0.02 + r * np.sin(math.pi * 1.15 - t)], 1); q.add(chain(w, 0.040 - 0.018 * np.linspace(0, 1, 50)), 0.008); q.add(chain([(-0.24, -0.05, -0.14), (-0.10, -0.06, -0.20), (0.06, -0.06, -0.17), (0.22, -0.05, -0.12)], [0.02, 0.036, 0.036, 0.02], 12), 0.01)
+p = on_body([(-1.12, -1.1, -2.46)], 0.10)[0]; small('clasp', (0.38, 0.14, 0.38), clasp, BRASS, M_BRASS, 0.0085, facing(p + A((0, -0.10, 0)), (-0.30, -1, 0.10)) @ Matrix.Scale(1.0, 4))
+for x, z in ((-0.50, -2.62), (0.62, -2.80), (-0.52, -3.10), (0.62, -3.28)): p = on_body([(x, -1.1, z)], 0.04)[0]; small('button', (0.16, 0.1, 0.16), lambda q: (q.add(ell((0, 0, 0), (0.13, 0.05, 0.13)), 0), q.add(torus((0, -0.02, 0), 0.115, 0.022, (math.pi / 2, 0, 0)), 0.01)), BRASS, M_BRASS, 0.009, facing(p, (0.3 * x, -1, 0.1)))
 
-stage((0.0, 0, -0.42), 5.75, key=2800, fill=400, rim_col='#8fe0ff', fill_col='#86b8e8')
+stage((0.0, 0, -0.45), 5.6, key=2700, fill=420, rim=2300, rim_col='#a8fff0', rim2=1300, fill_col='#8fb0e8')
 shoot('oren')

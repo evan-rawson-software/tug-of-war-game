@@ -14,9 +14,9 @@ QUICK = '--quick' in sys.argv; OUT = sys.argv[sys.argv.index('--out') + 1] if '-
 W, H = (512, 640) if QUICK else (1024, 1280)
 INK = np.array([.082, .070, .110], np.float32); F = np.float32
 # the light from behind on each: the colour their models are lit by in the game's own ink
-RIM = {'fenja': '#bfeaff', 'magra': '#ffb45a', 'odrane': '#9fd0ff', 'ilvane': '#8fe6ff', 'hadrum': '#ff9a4a', 'ozrith': '#ff7a4a', 'pell': '#7af0e0', 'ysolt': '#9dffb0', 'veyra': '#ff9a5a', 'oren': '#8fe0ff'}
+RIM = {'fenja': '#bfeaff', 'magra': '#ffb45a', 'odrane': '#9fd0ff', 'ilvane': '#8fe6ff', 'hadrum': '#ff9a4a', 'ozrith': '#ff7a4a', 'pell': '#7af0e0', 'ysolt': '#9dffb0', 'veyra': '#ffd76a', 'oren': '#9af5e6'}
 # faces, drawn finer: middle and radius as parts of the picture's width and height
-FACE = {'fenja': (.50, .40, .26), 'magra': (.52, .36, .26), 'odrane': (.55, .34, .24), 'ilvane': (.47, .42, .22), 'hadrum': (.52, .42, .20), 'ozrith': (.45, .40, .28), 'pell': (.52, .38, .26), 'ysolt': (.50, .38, .24), 'veyra': (.55, .36, .26), 'oren': (.50, .38, .26)}
+FACE = {'fenja': (.50, .40, .26), 'magra': (.52, .36, .26), 'odrane': (.55, .34, .24), 'ilvane': (.47, .42, .22), 'hadrum': (.52, .42, .20), 'ozrith': (.45, .40, .28), 'pell': (.52, .38, .26), 'ysolt': (.50, .38, .24), 'veyra': (.52, .38, .26), 'oren': (.52, .36, .22)}
 
 
 def hexc(h): return np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], F)
