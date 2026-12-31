@@ -66,7 +66,7 @@ func _looks(at: String) -> void:
 	ok((button().get_node("Key") as Label).text == "V" and button().get_node("Glyph").kind == "wave", at + ": with its key and picture")
 	_mouse_to(mid(button())); await frames(); await frames()
 	var says: String = hud.tip_txt.get_parsed_text()
-	ok(hud.tip.visible and says.contains("(V)") and says.contains("Pushes every enemy back and heals your units for 10% health. Once per combat."), "%s: its tooltip: %s" % [at, says])
+	ok(hud.tip.visible and says.contains("(V)") and says.contains("Pushes every enemy back, stuns them for 1s and heals your units for 20% health. Once per combat."), "%s: its tooltip: %s" % [at, says])
 	ok(root.get_visible_rect().encloses(hud.tip.get_global_rect()) and not hud.tip.get_global_rect().intersects(r), at + ": beside it on the screen")
 	hud.pad_mode = true; hud.refresh(); await frames()
 	ok(hud.prompt_lbl.text.contains("☰") and hud.prompt_lbl.get_global_rect().size.x < root.size.x and (button().get_node("Key") as Label).text == "", "%s: a controller's prompt names Menu and fits: %s" % [at, hud.prompt_lbl.size.x])

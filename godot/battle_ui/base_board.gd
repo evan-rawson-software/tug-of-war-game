@@ -365,7 +365,7 @@ func sync() -> void:
 		seen[b.uid] = true
 		var def: Dictionary = b.def if not Sim.sings(b.def) else b.def.merged({"element": Sim.elementIn(s, b.def)}, true)
 		var open := BM.hatched(ctl.st, def)
-		var key := "%s|%d|%s|%d|%s|%s|%s" % [def.id, b.level, b.path, b.rot, art, def.element, open]
+		var key := "%s|%d|%s|%d|%s|%s|%s" % [def.id, b.level, b.path, b.rot, art, open, def.element]
 		var r = models.get(b.uid)
 		if r == null or r.key != key:
 			var fresh_b: bool = r == null

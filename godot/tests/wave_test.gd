@@ -1,4 +1,4 @@
-# Oren Highwater's wave (dragon_tide.gd wave): once a round it throws every enemy 8 m back and heals his own units for 10% of their health. Who
+# Oren Highwater's wave (dragon_tide.gd wave): once a round it throws every enemy 8 m back, stuns them for a second and heals his own units for 20% of their health. Who
 # stays where they are, the lane's end, a split lane, the Sundered Field and the Sleeping Giant; what the Wavebreakers from his Pier make of
 # it; and recorded battles. wave_net_test.gd plays it between copies of the game, battle_ui/tests/wave_button_test.gd presses the button.
 extends "res://godot/tests/shots_test.gd"
@@ -86,7 +86,8 @@ func _heals() -> void:
 	var theirs := stand(st, 2, "h_earth", 36.0); var foe := stand(st, 1, "o_earth", 60.0)
 	full.hp = full.maxHp * 0.95
 	Sim.DragonTide.wave(st, 0)
-	ok(near(tide.hp, 6e4) and near(man.hp, 6e4), "10%% of their health, whatever their faction: %s" % [[tide.hp, man.hp]])
+	ok(near(foe.stunT, 1.0) and theirs.stunT == 0.0, "stunned for a second, his team is not")
+	ok(near(tide.hp, 7e4) and near(man.hp, 7e4), "20%% of their health, whatever their faction: %s" % [[tide.hp, man.hp]])
 	ok(full.hp == full.maxHp and full.shield == 0, "never more than full")
 	ok(theirs.hp == 5e4 and foe.hp == 5e4, "not a partner's units, nor the enemy's")
 	ok(foe.pos == 68.0, "in co-op it throws back the enemies of everybody")

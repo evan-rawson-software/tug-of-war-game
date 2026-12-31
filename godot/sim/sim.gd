@@ -1663,7 +1663,13 @@ static func asGiant(spec: Dictionary, n: float) -> void:
 const TITAN_EVERY := 3
 static func sleeps(st: Dictionary, b: Building) -> bool:
 	if b.def.get("unit") == null: return false
-	return truthy(b.def.unit.traits.get("titan")) and st.round % TITAN_EVERY != 0 or st.round < int(num(b.def.unit.traits.get("hatch")))   # The Golden Egg
+	return truthy(b.def.unit.traits.get("titan")) and st.round % TITAN_EVERY != 0 or st.round < hatches(b.def, st.round)
+
+# The Golden Egg: the round its next Dragon comes in, this one or a later one; 0 for any other building
+static func hatches(def: Dictionary, round_n: int) -> int:
+	var first := int(num(def.unit.traits.get("hatch")))
+	if first == 0 or round_n <= first: return first
+	return round_n + (round_n - first) % int(C("hatchEvery"))
 
 # free: one more time than its building was paid for (a relic, an aura, Overclock): its units carry no bounty. wave: the relic Tidecaller's Conch. woken: a sleeping Titan comes too (Last Horn)
 static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0, free := false, wave := false, woken := false) -> void:

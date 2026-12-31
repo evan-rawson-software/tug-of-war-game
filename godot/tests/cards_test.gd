@@ -125,8 +125,8 @@ func _numbers() -> void:
 	RULES.merge({
 		"c_nest": [hoard.call(tr.call("c_nest").hoard), hoard.call(v.call("c_nest", "A")), [v.call("c_nest", "B")]],
 		"c_pier": [[tr.call("c_pier").surge], [v.call("c_pier", "A")], [pc(v.call("c_pier", "B"))]],
-		"q_egg": [[tr.call("q_egg").hatch, pc(tr.call("q_egg").brood), pc(tr.call("q_egg").brood * G.broodMax)], [pc(v.call("q_egg", "A")), pc(v.call("q_egg", "A") * G.broodMax)], [cap, v.call("q_egg", "B")]],
-		"q_whirlpool": [[G.tideFast], [pc(v.call("q_whirlpool", "A")), S.flood], [pc(v.call("q_whirlpool", "B"))]],
+		"q_egg": [[G.hatchEvery, tr.call("q_egg").hatch, pc(tr.call("q_egg").brood), pc(tr.call("q_egg").brood * G.broodMax)], [pc(v.call("q_egg", "A")), pc(v.call("q_egg", "A") * G.broodMax)], [cap, v.call("q_egg", "B")]],
+		"q_whirlpool": [[G.tideFast, pc(G.whirl)], [pc(v.call("q_whirlpool", "A")), S.flood], [pc(v.call("q_whirlpool", "B"))]],
 	})
 	for b in GD.BUILDINGS + ["c_nest", "c_pier", "q_egg", "q_whirlpool"].map(func(id): return GD.DEF[id]):
 		ok(RULES.has(b.id), b.id + ": add its numbers to RULES")
@@ -144,7 +144,7 @@ func _numbers() -> void:
 	}
 	for id in HEROES: for i in 5: agree("%s ability %d" % [id, i + 1], GD.DEF[id].abilities[i].text, HEROES[id][i])
 	var led := func(id): return GD.commander(id).v
-	for x in [["veyra", [], [-led.call("veyra").towerDmg, led.call("veyra").towerWrath]], ["oren", [pc(led.call("oren").waveHeal), -led.call("oren").income], [led.call("oren").towerBreak, cap - 1]]]:
+	for x in [["veyra", [], [-led.call("veyra").towerDmg, led.call("veyra").towerWrath]], ["oren", [led.call("oren").waveStun, pc(led.call("oren").waveHeal)], [led.call("oren").towerBreak, cap - 1]]]:
 		agree(x[0], GD.commander(x[0]).text, x[1]); agree(x[0] + "'s tower", GD.commander(x[0]).towerText, x[2])
 	# ---- the faction and element bonuses (at 2, at 4 and at 6), the relics and the boss rules ----
 	var BONUS := {

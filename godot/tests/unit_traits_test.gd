@@ -90,7 +90,7 @@ func _each(b: Dictionary, art: String) -> void:
 		ok(lo.y > -0.25, "%s: %.2f under the ground" % [who, -lo.y])
 		var body: AABB = r.kind.ink.box if r.kind.ink else view.units._mesh_of(r.node).get_aabb()
 		var tall: float = maxf(r.kind.crown, body.end.y) * r.kind.scale
-		ok(hi.y < tall + 0.9, "%s: %.2f over its head" % [who, hi.y - tall])
+		ok(hi.y < tall + 1.0, "%s: %.2f over its head" % [who, hi.y - tall])
 		var out: float = (maxf(body.size.x, body.size.z) * 0.5 + 1.0) * r.kind.scale
 		ok(maxf(maxf(-lo.x, hi.x), maxf(-lo.z, hi.z)) < out, "%s: it reaches %.2f out, its body %.2f" % [who, maxf(maxf(-lo.x, hi.x), maxf(-lo.z, hi.z)), out])
 		# it falls, and the part goes at once

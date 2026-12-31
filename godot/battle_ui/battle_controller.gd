@@ -54,7 +54,7 @@ const TRAIT := {
 	# Dragonkin and Tidefolk (godot/sim/dragon_tide.gd): their abilities, what their auras give and their paths
 	"kindle": "Kindle", "hotBlood": "Hot blood", "down": "Forces flyers to land", "crash": "Crash", "skybane": "Talons", "coldBreath": "Frost breath", "brittle": "Brittle",
 	"hoardShield": "Golden scales", "hoardShare": "Shared hoard", "packFury": "Pack fury", "bloodFury": "Blood fury", "phoenix": "Revives", "firstThrow": "First throw", "glare": "Glare",
-	"hoard": "Hoard", "plunder": "Plunder", "hatch": "Hatches late", "brood": "Last of the great dragons", "sear": "Molten breath",
+	"hoard": "Hoard", "plunder": "Plunder", "hatch": "Hatches late", "brood": "Dragonbirth", "sear": "Molten breath",
 	"dread": "Dread", "dreadVuln": "Crushing depths", "dreadBlind": "Darkness", "boil": "Scald", "scald": "Burning steam", "frostbite": "First hit freezes", "shieldWall": "Ranged resistance",
 	"moonmend": "Moon tide", "moonShell": "Moonshell", "moonHaste": "Moonrise", "surge": "Surge", "surf": "Surf",
 }
@@ -1250,8 +1250,8 @@ func _paths_of(b) -> Array: return ["A", "B"] if Sim.hasBoth(b, b.level) else [b
 # the round a sleeping building wakes in (the Titan's Cradle, The Golden Egg, or any with Tidecaller's Conch), 0 for one that sends its units now
 func wakes(def: Dictionary) -> int:
 	if def.get("unit") == null: return 0
-	var hatch := int(Sim.num(def.unit.traits.get("hatch")))
-	if st.round < hatch: return hatch   # The Golden Egg
+	var hatch := Sim.hatches(def, st.round)
+	if hatch: return hatch if hatch > st.round else 0
 	if not Sim.truthy(def.unit.traits.get("titan")): return st.round + 1 if Sim.truthy(shown_side().rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 else 0   # as Sim.ebb
 	if st.round % Sim.TITAN_EVERY == 0: return 0
 	return (int(st.round) / Sim.TITAN_EVERY + 1) * Sim.TITAN_EVERY

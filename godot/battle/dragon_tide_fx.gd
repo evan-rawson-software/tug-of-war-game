@@ -269,7 +269,7 @@ func _coins(units, id, k: float, n: int, much: float) -> void:
 
 # ---------- what lasts on a unit ----------
 func look(st: Dictionary) -> void:
-	_wrath = st.sides.map(func(s): return s.lv("Dragonkin") >= 2) if st.has("sides") else []
+	_wrath = st.sides.map(func(s): return s is Object and s.lv("Dragonkin") >= 2) if st.has("sides") else []
 
 func state(r, u, top: float, size: float, sdt: float, t: float, units) -> void:
 	if r.turned or u.dragon: _dragon(r, top, size, sdt)

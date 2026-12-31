@@ -749,7 +749,7 @@ func _wave_cmd() -> Dictionary:
 	var k := Keys.label("Wave")
 	var on: bool = ctl.can_wave()
 	return {"btn": _named_cmd("Wave"), "key": k, "glyph": "wave", "cap": "Wave", "big": true, "enabled": on, "kind": "gold" if on else "cmd",
-		"tip": "[b][color=#f0cf85]Wave[/color][/b]  [color=#ffe08a](%s)[/color]\nPushes every enemy back and heals your units for %s health. Once per combat." % [k, CT.pct(Sim.cmdV(ctl.side(), "waveHeal"))],
+		"tip": "[b][color=#f0cf85]Wave[/color][/b]  [color=#ffe08a](%s)[/color]\nPushes every enemy back, stuns them for %ss and heals your units for %s health. Once per combat." % [k, ctl._n(Sim.cmdV(ctl.side(), "waveStun")), CT.pct(Sim.cmdV(ctl.side(), "waveHeal"))],
 		"act": func(): ctl.wave()}
 
 func _build_commands() -> Array:

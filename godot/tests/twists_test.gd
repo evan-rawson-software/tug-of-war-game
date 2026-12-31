@@ -164,6 +164,7 @@ func _ley_line() -> void:
 			ok(side.twists.ley.row == row, "Ley Line: one row for both sides")
 			side.loadout = st.sides[0].loadout; side.placed = []; side.cells = {}
 			Sim.setUnlocked(side, 40)
+			side.gold = 9999.0
 			var mine = Smart.spot(side, GD.DEF.h_earth, null)
 			ok(Sim.onLey(side, Smart.ghost(GD.DEF.h_earth, mine)), "Ley Line: the test player builds on row %d" % row)
 			var on := put(st, "h_earth", mine, si)

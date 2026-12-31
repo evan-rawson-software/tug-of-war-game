@@ -43,7 +43,7 @@ func _same() -> void:
 		"The Burning Hourglass": team.bind(1, {"player": {"rules": {"hourglass": 0.05}}}), "two players": team.bind(2, {}), "four players": team.bind(4, {}), "The Sundered Field": team.bind(3, {"sunder": true})}
 	for name in kinds:
 		var was := cut
-		for s in [7 if name == "four players" else 5]:   # seeds whose lanes are empty at times
+		for s in [{"four players": 3, "The Sundered Field": 7}.get(name, 5)]:   # seeds whose lanes are empty at times
 			var a: Dictionary = (kinds[name] as Callable).call(s)
 			var b: Dictionary = (kinds[name] as Callable).call(s)
 			for st in [a, b]:   # towers nobody gets past: lanes are often empty

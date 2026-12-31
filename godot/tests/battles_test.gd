@@ -6,7 +6,7 @@ extends "res://godot/tests/test.gd"
 const Value := preload("res://godot/bots/value_bot.gd")
 
 func run() -> bool:
-	_random(int(args[0]) if args.size() else 12)
+	_random(int(args[0]) if args.size() else 20)
 	_paths()
 	_path_rules()
 	_lane_end()

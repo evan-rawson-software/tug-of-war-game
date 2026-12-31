@@ -269,12 +269,9 @@ func _whirlpool() -> void:
 		side.uniq = {"q_whirlpool": b}
 		var full := put(true, 20); var low := put(true, 20, {}, {"lat": 2.0}); low.hp = 500; var e := put(false, 20)
 		play(C.tideFast + 0.05)
-		ok(near(low.hp, 600), "The Whirlpool: the wave comes every three seconds")
-		ok((full.shield > 0) == (path == "B") and low.shield == 0, "Overflow: only what is too much becomes a shield")
+		ok(near(low.hp, 600), "The Whirlpool: the wave comes every two seconds")
+		ok(near(e.hp, 1000 * (1 - (GD.DEF.q_whirlpool.paths.B.v if path == "B" else C.whirl))) and full.hp == 1000, "Riptide strikes")
 		ok((e.slowT > 0) == (path == "A"), "Flood slows")
-		if path == "B":
-			for i in 5: play(C.tideFast)
-			ok(near(full.shield, 300), "up to its limit: %s" % full.shield)
 
 # what counts the base: Coinwyrm Nest and The Golden Egg
 func _bases() -> void:
@@ -289,10 +286,10 @@ func _bases() -> void:
 	var gold := DT.spentIn(s)
 	ok(gold == 750 + 500 * 4 and near(Sim.effectiveSpec(s, nest).dmg, u.dmg * (1 + 0.05 * gold / 1000)), "and every other's")
 	nest.spent = 1e5; ok(near(Sim.effectiveSpec(s, nest).dmg, u.dmg * 1.6), "up to 60%")
-	ok(near(Sim.effectiveSpec(s, egg).hp, egg.def.unit.hp * 1.45), "The Golden Egg: three other Dragonkin")
-	for r in [1, 2, 3, 4, 5]:
+	ok(near(Sim.effectiveSpec(s, egg).hp, egg.def.unit.hp * 1.3), "The Golden Egg: three other Dragonkin")
+	for r in range(1, 9):
 		st.round = r
-		ok(Sim.sleeps(st, egg) == (r < 4), "it hatches in round 4 (%d)" % r)
+		ok(Sim.sleeps(st, egg) == (r not in [4, 6, 8]) and Sim.hatches(egg.def, r) == [4, 4, 4, 4, 6, 6, 8, 8][r - 1], "a Dragon every second round from the fourth on (%d)" % r)
 
 func _veyra() -> void:
 	for who in ["", "veyra"]:

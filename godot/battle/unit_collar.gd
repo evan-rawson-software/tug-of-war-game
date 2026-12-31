@@ -75,6 +75,13 @@ static func fit(n: Node3D, mi: MeshInstance3D, sk: Skeleton3D, box: AABB, crown:
 			var q: Vector3 = v - c; var e := (Vector2(q.x, q.dot(fore)) / (F.half + Vector2.ONE * F.size * 0.4)).length()
 			if e > 0.75 and e < 1.2: up.append(q.dot(axis))
 		if up.size(): up.sort(); c += axis * clampf(up[int(up.size() * 0.7)] + F.size * 0.6, F.size * -0.6, hb.size.y * 0.12)
+	elif has.call("s0") and has.call("s1") and has.call("head"):      # a serpent, all coils: round the first of them, behind its head
+		on = "s0"; F.how = "coil"
+		o = at.call("s1"); axis = at.call("s0") - o; var l := axis.length()
+		axis = axis / l + Vector3.UP * 1.2
+		axis = Vector3(0, axis.y, axis.z).normalized(); fore = Vector3.RIGHT.cross(axis)
+		F.half = Vector2.ONE * Looks._core(B.s0.v, 0.03).size.x * 0.62; c = o.lerp(at.call("s0"), 0.6)
+		F.size = clampf(F.half.x * BAND, least, MOST)
 	elif has.call("wheel_FL") and has.call("barrel"):      # a gun: round the barrel behind its mouth
 		on = "barrel"; F.how = "barrel"
 		var bb: AABB = Looks._core(B.barrel.v); var from: Vector3 = at.call("barrel"); o = from
@@ -83,6 +90,7 @@ static func fit(n: Node3D, mi: MeshInstance3D, sk: Skeleton3D, box: AABB, crown:
 			var cut := slice(B, ["barrel"], from, axis, fore, bb.size.z * 0.38, bb.size.z * 0.5)
 			o = from + axis * cut[0] + fore * cut[1].get_center().y; F.half = cut[1].size * 0.5 * LOOSE
 		c = o; F.size = clampf(F.half.x * BAND * 1.2, least, MOST)
+		axis = Vector3(0, maxf(axis.y, 0.25), axis.z).normalized(); fore = Vector3.RIGHT.cross(axis)      # a level barrel: tipped back, so that its front shows
 	elif has.call("wheel_FL"):    # an engine: behind the skull or the ram at its front, as on a beast of burden
 		on = "body"; F.how = "prow"
 		var bb: AABB = Looks._core(B.body.v, 0.0); axis = Vector3(0, 0.6, 1).normalized(); fore = Vector3.RIGHT.cross(axis)

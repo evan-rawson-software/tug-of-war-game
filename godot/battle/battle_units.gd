@@ -502,7 +502,7 @@ func prefetch(st: Dictionary, per_kind := 4) -> void:
 		for d in sd.placed.map(func(b): return b.def) + sd.loadout:
 			if d is Dictionary and d.has("trait") and d.get("unit") != null: seat(kind(slug_of(d.unit))); Traits.mesh(d.trait)
 	# before the first one turns
-	if st.sides.any(func(s): return s.lv("Dragonkin") >= 4): kind(DRAGON)
+	if st.sides.any(func(s): return s is Object and s.lv("Dragonkin") >= 4): kind(DRAGON)
 	for own in DRAGON_OF: if names.has(own.capitalize()): kind(DRAGON_OF[own])
 	for nm in names:
 		var slug := slug_of({"name": nm, "kind": ""})

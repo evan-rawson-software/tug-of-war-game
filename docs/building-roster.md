@@ -1,6 +1,6 @@
 # Building roster (generated from godot/data/game_data.json)
 
-Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Most numbers are placeholders chosen so the game plays; `docs/numbers.md` says which ones Evan decided. The eight factions have 48 buildings (40 spawners and 8 auras); each commander's own building and the unique ones come after them. Every building but the heroes' has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19).
+Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Most numbers are placeholders chosen so the game plays; `docs/numbers.md` says which ones Evan decided. The eight factions have 60 buildings (50 spawners and 10 auras); each commander's own building and the unique ones come after them. Every building but the heroes' has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19).
 
 ## Numbers for every battle
 - Round length 26 seconds. Starting gold 1500. Base income 400 in round 1, growing by 50 every round.
@@ -10,7 +10,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - The tower's faction, picked at level 3 out of those you brought: it counts as one building of that faction.
 - Structure armor: Siege deals 150% to towers, everything else 100%.
 - Lane: 120 long and 14 wide. Units have body size and cannot overlap on the same layer (ground or air).
-- Grid: 8 by 8, with 36 tiles open. It never grows. Each commander has a base of their own: Magra Thousand-Tents 44, Ser Odrane 28, Ilvane Towersong 40, Hadrum the Patient 36, Ysolt Gravetithe 40, Pell Patternmaker 36, Ozrith Manyskin 34, Fenja Wildwhistle 36.
+- Grid: 8 by 8, with 36 tiles open. It never grows. Each commander has a base of their own: Magra Thousand-Tents 44, Ser Odrane 28, Ilvane Towersong 40, Hadrum the Patient 36, Ysolt Gravetithe 40, Pell Patternmaker 36, Ozrith Manyskin 34, Fenja Wildwhistle 36, Veyra Coinkeeper 36, Oren Highwater 36.
 - Building levels: no cap. Each level adds 30% of base unit health and damage, times a quarter more, the same for every unit; upgrades add no units. Level cost is 60% of base price, rising by 25% per level. Auras give affected units +10% health and damage per level.
 - Upgrade paths: level 4 (or arriving at it) picks path A or B for the battle. After the pick each level also adds 25% of the path's number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the 3-enemy splash cap.
 - Every building arrives at level 1, but for Ser Odrane's and, in Endless, a Perfect one that was upgraded. An upgrade between battles rolls its health and damage again, at least 2 colours better (run layer).
@@ -26,6 +26,8 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Demons, Terror. At 2: Enemies near your Demon units deal 35% less damage. At 4: Enemies near any of your units deal 55% less damage. At 6, Hellgate: every 3rd round, a Greater Demon joins your army.
 - Beastkin, Open Range. At 2: Beastkin units deal +6% damage per empty tile adjacent to their building (max +36%). At 4: All your units deal +12% damage per empty tile adjacent to their building (max +72%). At 6, Stampede: every 3rd round, your units move and attack twice as fast for the first 12s.
 - Automata, Assembly Line. At 2: Copies count. Automata units get +12% health and damage per copy. At 4: All your units get +18% health and damage per copy of their building. At 6, Overclock: every 2nd round, your best building spawns twice.
+- Dragonkin, Dragon's Wrath. At 2: Dragonkin units deal more damage as their health drops (max +50%). At 4: All your units deal more damage as their health drops (max +75%). At 6, Dragon form: each round, your strongest unit becomes a Dragon with ×2 health and damage.
+- Tidefolk, Rising Tide. At 2: Tidefolk units heal 6% health every 5s. At 4: All your units heal 10% health every 5s. At 6, High tide: the wave also hits every enemy for 6% of its health.
 - Fire, Wildfire. At 2: Fire units also hit 2 enemies beside the target for 50% damage. At 4: All your units also hit 2 enemies beside the target for 90% damage. At 6, Conflagration: enemies killed by those side hits explode.
 - Frost, Chill. At 2: Frost units slow enemies by 50%. At 4: All your units slow enemies by 75%. At 6, Shatter: an enemy slowed 5 times freezes and takes ×2 damage.
 - Storm, Chain Lightning. At 2: Storm units have a 40% chance to hit 2 more enemies for 50% damage. At 4: All your units have a 65% chance to hit 2 more enemies for 50% damage. At 6, Thunderhead: every 3s, lightning hits the enemy with the most health.
@@ -338,6 +340,82 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path A, Spare shells: The first 2 units get the shield. Does not grow.
 - Path B, Live shells: Shielded units deal +25% damage. Grows 25% of 0.25 per level after 4.
 
+## Dragonkin
+
+**Hearth of Cinders** (Fire, aura, Silver, 2 tiles, 600 gold)
+- Ability: Kindle: The first hit each round by units from adjacent buildings burns up to 3 enemies for 3s.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
+- Path A, Lasting fire: Burns for 6s. Grows 25% of 6 per level after 4.
+- Path B, Hot blood: Units from adjacent buildings deal +25% damage below half health. Grows 25% of 0.25 per level after 4.
+
+**Rimescale Den** (Frost, spawner, Bronze, 4 tiles, 500 gold)
+- Unit: 1 x Rimescale, caster, Magic damage, Light armor. Health 62, damage 15 every 1.3s, range 13, speed 5.5. Bounty 44 gold.
+- Ability: Breath: Attacks pierce 2 more enemies for 60% damage.
+- Path A, Frost breath: Also slows enemies hit by 30%. Grows 25% of 0.3 per level after 4.
+- Path B, Brittle: +40% damage to slowed and frozen enemies. Grows 25% of 0.4 per level after 4.
+
+**Thunderdrake Roost** (Storm, spawner, Silver, 5 tiles, 750 gold)
+- Unit: 2 x Thunderdrake, flying, Magic damage, Medium armor. Health 62, damage 11.5 every 1s, range 9, speed 9. Bounty 34 gold.
+- Ability: Down to earth: Flyers it hits must fight on the ground for 3s.
+- Path A, Crash: Flyers forced to land are stunned for 1s. Grows 25% of 1 per level after 4.
+- Path B, Talons: +50% damage to flyers. Grows 25% of 0.5 per level after 4.
+
+**Hoardguard Hall** (Earth, spawner, Gold, 7 tiles, 1100 gold)
+- Unit: 1 x Hoardguard, melee, Slashing damage, Heavy armor. Health 900, damage 28 every 1.5s, range 3, speed 5. Bounty 100 gold.
+- Ability: Golden scales: Once a round, below half health, gains a 40% health shield.
+- Path A, Thick gold: The shield is worth 70% health. Grows 25% of 0.7 per level after 4.
+- Path B, Shared hoard: Nearby allies also get a 20% health shield. Grows 25% of 0.2 per level after 4.
+
+**Kobold Burrow** (Shadow, spawner, Bronze, 4 tiles, 500 gold)
+- Unit: 4 x Kobold, melee, Piercing damage, Light armor. Health 46, damage 6.4 every 0.9s, range 2.5, speed 7.5. Bounty 12 gold.
+- Ability: Pack fury: When one dies, nearby Kobolds attack 40% faster for 3s.
+- Path A, Blood fury: They also deal +40% damage. Grows 25% of 0.4 per level after 4.
+- Path B, Play dead: The first Kobold to die each round revives at full health. Does not grow.
+
+**Sunspear Terrace** (Light, spawner, Bronze, 4 tiles, 500 gold)
+- Unit: 2 x Sunspear, ranged, Piercing damage, Unarmored armor. Health 32, damage 8.6 every 1.3s, range 15, speed 6.5. Bounty 22 gold.
+- Ability: First throw: First throw at each enemy deals ×2 damage.
+- Path A, Blazing spear: First throws deal ×3 damage. Grows 25% of 1 per level after 4.
+- Path B, Glare: First throws make the enemy miss 30% of its attacks for 3s. Grows 25% of 0.3 per level after 4.
+
+## Tidefolk
+
+**Boiling Vents** (Fire, spawner, Bronze, 4 tiles, 500 gold)
+- Unit: 2 x Steamcaller, caster, Magic damage, Light armor. Health 28, damage 9.6 every 1.2s, range 14, speed 6. Bounty 22 gold.
+- Ability: Scald: Every 4th attack hits up to 3 enemies.
+- Path A, Burning steam: Those enemies burn for 3s. Grows 25% of 3 per level after 4.
+- Path B, High pressure: Every 3rd attack. Does not grow.
+
+**Icefin Grotto** (Frost, spawner, Bronze, 3 tiles, 500 gold)
+- Unit: 1 x Icefin, melee, Piercing damage, Light armor. Health 62, damage 20 every 0.9s, range 2.5, speed 9. Bounty 44 gold.
+- Ability: Cold ambush: Teleports to the enemy back line. Its first hit freezes for 1s.
+- Path A, Slip away: After a kill, it can't be targeted for 1.5s. Grows 25% of 1.5 per level after 4.
+- Path B, Deep cold: Freezes for 2s. Grows 25% of 2 per level after 4.
+
+**Harpoon Battery** (Storm, spawner, Silver, 5 tiles, 750 gold)
+- Unit: 1 x Harpoon Cannon, siege, Siege damage, Medium armor. Health 104, damage 52 every 3.2s, range 22, speed 3.5. Bounty 68 gold.
+- Ability: Skewer: Bolts pierce 2 more enemies for 60% damage. Can't hit flyers.
+- Path A, Barbs: Hits deal another 30% damage over 3s. Grows 25% of 0.3 per level after 4.
+- Path B, Hull breaker: Every 3rd tower shot: ×3 damage. Grows 25% of 3 per level after 4.
+
+**Crab Pens** (Earth, spawner, Bronze, 4 tiles, 500 gold)
+- Unit: 2 x Shellback, melee, Siege damage, Heavy armor. Health 140, damage 3.6 every 1.3s, range 2.5, speed 5. Bounty 22 gold.
+- Ability: Shell: Takes 40% less damage from ranged and caster units.
+- Path A, Crushing claws: Every 4th hit stuns for 1s. Grows 25% of 1 per level after 4.
+- Path B, Regrowth: Heals 3% health per second. Grows 25% of 0.03 per level after 4.
+
+**Abyssal Shrine** (Shadow, aura, Silver, 2 tiles, 600 gold)
+- Ability: Dread: The first hit each round by units from adjacent buildings stuns for 1s.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
+- Path A, Crushing depths: Stunned enemies take +25% damage for 3s. Grows 25% of 3 per level after 4.
+- Path B, Darkness: Stunned enemies also miss 30% of attacks for 3s. Grows 25% of 0.3 per level after 4.
+
+**Moonray Lagoon** (Light, spawner, Gold, 6 tiles, 1100 gold)
+- Unit: 2 x Moonray, flying, Magic damage, Medium armor. Health 96, damage 13 every 1.2s, range 9, speed 8. Bounty 50 gold.
+- Ability: Moon tide: Every 4s, heals the 3 most hurt allies nearby for 8% health.
+- Path A, Moonshell: Also gives them a 10% health shield. Grows 25% of 0.1 per level after 4.
+- Path B, Moonrise: They also attack 15% faster for 3s. Grows 25% of 0.15 per level after 4.
+
 ## Commander buildings
 
 Each comes with its commander and is never on offer.
@@ -389,6 +467,18 @@ Each comes with its commander and is never on offer.
 - Ability: Litter: Also spawns one more of the enemy you tamed, at half health and damage.
 - Path A, Twins: Spawns two more, not one. Does not grow.
 - Path B, Good care: Tamed units have +25% health and damage. Grows 25% of 0.25 per level after 4.
+
+**Coinwyrm Nest** (Dragonkin Earth, Veyra Coinkeeper, spawner, Silver, 5 tiles, 750 gold)
+- Unit: 1 x Coinwyrm, flying, Slashing damage, Medium armor. Health 170, damage 20 every 1.1s, range 4, speed 8. Bounty 70 gold.
+- Ability: Hoard: +5% health and damage per 1,000 gold spent on your base (max +60%).
+- Path A, Greed: +8% per 1,000 gold (max +96%). Does not grow.
+- Path B, Plunder: +30 gold per kill. Does not grow.
+
+**Wavebreaker Pier** (Tidefolk Frost, Oren Highwater, spawner, Bronze, 4 tiles, 500 gold)
+- Unit: 3 x Wavebreaker, melee, Slashing damage, Medium armor. Health 64, damage 6.6 every 1s, range 2.5, speed 6.5. Bounty 14 gold.
+- Ability: Surge: Attacks twice as fast for 5s after Oren's wave.
+- Path A, Long swell: For 8s. Grows 25% of 8 per level after 4.
+- Path B, Surf: The wave also gives them a 30% health shield. Grows 25% of 0.3 per level after 4.
 
 ## Hero buildings
 
@@ -458,6 +548,22 @@ Gold, one a faction, one of each a run. Each sends one hero, who learns an abili
 - Lv 4, Guardian field: Every 8s, shields nearby allies for 10% of Aurum's health.
 - Lv 5, Rebuild: Once a round, revives at 50% health.
 
+**The Ember Throne** (Dragonkin Fire, spawner, Gold, 5 tiles, 1100 gold)
+- Unit: 1 x Kaelith Embermaw, melee, Magic damage, Heavy armor. Health 520, damage 38 every 1.4s, range 3, speed 6. Bounty 100 gold.
+- Lv 1, Fire breath: Every 3rd hit burns up to 3 enemies for 3s.
+- Lv 2, King's wrath: Deals up to +50% damage as his health drops.
+- Lv 3, Burning scales: Melee attackers burn for 3s.
+- Lv 4, Wings: Once a round, leaps to the enemy back line and burns up to 3 enemies.
+- Lv 5, Dragon form: Once a round, below half health, heals 50% and deals ×1.5 damage.
+
+**The Drowned Gate** (Tidefolk Shadow, spawner, Gold, 4 tiles, 1100 gold)
+- Unit: 1 x Nereza Deepcaller, caster, Magic damage, Medium armor. Health 205, damage 48 every 1.4s, range 14, speed 5.5. Bounty 100 gold.
+- Lv 1, Tentacles: Attacks also hit 2 enemies near the target for 50% damage.
+- Lv 2, Drag under: Every 4th hit stuns for 1s.
+- Lv 3, Ink cloud: Hits make enemies miss 25% of attacks for 3s.
+- Lv 4, Grasp: Every 8s, pulls up to 3 back line enemies toward her.
+- Lv 5, Kraken: Every 10s, 5 enemies with the most health take 150% damage and a 1s stun.
+
 ## Unique buildings
 
 A run finds one at most (an Endless run one in each loop). They have no roll.
@@ -485,6 +591,18 @@ A run finds one at most (an Endless run one in each loop). They have no roll.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Rags to riches: Units from Bronze buildings have +10% health and damage. Grows 25% of 0.1 per level after 4.
 - Path B, Thick skins: Units from Bronze buildings take 50% less damage from ranged and caster units. Grows 25% of 0.5 per level after 4.
+
+**The Golden Egg** (Dragonkin Fire, spawner, Unique, 2 tiles, 500 gold)
+- Unit: 1 x Dragon, flying, Magic damage, Heavy armor. Health 240, damage 24 every 1.4s, range 6, speed 8. Bounty 46 gold.
+- Ability: Dragonbirth: Hatches every 2nd round from round 4. +10% health and damage per other Dragonkin building (max +60%).
+- Path A, Elder blood: +15% per building (max +90%). Does not grow.
+- Path B, Molten breath: Attacks burn up to 3 enemies for 3s. Grows 25% of 3 per level after 4.
+
+**The Whirlpool** (Tidefolk Storm, aura, Unique, 3 tiles, 500 gold)
+- Ability: Endless tide: Your Rising Tide wave comes every 2s and hits every enemy for 4% of its health.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
+- Path A, Flood: The wave also slows all enemies by 40% for 2s. Does not grow.
+- Path B, Riptide: Waves hit for 8% of health. Grows 25% of 0.08 per level after 4.
 
 ## Summoned units
 - The Headsman: melee, Slashing damage, Heavy armor. Health 560, damage 44 every 1.6s.

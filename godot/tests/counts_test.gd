@@ -37,21 +37,22 @@ func whole_battles() -> void:
 		var sc = PT.scenario(sd)
 		var st = Sim.newBattle(sc.pool, Sim.rollEnemy(sd), sc.opts)
 		for s in st.sides: s.towerHp = 1e7; s.towerMaxHp = 1e7
-		var gone := [0.0, 0.0]
+		var ever := [[], []]   # a building sold takes its own numbers with it, also when the enemy sells it as a round ends
 		while st.phase != "over" and st.round <= 8:
-			for i in 2:   # a building sold takes its own numbers with it
-				var had: Array = st.sides[i].placed.duplicate()
-				if i == 0: PT.bot(st, sc.r, sc.pool)
-				else: EnemyAi.aiBuildOne(st, 1)
-				for b in had:
-					if not st.sides[i].placed.has(b): gone[i] += b.dmgDone
+			PT.bot(st, sc.r, sc.pool)
+			EnemyAi.aiBuildOne(st, 1)
 			Sim.startRound(st)
+			for i in 2:
+				for b in st.sides[i].placed:
+					if not ever[i].has(b): ever[i].append(b)
 			for s in st.sides:
 				for b in all_of(s): ok(b.round_counts()[1] == 0.0, "seed %d: a new round starts from nothing" % sd)
 			while st.phase == "combat": Sim.tick(st, float(GD.CFG.dt))
 		for i in 2:
 			var s = st.sides[i]
-			var by := float(gone[i]); var all := 0.0
+			var by := 0.0; var all := 0.0
+			for b in ever[i]:
+				if not s.placed.has(b): by += b.dmgDone
 			for b in all_of(s):
 				by += b.dmgDone
 				var c: Array = b.counts()

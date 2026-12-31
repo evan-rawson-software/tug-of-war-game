@@ -218,8 +218,8 @@
   "rubbleTime": 6,
   "relayR": 6,
   "wrath": 0.5, "wrath4": 0.75, "dragonK": 2,
-  "tide": 0.06, "tide4": 0.1, "tideEvery": 5, "tideFast": 3, "tideDmg": 0.06, "tideMost": 1500,
-  "furyTime": 3, "kindleR": 3, "kindleDps": 0.5, "searDps": 0.25, "boilR": 3, "scaldDps": 0.25, "hoardGold": 12, "broodMax": 6, "breakR": 4,
+  "tide": 0.06, "tide4": 0.1, "tideEvery": 5, "tideFast": 2, "whirl": 0.04, "tideDmg": 0.06, "tideLord": 500,
+  "furyTime": 3, "kindleR": 3, "kindleDps": 0.5, "searDps": 0.25, "boilR": 3, "scaldDps": 0.25, "hoardGold": 12, "hatchEvery": 2, "broodMax": 6, "breakR": 4,
   "meltAt": 0.3,
   "meltDmg": 2,
   "meltBurn": 0.04
@@ -1341,10 +1341,10 @@
   {
    "id": "q_egg", "name": "The Golden Egg", "faction": "Dragonkin", "element": "Fire", "kind": "spawner", "rarity": "Unique", "cost": 500, "bounty": 46, "role": "Scaling", "unique": true, "look": "b_light",
    "shape": ["#", "#"],
-   "unit": {"name": "Dragon", "look": "o_storm", "n": 1, "hp": 300, "dmg": 30, "ivl": 1.4, "rng": 6, "spd": 8, "kind": "flying", "dt": "Magic", "at": "Heavy", "rad": 1.6, "traits": {"hatch": 4, "brood": 0.15}},
-   "card": {"name": "Last of the great dragons", "text": "Hatches in round 4. +15% health and damage per other Dragonkin building (max +90%)."},
+   "unit": {"name": "Dragon", "look": "o_storm", "n": 1, "hp": 240, "dmg": 24, "ivl": 1.4, "rng": 6, "spd": 8, "kind": "flying", "dt": "Magic", "at": "Heavy", "rad": 1.6, "traits": {"hatch": 4, "brood": 0.1}},
+   "card": {"name": "Dragonbirth", "text": "Hatches every 2nd round from round 4. +10% health and damage per other Dragonkin building (max +60%)."},
    "paths": {
-    "A": {"name": "Elder blood", "text": "+25% per building (max +150%).", "v": 0.25, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Elder blood", "text": "+15% per building (max +90%).", "v": 0.15, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Molten breath", "text": "Attacks burn up to 3 enemies for 3s.", "v": 3, "fit": {"base": 1}, "grow": true}
    }
   },
@@ -1352,10 +1352,10 @@
    "id": "q_whirlpool", "name": "The Whirlpool", "faction": "Tidefolk", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 500, "unique": true, "look": "b_fire",
    "shape": ["##", "#."],
    "aura": {"traits": {}},
-   "card": {"name": "Endless tide", "text": "Your Rising Tide wave comes every 3s."},
+   "card": {"name": "Endless tide", "text": "Your Rising Tide wave comes every 2s and hits every enemy for 4% of its health."},
    "paths": {
     "A": {"name": "Flood", "text": "The wave also slows all enemies by 40% for 2s.", "v": 0.4, "fit": {"base": 1.1}, "grow": false},
-    "B": {"name": "Overflow", "text": "Healing past full health becomes a shield (max 30%).", "v": 0.3, "fit": {"base": 1}, "grow": true}
+    "B": {"name": "Riptide", "text": "Waves hit for 8% of health.", "v": 0.08, "fit": {"base": 1}, "grow": true}
    }
   }
  ],
@@ -1653,7 +1653,7 @@
     "v": {"tame": 3, "tameN": 2, "tamePrice": 8, "tameAgain": 0.25, "tameSmall": 0.25, "towerDmg": -15, "towerTame": 5}, "per": 0,
     "base": [".00..00.", "200..002", "30000003", "20000002", "20000002", "30000003", ".300003.", "........"]},
    {"id": "veyra", "name": "Veyra Coinkeeper", "motto": "Everything has a price", "building": "c_nest", "crowns": 160, "text": "Buildings and their upgrades always sell for their full price.", "towerText": "−15 damage, but up to +45 as its health drops.", "baseText": "A coin. 36 tiles.", "v": {"fullSale": 1, "towerDmg": -15, "towerWrath": 45}, "per": 0, "base": ["........", ".200002.", "20000002", "00000000", "00000000", "30000003", ".300003.", "..3333.."]},
-   {"id": "oren", "name": "Oren Highwater", "motto": "Wait for the wave", "building": "c_pier", "crowns": 160, "text": "Once per combat, send a wave that pushes every enemy back and heals your units for 10% health. −100 income.", "towerText": "Every 4th shot also hits 2 more enemies.", "baseText": "A harbor. 36 tiles.", "v": {"wave": 8, "waveHeal": 0.1, "income": -100, "towerBreak": 4}, "per": 0, "base": ["00033000", "00033000", "00022000", "00022000", "00000000", "32000023", "........", "........"]}
+   {"id": "oren", "name": "Oren Highwater", "motto": "Wait for the wave", "building": "c_pier", "crowns": 160, "text": "Once per combat, send a wave that pushes every enemy back, stuns them for 1s and heals your units for 20% health.", "towerText": "Every 4th shot also hits 2 more enemies.", "baseText": "A harbor. 36 tiles.", "v": {"wave": 8, "waveStun": 1, "waveHeal": 0.2, "towerBreak": 4}, "per": 0, "base": ["00033000", "00033000", "00022000", "00022000", "00000000", "32000023", "........", "........"]}
   ],
   "NAMES": {
    "currency": "Crowns",
