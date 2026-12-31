@@ -3,7 +3,7 @@
 # what each shows, is in SIGNS: every bonus at 6 that does something in a fight, the unique buildings that do, and the Titan that wakes every 3rd round.
 # Relics have their markers on the base instead (Evan, 2026-12-18: "Markers only").
 # The first sign of each in a battle has its name beside it; after that it is only the icon and the number.
-#   once in a while   War Drums, Hellgate: a sign when it happens
+#   once in a while   War Drums, Hellgate, Supernova: a sign when it happens
 #   all the time      Thunderhead, Conflagration (SUM): one sign for all since the round began, now and then
 # It stays calm however much goes off: PAUSE, SUM_PAUSE and AGAIN below hold back signs by the clock on the wall, so ×4 speed shows no more
 # of them a second than ×1, and the running ones by the battle's clock too.
@@ -25,7 +25,7 @@ const SIGNS := {
 	"Orcs": ["+%s", "", 0], "Automata": ["+%s", "", 0], "Demons": ["+%s", "", 0], "Undead": ["+%s", "", 0],
 	"Beastkin": ["×2", "s_speed", 0], "Earth": ["%s", "s_guard", 0], "Humans": ["+%s%%", "", 0],
 	"Storm": ["%s", "s_dmg", SUM], "Fire": ["%s", "s_dmg", SUM], "Elves": ["%s", "s_dmg", SUM], "Shadow": ["%s", "s_dmg", SUM],
-	"Frost": ["×%s", "", SUM], "Light": ["×%s", "", SUM],
+	"Frost": ["×%s", "", SUM], "Light": ["×%s", "", SUM], "Aether": ["+%s%%", "", 0],
 	"q_beggar": ["+%s", "", 0], "q_lantern": ["+%s", "", SUM], "c_cradle": ["+%s", "", 0],
 }
 const PAUSE := 1.2         # real seconds from one sign to the next, whoever's
@@ -139,7 +139,7 @@ func _show(s, k: String, n: float) -> void:
 # the buildings behind it: all of that faction or element, or the one itself
 static func behind(s, k: String) -> Array:
 	var tag: bool = GD.BONUS_INFO.has(k)
-	return s.placed.filter(func(b): return b.def.faction == k or Sim.elementIn(s, b.def) == k or b.def.element == GD.AETHER and s.top.has(k) if tag else Sim.base_id(b.def) == k).map(func(b): return b.uid)
+	return s.placed.filter(func(b): return b.def.faction == k or Sim.elementIn(s, b.def) == k if tag else Sim.base_id(b.def) == k).map(func(b): return b.uid)
 
 static func title(k: String) -> String:
 	if GD.BONUS_INFO.has(k): return GD.BONUS_INFO[k][3].get_slice(":", 0)

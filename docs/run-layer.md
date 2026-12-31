@@ -133,7 +133,7 @@ Every battle and elite between the mid-run boss and the last boss is fought unde
 | Empty Veins | Gold mines are closed; both sides start with 1,500 more gold (3,000 until 2026-12-26) | A strong opening |
 | Rust Moon | Every unit counts as Unarmored | Slashing; Magic is at its worst |
 | Restless Dead | Every unit that falls rises as a skeleton (88 health, 8.8 damage) for the other side | Few strong units, not swarms |
-| Gathered Banners | Every faction and element in a base counts 1 higher | Placing the building that reaches 2, 4 or 6 |
+| Gathered Banners | Every faction and element in a base except Aether counts 1 higher | Placing the building that reaches 2, 4 or 6 |
 
 A tenth, Crumbling Walls (both towers start with 50% of their life), is built but off: it changed fights the least, and Evan left it out (2026-12-22).
 
@@ -325,6 +325,7 @@ Difficulty: the goal is that the harness's smart bot wins 25% of solo Normal run
 | `uniqueChance`, `uniqueFrom`, `uniqueLate` | 67%, 2, 50% | A run's unique building (`Run.uniqueOf`, from the seed alone) and where it lies (`Run._hideUnique`): the first market or elite reward, or from floor 2 on (the first is 0) any battle's reward half the time, or the mid-run boss's. `run.unique` is the one offered; `offer.unique` and `shop.unique` are its place there. |
 | `rollMax`, `rollSteps`, `rollRanks` | 25%, 8 steps each way, seven ranks | How far a building on offer rolls, in how many steps, and the ranks a roll earns. A run saved when rolls went to 40% keeps each roll's step, so its colour, at today's size (`run.rollMax` marks one that is up to date) |
 | `aetherChance` | 1% | How often a building on offer comes as Aether. The offer's roll then holds a third number, 1; once owned, the copy's `element` is `Aether`. It is drawn from the run's own random state without moving it, so a seed's offers are otherwise the same |
+| `aetherMore` | 5% | Added to `aetherChance` while you own an Aether building, so that its bonuses at 2 and 3 can happen. Evan's yes, 2026-12-30; what was measured is in `docs/design-decisions.md` |
 | `traitChance`, `traitRank` | 1 in 6, Average | How often a building on offer comes with a trait, and the best colour it can then have (a trait or a high roll, never both; an upgrade may raise it later and leaves the trait). The offer's roll then holds a fourth thing, the trait's id; once owned it is the copy's `trait`. Drawn like Aether, so a seed offers the same buildings. Ozrith's buildings always have one, whatever they roll (see Commanders) |
 | `tierFoe` | 10% damage, 5% health, half | What each difficulty tier adds to enemy units, and the share of it that counts before the mid-run boss; nothing at the last boss, in Endless or in co-op (Evan, 2026-12-26: "Yes, stronger each tier"; Claude's numbers) |
 

@@ -174,6 +174,9 @@ static func _hideUnique(run: Dictionary, o: Dictionary, sure: bool) -> void:
 static func hasRoll(roll) -> bool:
 	return typeof(roll) == TYPE_ARRAY and roll.slice(0, 2).any(func(x): return int(x) != 0)
 
+# how often a building on offer comes as Aether: more once you own one, so that the bonuses at 2 and 3 can happen
+static func aetherChance(run: Dictionary) -> float:
+	return float(CFG().aetherChance) + (float(CFG().aetherMore) if run.get("pool", []).any(func(e): return e.element == GD.AETHER) else 0.0)
 static func isAether(roll) -> bool:
 	return typeof(roll) == TYPE_ARRAY and roll.size() > 2 and int(roll[2]) == 1
 
@@ -251,7 +254,7 @@ static func rollFor(run: Dictionary, id = null):
 	for k in 2:
 		out.append(rollAt(ri(run, 2 * n + 1) - n))
 	# drawn from where the run's own numbers stand without moving them on, so a seed's run is otherwise the one it was before Aether
-	var aether: bool = Sim.Rng.new(to_i32(int(run.rng)) ^ 0x41E7).next() < float(C.aetherChance)
+	var aether: bool = Sim.Rng.new(to_i32(int(run.rng)) ^ 0x41E7).next() < aetherChance(run)
 	# the same way, so a seed's run is otherwise the one it was before traits
 	var can := traitsFor(id) if id != null else []
 	var traited: bool = commander(run) != null and Sim.truthy(commander(run).v.get("traited"))   # Ozrith: always one, whatever it rolled, also as Aether, and on auras too

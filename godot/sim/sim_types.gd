@@ -61,6 +61,7 @@ class Unit:
 	var bounty: int = 0        # the gold the other team earns when it falls (bountyOf). 0: nobody paid for it (a Skeleton, a free spawn)
 	var ramp: int = 0
 	var hero: bool = false     # a hero building's one unit (Sim.isHero)
+	var star: float = 1.0      # how much of its health and damage is Starlight's (Sim.shine)
 	var vet: float = 1.0       # what Veterans have added to it, which a hero keeps as it is renewed (renew)
 	var hammerCd: float = 0.0
 	# the heroes' own (hero_abilities.gd): when each timed ability is due again (st.time), whether a dodge has readied Riposte, the round
@@ -528,7 +529,6 @@ class SideState:
 	var uniq = {}        # its unique buildings in the base: id -> the Building
 	var cmd = null       # the commander who leads this side (GD.RUN.COMMANDERS), or null
 	var dealUsed: bool = false   # Magra: this round's first building is placed
-	var top: Array = []      # the element it has most of, or all of them at a tie: what its Aether buildings and units count as
 	var dealt: Dictionary
 	var taken: Dictionary
 	var towerDmgTotal: float = 0.0

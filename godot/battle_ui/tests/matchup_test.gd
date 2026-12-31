@@ -134,7 +134,7 @@ func words() -> void:
 	list.free()
 	# an enemy's element: its +20% isn't green. Yours is
 	var Tip = load("res://godot/ui/core/element_tip.gd")
-	ok("[color" in Tip.bb("Fire") and not "color" in Tip.bb("Fire", 16.0, true, null, true) and "+20%" in Tip.bb("Fire", 16.0, true, null, true), "an enemy's element in plain writing")
+	ok("[color" in Tip.bb("Fire") and not "color" in Tip.bb("Fire", 16.0, true, true) and "+20%" in Tip.bb("Fire", 16.0, true, true), "an enemy's element in plain writing")
 	var c := Label.new(); Tip.put(c, "Fire"); var cols := []
 	for foes in [false, true]:
 		c.set_meta("foes", foes)

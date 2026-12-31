@@ -82,6 +82,7 @@ func _battle() -> void:
 	var won := Value.won(st)
 	for p in team.size():
 		recs[p].battles.append(team[p].sum_up(st, node, won, [], team[p].bot.carry_def(ids[p])))
+		recs[p].aether[2] = maxi(recs[p].aether[2], st.sides[team[p].bot.me].counts.get("Aether", 0))
 	recs[0].battles[-1].merge({"met": met, "time": st.time})
 	Coop.finishBattle(coop, won)
 	if not won and coop.phase == "over": recs[0].died = {"floor": int(node.floor), "type": node.type}

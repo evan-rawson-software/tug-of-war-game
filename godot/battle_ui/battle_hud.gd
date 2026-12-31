@@ -754,7 +754,7 @@ func _build_commands() -> Array:
 			Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 		var ct: Dictionary = ctl.card_text(def)
 		if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  %s\n" % [CT.unit_lead(def), UI.img(Icons.role_file(CT.role(def)), 18) + " " + CT.role(def)]
-		tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + ("\n" + Heroes.later_bb(def, 1, true) if Heroes.is_one(def) else "") + _trait_line(def) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
+		tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + ("\n" + Heroes.later_bb(def, 1, true) if Heroes.is_one(def) else "") + _trait_line(def) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true)
 		if def.get("unit") != null: # its damage and armor by name; what they are good and bad against shows beside the enemies met
 			var u: Dictionary = ctl.card_unit(def)
 			tipt += "\n%s %s   %s %s" % [UI.img("k_" + str(u.dt), 17), u.dt, UI.img("k_" + str(u.at), 17), CT.arm_name(u.at)]
@@ -1281,7 +1281,7 @@ func _details_refresh() -> void:
 	details_stats.text = x.stats
 	details_ability.text = (x.ability + _trait_line(def, b)).trim_prefix("\n")
 	details_ability.visible = details_ability.text != ""
-	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.shown_side().top))
+	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element))
 	var did: String = box.last_list.about(ctl, b) if building() else ""
 	if did != "": x.chips.append({"t": "%s %s last round" % [UI.img("s_dmg", 15), ctl.fmt(b.round_counts()[0])], "tip": did})
 	_fill_chips(details_chips, x.chips)
@@ -1299,14 +1299,14 @@ static func _img_px(size: float) -> int: return UI.px(size * UI.text_k * UI.boos
 # a building's faction and element, and the aura mark on the few that send no units
 func _tags(def: Dictionary, px: float) -> String:
 	def = ctl.as_here(def)
-	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px, ctl.shown_side().top) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
+	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
 
 # an element's icon in a line of text, with its tooltip (element_tip.gd)
-func _element(e: String, px: float, top: Array) -> String:
-	return "[hint=\"%s\"]%s[/hint]" % [ElementTip.line(e, top), UI.img("e_" + e, px)]
+func _element(e: String, px: float) -> String:
+	return "[hint=\"%s\"]%s[/hint]" % [ElementTip.line(e), UI.img("e_" + e, px)]
 # a controller can't hover the icon: its chip can hold the focus instead
-func _element_chip(e: String, top: Array, foes := false) -> Dictionary:
-	return {"t": "%s %s" % [UI.img("e_" + e, 15), e], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [e, ElementTip.bb(e, 16.0, false, top, foes)]}
+func _element_chip(e: String, foes := false) -> Dictionary:
+	return {"t": "%s %s" % [UI.img("e_" + e, 15), e], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [e, ElementTip.bb(e, 16.0, false, foes)]}
 
 func _unit_refresh() -> void:
 	var u: Dictionary = ctl.unit_info()
@@ -1319,7 +1319,7 @@ func _unit_refresh() -> void:
 	if u.has("ref") and view and not building(): portrait.show_unit(u.ref, view.units)
 	var tag_col: String = "#ff9a7a" if u.side else ("#8fb3ff" if ctl.players() < 2 else Coop.text_hex(u.owner >> 1))
 	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]" % [UI.fs(20 / UI.boost), u.name]
-	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19, u.top) + "  " if u.element != null else "", tag_col, u.whose, u.kills] + ("   [color=#f0cf85]%s[/color]" % u.bounty if u.bounty != "" else "")
+	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19) + "  " if u.element != null else "", tag_col, u.whose, u.kills] + ("   [color=#f0cf85]%s[/color]" % u.bounty if u.bounty != "" else "")
 	unit_whose.set_meta("foes", u.side == 1)
 	unit_roll.visible = u.rolled
 	if u.rolled: unit_roll.show_roll(u.roll)
@@ -1329,7 +1329,7 @@ func _unit_refresh() -> void:
 	unit_does.visible = unit_does.text != ""
 	# its level and what it gained, then the statuses abilities left on it, with seconds left
 	var chips: Array = u.chips.duplicate()
-	if pad_mode and u.element != null: chips.append(_element_chip(u.element, u.top, u.side == 1))
+	if pad_mode and u.element != null: chips.append(_element_chip(u.element, u.side == 1))
 	for x in u.get("statuses", []):
 		chips.append({"t": "[b]%s[/b]%s" % [x.name, (" [color=#d8cbb0]%ds[/color]" % ceili(x.t)) if x.t > 0 else ""], "tip": x.text, "col": x.col})
 	_fill_chips(status_row, chips)

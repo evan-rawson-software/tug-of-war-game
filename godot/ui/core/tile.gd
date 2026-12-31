@@ -128,9 +128,6 @@ func setup(o: Dictionary) -> Button:
 		bc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var b: BoxContainer = Kit.badges(def, int(clampf((w - 40) / 5.6, 18, 28)), false, o.get("brings", {}))
 		b.add_theme_constant_override("separation", 2)
-		if aether and b.get_children().filter(func(c): return c.name.begins_with("Brings")).size() == 2:
-			b = _roomier(b, w)
-			if w >= 180: _pic.custom_minimum_size.y -= 20   # its second row
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for c in b.find_children("*", "Control", true, false): c.mouse_filter = Control.MOUSE_FILTER_PASS if c.name == "Element" else Control.MOUSE_FILTER_IGNORE
 		bc.custom_minimum_size.y = b.get_combined_minimum_size().y
@@ -139,7 +136,7 @@ func setup(o: Dictionary) -> Button:
 		b.grow_horizontal = Control.GROW_DIRECTION_BOTH; b.grow_vertical = Control.GROW_DIRECTION_BOTH
 		v.add_child(bc)
 	else:
-		# a relic: its picture is the badge already. When it moves what your Aether buildings count for, the other element's count
+		# a relic: its picture is the badge already. When it moves the Singing Spire, the other element's count
 		# stands beside it, each with its icon; more than one other is left to the sheet
 		var brings: Dictionary = o.get("brings", {})
 		var row := Kit.hbox(5)
@@ -287,19 +284,6 @@ func _crown(v: Control, w: float, small: bool) -> void:
 	c.position = Vector2(-0.24, -0.3) * c.custom_minimum_size
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(c)
-
-# an Aether building whose faction and element both show a count: with what it counts for that is too much for one row, so it takes two;
-# a small card has no room for two and leaves what it counts for to the sheet and the tooltip
-func _roomier(b: BoxContainer, w: float) -> BoxContainer:
-	if w < 180:
-		for c in b.get_children(): if c.name.begins_with("As"): b.remove_child(c); c.free()
-		return b
-	var low := Kit.hbox(2)
-	var at := b.get_node("Element").get_index()
-	for c in b.get_children().slice(at):
-		b.remove_child(c); low.add_child(c)
-	for r in [b, low]: r.alignment = BoxContainer.ALIGNMENT_CENTER
-	return Kit.vbox(1, [b, low])
 
 # the roll's word and the trait's side by side; the row may run into the card's margins, as the badges' does. With no room for both the
 # trait is left to its badge
