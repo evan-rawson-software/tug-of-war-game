@@ -68,6 +68,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `sellLater` | The share of gold back for a building placed in an earlier round. |
 | `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; about a third stronger again since 2026-12-24: "Yes, do both"; the sizes are placeholders). |
 | `discipline`, `discipline4`, `veteran` | Humans: damage taken; what survivors gain each round. |
+| `starStep`, `starMax` | Aether's own bonus, Starlight: how much health and damage units gain with every round of the battle, and the most of it; with three Aether buildings both are doubled. |
 | `swiftness`, `swiftness4`, `doubleEvery` | Elves: how fast Elf units attack with two; how fast all units move and attack with four; with six, every how many attacks one hits twice. |
 | `masterCraft`, `masterCraft4`, `masterworkTo` | Dwarves: what upgrades cost; with six, the level up to which each round's first one is free. |
 | `warband`, `warband4`, `warDrumsEvery`, `warDrumsN` | Orcs: how much more health and damage units have with two and with four different Orc buildings; with six, every how many rounds each building spawns more units, and how many. |

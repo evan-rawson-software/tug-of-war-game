@@ -123,7 +123,7 @@ func _go() -> void:
 					var def: Dictionary = Run.offerDef(d.id, ROLLS[i % 7] if not d.get("unique", false) else null)
 					if aether: def = def.merged({"element": GD.AETHER}, true)
 					var t = Tile.new()
-					var o := {"def": def, "width": x[0], "brings": {d.faction: [1, 2], def.element: [1, 2]} if not aether else {d.faction: [1, 2], "Fire": [1, 2]}}
+					var o := {"def": def, "width": x[0], "brings": {d.faction: [1, 2], def.element: [1, 2]}}
 					if x[1] == "to": o.brings = {}; o.to_rank = 5
 					elif x[1] != "": o.foot = x[1]
 					t.setup(o); hold.add_child(t); tiles.append([t, "%s, card %d wide, %s%s" % [win, x[0], d.name, " of Aether" if aether else ""], Mark.of(def)])
@@ -144,7 +144,7 @@ func _go() -> void:
 				for aether in ([false, true] if r != Mark.UNIQUE else [false]):
 					var def: Dictionary = Run.offerDef(d.id, ROLLS[r] if r < 7 else null)
 					if aether: def = def.merged({"element": GD.AETHER}, true)
-					var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": {d.faction: [1, 2], "Fire" if aether else def.element: [1, 2]}, "gold": true})
+					var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": {d.faction: [1, 2], def.element: [1, 2]}, "gold": true})
 					var tag: Control = sh.find_child("RollWord", true, false)
 					var row: Control = tag.get_parent()
 					ok(tag.get_child(0).get_parsed_text() == Mark.word(r) and tag.get_index() == 0 and row.get_index() == 1, "%s: the sheet of %s says it under the name" % [win, d.name])

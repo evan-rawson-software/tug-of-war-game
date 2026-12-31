@@ -312,7 +312,7 @@ static func _brings(side: Sim.SideState, d: Dictionary) -> int:
 	var out := 0
 	for tag in [d.faction, d.element]:
 		var n: int = side.counts.get(tag, 0) + 1
-		if n in [2, 4, 6]: out = maxi(out, n)
+		if n in GD.steps(tag): out = maxi(out, 2 * (GD.steps(tag).find(n) + 1))
 	return out
 
 # Fenja: tames the enemy that does the most for her, less what its price would do as a building over the rounds that are left. than: the

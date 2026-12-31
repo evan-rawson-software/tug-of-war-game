@@ -1,5 +1,6 @@
-# Aether, the rare seventh element (Evan, 2026-12-22): "does +10% to all elements", "a 1% chance", "counts as 1 of your highest number
-# of elements for bonus purposes. In the event of a tie, it counts as all tied elements", "The tower cannot become this element".
+# Aether, the rare seventh element (Evan, 2026-12-22): "does +10% to all elements", "a 1% chance", "The tower cannot become this
+# element"; and since 2026-12-30: "Instead of counting as another element, it counts as its own special element that has bonuses at 1, 2 and 3
+# buildings. Aether cannot be chosen as a tower upgrade or in other situations unless its explicitly intended". The bonus: "Starlight".
 extends "res://godot/tests/test.gd"
 
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
@@ -11,6 +12,7 @@ func run() -> bool:
 	_finding()
 	_counting()
 	_battle()
+	_starlight()
 	_events()
 	_looks()
 	_tower()
@@ -26,7 +28,7 @@ func counts(list: Array, bonus = null) -> Dictionary: return Sim.tagCounts(list,
 
 # ---------- how often it turns up, and that it stays Aether from the offer to the battle ----------
 func _finding() -> void:
-	ok(not GD.ELEMENTS.has(A) and GD.ELEMENTS.size() == 6 and not GD.BONUS_INFO.has(A), "it is no seventh among the six")
+	ok(not GD.ELEMENTS.has(A) and GD.ELEMENTS.size() == 6 and GD.steps(A) == [1, 2, 3] and GD.steps("Fire") == [2, 4, 6], "it is no seventh among the six")
 	ok(Run.CFG().aetherChance == 0.01 and GD.CFG.aetherDmg == 1.1, "1% and 10%")
 	var r := Run.newRun(11)
 	var n := 0
@@ -71,24 +73,15 @@ func _finding() -> void:
 func _counting() -> void:
 	var ae := def("o_earth", A)
 	var c := counts([def("h_fire"), def("d_fire"), def("e_frost"), ae])
-	ok(c.Fire == 3 and c.Frost == 1 and c.Orcs == 1 and not c.has(A) and not c.has("Earth"), "1 more of the highest: %s" % c)
-	c = counts([def("h_fire"), def("d_fire"), def("e_frost"), def("u_frost"), ae])
-	ok(c.Fire == 3 and c.Frost == 3, "a tie: both: %s" % c)
-	c = counts([def("h_fire"), def("e_frost"), def("d_storm"), def("o_earth"), def("u_shadow"), def("h_light"), ae])
-	ok(GD.ELEMENTS.all(func(el): return c[el] == 2), "one of each: all six reach 2: %s" % c)
-	c = counts([ae, def("h_fire", A)])
-	ok(GD.ELEMENTS.all(func(el): return not c.has(el)), "nothing else: nothing to add to: %s" % c)
-	c = counts([ae], {"Fire": 1})
-	ok(c.Fire == 2, "a relic's one is enough to join")
-	c = counts([def("h_fire"), def("d_frost"), ae], {"Frost": 1})
-	ok(c.Frost == 3 and c.Fire == 1, "relics count toward the highest: %s" % c)
-	c = counts([def("h_fire"), ae, def("u_light", A)])
-	ok(c.Fire == 3, "two different ones add two")
-	c = counts([def("h_fire"), ae, Run.defFor(own("o_earth", A, [25, 0]))])
-	ok(c.Fire == 2, "two copies of one building add one")
+	ok(c.Fire == 2 and c.Frost == 1 and c.Orcs == 1 and c[A] == 1 and not c.has("Earth"), "for itself alone: %s" % c)
+	ok(counts([ae]) == {"Orcs": 1, A: 1}, "with nothing beside it")
+	ok(counts([ae, def("h_fire", A), def("u_light", A)])[A] == 3, "three different ones")
+	ok(counts([ae, Run.defFor(own("o_earth", A, [25, 0]))])[A] == 1, "two copies of one building count once")
+	ok(counts([ae, Run.defFor(own("o_earth", A, [25, 0]))], {Sim.COPIES: 3})[A] == 2, "with Pell they both count")
 	c = counts([def("h_fire"), def("h_fire", A)])
-	ok(c.Fire == 2 and c.Humans == 1, "an Aether copy adds to the plain copy of the same building: %s" % c)
-	ok(Sim.topElements({"Fire": 3, "Frost": 3, "Orcs": 5}) == ["Fire", "Frost"] and Sim.topElements({"Orcs": 2}) == [], "the highest elements")
+	ok(c.Fire == 1 and c[A] == 1 and c.Humans == 1, "beside a plain copy of the same building: %s" % c)
+	ok(range(5).map(func(n): return GD.reached(A, n)) == [0, 1, 2, 3, 3] and range(8).map(func(n): return GD.reached("Fire", n)) == [0, 0, 2, 2, 4, 4, 6, 6], "the steps a count reaches")
+	for x in GD.RUN.RELICS: ok(x.get("tag") != A, "no relic counts as one")
 
 # ---------- in battle ----------
 func _battle() -> void:
@@ -106,33 +99,78 @@ func _battle() -> void:
 		var t := Sim.makeUnit(st, 1, spec, 51.0, 0, "Elves", "Frost", false, 0.0)
 		return Sim.dealDamage(st, u, t, 100.0, "Magic", {})
 	ok(near(hit.call(A), 1.1 * hit.call(null)), "a hit is 10% harder")
-	# its units have the bonuses of the elements it counts for, at 2 as at 4
-	var side := func(list: Array) -> Sim.SideState:
-		var ids := Run.battleDefs(list).map(func(d): return d.id)
-		var st := Sim.newBattle(ids, Sim.rollEnemy(3))
-		st.sides[0].gold = 1e6
-		for id in ids: ok(_put(st, id), "placed " + id)
-		st.sides[0].set_meta("st", st)
-		return st.sides[0]
-	var unit := func(s: Sim.SideState, b: Sim.Building) -> Sim.Unit:
-		return Sim.makeUnit(s.get_meta("st"), 0, b.def.unit, 5.0, b.uid, b.def.faction, b.def.element, false)
-	var s: Sim.SideState = side.call([own("h_fire"), own("e_storm"), own("o_earth", A)])
-	ok(s.top == ["Fire", "Storm"] and s.lv("Fire") == 2 and s.lv("Storm") == 2, "a tie of ones: both at 2 (%s)" % s.counts)
-	var u: Sim.Unit = unit.call(s, s.placed[2])
-	ok(Sim.has(s, "Fire", u) and Sim.has(s, "Storm", u) and not Sim.has(s, "Frost", u) and not Sim.has(s, "Orcs", u), "its units get both")
-	u = unit.call(s, s.placed[0])
-	ok(Sim.has(s, "Fire", u) and not Sim.has(s, "Storm", u), "the others keep their own")
-	# what it summons is Aether too
-	u = unit.call(s, s.placed[2])
-	ok(Sim.summon(s.get_meta("st"), 0, "skeleton", 5.0, u).se == A, "its summons are Aether")
-	# sold, it takes its count back; and the highest can change under it
-	Sim.sell(s.get_meta("st"), 0, s.placed[0].uid)
-	ok(s.top == ["Storm"] and s.counts.get("Storm") == 2 and not s.counts.has("Fire"), "it follows the highest: %s" % s.counts)
-	# Gathered Banners doubles what it counts, once
-	var tw := Sim.newBattle([def("h_fire").id, def("o_earth", A).id], Sim.rollEnemy(3), {"twists": ["banners"]})
-	tw.sides[0].gold = 1e6
-	for d in tw.sides[0].loadout.duplicate(): _put(tw, d.id)
-	ok(tw.sides[0].counts.Fire == 2 + int(tw.twists.banners.n), "with Gathered Banners: %s" % tw.sides[0].counts)
+
+# a battle with these buildings of the deck placed
+func _placed(list: Array, opts := {}, buildings = null) -> Dictionary:
+	var ids := Run.battleDefs(list).map(func(d): return d.id)
+	var st := Sim.newBattle(ids, Sim.rollEnemy(3), opts)
+	st.sides[0].gold = 1e6
+	for id in ids if buildings == null else ids.slice(0, buildings): ok(_put(st, id), "placed " + id)
+	return st
+func _unit(st: Dictionary, b: Sim.Building) -> Sim.Unit:
+	return Sim.makeUnit(st, 0, b.def.unit, 5.0, b.uid, b.def.faction, b.def.element, false)
+
+# ---------- its bonus ----------
+func _starlight() -> void:
+	var step := float(GD.CFG.starStep); var most := float(GD.CFG.starMax)
+	var three := [own("o_earth", A), own("h_fire", A), own("e_shadow", A), own("de_earth")]
+	for n in [1, 2, 3]:
+		var st := _placed(three.slice(3 - n))   # n Aether ones and a Demon
+		var s: Sim.SideState = st.sides[0]
+		ok(s.lv(A) == n and s.lv("Earth") == 0, "%d of them: %s" % [n, s.levels])
+		for r in [1, 4, 30]:
+			s.now = r
+			var k := 1 + minf(step * r, most) * (2 if n == 3 else 1)
+			ok(near(Sim.starlight(s, A), k), "at %d in round %d: ×%.2f" % [n, r, k])
+			ok(near(Sim.starlight(s, "Frost"), k if n >= 2 else 1.0) and near(Sim.starlight(s, null), k if n >= 2 else 1.0), "the others' at %d" % n)
+			for b in s.placed:
+				var mine: float = k if n >= 2 or b.def.element == A else 1.0
+				var spec = Sim.effectiveSpec(s, b)
+				s.levels[A] = 0
+				var plain = Sim.effectiveSpec(s, b)
+				s.levels[A] = n
+				ok(near(spec.hp, plain.hp * mine) and near(spec.dmg, plain.dmg * mine) and near(spec.ivl, plain.ivl), "%s: health and damage, nothing else" % b.def.name)
+	# a unit that lives on gets the next round's too, once, and what comes from it has its share
+	var st := _placed(three)
+	var s: Sim.SideState = st.sides[0]
+	Sim.startRound(st)
+	var u: Sim.Unit = st.units.filter(func(x): return x.owner == 0 and x.se == A)[0]
+	var base := u.maxHp / (1 + 2 * step)
+	ok(near(u.star, 1 + 2 * step) and near(u.hp, u.maxHp), "round 1: ×%.2f" % u.star)
+	u.hp = u.maxHp / 2
+	s.now = 2
+	Sim.shine(s, u); Sim.shine(s, u)
+	ok(near(u.maxHp, base * (1 + 4 * step)) and near(u.hp, u.maxHp / 2) and near(u.star, 1 + 4 * step), "round 2: as much as a new one, and as hurt as it was")
+	var sk = Sim.summon(st, 0, "skeleton", 5.0, u)
+	ok(sk.se == A and near(sk.maxHp, float(GD.SUMMONS.skeleton.hp) * s.edge * s.hpUp * (1 + 4 * step)), "what it summons is Aether, and as strong")
+	u.maxHp = 5000.0
+	var up = Sim.raise(st, u)
+	ok(near(up.maxHp, 5000 * float(GD.CFG.skeletonPct)) and near(up.star, u.star), "a Skeleton has its share of what the unit had, not the bonus twice")
+	s.now = 1
+	Sim.shine(s, u)
+	ok(u.maxHp == 5000.0, "nothing is ever taken away")
+	# sold, it takes its count back
+	Sim.sell(st, 0, s.placed[0].uid) if st.phase == "build" else null
+	st = _placed(three)
+	Sim.sell(st, 0, st.sides[0].placed[0].uid)
+	ok(st.sides[0].lv(A) == 2 and st.sides[0].counts[A] == 2, "sold: %s" % st.sides[0].counts)
+	# only its own buildings add to it
+	st = _placed([own("o_earth", A), own("h_fire")], {"twists": ["banners"]})
+	ok(st.sides[0].counts[A] == 1 and st.sides[0].counts.Fire == 1 + int(st.twists.banners.n), "Gathered Banners leaves it out: %s" % st.sides[0].counts)
+	# neither the last boss nor the giant is anybody's Aether
+	u = _unit(st, st.sides[0].placed[0])
+	u.star = 1.0; u.giant = true
+	Sim.shine(st.sides[0], u)
+	ok(u.star == 1.0, "the giant stays as he is")
+	# the same battle twice is the same battle
+	var ends := []
+	for i in 2:
+		st = _placed(three)
+		while st.phase != "over" and st.round < 6:
+			Sim.startRound(st)
+			while st.phase == "combat": Sim.tick(st, float(GD.CFG.dt))
+		ends.append([st.round, st.sides[0].towerHp, st.sides[1].towerHp, st.units.size()])
+	ok(ends[0] == ends[1], "%s" % [ends])
 
 func _put(st: Dictionary, id: String) -> bool:
 	var at = Value.spot(st.sides[0], GD.DEF[id])
@@ -145,23 +183,21 @@ func _events() -> void:
 	r.phase = "event"
 	r.event = {"kind": "retag", "keys": r.pool.map(func(e): return e.key), "tags": GD.FACTIONS + GD.ELEMENTS}
 	ok(not Run.eventChoose(r, {"key": r.pool[0].key, "tag": A}), "no event makes Aether")
-	ok(TagCounts.count(r).eFire == 3, "counts as Fire")
+	ok(TagCounts.count(r).eFire == 2 and TagCounts.count(r).eAether == 1, "counts for itself")
 	ok(TagCounts.retag_brings(r, r.pool[2].key, "element", "Frost") == [1, 1], "asked without a change")
-	ok(TagCounts.retag_brings(r, r.pool[2].key, "element", "Frost", "Frost") == [1, 2] and TagCounts.retag_brings(r, r.pool[2].key, "element", "Fire", "Frost") == [3, 2], "a new element is one of those instead")
+	ok(TagCounts.retag_brings(r, r.pool[2].key, "element", "Frost", "Frost") == [1, 2] and TagCounts.retag_brings(r, r.pool[2].key, "element", A, "Frost") == [1, 0], "a new element is one of those instead")
 	var saved: Dictionary = r.duplicate(true)
 	ok(Run.eventChoose(saved, {"key": r.pool[2].key, "tag": "Elves"}) and saved.pool[2].element == A and saved.pool[2].faction == "Elves", "a new faction leaves it Aether")
-	ok(Run.eventChoose(r, {"key": r.pool[2].key, "tag": "Storm"}) and r.pool[2].element == "Storm" and TagCounts.count(r).eStorm == 1 and TagCounts.count(r).eFire == 2, "a new element takes Aether's place")
+	ok(Run.eventChoose(r, {"key": r.pool[2].key, "tag": "Storm"}) and r.pool[2].element == "Storm" and TagCounts.count(r).eStorm == 1 and not TagCounts.count(r).has("eAether"), "a new element takes Aether's place")
 	# what cards say it brings
 	r.pool = [own("h_fire"), own("d_fire"), own("e_frost")]
-	ok(TagCounts.brings(r, def("o_earth", A)) == {"Orcs": [0, 1], "Fire": [2, 3]}, "a card: %s" % TagCounts.brings(r, def("o_earth", A)))
-	r.pool.append(own("u_frost"))
-	ok(TagCounts.brings(r, def("o_earth", A)) == {"Orcs": [0, 1], "Fire": [2, 3], "Frost": [2, 3]}, "a card at a tie")
+	ok(TagCounts.brings(r, def("o_earth", A)) == {"Orcs": [0, 1], A: [0, 1]}, "a card: %s" % TagCounts.brings(r, def("o_earth", A)))
 	r.pool.append(own("o_earth", A))
-	ok(TagCounts.brings(r, def("o_earth", A)) == {"Orcs": [1, 1], "Fire": [3, 3], "Frost": [3, 3]}, "a second copy adds nothing")
-	ok(TagCounts.brings(r, def("b_fire")) == {"Beastkin": [0, 1], "Fire": [3, 4], "Frost": [3, 2]}, "breaking the tie takes Aether from the other")
-	ok(TagCounts.relic_brings(r, "r_frost") == {"Frost": [3, 4], "Fire": [3, 2]}, "a relic that breaks the tie")
-	r.pool = [own("h_fire"), own("o_earth", A)]
-	ok(TagCounts.relic_brings(r, "r_frost") == {"Frost": [0, 2]}, "a relic that makes a tie brings Aether along: %s" % TagCounts.relic_brings(r, "r_frost"))
+	ok(TagCounts.brings(r, def("o_earth", A)) == {"Orcs": [1, 1], A: [1, 1]}, "a second copy adds nothing")
+	ok(TagCounts.brings(r, def("b_fire")) == {"Beastkin": [0, 1], "Fire": [2, 3]}, "and nothing else moves it")
+	ok(TagCounts.relic_brings(r, "r_frost") == {"Frost": [1, 2]}, "nor does a relic")
+	var info: Array = GD.BONUS_INFO[A]
+	ok([[0, 1], [1, 2], [2, 3], [3, 4], [1, 1]].map(func(n): return TagCounts.bonus_line(A, n)) == ["[b]Starlight:[/b] %s." % info[1], "[b]Starlight:[/b] %s." % info[2], "[b]Supernova:[/b] %s." % info[3].get_slice(": ", 1), "", "[b]At 2: Starlight:[/b] %s." % info[2]], "what each one switches on, or the next would")
 
 # ---------- how it looks and sounds ----------
 func _looks() -> void:
@@ -181,11 +217,10 @@ func _tower() -> void:
 	var you: Sim.SideState = st.sides[0]
 	you.gold = 1e6
 	for id in ids: ok(_put(st, id), "%s is placed" % id)
-	ok(you.counts.Fire == 2 and you.counts.Frost == 2 and you.top == ["Fire", "Frost"], "a tie before the tower picks")
 	while you.towerLvl < int(GD.CFG.towerElementAt): Sim.upgradeTower(st, 0)
 	ok(not Sim.chooseElement(st, 0, A) and Sim.needsElement(you), "the tower can't be Aether")
-	ok(Sim.sideCounts(you, "Fire") == {"Humans": 1, "Fire": 3, "Dwarves": 1, "Frost": 1, "Orcs": 1}, "what a pick would do: %s" % Sim.sideCounts(you, "Fire"))
-	ok(Sim.chooseElement(st, 0, "Fire") and you.counts.Fire == 3 and you.counts.Frost == 1 and you.top == ["Fire"], "the tower's element breaks the tie, and Aether goes with it")
+	ok(Sim.sideCounts(you, "Fire") == {"Humans": 1, "Fire": 2, "Dwarves": 1, "Frost": 1, "Orcs": 1, A: 1}, "what a pick would do: %s" % Sim.sideCounts(you, "Fire"))
+	ok(Sim.chooseElement(st, 0, "Fire") and you.counts.Fire == 2 and you.counts[A] == 1, "the tower's element is one more of its own, and no Aether")
 
 func _everywhere() -> void:
 	# whole runs where every building offered is Aether, and where a few are

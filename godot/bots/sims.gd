@@ -222,6 +222,9 @@ static func summary(runs: Array) -> Array:
 	var saw := runs.filter(func(x): return x.get("aether", [0])[0] > 0)
 	out.append("runs offered an Aether building: %.0f%% (%.0f%% of them won); owning one at the end: %.0f%% (%.0f%% won)" % [share(runs, func(x): return x in saw), share(saw, func(x): return x.result == "won"),
 		share(runs, func(x): return x.get("aether", [0, 0])[1] > 0), share(runs.filter(func(x): return x.get("aether", [0, 0])[1] > 0), func(x): return x.result == "won")])
+	out.append("most Aether buildings in one battle: " + ", ".join(range(4).map(func(n):
+		var l := runs.filter(func(x): return mini(3, int(x.get("aether", [0, 0, 0])[2])) == n)
+		return "%d%s in %.1f%% of runs (%.0f%% won)" % [n, "+" if n == 3 else "", share(runs, func(x): return x in l), share(l, func(x): return x.result == "won")])))
 	for t in [4, 6]: out.append("a bonus of %d in %.0f%% of battles" % [t, share(all, func(b): return b.tags.values().any(func(v): return v >= t))])
 	# which building does the most damage in the battles won: few names there means every run plays the same
 	var top := {}

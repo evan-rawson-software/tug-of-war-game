@@ -18,7 +18,7 @@ const DEFAULTS := {
 	"roll": 0.25,       # what a stat roll is worth next to a building's rating
 	"aether": 0.05,     # what it is worth that a building comes as Aether
 	"trait": 0.03,      # what it is worth that a building has a trait: about one roll colour
-	"aether_first": false,  # the first spawner it buys comes as Aether, to measure a run with one
+	"aether_own": 0,    # this many of its different buildings are Aether, spawners first, from its first battle on, to measure runs with them
 	"aim": 12,          # with this many buildings it only buys good ones at markets
 	"reroll": 0.08,     # swaps a market's buildings while the best one is worth less than this (-1: never)
 	"per": 0.15,        # the starting shop: what one more building is worth
@@ -443,7 +443,9 @@ func star_pick() -> Array:
 	var best := [-1e9, null]
 	var bonus := Run.tagBonus(run)
 	var defs: Array = run.pool.map(func(e): return Run.defFor(e))
-	var steps := func(d: Array): return Sim.tagCounts(d, bonus).values().reduce(func(t, c): return t + [2, 4, 6].filter(func(x): return c >= x).size(), 0)
+	var steps := func(d: Array):
+		var c := Sim.tagCounts(d, bonus)
+		return c.keys().reduce(func(t, k): return t + GD.steps(k).filter(func(x): return c[k] >= x).size(), 0)
 	var now: int = steps.call(defs)
 	for i in defs.size():
 		var e: Dictionary = run.pool[i]
@@ -596,12 +598,12 @@ func play(seed_value: int) -> Dictionary:
 	return close_record(rec)
 
 static func new_record(seed_value: int) -> Dictionary:
-	return {"seed": seed_value, "battles": [], "full": 0, "slots": 0, "rerolls": 0, "spent": {}, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "unique": ["", false], "aether": [0, 0], "traits": [0, []]}   # Aether buildings offered, and owned at the end; the same for traits, with those owned
+	return {"seed": seed_value, "battles": [], "full": 0, "slots": 0, "rerolls": 0, "spent": {}, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "unique": ["", false], "aether": [0, 0, 0], "traits": [0, []]}   # Aether buildings offered, how many different ones it owned at the end, and the most it had in a battle; the same for traits, with those owned
 
 func close_record(rec: Dictionary) -> Dictionary:
 	rec.result = run.result
 	rec.pool = pool_ids()
-	rec.aether[1] = run.pool.filter(func(e): return e.element == GD.AETHER).size()
+	rec.aether[1] = Sim.tagCounts(run.pool.map(func(e): return Run.defFor(e)), Run.tagBonus(run)).get(GD.AETHER, 0)
 	rec.traits[1] = run.pool.filter(func(e): return e.has("trait")).map(func(e): return [e.id, e.trait])
 	rec.unique = [run.get("unique", ""), run.pool.any(func(e): return Run.isUnique(e.id))]
 	rec.relics = run.relics.duplicate()
@@ -624,7 +626,6 @@ func at_stop(rec: Dictionary) -> bool:
 		"start-shop":
 			rec.aether[0] += run.shop.items.filter(func(x): return Run.isAether(x.roll)).size()
 			start_shop()
-			if o.aether_first: run.pool[_find(run.pool, func(e): return Run.isSpawner(e.id))].element = GD.AETHER
 			rec.start = pool_ids()
 			act(run, "leave")
 		"shop": market(rec)
@@ -653,7 +654,15 @@ func at_stop(rec: Dictionary) -> bool:
 		_: return false
 	return true
 
+# aether_own: as many of its buildings as it can have now. One it sells is made up for
+func _own_aether() -> void:
+	for e in run.pool.filter(func(x): return Run.isSpawner(x.id)) + run.pool.filter(func(x): return not Run.isSpawner(x.id)):
+		if Run.isUnique(e.id) or Sim.isHero(Run.BASE(e.id)) or Sim.sings(Run.BASE(e.id)): continue
+		if Sim.tagCounts(run.pool.map(func(x): return Run.defFor(x))).get(GD.AETHER, 0) >= int(o.aether_own): return
+		if not run.pool.any(func(x): return x.id == e.id and x.element == GD.AETHER): e.element = GD.AETHER
+
 func battle(rec: Dictionary) -> void:
+	_own_aether()
 	var node: Dictionary = Run.node(run, run.at)
 	if o.dare != "" and int(node.floor) in o.dare_on.map(func(f): return int(f)):
 		run.dare = {"id": o.dare, "stops": [int(node.id)], "keys": best_three()}
@@ -682,6 +691,7 @@ func battle(rec: Dictionary) -> void:
 	else: won = bot.fight(st, setup.playerIds, want)
 	rec.battles.append(sum_up(st, node, won, hp, bot.carry_def(setup.playerIds, want)))
 	rec.battles[-1].dare = dare.id if dare != null else ""
+	rec.aether[2] = maxi(rec.aether[2], st.sides[bot.me].counts.get(GD.AETHER, 0))
 	var done = settle(run, node, echo, won, st, st.phase == "over")
 	if done != null: o.on_echo.call(done, run)
 	if not won and run.phase == "over": rec.died = {"floor": int(node.floor), "type": node.type}

@@ -124,6 +124,7 @@ func _numbers() -> void:
 		"Storm": [[pc(G.chainChance), S.stormArcs, pc(G.chainPct)], [pc(G.chainChance4), S.stormArcs, pc(G.chainPct)], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], [pc(G.stoneskin4)], []],
 		"Shadow": [[pc(G.evasion)], [pc(G.evasion4)], [S.ambush]], "Light": [[G.divineTime], [G.divineTime4], []],
 		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [pc(G.openStep4), pc(G.openCap4)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], [pc(G.assembly4)], [G.overclockEvery]],
+		"Aether": [[pc(G.starStep), pc(G.starMax)], [pc(G.starStep), pc(G.starMax)], [pc(2 * G.starStep), pc(2 * G.starMax)]],
 	}
 	for k in GD.BONUS_INFO:
 		ok(BONUS.has(k), k + ": add its bonus's numbers to BONUS")
@@ -435,11 +436,13 @@ func _bonus_lines() -> void:
 		ok(own.search(i[1]) != null and not (" your units" in i[1]), "%s at 2 doesn't say that only its own get it: %s" % [tag, i[1]])
 		ok(own.search(i[2]) == null and ("All your " in i[2] or "any of your units" in i[2]), "%s at 4 doesn't say that all of yours get it: %s" % [tag, i[2]])
 		for k in [1, 2, 3]: ok(i[k].length() <= 100, "%s: a line of %d characters" % [tag, i[k].length()])
-		ok(T.bonus_line(tag, [1, 2]) == "[b]%s:[/b] %s." % [i[0], i[1]], tag + " at 2: " + T.bonus_line(tag, [1, 2]))
-		var four: String = T.bonus_line(tag, [3, 4])
+		var at: Array = GD.steps(tag)   # 2, 4 and 6; Aether's 1, 2 and 3
+		var line := func(n: int): return T.bonus_line(tag, [n - 1, n])
+		ok(line.call(at[0]) == "[b]%s:[/b] %s." % [i[0], i[1]], tag + " at 2: " + line.call(at[0]))
+		var four: String = line.call(at[1])
 		ok(four == "[b]%s:[/b] %s." % [i[0], i[2]], "%s at 4: %s" % [tag, four])
-		ok(T.bonus_line(tag, [5, 6]) == "[b]%s:[/b] %s." % [i[3].get_slice(": ", 0), i[3].get_slice(": ", 1)], tag + " at 6: " + T.bonus_line(tag, [5, 6]))
-		ok(T.bonus_line(tag, [2, 3]) == four.replace("[b]", "[b]At 4: ") and T.bonus_line(tag, [0, 1]).begins_with("[b]At 2: ") and T.bonus_line(tag, [6, 7]) == "" and T.bonus_now(tag, 5) == four, tag + ": the step ahead, and none after 6")
+		ok(line.call(at[2]) == "[b]%s:[/b] %s." % [i[3].get_slice(": ", 0), i[3].get_slice(": ", 1)], tag + " at 6: " + line.call(at[2]))
+		ok(T.bonus_line(tag, [at[0], at[0]]) == four.replace("[b]", "[b]At %d: " % at[1]) and T.bonus_line(tag, [0, 0]).begins_with("[b]At %d: " % at[0]) and line.call(at[2] + 1) == "" and T.bonus_now(tag, at[2] - 1) == four, tag + ": the step ahead, and none after 6")
 	for r in GD.RUN.RELICS:
 		if r.get("tag"): ok(not ("bonus" in load("res://godot/run/run.gd").describeRelic(r.id)), r.name + " leaves the bonus to that line")
 	# the words of docs/word-list.md: none of the old ones comes back

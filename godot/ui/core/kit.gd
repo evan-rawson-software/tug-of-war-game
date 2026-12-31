@@ -235,58 +235,37 @@ static func changed(row: Dictionary) -> HBoxContainer:
 # faction, element and rarity, and the aura mark on the few buildings that send no units (what a spawner is and what
 # its unit is like show in its picture and its unit: Evan, 2026-12-22: "don't display icons for Spawner or unit type")
 # brings (a card on offer, TagCounts.brings): what it takes your count of each to, once you own one of them. The counts
-# need the room: rarity is left to the card's top edge, and the aura mark to the sheet when both counts show. An Aether building's
-# element count is that of what it counts for, whose small icons stand between (alone from three up: it is the same for all).
-# counts_as: those elements, when brings doesn't say (null: as the run stands)
-static func badges(def: Dictionary, px := 34, foot := false, brings := {}, counts_as = null) -> HBoxContainer:
-	var aether: bool = def.element == GD.AETHER
-	if aether and counts_as == null: counts_as = counted(brings)
+# need the room: rarity is left to the card's top edge, and the aura mark to the sheet when both counts show.
+static func badges(def: Dictionary, px := 34, foot := false, brings := {}) -> HBoxContainer:
 	var h := hbox(4)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
 	h.add_child(icon(Icons.faction(def.faction, px * 2), px, def.faction + " faction"))
 	if brings.has(def.faction): _brought(h, def.faction, brings[def.faction], px)
-	h.add_child(element(def.element, px, "", counts_as))
-	var el = def.element if not aether else (counts_as[0] if counts_as else "")
-	if aether and brings.has(el) and counts_as.size() < 3:
-		for e in counts_as:
-			var small := icon(Icons.element(e, px * 2), int(px * 0.78))
-			small.name = "As" + e
-			h.add_child(small)
-	if brings.has(el): _brought(h, el, brings[el], px)
-	if def.kind == "aura" and not (aether and brings.has(el)) and not (brings.size() and [def.faction, el].all(func(t): return brings.has(t) and brings[t][0] > 0)): h.add_child(icon(Icons.brass("aura", px * 2), px, CT.AURA_TIP))
+	h.add_child(element(def.element, px))
+	if brings.has(def.element): _brought(h, def.element, brings[def.element], px)
+	if def.kind == "aura" and not (brings.size() and [def.faction, def.element].all(func(t): return brings.has(t) and brings[t][0] > 0)): h.add_child(icon(Icons.brass("aura", px * 2), px, CT.AURA_TIP))
 	if brings.is_empty() and not def.get("unique", false): h.add_child(icon(Icons.rarity(def.rarity, px * 2), px, def.rarity + " rarity"))
 	if foot:
 		h.add_child(spacer(8))
 		h.add_child(footprint(def))
 	return h
 
-# the elements an Aether building on offer will count for, from what it brings; null when nothing is said
-static func counted(brings: Dictionary):
-	if brings.is_empty(): return null
-	var then := {}
-	for t in brings: then[t] = brings[t][1]
-	return Sim.topElements(then)
-
-# an element's icon, with what it is strong and weak against as its tooltip. before: what else the tooltip should say; as_: what
-# an Aether building counts for (element_tip.gd)
-static func element(e: String, px := 36, before := "", as_ = null) -> TextureRect:
-	var t := ElementTip.put(icon(Icons.element(e, px * 2), px), e, before, as_) as TextureRect
+# an element's icon, with what it is strong and weak against as its tooltip. before: what else the tooltip should say
+static func element(e: String, px := 36, before := "") -> TextureRect:
+	var t := ElementTip.put(icon(Icons.element(e, px * 2), px), e, before) as TextureRect
 	t.name = "Element"
 	return t
 
-# the same for players on a controller, who can't hover: a line that shows only while one is in use. Aether's always shows: it is
-# rare, and without it the counts under it wouldn't explain themselves
-# edge: false where its damage is said already, or on an aura, which hits nobody
-static func ring_line(e: String, as_ = null, edge := true) -> Control:
+# the same for players on a controller, who can't hover: a line that shows only while one is in use. Aether's always shows,
+# since it is rare; edge: false where its damage is said already, or on an aura, which hits nobody
+static func ring_line(e: String, edge := true) -> Control:
 	GD.ensure()
 	if e == GD.AETHER:
 		var a := HFlowContainer.new()
 		a.name = "Ring"
 		a.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		a.add_theme_constant_override("h_separation", 6)
-		if as_ == null: as_ = ElementTip.counted()
-		if edge: a.add_child(label("+%s against all" % CT.pct1(float(GD.CFG.aetherDmg) - 1) + ("," if as_.size() else ""), "InkSmall"))
-		if as_.size(): a.add_child(hbox(6, [label("counts as" if edge else "Counts as", "InkSmall")] + as_.map(func(x): return element(x, 28))))
+		if edge: a.add_child(label("+%s damage against all" % CT.pct1(float(GD.CFG.aetherDmg) - 1), "InkSmall"))
 		return a
 	var h := hbox(6, [label("Strong against", "InkSmall"), element(GD.BEATS[e], 28), label("weak to", "InkSmall"), element(GD.BEATEN_BY[e], 28)])
 	h.name = "Ring"
@@ -296,28 +275,28 @@ static func ring_line(e: String, as_ = null, edge := true) -> Control:
 	return h
 
 # "3 → 4" beside a badge ("Shadow 3 → 4" under them on the sheet), on gold when it switches a bonus on; just "3" for a copy that adds
-# nothing, and no number while you own none of them (Evan, 2026-12-22: "Yes, show the count"), unless your Aether buildings jump
-# to it with this one ("0 → 2")
+# nothing, and no number while you own none of them (Evan, 2026-12-22: "Yes, show the count"), unless this one switches
+# a bonus on (the first Aether)
 static func _brought(h: Container, tag: String, n: Array, px: int, named := false) -> void:
 	var l := brought(tag, n, 22 if named else maxi(17, int(px * 0.8)), named)
 	if l: h.add_child(l)
 
-static func switches_on(n: Array) -> bool:
-	return [2, 4, 6].any(func(m): return n[0] < m and n[1] >= m)
+static func switches_on(tag: String, n: Array) -> bool:
+	return GD.reached(tag, n[1]) > GD.reached(tag, n[0])
 
 static func brought(tag: String, n: Array, size: int, named := false) -> Label:
-	if n[0] < 1 and n[1] < 2: return null
+	if n[0] < 1 and not switches_on(tag, n): return null
 	var l := label(("%s " % tag if named else "") + ("%d → %d" % n if n[1] != n[0] else str(n[0])), "InkBold")
 	l.name = "Brings" + tag
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	l.add_theme_font_size_override("font_size", Theme_.least(size))
-	if switches_on(n):
+	if switches_on(tag, n):
 		var s := StyleBoxFlat.new()
 		s.bg_color = Color("#e0ac45")
 		s.set_corner_radius_all(5)
 		s.content_margin_left = 4; s.content_margin_right = 4
 		l.add_theme_stylebox_override("normal", s)
-	elif [2, 4, 6].any(func(m): return n[0] >= m and n[1] < m): l.add_theme_color_override("font_color", Color("#b3261e"))   # it breaks a bonus (The Hollow Star)
+	elif GD.reached(tag, n[1]) < GD.reached(tag, n[0]): l.add_theme_color_override("font_color", Color("#b3261e"))   # it breaks a bonus (The Hollow Star)
 	return l
 
 # the building's footprint as a little plan of tiles, whatever its shape
@@ -355,8 +334,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	tv.add_child(nm)
 	if str(o.get("title", "")) != "":
 		tv.add_child(rich(o.title, "InkRich"))
-	var counts_as = counted(o.get("brings", {})) if def.element == GD.AETHER else null
-	var bd := badges(def, 36, true, {}, counts_as)
+	var bd := badges(def, 36, true)
 	var change = o.get("change")   # what an upgrade makes of it (UpgradeView.of): old → new in place of its roll, health and damage
 	var rw: Control = RollMark.tag(RollMark.of(def), Theme_.least(22))   # its roll in a word, right under the name
 	if change != null and change.has("to"):
@@ -373,7 +351,8 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	bd.add_child(rw); bd.move_child(rw, 0)
 	bd.add_child(spacer(4)); bd.move_child(bd.get_child(-1), 1)
 	var trait_id := TraitMark.of(def)
-	var full_up: bool = o.get("brings", {}).values().filter(switches_on).size() > 1   # two bonuses take the room: the trait has its line, but not its word up here too
+	var gets: Dictionary = o.get("brings", {})
+	var full_up: bool = gets.keys().filter(func(t): return switches_on(t, gets[t])).size() > 1   # two bonuses take the room: the trait has its line, but not its word up here too
 	var hero := Heroes.is_one(def)
 	var words := []   # "Hero" and its trait in a word beside the roll's; where that leaves no room for the badges, they stand under the words
 	if hero: words.append(Heroes.tag(Theme_.least(22)))
@@ -393,16 +372,15 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	br.add_theme_constant_override("h_separation", 14)
 	br.mouse_filter = Control.MOUSE_FILTER_PASS
 	for tag in o.get("brings", {}): _brought(br, tag, o.brings[tag], 36, true)
-	var ring := ring_line(def.element, counts_as, def.kind != "aura" and not o.get("edge_said", false))
-	if def.element == GD.AETHER: tv.add_child(ring)   # first, since it says why the counts are those
+	var ring := ring_line(def.element, def.kind != "aura" and not o.get("edge_said", false))
 	if br.get_child_count(): tv.add_child(br)
 	else: br.free()
-	if def.element != GD.AETHER: tv.add_child(ring)
+	tv.add_child(ring)
 	top.add_child(tv)
 	v.add_child(top)
 	# what each bonus it switches on does, as on a relic (Evan, 2026-12-24: "Add the bonus line"); a count that only climbs gets no words
 	var TC = load("res://godot/ui/core/tag_counts.gd")
-	var on: Array = o.get("brings", {}).keys().filter(func(t): return switches_on(o.brings[t]))
+	var on: Array = o.get("brings", {}).keys().filter(func(t): return switches_on(t, o.brings[t]))
 	if not on.is_empty():
 		var lines := vbox(4)
 		lines.name = "Bonuses"
