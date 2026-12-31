@@ -65,7 +65,7 @@ func run() -> bool:
 		var s: String = bu.slug_of(b.unit); var own: String = b.unit.name.to_lower().replace(" ", "_")
 		if s == own or Ink.has_unit(own): units[own] = b.unit
 		if s != own: ok(s in index or only_v2.has(s), b.unit.name + " borrows a model that isn't there")
-	for b in Heroes.all(): if Ink.has_unit(Heroes.slug(b)): units[Heroes.slug(b)] = b.unit
+	for b in Heroes.all() + Heroes.drafts().filter(func(b): return b.get("unit") != null): if Ink.has_unit(Heroes.slug(b)): units[Heroes.slug(b)] = b.unit
 	_champions()
 	for s in BU.HIT: ok(s in index or only_v2.has(s), "hit frame for an unknown model " + s)
 	for s in index:

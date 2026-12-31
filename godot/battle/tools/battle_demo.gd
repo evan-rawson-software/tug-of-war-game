@@ -253,7 +253,8 @@ func _run_to(t: float, warm := 3.0, top_up := 0) -> void:
 
 func _heroes() -> void:
 	if hero == "": return
-	var d: Dictionary = load("res://godot/battle/tools/hero_defs.gd").all().filter(func(b): return b.unit.name.to_lower().replace(" ", "_") == hero)[0]
+	var Defs = load("res://godot/battle/tools/hero_defs.gd")
+	var d: Dictionary = (Defs.all() + Defs.drafts()).filter(func(b): return b.get("unit") != null).filter(func(b): return b.unit.name.to_lower().replace(" ", "_") == hero)[0]
 	var mid := 0.0; var n := 0
 	for u in st.units: mid += u.pos; n += 1
 	mid = mid / n if n else st.laneLen / 2.0
@@ -303,7 +304,7 @@ func _shots(dir: String, shots: Array) -> void:
 			for r in view.units.recs.values():
 				if absf(r.x - mx) < 6.0: c += Vector3(r.x, 0, r.z); n += 1
 			view.camera.centre_on(c / maxi(1, n) + Vector3(o.panx, 0, o.panz))
-		for u in heroes: if view.units.recs.has(u.id): view.units.recs[u.id].tall = 1.25      # (battle_units.gd HERO, once their rules are in)
+		for u in heroes: if view.units.recs.has(u.id) and load("res://godot/battle/tools/hero_defs.gd").all().any(func(b): return b.unit.name == u.name): view.units.recs[u.id].tall = 1.25      # (battle_units.gd HERO, once their rules are in)
 		if o.get("hero", 0.0) > 0: for u in heroes: if u.side == int(o.hero) - 1 and view.units.recs.has(u.id): view.camera.centre_on(Vector3(view.units.recs[u.id].x + o.panx, 0, view.units.recs[u.id].z + o.panz))
 		if o.get("gx", 0.0) > 0: view.camera.centre_on(Vector3(L.wx(st.giant.unit.pos if o.gx > 1 and st.giant.unit != null else st.giant.pos) + o.panx, 0, o.panz))
 		if o.watch > 0: view.camera.centre_on(Vector3((L.TOWER_X[0] if o.watch < 2 else view.field.foe_x) + o.panx, 0, o.panz))

@@ -43,7 +43,7 @@ func _ready() -> void:
 	var m := ShaderMaterial.new(); m.shader = sh; g.material_override = m; g.position.y = -0.01; view.add_child(g)
 	cam = Camera3D.new(); cam.fov = 12; view.add_child(cam); cam.current = true
 	var all := []
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + Heroes.all(): if b.get("unit") != null: all.append(_slug(b.unit.name))
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + Heroes.all() + Heroes.drafts(): if b.get("unit") != null: all.append(_slug(b.unit.name))
 	for q in GD.SUMMONS.values(): all.append(_slug(q.name))
 	var want: Array = []
 	for s in (all if a["--units"] == "all" else Array(a["--units"].split(","))): if not s in want: want.append(s)
@@ -54,7 +54,7 @@ func _ready() -> void:
 static func _slug(s) -> String: return String(s).to_lower().replace(" ", "_")
 
 func _def(slug: String) -> Dictionary:
-	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + Heroes.all(): if b.get("unit") != null and _slug(b.unit.name) == slug: return b
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + Heroes.all() + Heroes.drafts(): if b.get("unit") != null and _slug(b.unit.name) == slug: return b
 	for q in GD.SUMMONS.values(): if _slug(q.name) == slug: return {"id": "", "rarity": "Bronze", "faction": "Undead", "element": "Shadow", "unit": q}
 	return {}
 
