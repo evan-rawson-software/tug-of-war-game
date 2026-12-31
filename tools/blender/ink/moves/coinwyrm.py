@@ -31,7 +31,7 @@ def real(P):
             sd = 1 if b[-1] == 'L' else -1; c = F0[b].inverted() @ H[b]; X = Matrix.Translation(c) @ Matrix.Rotation(-sd * fan[0], 4, 'Z') @ Matrix.Rotation(-fan[1], 4, 'X') @ Matrix.Translation(-c)
         P[b] = laid(b, A @ X @ F0[b].inverted())
     p0 = rp.at(0).to_translation(); P['head'] = {'l': tuple(p0 - H['head']), 'r': hd}; P['tass2'] = R(); P['wh_R'] = R(); P['wh_L'] = R()
-    P['tip'] = {'s': (max(.01, it[0]),) * 3, 'r': (0, 0, 0)}; P['blaze'] = {'s': (max(.01, 6 * it[1]),) * 3}; return P
+    P['tip'] = {'s': (max(.01, it[0]),) * 3, 'r': (0, 0, 0)}; P['blaze'] = {'s': (max(.01, 6 * it[1]),) * 3}; P['lid'] = {'s': (1.,) * 3}; return P
 def swim(u, n, at, loop=False, last=None):
     fly(u, n, at, SEC, loop, lambda f, P: (last(f, real(P)) if last else real(P)) or P)
 def rope(f, amp, lag, base=REST):
@@ -76,8 +76,8 @@ HIT2 = 10
 def act_attack2(u):
     # it turns its back on them, faster than it should: the tail comes round over its own head with every coin standing open, and cracks; the last coin's throw leaves from there
     wind = pose(P_((.05, -.40, 2.26), (.02, -.10, 2.44), (.10, .16, 2.24), (.18, .14, 1.86), (.12, .22, 1.52), (-.06, .46, 1.36), (-.26, .56, 1.60), (-.40, .40, 1.86), (-.46, .10, 1.96)), yaw=.55, head=.10, turn=.35, open_=.15, fold=.3)
-    crack = pose(P_((0, -.55, 2.02), (0, -.24, 2.12), (.03, .10, 2.06), (.06, .42, 2.02), (.05, .78, 2.12), (.0, 1.12, 2.30), (-.03, 1.46, 2.34), (-.04, 1.76, 2.20), (-.03, 2.02, 1.96)), y=.05, z=.05, yaw=-PI, head=-.15, jaw=.45, open_=.50, fan=.40, fold=-.2)
-    ring_ = pose(P_((0, -.55, 2.10), (0, -.24, 2.28), (.05, .08, 2.18), (.10, .30, 1.90), (.08, .60, 1.72), (.10, .92, 1.80), (.22, 1.20, 1.96), (.42, 1.40, 2.06), (.66, 1.50, 2.10)), y=.0, yaw=-PI - 1.4, head=0, turn=-.4, jaw=.15, open_=.45)
+    crack = pose(P_((0, -.55, 2.06), (0, -.25, 2.22), (.04, .04, 2.12), (.08, .22, 1.84), (.07, .46, 1.74), (.02, .74, 1.96), (-.03, 1.00, 2.24), (-.04, 1.28, 2.26), (-.03, 1.54, 2.06)), y=.05, z=.05, yaw=-PI, head=-.15, jaw=.45, open_=.50, fan=.40, fold=-.2)
+    ring_ = pose(P_((0, -.55, 2.10), (0, -.24, 2.28), (.05, .08, 2.18), (.10, .30, 1.90), (.08, .60, 1.72), (.10, .92, 1.80), (.24, 1.10, 1.98), (.46, 1.20, 2.08), (.68, 1.18, 2.10)), y=.0, yaw=-PI - 1.4, head=0, turn=-.4, jaw=.15, open_=.45)
     done = pose(rope(0, lambda i, g: (.01 * i, .04 + .012 * i, -.02), 0), yaw=-TAU - .12, head=.05, open_=.10)
     end = merge(S0, {'body': R(0, 0, -TAU)})
     def last(f, P):       # what it throws leaves from the tail's coin
@@ -107,8 +107,8 @@ def act_die(u):
     hit = pose(P_((0, -.10, 2.56), (.02, .20, 2.72), (.10, .52, 2.58), (.17, .66, 2.14), (.14, .52, 1.70), (-.04, .50, 1.36), (-.20, .78, 1.20), (-.18, 1.16, 1.30), (-.08, 1.50, 1.56)), z=.04, head=-.70, turn=.3, jaw=.60, open_=.80, fan=.5, fold=-.3)
     limp = pose(P_((.02, -.02, 2.50), (.04, .22, 2.32), (.10, .42, 1.96), (.14, .42, 1.52), (.10, .30, 1.10), (-.06, .34, .72), (-.24, .62, .52), (-.24, .98, .56), (-.10, 1.24, .74)), head=-.50, turn=.5, jaw=.45, open_=.4, fold=.5)
     heap1 = pose(P_((.04, -.02, 1.60), (.06, .16, 1.38), (.12, .32, 1.02), (.26, .34, .62), (.30, .02, .22), (.02, -.24, .13), (-.36, .02, .12), (-.32, .50, .12), (.10, .74, .12)), up=.3, twist=.5, head=-.20, turn=.6, tilt=.2, jaw=.40, fold=.6)
-    heap2 = pose(P_((.02, -.20, .46), (.10, .10, .52), (.30, .28, .34), (.44, .06, .17), (.26, -.26, .13), (-.10, -.30, .12), (-.42, .02, .12), (-.30, .46, .12), (.14, .62, .12)), up=0, twist=1.5, head=.32, turn=.55, tilt=.85, jaw=.50, fold=.7, fan=-.3)
-    lie = merge(heap2, {'p0': Lo(-.02, -.05, -.06), 'p1': Lo(0, 0, -.06), 'head': R(.05, .25, .08), 'jaw': R(-.05)})
+    heap2 = pose(P_((.02, -.40, .30), (.10, -.08, .44), (.30, .22, .34), (.44, .06, .17), (.26, -.26, .13), (-.10, -.30, .12), (-.42, .02, .12), (-.30, .46, .12), (.14, .62, .12)), up=0, twist=1.5, head=.10, turn=.35, tilt=1.40, jaw=.60, fold=.9, fan=-.3)
+    lie = merge(heap2, {'p0': Lo(-.02, -.04, -.08), 'p1': Lo(0, 0, -.06), 'head': R(.04, .18, .06), 'jaw': R(.10)})
     Z1 = .055; coins = {}
     for i in range(NC):
         for s, sd in SDS:
@@ -133,5 +133,5 @@ def act_die(u):
         return {'l': tuple(p - H[b]), 'r': tuple(Q.to_euler('XYZ'))}
     def last(f, P):
         for b in coins: P[b] = coin_at(b, f, P)
-        P['tip'] = Sc(.01); return P
+        P['tip'] = Sc(.01); P['lid'] = Sc(1. if f < 14 else 6.); return P
     swim(u, n, [(0, S0, 'snap'), (3, hit), (6, merge(hit, {'body': Lo(0, .03, .02)}), 'in'), (13, limp), (18, heap1, 'snap'), (22, heap2, 'snap'), (24.5, merge(heap2, {'p0': Lo(0, -.03, .10), 'p1': Lo(0, 0, .06), 'head': R(-.12), 'jaw': R(.15)})), (28, lie), (n, lie)], last=last)
