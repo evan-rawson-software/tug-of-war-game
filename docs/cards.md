@@ -26,7 +26,7 @@ much prevalence is confusing to the player who may think that is the crown cost"
 
 **What it brings.** A building you are offered (rewards, the market, the starting shop) shows what it takes your faction and element
 counts to: `3 → 4` beside the badge on the tile, `Shadow 3 → 4` under the badges on the sheet (Evan, 2026-12-22: "Yes, show the count").
-It is on gold when it reaches or passes 2, 4 or 6. A copy that adds nothing shows just `3`, and a tag you own none of shows no number (unless your Aether buildings jump to it: `0 → 2`). To make
+It is on gold when it reaches or passes 2, 4 or 6 (Aether's 1, 2 or 3). A copy that adds nothing shows just `3`, and a tag you own none of shows no number (unless this one switches a bonus on, as the first Aether does: `0 → 1`). To make
 room the tile leaves rarity to its top edge, and the aura mark to the sheet when both counts show. `TagCounts.brings(run, def)` counts as
 the battle does, relics and copies included.
 
@@ -190,21 +190,17 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
 
 - **The find** (`godot/ui/core/aether_sky.gd`). A night sky with slow stars behind the building's picture and a soft sea-green light round
   the card. The roll's frame stays over it, holographic too. In the battle's build menu the sky fills the button. Nothing flashes, and with Calm effects it stands still.
-- **What it counts for.** The tooltip (`element_tip.gd`, the one place) says `Strong against all elements +10% damage` and `Counts as Fire`,
-  or `Fire and Frost` at a tie: the run as it is now, as it would be with a building on offer, or the side's `top` in battle.
-  The sheet says the same in one line under the badges.
-- **Its count.** A card shows the Aether badge, the small icons of what it counts for, and their one count: `2 → 3`. The icons are left out when
-  three or more are tied, or when a small card shows a faction count too. The sheet names each: `Fire 2 → 3`, `Frost 2 → 3`.
-- **Counts it moves.** With an Aether building of your own, another building or a relic can change your highest element. The sheet names every
-  count that moves (`Frost 3 → 2`); a building's card shows only its own. A relic's card shows two side by side with their icons, more only on the sheet.
-- **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with what it counts for. Only the Hollow Star makes it.
+- **What it does.** The tooltip (`element_tip.gd`, the one place) says `Strong against all elements +10% damage`; the sheet says it in one line.
+- **Its count** is one like any other (`TagCounts.brings`): `1 → 2`. Its bonus switches on at 1, 2 and 3 (`GD.steps`), so the first one says `0 → 1` on gold,
+  and the sheet says what Starlight does.
+- **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with its count. Only the Hollow Star makes it.
 - **The Hollow Star.** The chosen building's sheet opens with it before and after: two pictures, an arrow, and the element icon beside each. Under them
   stand the price and the gain side by side, as big as each other: "Health 73 → 40" in red, "+10% damage against all" in green (Evan,
   2026-12-24: "Yes, show the gain"; an aura hits nobody, so it has no gain there). Then comes the sheet of what it becomes, with every count that moves and the bonus that switches on. With a controller A on a card goes to the Transform button,
   since it can't be taken back.
 - **The Alchemist's Vat.** Your deck as at the Oath of Three, the two you press get a green tick. Every card and the sheet show the health it would lose, "96 → 81" in red
   (`UpgradeView.dipped`). Then the two stand side by side with the trait's badge and its line, until Continue.
-- **Run history** never calls a run's main element Aether, and shows the sky behind the Aether buildings in its deck list.
+- **Run history** shows the sky behind the Aether buildings in its deck list.
 
 ## Refreshing in place
 

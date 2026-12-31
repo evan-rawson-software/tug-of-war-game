@@ -13,7 +13,6 @@ const GD := preload("res://godot/sim/game_data.gd")
 const RATINGS := "res://godot/data/building_ratings.json"
 
 const GOOD := -0.05     # a market building must be worth this much; a reward costs nothing, so any will do
-const STEPS := [2, 4, 6]   # how many of a faction or an element switch on a bonus
 
 static var _rating := {}
 static func rate(id: String) -> float:
@@ -44,7 +43,7 @@ static func worth(r: Dictionary, id: String, roll) -> float:
 	if not r.pool.any(func(e): return e.id == id):   # another copy counts for no bonus
 		var c := _counts(r)
 		for t in [d.faction, d.element]:
-			if int(c.get(t, 0)) + 1 in STEPS: v += 0.05
+			if int(c.get(t, 0)) + 1 in GD.steps(t): v += 0.05
 	return v
 
 # the best of these [{id, roll}]: its place in the list
@@ -57,7 +56,7 @@ static func relic(r: Dictionary, ids: Array) -> int:
 	var c := _counts(r)
 	var w := ids.map(func(id):
 		var x: Dictionary = Run.RELIC(id)
-		if x.get("tag"): return (10 if int(c.get(x.tag, 0)) + 1 in STEPS else 0) + int(c.get(x.tag, 0))
+		if x.get("tag"): return (10 if int(c.get(x.tag, 0)) + 1 in GD.STEPS else 0) + int(c.get(x.tag, 0))
 		return 3 if Run.relicWeight(r, x) > 0 else 0)
 	return w.find(w.max())
 
@@ -120,7 +119,7 @@ static func _market(r: Dictionary) -> bool:
 		if it[i].kind == "slot" and Run.deckFull(r) and it.any(func(x): return dear.call(x) and x.price + it[i].price <= r.crowns): Run.shopBuy(r, i)
 	while _buy(r, GOOD): pass
 	for i in it.size():
-		if it[i].kind == "relic" and Run.RELIC(it[i].id).get("tag") and int(_counts(r).get(Run.RELIC(it[i].id).tag, 0)) + 1 in STEPS and Run.buyBlock(r, i) == "": Run.shopBuy(r, i)
+		if it[i].kind == "relic" and Run.RELIC(it[i].id).get("tag") and int(_counts(r).get(Run.RELIC(it[i].id).tag, 0)) + 1 in GD.STEPS and Run.buyBlock(r, i) == "": Run.shopBuy(r, i)
 	for i in it.size():
 		if it[i].kind == "boon" and Run.buyBlock(r, i) == "": Run.shopBuy(r, i)
 	return Run.leave(r)
@@ -131,12 +130,12 @@ static func _event(r: Dictionary) -> bool:
 		var k = upgrade(r)
 		if k != null and Run.eventChoose(r, {"key": k}): return true
 	if ev != null and ev.kind == "retag":   # only when it completes a bonus and none is lost
-		var n := func(p: Array): return Sim.tagCounts(p.map(func(e): return Run.defFor(e)), Run.tagBonus(r)).values().reduce(func(t, c): return t + STEPS.filter(func(s): return c >= s).size(), 0)
+		var n := func(p: Array): return Sim.tagCounts(p.map(func(e): return Run.defFor(e)), Run.tagBonus(r)).values().reduce(func(t, c): return t + GD.STEPS.filter(func(s): return c >= s).size(), 0)
 		var now: int = n.call(r.pool)
 		var c := _counts(r)
 		for e in r.pool:
 			for tag in ev.tags:
-				if not int(c.get(tag, 0)) + 1 in STEPS or tag in [e.faction, e.element] or e.element == GD.AETHER: continue
+				if not int(c.get(tag, 0)) + 1 in GD.STEPS or tag in [e.faction, e.element] or e.element == GD.AETHER: continue
 				var turned: Array = r.pool.map(func(x): return x if not is_same(x, e) else x.merged({("faction" if tag in GD.FACTIONS else "element"): tag}, true))
 				if n.call(turned) > now and Run.eventChoose(r, {"key": e.key, "tag": tag}): return true
 	return Run.leave(r)   # a dare, the Hollow Star and the Alchemist's Vat cost something for good or risk a life: theirs to choose

@@ -1,13 +1,14 @@
 # Pictures and films of the big bonuses going off (godot/battle_ui/bonus_signs.gd): a fight between two bases put together for it.
 #   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy --windowed \
 #     -s godot/battle_ui/tools/bonus_shots.gd -- --out DIR [--size 1280x800] [--tags Storm,Orcs] [--foe Humans] [--round 3] [--secs 0.6,1.5,4] [--speed 1]
-#     [--level 4] [--ahead 1: the enemy's levels over yours] [--coop Orcs:Storm] [--calm] [--uniques q_beggar] [--near -30 --zoom 0.8] [--film 12 [--home 9]]
-# --tags and --foe: what your base and the enemy's have six of; --coop: the same for each partner; --secs: a picture this many seconds
+#     [--level 4] [--ahead 1: the enemy's levels over yours] [--coop Orcs:Storm] [--calm] [--uniques q_beggar] [--foes u_light,h_storm] [--aether 3: so many of yours are Aether] [--near -30 --zoom 0.8] [--film 12 [--home 9]]
+# --tags and --foe: what your base and the enemy's have six of; --uniques, --foes: these buildings first, and only these with --tags "" --foe ""; --coop: the same for each partner; --secs: a picture this many seconds
 # into the fight; --near: the view goes to that place along the lane; --film: nothing but the fight, for Godot's --write-movie; --home: when the view goes to your base, as H does
 extends SceneTree
 
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Run := preload("res://godot/run/run.gd")
 var scr
 var ctl
 var out := "/tmp/shots"
@@ -87,7 +88,14 @@ func _go() -> void:
 	for si in plan:
 		var s = ctl.st.sides[si]
 		for i in GD.UNLOCK_ORDER.size(): s.unlocked[GD.UNLOCK_ORDER[i]] = true
-		base_of(ctl.st, si, Array(plan[si].split(",", false)), level + (int(arg("--ahead", "1")) if si % 2 else 0), Array(arg("--uniques").split(",", false)) if si == 0 else [])
+		var base := base_of(ctl.st, si, Array(plan[si].split(",", false)), level + (int(arg("--ahead", "1")) if si % 2 else 0), Array(arg("--uniques" if si == 0 else "--foes").split(",", false)))
+		if si == 0 and arg("--aether") != "":
+			var left := int(arg("--aether"))
+			for b in base:
+				if left > 0 and GD.DEF[b[0]].kind == "spawner":
+					b[0] = Run.defFor({"id": b[0], "faction": GD.DEF[b[0]].faction, "element": GD.AETHER}).id
+					left -= 1
+			Sim.setBase(ctl.st, si, {"b": base})
 		s.towerHp *= 60.0; s.towerMaxHp *= 60.0   # it comes to round N, whoever is ahead
 		print("side %d: %s" % [si, s.counts.keys().filter(func(t): return s.counts[t] >= 4).map(func(t): return "%s %d" % [t, s.counts[t]])])
 	# the fight it comes to: the rounds before it, run through

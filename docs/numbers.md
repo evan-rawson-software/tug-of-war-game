@@ -68,6 +68,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `sellLater` | The share of gold back for a building placed in an earlier round. |
 | `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; about a third stronger again since 2026-12-24: "Yes, do both"; the sizes are placeholders). |
 | `discipline`, `discipline4`, `veteran` | Humans: damage taken; what survivors gain each round. |
+| `starStep`, `starMax` | Aether's own bonus, Starlight: how much health and damage units gain with every round of the battle, and the most of it; with three Aether buildings both are doubled. |
 | `swiftness`, `swiftness4`, `doubleEvery` | Elves: how fast Elf units attack with two; how fast all units move and attack with four; with six, every how many attacks one hits twice. |
 | `masterCraft`, `masterCraft4`, `masterworkTo` | Dwarves: what upgrades cost; with six, the level up to which each round's first one is free. |
 | `warband`, `warband4`, `warDrumsEvery`, `warDrumsN` | Orcs: how much more health and damage units have with two and with four different Orc buildings; with six, every how many rounds each building spawns more units, and how many. |
@@ -162,6 +163,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `uniqueChance` | How many runs hold a unique building (2 in 3). |
 | `uniqueFrom`, `uniqueLate` | It lies in the first market or elite reward. From this floor on (0 is the first) it may also turn up in any other battle's reward, with this chance; the mid-run boss has it if nothing else did. |
 | `aetherChance` | How often a building on offer comes as Aether in place of its own element (Evan: 1%). |
+| `aetherMore` | Added to that chance while you own an Aether building, so that its bonuses at 2 and 3 can happen: 5 points, so 6% (Evan, 2026-12-30, "Put starlight in"). |
 | `traitChance`, `traitRank` | How often a building that spawns units comes with a trait (one in six), and the best colour it can then have, counted from 0: a trait or a high roll, never both (Ozrith's come with one whatever they roll). |
 | `RUN.TRAITS` | The traits: what each `gives` its units (`thorns`: the share of a melee hit sent back; `shielded`: a shield of this much at level 1, growing with the level, so it does most for small units; `volatile`: the explosion's radius and damage at level 1, growing with the level; `freezing`: seconds, on each unit's first hit; `vampiric`: the share of its damage it heals; `splitting`: the share of its health and damage each small copy has) and the buildings it `never` comes on, since they do the same already. |
 | `shopBuildings`, `shopRelics`, `price`, `relicPrice`, `sellPct`, `minPool` | Markets: what is for sale and for how much, what a sale pays back, and the last building you can't sell. |

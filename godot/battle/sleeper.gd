@@ -107,7 +107,9 @@ func top() -> Vector3:
 	return Vector3(L.wx(_g.pos), 1.72 * _s + 0.6, 0) if _g.size() else Vector3.ZERO
 
 func update(st: Dictionary, rdt: float) -> void:
-	if _node == null: return
+	if _node == null:
+		if st.has("giant") and st.giant.asleep: show_battle(st)   # he fell, and is back to be won again
+		if _node == null: return
 	if not _g.asleep: _gone(); return
 	_t += rdt; _calm -= rdt
 	var now: float = _g.dealt[0] + _g.dealt[1]

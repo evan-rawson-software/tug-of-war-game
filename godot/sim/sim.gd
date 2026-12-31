@@ -261,7 +261,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 	}
 	sides[1].foe = enemy
 	if st.twists.has("giant") and not st.strips:   # he needs one whole lane
-		st["giant"] = {"hp": 0.0, "max": 0.0, "dealt": [0.0, 0.0], "asleep": true, "side": -1, "round": 0, "unit": null, "pos": st.laneLen / 2}
+		st["giant"] = {"hp": 0.0, "max": 0.0, "dealt": [0.0, 0.0], "asleep": true, "side": -1, "round": 0, "unit": null, "pos": st.laneLen / 2, "joined": []}
 	# the team's one tower starts with a tower's life for every player (Evan, 2026-12-23), before anything a market, a level or a rule does to it
 	for i in 2:
 		var more: float = C("towerHp") * float(GD.COOP_CFG.towerGrow if i == 0 else GD.COOP_CFG.foeTowerGrow) * (n - 1)
@@ -569,14 +569,12 @@ static func placeCost(side: SideState, def: Dictionary) -> float:
 
 # how many of each faction and element these buildings count for (the deck's numbers come from here too). Copies of
 # a building count once for each tag, whatever they rolled (a retagged copy still counts for its own new tag); bonus: what
-# relics add. An Aether building isn't counted under its own name: each different one adds 1 to the element you have most of
-# without them, or to every element tied for most. With no other element there is nothing for it to add to.
+# relics add. Aether is counted like any element, under its own name.
 # bonus[COPIES] (Pell): copies count too, up to this many of one building. Automata copies always count for the Automata (assemblyMost)
 const COPIES := "#copies"
 static func tagCounts(defs: Array, bonus = null) -> Dictionary:
 	var seen = {}
 	var counts = {}
-	var aether = 0
 	var most: int = 1 if bonus == null else maxi(1, int(bonus.get(COPIES, 1)))
 	for d in defs:
 		for tag in [d.faction, d.element]:
@@ -584,20 +582,11 @@ static func tagCounts(defs: Array, bonus = null) -> Dictionary:
 			if seen.get(k, 0) >= (maxi(most, int(GD.CFG.assemblyMost)) if tag == "Automata" else most):
 				continue
 			seen[k] = seen.get(k, 0) + 1
-			if tag == GD.AETHER: aether += 1
-			else: counts[tag] = counts.get(tag, 0) + 1
+			counts[tag] = counts.get(tag, 0) + 1
 	if bonus != null:
 		for k in bonus:
 			if k != COPIES: counts[k] = counts.get(k, 0) + int(bonus[k])
-	if aether:
-		for el in topElements(counts): counts[el] += aether
 	return counts
-
-# the element with the highest count, or every one tied for it (in the order of ELEMENTS)
-static func topElements(counts: Dictionary) -> Array:
-	var most := 0
-	for el in GD.ELEMENTS: most = maxi(most, counts.get(el, 0))
-	return GD.ELEMENTS.filter(func(el): return counts.get(el, 0) == most) if most else []
 
 # a side's counts, with its tower as this element and this faction ("": none), each counting like one more building
 static func sideCounts(side: SideState, towerEl: String, towerFa := "") -> Dictionary:
@@ -607,7 +596,8 @@ static func sideCounts(side: SideState, towerEl: String, towerFa := "") -> Dicti
 	if cmdV(side, "copies"): more[COPIES] = cmdV(side, "copies")
 	var counts := tagCounts(side.placed.map(func(b): return b.def if not sings(b.def) else b.def.merged({"element": elementIn(side, b.def)}, true)), more)
 	if side.twists.has("banners"):
-		for k in counts: counts[k] += int(side.twists.banners.n)
+		for k in counts:
+			if k != GD.AETHER: counts[k] += int(side.twists.banners.n)   # only real Aether buildings count for Aether
 	return counts
 
 # the element a building is of in this battle: the Singing Spire's is the tower's, once that has one
@@ -629,11 +619,9 @@ static func towerCounts(side: SideState) -> bool:
 static func recount(side: SideState) -> void:
 	var counts := sideCounts(side, side.towerEl if towerCounts(side) else "", side.towerFa)
 	side.counts = counts
-	side.top = topElements(counts)
 	side.levels = {}
 	for k in counts:
-		var c: int = counts[k]
-		side.levels[k] = 6 if c >= 6 else (4 if c >= 4 else (2 if c >= 2 else 0))
+		side.levels[k] = GD.reached(k, counts[k])
 	side.uniq = {}
 	for b in side.placed:
 		if b.def.get("unique", false): side.uniq[base_id(b.def)] = b
@@ -1087,6 +1075,7 @@ static func renew(st: Dictionary, u: Unit, spec: Dictionary, L: int, more := 0.0
 	u.hp *= u.maxHp / had
 	u.hp += (u.maxHp - u.hp) * C("heroHeal")
 	u.dmg = float(spec.dmg) * u.vet
+	u.star = starlight(st.sides[u.owner], u.se)
 	u.ivl = float(spec.ivl)
 	u.spd = float(spec.spd)
 	setTraits(u, spec.traits)
@@ -1213,6 +1202,9 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	if wide(side, "Orcs") or (lv >= 2 and made.faction == "Orcs"):
 		s.hp *= 1 + bonusC(side, "Orcs", "warband")
 		s.dmg *= 1 + bonusC(side, "Orcs", "warband")
+	var star := starlight(side, elementIn(side, made))
+	s.hp *= star
+	s.dmg *= star
 	var beast = side.lv("Beastkin")
 	if wide(side, "Beastkin") or (beast >= 2 and made.faction == "Beastkin"):
 		s.dmg *= 1 + minf(bonusC(side, "Beastkin", "openCap"), bonusC(side, "Beastkin", "openStep") * openAround(side, b))
@@ -1273,7 +1265,7 @@ static func evenLevels(side: SideState) -> bool:
 
 # Patchwork Cloak: how many factions and elements have a bonus on
 static func activeBonuses(side: SideState) -> int:
-	return side.levels.values().filter(func(v): return v >= 2).size()
+	return side.levels.values().filter(func(v): return v > 0).size()
 
 # Rough Diamond: a building with an Average roll or worse, or none (Run.rollRank, which this file can't ask)
 static func rough(def: Dictionary) -> bool:
@@ -1475,7 +1467,9 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"c_castingB": t.plated = v
 		"c_cradleB": t.titan = v
 		"q_stagA": t.shatter = v
-		"q_stagB": t.deathFreeze = v
+		"q_stagB":   # it falls twice, and freezes them both times
+			t.deathFreeze = v
+			t.phoenix = true
 
 static func pennantKinds(side: SideState) -> int:
 	var k = {}
@@ -1487,7 +1481,33 @@ static func pennantKinds(side: SideState) -> int:
 static func has(side: SideState, tag: String, u: Unit) -> bool:
 	if u.lord or u.giant: return false   # the boss himself is of no faction or element
 	var lv = side.lv(tag)
-	return wide(side, tag) or (lv >= 2 and (u.sf == tag or u.se == tag or (u.se == GD.AETHER and side.top.has(tag))))
+	return wide(side, tag) or (lv >= 2 and (u.sf == tag or u.se == tag))
+
+# Starlight, Aether's bonus (Evan, 2026-12-30: "it counts as its own special element that has bonuses at 1, 2 and 3 buildings", and "Starlight"):
+# how many times its usual health and damage a unit of this element has in this round. It grows with the rounds of the battle, up to a
+# limit: at 1 for Aether units, at 2 for the whole army, at 3 for all twice as fast and as far
+static func starlight(side: SideState, el) -> float:
+	var lv := side.lv(GD.AETHER)
+	if lv < 1 or lv < 2 and (el == null or el != GD.AETHER): return 1.0
+	return 1 + minf(C("starMax"), C("starStep") * side.now) * (2 if lv >= 3 else 1)
+
+# brings a unit's health and damage up to this round's: a new one, or one that lived through the last. It never takes any away
+static func shine(side: SideState, u: Unit) -> void:
+	if u.lord or u.giant: return
+	var k := starlight(side, u.se) / u.star
+	if k <= 1: return
+	u.maxHp *= k; u.hp *= k; u.dmg *= k; u.star *= k
+
+# a round begins: what the screen shows of it. The units that carry it gleam, and at 3 the sign of the big bonuses says how much it is now
+const GLEAMS := 24   # no more units than this
+static func gleam(st: Dictionary, side: SideState) -> void:
+	if side.lv(GD.AETHER) < 1: return
+	var n := 0
+	for u: Unit in st.units:
+		if u.owner != side.idx or u.dead or u.star <= 1 or n >= GLEAMS: continue
+		n += 1
+		ab(st, "starlight", u, u, 0.9, {"much": (u.star - 1) / (2 * C("starMax"))})
+	if side.lv(GD.AETHER) >= 3: side.did(GD.AETHER, 100 * (starlight(side, GD.AETHER) - 1))
 
 static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src, sf, se, is_summon: bool, lat = null, strip := -1) -> Unit:
 	var side: SideState = st.sides[si]
@@ -1580,7 +1600,9 @@ static func summon(st: Dictionary, si: int, key: String, pos: float, parent = nu
 	spec.hp *= st.sides[si].edge * st.sides[si].hpUp
 	spec.dmg *= st.sides[si].edge * st.sides[si].dmgUp
 	spec.ivl = float(spec.ivl) / st.sides[si].haste
-	return makeUnit(st, si, spec, pos, parent.src if parent != null else 0, parent.sf if parent != null else null, parent.se if parent != null else null, true, lat, parent.strip if parent != null else -1)
+	var u := makeUnit(st, si, spec, pos, parent.src if parent != null else 0, parent.sf if parent != null else null, parent.se if parent != null else null, true, lat, parent.strip if parent != null else -1)
+	shine(st.sides[si], u)
+	return u
 
 # Champion's Dais: the strongest spawners it touches (Second champion: two), each sending one champion -> the shield it comes with
 static func champions(side: SideState) -> Dictionary:
@@ -1682,6 +1704,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		if i < paid: u.bounty = worth
 		u.extra = i >= own
 		u.level = b.level
+		u.star = starlight(side, u.se)   # effectiveSpec has it
 		u.hero = isHero(b.def)
 		if truthy(u.traits.get("flock")): side.flock = u
 		if truthy(spec.traits.get("titan")):
@@ -1809,6 +1832,7 @@ static func _sendTamed(st: Dictionary, side: SideState, was: Unit, k: float, str
 	var u := makeUnit(st, side.idx, {"name": was.name, "kind": was.kind, "hp": was.maxHp * k * side.hpUp, "dmg": was.dmg * k * side.dmgUp, "ivl": was.ivl / side.haste,
 		"rng": was.rng, "spd": was.spd, "dt": was.dt, "at": was.at, "rad": was.rad, "traits": was.traits.duplicate()}, pos, 0, was.sf, was.se, false, null, strip)
 	u.tamed = true
+	shine(side, u)
 	u.kin = was.kin
 	u.champion = was.champion
 	u.nth = was.nth
@@ -1898,6 +1922,7 @@ static func startRound(st: Dictionary) -> bool:
 				u.sneakOn = true; u.behind = false
 				if not truthy(u.traits.get("eye")):
 					u.ramp = 0
+				shine(side, u)
 				if side.lv("Earth") >= 6 and not u.lord:
 					side.did("Earth", u.maxHp * bonusC(side, "Earth", "stoneskin") - u.shield)
 					u.shield = maxf(u.shield, u.maxHp * bonusC(side, "Earth", "stoneskin"))
@@ -1905,6 +1930,7 @@ static func startRound(st: Dictionary) -> bool:
 					u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
 		triggerSide(st, si)
 		if cmdV(side, "tame"): comeTamed(st, side)
+		gleam(st, side)
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
 			var front: float = 2.0 if tm == 0 else st.laneLen - 2
 			var lead = null   # Split Lane: it comes on the road of whoever is furthest ahead
@@ -2301,6 +2327,11 @@ static func terror(st: Dictionary, att: Unit) -> float:
 			m = C("terror")
 	return m
 
+# Frozen last stand, Winter's end: the enemies round one that falls freeze
+static func freezeAround(st: Dictionary, u: Unit) -> void:
+	if not truthy(u.traits.get("deathFreeze")): return
+	for e in nearestN(st, 1 - u.side, u, 3, int(C("splashCap")), null): freeze(e, float(u.traits.deathFreeze))
+
 static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	if tgt.dead:
 		return
@@ -2311,11 +2342,11 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			pb.phoenixRound = st.round
 			tgt.hp = tgt.maxHp
 			tgt.invT = 0.3
-			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.4, "c": "#F28A3C"})
+			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.4, "c": "#8FD3F5" if tgt.traits.get("deathFreeze") else "#F28A3C"})
+			freezeAround(st, tgt)
 			return
 	if HeroAbilities.upAgain(st, tgt): return
 	tgt.dead = true
-	if tgt.giant: st.giant["fell"] = st.round
 	if tgt.bounty:
 		for s in st.sides:
 			if s.team != ts.team and cmdV(s, "tame") and (att == null or att.owner == s.idx):
@@ -2409,9 +2440,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	if truthy(TT.get("deathStun")):
 		ab(st, "tremor", tgt, tgt, 0.7, {"r": 4.0})
 		for e in nearestN(st, 1 - tgt.side, tgt, 4, int(C("splashCap")), null): stun(e, float(TT.deathStun))
-	if truthy(TT.get("deathFreeze")):
-		for e in nearestN(st, 1 - tgt.side, tgt, 3, int(C("splashCap")), null):
-			freeze(e, float(TT.deathFreeze))
+	freezeAround(st, tgt)
 	if truthy(TT.get("graveChill")):
 		for e in nearestN(st, 1 - tgt.side, tgt, 3, int(C("splashCap")), null):
 			applySlow(e, float(TT.graveChill), 1 - C("chillSlow"))
@@ -2445,6 +2474,8 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				w.maxHp = float(st.twists.restless.hp)
 				w.hp = w.maxHp
 				w.dmg = float(st.twists.restless.dmg)
+				w.star = 1.0
+				shine(st.sides[w.owner], w)
 				stoneskin(st.sides[w.owner], w)
 				ab(st, "rise", w, w, 0.9, {"up": w.id})
 
@@ -2472,6 +2503,7 @@ static func comeBack(st: Dictionary, u: Unit, lamp: Building):
 	r.shield = 0.0
 	r.hp = r.maxHp * (pathVal(lamp) if lamp.path == "A" else C("lanternHp"))
 	if lamp.path == "B": r.invT = pathVal(lamp)
+	r.star = u.star
 	r.champion = u.champion
 	r.nth = u.nth
 	r.tamed = u.tamed; r.kin = u.kin
@@ -2491,6 +2523,7 @@ static func copyOf(st: Dictionary, u: Unit) -> void:   # Mirror image: a copy wi
 	for x in ["copy", "splitting", "cloak", "coins", "summonOnDeath"]: tr.erase(x)
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * float(u.traits.copy), "dmg": u.dmg, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
 		u.pos, u.src, u.sf, u.se, true, u.lat, u.strip)
+	r.star = u.star
 	r.champion = u.champion
 	r.nth = u.nth
 	r.growth = u.growth
@@ -2509,6 +2542,7 @@ static func split(st: Dictionary, u: Unit) -> void:
 	for i in SPLIT_N:
 		var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * part, "dmg": u.dmg * part, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad * SPLIT_SIZE, "traits": tr, "sup": u.sup},
 			u.pos, u.src, u.sf, u.se, true, u.lat + u.rad * (i * 2 - 1) * 0.8, u.strip)
+		r.star = u.star
 		r.piece = true
 		r.champion = u.champion
 		r.nth = u.nth
@@ -2542,6 +2576,7 @@ static func reassemble(st: Dictionary, u: Unit) -> void:
 	tr.erase("splitting")   # both have split already
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * k, "dmg": u.dmg * k, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
 		(u.pos + b.pos) / 2, u.src, u.sf, u.se, true, (u.lat + b.lat) / 2, u.strip)
+	r.star = u.star
 	r.reborn = true
 	r.tamed = u.tamed; r.kin = u.kin
 	ab(st, "reassemble", r, r, 0.6)
@@ -2858,10 +2893,12 @@ static func hitTower(st: Dictionary, u: Unit, d: float) -> void:
 # ---------- the Sleeping Giant ----------
 # An elite's battle (Evan, 2026-12-30, from four ideas for new battle mechanics: "it blocks the middle, then joins whoever does more damage to
 # it"). A twist of the battle like Split Lane: opts.twists has "giant", its numbers are v in RUN.TWISTS. st.giant is
-#   {pos, hp, max, dealt: [each team's damage to him], asleep, side: the team he joined (-1: none yet), round he woke in, unit: him, once awake}
+#   {pos, hp, max, dealt: [each team's damage to him], asleep, side: the team he joined (-1: none yet), round he woke in, unit: him, once awake,
+#   joined: [team, round] for each time he got up}
 # Asleep he lies across the whole lane. Nobody walks past, and whoever has nobody to fight strikes him in place of the enemy tower (Unit.wall).
 # He is no unit then: nothing but plain damage does anything to him. When his health is gone he gets up as a unit of the team that took
 # more of it (a tie is yours) and fights like any other, units and the tower, till he falls. Nobody earns gold for him.
+# Once that round is over he sleeps in the middle again (sleepGiant), so the side that lost him can win him yet.
 static func giantK(st: Dictionary) -> float:   # as strong as the enemy's units are at this stop, whomever he joins
 	return st.sides[1].edge
 
@@ -2909,6 +2946,17 @@ static func hitGiant(st: Dictionary, u: Unit, d: float) -> void:
 	st.sides[u.owner].dealt[u.dt] += d
 	credit(st.sides[u.owner], u, d, over)
 
+# he fell: once that round is over he lies asleep in the middle again, whole, to be won by whoever takes more of him this time
+static func sleepGiant(st: Dictionary) -> void:
+	var g: Dictionary = st.giant
+	g.asleep = true
+	g.hp = g.max
+	g.dealt = [0.0, 0.0]
+	g.side = -1
+	g.unit = null
+	for u in st.units:
+		if not u.dead: u.wall = walled(st, u)
+
 static func wakeGiant(st: Dictionary) -> void:
 	var g: Dictionary = st.giant
 	var v: Dictionary = st.twists.giant
@@ -2916,6 +2964,7 @@ static func wakeGiant(st: Dictionary) -> void:
 	g.hp = 0.0
 	g.side = 0 if g.dealt[0] >= g.dealt[1] else 1
 	g.round = st.round
+	g.joined.append([g.side, st.round])
 	for u in st.units:
 		u.wall = -1.0
 		u.tt = 0.0
@@ -3929,6 +3978,7 @@ static func endRound(st: Dictionary) -> void:
 	st.round += 1
 	st.phase = "build"
 	if st.cart != null: Cart.round_over(st)
+	if st.has("giant") and not st.giant.asleep and st.giant.unit.dead: sleepGiant(st)
 	st.fx.clear()
 	st.zones.clear()
 	for s in st.sides:

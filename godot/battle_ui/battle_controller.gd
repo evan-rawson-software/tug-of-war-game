@@ -842,7 +842,7 @@ func faction_choices() -> Array:
 		var text: String = Tags.bonus_line(fa, [n, to])
 		if text == "": text = Tags.bonus_now(fa, to)
 		var step := 2 if to <= 2 else (4 if to <= 4 else 6)
-		return {"fa": fa, "from": n, "to": to, "on": [2, 4, 6].any(func(x): return n < x and to >= x), "text": text,
+		return {"fa": fa, "from": n, "to": to, "on": GD.reached(fa, to) > GD.reached(fa, n), "text": text,
 			"short": "%s[b]%s[/b]" % ["At %d: " % step if to < step else "", Tags.bonus_name(fa, step)],
 			"tip": "[b][color=%s]%s  %d → %d[/color][/b]\n%d in your deck. %s" % [GOLD_T, fa, n, to, int(has.get(fa, 0)), text]})
 
@@ -869,7 +869,7 @@ func element_choices() -> Array:
 				on = true
 				tip += "\n[color=%s][b]%s %d:[/b][/color] %s" % [GOLD_T, i[0], x[0], x[1]]
 		tip += "\n" + ElementTip.bb(el)
-		for other in GD.ELEMENTS:   # your Aether buildings move on to this one
+		for other in GD.ELEMENTS:   # the Singing Spire moves on to this one
 			if then.get(other, 0) < s.counts.get(other, 0): tip += "\n%s %d → %d" % [other, s.counts[other], then.get(other, 0)]
 		out.append({"el": el, "from": n, "to": to, "on": on, "text": CT.tower_shot(el), "tip": tip})
 	return out
@@ -1407,14 +1407,16 @@ func bonus_lines(s) -> Array:
 		var c: int = s.counts[tag]
 		var lvl: int = s.levels.get(tag, 0)
 		var i: Array = GD.BONUS_INFO.get(tag, [tag, "", "", ""])
+		var at: Array = GD.steps(tag)
 		var tip := "[b][color=%s]%s[/color][/b]   %s ×%d" % [GOLD_T, i[0], tag, c]
 		var parley: bool = s.uniq.has("q_parley") and GD.FACTIONS.has(tag)
-		for x in [[2, Uniques.stretched(i[1])]] if parley else [[2, i[1]], [4, i[2]], [6, i[3]]]:
+		for x in [[2, Uniques.stretched(i[1])]] if parley else [[at[0], i[1]], [at[1], i[2]], [at[2], i[3]]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
+		if tag == GD.AETHER and lvl: tip += "\nRound %d: +%s." % [s.now, CT.pct1(Sim.starlight(s, tag) - 1)]
 		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as 1."
 		if foes: tip = tip.replace("your ", "their ").replace("Your ", "Their ")
-		if GD.ELEMENTS.has(tag): tip += "\n" + ElementTip.bb(tag, 16.0, false, null, foes)
-		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 or parley else (4 if c < 4 else 6), "tip": tip})
+		if GD.ELEMENTS.has(tag) or tag == GD.AETHER: tip += "\n" + ElementTip.bb(tag, 16.0, false, foes)
+		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": at[0] if c < at[0] or parley else (at[1] if c < at[1] else at[2]), "tip": tip})
 	return out
 
 # ---------- the enemy ----------
@@ -1589,6 +1591,7 @@ func unit_info() -> Dictionary:
 	if u.tamed: chips.append({"t": "Tamed", "tip": "", "warn": false})
 	var level: int = u.level if u.hero else _came_at.get(u.id, src.level) if src != null else 0   # a hero who stays learns with his building
 	if src != null: chips.append({"t": lv(level), "tip": "From %s" % src.def.name, "warn": false})
+	if u.star > 1: chips.append({"t": "%s +%s" % [GD.BONUS_INFO[GD.AETHER][0], CT.pct1(u.star - 1)], "tip": "Health and damage, this round", "warn": false})
 	var own := trait_words(def.unit.get("traits", {}).merged(Heroes.gives(def, level))) if not def.is_empty() else []
 	var does: String = ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d)
 	if u.hero and not def.is_empty(): does = _hero_does(def, level, chips)
@@ -1599,7 +1602,7 @@ func unit_info() -> Dictionary:
 	var path := ""
 	if src != null and level >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name:
 		for p in _paths_of(src): path += "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[p].name, src.def.paths[p].text]
-	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "owner": u.owner, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)), "bounty": _bounty(u),
+	return {"name": u.name, "element": Sim.elementOf(u), "whose": whose, "side": u.side, "owner": u.owner, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)), "bounty": _bounty(u),
 		"ability": does + path, "traits": found, "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty() and not Uniques.is_one(from), "roll": from.get("roll")}
 

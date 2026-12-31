@@ -12,8 +12,8 @@
   "heroHeal": 1.0,
   "heroUp": 0.65,
   "heroGrow": 0.4,
-  "lanternHp": 0.5,
-  "beggarEvery": 3,
+  "lanternHp": 0.75,
+  "beggarEvery": 2,
   "beggarN": 1,
   "beggarCost": 1.5,
   "startGold": 1500,
@@ -64,6 +64,7 @@
   "sellLater": 0.5,
   "loadout": 6,
   "aetherDmg": 1.1,
+  "starStep": 0.05, "starMax": 0.6,
   "discipline": 0.75,
   "discipline4": 0.65,
   "swiftness": 1.55,
@@ -244,7 +245,8 @@
   "Storm": ["Chain Lightning", "Storm units have a 40% chance to hit 2 more enemies for 50% damage", "All your units have a 65% chance to hit 2 more enemies for 50% damage", "Thunderhead: every 3s, lightning hits the enemy with the most health"],
   "Earth": ["Stoneskin", "Earth units spawn with a shield worth 45% of their health", "All your units spawn with a shield worth 90% of their health", "Living Stone: shields refill every round"],
   "Shadow": ["Evasion", "Shadow units dodge 30% of attacks", "All your units dodge 40% of attacks", "Ambush: after a dodge, the next attack deals ×3 damage"],
-  "Light": ["Divine Shield", "Light units survive their first killing blow and take no damage for 1.5s", "All your units survive their first killing blow and take no damage for 1.5s", "Radiant Burst: surviving a killing blow also heals nearby allies and hurts nearby enemies"]
+  "Light": ["Divine Shield", "Light units survive their first killing blow and take no damage for 1.5s", "All your units survive their first killing blow and take no damage for 1.5s", "Radiant Burst: surviving a killing blow also heals nearby allies and hurts nearby enemies"],
+  "Aether": ["Starlight", "Aether units get +5% health and damage each round (max +60%)", "All your units get +5% health and damage each round (max +60%)", "Supernova: all your units get +10% health and damage each round (max +120%)"]
  },
  "BUILDINGS": [
   {
@@ -1158,17 +1160,17 @@
    "card": {"name": "Last of its kind", "text": "+20% health and damage per empty place in your deck (max +60%)."},
    "paths": {
     "A": {"name": "Great antlers", "text": "Hits up to 2 more enemies beside the target for 50% damage.", "v": 0.5, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Winter's end", "text": "On death, freezes up to 3 nearby enemies for 2s.", "v": 2, "fit": {"base": 1}, "grow": true}
+    "B": {"name": "Winter's end", "text": "On death, freezes up to 3 enemies for 2s. Revives once a round at full health.", "v": 2, "fit": {"base": 1}, "grow": true}
    }
   },
   {
-   "id": "q_lantern", "name": "Widow's Lantern", "faction": "Undead", "element": "Light", "kind": "aura", "rarity": "Unique", "cost": 750, "unique": true, "look": "h_shadow",
+   "id": "q_lantern", "name": "Widow's Lantern", "faction": "Undead", "element": "Light", "kind": "aura", "rarity": "Unique", "cost": 500, "unique": true, "look": "h_shadow",
    "shape": ["#", "#"],
    "aura": {"traits": {}},
-   "card": {"name": "Vigil", "text": "Units that revive come back as themselves at 50% health, not as Skeletons."},
+   "card": {"name": "Vigil", "text": "Units that revive come back as themselves at 75% health, not as Skeletons."},
    "paths": {
-    "A": {"name": "Bright flame", "text": "They come back at 75% health.", "v": 0.75, "fit": {"base": 1.1}, "grow": false},
-    "B": {"name": "Last light", "text": "They take no damage for 1.5s after reviving.", "v": 1.5, "fit": {"base": 1}, "grow": true}
+    "A": {"name": "Bright flame", "text": "They come back at full health.", "v": 1.0, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Last light", "text": "They take no damage for 2s after reviving.", "v": 2, "fit": {"base": 1}, "grow": true}
    }
   },
   {
@@ -1177,18 +1179,18 @@
    "aura": {"traits": {}},
    "card": {"name": "Truce", "text": "Your faction bonuses at 2 affect all your units. Faction bonuses at 4 and 6 are off."},
    "paths": {
-    "A": {"name": "Alliance", "text": "All your units have +4% health and damage per active faction bonus.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Safe passage", "text": "Units from adjacent buildings have a 20% health shield that refills each round.", "v": 0.2, "fit": {"base": 1}, "grow": true}
+    "A": {"name": "Alliance", "text": "All your units have +6% health and damage per active faction bonus.", "v": 0.06, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Safe passage", "text": "Units from adjacent buildings have a 40% health shield that refills each round.", "v": 0.4, "fit": {"base": 1}, "grow": true}
    }
   },
   {
-   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 750, "unique": true, "look": "o_frost",
+   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 500, "unique": true, "look": "o_frost",
    "shape": [".##", "###"],
    "aura": {"traits": {}},
-   "card": {"name": "Rabble", "text": "Every 3rd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade."},
+   "card": {"name": "Rabble", "text": "Every 2nd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade."},
    "paths": {
     "A": {"name": "Rags to riches", "text": "Units from Bronze buildings have +10% health and damage.", "v": 0.1, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Thick skins", "text": "Units from Bronze buildings take 20% less damage from ranged and caster units.", "v": 0.2, "fit": {"base": 0.8, "ranged": 1}, "grow": true}
+    "B": {"name": "Thick skins", "text": "Units from Bronze buildings take 50% less damage from ranged and caster units.", "v": 0.5, "fit": {"base": 0.8, "ranged": 1}, "grow": true}
    }
   }
  ],
@@ -1277,6 +1279,7 @@
    "rollMax": 25,
    "rollSteps": 8,
    "aetherChance": 0.01,
+   "aetherMore": 0.05,
    "traitChance": 0.1667,
    "traitRank": 2,
    "uniqueChance": 0.67,
@@ -1417,7 +1420,7 @@
    {"id": "veins", "name": "Empty Veins", "text": "no gold mines. Both sides start with +1,500 gold.", "on": true, "v": {"gold": 1500}},
    {"id": "rust", "name": "Rust Moon", "text": "all units are Unarmored.", "on": true, "v": {}},
    {"id": "restless", "name": "Restless Dead", "text": "units that die come back as Skeletons for the other side.", "on": true, "v": {"hp": 88, "dmg": 8.8}},
-   {"id": "banners", "name": "Gathered Banners", "text": "every faction and element bonus counts 1 more building.", "on": true, "v": {"n": 1}},
+   {"id": "banners", "name": "Gathered Banners", "text": "every faction and element bonus except Aether counts 1 more building.", "on": true, "v": {"n": 1}},
    {"id": "crumble", "name": "Crumbling Walls", "text": "both towers start at 50% health.", "on": false, "v": {"life": 0.5}},
    {"id": "riven", "name": "Split Lane", "text": "2 separate lanes. Pick one for each building.", "on": false, "v": {"lanes": 2, "share": 0.67, "hold": 2, "income": 50}},
    {"id": "outpost", "name": "The Outpost", "text": "more army health there takes it. Then 2 marked buildings spawn there.", "on": true, "elite": true, "v": {"lane": 1.4, "r": 8, "take": 3, "more": 1.2, "n": 2, "foe": 0, "foeLate": -0.08}},
