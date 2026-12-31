@@ -12,6 +12,7 @@ His: Gold, one unit, an ability at each level up to 5, one a faction. The heroes
 - **There is only one.** Whatever would send one more unit (War Drums, Moonwell, a relic) gives him 50% more health and damage instead, also as the champion of the
   Champion's Dais, and never makes him weaker (Last Horn's half health isn't his). His building sold and placed again, he is the same hero. A run is offered each hero
   once, and nothing copies one (Pell, the Glass Duel's prize, the Casting Floor, Splitting). Enemies never have one, but for your own in the Glass Duel.
+- **Widow's Lantern** brings him back as the hero he was, at once. What he can do once a round (Rebuild, Rebirth) stays used up.
 - **No upgrade paths.** The ability of level 4 takes that place.
 - **He grows less with a level than others** (`CFG.heroGrow`), because each level brings an ability. With the full growth, runs that started with a hero won about 80%.
 - **His levels cost less than others'** (`CFG.heroUp`, 35% less; Evan, 2026-12-30, on critic pass 27's third suggestion: "Yes, cheaper levels"), so that players see the abilities each
