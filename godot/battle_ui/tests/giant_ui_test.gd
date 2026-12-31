@@ -63,5 +63,9 @@ func _battle(side: int) -> void:
 	ok(hud.damage._rows_of([st.sides[side]], {}).any(func(r): return r.key == "giant" and r.dmg >= 5000.0) and not hud.damage._rows_of([st.sides[1 - side]], {}).any(func(r): return r.key == "giant"), "a row in the damage list")
 	var rep: Dictionary = load("res://godot/battle_ui/battle_result.gd").new(ctl).report()
 	ok(rep.giant[side].dmg >= 5000.0 and rep.giant[1 - side].dmg == 0.0, "the report counts what he did for the side he joined")
+	Sim.kill(st, g.unit, null, {})
 	while st.phase == "combat": Sim.tick(st, 0.05)
 	await frames()
+	if st.phase == "build":
+		ok(g.asleep and scr.view.sleeper._node != null and scr.view.sleeper._node.visible, "he fell, and lies on the lane again")
+		ok(hud.damage._rows_of([st.sides[side]], {}).any(func(r): return r.key == "giant"), "what he did last round is still told")
