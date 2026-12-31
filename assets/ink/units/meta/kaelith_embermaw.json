@@ -8,8 +8,8 @@
   "attack": 26,
   "attack2": 26,
   "breath": 24,
-  "leap": 32,
-  "dragon": 28,
+  "wings": 32,
+  "dragonform": 28,
   "die": 50
  },
  "tier": 2,
@@ -87,11 +87,11 @@
    9,
    0.17
   ],
-  "leap": [
+  "wings": [
    19,
    0.5
   ],
-  "dragon": [
+  "dragonform": [
    11,
    0.46
   ]

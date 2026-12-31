@@ -58,7 +58,7 @@ A hero (the one unit of a hero building) has several abilities, so in place of `
 | Morthen Coldgrave | `cast`, `blizzard` both arms up |
 | Ixara Flamedancer | `throw` with a spin, `inferno` long spin with the blades in a ring |
 | Saela Sunfeather | `dive`, `sunburst` wings spread wide |
-| Kaelith Embermaw | `breath` neck shot out low, fire (his own, bone `flame`) from his right to his left; `leap` crouch, off the ground at frame 9, down on one knee behind the fang at 19 (.50 s after its event: the game carries him between the two); `dragon` ends on its open pose at 1.35 times his size, for the game to put the Dragon there on its last frame (28, 1.17 s after its event) |
+| Kaelith Embermaw | `breath` neck shot out low, fire (his own, bone `flame`) from his right to his left; `wings` crouch, off the ground at frame 9, down on one knee behind the fang at 19 (.50 s after its event: the game carries him between the two); `dragonform` ends on its open pose at 1.35 times his size, for the game to put the Dragon there on its last frame (28, 1.17 s after its event) |
 | Nereza Deepcaller | `dragunder` the crook turned over and hooked into the ground as her tallest arm slams down, then hauled in; `grasp` she and all three arms reach out like one hand, then she leans away and pulls (the key frame is where the pull starts); `kraken` she rises, the arms tower up at two to three times their size and crash down, two ahead, one behind (.45 s after its event, or it would start past the rise) |
 
 - Aurum's `rebuild` begins in the heap that `die` ends in, so the rules have to leave that heap lying (a dead unit is sunk or burnt otherwise), and send the event when it starts to rise: it stands 1.25 s later.

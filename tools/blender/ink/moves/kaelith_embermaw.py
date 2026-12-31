@@ -1,7 +1,7 @@
 """Kaelith Embermaw: a king who was a dragon first. Standing and walking he wastes nothing: chin up, wings his cloak, the fang carried upright like a sceptre. When he strikes, the dragon comes out: the neck goes long, the wings
 open, and what he does he does with all of his weight, once. He holds the fang in one fist, always; the other hand is a claw.
 Posed by what they are, in the unit's frame: 'at' his right fist, 'way' where the fang points, 'axle' the line it swings round (_dwarf.py), 'free' the left claw; each wing by its arm, its fingers and the side its first finger lies on
-(wing()), solved after the trunk, so that they stay where they are wanted however far he bows; they turn with his heading. 'flame' and 'blaze' are his fire (units/kaelith_embermaw.py): as good as nothing but in `breath` and `dragon`."""
+(wing()), solved after the trunk, so that they stay where they are wanted however far he bows; they turn with his heading. 'flame' and 'blaze' are his fire (units/kaelith_embermaw.py): as good as nothing but in `breath` and `dragonform`."""
 import os
 exec(open(os.path.join(os.path.dirname(__file__), '_dwarf.py')).read(), globals())
 from strokes import grip_frame
@@ -144,7 +144,7 @@ def act_attack2(u):
     drive(u, n, [(0, st()), (6, wind), (8, merge(wind, {'hips': Lo(.02, .02, -.03), '@at': Lo(.02, .02, -.02)}), dict(go='snap')), (9, side, dict(go='snap')), (HIT2, cut, dict(go='out')), (12, over), (15, merge(over, {'hips': Lo(0, -.01, .01), '@at': Lo(.0, .03, .01)})), (21, rec), (n, st())])
 
 # ------------------------------------------------------------------ his abilities, by the names of the battle's events: the key frame, and how long after its event that moment comes
-MOVES = {'breath': (9, .17), 'leap': (19, .50), 'dragon': (11, .46)}
+MOVES = {'breath': (9, .17), 'wings': (19, .50), 'dragonform': (11, .46)}
 def act_breath(u):
     # he draws breath: up on his toes, chest out, neck and head right back, wings lifting; then the neck shoots out low and long and he drags the fire across all of them, from his right to his left
     n = 24; fang = dict(at=(-1.06, .42, 1.42), way=(-.34, .92, .28), axle=(1, .3, 0), elr=(-.6, .8, .1))
@@ -153,7 +153,7 @@ def act_breath(u):
     drive(u, n, [(0, st()), (4, merge(rear, {'nape': R(.15), 'hips': Lo(0, -.06, -.03)})), (6.5, rear, dict(go='snap')), (9, blow(-1.), dict(go='out')), (13, blow(-.05, .02)), (17, blow(1.)), (20, st(drop=.20, y=-.16, hips=(.10, 0, .05), spine=(.14, 0, .06), chest=(.10, 0, .08), nape=(.15, 0, .1), head=(-.40, 0, .15), jaw=.2, long=(.04, 0), at=(-1.0, .0, 1.38), way=(-.52, .42, .74), axle=(.9, -.2, .1), w=wing(A0 + V((.1, .2, .1)), F0 + V((.3, .9, .6)), o=.15), fr=F(0, .08), fl=L(0, -.34, .05))), (n, st())],
           ev={'flame': [(7.5, 0), (9, 1.), (11, 1.15), (16.5, 1.0), (19, 0)]})
 
-def act_leap(u):
+def act_wings(u):
     # down until the ground has all of him, the fang out behind; then the wings snap open and he is gone. Over the top he hangs, legs drawn up; the wings shut, he falls on the point; and lands on one knee behind it, the claw on the ground, the wings thrown up to stop him
     n = 32
     crouch = st(drop=.56, y=.06, hips=(.30, 0, -.05), spine=(.34, 0, 0), chest=(.26, 0, -.05), nape=(.0, 0, .0), head=(-.85, 0, .05), jaw=.08, at=(-.98, .20, .92), way=(-.22, .96, .10), axle=(1, .2, 0), elr=(-.6, .8, .3), free=(.62, -.72, .50), w=wing((.45, .40, .95), (.18, .80, -.55), (.6, -.5, .3), .05), tail=((.2, 0, 0),) * 3, fr=F(-.10, .10, 0, 0, -.2), fl=L(.10, -.12, 0, 0, .2))
@@ -167,7 +167,7 @@ def act_leap(u):
     over_ = merge(stoop, {'hips': {'l': (0, .05, .22), 'r': (-.24, 0, 0)}, 'spine': R(-.10), 'chest': R(-.14), 'head': R(.25), '@at': Lo(-.08, .35, .85), '@way': Lo(0, .55, 1.65)}, wing(V((.25, -.2, .5)), V((.3, -.1, .3)), V((0, -.2, 0)), .25, .25))          # the turn
     drive(u, n, [(0, st()), (5, crouch), (7, merge(crouch, {'hips': Lo(0, .01, -.03)}), dict(go='snap')), (8.2, push), (9.4, off), (13, top), (14.5, merge(top, {'hips': Lo(0, -.02, .0)})), (15.7, over_), (17, stoop, dict(go='snap')), (19, land, dict(go='out')), (21, held), (24, merge(held, {'hips': Lo(0, .01, .02)})), (28, rise), (n, st())])
 
-def act_dragon(u):
+def act_dragonform(u):
     # the king is done with it: he folds up over his own heart, wings shut round him; it tears him open, arms, wings and jaws at the sky, and the roar does not end: he grows with it, and the fire climbs. The game puts the dragon there on the last frame, so it ends on that pose
     n = 28; G = 1.35
     fold = st(drop=.44, y=.04, hips=(.22, 0, 0), spine=(.32, 0, 0), chest=(.32, 0, 0), nape=(.40, 0, 0), head=(.20, 0, 0), jaw=.0, at=(-.52, -.70, 1.10), way=(-.62, .62, .40), axle=(.8, .5, .2), free=(.34, -.80, 1.30), palm=(.8, 0, 0), w=wing((.55, -.10, .75), (-.10, -.32, -.95), (.55, -.60, 0), -.12, -.05), tail=((.1, 0, .3),) * 3, fr=F(-.10, .06, 0, 0, -.2), fl=L(.10, -.02, 0, 0, .2))
