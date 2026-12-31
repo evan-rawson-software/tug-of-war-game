@@ -7,7 +7,7 @@
   "walk": 16,
   "attack": 32,
   "attack2": 32,
-  "ability": 40,
+  "ability": 38,
   "die": 48
  },
  "tier": 0,
@@ -82,5 +82,11 @@
   ]
  },
  "hit2": 13,
- "stride": 1.389
+ "stride": 1.389,
+ "moves": {
+  "ability": [
+   14,
+   0.08
+  ]
+ }
 }

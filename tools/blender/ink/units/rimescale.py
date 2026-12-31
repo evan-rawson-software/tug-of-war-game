@@ -172,7 +172,7 @@ HP = {s: spline([hk(s * .105, -1.05, .775), hk(s * .185, -.90, .905), hk(s * .24
 U.kit(crest={'at': hk(0, -1.07, .705), 'k': 1.25}, shoulders=[{'at': TR.at(-.50, s * .95, .0), 's': s, 'k': .82, 'bone': 'chest'} for s in (-1, 1)] + [{'at': TR.at(.58, s * .90, .0), 's': s, 'k': .72, 'bone': 'rump', 'first': False} for s in (-1, 1)],
       weapon=[{'M': frame(HP[s][8], HP[s][20] - HP[s][8], (s, 0, .3)) @ Matrix.Diagonal((1.3, 1.5, .38, 1)), 'bone': 'head', 'blade': False} for s in (-1, 1)],
       sign=[{'M': frame(TR.at(.05, s * 1.02, .07), (0, 0, 1), (s * .85, 0, .5)) @ Matrix.Diagonal((.60, .60, .60, 1)), 'bone': 'body', 'on': [CL[(s + 1) // 2]]} for s in (-1, 1)],
-      back={'at': (0, -.05, .72), 'k': .95, 'bone': 'body'}, feet={'k': 1.7})
+      back={'at': (0, .36, .72), 'k': .92, 'bone': 'rump'}, feet={'k': 1.7})
 def ice(b, L, w, n=(0, -1, 0), d=(0, 0, -1)): return kits.shard(b, d, L, w, n)
 U.use('E_Frost_0', 'jaw')
 for x, y, L, w in ((0, -1.50, .20, .034), (-.085, -1.36, .16, .030), (.085, -1.36, .16, .030), (-.15, -1.18, .19, .032), (.15, -1.18, .19, .032)): ice(hk(x, y, .490), L, w, (x * 6, -1, 0), (x * .3, .25, -1))
