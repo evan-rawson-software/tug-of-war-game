@@ -13,7 +13,13 @@ NEW = {'hips': (0, 0, 1.18), 'spine': (0, 0, 1.36), 'chest': (0, 0, 1.64), 'head
     'arm_R': SH[-1], 'fore_R': ELB[-1], 'hand_R': HND[-1], 'cleaver': HND[-1], 'arm_L': SH[1], 'fore_L': ELB[1], 'hand_L': HND[1], 'tabard': (0, -.25, 1.16), 'tabardB': (.26, -.12, 1.16),
     **{b + sd: m2(s, p) for s, sd in SIDES for b, p in (('thigh', HIP), ('shin', KNEE), ('foot', ANK))}}
 MORE = {'tail': ('hips', (0, .24, 1.06)), 'tail2': ('tail', (.05, .66, .66)), 'tail3': ('tail2', (.24, .98, .32)), **{b + sd: (p + sd if p != 'chest' else p, m2(s, q)) for s, sd in SIDES for b, p, q in (('wing', 'chest', (.18, .30, 1.98)), ('wtip', 'wing', WR), ('wlow', 'wtip', (.76, .66, 1.45)))}}
-def bones(B): return {**{k: (p, tuple(NEW.get(k, h))) for k, (p, h) in B.items()}, **{k: (p, tuple(h)) for k, (p, h) in MORE.items()}}
+MORE.update({**{b + sd: ('wtip' + sd, m2(s, WR)) for s, sd in SIDES for b in ('wout', 'winn')}, 'flame': ('head', HP(0, -.26, -.10)), 'blaze': ('root', (0, 0, 0))})      # for his moves: a wing's first and last finger; the fire at his mouth, and round him: as good as nothing but there
+def bones(B):
+    out = {}
+    for k, (p, h) in B.items():
+        if k == 'head': out['nape'] = ('chest', (0, .02, 2.10)); p = 'nape'          # the root of his neck
+        out[k] = (p, tuple(NEW.get(k, h)))
+    return {**out, **{k: (p, tuple(h)) for k, (p, h) in MORE.items()}}
 U = InkUnit('kaelith_embermaw', bones, old='grunt')
 U.palette(skin=('#66705a', '#414a3f', '#1b2121'), skinD=('#474b48', '#2b2f32', '#131418'), hide=('#eddcb0', '#b8976f', '#574038'), bone=('#f6ead0', '#c3a582', '#5d4440'), own=('#fbf0d4', '#e3cc9f', '#b3946c'))
 HIDE, DARK, BEL = 'skin', 'skinD', 'hide'
@@ -25,7 +31,7 @@ torso = T(loft([tor(1.05, .01, .26, .20, .24), tor(1.20, .0, .275, .22, .24), to
 def tw(c): return {'hips': 1 - sm(1.22, 1.38, c.z), 'spine': sm(1.22, 1.38, c.z) * (1 - sm(1.48, 1.70, c.z)), 'chest': sm(1.48, 1.70, c.z)}
 U.soft(torso, tw)
 NK = [((0, .05, 2.02), .30, .25, .28), ((0, .02, 2.18), .225, .20, .23), ((0, -.04, 2.33), .175, .17, .19), ((0, -.12, 2.47), .150, .15, .165), ((0, -.22, 2.58), .140, .13, .15), ((0, -.31, 2.625), .13, .10, .13)]
-neck = D.sweep([p for p, *_ in NK], [r for _, *r in NK], HIDE, (0, -1, .1), .12, 14, 1.3, 50, 10); nw = lambda c: (lambda t: {'chest': 1 - t, 'head': t})(sm(2.14, 2.50, c.z - .25 * min(0, c.y)))
+neck = D.sweep([p for p, *_ in NK], [r for _, *r in NK], HIDE, (0, -1, .1), .12, 14, 1.3, 50, 10); nw = lambda c: (lambda a, b: {'chest': 1 - a, 'nape': a * (1 - b), 'head': a * b})(*(sm(x, y, c.z - .25 * min(0, c.y)) for x, y in ((2.06, 2.28), (2.30, 2.56))))
 U.soft(neck, nw); bw = lambda c: tw(c) if c.z < 2.05 else nw(c)
 front = ray([torso, neck])
 # the pale plates of the belly, chin to belt, each lapping the next; fire shows between those of the throat and the breast
@@ -65,11 +71,15 @@ p = col(0, .92); coin(p + V((0, -.030, -.055)), (0, -1, .15), .092)
 FI = [[WR, (1.06, .44, 1.92), (1.22, .56, 1.24), (1.14, .70, .60)], [WR, (.84, .70, 1.86), (.88, .90, 1.10), (.76, .98, .44)], [WR, (.54, .74, 1.90), (.46, .92, 1.15), (.38, 1.02, .56)]]
 AR = [(.16, .30, 1.94), (.34, .46, 2.20), (.55, .48, 2.44), WR]; BD = [(.16, .34, 1.94), (.09, .50, 1.55), (.05, .64, .98)]
 at_ = lambda r, t: (lambda q: r[min(29, int(q))].lerp(r[min(29, int(q)) + 1], q - min(29, int(q))))(clamp(t) * 30)
-def ww(sd):
-    def w(c): a = sm(2.45, 1.95, c.z); b = sm(1.75, 1.05, c.z); a *= sm(.16, .40, abs(c.x)) if c.z > 1.5 else 1; return {'wing' + sd: 1 - a, 'wtip' + sd: a * (1 - b), 'wlow' + sd: a * b}
+def ww(s, sd):
+    """The arm is the bone wing; the first finger wout, the second wtip and wlow (its lower half), the third winn; the web between them goes with the nearest, and the seam down his back stays with the back."""
+    L4 = [spline([m2(s, p) for p in r], 31) for r in FI] + [spline([m2(s, p) for p in BD], 31)]
+    def w(c):
+        a = sm(2.45, 1.95, c.z); b = sm(1.75, 1.05, c.z); a *= sm(.16, .40, abs(c.x)) if c.z > 1.5 else 1; k = [1 / (min((c - p).length for p in l) + .012) ** 2.2 for l in L4]; t = sum(k); k = [x / t if x / t > .05 else 0 for x in k]; t = sum(k); o, m, i, d = [x / t for x in k]
+        return {'wing' + sd: 1 - a, 'wout' + sd: a * o, 'wtip' + sd: a * m * (1 - b), 'wlow' + sd: a * m * b, 'winn' + sd: a * i, 'chest': a * d}
     return w
 for s, sd in SIDES:
-    U.use('base', 'wing' + sd); W = ww(sd); n0 = len(F.new); R_ = [spline([m2(s, p) for p in r], 31) for r in FI]; A_ = spline([m2(s, p) for p in AR], 31); B_ = spline([m2(s, p) for p in BD], 31)
+    U.use('base', 'wing' + sd); W = ww(s, sd); n0 = len(F.new); R_ = [spline([m2(s, p) for p in r], 31) for r in FI]; A_ = spline([m2(s, p) for p in AR], 31); B_ = spline([m2(s, p) for p in BD], 31)
     D.sweep([m2(s, p) for p in AR], [.085, .080, .064, .070], HIDE, (0, .6, .8), .25, 9, 1.3, 40, 7)
     claw(m2(s, WR) - V((0, 0, .03)), (s * .25, -.30, 1), .30, .052, (0, -1, .2), (s * -.2, -1, .3), 'bone', .45, .9); claw(m2(s, WR) + V((s * .03, 0, -.03)), (s * 1, -.2, .5), .16, .036, (0, -1, .2), (0, -.4, 1), 'bone', .4, .7)
     for i, r in enumerate(R_): P = [at_(r, t) for t in (0, .22, .48, .75, 1)]; keep(D.sweep(P, [.052, .040, .034, .026, .010], HIDE if i else DARK, (s * .5, 1, 0) if i else (s, -.2, 0), .3, 6, 1.0, 30), 1.4); d = (P[-1] - P[-2]).normalized(); detail(claw(P[-1] - d * .03, d, .11, .020, (0, 1, 0), (0, 1, 0), 'bone', .3, .5, 0))
@@ -188,20 +198,18 @@ for j, L, w in ((2, .30, .06), (5, .40, .075), (8, .44, .078), (10, .38, .07), (
 U.use('E_Fire_2', 'cleaver')
 for j, L in ((4, .34), (7, .40), (10, .42)): W(kits.flame(BACK_[j] + XX * .02, UP * .9 - XX * .7, UP, L, .07, (0, -1, 0)))
 
-# ------------------------------------------------------------------ how he stands: chin up, the fang raised beside him like a sceptre. (The grunt's clips on his bones, until his own.)
-def aim_(z, e): z = V(z).normalized(); e = V(e); e = (e - z * e.dot(z)).normalized(); y = -e; x = y.cross(z); return tuple(Matrix((x, y, z)).transposed().to_euler('XYZ'))
-g = U.old; st0 = g['stance']; merge, Rr = g['merge'], g['R']; hang = g['hang'] if 'hang' in g else None
-g['stance'] = lambda u, *a, **kw: merge(st0(u, *a, **kw), {'spine': Rr(-.14), 'chest': Rr(-.10), 'head': Rr(.16), 'arm_L': Rr(.06, .02, 0), 'fore_L': Rr(-.25)})
-g['READY_R'] = V((-.86, -.34, 1.30)); g['READY_AIM'] = aim_((-.52, -.22, .82), (-.62, -.62, -.40)); g['GRIP'] = V((0, 0, 0))
-g['CLOTH'] = lambda: [hang('tabard', (0, -.12, -1), .7, k=.26, damp=.28, grav=.42), hang('tabardB', (.1, 0, -1), .4, k=.30, damp=.24, grav=.45)] + [hang(b + sd, d, L, k=k, damp=.30, grav=.05) for s, sd in SIDES for b, d, L, k in (('wing', (s * .6, .2, .7), .8, .60), ('wtip', (s * .1, .25, -1), 1.1, .45), ('wlow', (0, .2, -1), .9, .36))] + [hang('tail', (0, .8, -.7), .6, k=.5, damp=.3, grav=.05), hang('tail2', (.3, .7, -.6), .5, k=.42, damp=.3, grav=.05), hang('tail3', (.8, 0, -.1), .6, k=.36, damp=.28, grav=.05)]
-def idle(u):
-    n = 72; TAU = 2 * pi; stance, keyr = g['stance'], g['keyr']; RR, AIM = g['READY_R'], g['READY_AIM']
-    for f in range(0, n + 1, 4):
-        t = TAU * f / n; br = S(2 * t); look = sm(.1, .5, f / n) * (1 - sm(.62, .95, f / n))
-        P = stance(u, drop=.03 + .010 * br, hx=.025 * S(t), chest=Rr(-.05 * br, .02 * S(t), .05 * S(t)), spine=Rr(-.02 * br), head=Rr(.06 + .05 * br - .06 * look, .05 * look, (.26 - .62 * look)), jaw=Rr(.05 + .06 * max(0, br)), arm_L=Rr(.04 * br, -.04 * br), fore_L=Rr(-.05 * br))
-        P['aims'] = {'cleaver': (AIM[0] + .03 * br, AIM[1] + .05 * S(t), AIM[2])}
-        for s, sd in SIDES: P['wing' + sd] = Rr(.0, s * .035 * br, 0); P['wtip' + sd] = Rr(.03 * S(2 * t - .8), 0, 0)
-        P['tail2'] = Rr(0, 0, .14 * S(t - .5)); P['tail3'] = Rr(0, 0, .20 * S(t - 1.1)); keyr(u, f, P, right=RR + V((0, 0, .015 * br)))
-    g['secondary'](u, n, g['CLOTH'](), loop=True)
-U.finish(actions=[('idle', idle, True)] + [(n, g['act_' + n], n == 'walk') for n in ('walk', 'attack', 'die')], hit=10)
+# ------------------------------------------------------------------ fire for his moves (moves/kaelith_embermaw.py): a burst out of his mouth, a ring of tongues round him. In slot el, so any element's; it shades nothing, since it is hardly ever there
+U.use('base', 'flame'); FM = V(MORE['flame'][1]); n0 = len(F.new)
+def tongue(b, d, c, L, w, nrm, pal='el', ink=1.): b, d, c = V(b), V(d).normalized(), V(c).normalized() * L; return keep(leaf([b, b + d * L * .22 + c * .10, b + d * L * .52 - c * .06, b + d * L * .78 + c * .03, b + d * L + c * .20], [w * .45, w, w * .74, w * .40, 0], .55, nrm, 7, pal, ink, 50), 1.3)
+for a, t, o, L, w in ((.6, .0, 0, 1.65, .26), (1.75, .36, .06, 1.15, .19), (-1.75, .36, .06, 1.20, .19), (.0, .40, .06, 1.0, .18), (3.14, .30, .05, 1.30, .20)): x = V((S(a), 0, C(a))); tongue(FM + x * o, V((0, -1, -.06)) + x * t, x, L, w, V((S(a + 1.57), 0, C(a + 1.57))))
+leaf([FM, FM + V((0, -.36, -.02)), FM + V((0, -.90, -.05))], [.05, .15, 0], .9, (1, 0, .3), 0, 'glow', 0)
+U.use('base', 'blaze')
+for i in range(7): a = 2 * pi * (i + .3) / 7; x = V((S(a), -C(a), 0)); L = (2.5, 1.5, 2.1, 1.6, 2.6, 1.4, 1.9)[i]; tongue(x * .95 - V((0, 0, .04)), V((0, 0, 1)) + x * .16, V((-x.y, x.x, 0)) * (1 if i % 2 else -1) + x * .5, L, .16 + .07 * L, x)
+FIRE = F.new[n0:]; _bake = F.bake
+def bake(*a):
+    G = F.groups; base = G['base']; G['base'] = [o for o in base if o not in FIRE]; _bake(*a); F.groups = {'base': list(FIRE)}; _bake(1, .001); F.groups = G; G['base'] = base
+F.bake = bake
+
+# ------------------------------------------------------------------ out; how he stands and all his clips: moves/kaelith_embermaw.py
+U.finish(actions=[(n, U.old['act_' + n], n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'die')], hit=10, light=5560)
 grips(U, 'hand_R', 'cleaver', ('idle',))
