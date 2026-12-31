@@ -189,7 +189,7 @@ func _group(lines: Array, k: String) -> Array:
 	var singles := []
 	for l in lines:
 		if P.FCOL.has(l.tag) != (k == "f_"): continue
-		if l.level == 0: singles.append({"icon": k + str(l.tag), "tip": l.tip})
+		if l.count < GD.steps(l.tag)[0]: singles.append({"icon": k + str(l.tag), "tip": l.tip})
 		else: out.append({"tag": str(l.tag), "icon": k + str(l.tag), "name": l.name, "end": "%d/%d" % [l.count, l.next], "on": l.level > 0, "tip": l.tip})
 	if singles.size(): out.append({"marks": singles})
 	return out

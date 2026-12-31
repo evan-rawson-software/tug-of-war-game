@@ -16,7 +16,7 @@ const Smart := preload("res://godot/bots/smart_bot.gd")
 # what the smart player may be told to do; sims.gd can change any of them
 const DEFAULTS := {
 	"roll": 0.25,       # what a stat roll is worth next to a building's rating
-	"aether": 0.05,     # what it is worth that a building comes as Aether
+	"aether": [0.08, 0.2, 0.2],  # what it is worth that a building comes as Aether: its first different one, its second, its third (more: 0.03)
 	"trait": 0.03,      # what it is worth that a building has a trait: about one roll colour
 	"aether_own": 0,    # this many of its different buildings are Aether, spawners first, from its first battle on, to measure runs with them
 	"aim": 12,          # with this many buildings it only buys good ones at markets
@@ -196,8 +196,12 @@ func unique_worth(id: String) -> float:
 const STAG_DECK := 5
 func small_deck() -> bool:
 	return run.pool.any(func(e): return e.id == "q_stag") and run.pool.size() >= STAG_DECK
+func _aethers() -> int:
+	return Sim.tagCounts(run.pool.map(func(e): return Run.defFor(e))).get(GD.AETHER, 0)
+func _aether_worth(have: int) -> float:
+	return float(o.aether[have]) if have >= 0 and have < o.aether.size() else 0.03
 func worth(roll) -> float:
-	return o.roll * (sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0)) - 1) + (float(o.aether) if Run.isAether(roll) else 0.0) + (float(o.trait) if Run.traitOf(roll) != "" else 0.0) + _suits(roll) if roll != null else 0.0
+	return o.roll * (sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0)) - 1) + (_aether_worth(_aethers()) if Run.isAether(roll) else 0.0) + (float(o.trait) if Run.traitOf(roll) != "" else 0.0) + _suits(roll) if roll != null else 0.0
 # what the relics about rolls and traits add to that
 func _suits(roll) -> float:
 	var v := 0.0
@@ -215,7 +219,7 @@ func room_for(id: String, roll) -> Variant:
 	if not Run.deckFull(run) and not small_deck(): return ""
 	var v := rate(id) + worth(roll) - 0.02
 	var spawners: int = run.pool.filter(func(e): return Run.isSpawner(e.id)).size()
-	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + (float(o.aether) if e.element == GD.AETHER else 0.0) + (float(o.trait) if e.has("trait") else 0.0) + (0.02 if Run.isSpawner(e.id) else 0.0)
+	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + (_aether_worth(_aethers() - 1) if e.element == GD.AETHER else 0.0) + (float(o.trait) if e.has("trait") else 0.0) + (0.02 if Run.isSpawner(e.id) else 0.0)
 	var c: Array = run.pool.filter(func(e): return val.call(e) < v and not (Run.isSpawner(e.id) and spawners <= 2 and not Run.isSpawner(id)))
 	return Sim.ssort(c, func(a, b): return val.call(a) - val.call(b))[0].key if c.size() else null
 

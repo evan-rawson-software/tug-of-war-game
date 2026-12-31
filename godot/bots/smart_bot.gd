@@ -15,6 +15,7 @@ const DEFAULTS := {
 	"carry_up": 1.6,    # an upgrade of the carry counts this much against any other
 	"up": 1.0,          # an upgrade's strength counts this much against a new building's
 	"copy": 0.9,        # a second copy of a building counts this much
+	"aether": [1.2, 1.8, 1.6],  # an Aether building counts this much more as its first, second and third different one, for Starlight
 	"own": 1.5,         # the commander's own building counts this much, so that it is played
 	"tame": true,       # Fenja: tames an enemy when it does more for its gold than a building would, and thinks more of her Pen for it
 	"pen_k": 1.8,       # how much more the Pen is worth than its Trappers alone
@@ -269,6 +270,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			var k: float = (0.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else (1.15 if lone else 1.0)
 			if Sim.cmdV(side, "copies"): k = 1.0 + 0.3 * mini(4, Sim.copiesPlaced(side, d))   # Pell
 			if d.has("commander"): k *= o.own
+			if d.element == GD.AETHER and not here.has(Sim.base_id(d)) and side.counts.get(GD.AETHER, 0) < o.aether.size(): k *= float(o.aether[side.counts.get(GD.AETHER, 0)])
 			if even: k *= 1.5 if side.placed.size() < 4 else 1.0 if carry.level == 1 else 0.3
 			if Sim.truthy(side.rules.get("motley")) and _brings(side, d) == 2: k *= 1.3   # Patchwork Cloak: one more bonus
 			if Sim.truthy(side.rules.get("bell")): k *= 1.4    # it comes twice this round
