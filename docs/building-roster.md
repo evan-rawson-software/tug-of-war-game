@@ -465,7 +465,7 @@ A run finds one at most (an Endless run one in each loop). They have no roll.
 - Unit: 1 x White Stag, melee, Slashing damage, Heavy armor. Health 236, damage 16 every 1.3s, range 2.5, speed 5.5. Bounty 46 gold.
 - Ability: Last of its kind: +20% health and damage per empty place in your deck (max +60%).
 - Path A, Great antlers: Hits up to 2 more enemies beside the target for 50% damage. Grows 25% of 0.5 per level after 4.
-- Path B, Winter's end: On death, freezes up to 3 nearby enemies for 2s. Grows 25% of 2 per level after 4.
+- Path B, Winter's end: On death, freezes up to 3 enemies for 2s. Revives once a round at full health. Grows 25% of 2 per level after 4.
 
 **Widow's Lantern** (Undead Light, aura, Unique, 2 tiles, 500 gold)
 - Ability: Vigil: Units that revive come back as themselves at 75% health, not as Skeletons.
