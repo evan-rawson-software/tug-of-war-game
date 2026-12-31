@@ -89,6 +89,7 @@ static func fit(n: Node3D, mi: MeshInstance3D, sk: Skeleton3D, box: AABB, crown:
 			axis = (Vector3(0, o.y, o.z) - from).normalized() if i else Vector3.BACK; fore = Vector3.RIGHT.cross(axis)
 			var cut := slice(B, ["barrel"], from, axis, fore, bb.size.z * 0.38, bb.size.z * 0.5)
 			o = from + axis * cut[0] + fore * cut[1].get_center().y; F.half = cut[1].size * 0.5 * LOOSE
+		if axis.y < 0.3: axis = Vector3(0, 0.3, axis.z).normalized(); fore = Vector3.RIGHT.cross(axis)      # a level barrel's sits a little askew, so that its front shows
 		c = o; F.size = clampf(F.half.x * BAND * 1.2, least, MOST)
 		axis = Vector3(0, maxf(axis.y, 0.25), axis.z).normalized(); fore = Vector3.RIGHT.cross(axis)      # a level barrel: tipped back, so that its front shows
 	elif has.call("wheel_FL"):    # an engine: behind the skull or the ram at its front, as on a beast of burden
