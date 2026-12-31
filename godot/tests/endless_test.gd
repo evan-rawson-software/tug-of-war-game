@@ -45,7 +45,6 @@ func _first_map() -> bool:
 
 func _loops() -> bool:
 	var plan: Array = Run.CFG().floorPlan
-	var elites := [0, 0]
 	for s in 10:
 		var r := at_loop(s, 1)
 		var maps := {}
@@ -57,7 +56,7 @@ func _loops() -> bool:
 			ok(Run.planOf(r).find("midboss") == plan.find("midboss") and r.map.floors.size() == plan.size() and (Run.onePath(r) or MakeMap.forkGaps(r.map.floors) == 0), "as long as the first")
 			ok(Run.tierRules(r).map(func(t): return t.id) == E.rules.slice(0, loop - 1), "one more rule each loop, until there are none left")
 			ok(Run.reachable(r) == r.map.floors[0].map(func(n): return n.id), "it begins on the first floor")
-			if loop in [2, 8]: elites[int(loop == 8)] += stops(r).filter(func(n): return n.type == "elite").size()
+			ok(stops(r).filter(func(n): return n.type == "elite").size() == 2, "one elite in each half of every loop")
 			for n in stops(r):
 				ok(Run.floorNo(r, n) == plan.size() * (loop - 1) + int(n.floor) + 1, "floors count on")
 				if n.get("enemy") == null or loop == 1: continue
@@ -67,7 +66,6 @@ func _loops() -> bool:
 				ok(n.enemy.adv.income == 0 and (n.enemy.get("relic") != null) == (n.type in ["elite", "midboss"]), "relics on elites and the mid-run boss")
 			if loop > 1: was = one(r, "boss").enemy.adv.grow
 			Run.nextLoop(r)
-	ok(elites[1] > elites[0] * 1.3, "more elites later: %s" % [elites])
 	# the same choices make the same run
 	ok(JSON.stringify(at_loop(5, 4)) == JSON.stringify(at_loop(5, 4)) and JSON.stringify(at_loop(5, 4).map) != JSON.stringify(at_loop(6, 4).map), "by the seed")
 	var met := {}
