@@ -1,6 +1,6 @@
 # Echoes from other players (godot/steam/echo_proof.gd): the ones honest runs make are proved and come out the same, whoever leads them and on
 # every difficulty, saved and loaded on the way, and hacked files are refused: quickly, and without an error.
-# args: "honest K N" plays part K (from 0) of N of the honest runs, "hacks" ("vat": only its part about the Alchemist's Vat), "junk" (random changes), "steam" (through a stand-in for Steam's
+# args: "honest K N" plays part K (from 0) of N of the honest runs, "hacks" ("vat": only its part about the Alchemist's Vat), "waves" (Oren's), "junk" (random changes), "steam" (through a stand-in for Steam's
 # boards); nothing: all of it
 extends "res://godot/tests/test.gd"
 
@@ -19,16 +19,17 @@ func run() -> bool:
 		for i in range(part, 1 + Run.COMMANDERS().size(), of): _honest(i)   # each a commander (or none) and a difficulty of its own
 	if what in ["", "hacks", "vat"]: _vat()
 	if what == "" or what == "hacks": _hacks()
+	if what == "" or what == "waves": _waves()
 	if what == "" or what == "junk": _junk()
 	if what == "" or what == "steam": await _steam()
 	return true
 
 # the Echoes of one whole run, as main.gd makes them. Every step goes through a save. pool: Echoes to meet on the way
-func echoes(s: int, tier := 0, leader = null, pool := [], until := 99) -> Array:
+func echoes(s: int, tier := 0, leader = null, pool := [], until := 99, more := {}) -> Array:
 	var out := []
 	var r := Run.newRun(s * 7919, tier, leader)
 	Journal.begin(r, Echo.rules_version())
-	RunBot.play_random(r, Value.Rand.new(s), {"on_echo": func(rec, _run): out.append(rec.duplicate(true)), "each_step": saved, "pool": pool, "until": until})
+	RunBot.play_random(r, Value.Rand.new(s), {"on_echo": func(rec, _run): out.append(rec.duplicate(true)), "each_step": saved, "pool": pool, "until": until}.merged(more))
 	return out
 
 static func claims(rec: Dictionary) -> Dictionary:
@@ -77,6 +78,45 @@ func _vat() -> void:
 		f.steps.insert(i + 1, f.steps[i].duplicate(true))
 		refused(f, "goes into the Vat twice")
 	GD.RUN.VAT.weight = was
+
+# Oren's wave in the middle of the fights of a whole run: each is played again at its tick, and one that couldn't have been is refused
+func _waves() -> void:
+	var waving := func(st: Dictionary, r: Value.Rand, ids: Array) -> bool:
+		while st.phase != "over" and st.round < 60:
+			Value.build(st, r, ids)
+			Sim.startRound(st)
+			var at := 3.0 + 18.0 * r.next()
+			while st.phase == "combat":
+				if st.t >= at: Sim.DragonTide.wave(st, 0)
+				Sim.tick(st, 0.05)
+		return Value.won(st)
+	var rec = echoes(52, 0, "oren", [], 5, {"fight": waving})[-1]
+	var sent := func(acts: Array) -> Array: return range(acts.size()).filter(func(i): return acts[i][1] == "wave")
+	var fights: Array = rec.file.steps.filter(func(s): return s[0] == "fight")
+	ok(fights.size() > 1 and fights.all(func(s): return sent.call(s[1]).size() > 1), "waves in every fight: %s" % [fights.map(func(s): return sent.call(s[1]).size())])
+	var p = Proof.prove(through(rec), claims(rec))
+	ok(p.echo != null and Echo.same(p.echo.rounds, rec.rounds) and Echo.same(p.echo.acts, rec.acts) and Echo.same(p.echo.result, rec.result), "an honest run with waves passes: %s" % p.why)
+	for fight in [0, -1]:   # the first one of the run, and the Echo's own
+		var hack := func(what: String, change: Callable):
+			var f: Dictionary = through(rec)
+			var acts: Array = f.steps.filter(func(s): return s[0] == "fight")[fight][1]
+			change.call(acts, sent.call(acts)[1])
+			refused(f, "a wave " + what)
+		hack.call("twice in a round", func(a, i): a.insert(i + 1, [a[i][0], "wave", a[i][2] + 1]))
+		hack.call("twice in a tick", func(a, i): a.insert(i + 1, a[i].duplicate()))
+		hack.call("in the round before", func(a, i): a[i][2] = a[sent.call(a)[0]][2])
+		hack.call("after the round is over", func(a, i): a[i][2] += 26 * 20)
+		hack.call("before the first tick", func(a, i): a[i][2] = 0)
+		for bad in [[], [null], ["x"], [1.5], [-1], [5, 5], [1e300]]: hack.call("with %s for its tick" % [bad], func(a, i): a[i] = [a[i][0], "wave"] + bad)
+	rec = echoes(47, 0, "odrane", [], 2)[-1]
+	var f: Dictionary = through(rec)
+	ok(Proof.prove(f).echo != null, "an honest run of Odrane's")
+	f.steps[-1][1].append([rec.rounds.size(), "aim", 0, 0])
+	refused(f, "a target at a tick there isn't")
+	f = through(rec)
+	f.steps[-1][1].insert(f.steps[-1][1].filter(func(a): return a[0] == 1).size(), [1, "wave", 0])   # as the first fight begins
+	refused(f, "a wave under another commander")
+	ok(Proof.prove(f).why.contains("wave refused"), "because of the wave: %s" % Proof.prove(f).why)
 
 func refused(file, what: String, claim := {}) -> void:
 	var t := Time.get_ticks_msec()

@@ -197,7 +197,7 @@ static func check(ec) -> Dictionary:
 	for r in ec.rounds.size():
 		if st.phase != "build":
 			return _bad("battle ended early")
-		while i < ec.acts.size() and typeof(ec.acts[i]) == TYPE_ARRAY and ec.acts[i].size() >= 2 and int(ec.acts[i][0]) == st.round and str(ec.acts[i][1]) != "aim":
+		while i < ec.acts.size() and typeof(ec.acts[i]) == TYPE_ARRAY and ec.acts[i].size() >= 2 and int(ec.acts[i][0]) == st.round and not str(ec.acts[i][1]) in IN_FIGHT:
 			if not _do_act(st, ec.acts[i]):
 				return _bad("action refused in round %d" % st.round)
 			i += 1
@@ -206,8 +206,8 @@ static func check(ec) -> Dictionary:
 		Sim.startRound(st)
 		var g := 0
 		while st.phase == "combat":
-			while i < ec.acts.size() and _aims(ec.acts[i], st):
-				if not Sim.aimTower(st, 0, int(ec.acts[i][2])): return _bad("target refused in round %d" % st.round)
+			while i < ec.acts.size() and _now(ec.acts[i], st):
+				if not _do_now(st, ec.acts[i]): return _bad("%s refused in round %d" % [ec.acts[i][1], st.round])
 				i += 1
 			Sim.tick(st, dt)
 			g += 1
@@ -229,9 +229,14 @@ static func _all_different(a: Array) -> bool:
 static func _bad(why: String) -> Dictionary:
 	return {"ok": false, "why": why}
 
-# an action of the fight itself: a target for the tower, given before the tick it says
-static func _aims(a, st: Dictionary) -> bool:
-	return typeof(a) == TYPE_ARRAY and a.size() == 4 and str(a[1]) == "aim" and int(a[0]) == st.round and int(a[3]) == st.tickN
+# the actions of the fight itself, each given before the tick it ends with: [round, "aim", enemy, tick] is a target for the tower,
+# [round, "wave", tick] Oren's wave
+const IN_FIGHT := {"aim": 4, "wave": 3}
+static func _now(a, st: Dictionary) -> bool:
+	return typeof(a) == TYPE_ARRAY and a.size() >= 2 and a.size() == IN_FIGHT.get(str(a[1]), 0) and int(a[0]) == st.round and int(a[-1]) == st.tickN
+
+static func _do_now(st: Dictionary, a: Array) -> bool:
+	return Sim.DragonTide.wave(st, 0) if str(a[1]) == "wave" else Sim.aimTower(st, 0, int(a[2]))
 
 static func _do_act(st: Dictionary, a: Array) -> bool:
 	var what := str(a[1])

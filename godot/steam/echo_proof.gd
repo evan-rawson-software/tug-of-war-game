@@ -33,7 +33,7 @@ static func _shapes() -> Dictionary:
 static func _act_shapes() -> Dictionary:
 	return {
 		"place": ["id", "i", "i", "i", "?i"], "lane": ["i", "i"], "ahead": ["i", "i"], "sell": ["i"], "lift": ["i"], "put": ["i", "i", "i", "i"], "upgrade": ["i", ["A", "B"]],
-		"path": ["i", ["A", "B"]], "mine": [], "tower": [], "element": [GD.ELEMENTS], "faction": [GD.FACTIONS], "tame": ["i"], "aim": ["n", "n"],
+		"path": ["i", ["A", "B"]], "mine": [], "tower": [], "element": [GD.ELEMENTS], "faction": [GD.FACTIONS], "tame": ["i"], "aim": ["n", "n"], "wave": ["n"],
 	}
 
 var echo = null
@@ -190,14 +190,14 @@ func _start(s: Array, last: bool) -> void:
 	_st = Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
 
 func _build() -> void:
-	while _a < _acts.size() and _acts[_a][0] == _st.round and _acts[_a][1] != "aim":
+	while _a < _acts.size() and _acts[_a][0] == _st.round and not Store.IN_FIGHT.has(_acts[_a][1]):
 		if not Store._do_act(_st, _acts[_a]): return _end("step %d: an action refused in round %d" % [_i, _st.round])
 		_a += 1
 	if not Sim.startRound(_st): _end("step %d: round %d can't start" % [_i, _st.round])
 
 func _fight() -> void:
-	while _a < _acts.size() and Store._aims(_acts[_a], _st):
-		if not Sim.aimTower(_st, 0, _acts[_a][2]): return _end("step %d: a target refused in round %d" % [_i, _st.round])
+	while _a < _acts.size() and Store._now(_acts[_a], _st):
+		if not Store._do_now(_st, _acts[_a]): return _end("step %d: %s refused in round %d" % [_i, _acts[_a][1], _st.round])
 		_a += 1
 	Sim.tick(_st, float(GD.CFG.dt))
 

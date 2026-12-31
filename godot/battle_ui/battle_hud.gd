@@ -437,6 +437,19 @@ func _slot_dress(b: Button) -> void:
 	cap.add_theme_font_override("normal_font", UI.font("body"))
 	b.get_node("Key").position = Vector2(UI.px(11), UI.px(CORNER_Y))
 
+# a command over two by two places, for the one that has to be hit in the middle of a fight
+func _big_dress(b: Button) -> void:
+	b.size = Vector2.ONE * UI.px(CELL * 2 + GAP)
+	b.z_index = 1   # the places it covers are drawn after it
+	var low := ceili(UI.fs(19) * 1.2) + UI.px(5)
+	var g: Control = b.get_node("Glyph")
+	g.offset_left = UI.px(14); g.offset_right = -UI.px(14); g.offset_top = UI.px(13); g.offset_bottom = -low - UI.px(2)
+	var cap: RichTextLabel = b.get_node("Cap")
+	cap.offset_top = -low; cap.offset_bottom = -UI.px(5)
+	cap.add_theme_font_size_override("normal_font_size", UI.fs(19))
+	cap.modulate.a = 0.5 if b.disabled else 1.0
+	b.get_node("Key").position = Vector2(UI.px(13), UI.px(CORNER_Y + 3))
+
 # the hotkey in a button's corner
 func _key_label() -> Label:
 	var key := UI.label("", 12, Color("#ffe08a"), "display", 3); key.name = "Key"
@@ -717,6 +730,7 @@ func _commands() -> Array:
 			"tip": "[b][color=#f0cf85]Fast-forward[/color][/b]  [color=#ffe08a](T)[/color]"}
 	if phase == "combat":
 		out[4] = _target_cmd()
+		if ctl.has_wave(): out[5] = _wave_cmd()
 		if ctl.sel_unit >= 0 or ctl.sel_tower or ctl.sel_uid:
 			out[7] = {"btn": _named_cmd("CloseUnit"), "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.deselect()}
@@ -729,6 +743,14 @@ func _target_cmd() -> Dictionary:
 	return {"btn": _named_cmd("Target"), "key": k, "glyph": "auto" if auto else "tower", "cap": "Auto" if auto else "Target", "enabled": true, "sel": ctl.sel_tower,
 		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s" % (["Auto", k, "Your tower attacks the nearest enemy."] if auto else ["Tower target", k, "Pick an enemy for your tower to attack."]),
 		"act": func(): ctl.select_tower()}
+
+# Oren's: gold until he has sent his wave, then dim until the next round. It takes four places of the card, the ones right of Target
+func _wave_cmd() -> Dictionary:
+	var k := Keys.label("Wave")
+	var on: bool = ctl.can_wave()
+	return {"btn": _named_cmd("Wave"), "key": k, "glyph": "wave", "cap": "Wave", "big": true, "enabled": on, "kind": "gold" if on else "cmd",
+		"tip": "[b][color=#f0cf85]Wave[/color][/b]  [color=#ffe08a](%s)[/color]\nPushes every enemy back and heals your units for %s health. Once per combat." % [k, CT.pct(Sim.cmdV(ctl.side(), "waveHeal"))],
+		"act": func(): ctl.wave()}
 
 func _build_commands() -> Array:
 	var st: Dictionary = ctl.st
@@ -1002,6 +1024,7 @@ func _cmd_refresh() -> void:
 		b.tooltip_text = ""
 		if style != "slot": box.dress(b, style, inset)
 		elif b.get_meta("style", "slot") != "slot": _slot_dress(b)
+		if e.get("big", false): _big_dress(b)
 	if build: box.arrange(cmds)
 	# buttons no longer on the card leave it (kept for later)
 	for id in cards:
@@ -1611,7 +1634,7 @@ func _prompts_refresh() -> void:
 	elif st.phase == "build":
 		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] pick up   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] %s" % [("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit"), go] + ("   [b]RT[/b] switch lane" if ctl.can_road() else "") + ("   [b]RT[/b] outpost" if ctl.can_ahead() else "") + mates
 	elif st.phase == "combat":
-		prompt_lbl.text = ("[b]LB/RB[/b] target   [b]Y[/b] %s   [b]B[/b] close" % ("auto" if ctl.aim_id() else "close") if ctl.sel_tower else "[b]Y[/b] tower target   [b]X[/b] next unit   [b]B[/b] close") + "   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
+		prompt_lbl.text = ("[b]LB/RB[/b] target   [b]Y[/b] %s   [b]B[/b] close" % ("auto" if ctl.aim_id() else "close") if ctl.sel_tower else "[b]Y[/b] tower target   [b]X[/b] next unit   [b]B[/b] close") + ("   [b]☰[/b] wave" if ctl.can_wave() else "") + "   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
 	else:
 		prompt_lbl.text = ""
 

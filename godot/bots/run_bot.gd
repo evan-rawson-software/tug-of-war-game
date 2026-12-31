@@ -71,7 +71,8 @@ static func settle(run: Dictionary, n: Dictionary, rec, won: bool, st: Dictionar
 
 # ---------- the random player ----------
 # o: training, name (Callable(run, node) -> String), at (ms), on_echo (Callable(rec, run)), pool (Echoes to meet at battle stops),
-# each_step (Callable(run) -> run), which tests use to save and load the run between steps, until: stops after this floor.
+# each_step (Callable(run) -> run), which tests use to save and load the run between steps, until: stops after this floor,
+# fight (Callable(st, r, ids) -> bool): plays a battle in place of Value.fight.
 # Returns {run, battles: [{type, floor, echo, training, won, rounds, over, st}]}
 static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 	var battles := []
@@ -126,7 +127,7 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 				var rec := Echo.begin({"run_seed": int(run.seed), "node_id": int(n.id), "floor": int(n.floor), "type": n.type, "tier": setup.enemy.get("tier"),
 					"strength": Echo.strength(run), "training": o.get("training", false), "name": o.name.call(run, n) if o.has("name") else "", "at": o.get("at", 0)}, setup)
 				var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
-				var won := Value.fight(st, r, setup.playerIds)
+				var won: bool = o.fight.call(st, r, setup.playerIds) if o.has("fight") else Value.fight(st, r, setup.playerIds)
 				var foe = n.get("echo")
 				battles.append({"type": n.type, "floor": int(n.floor), "echo": foe.id if foe != null else null, "training": foe != null and foe.training,
 					"won": won, "rounds": st.round, "over": st.phase == "over", "st": st})

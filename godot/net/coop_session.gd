@@ -6,8 +6,8 @@
 # Battles are lockstep, not mirrored (the host streams no unit positions): every copy runs the same battle
 # on its own battle screen from the same setup, and every building action and round start goes through the host,
 # which puts them in one order (seq) and sends them to everyone, so every copy applies the same actions in the same
-# order between the same rounds. In a fight there is one more: each player says what their shots of the tower go for ("aim", Evan, 2026-12-25: "Each
-# player controls their own tower target"). The host applies it between two of its own ticks and sends it with the tick it stands at (n, Sim's tickN),
+# order between the same rounds. In a fight there are two more (IN_FIGHT): each player says what their shots of the tower go for ("aim", Evan, 2026-12-25:
+# "Each player controls their own tower target"), and Oren sends his wave ("wave"). The host applies one between two of its own ticks and sends it with the tick it stands at (n, Sim's tickN),
 # and every copy applies it before that same tick. So that no copy can be past it already, a guest never runs further than the host has
 # come: "bclear" says how far that is, and how many orders belong to it. A guest keeps LAG behind that, so that the messages' uneven way
 # doesn't show, by running a little slower or faster (_guest_pace). The team votes on how fast it plays (Evan, 2026-12-24: "You
@@ -881,13 +881,14 @@ func _guest_op(m: Dictionary) -> void:
 	if battle.ops.size() > 1 and int(battle.ops[-2].seq) > int(m.seq): battle.ops.sort_custom(func(x, y): return int(x.seq) < int(y.seq))
 	_pump()
 
-# host: a target picked in the fight. It counts from the tick the host stands at; one that comes too late (the round is over, that enemy has fallen)
-# is let go without a word on the screen
-func _host_aim(q: Dictionary) -> void:
+# host: a target picked in the fight, or Oren's wave. It counts from the tick the host stands at; one that comes too late (the round is over, that
+# enemy has fallen) is let go without a word on the screen
+const IN_FIGHT := ["aim", "wave"]
+func _host_fight(q: Dictionary) -> void:
 	var st: Dictionary = battle.ctl.st
-	if st.phase == "combat" and battle.ctl.apply_net(2 * int(q.p), "aim", q.args):
-		_order({"t": "bdo", "b": battle.b, "r": int(st.round), "p": q.p, "a": "aim", "args": q.args, "n": st.tickN})
-	elif q.p != 0: room.to(q.p, {"t": "bno", "b": battle.b, "a": "aim"})
+	if st.phase == "combat" and battle.ctl.apply_net(2 * int(q.p), q.a, q.args):
+		_order({"t": "bdo", "b": battle.b, "r": int(st.round), "p": q.p, "a": q.a, "args": q.args, "n": st.tickN})
+	elif q.p != 0: room.to(q.p, {"t": "bno", "b": battle.b, "a": q.a})
 
 # applies whatever can be applied now: the host its queued requests, a guest the host's ordered actions
 func _pump() -> void:
@@ -897,7 +898,7 @@ func _pump() -> void:
 		var keep := []
 		for q in battle.reqs:
 			var r: int = q.r
-			if str(q.a) == "aim": _host_aim(q)
+			if str(q.a) in IN_FIGHT: _host_fight(q)
 			elif _in_build(r):
 				var ok: bool = ctl.apply_net(2 * int(q.p), q.a, q.args)
 				if ok:

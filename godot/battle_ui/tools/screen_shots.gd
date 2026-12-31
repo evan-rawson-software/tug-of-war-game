@@ -8,7 +8,7 @@
 # --gate the last boss's rule, his gate bursting and the report after it (film it with Godot's --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
 # colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --traits buildings found with a trait: their cards, a tooltip, the details, the paths, a unit; --text 1.3 the same with the Extra large text; --match how a building fares against
-# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads (and in co-op with --coop);
+# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads (and in co-op with --coop); --wave Oren's button, ready and used (also with --text and --coop);
 # --last the warnings before the last round, and a battle it decides (with --coop, --players 4, --twist fog, --lose).
 extends Node
 
@@ -58,6 +58,37 @@ func _outpost_shots(pre: String) -> void:
 		await _shot(pre + "outpost%d_leap" % (5 + team * 2))
 		await _wait(5.0); scr.hud.hide_banner()
 		await _shot(pre + "outpost%d_held" % (6 + team * 2))
+
+# Oren's wave: its button ready with its tooltip, the wave going out, the button once it is used; with a controller too
+func _wave_shots(pre: String, args: Array) -> void:
+	var setup: Dictionary = ctl.setup.duplicate(true)
+	setup.playerIds = ["c_pier", "h_fire", "d_frost", "e_earth"]
+	setup.opts.player.rules = {"commander": "oren"}
+	if "--coop" in args: setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+	scr.start(setup, {"record": {}})
+	if "--text" in args: scr.set_access({"text": float(args[args.find("--text") + 1])}); pre += "text_"
+	await _wait(1.5)
+	for id in ctl.loadout_ids():
+		ctl.side().gold = 9000.0; ctl.pick_card(id)
+		var cells: Array = ctl.ok_cells().keys()
+		if cells.size(): ctl.place_at(ctl.anchor_for(cells[0].x, cells[0].y))
+	ctl.deselect(); ctl.start_round()
+	await _run_to(9.0)
+	ctl.paused = true
+	scr.hud.hide_banner(); scr._look_at_fight()
+	await _wait(0.8)
+	await _shot(pre + "wave1_ready")
+	scr.hud._show_tip(scr.hud.command("Wave"))
+	await _shot(pre + "wave2_tip")
+	scr.hud._hide_tip(scr.hud.command("Wave"))
+	scr.hud.pad_mode = true; scr.hud.refresh()
+	await _shot(pre + "wave3_pad")
+	scr.hud.pad_mode = false; scr.hud.refresh()
+	ctl.wave(); ctl.paused = false
+	await _wait(0.5)
+	await _grab(pre + "wave4_sent")
+	await _wait(1.5)
+	await _shot(pre + "wave5_used")
 
 # Split Lane: a card in hand, a building selected, the base with both roads, and the view turned
 func _riven_shots(pre: String) -> void:
@@ -212,6 +243,9 @@ func run(s, out_dir: String, args: Array) -> void:
 		return
 	if "--riven" in args:
 		await _riven_shots(pre)
+		return
+	if "--wave" in args:
+		await _wave_shots(pre, args)
 		return
 	if "--types" in args:
 		if "--text" in args: scr.set_access({"text": float(args[args.find("--text") + 1])}); pre += "text_"
