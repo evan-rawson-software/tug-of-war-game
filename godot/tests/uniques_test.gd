@@ -134,6 +134,17 @@ func _stag() -> void:
 	ok(is_equal_approx(spec("q_stag").hp, 236 * 1.6), "and no more than that")
 	path("q_stag", "A"); ok(is_equal_approx(spec("q_stag").traits.shatter, 0.5), "Great antlers")
 	path("q_stag", "B"); ok(is_equal_approx(spec("q_stag").traits.deathFreeze, 2), "Winter's end")
+	Sim.startRound(st)
+	var u: Sim.Unit = st.units.filter(func(x): return x.name == "White Stag")[0]
+	var foes := func():   # one enemy beside it, not frozen yet
+		var f = Sim.makeUnit(st, 1, Sim.effectiveSpec(s, b("q_stag")), u.pos + 1.0, 0, "Elves", "Fire", false)
+		f.strip = u.strip; f.lat = u.lat; st.units.append(f); return f
+	for turn in 2:
+		var f: Sim.Unit = foes.call()
+		u.hp = 1.0; Sim.kill(st, u, null, null)
+		ok(f.frozenT > 1.9, "the enemies beside it freeze, fall %d" % (turn + 1))
+		ok(u.dead == (turn == 1) and (u.dead or is_equal_approx(u.hp, u.maxHp)), "back at full health once a round, fall %d" % (turn + 1))
+		f.dead = true
 
 # units of the first building die; what stands after
 func after_death(ids: Array, p = null) -> Array:
