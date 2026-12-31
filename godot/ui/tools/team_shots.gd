@@ -2,7 +2,7 @@
 # window for teams of two to four, drawn from a team made up here. Not a test; needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/team_shots.gd -- --instant --out /some/dir [--n 2] [--only shop] [--text xlarge] [--much]
-# --much: decks of eight, as many different factions and elements as they hold
+# --much: decks of twelve, as many different factions and elements as they hold
 extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
@@ -13,7 +13,7 @@ const DECKS := [["h_fire", "o_earth", "h_storm", "d_fire"], ["e_storm", "e_light
 # a team in the middle of a run, each with a deck
 static func team(n: int, much := false) -> Dictionary:
 	var c := Coop.newCoop(77, ["Evan", "Sam", "Robin the Unusually Long Name", "Kit"].slice(0, n), ["magra", "ilvane", "odrane", "hadrum"].slice(0, n))
-	var all := ["h_fire", "o_earth", "u_shadow", "de_light", "e_storm", "d_frost", "b_fire", "a_earth", "h_storm", "o_frost"].filter(func(id): return Run.GD.DEF.has(id))
+	var all := ["h_fire", "o_earth", "u_shadow", "de_light", "e_storm", "d_frost", "b_fire", "a_earth", "dr_shadow", "t_light", "h_storm", "o_frost"].filter(func(id): return Run.GD.DEF.has(id))
 	for k in n:
 		for id in (all if much else DECKS[k]): Run.addToPool(c.runs[k], id)
 		c.runs[k].crowns = 140.0

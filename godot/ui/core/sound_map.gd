@@ -8,6 +8,9 @@ const UNIT := {
 	"Pikeman": "spear", "Thunder Rider": "spear", "Fallen Lancer": "spear", "Wyvern Rider": "spear", "Rimehorn": "spear", "Saela Sunfeather": "spear", "White Stag": "spear",
 	"Frost Wolf": "bite", "Cinderfox": "bite", "Duskpanther": "bite", "Burrowback": "bite", "Cinder Ghoul": "bite", "Shade Imp": "bite", "Chimera": "bite",
 	"The Ashen Warlord": "heavy", "The Headsman": "heavy", "Sleeping Giant": "heavy", "Frostbreaker": "heavy", "Brunna Thunderhand": "heavy", "Drogath Stonejaw": "heavy", "Aurum": "heavy", "Earthshaker": "heavy", "Furnace Golem": "heavy", "Bone Colossus": "heavy", "Blank": "heavy", "Greater Demon": "heavy",
+	# Dragonkin and Tidefolk
+	"Hoardguard": "heavy", "Kobold": "spear", "Coinwyrm": "bite", "Kaelith Embermaw": "heavy", "Dragon": "fire", "Thunderdrake": "storm", "Sunspear": "spear", "Rimescale": "frost",
+	"Icefin": "spear", "Shellback": "bite", "Wavebreaker": "sword", "Moonray": "light", "Harpoon Cannon": "crossbow",
 	"Cobblekin": "rock", "Gargoyle": "rock", "Stone Titan": "rock",
 	"Wraith": "shadow", "Spark Drone": "storm",
 	"Coldsteel Sentry": "crossbow", "Rimefiend": "frost", "Dawn Cannon": "cannon",
@@ -27,12 +30,17 @@ const ABILITY := {
 	"riposte": ["sword", 1.0], "vanish": ["shadow", 0.6], "bark": ["bless", 0.5], "rebirth": ["bless", 0.9], "undying": ["hellgate", 0.6], "trophy": ["bones", 0.25], "blizzard": ["frost", 1.2], "inferno": ["blast", 0.7],
 	"lance": ["launch", 0.7], "lance_hit": ["light", 1.2], "sunburst": ["bless", 1.0], "field": ["shield", 0.9], "rebuild": ["colossus", 0.6], "wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5], "relight": ["bless", 0.6],
 	"grave": ["bones", 0.9], "rise": ["bones", 0.9], "reassemble": ["bones", 1.0], "dive": ["dive", 1.0], "blink": ["shadow", 0.7], "gdive": ["dive", 1.0],
+	# Dragonkin and Tidefolk (godot/battle/dragon_tide_fx.gd)
+	"kindle": ["fire", 0.9], "dread": ["shadow", 0.9], "down": ["zap", 0.9], "boil": ["frost", 0.8], "breath": ["blast", 0.7], "sunthrow": ["light", 0.7], "hoard": ["shield", 1.0],
+	"dragon": ["hellgate", 0.9], "dragonform": ["hellgate", 1.0], "fury": ["howl", 0.35], "moonmend": ["bless", 0.5], "grasp": ["chain", 0.9], "kraken": ["quake", 1.0], "tentacle": ["land", 0.5],
+	"surge": ["charge", 0.4], "scales": ["fire", 0.4], "wings": ["dive", 1.0],
 }
 # new units coming onto the lane, by how (godot/battle/entrances.gd): a wave leaping out of its buildings is one sound. Skeletons, a Cobblekin put
 # together again, a Titan, and a unit the Widow's Lantern brings back have their ability's above
 const ARRIVAL := {"leap": ["muster", 1.0], "tumble": ["land", 1.0], "giant": ["colossus", 1.0], "gate": ["hellgate", 1.0], "drop": ["land", 1.5]}
 # the battle's other effects: a tower's shot (its arrow, gun or spell: godot/battle/tower_shot.gd), lightning jumping between units, lightning from the sky
-const EFFECT := {"tshot": ["bolt", 1.0], "tgun": ["gun", 1.0], "tspell": ["zap", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0], "horn": ["horn", 1.0], "ram": ["crash", 1.0], "cartroll": ["cartroll", 0.8]}
+const EFFECT := {"tshot": ["bolt", 1.0], "tgun": ["gun", 1.0], "tspell": ["zap", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0], "horn": ["horn", 1.0], "ram": ["crash", 1.0], "cartroll": ["cartroll", 0.8],
+	"tide": ["dive", 0.25], "hightide": ["dive", 0.6], "wave": ["quake", 1.2]}      # Rising Tide, the same at 6 Tidefolk, and Oren's wave
 
 static func attack(type: String, element, name: String) -> String:
 	if UNIT.has(name): return UNIT[name]

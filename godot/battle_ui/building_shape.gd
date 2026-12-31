@@ -123,8 +123,9 @@ static func frame(def: Dictionary, tops: Dictionary, az: float, el: float, fov_d
 # {xf: from the old model's space (its origin on the plinth's top) to this one, sy: how much its height shrinks, empty: the
 # tiles it leaves free}. It goes on the run or block of tiles where it is biggest, the smallest such one, nearest the middle.
 static func fit(id: String, def: Dictionary) -> Dictionary:
-	if _fits.has(id): return _fits[id]
 	var s := shape_of(def)
+	var key: String = id + s.key      # (a lent model stands on more than one building's tiles)
+	if _fits.has(key): return _fits[key]
 	var box: Array = OLD_BOX.get(id, [1, 1])
 	var best := {}; var bk := [-1.0, 0, 0.0]
 	for bh in range(1, s.h + 1):
@@ -149,7 +150,7 @@ static func fit(id: String, def: Dictionary) -> Dictionary:
 	var b := Basis.from_scale(Vector3(best.sx, sy, best.sz))
 	if best.turned: b = Basis(Vector3.UP, PI / 2) * b
 	var out := {"xf": Transform3D(b, Vector3(best.at.x, Y0, best.at.y)), "sy": sy, "empty": s.cells.filter(func(c): return not (best.rect as Rect2i).has_point(c))}
-	_fits[id] = out
+	_fits[key] = out
 	return out
 
 # ---------- the yard ----------
@@ -220,6 +221,23 @@ static func yard(out: Array, s: Dictionary, cells: Array, faction: String, el_gl
 						var a := j / 8.0 * TAU
 						add.call(Kit.box(0.07, 0.07, 0.055), _p("#c99a48", "metal"), Vector3(sin(a) * 0.22, 0.22 + cos(a) * 0.22, -0.04 - cos(a) * 0.04), Vector3(-0.2, 0, -a))
 					add.call(Kit.cyl(0.05, 0.05, 0.1, 8), _p("#1c2224", "metal"), Vector3(0, 0.22, -0.03), Vector3(PI / 2 - 0.2, 0, 0))
+			"Dragonkin":
+				if odd: # a clutch of eggs in a ring of stones
+					for j in 7: add.call(rock, _p("#8a7355", "stone"), Vector3(sin(j * 0.9) * 0.27, 0.05, cos(j * 0.9) * 0.27), Vector3(0, j, 0), Vector3.ONE * 0.12)
+					for q in [Vector3(-0.08, 0.13, 0.03), Vector3(0.09, 0.12, 0.06), Vector3(0.01, 0.14, -0.1)]: add.call(Kit.ball(0.1, 9, 6), _p("#d8a83a" if q.x < 0.05 else "#b5532e", "cloth"), q, Vector3(q.x, 0, -q.x * 2), Vector3(1, 1.3, 1))
+				else: # a heap of gold
+					add.call(Kit.cone(0.3, 0.24, 9), _p("#e3b24f", "metal"), Vector3(-0.02, 0.11, -0.04))
+					for j in 6: add.call(Kit.cyl(0.05, 0.05, 0.02, 9), _p("#f0cf85", "metal"), Vector3(sin(j * 2.2) * 0.29, 0.02, cos(j * 2.2) * 0.27), Vector3(0.3 * sin(j), 0, 0.2))
+					add.call(Kit.cyl(0.07, 0.04, 0.16, 8), _p("#c99a48", "metal"), Vector3(0.12, 0.2, 0.08), Vector3(0.4, 0, -0.5))
+			"Tidefolk":
+				if odd: # a tide pool with a shell at its edge
+					add.call(Kit.cyl(0.27, 0.3, 0.06, 12), _p("#6d8c97", "stone"), Vector3(0, 0.03, 0))
+					add.call(Kit.cyl(0.22, 0.22, 0.02, 12), ["g", "#4fc6e0"], Vector3(0, 0.055, 0))
+					add.call(Kit.cone(0.1, 0.24, 7), _p("#f0dcc4", "cloth"), Vector3(0.2, 0.12, 0.16), Vector3(0.5, 0, -0.9))
+				else: # branching coral
+					for q in [[-0.1, 0.0, 0.42, 0.25, "#e2745c"], [0.08, -0.06, 0.5, -0.15, "#e2745c"], [0.18, 0.12, 0.3, -0.5, "#d9a05a"], [-0.2, 0.14, 0.26, 0.55, "#d9a05a"]]:
+						add.call(Kit.cyl(0.025, 0.05, q[2], 6), _p(q[4], "cloth"), Vector3(q[0], q[2] / 2, q[1]), Vector3(0, 0, q[3]))
+						add.call(Kit.ball(0.05, 7, 5), _p(q[4], "cloth"), Vector3(q[0] - sin(q[3]) * q[2] / 2, q[2] * 0.96, q[1]))
 			"Demons":
 				if odd: # an ember pit
 					add.call(Kit.cyl(0.22, 0.27, 0.09, 10), _p("#3a2a2e", "stone"), Vector3(0, 0.045, 0))

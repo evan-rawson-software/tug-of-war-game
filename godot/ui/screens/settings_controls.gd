@@ -39,6 +39,7 @@ const GROUPS := [
 		["Tower's target", "Click the tower or {Target}, then an enemy", "Y"],
 		["Next target", "{PrevCard} {NextCard}", "LB RB"],
 		["Next unit", "{NextUnit}", "X"],
+		["Wave (Oren)", "{Wave}", "Menu ☰"],
 	]],
 	["Co-op", [
 		["A teammate's base", "{Partner}", "R3"],

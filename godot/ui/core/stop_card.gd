@@ -85,7 +85,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		var fs: Array = (mirror if mirror != null else n.echo if n.get("echo") != null else n.enemy).factions.duplicate()
 		if main.coop != null and mirror == null and n.get("extra") != null:   # every enemy base's, not only the host's
 			for x in n.extra: for t in x.factions: if not fs.has(t): fs.append(t)
-		for i in fs.size():   # an Echo or a team's enemies can have most of the eight: three to a line, or the pop-up runs off the screen
+		for i in fs.size():   # an Echo or a team's enemies can have most of them: three to a line, or the pop-up runs off the screen
 			if i and i % 3 == 0:
 				v.add_child(f)
 				f = Kit.hbox(20)

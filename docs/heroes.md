@@ -1,11 +1,11 @@
 # Hero buildings
 
 Evan, 2026-12-29: "I want to create a set of new gold rarity buildings called hero buildings. These buildings only spawn a single unit and that unit has
-abilities that unlock each level up to level 5." and "Make one per faction". 2026-12-30, to a lineup of eight with their abilities: "Build all 8".
+abilities that unlock each level up to level 5." and "Make one per faction". 2026-12-30, to a lineup of eight with their abilities: "Build all 8". Kaelith and Nereza came with the Dragonkin and the Tidefolk (2026-12-31).
 
 His: Gold, one unit, an ability at each level up to 5, one a faction. The heroes, their names, abilities, numbers and the rules below are Claude's.
 
-- The data is `HERO_BUILDINGS` in `godot/data/game_data.json`; each ability `gives` traits. Rules that are the heroes' own are in `godot/sim/hero_abilities.gd`,
+- The data is `HERO_BUILDINGS` in `godot/data/game_data.json`; each ability `gives` traits. Rules that are the heroes' own are in `godot/sim/hero_abilities.gd` (Kaelith's and Nereza's in `godot/sim/dragon_tide.gd`),
   the rest are traits other units have too. What the screens say is in `godot/ui/core/heroes.gd`. `docs/building-roster.md` lists every ability.
 - **He comes back.** A hero who fell is back in the next round. One who still stands is healed, learns what his building has learnt since, and fights on from where he is.
   The shields he would arrive with (Beacon Relay's, Unbroken's, Shielded) come back too, never on top of what is left of them.
@@ -33,11 +33,15 @@ His: Gold, one unit, an ability at each level up to 5, one a faction. The heroes
 | The Pyre Stage | Ixara Flamedancer | Glass cannon | damage, behind a front line that holds |
 | Sunfeather Eyrie | Saela Sunfeather | Anti-air | flyers, and leading her own |
 | The Gilded Vault | Aurum | Tank | standing in front: little damage |
+| The Ember Throne | Kaelith Embermaw | Scaling | fighting on while hurt: he deals more damage the less health he has |
+| The Drowned Gate | Nereza Deepcaller | Control | pulling the enemy back line apart, behind a front line that holds |
 
 ## Balance
 
 A hero who isn't killed pays the enemy no bounty and keeps his place, so he snowballs: fixed battles say little about him. Tune heroes in whole runs
 (`godot/bots/sims.gd` with `force=ID upgrade_to=ID`), a new seed for every run.
+
+Kaelith and Nereza are not in these numbers yet.
 
 Solo Normal runs won when a run starts with the building and has it upgraded between battles, 80 runs each, seeds 7500 to 7680 (2026-12-30; within 11 points either way).
 Ordinary runs on maps of the same kind: 32% of 120. Other Gold buildings forced the same way: Wraithspire 42%, Winterguard Keep 25%, Stonebreaker Gate 12%, Furnace Works 5%.

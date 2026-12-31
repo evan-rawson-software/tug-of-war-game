@@ -12,8 +12,8 @@
   "heroHeal": 1.0,
   "heroUp": 0.65,
   "heroGrow": 0.4,
-  "lanternHp": 0.5,
-  "beggarEvery": 3,
+  "lanternHp": 0.75,
+  "beggarEvery": 2,
   "beggarN": 1,
   "beggarCost": 1.5,
   "startGold": 1500,
@@ -64,6 +64,7 @@
   "sellLater": 0.5,
   "loadout": 6,
   "aetherDmg": 1.1,
+  "starStep": 0.05, "starMax": 0.6,
   "discipline": 0.75,
   "discipline4": 0.65,
   "swiftness": 1.55,
@@ -216,6 +217,9 @@
   "rubbleR": 4,
   "rubbleTime": 6,
   "relayR": 6,
+  "wrath": 0.5, "wrath4": 0.75, "dragonK": 2,
+  "tide": 0.06, "tide4": 0.1, "tideEvery": 5, "tideFast": 3, "tideDmg": 0.06, "tideMost": 1500,
+  "furyTime": 3, "kindleR": 3, "kindleDps": 0.5, "searDps": 0.25, "boilR": 3, "scaldDps": 0.25, "hoardGold": 12, "broodMax": 6, "breakR": 4,
   "meltAt": 0.3,
   "meltDmg": 2,
   "meltBurn": 0.04
@@ -227,7 +231,7 @@
   "Magic": {"Unarmored": 0.5, "Light": 1, "Medium": 2, "Heavy": 1},
   "Siege": {"Unarmored": 1, "Light": 0.5, "Medium": 1, "Heavy": 1}
  },
- "FACTIONS": ["Humans", "Dwarves", "Elves", "Orcs", "Undead", "Demons", "Beastkin", "Automata"],
+ "FACTIONS": ["Humans", "Dwarves", "Elves", "Orcs", "Undead", "Demons", "Beastkin", "Automata", "Dragonkin", "Tidefolk"],
  "ELEMENTS": ["Fire", "Frost", "Storm", "Earth", "Shadow", "Light"],
  "ELEMENT_RING": ["Fire", "Frost", "Earth", "Storm", "Light", "Shadow"],
  "BONUS_INFO": {
@@ -239,12 +243,15 @@
   "Demons": ["Terror", "Enemies near your Demon units deal 35% less damage", "Enemies near any of your units deal 55% less damage", "Hellgate: every 3rd round, a Greater Demon joins your army"],
   "Beastkin": ["Open Range", "Beastkin units deal +6% damage per empty tile adjacent to their building (max +36%)", "All your units deal +12% damage per empty tile adjacent to their building (max +72%)", "Stampede: every 3rd round, your units move and attack twice as fast for the first 12s"],
   "Automata": ["Assembly Line", "Copies count. Automata units get +12% health and damage per copy", "All your units get +18% health and damage per copy of their building", "Overclock: every 2nd round, your best building spawns twice"],
+  "Dragonkin": ["Dragon's Wrath", "Dragonkin units deal more damage as their health drops (max +50%)", "All your units deal more damage as their health drops (max +75%)", "Dragon form: each round, your strongest unit becomes a Dragon with ×2 health and damage"],
+  "Tidefolk": ["Rising Tide", "Tidefolk units heal 6% health every 5s", "All your units heal 10% health every 5s", "High tide: the wave also hits every enemy for 6% of its health"],
   "Fire": ["Wildfire", "Fire units also hit 2 enemies beside the target for 50% damage", "All your units also hit 2 enemies beside the target for 90% damage", "Conflagration: enemies killed by those side hits explode"],
   "Frost": ["Chill", "Frost units slow enemies by 50%", "All your units slow enemies by 75%", "Shatter: an enemy slowed 5 times freezes and takes ×2 damage"],
   "Storm": ["Chain Lightning", "Storm units have a 40% chance to hit 2 more enemies for 50% damage", "All your units have a 65% chance to hit 2 more enemies for 50% damage", "Thunderhead: every 3s, lightning hits the enemy with the most health"],
   "Earth": ["Stoneskin", "Earth units spawn with a shield worth 45% of their health", "All your units spawn with a shield worth 90% of their health", "Living Stone: shields refill every round"],
   "Shadow": ["Evasion", "Shadow units dodge 30% of attacks", "All your units dodge 40% of attacks", "Ambush: after a dodge, the next attack deals ×3 damage"],
-  "Light": ["Divine Shield", "Light units survive their first killing blow and take no damage for 1.5s", "All your units survive their first killing blow and take no damage for 1.5s", "Radiant Burst: surviving a killing blow also heals nearby allies and hurts nearby enemies"]
+  "Light": ["Divine Shield", "Light units survive their first killing blow and take no damage for 1.5s", "All your units survive their first killing blow and take no damage for 1.5s", "Radiant Burst: surviving a killing blow also heals nearby allies and hurts nearby enemies"],
+  "Aether": ["Starlight", "Aether units get +5% health and damage each round (max +60%)", "All your units get +5% health and damage each round (max +60%)", "Supernova: all your units get +10% health and damage each round (max +120%)"]
  },
  "BUILDINGS": [
   {
@@ -1066,6 +1073,126 @@
     "A": {"name": "Spare shells", "text": "The first 2 units get the shield.", "v": 2, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Live shells", "text": "Shielded units deal +25% damage.", "v": 0.25, "fit": {"base": 1}, "grow": true}
    }
+  },
+  {
+   "id": "dr_fire", "name": "Hearth of Cinders", "faction": "Dragonkin", "element": "Fire", "kind": "aura", "rarity": "Silver", "cost": 600, "look": "b_light",
+   "shape": ["##"],
+   "aura": {"traits": {"kindle": 3}},
+   "card": {"name": "Kindle", "text": "The first hit each round by units from adjacent buildings burns up to 3 enemies for 3s."},
+   "paths": {
+    "A": {"name": "Lasting fire", "text": "Burns for 6s.", "v": 6, "fit": {"base": 1}, "grow": true},
+    "B": {"name": "Hot blood", "text": "Units from adjacent buildings deal +25% damage below half health.", "v": 0.25, "fit": {"base": 1.1}, "grow": true}
+   }
+  },
+  {
+   "id": "dr_frost", "name": "Rimescale Den", "faction": "Dragonkin", "element": "Frost", "kind": "spawner", "rarity": "Bronze", "cost": 500, "bounty": 44, "role": "Splash", "look": "d_shadow",
+   "shape": ["###", "..#"],
+   "unit": {"name": "Rimescale", "look": "de_storm", "n": 1, "hp": 62, "dmg": 15, "ivl": 1.3, "rng": 13, "spd": 5.5, "kind": "caster", "dt": "Magic", "at": "Light", "traits": {"pierce": true, "pierceN": 2, "piercePct": 0.6}},
+   "card": {"name": "Breath", "text": "Attacks pierce 2 more enemies for 60% damage."},
+   "paths": {
+    "A": {"name": "Frost breath", "text": "Also slows enemies hit by 30%.", "v": 0.3, "fit": {"base": 1, "melee": 0.8}, "grow": true},
+    "B": {"name": "Brittle", "text": "+40% damage to slowed and frozen enemies.", "v": 0.4, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "dr_storm", "name": "Thunderdrake Roost", "faction": "Dragonkin", "element": "Storm", "kind": "spawner", "rarity": "Silver", "cost": 750, "bounty": 34, "role": "Anti-air", "look": "h_storm",
+   "shape": ["#.#", "###"],
+   "unit": {"name": "Thunderdrake", "look": "o_storm", "n": 2, "hp": 62, "dmg": 11.5, "ivl": 1, "rng": 9, "spd": 9, "kind": "flying", "dt": "Magic", "at": "Medium", "traits": {"down": 3}},
+   "card": {"name": "Down to earth", "text": "Flyers it hits must fight on the ground for 3s."},
+   "paths": {
+    "A": {"name": "Crash", "text": "Flyers forced to land are stunned for 1s.", "v": 1, "fit": {"base": 1, "fly": 1}, "grow": true},
+    "B": {"name": "Talons", "text": "+50% damage to flyers.", "v": 0.5, "fit": {"base": 0.8, "fly": 2}, "grow": true}
+   }
+  },
+  {
+   "id": "dr_earth", "name": "Hoardguard Hall", "faction": "Dragonkin", "element": "Earth", "kind": "spawner", "rarity": "Gold", "cost": 1100, "bounty": 100, "role": "Tank", "look": "d_earth",
+   "shape": ["####", "###."],
+   "unit": {"name": "Hoardguard", "look": "b_frost", "n": 1, "hp": 900, "dmg": 28, "ivl": 1.5, "rng": 3, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "rad": 1.6, "traits": {"hoardShield": 0.4}},
+   "card": {"name": "Golden scales", "text": "Once a round, below half health, gains a 40% health shield."},
+   "paths": {
+    "A": {"name": "Thick gold", "text": "The shield is worth 70% health.", "v": 0.7, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Shared hoard", "text": "Nearby allies also get a 20% health shield.", "v": 0.2, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "dr_shadow", "name": "Kobold Burrow", "faction": "Dragonkin", "element": "Shadow", "kind": "spawner", "rarity": "Bronze", "cost": 500, "bounty": 12, "role": "Swarm", "look": "u_fire",
+   "shape": ["##.", ".##"],
+   "unit": {"name": "Kobold", "look": "de_shadow", "n": 4, "hp": 46, "dmg": 6.4, "ivl": 0.9, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Piercing", "at": "Light", "traits": {"packFury": 0.4}},
+   "card": {"name": "Pack fury", "text": "When one dies, nearby Kobolds attack 40% faster for 3s."},
+   "paths": {
+    "A": {"name": "Blood fury", "text": "They also deal +40% damage.", "v": 0.4, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Play dead", "text": "The first Kobold to die each round revives at full health.", "v": null, "fit": {"base": 1}, "grow": false}
+   }
+  },
+  {
+   "id": "dr_light", "name": "Sunspear Terrace", "faction": "Dragonkin", "element": "Light", "kind": "spawner", "rarity": "Bronze", "cost": 500, "bounty": 22, "role": "Glass cannon", "look": "o_frost",
+   "shape": ["#.", "#.", "##"],
+   "unit": {"name": "Sunspear", "look": "h_earth", "n": 2, "hp": 32, "dmg": 8.6, "ivl": 1.3, "rng": 15, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Unarmored", "traits": {"firstThrow": 2}},
+   "card": {"name": "First throw", "text": "First throw at each enemy deals ×2 damage."},
+   "paths": {
+    "A": {"name": "Blazing spear", "text": "First throws deal ×3 damage.", "v": 1, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Glare", "text": "First throws make the enemy miss 30% of its attacks for 3s.", "v": 0.3, "fit": {"base": 1, "melee": 0.5}, "grow": true}
+   }
+  },
+  {
+   "id": "t_fire", "name": "Boiling Vents", "faction": "Tidefolk", "element": "Fire", "kind": "spawner", "rarity": "Bronze", "cost": 500, "bounty": 22, "role": "Glass cannon", "look": "de_fire",
+   "shape": [".#.", "###"],
+   "unit": {"name": "Steamcaller", "look": "e_fire", "n": 2, "hp": 28, "dmg": 9.6, "ivl": 1.2, "rng": 14, "spd": 6, "kind": "caster", "dt": "Magic", "at": "Light", "traits": {"boil": 4}},
+   "card": {"name": "Scald", "text": "Every 4th attack hits up to 3 enemies."},
+   "paths": {
+    "A": {"name": "Burning steam", "text": "Those enemies burn for 3s.", "v": 3, "fit": {"base": 1}, "grow": true},
+    "B": {"name": "High pressure", "text": "Every 3rd attack.", "v": 3, "fit": {"base": 1.1}, "grow": false}
+   }
+  },
+  {
+   "id": "t_frost", "name": "Icefin Grotto", "faction": "Tidefolk", "element": "Frost", "kind": "spawner", "rarity": "Bronze", "cost": 500, "bounty": 44, "role": "Assassin", "look": "e_shadow",
+   "shape": ["#.", "##"],
+   "unit": {"name": "Icefin", "look": "e_shadow", "n": 1, "hp": 62, "dmg": 20, "ivl": 0.9, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Piercing", "at": "Light", "traits": {"sneak": true, "frostbite": 1, "slip": 1}},
+   "card": {"name": "Cold ambush", "text": "Teleports to the enemy back line. Its first hit freezes for 1s."},
+   "paths": {
+    "A": {"name": "Slip away", "text": "After a kill, it can't be targeted for 1.5s.", "v": 1.5, "fit": {"base": 1, "ranged": 1}, "grow": true},
+    "B": {"name": "Deep cold", "text": "Freezes for 2s.", "v": 2, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "t_storm", "name": "Harpoon Battery", "faction": "Tidefolk", "element": "Storm", "kind": "spawner", "rarity": "Silver", "cost": 750, "bounty": 68, "role": "Siege", "look": "d_fire",
+   "shape": ["#...", "####"],
+   "unit": {"name": "Harpoon Cannon", "look": "d_light", "n": 1, "hp": 104, "dmg": 52, "ivl": 3.2, "rng": 22, "spd": 3.5, "kind": "siege", "dt": "Siege", "at": "Medium", "traits": {"pierce": true, "pierceN": 2, "piercePct": 0.6}},
+   "card": {"name": "Skewer", "text": "Bolts pierce 2 more enemies for 60% damage. Can't hit flyers."},
+   "paths": {
+    "A": {"name": "Barbs", "text": "Hits deal another 30% damage over 3s.", "v": 0.3, "fit": {"base": 1}, "grow": true},
+    "B": {"name": "Hull breaker", "text": "Every 3rd tower shot: ×3 damage.", "v": 3, "fit": {"base": 1.1}, "grow": true}
+   }
+  },
+  {
+   "id": "t_earth", "name": "Crab Pens", "faction": "Tidefolk", "element": "Earth", "kind": "spawner", "rarity": "Bronze", "cost": 500, "bounty": 22, "role": "Tank", "look": "u_storm",
+   "shape": ["####"],
+   "unit": {"name": "Shellback", "look": "o_light", "n": 2, "hp": 140, "dmg": 3.6, "ivl": 1.3, "rng": 2.5, "spd": 5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"shieldWall": 0.4}},
+   "card": {"name": "Shell", "text": "Takes 40% less damage from ranged and caster units."},
+   "paths": {
+    "A": {"name": "Crushing claws", "text": "Every 4th hit stuns for 1s.", "v": 1, "fit": {"base": 1, "melee": 0.6}, "grow": true},
+    "B": {"name": "Regrowth", "text": "Heals 3% health per second.", "v": 0.03, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "t_shadow", "name": "Abyssal Shrine", "faction": "Tidefolk", "element": "Shadow", "kind": "aura", "rarity": "Silver", "cost": 600, "look": "h_shadow",
+   "shape": ["#", "#"],
+   "aura": {"traits": {"dread": 1}},
+   "card": {"name": "Dread", "text": "The first hit each round by units from adjacent buildings stuns for 1s."},
+   "paths": {
+    "A": {"name": "Crushing depths", "text": "Stunned enemies take +25% damage for 3s.", "v": 3, "fit": {"base": 1}, "grow": true},
+    "B": {"name": "Darkness", "text": "Stunned enemies also miss 30% of attacks for 3s.", "v": 0.3, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "t_light", "name": "Moonray Lagoon", "faction": "Tidefolk", "element": "Light", "kind": "spawner", "rarity": "Gold", "cost": 1100, "bounty": 50, "role": "Support", "look": "o_fire",
+   "shape": ["###", "###"],
+   "unit": {"name": "Moonray", "look": "a_storm", "n": 2, "hp": 96, "dmg": 13, "ivl": 1.2, "rng": 9, "spd": 8, "kind": "flying", "dt": "Magic", "at": "Medium", "traits": {"moonmend": {"every": 4, "n": 3, "pct": 0.08}}},
+   "card": {"name": "Moon tide", "text": "Every 4s, heals the 3 most hurt allies nearby for 8% health."},
+   "paths": {
+    "A": {"name": "Moonshell", "text": "Also gives them a 10% health shield.", "v": 0.1, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Moonrise", "text": "They also attack 15% faster for 3s.", "v": 0.15, "fit": {"base": 1}, "grow": true}
+   }
   }
  ],
  "COMMANDER_BUILDINGS": [
@@ -1148,6 +1275,26 @@
     "A": {"name": "Twins", "text": "Spawns two more, not one.", "v": 2, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Good care", "text": "Tamed units have +25% health and damage.", "v": 0.25, "fit": {"base": 1.0}, "grow": true}
    }
+  },
+  {
+   "id": "c_nest", "name": "Coinwyrm Nest", "faction": "Dragonkin", "element": "Earth", "kind": "spawner", "rarity": "Silver", "cost": 750, "bounty": 70, "role": "Scaling", "commander": "veyra", "look": "u_earth",
+   "shape": ["##.", "###"],
+   "unit": {"name": "Coinwyrm", "look": "de_earth", "n": 1, "hp": 170, "dmg": 20, "ivl": 1.1, "rng": 4, "spd": 8, "kind": "flying", "dt": "Slashing", "at": "Medium", "traits": {"hoard": 0.05}},
+   "card": {"name": "Hoard", "text": "+5% health and damage per 1,000 gold spent on your base (max +60%)."},
+   "paths": {
+    "A": {"name": "Greed", "text": "+8% per 1,000 gold (max +96%).", "v": 0.08, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Plunder", "text": "+30 gold per kill.", "v": 30, "fit": {"base": 1}, "grow": false}
+   }
+  },
+  {
+   "id": "c_pier", "name": "Wavebreaker Pier", "faction": "Tidefolk", "element": "Frost", "kind": "spawner", "rarity": "Bronze", "cost": 500, "bounty": 14, "role": "Fighter", "commander": "oren", "look": "d_shadow",
+   "shape": ["#..", "###"],
+   "unit": {"name": "Wavebreaker", "look": "h_earth", "n": 3, "hp": 64, "dmg": 6.6, "ivl": 1, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"surge": 5}},
+   "card": {"name": "Surge", "text": "Attacks twice as fast for 5s after Oren's wave."},
+   "paths": {
+    "A": {"name": "Long swell", "text": "For 8s.", "v": 8, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Surf", "text": "The wave also gives them a 30% health shield.", "v": 0.3, "fit": {"base": 1}, "grow": true}
+   }
   }
  ],
  "UNIQUE_BUILDINGS": [
@@ -1158,17 +1305,17 @@
    "card": {"name": "Last of its kind", "text": "+20% health and damage per empty place in your deck (max +60%)."},
    "paths": {
     "A": {"name": "Great antlers", "text": "Hits up to 2 more enemies beside the target for 50% damage.", "v": 0.5, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Winter's end", "text": "On death, freezes up to 3 nearby enemies for 2s.", "v": 2, "fit": {"base": 1}, "grow": true}
+    "B": {"name": "Winter's end", "text": "On death, freezes up to 3 enemies for 2s. Revives once a round at full health.", "v": 2, "fit": {"base": 1}, "grow": true}
    }
   },
   {
-   "id": "q_lantern", "name": "Widow's Lantern", "faction": "Undead", "element": "Light", "kind": "aura", "rarity": "Unique", "cost": 750, "unique": true, "look": "h_shadow",
+   "id": "q_lantern", "name": "Widow's Lantern", "faction": "Undead", "element": "Light", "kind": "aura", "rarity": "Unique", "cost": 500, "unique": true, "look": "h_shadow",
    "shape": ["#", "#"],
    "aura": {"traits": {}},
-   "card": {"name": "Vigil", "text": "Units that revive come back as themselves at 50% health, not as Skeletons."},
+   "card": {"name": "Vigil", "text": "Units that revive come back as themselves at 75% health, not as Skeletons."},
    "paths": {
-    "A": {"name": "Bright flame", "text": "They come back at 75% health.", "v": 0.75, "fit": {"base": 1.1}, "grow": false},
-    "B": {"name": "Last light", "text": "They take no damage for 1.5s after reviving.", "v": 1.5, "fit": {"base": 1}, "grow": true}
+    "A": {"name": "Bright flame", "text": "They come back at full health.", "v": 1.0, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Last light", "text": "They take no damage for 2s after reviving.", "v": 2, "fit": {"base": 1}, "grow": true}
    }
   },
   {
@@ -1177,18 +1324,38 @@
    "aura": {"traits": {}},
    "card": {"name": "Truce", "text": "Your faction bonuses at 2 affect all your units. Faction bonuses at 4 and 6 are off."},
    "paths": {
-    "A": {"name": "Alliance", "text": "All your units have +4% health and damage per active faction bonus.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Safe passage", "text": "Units from adjacent buildings have a 20% health shield that refills each round.", "v": 0.2, "fit": {"base": 1}, "grow": true}
+    "A": {"name": "Alliance", "text": "All your units have +6% health and damage per active faction bonus.", "v": 0.06, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Safe passage", "text": "Units from adjacent buildings have a 40% health shield that refills each round.", "v": 0.4, "fit": {"base": 1}, "grow": true}
    }
   },
   {
-   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 750, "unique": true, "look": "o_frost",
+   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 500, "unique": true, "look": "o_frost",
    "shape": [".##", "###"],
    "aura": {"traits": {}},
-   "card": {"name": "Rabble", "text": "Every 3rd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade."},
+   "card": {"name": "Rabble", "text": "Every 2nd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade."},
    "paths": {
     "A": {"name": "Rags to riches", "text": "Units from Bronze buildings have +10% health and damage.", "v": 0.1, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Thick skins", "text": "Units from Bronze buildings take 20% less damage from ranged and caster units.", "v": 0.2, "fit": {"base": 0.8, "ranged": 1}, "grow": true}
+    "B": {"name": "Thick skins", "text": "Units from Bronze buildings take 50% less damage from ranged and caster units.", "v": 0.5, "fit": {"base": 0.8, "ranged": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "q_egg", "name": "The Golden Egg", "faction": "Dragonkin", "element": "Fire", "kind": "spawner", "rarity": "Unique", "cost": 500, "bounty": 46, "role": "Scaling", "unique": true, "look": "b_light",
+   "shape": ["#", "#"],
+   "unit": {"name": "Dragon", "look": "o_storm", "n": 1, "hp": 300, "dmg": 30, "ivl": 1.4, "rng": 6, "spd": 8, "kind": "flying", "dt": "Magic", "at": "Heavy", "rad": 1.6, "traits": {"hatch": 4, "brood": 0.15}},
+   "card": {"name": "Last of the great dragons", "text": "Hatches in round 4. +15% health and damage per other Dragonkin building (max +90%)."},
+   "paths": {
+    "A": {"name": "Elder blood", "text": "+25% per building (max +150%).", "v": 0.25, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Molten breath", "text": "Attacks burn up to 3 enemies for 3s.", "v": 3, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "q_whirlpool", "name": "The Whirlpool", "faction": "Tidefolk", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 500, "unique": true, "look": "b_fire",
+   "shape": ["##", "#."],
+   "aura": {"traits": {}},
+   "card": {"name": "Endless tide", "text": "Your Rising Tide wave comes every 3s."},
+   "paths": {
+    "A": {"name": "Flood", "text": "The wave also slows all enemies by 40% for 2s.", "v": 0.4, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Overflow", "text": "Healing past full health becomes a shield (max 30%).", "v": 0.3, "fit": {"base": 1}, "grow": true}
    }
   }
  ],
@@ -1200,7 +1367,9 @@
   {"id": "n_morthen", "name": "The Rime Crypt", "faction": "Undead", "element": "Frost", "kind": "spawner", "rarity": "Gold", "hero": true, "cost": 1100, "bounty": 100, "role": "Splash", "look": "de_fire", "shape": [".#.", "###"], "unit": {"name": "Morthen Coldgrave", "hp": 165, "dmg": 70, "ivl": 2, "rng": 15, "spd": 5, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {}, "look": "u_light", "n": 1}, "card": {"name": "Ice burst", "text": "Hits also deal 60% damage to 2 enemies nearby."}, "abilities": [{"name": "Ice burst", "text": "Hits also deal 60% damage to 2 enemies nearby.", "gives": {"splash": {"r": 3, "pct": 0.6}}}, {"name": "Bitter cold", "text": "Hits slow enemies by 30%.", "gives": {"slow": true}}, {"name": "Raise dead", "text": "Enemies he kills rise as Skeletons.", "gives": {"summonOnKill": true}}, {"name": "Blizzard", "text": "Every 8s, a storm damages and slows enemies for 4s.", "gives": {"blizzard": {"every": 8, "t": 4, "r": 4, "n": 6, "dps": 0.3, "slow": 0.3}}}, {"name": "Deep freeze", "text": "Blizzard starts by freezing enemies for 2s.", "gives": {"deepFreeze": 2}}]},
   {"id": "n_ixara", "name": "The Pyre Stage", "faction": "Demons", "element": "Fire", "kind": "spawner", "rarity": "Gold", "hero": true, "cost": 1100, "bounty": 100, "role": "Glass cannon", "look": "c_pen", "shape": ["#.#", "###"], "unit": {"name": "Ixara Flamedancer", "hp": 135, "dmg": 52, "ivl": 1.1, "rng": 14, "spd": 7, "kind": "ranged", "dt": "Slashing", "at": "Light", "traits": {}, "look": "de_frost", "n": 1}, "card": {"name": "Burning glaives", "text": "Hits burn enemies for 3s."}, "abilities": [{"name": "Burning glaives", "text": "Hits burn enemies for 3s.", "gives": {"burn": true}}, {"name": "Piercing throw", "text": "Also hits 2 enemies behind the target for 60% damage.", "gives": {"pierce": true, "pierceN": 2, "piercePct": 0.6}}, {"name": "Fire dance", "text": "+8% attack speed per attack (max +80%). Resets each round.", "gives": {"fireDance": {"step": 0.08, "max": 0.8}}}, {"name": "Combustion", "text": "Burning enemies explode on death for 20% of their health.", "gives": {"combust": 0.2}}, {"name": "Inferno", "text": "Every 8s, throws a glaive at up to 6 enemies at once.", "gives": {"inferno": {"every": 8, "n": 6}}}]},
   {"id": "n_saela", "name": "Sunfeather Eyrie", "faction": "Beastkin", "element": "Light", "kind": "spawner", "rarity": "Gold", "hero": true, "cost": 1100, "bounty": 100, "role": "Anti-air", "look": "e_earth", "shape": [".#.", "###", ".#."], "unit": {"name": "Saela Sunfeather", "hp": 185, "dmg": 34, "ivl": 1.1, "rng": 10, "spd": 9, "kind": "flying", "dt": "Piercing", "at": "Light", "traits": {}, "look": "o_storm", "n": 1}, "card": {"name": "Sky hunter", "text": "×2 damage to flyers."}, "abilities": [{"name": "Sky hunter", "text": "×2 damage to flyers.", "gives": {"skyguard": 1}}, {"name": "Blinding light", "text": "Hits make enemies miss 30% of attacks for 3s.", "gives": {"peck": 0.3}}, {"name": "Lead the flock", "text": "All your flyers deal +20% damage.", "gives": {"flock": 0.2}}, {"name": "Sun lance", "text": "Every 4th attack deals ×3 damage.", "gives": {"lance": {"every": 4, "mult": 3}}}, {"name": "Sunburst", "text": "Every 8s, blinds and damages 5 enemies and heals 5 allies.", "gives": {"sunburst": {"every": 8, "n": 5, "mult": 1, "blind": 0.3}}}]},
-  {"id": "n_aurum", "name": "The Gilded Vault", "faction": "Automata", "element": "Light", "kind": "spawner", "rarity": "Gold", "hero": true, "cost": 1100, "bounty": 100, "role": "Tank", "look": "o_fire", "shape": ["###", "###"], "unit": {"name": "Aurum", "hp": 1100, "dmg": 18, "ivl": 1.6, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {}, "rad": 1.6, "look": "a_fire", "n": 1}, "card": {"name": "Taunt", "text": "Every 6s, up to 3 enemies must attack Aurum for 3s."}, "abilities": [{"name": "Taunt", "text": "Every 6s, up to 3 enemies must attack Aurum for 3s.", "gives": {"challenge": true}}, {"name": "Mirror plating", "text": "Ranged attackers take 40% of their damage back.", "gives": {"mirror": 0.4}}, {"name": "Self-repair", "text": "Heals 2% of its health per second.", "gives": {"regen": true}}, {"name": "Guardian field", "text": "Every 8s, shields nearby allies for 10% of Aurum's health.", "gives": {"field": {"every": 8, "pct": 0.1}}}, {"name": "Rebuild", "text": "Once a round, revives at 50% health.", "gives": {"rebuild": 0.5}}]}
+  {"id": "n_aurum", "name": "The Gilded Vault", "faction": "Automata", "element": "Light", "kind": "spawner", "rarity": "Gold", "hero": true, "cost": 1100, "bounty": 100, "role": "Tank", "look": "o_fire", "shape": ["###", "###"], "unit": {"name": "Aurum", "hp": 1100, "dmg": 18, "ivl": 1.6, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {}, "rad": 1.6, "look": "a_fire", "n": 1}, "card": {"name": "Taunt", "text": "Every 6s, up to 3 enemies must attack Aurum for 3s."}, "abilities": [{"name": "Taunt", "text": "Every 6s, up to 3 enemies must attack Aurum for 3s.", "gives": {"challenge": true}}, {"name": "Mirror plating", "text": "Ranged attackers take 40% of their damage back.", "gives": {"mirror": 0.4}}, {"name": "Self-repair", "text": "Heals 2% of its health per second.", "gives": {"regen": true}}, {"name": "Guardian field", "text": "Every 8s, shields nearby allies for 10% of Aurum's health.", "gives": {"field": {"every": 8, "pct": 0.1}}}, {"name": "Rebuild", "text": "Once a round, revives at 50% health.", "gives": {"rebuild": 0.5}}]},
+  {"id": "n_kaelith", "name": "The Ember Throne", "faction": "Dragonkin", "element": "Fire", "kind": "spawner", "rarity": "Gold", "hero": true, "cost": 1100, "bounty": 100, "role": "Scaling", "look": "o_light", "shape": ["###", ".##"], "unit": {"name": "Kaelith Embermaw", "look": "b_frost", "hp": 520, "dmg": 38, "ivl": 1.4, "rng": 3, "spd": 6, "kind": "melee", "dt": "Magic", "at": "Heavy", "rad": 1.4, "traits": {}, "n": 1}, "card": {"name": "Fire breath", "text": "Every 3rd hit burns up to 3 enemies for 3s."}, "abilities": [{"name": "Fire breath", "text": "Every 3rd hit burns up to 3 enemies for 3s.", "gives": {"breath": {"every": 3, "r": 3.5, "t": 3, "dps": 0.4}}}, {"name": "King's wrath", "text": "Deals up to +50% damage as his health drops.", "gives": {"kingsWrath": 0.5}}, {"name": "Burning scales", "text": "Melee attackers burn for 3s.", "gives": {"scales": 0.3}}, {"name": "Wings", "text": "Once a round, leaps to the enemy back line and burns up to 3 enemies.", "gives": {"sneak": true, "wings": {"r": 4, "dps": 0.6}}}, {"name": "Dragon form", "text": "Once a round, below half health, heals 50% and deals ×1.5 damage.", "gives": {"dragonForm": {"heal": 0.5, "mult": 1.5}}}]},
+  {"id": "n_nereza", "name": "The Drowned Gate", "faction": "Tidefolk", "element": "Shadow", "kind": "spawner", "rarity": "Gold", "hero": true, "cost": 1100, "bounty": 100, "role": "Control", "look": "b_earth", "shape": ["##", "##"], "unit": {"name": "Nereza Deepcaller", "look": "de_storm", "hp": 205, "dmg": 48, "ivl": 1.4, "rng": 14, "spd": 5.5, "kind": "caster", "dt": "Magic", "at": "Medium", "rad": 1.2, "traits": {}, "n": 1}, "card": {"name": "Tentacles", "text": "Attacks also hit 2 enemies near the target for 50% damage."}, "abilities": [{"name": "Tentacles", "text": "Attacks also hit 2 enemies near the target for 50% damage.", "gives": {"splash": {"r": 3, "pct": 0.5}, "tentacle": true}}, {"name": "Drag under", "text": "Every 4th hit stuns for 1s.", "gives": {"shortCircuit": 1}}, {"name": "Ink cloud", "text": "Hits make enemies miss 25% of attacks for 3s.", "gives": {"peck": 0.25}}, {"name": "Grasp", "text": "Every 8s, pulls up to 3 back line enemies toward her.", "gives": {"grasp": {"every": 8, "n": 3, "r": 32, "pull": 12}}}, {"name": "Kraken", "text": "Every 10s, 5 enemies with the most health take 150% damage and a 1s stun.", "gives": {"kraken": {"every": 10, "n": 5, "mult": 1.5, "t": 1}}}]}
  ],
  "SUMMONS": {
   "headsman": {"name": "The Headsman", "rad": 1.6, "hp": 560, "dmg": 44, "ivl": 1.6, "rng": 3, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"splash": {"r": 2.5, "pct": 0.6}, "unstoppable": true}},
@@ -1277,6 +1446,7 @@
    "rollMax": 25,
    "rollSteps": 8,
    "aetherChance": 0.01,
+   "aetherMore": 0.05,
    "traitChance": 0.1667,
    "traitRank": 2,
    "uniqueChance": 0.67,
@@ -1331,6 +1501,8 @@
    {"id": "r_demons", "tag": "Demons", "name": "Infernal Brand"},
    {"id": "r_beastkin", "tag": "Beastkin", "name": "Primal Fang"},
    {"id": "r_automata", "tag": "Automata", "name": "Clockwork Heart"},
+   {"id": "r_dragonkin", "tag": "Dragonkin", "name": "Ember Fang"},
+   {"id": "r_tidefolk", "tag": "Tidefolk", "name": "Pearl of the Deep"},
    {"id": "r_fire", "tag": "Fire", "name": "Ember Heart"},
    {"id": "r_frost", "tag": "Frost", "name": "Rime Shard"},
    {"id": "r_storm", "tag": "Storm", "name": "Thunder Horn"},
@@ -1417,7 +1589,7 @@
    {"id": "veins", "name": "Empty Veins", "text": "no gold mines. Both sides start with +1,500 gold.", "on": true, "v": {"gold": 1500}},
    {"id": "rust", "name": "Rust Moon", "text": "all units are Unarmored.", "on": true, "v": {}},
    {"id": "restless", "name": "Restless Dead", "text": "units that die come back as Skeletons for the other side.", "on": true, "v": {"hp": 88, "dmg": 8.8}},
-   {"id": "banners", "name": "Gathered Banners", "text": "every faction and element bonus counts 1 more building.", "on": true, "v": {"n": 1}},
+   {"id": "banners", "name": "Gathered Banners", "text": "every faction and element bonus except Aether counts 1 more building.", "on": true, "v": {"n": 1}},
    {"id": "crumble", "name": "Crumbling Walls", "text": "both towers start at 50% health.", "on": false, "v": {"life": 0.5}},
    {"id": "riven", "name": "Split Lane", "text": "2 separate lanes. Pick one for each building.", "on": false, "v": {"lanes": 2, "share": 0.67, "hold": 2, "income": 50}},
    {"id": "outpost", "name": "The Outpost", "text": "more army health there takes it. Then 2 marked buildings spawn there.", "on": true, "elite": true, "v": {"lane": 1.4, "r": 8, "take": 3, "more": 1.2, "n": 2, "foe": 0, "foeLate": -0.08}},
@@ -1479,7 +1651,9 @@
     "towerText": "−15 damage, but +5 for each tamed unit alive.",
     "baseText": "A paw. 36 tiles.",
     "v": {"tame": 3, "tameN": 2, "tamePrice": 8, "tameAgain": 0.25, "tameSmall": 0.25, "towerDmg": -15, "towerTame": 5}, "per": 0,
-    "base": [".00..00.", "200..002", "30000003", "20000002", "20000002", "30000003", ".300003.", "........"]}
+    "base": [".00..00.", "200..002", "30000003", "20000002", "20000002", "30000003", ".300003.", "........"]},
+   {"id": "veyra", "name": "Veyra Coinkeeper", "motto": "Everything has a price", "building": "c_nest", "crowns": 160, "text": "Buildings and their upgrades always sell for their full price.", "towerText": "−15 damage, but up to +45 as its health drops.", "baseText": "A coin. 36 tiles.", "v": {"fullSale": 1, "towerDmg": -15, "towerWrath": 45}, "per": 0, "base": ["........", ".200002.", "20000002", "00000000", "00000000", "30000003", ".300003.", "..3333.."]},
+   {"id": "oren", "name": "Oren Highwater", "motto": "Wait for the wave", "building": "c_pier", "crowns": 160, "text": "Once per combat, send a wave that pushes every enemy back and heals your units for 10% health. −100 income.", "towerText": "Every 4th shot also hits 2 more enemies.", "baseText": "A harbor. 36 tiles.", "v": {"wave": 8, "waveHeal": 0.1, "income": -100, "towerBreak": 4}, "per": 0, "base": ["00033000", "00033000", "00022000", "00022000", "00000000", "32000023", "........", "........"]}
   ],
   "NAMES": {
    "currency": "Crowns",
@@ -1499,7 +1673,9 @@
     "Undead": ["Restless Barrow", "Ashen Host"],
     "Demons": ["Brimstone Cult", "Pit Legion"],
     "Beastkin": ["Thornhide Pack", "Moonrun Herd"],
-    "Automata": ["Rustwake Column", "Brasswork Legion"]
+    "Automata": ["Rustwake Column", "Brasswork Legion"],
+    "Dragonkin": ["Emberhoard Brood", "Cinderscale Flight"],
+    "Tidefolk": ["Drowned Fleet", "Saltreef Raiders"]
    },
    "elites": {
     "Humans": "Order of the Silver Lance",
@@ -1509,7 +1685,9 @@
     "Undead": "Lich-Captain's Guard",
     "Demons": "Archfiend's Chosen",
     "Beastkin": "Greatmane's Hunt",
-    "Automata": "The Overseer's Guard"
+    "Automata": "The Overseer's Guard",
+    "Dragonkin": "The Wyrmking's Flight",
+    "Tidefolk": "The Abyssal Court"
    }
   },
   "MAP_STRAIGHT": 0.85

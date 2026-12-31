@@ -313,6 +313,7 @@ func shapes() -> int:
 	var Sim = load("res://godot/sim/sim.gd")
 	var GD = load("res://godot/sim/game_data.gd")
 	var BM = load("res://godot/battle_ui/building_models.gd")
+	var Lent = load("res://godot/battle/lent.gd")
 	var bad := []
 	var ok := func(yes: bool, what: String) -> void:
 		if not yes: bad.append(what); print("FAIL shapes: ", what)
@@ -325,7 +326,8 @@ func shapes() -> int:
 			for c in Sim.tiles(def, t): ok.call(Sim.tiles(def, t + 1).has(Vector2i(f.y - 1 - c.y, c.x)), "%s: turn %d leads to the next" % [def.id, t])
 		for art in [true, false]: # both art sets: a height for each tile and no other, and nothing far outside them
 			var m: Node3D = BM.model(def, {"lv": 9, "team": 0, "path": "A", "classic": art})
-			ok.call(m.get_meta("tops").size() == n and m.get_meta("top") > 0.4, "%s: its model stands on its tiles" % def.id)
+			var bare := 1 if Lent.building(def.id) != "" else 0   # a borrowed model may leave a tile free (docs/building-models.md)
+			ok.call(m.get_meta("tops").size() in [n, n - bare] and m.get_meta("top") > 0.4, "%s: its model stands on its tiles" % def.id)
 			var box: AABB = m.get_node("Model/Still").mesh.get_aabb()
 			ok.call(absf(box.position.x) <= def.w / 2.0 + 0.35 and box.end.x <= def.w / 2.0 + 0.35 and absf(box.position.z) <= def.h / 2.0 + 0.35 and box.end.z <= def.h / 2.0 + 0.35, "%s: its model keeps to its box (%s)" % [def.id, box])
 			m.free()

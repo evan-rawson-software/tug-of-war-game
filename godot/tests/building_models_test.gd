@@ -19,6 +19,7 @@ const Shape := preload("res://godot/battle_ui/building_shape.gd")
 const Trim := preload("res://godot/battle_ui/building_trim.gd")
 const Mine := preload("res://godot/battle_ui/gold_mine.gd")
 const Lent := preload("res://godot/battle/lent.gd")
+const CT := preload("res://godot/ui/core/card_text.gd")
 # metres an ink building may stand over the edge of its tiles, below knee height: its body hardly, the growths of an element a little (at level 10 the ground
 # breaks open round it); and higher up (its eaves)
 const LOW := 0.42
@@ -32,7 +33,7 @@ func run() -> bool:
 	_ink()
 	dir = "res://assets/buildings/v2"
 	if OS.get_environment("TOW_BUILDINGS_DIR") != "": dir = OS.get_environment("TOW_BUILDINGS_DIR")
-	for id in (GD.BUILDINGS + (GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS).filter(func(b): return Lent.building(b.id) == "")).map(func(b): return b.id):
+	for id in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS).filter(func(b): return Lent.building(b.id) == "").map(func(b): return b.id):
 		var got := []
 		for path in [dir + "/%s.glb" % id, dir + "/lod/%s.glb" % id]:
 			ok(FileAccess.file_exists(path), "%s: no %s" % [id, path])
@@ -50,10 +51,10 @@ func run() -> bool:
 	_lent()
 	return true
 
-# a unique building, or a commander's, without its own model stands in another's, which is there in every art set and was made for the same shape (lent.gd)
+# a building without its own model stands in another's, which is there in every art set and was made for the same shape (lent.gd)
 func _lent() -> void:
 	var gs = root.get_node_or_null("GameSettings"); var art = gs.debug.art_set if gs else ""
-	for def in GD.UNIQUE_BUILDINGS + GD.COMMANDER_BUILDINGS:
+	for def in GD.BUILDINGS.filter(func(b): return b.has("look")) + GD.UNIQUE_BUILDINGS + GD.COMMANDER_BUILDINGS:
 		for a in ["ink", "warband", "classic"]:
 			if gs: gs.debug.art_set = a
 			ok(BM.has_model(def.id), "%s: nothing to draw it with in %s" % [def.id, a])
@@ -63,11 +64,12 @@ func _lent() -> void:
 		ok(GD.DEF.has(by), "%s borrows %s, which isn't there" % [def.id, by])
 		if not GD.DEF.has(by): continue
 		var q := Shape.shape_of(GD.DEF[by]); var m := Shape.shape_of(def)
-		ok((q.w == m.w and q.h == m.h and q.cells.all(func(c): return m.has.has(c))) or (q.w <= m.w and q.h <= m.h and m.has.size() == m.w * m.h) or q.cells.size() == 1, "%s borrows %s, which doesn't fit on its tiles" % [def.id, by])
+		var on: Array = CT.cells_of(GD.DEF[by], BM._turned(q.key, m.key))      # as Ink Legend turns it
+		ok((on.reduce(func(b, c): return b.max(c), Vector2i.ZERO) == Vector2i(m.w - 1, m.h - 1) and on.all(func(c): return m.has.has(c))) or (q.w <= m.w and q.h <= m.h and m.has.size() == m.w * m.h) or q.cells.size() == 1, "%s borrows %s, which doesn't fit on its tiles" % [def.id, by])
 		if def.get("unit") != null and Lent.unit(def.unit.name.to_lower().replace(" ", "_")) != "": ok(ResourceLoader.exists("res://assets/units/v2/lod/%s.glb" % BM._slug(def.unit.name)), def.id + ": no model for its unit")
 	if gs: gs.debug.art_set = art
 	# one made for the same tiles is turned onto them
-	for x in [["##./###", "##./###", 0], [".#./###", ".#/##/.#", 3], [".#/.#/##", "#../###", 1], ["..#/###", "#../###", 0]]:
+	for x in [["##./###", "##./###", 0], [".#./###", ".#/##/.#", 3], [".#/.#/##", "#../###", 1], ["..#/###", "#../###", 0], ["..##/####", "####/###.", 2]]:
 		ok(BM._turned(x[0], x[1]) == x[2], "%s stands on %s after %d quarter turns, not %d" % [x[0], x[1], x[2], BM._turned(x[0], x[1])])
 
 # ---------- Ink Legend ----------
@@ -75,7 +77,7 @@ func _ink() -> void:
 	var gs = root.get_node_or_null("GameSettings"); var art = gs.debug.art_set if gs else ""
 	if gs: gs.debug.art_set = "ink"
 	ok(BM.art() == "ink", "Ink Legend is the art drawn")
-	for def in GD.BUILDINGS + (GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS).filter(func(b): return Lent.building(b.id) == "" or Ink.has_building(b.id)): if _ink_files(def.id): _ink_one(def)
+	for def in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS).filter(func(b): return Lent.building(b.id) == "" or Ink.has_building(b.id)): if _ink_files(def.id): _ink_one(def)
 	var Defs = preload("res://godot/battle/tools/hero_defs.gd")
 	for def in Defs.all() + Defs.drafts().filter(func(b): return b.has("shape")): if Ink.has_building(def.id) and _ink_files(def.id): _ink_one(def)
 	if _ink_files("gold_mine"): _ink_mine()

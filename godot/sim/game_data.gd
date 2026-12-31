@@ -4,9 +4,15 @@ extends RefCounted
 
 const PATH := "res://godot/data/game_data.json"
 # Aether (Evan, 2026-12-22: "Add a special element that is rare and does +10% to all elements"): an offered building comes as Aether
-# in place of its own element with a chance of RUN_CFG.aetherChance (run.gd rollFor). It has no bonus of its own: it counts for the
-# element you have most of, or for every one tied for most (sim.gd topElements).
+# in place of its own element with a chance of RUN_CFG.aetherChance (run.gd rollFor). Since 2026-12-30 it counts for itself alone, with a
+# bonus at 1, 2 and 3 buildings (sim.gd starlight), and nothing but those buildings adds to it: no tower, relic, commander or twist.
 const AETHER := "Aether"
+const STEPS := [2, 4, 6]          # how many different buildings of a faction or an element switch its bonus on, and make it stronger
+const AETHER_STEPS := [1, 2, 3]
+static func steps(tag: String) -> Array: return AETHER_STEPS if tag == AETHER else STEPS
+# the highest of them that a count has reached, or 0
+static func reached(tag: String, n: int) -> int:
+	return steps(tag).reduce(func(at, x): return x if n >= x else at, 0)
 
 static var loaded := false
 static var TYPE_TABLE: Dictionary

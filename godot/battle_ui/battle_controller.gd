@@ -27,11 +27,12 @@ const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 signal changed                       # the base or the selection changed: redraw the build HUD and the board
 signal phase_changed(from: String, to: String)
 signal unit_stepped(id: int)         # Next unit went to this one: the screen brings it into view
-signal acted(what: String, uid: int) # place, lift, upgrade, path, sell, mine, tower, element, refused: for the screen's sounds and sparkle
+signal acted(what: String, uid: int) # place, lift, upgrade, path, sell, mine, tower, element, wave, refused: for the screen's sounds and sparkle
 
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
 const DMG := ["Slashing", "Piercing", "Magic", "Siege"]
 const TRAIT := {
+	"pierceN": "Pierce", "piercePct": "Pierce",   # (how many more, and how much)
 	"mark": "Mark", "guard": "Taunt", "reach": "Hits flyers", "cloak": "Stealth until it attacks", "lifesteal": "Lifesteal", "splash": "Splash",
 	"slow": "Slows", "breach": "Breach shot", "heal": "Heals allies", "summonOnDeath": "Revives as a Skeleton",
 	"deathBurst": "Explodes on death", "growOnKill": "Bloodlust", "execute": "Execute", "shred": "Vulnerable", "weaken": "Weaken", "pierce": "Pierce",
@@ -43,11 +44,19 @@ const TRAIT := {
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
 	"graves": "Mass grave", "coins": "Burial coins", "recast": "Recast", "chimera": "Chimera", "tamer": "Litter", "plated": "Plating",
 	"thorns": "Thorns", "shielded": "Shielded", "volatile": "Volatile", "freezing": "Freezing", "vampiric": "Vampiric", "splitting": "Splitting",   # found with the building (RUN.TRAITS)
-	"lonely": "Last of its kind", "blink": "Shadowstep", "sneak": "Teleports to the back line", "slip": "Can't be targeted after a pounce",
+	"lonely": "Last of its kind", "blink": "Shadowstep", "sneak": "Teleports to the back line", "slip": "Hides after its first hit",
 	# the heroes', by the names of the abilities that give them (HERO_BUILDINGS)
 	"riposte": "Riposte", "vanish": "Vanish", "rechain": "Kill chain", "clap4": "Thunderclap", "hammer": "Hammer throw", "barkGift": "Living armor", "rebirth": "Rebirth",
 	"rage": "Rage", "trophyHunt": "Collector", "undying": "Too angry to die", "blizzard": "Blizzard", "deepFreeze": "Deep freeze", "fireDance": "Fire dance", "combust": "Combustion", "inferno": "Inferno",
 	"flock": "Lead the flock", "lance": "Sun lance", "sunburst": "Sunburst", "field": "Guardian field", "rebuild": "Rebuild",
+	"breath": "Fire breath", "kingsWrath": "King's wrath", "scales": "Burning scales", "wings": "Wings", "dragonForm": "Dragon form",
+	"tentacle": "Tentacles", "shortCircuit": "Stuns every 4th hit", "grasp": "Grasp", "kraken": "Kraken",
+	# Dragonkin and Tidefolk (godot/sim/dragon_tide.gd): their abilities, what their auras give and their paths
+	"kindle": "Kindle", "hotBlood": "Hot blood", "down": "Forces flyers to land", "crash": "Crash", "skybane": "Talons", "coldBreath": "Frost breath", "brittle": "Brittle",
+	"hoardShield": "Golden scales", "hoardShare": "Shared hoard", "packFury": "Pack fury", "bloodFury": "Blood fury", "phoenix": "Revives", "firstThrow": "First throw", "glare": "Glare",
+	"hoard": "Hoard", "plunder": "Plunder", "hatch": "Hatches late", "brood": "Last of the great dragons", "sear": "Molten breath",
+	"dread": "Dread", "dreadVuln": "Crushing depths", "dreadBlind": "Darkness", "boil": "Scald", "scald": "Burning steam", "frostbite": "First hit freezes", "shieldWall": "Ranged resistance",
+	"moonmend": "Moon tide", "moonShell": "Moonshell", "moonHaste": "Moonrise", "surge": "Surge", "surf": "Surf",
 }
 const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
@@ -69,6 +78,7 @@ var look := -1                       # co-op: whose it is, by player number, whe
 var _tower_open := ""                # the pick asked for: the tower's "element" or "faction", or Fenja's "tame" (picking_element, picking_faction and picking_tame say whether it shows)
 var sel_tower := false               # in a fight: your tower is selected, and picking an enemy has it shoot at that one
 var _aim_sent := -1                  # co-op: the pick on its way to the host (-1: none, 0: back to the nearest)
+var _wave_sent := false              # co-op: Oren's wave is on its way to the host: a second press asks for nothing more
 var rot := 0                         # the card's quarter turns clockwise
 var hint := ""
 var just_placed := 0
@@ -80,7 +90,7 @@ var access_speed := 1.0              # Accessibility: Battle speed (×1, ×0.75,
 var battle_n := 0
 var _last_phase := ""
 var fought := []           # each side's buildings as this round of combat began, or the last one while building: the sold ones too (damage_list.gd)
-# co-op over the network (godot/net/coop_session.gd): every building action, the round start and the tower's target in a fight go through `net`,
+# co-op over the network (godot/net/coop_session.gd): every building action, the round start, and in a fight the tower's target and Oren's wave go through `net`,
 # whose host puts them in one order and sends them back to every copy (lockstep: each copy runs the same battle from
 # the same setup and the same ordered actions). null in a solo battle and in the local test battle.
 #   net.battle_request(name, args) -> void   a building action of this player (or "ready" for the round)
@@ -125,7 +135,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	battle_n += 1
 	sel_card = ""   # the player picks the first building too (Evan, 2026-12-27)
 	lane = Sim.laneFor(side())
-	sel_tower = false; _aim_sent = -1; _tame_sent = false
+	sel_tower = false; _aim_sent = -1; _wave_sent = false; _tame_sent = false
 	sel_uid = 0; _tower_open = ""; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
 	fought = []
 	_last_phase = st.phase; at = -1
@@ -221,7 +231,7 @@ func _check_phase() -> void:
 		_tower_open = "tame" if can_tame() else ""; _tame_sent = false
 	if sel_unit >= 0 and _unit(sel_unit) == null: sel_unit = -1
 	if looking(): sel_uid = 0
-	if st.phase != "combat": sel_tower = false; _aim_sent = -1
+	if st.phase != "combat": sel_tower = false; _aim_sent = -1; _wave_sent = false
 	phase_changed.emit(from, st.phase)
 	changed.emit()
 
@@ -655,7 +665,7 @@ func select_building(uid: int) -> void:
 	cell_tap(c.x, c.y)
 
 func lonely_aura(b, s = shown_side()) -> bool:
-	if b == null or b.def.kind != "aura" or Sim.base_id(b.def) in ["q_beggar", "q_parley"]: return false   # those two work on the whole base
+	if b == null or b.def.kind != "aura" or Sim.base_id(b.def) in ["q_beggar", "q_parley", "q_whirlpool"]: return false   # those work on the whole base
 	for n in Sim.auraTouch(s, b):
 		if n.def.kind == "spawner": return false
 	return true
@@ -842,7 +852,7 @@ func faction_choices() -> Array:
 		var text: String = Tags.bonus_line(fa, [n, to])
 		if text == "": text = Tags.bonus_now(fa, to)
 		var step := 2 if to <= 2 else (4 if to <= 4 else 6)
-		return {"fa": fa, "from": n, "to": to, "on": [2, 4, 6].any(func(x): return n < x and to >= x), "text": text,
+		return {"fa": fa, "from": n, "to": to, "on": GD.reached(fa, to) > GD.reached(fa, n), "text": text,
 			"short": "%s[b]%s[/b]" % ["At %d: " % step if to < step else "", Tags.bonus_name(fa, step)],
 			"tip": "[b][color=%s]%s  %d → %d[/color][/b]\n%d in your deck. %s" % [GOLD_T, fa, n, to, int(has.get(fa, 0)), text]})
 
@@ -869,7 +879,7 @@ func element_choices() -> Array:
 				on = true
 				tip += "\n[color=%s][b]%s %d:[/b][/color] %s" % [GOLD_T, i[0], x[0], x[1]]
 		tip += "\n" + ElementTip.bb(el)
-		for other in GD.ELEMENTS:   # your Aether buildings move on to this one
+		for other in GD.ELEMENTS:   # the Singing Spire moves on to this one
 			if then.get(other, 0) < s.counts.get(other, 0): tip += "\n%s %d → %d" % [other, s.counts[other], then.get(other, 0)]
 		out.append({"el": el, "from": n, "to": to, "on": on, "text": CT.tower_shot(el), "tip": tip})
 	return out
@@ -885,7 +895,7 @@ static func net_args_ok(a: String, args) -> bool:
 		"put": return args.size() == 4 and args.all(isint) and args[3] >= 0 and args[3] <= 3
 		"upgrade": return args.size() == 2 and isint.call(args[0]) and (args[1] == null or args[1] in ["A", "B"])
 		"choosePath": return args.size() == 2 and isint.call(args[0]) and args[1] in ["A", "B"]
-		"upgradeMine", "upgradeTower": return args.is_empty()
+		"upgradeMine", "upgradeTower", "wave": return args.is_empty()
 		"chooseElement": return args.size() == 1 and typeof(args[0]) == TYPE_STRING and args[0] in GD.ELEMENTS
 		"ahead": return args.size() == 2 and isint.call(args[0]) and _is_lane(args[1])
 		"lane": return args.size() == 2 and isint.call(args[0]) and _is_lane(args[1])
@@ -958,6 +968,11 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 			if mine and args[0] == _aim_sent: _aim_sent = -1
 			changed.emit()
 			return ok   # an enemy that fell meanwhile is no mistake of the player's
+		"wave":
+			ok = Sim.DragonTide.wave(st, si)
+			if mine: _wave_sent = false
+			changed.emit()
+			return ok   # nor a round that ended first
 	if mine and not ok: _sent = 0; acted.emit("refused", 0)
 	if si == 2 * look and sel_uid:   # they sold or picked up the building you were reading
 		var it = building(sel_uid)
@@ -985,6 +1000,7 @@ func _stand_in(si: int) -> void:
 # the host refused one of this player's actions (it came too late)
 func net_refused(a: String) -> void:
 	if a == "aim": _aim_sent = -1; changed.emit(); return
+	if a == "wave": _wave_sent = false; changed.emit(); return
 	_sent = 0; _tame_sent = false
 	hint = "The round has already started." if a == "late" else "That didn't go through: the host's battle had changed."
 	acted.emit("refused", 0)
@@ -1155,7 +1171,7 @@ func info() -> Dictionary:
 	var twice := [] if b == null or b.held else _again(s, b)
 	var hero := Heroes.is_one(def)
 	if hero: out.ability = _hero_does(def, L, out.chips)
-	if wakes(def): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
+	if wakes(def) and not def.unit.traits.has("hatch"): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
 	if def.get("unit") != null:
 		var spec = _spec(s, b) if b != null else card_unit(def)
 		var n := int(spec.get("n", def.unit.n))
@@ -1188,7 +1204,7 @@ func info() -> Dictionary:
 			for x in twice: if not x in why: why.append(x)
 			if hero and times > 1: chip.call("+%d%% health and damage" % roundi(100 * (pow(1 + Sim.C("heroMore"), times - 1) - 1)), "\n".join(why))   # he comes once, and stronger (Sim.hearten)
 			elif times > 1: chip.call("Spawns ×%d" % times, "\n".join(why))
-			var own_words := trait_words(def.unit.get("traits", {}).merged(Heroes.gives(def, L)))
+			var own_words := _told(def, L, b)
 			for w in trait_words(spec.get("traits", {}).keys().filter(func(k): return k not in found_traits(spec.traits))):   # (the traits it was found with, and its neighbours', have a line of their own)
 				if not (w in own_words): chip.call(w)
 		for id in relic_marks(s).by.get(b.uid, []):
@@ -1231,9 +1247,11 @@ func _hatch(s, def: Dictionary, u: Dictionary) -> Dictionary:
 # the paths a placed building has: one, both with Master's Blueprint, or none yet
 func _paths_of(b) -> Array: return ["A", "B"] if Sim.hasBoth(b, b.level) else [b.path] if b.path != null else []
 
-# the round a sleeping building wakes in (the Titan's Cradle, or any with Tidecaller's Conch), 0 for one that sends its units now
+# the round a sleeping building wakes in (the Titan's Cradle, The Golden Egg, or any with Tidecaller's Conch), 0 for one that sends its units now
 func wakes(def: Dictionary) -> int:
 	if def.get("unit") == null: return 0
+	var hatch := int(Sim.num(def.unit.traits.get("hatch")))
+	if st.round < hatch: return hatch   # The Golden Egg
 	if not Sim.truthy(def.unit.traits.get("titan")): return st.round + 1 if Sim.truthy(shown_side().rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 else 0   # as Sim.ebb
 	if st.round % Sim.TITAN_EVERY == 0: return 0
 	return (int(st.round) / Sim.TITAN_EVERY + 1) * Sim.TITAN_EVERY
@@ -1248,6 +1266,9 @@ func card_unit(def: Dictionary) -> Dictionary:
 	if side().rules.get("skyhook") and u.kind == "melee": u = u.merged({"traits": u.get("traits", {}).merged({"reach": true}, true)}, true)   # as Sim.effectiveSpec
 	var lone := Uniques.grow(def, int(Sim.num(side().rules.get("empty"))))   # the White Stag's, too
 	if lone != 1.0: u = u.merged({"hp": u.hp * lone, "dmg": u.dmg * lone}, true)
+	if u.traits.has("hoard") or u.traits.has("brood"):   # and what your base gives a Coinwyrm and The Golden Egg's Dragon
+		u = u.duplicate()
+		Sim.DragonTide.baseStats(side(), null, u)
 	var s = side()
 	# the relics that work wherever it stands (Sim.relicStats)
 	var k: float = UpgradeView.relics(s.rules, def) + (Sim.C("keystone") * s.towerLvl if s.rules.get("keystone") else 0.0)
@@ -1320,8 +1341,18 @@ func trait_words(t) -> Array:
 	var out := []
 	if t == null: return out
 	for k in t:
-		if TRAIT.has(k): out.append(TRAIT[k])
+		if TRAIT.has(k) and not TRAIT[k] in out: out.append(TRAIT[k])
 	return out
+
+# the traits its own card and its path's line tell of already, by name
+func _told(def: Dictionary, level: int, b = null) -> Array:
+	var u: Dictionary = def.unit.duplicate(true)
+	u.traits = u.get("traits", {}).merged(Heroes.gives(def, level))
+	if b != null:
+		var was = b.path
+		for p in _paths_of(b): b.path = p; Sim.selfPath(u, b, level)
+		b.path = was
+	return trait_words(u.traits)
 
 # the traits a unit has from the building it came out of (RUN.TRAITS), by id: the panel gives each its icon and line, so they are no chips
 func found_traits(t) -> Array:
@@ -1407,14 +1438,16 @@ func bonus_lines(s) -> Array:
 		var c: int = s.counts[tag]
 		var lvl: int = s.levels.get(tag, 0)
 		var i: Array = GD.BONUS_INFO.get(tag, [tag, "", "", ""])
+		var at: Array = GD.steps(tag)
 		var tip := "[b][color=%s]%s[/color][/b]   %s ×%d" % [GOLD_T, i[0], tag, c]
 		var parley: bool = s.uniq.has("q_parley") and GD.FACTIONS.has(tag)
-		for x in [[2, Uniques.stretched(i[1])]] if parley else [[2, i[1]], [4, i[2]], [6, i[3]]]:
+		for x in [[2, Uniques.stretched(i[1])]] if parley else [[at[0], i[1]], [at[1], i[2]], [at[2], i[3]]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
+		if tag == GD.AETHER and lvl: tip += "\nRound %d: +%s." % [s.now, CT.pct1(Sim.starlight(s, tag) - 1)]
 		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as 1."
 		if foes: tip = tip.replace("your ", "their ").replace("Your ", "Their ")
-		if GD.ELEMENTS.has(tag): tip += "\n" + ElementTip.bb(tag, 16.0, false, null, foes)
-		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 or parley else (4 if c < 4 else 6), "tip": tip})
+		if GD.ELEMENTS.has(tag) or tag == GD.AETHER: tip += "\n" + ElementTip.bb(tag, 16.0, false, foes)
+		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": at[0] if c < at[0] or parley else (at[1] if c < at[1] else at[2]), "tip": tip})
 	return out
 
 # ---------- the enemy ----------
@@ -1569,6 +1602,24 @@ func step_aim(d: int) -> int:
 	aim_at(to)
 	return to
 
+# ---------- Oren's wave (Sim.DragonTide.wave): once a round, in the middle of the fight ----------
+# whether you lead with him, so that there is a wave to send at all
+func has_wave() -> bool:
+	return not st.is_empty() and Sim.cmdV(side(), "wave") > 0
+
+func can_wave() -> bool:
+	return has_wave() and not _wave_sent and Sim.DragonTide.canWave(st, me)
+
+func wave() -> bool:
+	if not can_wave(): return false
+	if net != null:
+		_wave_sent = true
+		net.battle_request("wave", [])
+	elif not Sim.DragonTide.wave(st, me): return false
+	acted.emit("wave", 0)
+	changed.emit()
+	return true
+
 # the unit the console is about: the one selected, or your tower's target while the tower is
 func read_id() -> int:
 	return aim_id() if sel_tower and aim_id() else sel_unit
@@ -1589,7 +1640,9 @@ func unit_info() -> Dictionary:
 	if u.tamed: chips.append({"t": "Tamed", "tip": "", "warn": false})
 	var level: int = u.level if u.hero else _came_at.get(u.id, src.level) if src != null else 0   # a hero who stays learns with his building
 	if src != null: chips.append({"t": lv(level), "tip": "From %s" % src.def.name, "warn": false})
-	var own := trait_words(def.unit.get("traits", {}).merged(Heroes.gives(def, level))) if not def.is_empty() else []
+	if u.star > 1: chips.append({"t": "%s +%s" % [GD.BONUS_INFO[GD.AETHER][0], CT.pct1(u.star - 1)], "tip": "Health and damage, this round", "warn": false})
+	var pathed: bool = src != null and level >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name
+	var own := _told(def, level, src if pathed else null) if not def.is_empty() else []
 	var does: String = ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d)
 	if u.hero and not def.is_empty(): does = _hero_does(def, level, chips)
 	var found := found_traits(u.traits)   # each has its own line, so it is no chip
@@ -1597,9 +1650,9 @@ func unit_info() -> Dictionary:
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
 	# its building's path, once the unit came out with it: its own card still has the number the path changed ("Heals for 30%")
 	var path := ""
-	if src != null and level >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name:
+	if pathed:
 		for p in _paths_of(src): path += "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[p].name, src.def.paths[p].text]
-	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "owner": u.owner, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)), "bounty": _bounty(u),
+	return {"name": u.name, "element": Sim.elementOf(u), "whose": whose, "side": u.side, "owner": u.owner, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)), "bounty": _bounty(u),
 		"ability": does + path, "traits": found, "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty() and not Uniques.is_one(from), "roll": from.get("roll")}
 
@@ -1646,7 +1699,8 @@ const STATUS := [
 	["blindT", "Blinded", "#B9A4E6", "Misses some of its attacks."],
 	["frozenT", "Frozen", "#cfeeff", "Can't move or attack. Takes ×2 damage."],
 	["stunT", "Stunned", "#fff1a0", "Can't move or attack."],
-	["dragT", "Hooked", "#e9eef2", "Being pulled by a Fallen Lancer."],
+	["dragT", "Pulled", "#e9eef2", "Can't do anything until it lands."],
+	["downT", "Grounded", "#e8c27a", "Forced to land. Every unit can hit it."],
 	["vanishT", "Hidden", "#b9a4e6", "Can't be targeted."],
 	["dugT", "Tunneling", "#c9a66b", "Can't be hit."],
 	["invT", "Invulnerable", "#F2E3A0", "Takes no damage."],
@@ -1658,6 +1712,13 @@ func statuses(u) -> Array:
 	for x in STATUS:
 		var t := float(u.get(x[0]))
 		if t > 0: out.append({"name": x[1], "t": t, "col": x[2], "text": x[3]})
+	if u.quickT > 0: out.append({"name": "Haste +%d%%" % roundi(u.quickP * 100), "t": u.quickT, "col": "#ffd76a", "text": "Bonus attack speed."})
+	if u.riteT > 0: out.append({"name": "Might +%d%%" % roundi(u.riteP * 100), "t": u.riteT, "col": "#ff9a7a", "text": "Bonus damage."})
+	if u.dragon: out.append({"name": "Dragon", "t": 0.0, "col": "#ffcf3f", "text": "×%s health and damage." % _n(Sim.C("dragonK"))})
+	if u.formRound == st.round and u.formRound: out.append({"name": TRAIT.dragonForm, "t": 0.0, "col": "#ffcf3f", "text": "×%s damage until the round ends." % _n(u.traits.dragonForm.mult)})
+	var fury: float = Sim.DragonTide.fury(st, st.sides[u.owner], u) if u.owner < st.sides.size() else 1.0
+	if u.formRound == st.round and u.formRound: fury /= float(u.traits.dragonForm.mult)
+	if fury >= 1.005: out.append({"name": "%s +%d%%" % ["Fury", roundi((fury - 1) * 100)], "t": 0.0, "col": "#ff8a4a", "text": "Bonus damage from lost health."})
 	if u.shield > 0: out.append({"name": "Shield %s" % CT.hp(ceili(u.shield)), "t": 0.0, "col": "#C9C2B0", "text": "Takes damage before health does."})
 	if u.growth > 0.05: out.append({"name": "Bloodlust +%d%%" % roundi(u.growth * 100), "t": 0.0, "col": "#ffe08a", "text": "Bonus damage from kills."})
 	if u.ramp > 0 and truthy_trait(u, "ramp"): out.append({"name": "Tempest %d" % mini(int(u.ramp), 99), "t": 0.0, "col": "#D9C8FF", "text": "+10% damage per attack."})

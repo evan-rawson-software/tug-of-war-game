@@ -35,7 +35,7 @@ static func aiScore(st: Dictionary, def: Dictionary, info, ei: int = 1) -> float
 	if not already or def.faction == "Automata":   # Automata copies count for their own bonus
 		for tag in [def.faction, def.element] if not already else ["Automata"]:
 			var c: int = side.counts.get(tag, 0) + 1
-			s += 4 if (c == 2 or c == 4 or c == 6) else 1
+			s += 4 if c in GD.steps(tag) else 1
 	if already and def.kind == "spawner":
 		var auto = side.lv("Automata")   # Assembly Line: a copy strengthens the others
 		if auto >= 4 or (auto >= 2 and def.faction == "Automata"): s += 2
@@ -294,9 +294,9 @@ static func towerFaction(side: Sim.SideState) -> Array:
 
 static func _pick(of: Array, count: Callable) -> Array:
 	var n := of.map(func(x): return count.call(x))
-	var worth := n.map(func(c): return c + (10 if c in [2, 4, 6] else 0))
+	var worth := n.map(func(c): return c + (10 if c in GD.STEPS else 0))
 	var k := worth.find(worth.max())
-	return [of[k], n[k] if n[k] in [2, 4, 6] else 0]
+	return [of[k], n[k] if n[k] in GD.STEPS else 0]
 
 # ---------- a co-op player who isn't there ----------
 # builds their base with their buildings and their gold. A tower level only once its element switches on a bonus of 4 or 6; what

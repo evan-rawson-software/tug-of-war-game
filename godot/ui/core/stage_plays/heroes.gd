@@ -113,4 +113,30 @@ const PLAYS := {
 		{"who": "skeleton", "foe": true, "still": true, "x": 1.9, "z": -1.5, "dmg": 0.03, "life": 20.0, "set": {"cd": 1.6}}, {"who": "skeleton", "foe": true, "still": true, "x": 1.9, "z": 2.1, "dmg": 0.03, "life": 20.0, "set": {"cd": 1.8}}]},
 	"n_aurum5": {"secs": 3.6, "shows": ["rebuild"], "cast": [{"who": "me", "still": true, "x": -1.3, "z": -0.6, "hp": 0.15, "set": {"chalCd": 9.0, "ready": {"field": 9.0}}},
 		{"who": "brute", "foe": true, "still": true, "x": 1.2, "z": 0.7, "dmg": 0.5, "life": 9.0, "spec": {"ivl": 9.0, "rng": 3.4}, "set": {"cd": 1.0}}]},
+
+	# his next hit is the 3rd
+	"n_kaelith1": {"secs": 3.6, "shows": ["breath", [1, "burnT"], [2, "burnT"], [3, "burnT"]], "cast": [{"who": "me", "still": true, "x": -1.6, "z": -0.6, "set": {"nh": 2, "cd": 0.8}},
+		{"who": "dummy", "x": 1.2, "z": 0.1, "life": 6.0}, {"who": "dummy", "x": 2.4, "z": -1.7, "life": 1.4}, {"who": "dummy", "x": 2.2, "z": 2.1, "life": 1.4}]},
+	# the same blows, harder once he is badly hurt
+	"n_kaelith2": {"secs": 4.6, "shows": [[1, "dead"]], "do": [{"at": 1.6, "who": 0, "hp": 0.08}], "cast": [{"who": "me", "still": true, "x": -1.4, "z": -0.6, "spec": {"breath": {"every": 99, "r": 3.5, "t": 3, "dps": 0.4}}}, {"who": "dummy", "x": 1.3, "z": 0.7, "life": 3.8}]},
+	"n_kaelith3": {"secs": 3.6, "shows": ["scales", [1, "burnT"], [2, "burnT"]], "cast": [{"who": "me", "still": true, "x": -0.6, "z": 0.1, "set": {"cd": 9.0}},
+		{"who": "skeleton", "foe": true, "still": true, "x": 1.6, "z": -0.9, "dmg": 0.03, "life": 1.2, "set": {"cd": 0.6}}, {"who": "skeleton", "foe": true, "still": true, "x": 1.3, "z": 1.3, "dmg": 0.03, "life": 1.2, "set": {"cd": 1.0}}]},
+	# over the one in front to the archers behind him
+	"n_kaelith4": {"view": [{"x": 6.8, "z": 0.0, "y": 3.6}], "secs": 3.8, "shows": ["wings", [2, "burnT"], [3, "burnT"]], "do": [{"at": 0.7, "who": 0, "set": {"sneakOn": true}}], "cast": [
+		{"who": "me", "still": true, "x": -4.4, "z": -0.6, "set": {"sneakOn": false}}, {"who": "brute", "foe": true, "still": true, "x": -0.8, "z": 1.0, "dmg": 0.02, "life": 9.0},
+		{"who": "archer", "foe": true, "still": true, "x": 3.8, "z": -0.8, "dmg": 0.02, "life": 2.4}, {"who": "archer", "foe": true, "still": true, "x": 4.2, "z": 1.7, "dmg": 0.02, "life": 2.4}]},
+	"n_kaelith5": {"view": [{"x": -6.5, "z": 0.0, "y": 7.6}, {"x": 5.0, "z": 0.6}], "secs": 4.6, "shows": ["dragonform", [0, "formRound"], [1, "dead"]], "cast": [{"who": "me", "still": true, "x": -1.2, "z": 0.0, "hp": 0.52, "set": {"sneakOn": false}},
+		{"who": "brute", "foe": true, "still": true, "x": 1.1, "z": 0.4, "dmg": 0.2, "life": 3.4, "set": {"cd": 0.9}}]},
+
+	"n_nereza1": {"secs": 3.6, "shows": ["tentacle", [2, "hit"], [3, "hit"]], "cast": [{"who": "me", "still": true, "x": -3.8, "z": -0.6}, {"who": "dummy", "x": 2.6, "z": 0.2, "life": 4.0}, {"who": "dummy", "x": 3.2, "z": 2.0, "life": 1.4}, {"who": "dummy", "x": 3.4, "z": -1.7, "life": 1.4}]},
+	# her next hit is the 4th
+	"n_nereza2": {"secs": 3.2, "shows": [[1, "stunT"]], "cast": [{"who": "me", "still": true, "x": -3.8, "z": -0.4, "set": {"nh": 3, "cd": 0.9}}, {"who": "brute", "foe": true, "x": 4.2, "z": 0.4, "life": 6.0, "dmg": 0.02, "spec": {"spd": 2.0}}]},
+	# blindP: the archer's first shot hits; in the ink it misses every one here, not one in four, or nobody would see it
+	"n_nereza3": {"secs": 3.4, "shows": [[1, "blindT"]], "cast": [{"who": "me", "still": true, "x": -3.4, "z": -0.6, "set": {"cd": 0.8}},
+		{"who": "archer", "foe": true, "still": true, "x": 2.6, "z": 0.6, "life": 10.0, "dmg": 0.1, "spec": {"ivl": 0.8}, "set": {"cd": 0.3, "blindP": 1.0}}]},
+	# past the one in front: her arms want the archers behind it
+	"n_nereza4": {"secs": 3.4, "shows": ["grasp", [2, "dragOn"], [3, "dragOn"]], "cast": [{"who": "me", "still": true, "x": -5.0, "z": 0.0, "spec": {"grasp": {"every": 8, "n": 3, "r": 32, "pull": 6}}, "set": {"ready": {"grasp": 0.8}, "cd": 9.0}},
+		{"who": "skeleton", "foe": true, "still": true, "x": -0.6, "z": 0.2, "dmg": 0.02, "life": 9.0}, {"who": "archer", "foe": true, "still": true, "x": 5.4, "z": -1.8, "dmg": 0.02, "life": 3.0}, {"who": "archer", "foe": true, "still": true, "x": 5.4, "z": 2.0, "dmg": 0.02, "life": 3.0}]},
+	"n_nereza5": {"view": [{"x": 2.0, "z": 0.0, "y": 4.6}], "secs": 3.4, "shows": ["kraken", [1, "stunT"], [2, "stunT"], [3, "stunT"]], "cast": [{"who": "me", "still": true, "x": -4.6, "z": 0.0, "set": {"ready": {"kraken": 0.8, "grasp": 9.0}, "cd": 9.0}},
+		{"who": "brute", "foe": true, "still": true, "x": 0.8, "z": 0.2, "dmg": 0.02, "life": 4.0}, {"who": "skeleton", "foe": true, "still": true, "x": 3.6, "z": -1.9, "dmg": 0.02, "life": 1.4}, {"who": "skeleton", "foe": true, "still": true, "x": 3.8, "z": 2.0, "dmg": 0.02, "life": 1.4}]},
 }

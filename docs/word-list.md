@@ -55,13 +55,14 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | 12.3k, 1.23m | a unit's health and damage from 10,000 up; a total from 1,000,000 up | |
 | damage dealt, damage taken, healing, kills | the battle report's four numbers. A tower's "damage taken" is "health lost" | healed, life healed |
 | bonus damage | what an aura added to other buildings' units | support |
-| bonus | what 2, 4 or 6 different buildings of a faction or element give (Automata copies count for theirs) | tag |
+| bonus | what 2, 4 or 6 different buildings of a faction or element give (Automata copies count for theirs), or 1, 2 or 3 Aether ones | tag |
 | trait | the one special a building can be found with, or get from The Alchemist's Vat: Thorns, Shielded, Volatile, Freezing, Vampiric, Splitting. Its name is enough on a card | quirk, affix, modifier |
 | outpost | the place halfway in The Outpost's battle. You "take", "hold" and "lose" it | flag, point, camp, checkpoint |
 | small copy | what a unit with Splitting leaves two of when it dies | half, clone, piece, spawnling |
 | teammate | the other players in co-op | partner, ally (allies are units) |
 | allies, enemies | units | friends, foes |
 | Fighter, Tank, Assassin, Glass cannon, Splash, Siege, Swarm, Support, Control, Anti-air, Scaling | what a unit is good for: one word beside its name (`docs/roles.md`) | bruiser, bulwark, nuker, AoE |
+| wave | what Rising Tide sends every few seconds, and what Oren sends once per combat ("Oren's wave"). Enemies come in rounds, never in waves | tide |
 | front line, back line | back line = ranged, caster and siege units | |
 
 ## Keywords
@@ -92,6 +93,8 @@ Use the word everybody knows, then the number. The same word on the card, the st
 | Execute | more damage to enemies on low health | Finisher |
 | Revive | comes back after dying | rise, reassemble |
 | Knockback | pushes back | |
+| Pull | drags an enemy toward the one who does it | Hook, Grasp (only as abilities' names) |
+| Forced to land | a flyer fights on the ground for a moment, where every unit can hit it. On its status: Grounded | knocked down, brought down |
 | Dodge | an attack does nothing to it | evade, miss |
 | Aura | an effect on units from adjacent buildings | |
 

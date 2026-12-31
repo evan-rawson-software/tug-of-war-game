@@ -1,7 +1,7 @@
 # The battle screen's two floating lists over the field (Evan, 2026-12-21: "move the bonuses to a floating menu in the
 # top left of the battle/build screen. scouting can be on the top right under where the coins and income is currently
 # displayed"; "i should be able to see my opponents gold mine level").
-#   Bonuses   a row per faction or element with two or more different buildings: its mark, its name, how many of how
+#   Bonuses   a row per faction or element whose bonus is on: its mark, its name, how many of how
 #             many the next step needs (gold once a step is on); the single ones are only marks underneath. The factions
 #             stand together, then the elements, a thin line between them (Evan, 2026-12-26: "group them by whether they are
 #             factions bonuses or element bonuses"); a relic whose bonus changes as you build has its row over both
@@ -189,7 +189,7 @@ func _group(lines: Array, k: String) -> Array:
 	var singles := []
 	for l in lines:
 		if P.FCOL.has(l.tag) != (k == "f_"): continue
-		if l.count < 2: singles.append({"icon": k + str(l.tag), "tip": l.tip})
+		if l.count < GD.steps(l.tag)[0]: singles.append({"icon": k + str(l.tag), "tip": l.tip})
 		else: out.append({"tag": str(l.tag), "icon": k + str(l.tag), "name": l.name, "end": "%d/%d" % [l.count, l.next], "on": l.level > 0, "tip": l.tip})
 	if singles.size(): out.append({"marks": singles})
 	return out
@@ -213,7 +213,7 @@ func _unit_row(ctl, l: Dictionary, side, faces := []) -> Dictionary:
 	if faces.size() and ctl.players() > 2: tip += "\nFrom the base facing " + " and ".join(faces.map(func(k): return _who(ctl, k)))
 	if l.dt != null: tip += "\n%s %s" % [UI.img("k_" + str(l.dt), 16), CT.dmg_tip(str(l.dt))]
 	tip += "\n%s %s" % [UI.img("k_" + str(l.at), 16), CT.arm_tip(str(l.at))]
-	if l.el != null: tip += "\n" + ElementTip.bb(l.el, 16.0, true, side.top, true)
+	if l.el != null: tip += "\n" + ElementTip.bb(l.el, 16.0, true, true)
 	return {"face": def_of(ctl, l.name), "mark": mark_of(ctl, l.name), "name": l.name, "end": "×%d" % l.last, "on": l.last > 0, "tip": tip, "foe": Match.of_seen(l), "far": faces.size() > 0}
 
 # whose enemies stand under the line. With one partner their enemy's mine heads them, as yours does

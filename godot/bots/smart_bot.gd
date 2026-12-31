@@ -15,6 +15,7 @@ const DEFAULTS := {
 	"carry_up": 1.6,    # an upgrade of the carry counts this much against any other
 	"up": 1.0,          # an upgrade's strength counts this much against a new building's
 	"copy": 0.9,        # a second copy of a building counts this much
+	"aether": [1.2, 1.8, 1.6],  # an Aether building counts this much more as its first, second and third different one, for Starlight
 	"own": 1.5,         # the commander's own building counts this much, so that it is played
 	"tame": true,       # Fenja: tames an enemy when it does more for its gold than a building would, and thinks more of her Pen for it
 	"pen_k": 1.8,       # how much more the Pen is worth than its Trappers alone
@@ -29,6 +30,7 @@ const DEFAULTS := {
 	"crowd": 0.0,       # Siege Cart: what each unit more that a building spawns adds to its worth there
 	"tower_aim": "",    # what it has its tower attack (Sim.aimTower), looked at once a second: "" the nearest enemy, as the tower does by itself and as the aim for win
 	                    # rates is set, "danger" the one in reach that deals the most damage, "worst" the one that deals the least
+	"wave": true,       # Oren: sends his wave (Sim.DragonTide.wave) as soon as it does much, looked at twice a second
 	"tower": 0,         # upgrades the tower to this level (0: never, as the aim for win rates is set)
 	"tower_from": 1,    # from this round on
 	"tower_per": 1,     # at most this many levels a round
@@ -269,6 +271,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			var k: float = (0.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else (1.15 if lone else 1.0)
 			if Sim.cmdV(side, "copies"): k = 1.0 + 0.3 * mini(4, Sim.copiesPlaced(side, d))   # Pell
 			if d.has("commander"): k *= o.own
+			if d.element == GD.AETHER and not here.has(Sim.base_id(d)) and side.counts.get(GD.AETHER, 0) < o.aether.size(): k *= float(o.aether[side.counts.get(GD.AETHER, 0)])
 			if even: k *= 1.5 if side.placed.size() < 4 else 1.0 if carry.level == 1 else 0.3
 			if Sim.truthy(side.rules.get("motley")) and _brings(side, d) == 2: k *= 1.3   # Patchwork Cloak: one more bonus
 			if Sim.truthy(side.rules.get("bell")): k *= 1.4    # it comes twice this round
@@ -312,7 +315,7 @@ static func _brings(side: Sim.SideState, d: Dictionary) -> int:
 	var out := 0
 	for tag in [d.faction, d.element]:
 		var n: int = side.counts.get(tag, 0) + 1
-		if n in [2, 4, 6]: out = maxi(out, n)
+		if n in GD.steps(tag): out = maxi(out, 2 * (GD.steps(tag).find(n) + 1))
 	return out
 
 # Fenja: tames the enemy that does the most for her, less what its price would do as a building over the rounds that are left. than: the
@@ -345,6 +348,18 @@ func aim(st: Dictionary) -> void:
 		if worth > most: most = worth; best = e.id
 	Sim.aimTower(st, me, best)
 
+# Oren's wave: when many enemies press on his army or his tower, or his army is hurt
+func wave(st: Dictionary) -> void:
+	if not o.wave or st.tickN % 10 != 0 or not Sim.DragonTide.canWave(st, me): return
+	var near := 0
+	var hurt := 0.0
+	var full := 1.0
+	for e: Sim.Unit in st.bySide[1]: if not e.dead and e.pos < Sim.C("towerRng"): near += 1
+	for u: Sim.Unit in st.bySide[0]:
+		if u.dead: continue
+		full += u.maxHp; hurt += u.maxHp - u.hp
+	if near >= 3 or hurt > 0.3 * full or st.t > Sim.C("roundTime") - 6: Sim.DragonTide.wave(st, me)
+
 # plays a battle to its end (or max_rounds); true when side 0 won
 func fight(st: Dictionary, ids: Array, want := "", max_rounds := 60) -> bool:
 	var dt := float(GD.CFG.dt)
@@ -353,5 +368,6 @@ func fight(st: Dictionary, ids: Array, want := "", max_rounds := 60) -> bool:
 		Sim.startRound(st)
 		while st.phase == "combat":
 			aim(st)
+			wave(st)
 			Sim.tick(st, dt)
 	return Value.won(st)

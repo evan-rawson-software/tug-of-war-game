@@ -298,7 +298,9 @@ func layout(vs: Vector2, build: bool) -> void:
 	if hud.mid_panel.visible and page != null:
 		_frame("slab", Vector4(28, 12, 24, 14))
 		var w := TEXT_W
-		if _page == "tower": w = minf(1010.0 if not hud.ctl.picking_tame() else 336.0 * hud.tower_picks().size(), vs.x / UI.k - 260.0)   # Fenja's one or two stay as wide as of three
+		if _page == "tower":
+			var n: int = hud.tower_picks().size()
+			w = minf((1010.0 if n < 8 else 126.0 * n) if not hud.ctl.picking_tame() else 336.0 * n, vs.x / UI.k - (260.0 if n < 8 else 180.0))   # Fenja's one or two stay as wide as of three
 		elif path_row.visible: w = 390.0
 		elif not gain.visible: w = 540.0
 		if UI.small() and not path_row.visible and _page != "tower": w += 90.0   # larger writing there, and more room beside the box

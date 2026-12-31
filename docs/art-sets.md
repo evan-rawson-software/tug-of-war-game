@@ -94,7 +94,7 @@ Since 2026-12-27 the game's pictures are drawn in ink from these scripts: `tools
 `godot/ui/commanders/<id>.webp`, 512 x 640 with a clear background, made in Blender by `tools/blender/v2/commanders/<id>.py` with `portrait_kit.py`
 (sculpted from soft shapes, rendered in Cycles, then painted over). `--quick` is a rough draft in half a minute, `--mid` a fine one in about a minute;
 the real thing takes 5 to 10 minutes. Ilvane and Hadrum have a kit of their own, `portrait_kit_b.py` (faces from distance fields,
-hair as strands; only `--quick`). The key light comes from the top left, and everyone faces a little to the right.
+hair as strands; only `--quick`). The key light comes from the top left, and everyone faces a little to the right. Veyra and Oren (2026-12-31) are made with `portrait_kit.py`.
 
 The Ashen Warlord (`the_ashen_warlord`) has a sixth clip, `emerge`: he strides out of the burst gate, starting about 1.9 m behind his place
 (the root moves inside the clip), brings his blade down and roars. The battle plays it once, on real time, as the gate bursts

@@ -151,6 +151,71 @@ static func cut() -> Array:
 		out.append([lay[0], c])
 	return out
 
+# ---------- what the Dragonkin and the Tidefolk leave in the air (dragon_tide_fx.gd) ----------
+# a flame, 1 high, its foot at the origin, its face towards +z
+static func flame() -> Array:
+	return [[Big.OWN, _flat([[0, -0.03], [0.19, 0.05], [0.27, 0.27], [0.20, 0.47], [0.24, 0.68], [0.09, 0.62], [0.02, 1.0], [-0.12, 0.60], [-0.26, 0.36], [-0.21, 0.07]], Vector2(0, 0.3), 0.05)],
+		[GOLD, _flat([[0, 0.02], [0.11, 0.08], [0.14, 0.24], [0.06, 0.36], [0.01, 0.60], [-0.07, 0.34], [-0.13, 0.22], [-0.10, 0.07]], Vector2(0, 0.2), 0.09)]]
+
+# a drop of water, 1 high, its middle at the origin, its face towards +z
+static func drop() -> Array:
+	return [[Big.OWN, _flat([[0, -0.44], [0.22, -0.36], [0.31, -0.14], [0.20, 0.10], [0, 0.56], [-0.20, 0.10], [-0.31, -0.14], [-0.22, -0.36]], Vector2(0, -0.1), 0.06)],
+		[PALE, _flat([[-0.18, -0.18], [-0.09, -0.20], [-0.06, 0.02], [-0.10, 0.10]], Vector2(-0.11, -0.07), 0.10)]]
+
+# a gold coin, 1 from its middle to its rim, its face towards +z
+static func coin() -> Array:
+	var out := []
+	for lay in [[1.0, 0.10, 0], [0.62, 0.15, 1]]: out.append([GOLD, _flat(range(10).map(func(i): return [cos(i * TAU / 10) * lay[0], sin(i * TAU / 10) * lay[0]]), Vector2.ZERO, lay[1]), lay[2]])
+	return out
+
+# a dragon's right wing, spread along +x from its root at the origin, about 1.3 long, its face towards +z: the skin in its own colour, the bones gold
+static func wing() -> Array:
+	var wrist := [0.36, 0.56]; var tips := [[1.30, 0.34], [1.02, -0.18], [0.56, -0.36]]
+	var out := [[Big.OWN, _flat([[0, -0.08], [0.05, 0.22], wrist, [0.80, 0.60], tips[0], [0.98, 0.16], tips[1], [0.70, 0.0], tips[2], [0.24, -0.06]], Vector2(0.46, 0.2), 0.025)]]
+	for q in [[[0, 0], wrist, 0.035]] + tips.map(func(t): return [wrist, t, 0.02]):
+		var a := Vector2(q[0][0], q[0][1]); var b := Vector2(q[1][0], q[1][1]); var w := (b - a).orthogonal().normalized() * float(q[2])
+		out.append([GOLD, _flat([[a.x + w.x, a.y + w.y], [b.x + w.x * 0.2, b.y + w.y * 0.2], [b.x - w.x * 0.2, b.y - w.y * 0.2], [a.x - w.x, a.y - w.y]], (a + b) / 2, 0.055)])
+	return out
+
+# one piece of a tentacle, 1 long along +y and 1 thick, a little thinner at its far end
+static func joint() -> Array:
+	var f := []; var n := 6; var rings := [[-0.12, 0.40], [0.12, 0.52], [0.80, 0.47], [1.08, 0.30]]
+	var at := func(k: int, i: int) -> Vector3: return Vector3(cos(i * TAU / n) * rings[k][1], rings[k][0], sin(i * TAU / n) * rings[k][1])
+	for i in n:
+		for k in 3: f.append_array([[at.call(k, i), at.call(k, i + 1), at.call(k + 1, i + 1)], [at.call(k, i), at.call(k + 1, i + 1), at.call(k + 1, i)]])
+		f.append([Vector3(0, -0.12, 0), at.call(0, i), at.call(0, i + 1)]); f.append([Vector3(0, 1.08, 0), at.call(3, i), at.call(3, i + 1)])
+	return [[Big.OWN, _solid_by(f)]]
+
+# a wave rolling towards +x: 1 high, across the lane from z -1 to 1, its foam at the top and at its foot. Its edge runs in bows, so it never looks like a wall
+static func swell() -> Array:
+	var cut := [[-1.5, 0.0], [-0.75, 0.34], [-0.25, 0.80], [0.10, 1.0], [0.42, 0.86], [0.52, 0.64], [0.24, 0.60], [0.14, 0.30], [0.36, 0.0]]
+	var n := 16; var body := PackedVector3Array(); var back := PackedVector3Array(); var foam := PackedVector3Array(); var foot := PackedVector3Array()
+	var at := func(j: int, i: int) -> Vector3:
+		var z := 2.0 * j / n - 1.0; var up := (0.80 + 0.20 * sin(j * 0.9)) * pow(maxf(0.0, 1.0 - z * z), 0.45)
+		return Vector3(float(cut[i][0]) + 0.16 * sin(j * 1.3 + 0.6) - 0.8 * z * z, float(cut[i][1]) * up, z)
+	for j in n:
+		for i in cut.size() - 1:
+			var a: Vector3 = at.call(j, i); var b: Vector3 = at.call(j, i + 1); var c: Vector3 = at.call(j + 1, i + 1); var d: Vector3 = at.call(j + 1, i)
+			var to := foam if i in [2, 3, 4] else foot if i == 7 else back if i == 0 else body
+			to.append_array([a, c, b, a, d, c])
+	return [[Big.OWN, back, -1.4], [Big.OWN, body, -0.75], [PALE, foam, -0.4], [PALE, foot]]      # (below 0: a step lighter, so its back isn't a dark wall)
+
+# a flat shape facing +z, this thick to either side: its corners in a row round `mid`, from where all of them can be seen
+static func _flat(p: Array, mid: Vector2, thick: float) -> PackedVector3Array:
+	var f := []; var m := Vector3(mid.x, mid.y, 0); var w := Vector3(0, 0, thick)
+	for i in p.size():
+		var a := Vector3(p[i][0], p[i][1], 0); var b := Vector3(p[(i + 1) % p.size()][0], p[(i + 1) % p.size()][1], 0)
+		f.append_array([[m + w, a + w, b + w], [m - w, a - w, b - w], [a + w, a - w, b - w], [a + w, b - w, b + w]])
+	return Big._solid(f, m)
+
+# a solid along +y, each face turned away from the point of its middle line at its own height
+static func _solid_by(faces: Array) -> PackedVector3Array:
+	var c := PackedVector3Array()
+	for f in faces:
+		var y: float = (f[0].y + f[1].y + f[2].y) / 3.0
+		c.append_array(Big._solid([f], Vector3(0, clampf(y, 0.1, 0.8), 0)))
+	return c
+
 # one jaw of a snare, lying flat to the right of its hinge (the z axis) with its teeth up; radius 1
 static func jaw() -> Array:
 	var iron := PackedVector3Array(); var edge := PackedVector3Array(); var teeth := PackedVector3Array(); var n := 7

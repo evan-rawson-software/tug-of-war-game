@@ -13,7 +13,8 @@ import ink
 OUT = os.environ.get('RELIC_OUT', '/tmp/relics')
 # the factions' and elements' own colours, as the rest of the interface shows them (godot/ui/theme/palette.gd FCOL, ink.gd ECOL), made a little brighter: light, middle, dark
 TAGS = {'Humans': ('#4a86dc', '#2b549c', '#16264f'), 'Dwarves': ('#d28f32', '#8c5620', '#3d2214'), 'Elves': ('#3aa869', '#22704a', '#103527'), 'Orcs': ('#a85a32', '#6d351f', '#301613'),
-        'Undead': ('#8672ba', '#54437f', '#241c3c'), 'Demons': ('#c23a47', '#7d2030', '#360d1c'), 'Beastkin': ('#a5b03a', '#677225', '#2b3114'), 'Automata': ('#38a5aa', '#226b72', '#103338')}
+        'Undead': ('#8672ba', '#54437f', '#241c3c'), 'Demons': ('#c23a47', '#7d2030', '#360d1c'), 'Beastkin': ('#a5b03a', '#677225', '#2b3114'), 'Automata': ('#38a5aa', '#226b72', '#103338'),
+        'Dragonkin': ('#e6bd30', '#97701a', '#3f280e'), 'Tidefolk': ('#3fb4dc', '#236f97', '#103148')}
 # behind an element's relic: its own colour, nearly black
 DARK = {'Fire': ('#4a1420', '#30101c', '#1c0c16'), 'Frost': ('#123a58', '#0f2844', '#0b1830'), 'Storm': ('#2c2268', '#1e184a', '#120f2e'), 'Earth': ('#33402a', '#232d20', '#141a16'), 'Shadow': ('#3c1558', '#280f3e', '#170a26'), 'Light': ('#7a4a12', '#54300f', '#2c190c')}
 GOLD, STEEL, COPPER = 2, 1, 0

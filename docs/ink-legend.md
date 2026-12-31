@@ -14,7 +14,7 @@ saves are the same with every set.
 | File | What it is |
 |---|---|
 | `assets/ink/units/<slug>.glb` | the 48 units, the White Stag, the Pauper, the Blank, the Chimera and the Trapper, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
-| `assets/ink/buildings/<id>.glb` | the 48 buildings, the commanders' own (`c_…`), the unique ones (`q_…`) and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
+| `assets/ink/buildings/<id>.glb` | the 60 buildings, the commanders' own (`c_…`), the unique ones (`q_…`) and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
 | `assets/ink/towers/` | `tower_0` to `tower_6`, six states each (`d0` to `d5`), `bits.glb` (crystal, ring, studs, flame, stones, what each element grows), `meta/`, `sun/`. The same for each commander's tower (`magra_0`…) and the co-op keep (`keep2_0`…): `docs/tower.md` |
 | `assets/ink/base/` | the border round the build area and what lies on closed tiles |
 | `godot/ink/ink.gd` | reads the models, puts a look's mesh together, makes its materials, keeps its colours right |

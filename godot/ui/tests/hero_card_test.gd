@@ -123,12 +123,12 @@ func battle() -> void:
 	for i in 600: await process_frame; if main.battle_node != null and main.battle_node.get("ctl") != null and main.battle_node.ctl.get("st") != null: break
 	await frames(10)
 	var ctl = main.battle_node.ctl
-	for y in 8: for x in 8: ctl.side().unlocked[Vector2i(x, y)] = true   # all eight need more room than a base has
+	for y in 8: for x in 8: ctl.side().unlocked[Vector2i(x, y)] = true   # all of them need more room than a base has
 	for d in GD.HERO_BUILDINGS: await built(d)
 	for b in ctl.side().placed: b.level = 3 if b.def.id != "n_saela" else 5
 	ctl.deselect(); ctl.start_round(); await frames(20)
 	var them = ctl.st.units.filter(func(u): return u.hero)
-	ok(them.size() == 8, "one of each: %d" % them.size())
+	ok(them.size() == GD.HERO_BUILDINGS.size(), "one of each: %d" % them.size())
 	for h in them:
 		var def: Dictionary = ctl.def_of_unit(h.name)
 		var n: int = h.level

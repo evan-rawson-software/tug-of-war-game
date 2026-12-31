@@ -104,9 +104,9 @@ func _turned_sheet(k: String) -> Control:
 	for d in [now, then]:
 		if d == then: both.add_child(Kit.label("→", "InkHeading"))
 		both.add_child(Kit.deck_pic(d, main.pictures.picture(d), 150))
-		both.add_child(Kit.element(d.element, 44, "", Kit.counted(brings) if d == then else null))
+		both.add_child(Kit.element(d.element, 44))
 	# the price and the gain side by side, as big as each other (Evan, 2026-12-24: "Yes, show the gain"). An aura hits nobody, so it gains
-	# only what it counts for, which the sheet says
+	# only the count, which the sheet says
 	var deal := HFlowContainer.new()
 	deal.name = "Deal"
 	deal.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -310,7 +310,7 @@ func _fill_side() -> void:
 	two.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_side.add_child(two)
 	for axis in axes:
-		var v := Kit.vbox(8)
+		var v := Kit.vbox(5)   # ten factions, one under the other
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(Kit.label(axis.capitalize(), "InkHeading"))
 		# Aether is nothing this event can make (the Hollow Star does), so it only stands in the list as what the building is now
@@ -320,15 +320,20 @@ func _fill_side() -> void:
 			b.button_pressed = pick.axis == axis and pick.tag == t
 			b.icon = Icons.faction(t, 64) if axis == "faction" else Icons.element(t, 64)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.custom_minimum_size = Vector2(0, 58)
+			b.custom_minimum_size = Vector2(0, 46)
+			b.add_theme_constant_override("icon_max_width", 34)
+			for s in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:   # lower than the other buttons, or ten don't fit over Change
+				if not _side.has_theme_stylebox(s, "ChoiceButton"): continue
+				var low := _side.get_theme_stylebox(s, "ChoiceButton").duplicate()
+				low.content_margin_top = 5; low.content_margin_bottom = 8
+				b.add_theme_stylebox_override(s, low)
 			var fixed: bool = axis == "element" and Sim.sings(d)
 			b.disabled = t == p[axis] or fixed     # what it already is
 			b.name = "Tag_" + t
 			if fixed: b.tooltip_text = "Always has your tower's element."
 			elif axis == "element": Kit.ElementTip.put(b, t)
 			# what the change brings its count to, as on a card; the one it has now falls once you choose another
-			if t == GD.AETHER: _count_aether(b, (pick.tag if pick.axis == "element" else null))
-			else: _count_on(b, t, TagCounts.retag_brings(main.run, pick.key, axis, t, (pick.tag if pick.axis == axis else null) if t == p[axis] else t))
+			_count_on(b, t, TagCounts.retag_brings(main.run, pick.key, axis, t, (pick.tag if pick.axis == axis else null) if t == p[axis] else t))
 			v.add_child(b)
 		two.add_child(v)
 	main.stage.show_scene("event", {"def": d}, "event%s%s%s" % [str(pick.key), str(pick.axis), str(pick.tag)])
@@ -343,24 +348,6 @@ func _count_on(b: Button, tag: String, n: Array) -> void:
 	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN; l.grow_vertical = Control.GROW_DIRECTION_BOTH
 	l.offset_left = -14; l.offset_right = -14
-
-# an Aether building's row shows the elements it counts for and their count, then what that falls to once you choose another
-func _count_aether(b: Button, to) -> void:
-	var as_ := TagCounts.aether_as(main.run)
-	if as_.is_empty(): return
-	var h := Kit.hbox(3)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if as_.size() < 3:
-		for e in as_: h.add_child(Kit.icon(Icons.element(e, 64), 26))
-	var n: Array = as_.map(func(e): return TagCounts.retag_brings(main.run, pick.key, "element", e, to))
-	n.sort_custom(func(x, y): return x[1] < y[1])
-	var l := Kit.brought(as_[0], n[0], 22)
-	l.add_theme_color_override("font_color", b.get_theme_color("font_color"))
-	h.add_child(l)
-	b.add_child(h)
-	h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	h.grow_horizontal = Control.GROW_DIRECTION_BEGIN; h.grow_vertical = Control.GROW_DIRECTION_BOTH
-	h.offset_left = -14; h.offset_right = -14
 
 func default_focus() -> Control:
 	return _shelf.tile(maxi(0, _shelf.sel)) if _shelf else null

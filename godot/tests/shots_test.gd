@@ -236,7 +236,7 @@ func _drawn(shooters: Array, speed: int) -> void:
 				v.alpha = acc / DT
 				v.draw(1.0 / 60.0)
 				for s in v.fx._shots:
-					if s.kind == "arrow" or s.kind == "stone" or s.kind == "orb":
+					if s.kind in ["arrow", "spear", "stone", "orb"]:
 						seen[who] = true
 						ok(Vector2(s.to.x, s.to.z).distance_to(where) < 0.7, who + ": the drawn shot goes to its target, not to %s" % s.to)
 				if e.dead: ok(v.fx._shots.is_empty(), who + ": it has landed once its target is dead")

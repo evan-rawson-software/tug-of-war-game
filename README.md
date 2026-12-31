@@ -4,7 +4,7 @@ Called Tug Of War until 2026-12-30. The repository, the folder players' saves ar
 
 A roguelite deckbuilder, base builder, tug of war autobattler, made in Godot 4.7 for Steam (Windows, Linux and Steam Deck): the whole run in 3D, solo or in co-op.
 
-Status (2026-12-26): a whole run plays from start to finish, alone or in co-op, with eight commanders, six difficulty settings and an Endless mode. The browser demo that came first, and all its code, is gone (Evan, 2026-12-22: "Get rid of the browser demo and it's code"); git history keeps it. Godot is the only version, and its tests, practice battles and Echo maker run in Godot too.
+Status (2026-12-31): a whole run plays from start to finish, alone or in co-op, with ten factions, ten commanders, six difficulty settings and an Endless mode. The browser demo that came first, and all its code, is gone (Evan, 2026-12-22: "Get rid of the browser demo and it's code"); git history keeps it. Godot is the only version, and its tests, practice battles and Echo maker run in Godot too.
 
 Evan decides the design; numbers he hasn't settled are placeholders. What is decided, and what is decided but not built yet, is in `docs/design-decisions.md`. New here? Read `HANDOFF.md`.
 

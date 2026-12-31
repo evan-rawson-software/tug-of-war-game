@@ -29,7 +29,7 @@ func battle(tags: Array, foes: Array, more := [], rules := {}, mates := []) -> D
 		var want: Array = foes if x.team == 1 else (tags if x.idx == 0 else mates[x.idx / 2 - 1])
 		var key := str([want, x.team, more if x.idx == 0 else []])
 		if _bases.has(key): Sim.setBase(st, x.idx, {"b": _bases[key]})
-		else: _bases[key] = Shots.base_of(st, x.idx, want, 3 + x.team, more if x.idx == 0 else [], 30)
+		else: _bases[key] = Shots.base_of(st, x.idx, want, 3 + x.team, more if x.idx == 0 else [], 90)
 	return st
 
 func fight(st: Dictionary, rounds := 1) -> void:
@@ -64,7 +64,7 @@ func counted() -> void:
 	ok(four.sides[0].lv("Orcs") == 4 and four.sides[0].big.is_empty(), "four of a kind have none")
 	var st := battle(["Undead"], ["Humans"], ["q_lantern"]); fight(st, 4)
 	ok(st.sides[0].big.get("q_lantern", 0.0) > 0, "Widow's Lantern counts who comes back")
-	st = battle([], ["Humans"], ["q_beggar", "o_earth", "h_fire", "d_fire"]); fight(st, 2); Sim.startRound(st)
+	st = battle([], ["Humans"], ["q_beggar", "o_earth", "h_fire", "d_fire"]); fight(st, 1); Sim.startRound(st)
 	ok(st.sides[0].big.get("q_beggar", 0.0) == st.sides[0].placed.filter(func(b): return b.def.rarity == "Bronze" and b.def.kind == "spawner").size(), "The Beggar King's Hall: one more for each Bronze building (%s)" % st.sides[0].big)
 	for id in Signs.SIGNS: ok(Signs.title(id) != "", id + " has a name")
 	# nothing in the battle reads it
@@ -141,7 +141,7 @@ func run() -> bool:
 			pace(what, now - from)
 			var mine := seen.filter(func(x): return x[2].mine)
 			ok(mine.filter(func(x): return x[2].key == "Orcs").size() == 2, what + ": War Drums in rounds 3 and 6")
-			ok(mine.filter(func(x): return x[2].key == "q_beggar").size() == 2, what + ": the Hall too")
+			ok(mine.filter(func(x): return x[2].key == "q_beggar").size() == 3, what + ": the Hall in rounds 2, 4 and 6")
 			ok(mine.any(func(x): return x[2].key == "Storm"), what + ": Thunderhead shows")
 			for k in ["Orcs", "Storm", "q_beggar"]: ok(mine.filter(func(x): return x[2].key == k and x[2].name != "").size() == 1, "%s: %s says its name once a battle" % [what, k])
 			ok(seen.all(func(x): return x[2].mine or x[2].name == ""), what + ": nobody else's says it")

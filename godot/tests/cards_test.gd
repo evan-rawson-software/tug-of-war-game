@@ -107,14 +107,45 @@ func _numbers() -> void:
 		"a_earth": [[2, 1], [pc(v.call("a_earth", "A"))], [cap, v.call("a_earth", "B")]],
 		"a_shadow": [[], [pc(v.call("a_shadow", "A"))], [pc(v.call("a_shadow", "B"))]],
 		"a_light": [[pc(au.call("a_light").traits.charged)], [v.call("a_light", "A")], [pc(v.call("a_light", "B"))]],
+		"dr_fire": [[cap, au.call("dr_fire").traits.kindle], [v.call("dr_fire", "A")], [pc(v.call("dr_fire", "B")), 50]],
+		"dr_frost": [[tr.call("dr_frost").pierceN, pc(tr.call("dr_frost").piercePct)], [pc(v.call("dr_frost", "A"))], [pc(v.call("dr_frost", "B"))]],
+		"dr_storm": [[tr.call("dr_storm").down], [v.call("dr_storm", "A")], [pc(v.call("dr_storm", "B"))]],
+		"dr_earth": [[50, pc(tr.call("dr_earth").hoardShield)], [pc(v.call("dr_earth", "A"))], [pc(v.call("dr_earth", "B"))]],
+		"dr_shadow": [[pc(tr.call("dr_shadow").packFury), G.furyTime], [pc(v.call("dr_shadow", "A"))], []],
+		"dr_light": [[tr.call("dr_light").firstThrow], [S.spear], [pc(v.call("dr_light", "B")), S.blindT]],
+		"t_fire": [[tr.call("t_fire").boil, cap], [v.call("t_fire", "A")], [v.call("t_fire", "B")]],
+		"t_frost": [[tr.call("t_frost").frostbite], [v.call("t_frost", "A")], [v.call("t_frost", "B")]],
+		"t_storm": [[tr.call("t_storm").pierceN, pc(tr.call("t_storm").piercePct)], [pc(v.call("t_storm", "A")), S.dotT], [G.breachEvery, v.call("t_storm", "B")]],
+		"t_earth": [[pc(tr.call("t_earth").shieldWall)], [S.crush, v.call("t_earth", "A")], [pc(v.call("t_earth", "B"))]],
+		"t_shadow": [[au.call("t_shadow").traits.dread], [S.sunder, v.call("t_shadow", "A")], [pc(v.call("t_shadow", "B")), S.blindT]],
+		"t_light": [[tr.call("t_light").moonmend.every, tr.call("t_light").moonmend.n, pc(tr.call("t_light").moonmend.pct)], [pc(v.call("t_light", "A"))], [pc(v.call("t_light", "B")), G.furyTime]],
 	}
-	for b in GD.BUILDINGS:
+	# the new commanders' and unique buildings' (Dragonkin and Tidefolk)
+	var hoard := func(x: float) -> Array: return [pc(x), 1000, pc(x * G.hoardGold)]
+	RULES.merge({
+		"c_nest": [hoard.call(tr.call("c_nest").hoard), hoard.call(v.call("c_nest", "A")), [v.call("c_nest", "B")]],
+		"c_pier": [[tr.call("c_pier").surge], [v.call("c_pier", "A")], [pc(v.call("c_pier", "B"))]],
+		"q_egg": [[tr.call("q_egg").hatch, pc(tr.call("q_egg").brood), pc(tr.call("q_egg").brood * G.broodMax)], [pc(v.call("q_egg", "A")), pc(v.call("q_egg", "A") * G.broodMax)], [cap, v.call("q_egg", "B")]],
+		"q_whirlpool": [[G.tideFast], [pc(v.call("q_whirlpool", "A")), S.flood], [pc(v.call("q_whirlpool", "B"))]],
+	})
+	for b in GD.BUILDINGS + ["c_nest", "c_pier", "q_egg", "q_whirlpool"].map(func(id): return GD.DEF[id]):
 		ok(RULES.has(b.id), b.id + ": add its numbers to RULES")
 		if not RULES.has(b.id): continue
 		var r: Array = RULES[b.id]
 		agree(b.id + " short line", CT.short(b)[1], r[0])
 		agree(b.id + " path A", b.paths.A.text, r[1])
 		agree(b.id + " path B", b.paths.B.text, r[2])
+	# the new heroes, ability by ability, and the new commanders
+	var gives := func(id, k): return GD.DEF[id].abilities.filter(func(x): return x.gives.has(k))[0].gives[k]
+	var breath: Dictionary = gives.call("n_kaelith", "breath"); var grasp: Dictionary = gives.call("n_nereza", "grasp"); var kraken: Dictionary = gives.call("n_nereza", "kraken")
+	var HEROES := {
+		"n_kaelith": [[breath.every, cap, breath.t], [pc(gives.call("n_kaelith", "kingsWrath"))], [S.burnT], [cap], [50, pc(gives.call("n_kaelith", "dragonForm").heal), gives.call("n_kaelith", "dragonForm").mult]],
+		"n_nereza": [[cap - 1, pc(gives.call("n_nereza", "splash").pct)], [S.crush, gives.call("n_nereza", "shortCircuit")], [pc(gives.call("n_nereza", "peck")), S.blindT], [grasp.every, grasp.n], [kraken.every, kraken.n, pc(kraken.mult), kraken.t]],
+	}
+	for id in HEROES: for i in 5: agree("%s ability %d" % [id, i + 1], GD.DEF[id].abilities[i].text, HEROES[id][i])
+	var led := func(id): return GD.commander(id).v
+	for x in [["veyra", [], [-led.call("veyra").towerDmg, led.call("veyra").towerWrath]], ["oren", [pc(led.call("oren").waveHeal), -led.call("oren").income], [led.call("oren").towerBreak, cap - 1]]]:
+		agree(x[0], GD.commander(x[0]).text, x[1]); agree(x[0] + "'s tower", GD.commander(x[0]).towerText, x[2])
 	# ---- the faction and element bonuses (at 2, at 4 and at 6), the relics and the boss rules ----
 	var BONUS := {
 		"Humans": [[pc(1 - G.discipline)], [pc(1 - G.discipline4)], [pc(G.veteran)]], "Elves": [[pc(G.swiftness - 1)], [pc(G.swiftness4 - 1)], [S.twiceEvery, S.twice]],
@@ -124,6 +155,8 @@ func _numbers() -> void:
 		"Storm": [[pc(G.chainChance), S.stormArcs, pc(G.chainPct)], [pc(G.chainChance4), S.stormArcs, pc(G.chainPct)], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], [pc(G.stoneskin4)], []],
 		"Shadow": [[pc(G.evasion)], [pc(G.evasion4)], [S.ambush]], "Light": [[G.divineTime], [G.divineTime4], []],
 		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [pc(G.openStep4), pc(G.openCap4)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], [pc(G.assembly4)], [G.overclockEvery]],
+		"Dragonkin": [[pc(G.wrath)], [pc(G.wrath4)], [G.dragonK]], "Tidefolk": [[G.tideEvery, pc(G.tide)], [G.tideEvery, pc(G.tide4)], [pc(G.tideDmg)]],
+		"Aether": [[pc(G.starStep), pc(G.starMax)], [pc(G.starStep), pc(G.starMax)], [pc(2 * G.starStep), pc(2 * G.starMax)]],
 	}
 	for k in GD.BONUS_INFO:
 		ok(BONUS.has(k), k + ": add its bonus's numbers to BONUS")
@@ -270,9 +303,22 @@ func _measure() -> Dictionary:
 	S.arcs = others({"chain1": true})[0]
 	S.chainN = others(path_traits("d_stormA").merged({"chain1": true}))[0]
 	S.stormArcs = others({}, {"Storm": 6.0})[0]
+	# Dragonkin and Tidefolk: what a first throw is worth, how long blinding and the Whirlpool's slow last, and which hit of Crushing claws stuns
+	field()
+	var a := unit(0, path_traits("dr_lightA").merged({"firstThrow": 2.0})); var thrown := unit(1)
+	S.spear = hit(a, thrown)
+	ok(near(hit(a, thrown), 1.0), "only the first throw at an enemy is worth more")
+	S.blindT = after.call({"firstThrow": 2.0}.merged(path_traits("dr_lightB")))[1].blindT
+	S.crush = first({"shortCircuit": 1.0}, func(b): return b.stunT > 0)
+	field({"tagBonus": {"Tidefolk": 2.0}}, ["q_whirlpool"])
+	var pool: Sim.Building = Sim.place(st, 0, "q_whirlpool", 1, 1)
+	pool.level = 4; pool.path = "A"; st.sides[0].uniq = {"q_whirlpool": pool}
+	var wet := unit(1)
+	Sim.DragonTide.tide(st, st.sides[0], G.tideFast)
+	S.flood = wet.slowT
 	# kills: Bloodlust, Ash cloud on the killer's side, Soul harvest
 	field()
-	var a := unit(0, {"growOnKill": true})
+	a = unit(0, {"growOnKill": true})
 	Sim.kill(st, unit(1), a, {})
 	S.kill = pc(a.growth)
 	for i in 100: Sim.kill(st, unit(1), a, {})
@@ -433,13 +479,15 @@ func _bonus_lines() -> void:
 		var i: Array = GD.BONUS_INFO[tag]
 		var own := RegEx.create_from_string("\\b%s (units|buildings)\\b" % FOLK.get(tag, tag))
 		ok(own.search(i[1]) != null and not (" your units" in i[1]), "%s at 2 doesn't say that only its own get it: %s" % [tag, i[1]])
-		ok(own.search(i[2]) == null and ("All your " in i[2] or "any of your units" in i[2]), "%s at 4 doesn't say that all of yours get it: %s" % [tag, i[2]])
+		ok(own.search(i[2]) == null and ("all your " in i[2].to_lower() or "any of your units" in i[2]), "%s at 4 doesn't say that all of yours get it: %s" % [tag, i[2]])
 		for k in [1, 2, 3]: ok(i[k].length() <= 100, "%s: a line of %d characters" % [tag, i[k].length()])
-		ok(T.bonus_line(tag, [1, 2]) == "[b]%s:[/b] %s." % [i[0], i[1]], tag + " at 2: " + T.bonus_line(tag, [1, 2]))
-		var four: String = T.bonus_line(tag, [3, 4])
+		var at: Array = GD.steps(tag)   # 2, 4 and 6; Aether's 1, 2 and 3
+		var line := func(n: int): return T.bonus_line(tag, [n - 1, n])
+		ok(line.call(at[0]) == "[b]%s:[/b] %s." % [i[0], i[1]], tag + " at 2: " + line.call(at[0]))
+		var four: String = line.call(at[1])
 		ok(four == "[b]%s:[/b] %s." % [i[0], i[2]], "%s at 4: %s" % [tag, four])
-		ok(T.bonus_line(tag, [5, 6]) == "[b]%s:[/b] %s." % [i[3].get_slice(": ", 0), i[3].get_slice(": ", 1)], tag + " at 6: " + T.bonus_line(tag, [5, 6]))
-		ok(T.bonus_line(tag, [2, 3]) == four.replace("[b]", "[b]At 4: ") and T.bonus_line(tag, [0, 1]).begins_with("[b]At 2: ") and T.bonus_line(tag, [6, 7]) == "" and T.bonus_now(tag, 5) == four, tag + ": the step ahead, and none after 6")
+		ok(line.call(at[2]) == "[b]%s:[/b] %s." % [i[3].get_slice(": ", 0), i[3].get_slice(": ", 1)], tag + " at 6: " + line.call(at[2]))
+		ok(T.bonus_line(tag, [at[0], at[0]]) == four.replace("[b]", "[b]At %d: " % at[1]) and T.bonus_line(tag, [0, 0]).begins_with("[b]At %d: " % at[0]) and line.call(at[2] + 1) == "" and T.bonus_now(tag, at[2] - 1) == four, tag + ": the step ahead, and none after 6")
 	for r in GD.RUN.RELICS:
 		if r.get("tag"): ok(not ("bonus" in load("res://godot/run/run.gd").describeRelic(r.id)), r.name + " leaves the bonus to that line")
 	# the words of docs/word-list.md: none of the old ones comes back

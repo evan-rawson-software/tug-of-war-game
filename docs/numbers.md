@@ -68,6 +68,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `sellLater` | The share of gold back for a building placed in an earlier round. |
 | `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; about a third stronger again since 2026-12-24: "Yes, do both"; the sizes are placeholders). |
 | `discipline`, `discipline4`, `veteran` | Humans: damage taken; what survivors gain each round. |
+| `starStep`, `starMax` | Aether's own bonus, Starlight: how much health and damage units gain with every round of the battle, and the most of it; with three Aether buildings both are doubled. |
 | `swiftness`, `swiftness4`, `doubleEvery` | Elves: how fast Elf units attack with two; how fast all units move and attack with four; with six, every how many attacks one hits twice. |
 | `masterCraft`, `masterCraft4`, `masterworkTo` | Dwarves: what upgrades cost; with six, the level up to which each round's first one is free. |
 | `warband`, `warband4`, `warDrumsEvery`, `warDrumsN` | Orcs: how much more health and damage units have with two and with four different Orc buildings; with six, every how many rounds each building spawns more units, and how many. |
@@ -75,6 +76,10 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `terror`, `terror4`, `terrorRange`, `hellgateEvery` | Demons: damage enemies near them deal, and how near; every how many rounds a Greater Demon comes. |
 | `openStep`, `openCap`, `openStep4`, `openCap4`, `stampedeEvery`, `stampedeTime`, `stampedeMult` | Beastkin: damage for each empty tile next to the spawner, and the most it gives; Stampede's rounds, seconds and speed. |
 | `assembly`, `assembly4`, `assemblyMost`, `overclockEvery`, `enemyTwins` | Automata: health and damage for each copy in the base; how many copies of one building count toward their bonus; with six, every how many rounds the best building spawns twice; an Automata enemy brings a second copy of this many of its cheapest Automata spawners. |
+| `wrath`, `wrath4`, `dragonK` | Dragonkin: the most damage lost health adds, at 2 and at 4; what a Dragon's health and damage are multiplied by (6). |
+| `tide`, `tide4`, `tideEvery`, `tideFast`, `tideDmg`, `tideMost` | Tidefolk: the share of its health a wave heals a unit for, at 2 and at 4; seconds between waves, and with The Whirlpool; the share of an enemy's health a High tide takes (6), counted from this much health at most (more in later loops of an Endless run). |
+| `furyTime`, `kindleR`, `kindleDps`, `searDps`, `boilR`, `scaldDps` | Dragonkin's and Tidefolk's units: seconds Pack fury and Moonrise last; how far Kindle and Molten breath reach, and what each burns for a second, as a share of the hit; how far Scald reaches, and what Burning steam burns. |
+| `hoardGold`, `broodMax`, `breakR` | how many times its share a Coinwyrm's Hoard adds at most; how many other Dragonkin buildings the Golden Egg counts; how far from the target Oren's tower finds two more. |
 | `wildfirePct`, `wildfirePct4`, `wildfireR`, `conflagPct` | Fire: the splash's share of the damage, and its reach; with six, the explosion's damage as a share of the fallen enemy's health. |
 | `frostSlow`, `frostSlow4`, `frostTime`, `shatterStacks`, `shatterTime` | Frost: speed left, for how long; chills to freeze, and the freeze's seconds. |
 | `chillSlow`, `chillTime` | The same for every other slow: Rimefiends, Frost towers and paths. |
@@ -162,6 +167,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `uniqueChance` | How many runs hold a unique building (2 in 3). |
 | `uniqueFrom`, `uniqueLate` | It lies in the first market or elite reward. From this floor on (0 is the first) it may also turn up in any other battle's reward, with this chance; the mid-run boss has it if nothing else did. |
 | `aetherChance` | How often a building on offer comes as Aether in place of its own element (Evan: 1%). |
+| `aetherMore` | Added to that chance while you own an Aether building, so that its bonuses at 2 and 3 can happen: 5 points, so 6% (Evan, 2026-12-30, "Put starlight in"). |
 | `traitChance`, `traitRank` | How often a building that spawns units comes with a trait (one in six), and the best colour it can then have, counted from 0: a trait or a high roll, never both (Ozrith's come with one whatever they roll). |
 | `RUN.TRAITS` | The traits: what each `gives` its units (`thorns`: the share of a melee hit sent back; `shielded`: a shield of this much at level 1, growing with the level, so it does most for small units; `volatile`: the explosion's radius and damage at level 1, growing with the level; `freezing`: seconds, on each unit's first hit; `vampiric`: the share of its damage it heals; `splitting`: the share of its health and damage each small copy has) and the buildings it `never` comes on, since they do the same already. |
 | `shopBuildings`, `shopRelics`, `price`, `relicPrice`, `sellPct`, `minPool` | Markets: what is for sale and for how much, what a sale pays back, and the last building you can't sell. |

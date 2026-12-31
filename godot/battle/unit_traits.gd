@@ -48,6 +48,7 @@ static func fit(n: Node3D, mi: MeshInstance3D, sk: Skeleton3D, box: AABB, crown:
 	if nm == "rchest": F.half *= 1.2      # a rider is small for the beast it sits on
 	F.size = clampf(sqrt(F.half.x * minf(F.half.z, F.half.x)) * (1.25 if nm == "rchest" else 1.0), 0.36, 0.72)      # a small unit's parts are big for it, so they read
 	var c := cb.get_center()
+	F.half.y = minf(F.half.y, maxf(0.2, (crown + 0.6 - c.y - F.size * 1.65) / 0.75))      # nothing stands high over a low, broad one
 	F.bone = sk.find_bone(nm)
 	var p: Node3D = sk
 	while p != n and p != null: F.way = p.transform * F.way; p = p.get_parent_node_3d()

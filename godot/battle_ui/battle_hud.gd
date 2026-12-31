@@ -437,6 +437,19 @@ func _slot_dress(b: Button) -> void:
 	cap.add_theme_font_override("normal_font", UI.font("body"))
 	b.get_node("Key").position = Vector2(UI.px(11), UI.px(CORNER_Y))
 
+# a command over two by two places, for the one that has to be hit in the middle of a fight
+func _big_dress(b: Button) -> void:
+	b.size = Vector2.ONE * UI.px(CELL * 2 + GAP)
+	b.z_index = 1   # the places it covers are drawn after it
+	var low := ceili(UI.fs(19) * 1.2) + UI.px(5)
+	var g: Control = b.get_node("Glyph")
+	g.offset_left = UI.px(14); g.offset_right = -UI.px(14); g.offset_top = UI.px(13); g.offset_bottom = -low - UI.px(2)
+	var cap: RichTextLabel = b.get_node("Cap")
+	cap.offset_top = -low; cap.offset_bottom = -UI.px(5)
+	cap.add_theme_font_size_override("normal_font_size", UI.fs(19))
+	cap.modulate.a = 0.5 if b.disabled else 1.0
+	b.get_node("Key").position = Vector2(UI.px(13), UI.px(CORNER_Y + 3))
+
 # the hotkey in a button's corner
 func _key_label() -> Label:
 	var key := UI.label("", 12, Color("#ffe08a"), "display", 3); key.name = "Key"
@@ -717,6 +730,7 @@ func _commands() -> Array:
 			"tip": "[b][color=#f0cf85]Fast-forward[/color][/b]  [color=#ffe08a](T)[/color]"}
 	if phase == "combat":
 		out[4] = _target_cmd()
+		if ctl.has_wave(): out[5] = _wave_cmd()
 		if ctl.sel_unit >= 0 or ctl.sel_tower or ctl.sel_uid:
 			out[7] = {"btn": _named_cmd("CloseUnit"), "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.deselect()}
@@ -729,6 +743,14 @@ func _target_cmd() -> Dictionary:
 	return {"btn": _named_cmd("Target"), "key": k, "glyph": "auto" if auto else "tower", "cap": "Auto" if auto else "Target", "enabled": true, "sel": ctl.sel_tower,
 		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s" % (["Auto", k, "Your tower attacks the nearest enemy."] if auto else ["Tower target", k, "Pick an enemy for your tower to attack."]),
 		"act": func(): ctl.select_tower()}
+
+# Oren's: gold until he has sent his wave, then dim until the next round. It takes four places of the card, the ones right of Target
+func _wave_cmd() -> Dictionary:
+	var k := Keys.label("Wave")
+	var on: bool = ctl.can_wave()
+	return {"btn": _named_cmd("Wave"), "key": k, "glyph": "wave", "cap": "Wave", "big": true, "enabled": on, "kind": "gold" if on else "cmd",
+		"tip": "[b][color=#f0cf85]Wave[/color][/b]  [color=#ffe08a](%s)[/color]\nPushes every enemy back and heals your units for %s health. Once per combat." % [k, CT.pct(Sim.cmdV(ctl.side(), "waveHeal"))],
+		"act": func(): ctl.wave()}
 
 func _build_commands() -> Array:
 	var st: Dictionary = ctl.st
@@ -754,7 +776,7 @@ func _build_commands() -> Array:
 			Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 		var ct: Dictionary = ctl.card_text(def)
 		if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  %s\n" % [CT.unit_lead(def), UI.img(Icons.role_file(CT.role(def)), 18) + " " + CT.role(def)]
-		tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + ("\n" + Heroes.later_bb(def, 1, true) if Heroes.is_one(def) else "") + _trait_line(def) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
+		tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + ("\n" + Heroes.later_bb(def, 1, true) if Heroes.is_one(def) else "") + _trait_line(def) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true)
 		if def.get("unit") != null: # its damage and armor by name; what they are good and bad against shows beside the enemies met
 			var u: Dictionary = ctl.card_unit(def)
 			tipt += "\n%s %s   %s %s" % [UI.img("k_" + str(u.dt), 17), u.dt, UI.img("k_" + str(u.at), 17), CT.arm_name(u.at)]
@@ -1002,6 +1024,7 @@ func _cmd_refresh() -> void:
 		b.tooltip_text = ""
 		if style != "slot": box.dress(b, style, inset)
 		elif b.get_meta("style", "slot") != "slot": _slot_dress(b)
+		if e.get("big", false): _big_dress(b)
 	if build: box.arrange(cmds)
 	# buttons no longer on the card leave it (kept for later)
 	for id in cards:
@@ -1238,7 +1261,7 @@ func _tower_refresh() -> void:
 				face.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT); face.offset_left = UI.px(_face_x()); face.offset_right = face.offset_left + UI.px(84); face.offset_top = -UI.px(42); face.offset_bottom = UI.px(42)
 	for i in picks.size():
 		var b: Button = tower_pick.get_child(i)
-		(b.get_node("Key") as Label).text = "" if pad_mode or UI.small() else str(i + 1)   # (small boxes have no free corner)
+		(b.get_node("Key") as Label).text = "" if pad_mode or UI.small() else str((i + 1) % 10)   # (small boxes have no free corner)
 		b.add_theme_stylebox_override("normal", UI.box("chip", "sel" if picks[i].on and (picks[i].has("brought") or picks[i].has("unit")) else "", Vector4(8, 8, 8, 8)))   # Ilvane's: the one it has now
 	_box_short = false
 	_box_texts(picks)
@@ -1251,10 +1274,20 @@ func _face_x() -> float: return 12.0 if UI.small() else 32.0
 var _box_short := false
 func _fit_boxes(picks: Array) -> void:
 	if _box_short or tower_pick.get_child_count() != picks.size() or not picks.all(func(x): return x.has("short")): return
-	_box_short = tower_pick.get_children().any(func(b): return (b.get_node("Text") as RichTextLabel).get_content_height() > b.size.y - UI.px(8) + (b.get_node("Text") as Control).offset_bottom)
+	_box_short = _box_fs(picks, 10) < UI.fs(14.5, "bold") or tower_pick.get_children().any(func(b): return (b.get_node("Text") as RichTextLabel).get_content_height() > b.size.y - UI.px(8) + (b.get_node("Text") as Control).offset_bottom)
 	if _box_short: _box_texts(picks)
 
+# the largest writing that breaks no word in a box, with this much room at each side
+func _box_fs(picks: Array, side: float) -> int:
+	var f := UI.font("bold"); var fs := UI.fs(14.5, "bold")
+	var room: float = tower_pick.get_child(0).size.x - 2.0 * UI.px(side) - 2.0
+	for x in picks: for w in (x.name + " " + x.short.replace("[b]", "").replace("[/b]", "")).split(" "):
+		while fs > 8 and f.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room: fs -= 1
+	return fs
+
 func _box_texts(picks: Array) -> void:
+	# there the writing is as large as leaves every word whole
+	var fs := _box_fs(picks, 3) if _box_short else 0
 	for i in picks.size():
 		var x: Dictionary = picks[i]
 		var t: RichTextLabel = tower_pick.get_child(i).get_node("Text")
@@ -1265,7 +1298,8 @@ func _box_texts(picks: Array) -> void:
 				"[b][color=#9fe0a0]Tamed[/color][/b]" if x.on else ("[color=#ff8a70]%s[/color]" if x.poor else "%s") % UI.coin(x.cost, 18) + ("" if x.off == 0 else "  [color=%s]%s%d%%[/color]" % (["#ffb27a", "+", x.off] if x.off > 0 else ["#9fe0a0", "−", -x.off]))]
 			continue
 		t.text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img(x.pic, 20), x.name,
-			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if x.has("short") and (_box_short or not x.on) else x.text]   # a choice that unlocks nothing yet only names what it is on the way to
+			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if x.has("short") and (_box_short or not x.on) else x.text]
+		if fs: t.text = "[font_size=%d]%s[/font_size]" % [fs, t.text]   # a choice that unlocks nothing yet only names what it is on the way to
 
 func _details_refresh() -> void:
 	var def = ctl.info_def()
@@ -1281,7 +1315,7 @@ func _details_refresh() -> void:
 	details_stats.text = x.stats
 	details_ability.text = (x.ability + _trait_line(def, b)).trim_prefix("\n")
 	details_ability.visible = details_ability.text != ""
-	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.shown_side().top))
+	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element))
 	var did: String = box.last_list.about(ctl, b) if building() else ""
 	if did != "": x.chips.append({"t": "%s %s last round" % [UI.img("s_dmg", 15), ctl.fmt(b.round_counts()[0])], "tip": did})
 	_fill_chips(details_chips, x.chips)
@@ -1299,14 +1333,14 @@ static func _img_px(size: float) -> int: return UI.px(size * UI.text_k * UI.boos
 # a building's faction and element, and the aura mark on the few that send no units
 func _tags(def: Dictionary, px: float) -> String:
 	def = ctl.as_here(def)
-	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px, ctl.shown_side().top) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
+	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
 
 # an element's icon in a line of text, with its tooltip (element_tip.gd)
-func _element(e: String, px: float, top: Array) -> String:
-	return "[hint=\"%s\"]%s[/hint]" % [ElementTip.line(e, top), UI.img("e_" + e, px)]
+func _element(e: String, px: float) -> String:
+	return "[hint=\"%s\"]%s[/hint]" % [ElementTip.line(e), UI.img("e_" + e, px)]
 # a controller can't hover the icon: its chip can hold the focus instead
-func _element_chip(e: String, top: Array, foes := false) -> Dictionary:
-	return {"t": "%s %s" % [UI.img("e_" + e, 15), e], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [e, ElementTip.bb(e, 16.0, false, top, foes)]}
+func _element_chip(e: String, foes := false) -> Dictionary:
+	return {"t": "%s %s" % [UI.img("e_" + e, 15), e], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [e, ElementTip.bb(e, 16.0, false, foes)]}
 
 func _unit_refresh() -> void:
 	var u: Dictionary = ctl.unit_info()
@@ -1319,7 +1353,7 @@ func _unit_refresh() -> void:
 	if u.has("ref") and view and not building(): portrait.show_unit(u.ref, view.units)
 	var tag_col: String = "#ff9a7a" if u.side else ("#8fb3ff" if ctl.players() < 2 else Coop.text_hex(u.owner >> 1))
 	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]" % [UI.fs(20 / UI.boost), u.name]
-	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19, u.top) + "  " if u.element != null else "", tag_col, u.whose, u.kills] + ("   [color=#f0cf85]%s[/color]" % u.bounty if u.bounty != "" else "")
+	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19) + "  " if u.element != null else "", tag_col, u.whose, u.kills] + ("   [color=#f0cf85]%s[/color]" % u.bounty if u.bounty != "" else "")
 	unit_whose.set_meta("foes", u.side == 1)
 	unit_roll.visible = u.rolled
 	if u.rolled: unit_roll.show_roll(u.roll)
@@ -1329,7 +1363,7 @@ func _unit_refresh() -> void:
 	unit_does.visible = unit_does.text != ""
 	# its level and what it gained, then the statuses abilities left on it, with seconds left
 	var chips: Array = u.chips.duplicate()
-	if pad_mode and u.element != null: chips.append(_element_chip(u.element, u.top, u.side == 1))
+	if pad_mode and u.element != null: chips.append(_element_chip(u.element, u.side == 1))
 	for x in u.get("statuses", []):
 		chips.append({"t": "[b]%s[/b]%s" % [x.name, (" [color=#d8cbb0]%ds[/color]" % ceili(x.t)) if x.t > 0 else ""], "tip": x.text, "col": x.col})
 	_fill_chips(status_row, chips)
@@ -1611,7 +1645,7 @@ func _prompts_refresh() -> void:
 	elif st.phase == "build":
 		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] pick up   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] %s" % [("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit"), go] + ("   [b]RT[/b] switch lane" if ctl.can_road() else "") + ("   [b]RT[/b] outpost" if ctl.can_ahead() else "") + mates
 	elif st.phase == "combat":
-		prompt_lbl.text = ("[b]LB/RB[/b] target   [b]Y[/b] %s   [b]B[/b] close" % ("auto" if ctl.aim_id() else "close") if ctl.sel_tower else "[b]Y[/b] tower target   [b]X[/b] next unit   [b]B[/b] close") + "   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
+		prompt_lbl.text = ("[b]LB/RB[/b] target   [b]Y[/b] %s   [b]B[/b] close" % ("auto" if ctl.aim_id() else "close") if ctl.sel_tower else "[b]Y[/b] tower target   [b]X[/b] next unit   [b]B[/b] close") + ("   [b]☰[/b] wave" if ctl.can_wave() else "") + "   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
 	else:
 		prompt_lbl.text = ""
 

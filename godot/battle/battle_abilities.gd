@@ -10,6 +10,7 @@ extends RefCounted
 const L := preload("res://godot/battle/battle_lane.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Units := preload("res://godot/battle/battle_units.gd")
+const Sea := preload("res://godot/battle/dragon_tide_fx.gd")      # what the Dragonkin and the Tidefolk do
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const POP := 0.20          # how long the burst of a unit that splits shows
 const POPS := 6             # more of them at once than this, and each throws less about
@@ -19,24 +20,27 @@ const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.9, "rise": 0.9, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "blaze": 0.6, "feast": 0.5, "stomp": 0.5,
 	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "mirror": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35, "clap4": 0.6, "hammer": 0.5, "renew": 0.6,
-	"riposte": 0.3, "bark": 0.6, "rebirth": 0.8, "trophy": 0.6, "inferno": 0.6, "lance": 0.3, "sunburst": 0.7, "field": 0.8, "rebuild": 0.8}   # (what lasts as long as its card says has the event's own t: vanish, undying, blizzard)
+	"riposte": 0.3, "bark": 0.6, "rebirth": 0.8, "trophy": 0.6, "inferno": 0.6, "lance": 0.3, "sunburst": 0.7, "field": 0.8, "rebuild": 0.8, "starlight": 0.9}   # (what lasts as long as its card says has the event's own t: vanish, undying, blizzard)
 # moves whose key moment (the throw, the stamp) must come this soon after the event, in seconds, because what they do is seen at once: they skip the rest of their wind-up
 const SOON := {"harpoon": 0.04, "breach": 0.04, "pounce": 0.2, "blink": 0.2, "spears": 0.25, "consecrate": 0.3, "stomp": 0.3, "trample": 0.3, "challenge": 0.4, "clap4": 0.06, "hammer": 0.04,
-	"bark": 0.12, "rebirth": 0.2, "undying": 0.2, "blizzard": 0.2, "inferno": 0.04, "lance": 0.04, "sunburst": 0.15, "field": 0.2}
-const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap", "blizzard"]
+	"grasp": 0.1, "kraken": 0.12, "moonmend": 0.2, "hoard": 0.15, "dragonform": 0.25, "bark": 0.12, "rebirth": 0.2, "undying": 0.2, "blizzard": 0.2, "inferno": 0.04, "lance": 0.04, "sunburst": 0.15, "field": 0.2}
+const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap", "blizzard", "kindle", "dread", "down", "boil", "tentacle", "scales"]
 const TO_ALLY := ["bark", "rebirth"]      # it happens to the ally `on`; b is where the hero stands
-const QUIET := ["snap", "trophy"]         # the HUD's portrait doesn't stir for these
+const STAR := Color("#45f0b4")           # Aether's own
+const QUIET := ["snap", "trophy", "starlight", "kindle", "dread", "scales", "tentacle", "surge", "dragon"]         # the HUD's portrait doesn't stir for these
 
 var fx                     # battle_fx.gd
 var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
 var last_song := ""         # the element of the last Spiresinger who called the tower
+var sea: Sea               # and their two waves
 var _flying: Array = []    # harpoons, breach shells and snipe streaks in the air
 
 func _init(f) -> void:
 	fx = f
+	sea = Sea.new(self)
 
 func clear() -> void:
-	_st.clear(); _flying.clear()
+	_st.clear(); _flying.clear(); sea.clear()
 
 func _state_of(f: Dictionary):
 	for e in _st:
@@ -137,13 +141,13 @@ func start(f: Dictionary, units) -> void:
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
 	if actor != null and units.play_move(actor, name): pass      # a hero: a clip named like the event
-	elif f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "mirror", "lure", "meltdown", "song", "snare", "wake", "hook", "clap4", "hammer", "bark", "rebirth", "undying", "blizzard", "inferno", "lance", "sunburst", "field"]:
+	elif f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "mirror", "lure", "meltdown", "song", "snare", "wake", "hook", "clap4", "hammer", "bark", "rebirth", "undying", "blizzard", "inferno", "lance", "sunburst", "field", "grasp", "kraken", "moonmend", "hoard", "dragonform"]:
 		units.play_ability(int(f.id), "dig" if name == "dig" else "ability", maxf(0.0, actor.kind.ability_hit - SOON[name]) if actor != null and SOON.has(name) else 0.0)
 	elif name == "blink" and actor != null: units.play_ability(int(f.id), "ability", maxf(0.0, actor.kind.ability_hit - SOON.blink))      # it bursts out of its shadow where it comes out
 	if f.get("id") != null and not name in QUIET: fx.ability_used.emit(int(f.id))
 	if f.get("up") != null: units.rise(int(f.up), s.a)
 	fx.heard.emit(name, s.a)
-	_burst(name, f, s, units)
+	if not sea.burst(name, f, s, units): _burst(name, f, s, units)
 
 func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 	var A: Vector3 = s.a; var B: Vector3 = s.b
@@ -344,6 +348,7 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 		"rebuild":
 			fx.puffs(Vector3(A.x, 0.3, A.z), Color("#e6d9b8"), 7, 0.8, 0.7, 1.2, 0.5, 0.6); fx.sparks(A, Color("#ffd76a"), 14, 6, 0.5, 0.12, -9, 1.2)
 			_again(units, f, "build")
+		"starlight": pass   # Aether's bonus as a round begins: drawn as it lives
 		"renew":
 			fx.sparks(Vector3(A.x, 0.3, A.z), _c("gold"), 7, 1.4, 0.7, 0.08, 2.5, 1.4)
 		_:
@@ -361,7 +366,7 @@ func frame(fxl: Array, units, sdt: float, t: float, fly: float) -> void:
 		if s == null: continue
 		var k := clampf(1.0 - float(f.t) / s.t0, 0, 1)
 		var al := minf(1.0, float(f.t) * 8.0)
-		_draw(str(f.a), f, s, k, al, sdt, t, units)
+		if not sea.draw(str(f.a), f, s, k, al, sdt, t, units): _draw(str(f.a), f, s, k, al, sdt, t, units)
 	var keep := []
 	for e in _st:
 		for f in fxl:
@@ -556,6 +561,17 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 				var q := clampf(k * 1.5 - (i * 3 % 7) * 0.07, 0.0, 1.0); var p := Vector3(x + cos(i * TAU / 7) * 1.05, 0.3 + A.y * 2.0 * q, z + sin(i * TAU / 7) * 0.95)
 				if q > 0.0 and q < 1.0: fx._beam(p, p + Vector3(0, 0.55 * sin(PI * q), 0), 0.09, Color("#ffc93c", 0.95), fx.streaks)
 			_glow_ground(x, z, 1.2, 1.2, _c("gold"), (1 - k) * 0.6); _glow(Vector3(x, A.y * (0.5 + k), z), 1.6, Color("#ffe9a8"), sin(PI * k) * 0.5)
+		"starlight":  # stars climb round it, more and higher the stronger it has made the unit
+			var r = _live(units, f.get("id"))
+			if r == null: return
+			var much := clampf(float(f.get("much", 0.5)), 0.0, 1.0); var top: float = units.top_of(r); var n := 3 + roundi(4 * much)
+			var R := (0.75 + 0.5 * much) * (0.7 + 0.5 * _ease(k))
+			_ring(r.x, r.z, R, R * 0.9, STAR, (1 - k) * 1.1); _glow_ground(r.x, r.z, R, R * 0.9, STAR, (1 - k) * 0.7)
+			for i in n:
+				var q := clampf(k * 1.35 - 0.35 * float(i) / n, 0.0, 1.0)
+				if q <= 0.0 or q >= 1.0: continue
+				var a := i * TAU / n + k * 2.4; var p := Vector3(r.x + cos(a) * R, 0.2 + (top + 0.4) * q, r.z + sin(a) * R * 0.8)
+				fx.stars.add_xf(Transform3D(fx._eye() * Basis(Vector3.BACK, a).scaled(Vector3.ONE * (0.42 + 0.3 * much) * sin(PI * q)), p), STAR)
 		"riposte":  # one cut up and one down through the enemy, on the camera's side of the crowd
 			var eye: Basis = fx._eye(); var way := 1.0 if B.x >= A.x else -1.0
 			for i in 2:
@@ -847,9 +863,19 @@ func hammer_lands(at: Vector3, r, units) -> void:
 func _on(r, mid: float, size: float, near: Vector3, lo: float, hi: float) -> Vector3:
 	return Vector3(r.x + (randf() - 0.5) * 0.9 * size, mid * randf_range(lo, hi), r.z) + near * size
 
+# Starlight, Aether's bonus: stars circle the unit, one more and a little larger with every third of the most it can give
+func _shines(r, u, top: float, size: float, t: float, ph: float) -> void:
+	var much := clampf((u.star - 1) / (2 * Sim.C("starMax")), 0.0, 1.0)
+	var n := 1 + mini(2, int(much * 3)); var R := 0.85 * size; var s := (0.34 + 0.22 * much) * size
+	for i in n:
+		var a := t * (0.8 if fx.calm else 2.2) + float(i) / n * TAU + ph
+		var p := Vector3(r.x + cos(a) * R, top * 0.62 + sin(a * 2.0 + ph) * 0.18, r.z + sin(a) * R * 0.8)
+		fx.stars.add_xf(Transform3D((fx._eye() * Basis(Vector3.BACK, a * 0.5)).scaled_local(Vector3.ONE * s), p), STAR); _glow(p, s * 1.7, STAR, 0.45)
+
 # ---------- status markers: what abilities left on each unit, every frame ----------
 func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 	var cam: Camera3D = units.get_viewport().get_camera_3d()
+	sea.look(st)
 	for r in units.recs.values():
 		if r.dying >= 0: continue
 		var u = r.u
@@ -867,6 +893,8 @@ func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 		if u.melt:
 			_glow(p, size * 2.1, Color("#ff6a1f"), 0.5 * (0.85 + 0.15 * sin(t * 15 + ph)))
 			if sdt > 0 and randf() < sdt * 8: _puff(Vector3(r.x + (randf() - 0.5) * 0.6, top * 0.8, r.z), Vector3(0, 1.4, 0), 0.8, 0.2, 0.7, Color("#cfc8bd"), 0.4)
+		sea.state(r, u, top, size, sdt, t, units)
+		if u.star > 1: _shines(r, u, top, size, t, ph)
 		if u.lockN > 0: _glow(Vector3(r.x, top * 0.8, r.z), size * (0.3 + 0.05 * u.lockN), Color("#8fe0e4"), 0.25 + 0.06 * u.lockN)
 		var g := clampf(u.growth / 1.5, 0, 1)
 		if g > 0.05: _glow(p, size * (1.9 + 0.7 * g), Color("#ff3b2a"), (0.18 + 0.32 * g) * (0.85 + 0.15 * sin(t * 6 + ph)))

@@ -75,6 +75,15 @@ const SLIDE := 14.0          # how fast a jump slides off (per battle second: mo
 const SOUL := Color("#5fe39a")                   # the ring and the light under it
 const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
+# Dragonkin and Tidefolk (docs/unit-looks.md). A Dragon (Dragon form, 6 Dragonkin, and Kaelith's) is drawn with the model of this name once
+# there is one. Until then it is its own model this much bigger, with wings of fire (dragon_tide_fx.gd)
+const DRAGON := "dragon"
+const DRAGON_SIZE := 1.35
+const TURNS := 0.45          # seconds it takes to turn into one, and back
+const FALLS := 0.28          # a flyer brought down is on the ground in this many seconds,
+const CLIMBS := 0.6          # and up again in these
+const LEAP := 0.42           # Kaelith's leap to the back line
+const SWEPT := 5.0           # how fast those whom Oren's wave throws back slide, against SLIDE
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip", "loop"]
 # flyers that shoot: the bone each of their two blows shoots from, whose far end the shot leaves (`spit`)
 const SPITS := {"wyvern_rider": ["jaw", "tip"], "spark_drone": ["tip", "tip"], "wraith": ["hand_R", "hand_R"], "saela_sunfeather": ["tip", "tip"], "dragon": ["tip", "tip"], "thunderdrake": ["tip", "tip"], "coinwyrm": ["tip", "tip"]}
@@ -95,6 +104,7 @@ class Kind:
 	var stride := 0.0
 	var walk_len := 1.0
 	var top := 2.0
+	var low := 0.0                # its lowest point: how far a flyer hangs over the ground
 	var mid := 1.0                # how high its body is, for a flyer that rolls
 	var launch := -1
 	var spits := []               # SPITS: [bone, the place on it] for its blow and its other blow
@@ -186,6 +196,13 @@ class Rec:
 	var part := 1.0               # a small copy's body, against a whole one's (Splitting)
 	var lift := 0.0               # how much higher a small flyer hangs, so that it flies where its kind does
 	var splits := false           # it fell and split: it swells and is gone
+	var form := 0.0               # how far it has turned into a Dragon, 0 to 1
+	var down := 0.0               # how far a flyer that was brought down has sunk, 0 to 1
+	var drop := 0.0               # and that in world units
+	var leap := -1.0              # Kaelith in the air: seconds, -1 when he isn't
+	var jump := Vector2.ZERO      # and how far off he was when he left
+	var swept := 0.0              # seconds until Oren's wave reaches it: it stays where it stood till then
+	var washed := false           # and it slides with the water
 	var hop := -1.0               # a small copy's way out of the one it was: seconds since that fell, -1 when it has landed
 	var away := 0.0               # and how far up or down the lane it comes down first
 	var out := Vector3.ZERO       # from its own place back to where that one fell
@@ -386,6 +403,7 @@ func kind(slug: String) -> Kind:
 	var head := sk.find_bone("head")
 	k.top = minf(aabb.end.y, sk.get_bone_global_rest(head).origin.y + 0.45) if head >= 0 else aabb.end.y
 	if k.own and sk.find_bone("crown") >= 0: k.top = sk.get_bone_global_rest(sk.find_bone("crown")).origin.y + 0.55   # his bar clears the fire
+	k.low = maxf(0.0, aabb.position.y)
 	k.mid = k.top * 0.6
 	for b in ["chest", "body"]:
 		if sk.find_bone(b) >= 0: k.mid = sk.get_bone_global_rest(sk.find_bone(b)).origin.y; break
@@ -472,6 +490,7 @@ func prefetch(st: Dictionary, per_kind := 4) -> void:
 	for sd in st.sides:
 		for d in sd.placed.map(func(b): return b.def) + sd.loadout:
 			if d is Dictionary and d.has("trait") and d.get("unit") != null: seat(kind(slug_of(d.unit))); Traits.mesh(d.trait)
+	if has_dragon() and st.sides.any(func(s): return s.lv("Dragonkin") >= 4 or s.placed.any(func(b): return b.def.id == "n_kaelith")): kind(DRAGON)      # before the first one turns
 	for nm in names:
 		var slug := slug_of({"name": nm, "kind": ""})
 		var k := kind(slug)
@@ -496,7 +515,7 @@ func _make(k: Kind) -> Node3D:
 func _acquire(u) -> Rec:
 	var r := Rec.new()
 	r.id = u.id; r.u = u; r.side = u.side
-	r.kind = kind(slug_of(u))
+	r.kind = kind(model_of(u))
 	r.node = r.kind.pool.pop_back() if r.kind.pool.size() else _make(r.kind)
 	r.mi = _mesh_of(r.node)
 	r.ap = r.node.find_child("AnimationPlayer", true, false)
@@ -515,6 +534,8 @@ func _acquire(u) -> Rec:
 	if u.giant: r.tall = Sleeper.awake(_st)
 	if u.hero and r.big == 1.0: r.tall = HERO      # (its `rad` makes it wider already)
 	if r.big > 1.0: r.size = r.big * 1.1
+	r.form = 1.0 if is_dragon(u, _st) else 0.0
+	r.size *= grown_by(r)
 	r.lift = 0.0; r.part = 1.0; r.splits = false; r.hop = -1.0; r.out = Vector3.ZERO; r.come = null
 	if u.piece:
 		if r.big == 1.0: r.size = pow(maxf(0.8, u.rad / Sim.SPLIT_SIZE) / 0.8, 0.8) * r.tall
@@ -621,7 +642,8 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 		r.seen = true; r.u = u
 		if ticked:
 			_moved(r, u, n)
-		r.ox *= slide; r.oz *= slide
+		_slid(r, slide, sdt)
+		r = _turned(r, u, fall)
 		var nx := lerpf(r.px, r.cx, alpha) + r.ox; var nz := lerpf(r.pz, r.cz, alpha) + r.oz
 		if r.hop >= 0.0:
 			r.hop += fall
@@ -674,10 +696,76 @@ func _moved(r: Rec, u, n: int) -> void:
 	r.hauled = u.dragOn
 	if far > own + 1e-6 and not (u.dragOn or hauled):
 		var k := 1.0 - own / far
+		if _st.fx.any(func(f): return f.k == "wave" and f.s != u.side and not is_same(f, _wave)): r.swept = INF; r.washed = true      # (sweep() says for how long, this very frame)
 		r.ox -= dp * k * L.SX; r.oz -= way.z(u.pos, u.lat) - way.z(u.pos - dp * k, u.lat - dl * k)
 		dp -= dp * k; dl -= dl * k
 	r.cx = L.wx(u.pos); r.cz = way.z(u.pos, u.lat)
 	r.px = r.cx - dp * L.SX / n; r.pz = way.z(u.pos - dp / n, u.lat - dl / n)
+
+# what is left of a jump slides off; Kaelith's leap runs its own course, and whom Oren's wave throws back waits for the water
+func _slid(r: Rec, slide: float, sdt: float) -> void:
+	if r.leap >= 0.0:
+		r.leap += sdt
+		var k := clampf(r.leap / LEAP, 0.0, 1.0)
+		r.ox = r.jump.x * (1.0 - k); r.oz = r.jump.y * (1.0 - k)
+		if k >= 1.0: r.leap = -1.0
+		return
+	if r.swept > 0.0: r.swept -= sdt; return
+	if r.washed:
+		slide = exp(-sdt * SWEPT)
+		if absf(r.ox) < 0.1: r.washed = false
+	r.ox *= slide; r.oz *= slide
+
+# he leaves for the enemy back line: the rules have him there at once, here he flies over (dragon_tide_fx.gd)
+func leap(r: Rec) -> void:
+	r.leap = 0.0; r.jump = Vector2(r.ox, r.oz)
+
+# Oren's wave f has just thrown everybody back (_moved): each goes as the water reaches it. reach: (world x) -> seconds from now
+var _wave = null                  # the last one of his that has been seen
+func sweep(f: Dictionary, reach: Callable) -> void:
+	_wave = f
+	for r: Rec in recs.values(): if r.swept == INF: r.swept = reach.call(r.x)
+
+# ---------- a Dragon, and a flyer brought down ----------
+static func is_dragon(u, st: Dictionary) -> bool:
+	return u.dragon or u.formRound > 0 and u.formRound == int(st.get("round", 0)) and st.phase == "combat"
+
+# is there a model of a Dragon to draw one with? (The Golden Egg's borrows one until then: lent.gd)
+var _has_dragon := {}
+func has_dragon() -> bool:
+	if art_set == "": art_set = wanted_art()
+	if not _has_dragon.has(art_set): _has_dragon[art_set] = [art_set, "warband", "classic", "ink"].any(func(a): return ResourceLoader.exists(_file(DRAGON, a)) or ResourceLoader.exists(_light(DRAGON, a)))
+	return _has_dragon[art_set]
+
+func model_of(u) -> String: return DRAGON if is_dragon(u, _st) and has_dragon() else slug_of(u)
+
+# how much bigger being a Dragon makes it now
+static func grown_by(r: Rec) -> float:
+	return 1.0 if r.form <= 0.0 or r.kind.slug == DRAGON else lerpf(1.0, DRAGON_SIZE, smoothstep(0.0, 1.0, r.form))
+
+# it turns into a Dragon and back, sinks to the ground and climbs again. Returns its Rec, a new one if it got another model
+func _turned(r: Rec, u, dt: float) -> Rec:
+	var want := 1.0 if is_dragon(u, _st) else 0.0
+	if r.form != want:
+		var was := grown_by(r)
+		r.form = move_toward(r.form, want, dt / TURNS)
+		r.size *= grown_by(r) / was
+		if model_of(u) != r.kind.slug and has_dragon(): r = _swap(r, u)
+	want = 1.0 if u.kind == "flying" and u.downT > 0.0 and not u.flying else 0.0
+	if r.down != want:
+		r.down = move_toward(r.down, want, dt / (FALLS if want else CLIMBS))
+	if r.down > 0.0 or r.drop > 0.0:
+		r.drop = maxf(r.kind.low - 0.08, 0.2 * r.kind.mid) * r.kind.scale * r.big * r.tall * grown_by(r) * smoothstep(0.0, 1.0, r.down) + r.lift * r.down
+	return r
+
+# the same unit in the model it has now, where it is and as it goes
+func _swap(old: Rec, u) -> Rec:
+	var r := _acquire(u)
+	for p in ["px", "pz", "cx", "cz", "x", "z", "pos", "lat", "ox", "oz", "yaw", "age", "t", "spd", "walk", "atk_t", "cd", "beat", "hit_prev", "hit_t", "swings", "seen", "hp_f", "chip", "chip_t", "tg_pos", "form", "down", "drop", "leap", "jump", "raised"]: r.set(p, old.get(p))
+	r.size *= grown_by(r)      # it comes back at the size it is on its way down from
+	if power: power.drop(old)
+	_release(old); recs[u.id] = r
+	return r
 
 # faces the target (else down the lane); in reach means the next blow lands when the cooldown ends
 func _aim(r: Rec, u) -> void:
@@ -921,7 +1009,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 			y = 0.0
 			var gone := clampf((r.dying - (D - 1.15)) / 1.0, 0.0, 1.0)
 			Looks.show(r.mi, r.dress, r.look, gone, r.faint)
-	s *= (1.0 + GROW[r.look.stage]) * r.big * r.tall
+	s *= (1.0 + GROW[r.look.stage]) * r.big * r.tall * grown_by(r)
 	var wide := 1.0      # squash and stretch: against its height
 	if r.splits: s *= 1.0 + (0.12 if power != null and power.calm else 0.30) * minf(1.0, r.dying / SWELL); wide = 1.12
 	if r.hop >= 0.0:
@@ -929,13 +1017,15 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		if q >= 1.0 + JOIN / HOP: r.hop = -1.0
 		elif q < 1.0: y += (1.4 + 0.6 * r.size) * 4.0 * maxf(0.0, q) * (1.0 - q); s *= lerpf(0.6, 1.0, minf(1.0, maxf(0.0, q) * 2.5)); wide = 0.88
 		elif q < 1.3: wide = 1.0 + 0.28 * sin(PI * (q - 1.0) / 0.3)      # it lands
-	y += r.lift
+	y += r.lift - r.drop
+	if r.leap >= 0.0: y += 2.6 * 4.0 * (r.leap / LEAP) * (1.0 - r.leap / LEAP)
 	if r.come:
 		var sh := entrances.shape(r)
 		s *= sh.x; wide /= sh.y
 		entrances.along(r)
 	var fl := Vector4.ZERO if dying or not r.grand or r.abil_t >= 0 or r.come else _flourish(r)
 	if r.come: fl.z = entrances.roll(r)
+	if r.down > 0.0 and not dying and not (power and power.calm): fl.w += 0.13 * r.down * sin(r.t * 7.0)      # it struggles to get up
 	y += fl.x * s
 	var fxx := sin(r.yaw); var fzz := cos(r.yaw)
 	var back := 0.1 * h * s; var side := 0.22 * d2 * s
@@ -952,7 +1042,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		f.x = clampf(u.hit / 0.15, 0.0, 1.0) * (0.45 if r.boss or u.giant else 1.0)   # these two are always being struck
 		if r.come: f.x = -entrances.flat(r)      # new: still a cutout in its side's colour
 		f.y = 1.0 if u.frozenT > 0 else 0.0
-		f.z = 1.0 if u.cloaked or u.vanishT > 0 or absf(r.ox) > BLINK else 0.0   # a blink across the lane is a shadow while it slides
+		f.z = 1.0 if u.cloaked or u.vanishT > 0 and r.leap < 0.0 or absf(r.ox) > BLINK and r.leap < 0.0 and not r.washed else 0.0   # a blink across the lane is a shadow while it slides
 		if r.aw > 0 and r.anim in SWINGS:
 			f.w = maxf(0.0, 1.0 - absf(ap.current_animation_position - r.aw_hit) / 0.3) * r.aw
 	if not f.is_equal_approx(r.fx):
@@ -992,7 +1082,7 @@ func _marks() -> void:
 		var ss: float = base * r.size * fade
 		var here := Vector3(r.x, 0.035, r.z)
 		if r.boss and r.boss.coming(): here = r.boss.ground(); ss *= r.boss.size()
-		shadows.add(here, ss, Color(1, 1, 1, 0.9 if r.type != "flyer" else 0.6))
+		shadows.add(here, ss, Color(1, 1, 1, 0.9 if r.type != "flyer" else lerpf(0.6, 0.9, r.down)))
 		if power and not (r.come and r.come.air()) and not (r.boss and r.boss.coming() and not r.boss.stands()): power.mark(r, ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size, top_of(r), fade if r.dying < 0 else clampf(1.0 - r.dying, 0.0, 1.0))
 		if r.special != "" and r.node.visible: traits.mark(r, seat(r.kind), _sdt if _st.phase == "combat" else _rdt)
 		if r.node.visible and Collar.of(r.u): collars.mark(r, neck(r.kind), whose(r.u))
@@ -1049,7 +1139,7 @@ func neck(k: Kind) -> Collar.Fit:
 static func _flies(slug: String) -> bool: return str(_rarity(slug)[2].kind) == "flying"
 
 func top_of(r: Rec) -> float:
-	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage]) * r.big * r.tall + r.lift
+	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage]) * r.big * r.tall * grown_by(r) + r.lift - r.drop
 
 # how big a small copy of this kind is drawn, against a whole one
 static func part_of(k: Kind) -> float: return clampf(1.0 - PIECE_STEP * k.top * k.scale, PIECE.x, PIECE.y)

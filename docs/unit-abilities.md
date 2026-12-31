@@ -47,6 +47,29 @@ Kept abilities (effect only, the unit plays its normal attack; but the Lancer, m
 Summons (Evan, 2026-12-19: "Build both"; bodies marked * play their `ability` move):
 - 'feast'*   Bone Colossus Bone feast: a unit died within CFG.feastR and it healed. pos/lat = the fallen unit, b = the Colossus. t 0.5
 - 'stomp'*   Greater Demon Brimstone stomp. pos/lat = the Demon, r = CFG.stompR. t 0.5
+Dragonkin and Tidefolk (Evan, 2026-12-31: "Dragonkin and tide folk"; sent by `godot/sim/dragon_tide.gd`, drawn by `godot/battle/dragon_tide_fx.gd`; a hero's body plays the clip named like the event once
+his model has one; bodies marked * play their `ability` move):
+- 'kindle' / 'dread' the first hit each round of a unit beside the Hearth of Cinders or the Abyssal Shrine. pos/lat = target; r = its reach / on = the target's id. t 0.5 / 0.6
+- 'down'      a Thunderdrake strikes a flyer out of the air. pos/lat = the flyer, on = its id. t 0.5. While `Unit.downT` runs, battle_units.gd has it on the ground (`FALLS`, `CLIMBS`)
+- 'boil'      a Steamcaller's 4th hit. pos/lat = target, r. t 0.6
+- 'sunthrow'  a Sunspear's first throw at an enemy. pos/lat = Sunspear, b = target, air = how long the spear flies. t 0.35
+- 'hoard'*    the Hoardguard's shield. pos/lat = it, ids = whoever it shares with, r = 0 without them. t 0.7
+- 'fury'      a Kobold fell. pos/lat = it, ids = those it drives on. t 0.5
+- 'moonmend'* a Moonray heals. pos/lat = it, ids = whom. t 0.6
+- 'surge'     Oren's wave carries a Wavebreaker. pos/lat = it. t 0.6
+- 'dragon'    Dragon form (6 Dragonkin): this unit is a Dragon from now on (`Unit.dragon`). t 1.2. Until there is a model named `dragon`, it is its own model, bigger and with wings of fire
+- 'breath'    Kaelith's 3rd hit. pos/lat = he, b = target, r. t 0.7
+- 'scales'    a melee attacker burns itself on him. pos/lat = the attacker, on = its id, id = Kaelith. t 0.4
+- 'wings'     he leaps to the back line. pos/lat = where he stood, b = where he stands now, r. t 0.6. He is seen flying over (battle_units.gd `leap`)
+- 'dragonform'* his Dragon form, until the round ends (`Unit.formRound`). t 1.0
+- 'tentacle'  each hit of Nereza's. pos/lat = target, r. t 0.4
+- 'grasp'*    her arms drag enemies in. pos/lat = she, ids = whom. t 0.9; they reach out for CFG.hookAir seconds, then `dragOn` as on a Chain hook
+- 'kraken'*   pos/lat = she, ids = whom it strikes. t 1.0
+Two waves are no unit's, and have a kind of their own in st.fx (s = the side, o = the player whose it is, strip = the lane, -1 for all):
+- { k: 'tide', high } Rising Tide, every 5 seconds or 3. high: at 6 Tidefolk, when it strikes enemies too. t 1.2
+- { k: 'wave' } Oren's. t 1.6. Whom it throws back is there at once in the rules; on the screen each goes as the water reaches it (battle_units.gd `sweep`)
+What lasts: Dragon's Wrath glows on hurt units of a side that has it, hotter the more health is gone; whoever is hastened (`quickT`) has strokes running behind it.
+Pictures: `godot/battle/tools/dragon_tide_shots.gd`; the test is `godot/tests/dragon_tide_fx_test.gd`.
 Beastkin and Automata (Evan, 2026-12-22: "Both now"; bodies marked * play their `ability` move):
 - 'embertrail' a Cinderfox's burning ground (or a dead one's Last spark). pos/lat = the fire, r = its reach, t = how long it burns
 - 'dig'* / 'surface'* a Burrowback goes under and comes up. pos/lat = it. t 0.4 / 0.5
@@ -92,6 +115,23 @@ A hero's (the one unit of a hero building, u.hero; Evan, 2026-12-29: "that unit 
 - 'sunburst'* Saela's sun. pos/lat = her, ids = enemies hit and blinded, heals = allies healed. t 0.7. Rays strike the enemies, green strokes rise round the allies
 - 'field'*    Aurum's Guardian field. pos/lat = him, r. t 0.8. An open dome of gold ribs
 - 'rebuild'   Aurum gets up again. pos/lat = him, on = his own id. t 0.8. Wheels and plates fly together (entrances.gd `again`)
+The Dragonkin's and the Tidefolk's (Evan, 2026-12-31: "Dragonkin and tide folk"), all from `godot/sim/dragon_tide.gd`:
+- 'dragon'     Dragon form, the bonus at 6: a unit becomes a Dragon for good (u.dragon). pos/lat = it. t 1.2
+- 'dragonform' Kaelith's Dragon form, until the round ends (u.formRound = the round). pos/lat = him. t 1
+- 'hoard'      Golden scales: a Hoardguard below half health gains its shield. pos/lat = it, ids = the allies Shared hoard shields, r = its reach (0 without). t 0.7
+- 'fury'       Pack fury: a Kobold fell and drives on those near it. pos/lat = the fallen one, ids = those that attack faster. t 0.5
+- 'down'       a Thunderdrake's hit forces a flyer to land. pos/lat = the flyer, on = its id. t 0.5
+- 'kindle'     Hearth of Cinders: a unit's first hit of the round burns. pos/lat = the target, r. t 0.5
+- 'breath'     Fire breath (Kaelith's, and the Golden Egg's Molten breath). pos/lat = who breathes, b = the target, r. t 0.7
+- 'dread'      Abyssal Shrine: a unit's first hit of the round stuns. pos/lat = the target, on = its id. t 0.6
+- 'boil'       a Steamcaller's Scald. pos/lat = the target, r. t 0.6
+- 'moonmend'   a Moonray heals. pos/lat = it, ids = the allies healed. t 0.6
+- 'tentacle'   Nereza's attack hits those beside the target. pos/lat = the target, r. t 0.4
+- 'grasp'      Nereza pulls enemies out of their back line. pos/lat = her, ids = the enemies (each has u.dragT, and u.dragTo = where it ends). t 0.9
+- 'kraken'     Nereza's Kraken. pos/lat = her, ids = the enemies struck. t 1
+- 'surge'      a Wavebreaker as Oren's wave passes. pos/lat = it. t 0.6
+Two are no 'ab' but kinds of their own, for a whole side: `{k: 'tide', s, o, t: 1.2, high, strip}`, Rising Tide's wave (high = it also hits enemies), and
+`{k: 'wave', s, o, t: 1.6, strip}`, Oren's. s = the team, o = the player, strip = the half of a split lane it runs on (-1: all of it).
 Rage and Fire dance (u.trPace) change how long a unit waits between attacks: its swing is timed by the wait the rules last gave it (battle_units.gd `beat`), not by u.ivl.
 Pictures of all of these: `godot/battle/tools/hero_fx_shots.gd`.
 A hero's 'zap' has hero = true: it leaps over the heads between them, in a stronger bolt.
@@ -137,4 +177,8 @@ Since 2026-12-23 a shot does nothing until it strikes, and events that come with
 - u.blindT > 0    misses some attacks: a grey light over its head
 - u.invT > 0      takes no damage (Divine Shield, Phoenix, Last light): a pale gold ring
 - u.cloaked       can't be targeted until it attacks (Spymaster's Lodge): see-through
+- u.downT > 0     a flyer forced to land: it walks and fights on the ground (u.flying is false meanwhile)
+- u.quickT > 0    attacks faster by the share u.quickP (Pack fury, Oren's wave, Moonrise)
+- u.dragon        a Dragon since the bonus Dragon form, for good
+- u.formRound     the round in which Kaelith took Dragon form: it holds while that is st.round
 - Wraith harvest: the building's own count (Building.harvest, by u.src): a brighter glow

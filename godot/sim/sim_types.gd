@@ -61,6 +61,7 @@ class Unit:
 	var bounty: int = 0        # the gold the other team earns when it falls (bountyOf). 0: nobody paid for it (a Skeleton, a free spawn)
 	var ramp: int = 0
 	var hero: bool = false     # a hero building's one unit (Sim.isHero)
+	var star: float = 1.0      # how much of its health and damage is Starlight's (Sim.shine)
 	var vet: float = 1.0       # what Veterans have added to it, which a hero keeps as it is renewed (renew)
 	var hammerCd: float = 0.0
 	# the heroes' own (hero_abilities.gd): when each timed ability is due again (st.time), whether a dodge has readied Riposte, the round
@@ -177,6 +178,20 @@ class Unit:
 	var trSneak: bool = false
 	var trHeroic: bool = false       # an ability of hero_abilities.gd
 	var trPace: bool = false         # Rage or Fire dance: how long until its next attack changes
+	# Dragonkin and Tidefolk (dragon_tide.gd): attacks faster by quickP for quickT seconds; a flyer brought down for downT seconds (flying is
+	# false meanwhile, kind stays); the round its once-a-round first hit, its shield below half health and its Dragon form were in; a Dragon since
+	# Dragon form (6 Dragonkin); where Nereza's tentacles drag it (-1: a Lancer's chain has it)
+	var quickT: float = 0.0
+	var quickP: float = 0.0
+	var downT: float = 0.0
+	var sparked: int = 0
+	var guardRound: int = 0
+	var formRound: int = 0
+	var dragon: bool = false
+	var dragTo: float = -1.0
+	var trStruck: bool = false       # DragonTide.STRUCK
+	var trCornered: bool = false     # DragonTide.CORNERED
+	var trFury: bool = false         # DragonTide.FURY
 	var trBeast: bool = false        # tunnel, trail, trample, leap or meltdown: the tick's extra steps for Beastkin and Automata
 
 	# The countdowns every tick runs, as a method because a method reads and writes its own unit's fields much faster
@@ -209,6 +224,10 @@ class Unit:
 		if trampT > 0: trampT -= dt
 		if lureT > 0: lureT -= dt
 		if blinkCd > 0: blinkCd -= dt
+		if quickT > 0: quickT -= dt
+		if downT > 0:
+			downT -= dt
+			if downT <= 0: flying = true
 		if spearT > 0:
 			spearT -= dt
 			if spearT <= 0: spearOn = true
@@ -528,7 +547,6 @@ class SideState:
 	var uniq = {}        # its unique buildings in the base: id -> the Building
 	var cmd = null       # the commander who leads this side (GD.RUN.COMMANDERS), or null
 	var dealUsed: bool = false   # Magra: this round's first building is placed
-	var top: Array = []      # the element it has most of, or all of them at a tie: what its Aether buildings and units count as
 	var dealt: Dictionary
 	var taken: Dictionary
 	var towerDmgTotal: float = 0.0
@@ -541,6 +559,9 @@ class SideState:
 	var bounty: float = 0.0       # gold from bounties in the whole battle (pay)
 	var bountyRound: float = 0.0  # and since this round of combat began
 	var thunderT: float = 0.0
+	var tideT: float = 0.0        # Rising Tide: seconds since its last wave
+	var waveRound: int = 0        # Oren: the round he last sent his wave in
+	var shotN: int = 0            # Oren: how often his tower has shot
 	var thunderDmg: float = 0.0
 	# Only for the screen (battle_ui/bonus_signs.gd), nothing here reads it: what its big bonuses did since this round of combat began. A faction's
 	# or element's bonus at 6, or a building's id -> units it sent, how often it struck, or its damage up to what its targets had left

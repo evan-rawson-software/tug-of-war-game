@@ -32,6 +32,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Earth, Stoneskin. At 2: Earth units spawn with a shield worth 45% of their health. At 4: All your units spawn with a shield worth 90% of their health. At 6, Living Stone: shields refill every round.
 - Shadow, Evasion. At 2: Shadow units dodge 30% of attacks. At 4: All your units dodge 40% of attacks. At 6, Ambush: after a dodge, the next attack deals ×3 damage.
 - Light, Divine Shield. At 2: Light units survive their first killing blow and take no damage for 1.5s. At 4: All your units survive their first killing blow and take no damage for 1.5s. At 6, Radiant Burst: surviving a killing blow also heals nearby allies and hurts nearby enemies.
+- Aether, Starlight. At 1: Aether units get +5% health and damage each round (max +60%). At 2: All your units get +5% health and damage each round (max +60%). At 3, Supernova: all your units get +10% health and damage each round (max +120%).
 
 ## Humans
 
@@ -465,25 +466,25 @@ A run finds one at most (an Endless run one in each loop). They have no roll.
 - Unit: 1 x White Stag, melee, Slashing damage, Heavy armor. Health 236, damage 16 every 1.3s, range 2.5, speed 5.5. Bounty 46 gold.
 - Ability: Last of its kind: +20% health and damage per empty place in your deck (max +60%).
 - Path A, Great antlers: Hits up to 2 more enemies beside the target for 50% damage. Grows 25% of 0.5 per level after 4.
-- Path B, Winter's end: On death, freezes up to 3 nearby enemies for 2s. Grows 25% of 2 per level after 4.
+- Path B, Winter's end: On death, freezes up to 3 enemies for 2s. Revives once a round at full health. Grows 25% of 2 per level after 4.
 
-**Widow's Lantern** (Undead Light, aura, Unique, 2 tiles, 750 gold)
-- Ability: Vigil: Units that revive come back as themselves at 50% health, not as Skeletons.
+**Widow's Lantern** (Undead Light, aura, Unique, 2 tiles, 500 gold)
+- Ability: Vigil: Units that revive come back as themselves at 75% health, not as Skeletons.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Path A, Bright flame: They come back at 75% health. Does not grow.
-- Path B, Last light: They take no damage for 1.5s after reviving. Grows 25% of 1.5 per level after 4.
+- Path A, Bright flame: They come back at full health. Does not grow.
+- Path B, Last light: They take no damage for 2s after reviving. Grows 25% of 2 per level after 4.
 
 **The Parley Stone** (Humans Earth, aura, Unique, 2 tiles, 750 gold)
 - Ability: Truce: Your faction bonuses at 2 affect all your units. Faction bonuses at 4 and 6 are off.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Path A, Alliance: All your units have +4% health and damage per active faction bonus. Grows 25% of 0.04 per level after 4.
-- Path B, Safe passage: Units from adjacent buildings have a 20% health shield that refills each round. Grows 25% of 0.2 per level after 4.
+- Path A, Alliance: All your units have +6% health and damage per active faction bonus. Grows 25% of 0.06 per level after 4.
+- Path B, Safe passage: Units from adjacent buildings have a 40% health shield that refills each round. Grows 25% of 0.4 per level after 4.
 
-**The Beggar King's Hall** (Orcs Storm, aura, Unique, 5 tiles, 750 gold)
-- Ability: Rabble: Every 3rd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade.
+**The Beggar King's Hall** (Orcs Storm, aura, Unique, 5 tiles, 500 gold)
+- Ability: Rabble: Every 2nd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Rags to riches: Units from Bronze buildings have +10% health and damage. Grows 25% of 0.1 per level after 4.
-- Path B, Thick skins: Units from Bronze buildings take 20% less damage from ranged and caster units. Grows 25% of 0.2 per level after 4.
+- Path B, Thick skins: Units from Bronze buildings take 50% less damage from ranged and caster units. Grows 25% of 0.5 per level after 4.
 
 ## Summoned units
 - The Headsman: melee, Slashing damage, Heavy armor. Health 560, damage 44 every 1.6s.

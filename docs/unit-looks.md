@@ -208,6 +208,10 @@ cloth keeps its colour, a little brighter, and rarity's metal stays as it is. It
 - The stars hold still in the view, so the body looks like a window. With Calm effects they don't twinkle and the motes don't move.
 - The shards keep the cut of the building's first element, as when an event changes a building's element; only their colour is Aether's.
 
+Starlight, Aether's bonus, shows on every unit that has it, whatever its element (Claude's choice, 2026-12-30): small sea-green stars circle it, one more
+with each third of the most it can give, and as a round begins more of them climb round it (`battle_abilities.gd` `_shines` and `"starlight"`). At 3 the
+icon in the list of bonuses says how much it is now, like the other big bonuses.
+
 ## Keeping a fight readable
 
 - The team colour stays the strongest colour on a unit. Rings carry a team-coloured disc.

@@ -460,7 +460,7 @@ func relic_sheet(id: String, brings := {}) -> Control:
 			n.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(n)
 	for tag in brings:
-		if brings[tag][1] < brings[tag][0]: continue   # Aether moved away from it: the count says so
+		if brings[tag][1] < brings[tag][0]: continue   # the Singing Spire moved away from it: the count says so
 		var line := TagCounts.bonus_line(tag, brings[tag])
 		if line == "": continue
 		var l := Kit.rich("[center]%s[/center]" % line, "InkRich")

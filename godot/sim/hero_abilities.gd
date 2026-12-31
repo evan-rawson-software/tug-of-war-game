@@ -3,9 +3,10 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const DragonTide := preload("res://godot/sim/dragon_tide.gd")
 
 # those that come every so many seconds, once an enemy is near
-const TIMED := ["barkGift", "blizzard", "inferno", "sunburst", "field"]
+const TIMED := ["barkGift", "blizzard", "inferno", "sunburst", "field", "moonmend", "grasp", "kraken"]
 
 const ALL := TIMED + ["riposte", "vanish", "rechain", "rebirth", "rage", "trophyHunt", "undying", "deepFreeze", "fireDance", "combust", "flock", "lance", "rebuild"]
 
@@ -17,6 +18,7 @@ static func used(st: Dictionary, u: Sim.Unit, key: String) -> void: u.ready[key]
 
 static func timed(st: Dictionary, u: Sim.Unit) -> void:
 	var T: Dictionary = u.traits
+	DragonTide.timed(st, u)
 	# Living armor: the ally furthest ahead that hasn't as much of a shield already
 	if due(st, u, "barkGift") and Sim.foeNear(st, u, u.rng + Sim.C("abNear")):
 		var best: Sim.Unit = null
@@ -91,11 +93,12 @@ static func thickest(st: Dictionary, u: Sim.Unit, r: float) -> Sim.Unit:
 		if n > most: most = n; best = e
 	return best
 
-# Rage and Fire dance: seconds until its next attack
+# Rage, Fire dance and whatever hastens it (DragonTide.hasten): seconds until its next attack
 static func pace(u: Sim.Unit) -> float:
 	var k := 1.0
 	if Sim.truthy(u.traits.get("rage")): k += float(u.traits.rage) * (1 - u.hp / u.maxHp)
 	if Sim.truthy(u.traits.get("fireDance")): k += minf(float(u.traits.fireDance.max), float(u.traits.fireDance.step) * u.ramp)
+	if u.quickT > 0: k += u.quickP
 	return u.ivl / k
 
 # what its own kill gives it. b: its building, or null

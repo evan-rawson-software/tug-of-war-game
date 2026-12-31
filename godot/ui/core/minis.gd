@@ -2,15 +2,16 @@
 # the war table): the real building models of the battle (godot/battle_ui/building_models.gd), at level 1, with their flames, orbs and halos moving (animate). Their meshes are cached per look,
 # so a scene of many costs one mesh each. A building with no recorded model falls back to the stand-in below: a stone plinth of the building's footprint, walls in its faction's material, a gable roof
 # for spawners or a rune stone with a glowing crystal for auras, its element's crystal and its faction's banner, and
-# one faction touch each (Dwarven chimney, Elven tree, Orcish stakes, Undead spire, Demon horns, Human timbers).
+# one faction touch each (Dwarven chimney, Elven tree, Orcish stakes, Undead spire, Demon horns, Human timbers, Dragonkin wings, Tidefolk shells).
 extends RefCounted
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 
-const WALL := {"Humans": ["#ece0c4", "cloth"], "Dwarves": ["#a79c8c", "stone"], "Elves": ["#d6c497", "wood"], "Orcs": ["#9a6b45", "wood"], "Undead": ["#77727e", "stone"], "Demons": ["#4a2a30", "stone"], "Beastkin": ["#a98a5c", "wood"], "Automata": ["#8b979c", "metal"]}
-const ROOF := {"Humans": "#3d6fd6", "Dwarves": "#8f3a2a", "Elves": "#4f9a45", "Orcs": "#7c5233", "Undead": "#4a4350", "Demons": "#7c2a22", "Beastkin": "#7a7a34", "Automata": "#2f6a70"}
+const WALL := {"Humans": ["#ece0c4", "cloth"], "Dwarves": ["#a79c8c", "stone"], "Elves": ["#d6c497", "wood"], "Orcs": ["#9a6b45", "wood"], "Undead": ["#77727e", "stone"], "Demons": ["#4a2a30", "stone"], "Beastkin": ["#a98a5c", "wood"], "Automata": ["#8b979c", "metal"],
+	"Dragonkin": ["#b99a72", "stone"], "Tidefolk": ["#6d8c97", "stone"]}
+const ROOF := {"Humans": "#3d6fd6", "Dwarves": "#8f3a2a", "Elves": "#4f9a45", "Orcs": "#7c5233", "Undead": "#4a4350", "Demons": "#7c2a22", "Beastkin": "#7a7a34", "Automata": "#2f6a70", "Dragonkin": "#b8862a", "Tidefolk": "#256f92"}
 const P := {"stone": "#bdb09a", "stoneD": "#8f8372", "wood": "#a5713f", "woodD": "#6a4428", "gold": "#e3b24f", "ink": "#231c26", "leaf": "#4f9a45", "leaf2": "#72b14c", "bark": "#6e4a2e", "bone": "#efe6d2"}
 
 static func hexs(c: Color) -> String:
@@ -106,6 +107,12 @@ static func stand_in(def: Dictionary, o := {}) -> Node3D:
 			"Automata":
 				K.add(Kit.cyl(0.09, 0.11, 0.8, 8), wall[0], "metal", Vector3(ww * 0.28, roof_y + 0.35, -hh * 0.2))
 				K.add(Kit.torus(0.1, 0.025, 10), P.gold, "metal", Vector3(ww * 0.28, roof_y + 0.7, -hh * 0.2))
+			"Dragonkin":   # a wing on each side of the ridge
+				for sx in [-1, 1]:
+					K.add(Kit.cone(0.26, 0.85, 3), P.gold, "metal", Vector3(sx * ln_half(ww, hh, along_x), roof_y + rh * 0.8, -0.05), Vector3(0, 0, -sx * 0.7), Vector3(1, 1, 0.2))
+			"Tidefolk":    # shells along the ridge
+				for sx in [-1, 0, 1]:
+					K.add(Kit.cone(0.13, 0.34, 7), P.bone, "cloth", Vector3(sx * ln_half(ww, hh, along_x) * 0.7, roof_y + rh * 0.95, 0), Vector3(0, 0, -sx * 0.5))
 			"Demons":
 				for sx in [-1, 1]:
 					K.add(Kit.cone(0.09, 0.55, 6), P.bone, "cloth", Vector3(sx * (ln_half(ww, hh, along_x)), roof_y + rh * 0.55, 0), Vector3(0, 0, -sx * 0.6))

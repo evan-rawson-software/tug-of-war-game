@@ -26,7 +26,7 @@ static func cloth(team: int) -> Array: return NEUTRAL if team < 0 else TEAMS[tea
 # a building's roofs, light, shade and shadow: its faction's colour (the interface's, palette.gd FCOL, in this look's steps; the Humans' greyer than the blue side)
 const FACTIONS := {"Humans": ["#5a78a8", "#374a75", "#181d38"], "Dwarves": ["#c98f36", "#825828", "#33211a"], "Elves": ["#3da468", "#206649", "#0f2c2b"], "Orcs": ["#ad6038", "#6f3829", "#2c1618"],
 	"Undead": ["#826db8", "#4c3f7c", "#201a3c"], "Demons": ["#b23540", "#6d1c33", "#2c0d1d"], "Beastkin": ["#a7b03c", "#68722d", "#2a2e1c"], "Automata": ["#389da3", "#1f626a", "#102b36"],
-	"Dragonkin": ["#ecc63c", "#a87a1e", "#43290f"], "Tidefolk": ["#58cfe6", "#2a7fa6", "#12304e"], "Corsairs": ["#d8cfbd", "#857a70", "#2b2527"], "Sporekin": ["#d8609c", "#8e2f6c", "#38123a"]}
+	"Dragonkin": ["#ecc63c", "#a87a1e", "#43290f"], "Tidefolk": ["#58cfe6", "#2a7fa6", "#12304e"]}
 # palette slots 16 to 31 (strokes.py PAL): light, middle, dark. A model's meta json may give its own under "palette"
 const PAL := {"skin": ["#e9b48c", "#a8644e", "#4a2430"], "skinD": ["#b97a56", "#74402f", "#331a22"], "hide": ["#b98a5a", "#7a5136", "#33201f"], "bone": ["#f3e8c9", "#b9a68c", "#594a55"],
 	"wood": ["#a86f42", "#6d4129", "#2a1920"], "stone": ["#b9b2bd", "#7d7689", "#3a3447"], "iron": ["#6f7488", "#444659", "#1f1d2c"], "cloth": ["#8a6a9c", "#553d6d", "#251a38"], "clothD": ["#4c4260", "#2f2743", "#17131f"],
