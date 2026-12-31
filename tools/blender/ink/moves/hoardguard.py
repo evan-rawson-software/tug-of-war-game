@@ -80,7 +80,7 @@ def act_attack(u):
     # the weight goes up behind his head, all the way, and stops there while he finds the spot over the edge of the coin; then he lets himself fall on it, straight down
     n = 28
     dip = st(drop=.17, y=.03, hips=(.08, 0, -.10), spine=(.06, 0, -.08), chest=(.06, 0, -.10), head=(-.14, 0, .12), at=(-1.24, .02, 1.02), way=(-.30, .10, 1))
-    top = st(drop=-.05, y=.18, hips=(-.12, 0, -.12), spine=(-.12, 0, -.10), chest=(-.14, .05, -.18), head=(.10, 0, .22), hin=(0, -.05, .06), jaw=.25, dome=(-.06, 0, 0), at=(-.22, -.56, 2.66), way=(.10, .18, 1), **stood((.62, -1.02, .0), (-.06, 0, -.70)))
+    top = st(drop=-.05, y=.18, hips=(-.12, 0, -.12), spine=(-.12, 0, -.10), chest=(-.14, .05, -.18), head=(.10, 0, .22), hin=(0, -.05, .06), jaw=.25, dome=(-.06, 0, 0), at=(-.22, -.56, 2.66), way=(.10, .18, 1), pads=(.13, 0), **stood((.62, -1.02, .0), (-.06, 0, -.70)))
     slam = st(drop=.32, y=-.44, hips=(.24, 0, .14), spine=(.18, 0, .10), chest=(.18, -.04, .16), head=(-.40, 0, -.16), jaw=.35, dome=(.08, 0, 0), at=(-.52, -1.46, .92), way=(.10, -.92, -.42), **stood((.84, -1.30, .0), (-.10, 0, -.50)))
     over = merge(slam, {'hips': Lo(0, -.02, -.04), '@at': Lo(0, 0, -.05)}); FT = dict(fr=F(0, .02, .05, .45), fl=L(0, -.44))
     drive(u, n, [(0, st(), S0()), (4, dip, S0()), (8, top, dict(fr=F(0, .04), fl=L(0, -.10, .10, -.15))), (10, merge(top, {'hips': Lo(0, .02, .02), '@at': Lo(.0, .08, .05), '@way': Lo(0, .16, 0), 'chest': R(-.04)}), dict(fr=F(0, .04, .02, .1), fl=L(0, -.22, .14, -.2), go='snap')), (HIT, slam, dict(**FT, go='out')), (14, over, FT), (17, merge(over, {'hips': Lo(0, .02, .03), 'head': R(.06), '@at': Lo(0, .02, .05)}), FT),
@@ -99,8 +99,8 @@ def act_ability(u):
     # shut. One knee, the rim of the coin rammed into the ground before him, the head in, and the lid comes down on it: a chest, and nobody has the key. It holds; and then two eyes look out through the hole, and it opens again
     n = 40; K = dict(fr=F(-.02, .50, .06, 1.10), fl=L(.05, -.10))
     lift = st(drop=-.02, y=.08, hips=(-.06, 0, 0), spine=(-.08, 0, 0), chest=(-.10, 0, 0), head=(-.02, 0, 0), dome=(-.14, 0, 0), at=(-1.10, -.52, 1.40), way=(-.45, .10, .9), gate=(.30, -1.02, 1.42), turn=(-.16, 0, -.22))
-    G0 = stood((.0, -1.26, -.10), (-.26, 0, -.30))
-    shut = st(drop=.50, y=.05, hips=(.20, 0, 0), spine=(.14, 0, 0), chest=(.12, 0, 0), head=(.30, 0, 0), hin=(0, .30, -.14), dome=(.34, 0, 0), dl=(0, -.12, -.02), at=(-.98, -.30, .52), way=(-.34, .92, .16), pads=(-.05, -.05), **G0)
+    G0 = stood((.02, -1.50, -.10), (-.17, 0, -.24))
+    shut = st(drop=.50, y=.05, hips=(.20, 0, 0), spine=(.14, 0, 0), chest=(.12, 0, 0), head=(.30, 0, 0), hin=(0, .30, -.14), dome=(.34, 0, 0), dl=(0, .02, -.02), at=(-.98, -.30, .52), way=(-.34, .92, .16), pads=(-.05, -.05), **G0)
     hard = merge(shut, {'hips': Lo(0, -.01, -.05), 'dome': {'r': (.07, 0, 0), 'l': (0, 0, -.02)}})
     peek = merge(shut, {'hips': Lo(0, 0, .04), 'dome': R(-.05), 'head': {'r': (-.10, 0, .10), 'l': (0, -.05, .02)}})
     def after(f, P):

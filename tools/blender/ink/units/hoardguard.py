@@ -55,11 +55,11 @@ row(10, .36, 1.42, 'field', .0, lambda a: abs(a) < DRP - .20, lift=.12, base=.03
 def de(l, f, o=0.):
     """The same shell, measured from brow to tail: f = 0 straight ahead, pi/2 on top, pi behind; l: out to his left."""
     d = XX * S(l) + (UP * S(f) - YY * C(f)) * C(l); return DC + XX * d.x * (DR[0] + o) + BA * d.dot(BA) * (DR[1] + o) + ZA * d.dot(ZA) * (DR[2] + o)
-for f0, ls in ((.70, (-.21, .21)), (1.06, (-.41, 0, .41)), (1.48, (-.21, .21)), (1.88, (-.40, 0, .40)), (2.30, (-.20, .20)), (2.62, (0,))):          # the crown, gold: great scales that lap toward the tail
+for f0, ls in ((1.02, (-.21, .21)), (1.40, (-.41, 0, .41)), (1.82, (-.21, .21)), (2.22, (-.38, 0, .38)), (2.60, (0,))):          # the crown, gold: great scales that lap toward the tail
     for l0 in ls:
         def gs(u, v, l0=l0, f0=f0): b = u * 2 - 1; pt = 1 - .36 * abs(b) ** 1.5; q = .84 + .24 * S(clamp(v * 1.25) * pi * .62); return de(l0 * (1 - .10 * v) + b * .235 * q, f0 + .72 * v * pt, .070 + .145 * v * pt + .055 * (1 - abs(b)) * (.4 + .6 * v) - .02 * b * b)
         keep(sheet(gs, 4, 3, .032, 'metal', 'ink', 1.6, 24, ref=DC), 3.)
-c_ = de(0, .74, .13); coin(c_, c_ - DC, .19, ink=1.)          # and one that sits on his brow of gold like a seal
+c_ = de(0, 1.04, .15); coin(c_, c_ - DC, .19, ink=1.)          # and one that sits on his brow of gold like a seal
 for s in (-1, 1):
     for a, t, r_, o in ((1.86, 1.50, .125, .20), (2.50, 1.44, .105, .20)): coin(dm(s * a, t, o), dn(s * a, t) + V((0, 0, .25)), r_, ink=.8)          # coins, grown in where they lay
 
@@ -70,7 +70,7 @@ def drape(u, v):
     if v <= V1: return dm(b * DRP * (.96 + .04 * v), mix(T0, T1, v / V1), .075 + .05 * v / V1 + .030 * (f - .4) * v / V1)
     q = (v - V1) / (1 - V1); e = dm(b * DRP, T1, .125 + .03 * (f - .4)); L = q * (.70 + .12 * f + .30 * min(1, abs(b) * 1.6) - .20 * b ** 4); i = min(29, int(L * 30)); c = CP[i].lerp(CP[i + 1], L * 30 - i); d = c - CP[0]; w = 1 - .20 * L
     return V((e.x * w, e.y + d.y - .10 * b * b * L + .05 * (f - .5) * L, e.z + (d.z) * (1 - .22 * b * b)))
-dr = keep(sheet(drape, 16, 10, .018, 'team', 'lining', 1.7, 45, ref=DC), 1.8)
+dr = keep(sheet(drape, 16, 8, .018, 'team', 'lining', 1.7, 45, ref=DC), 1.8)
 def cw(c):
     t = sm(1.55, 1.15, c.z) * sm(.22, .66, c.y); a, b = sm(1.25, .92, c.z), sm(.92, .60, c.z); return {'dome': 1 - t, 'cape': t * (1 - a), 'cape2': t * a * (1 - b), 'cape3': t * a * b}
 U.soft(dr, cw)
@@ -79,7 +79,7 @@ for u in (0, 1):          # a coin sewn on wherever its edge would lift
 
 # ------------------------------------------------------------------ head: a snapping turtle's, with a dragon's brow
 HM = Matrix.Translation(HC) @ Matrix.Rotation(.14, 4, 'X') @ Matrix.Diagonal((HK, HK, HK, 1)); HP = lambda x, y, z: HM @ V((x, y, z)); HN = lambda *n: HM.to_3x3() @ V(n)
-U.use('base', 'chest'); neck = D.sweep([(0, .10, 1.70), (0, -.22, 1.78), (0, -.52, 1.90), (0, -.78, 2.03)], [(.42, .30, .34), (.36, .27, .30), (.30, .22, .26), (.26, .17, .20)], HIDE, (0, 0, -1), .05, 14, 1.2, 50, 7)
+U.use('base', 'chest'); neck = D.sweep([(0, .10, 1.70), (0, -.22, 1.78), (0, -.52, 1.90), (0, -.78, 2.03)], [(.42, .30, .34), (.36, .27, .30), (.30, .22, .26), (.26, .17, .20)], HIDE, (0, 0, -1), .05, 12, 1.2, 50, 5)
 U.soft(neck, lambda c: (lambda t: {'chest': 1 - t, 'head': t})(sm(-.10, -.60, c.y)))
 for i, (y, z, w) in enumerate(((-.34, 2.02, .20), (-.52, 2.09, .18))):          # two folds of plate over the nape
     def nf(u, v, y=y, z=z, w=w): a = (u * 2 - 1) * 1.35; return V((S(a) * w * 1.75, y - .20 * v - .05 * v * C(a), z - .26 + C(a) * .30 - .015 * v + .02 * (1 - v)))
@@ -96,7 +96,6 @@ for s in (-1, 1):
     # what is left of the horns: two thick stubs, worn round
     q = [HP(s * .125, .035, .115), HP(s * .185, .110, .205), HP(s * .225, .205, .262), HP(s * .245, .275, .275)] if s < 0 else [HP(s * .125, .035, .115), HP(s * .180, .105, .195), HP(s * .205, .155, .230), HP(s * .212, .180, .240)]
     keep(D.sweep(q, [.098, .086, .072, .040] if s < 0 else [.098, .088, .080, .052], 'bone', HN(0, 0, 1), .25, 8, 1.2, 30), 2)
-    for t, r in ((.30, .100), (.62, .090)): a_, b_ = V(q[0]).lerp(V(q[-1]), t), V(q[-1]) - V(q[0]); detail(T(tube([a_ - b_.normalized() * .012 + UP * .02, a_ + b_.normalized() * .012 + UP * .02], [r, r], 8, 2), 'bone', .6))
     leaf([HP(s * .03, -.440, -.115), HP(s * .125, -.330, -.085), HP(s * .175, -.200, -.075), HP(s * .220, -.05, -.030), HP(s * .235, .0, .0)], [.014, .017, .020, .014, 0], .3, HN(s, -.35, -.1), 0, 'ink', 0)          # the mouth, turned down
     for y, z, L, w, up_ in ((.0, -.085, .24, .075, -.07), (.03, .02, .26, .080, .05)): keep(leaf([HP(s * .205, y - .02, z), HP(s * (.215 + L * .50), y + L * .42, z + up_ * .4), HP(s * (.215 + L * .74), y + L * .95, z + up_)], [w, w * .95, 0], .30, HN(s * .55, -1, .3), 0, ROCK, .9), 1.3)          # plates behind the cheek
 U.use('base', 'jaw')
@@ -115,7 +114,7 @@ for s, sd in SDS:
     U.use('base', 'foot' + sd); b = V((an.x, an.y, 0))
     keep(T(loft([[b + X * (x * w) + f * y + UP * z for x, y in ((-1, -a), (-1.02, e * .5), (-.5, e * .92), (0, e), (.5, e * .92), (1.02, e * .5), (1, -a), (0, -a * 1.35))] for z, w, a, e in ((0, .235, .20, .32), (.07, .245, .205, .33), (.17, .20, .19, .23), (.25, .15, .15, .15))], smooth=36), DARK, 1.3), 1.4)
     for x in (-1, 0, 1):
-        p = b + X * x * .155 + f * (.285 - .055 * abs(x)); d = (f + X * x * .30).normalized(); keep(D.sweep([p - d * .10 + UP * .085, p + d * .02 + UP * .098, p + d * .10 + UP * .065], [.078, .076, .056], DARK, (0, 0, 1), .15, 7, .9, 40), 1.2)
+        p = b + X * x * .155 + f * (.285 - .055 * abs(x)); d = (f + X * x * .30).normalized(); keep(D.sweep([p - d * .10 + UP * .085, p + d * .02 + UP * .098, p + d * .10 + UP * .065], [.078, .076, .056], DARK, (0, 0, 1), .15, 6, .9, 40), 1.2)
         keep(leaf([p + d * .06 + UP * .085, p + d * .13 + UP * .080, p + d * .205 + UP * .008], [.050, .046, .010], .85, d.cross(UP).cross(d), 0, 'bone', .8, 0), 1.3)
 U.use('base', 'hips')
 D.tail(U, [V(p) for p in ((0, .26, .96), (0, .62, .72), (0, .92, .38), (.06, 1.22, .20), (.18, 1.44, .13), (.34, 1.56, .10))], .30, ('tail', 'tail2', 'tail3'), HIDE, DARK, 0)
@@ -138,10 +137,11 @@ for s, sd in SDS:
     else: limb(el.lerp(hn, .66), el.lerp(hn, .92), [(0, .15), (.15, .192), (.85, .178), (1, .14)], 'metal', 11, 1., .18, (s * .85, -.35, 0), 40)
     # the shoulder: two scales of his shell that grew forward
     U.use('base', 'pad' + sd); c = V(SH) if s > 0 else m2(-1, SH)
-    for pal, r, a0, a1, dep, dz in ((ROCK, .335, .45, 1.95, .30, -.04), (DARK if s > 0 else ROCK, .355, -.15, 1.30, .33, .03)):
+    for pal, r, a0, a1, dep, dz in ((ROCK, .335, .45, 1.95, .30, -.04), ('field', .355, -.15, 1.30, .33, .03)):
         def pf(u, v, r=r, a0=a0, a1=a1, dep=dep, dz=dz):
             b = u * 2 - 1; pt = 1 - .32 * abs(b) ** 1.4; a = mix(a0, a1, v * pt); return c + V((s * (r * S(a) - .02), -.02 + b * dep * (.82 + .26 * S(v * pi * .7)) * (1 - .5 * sm(.6, 1, v) * abs(b)), dz + r * .95 * C(a) - .14 * abs(b) ** 1.7 + .03 * (1 - abs(b))))
         keep(sheet(pf, 6, 4, .026, pal, 'ink', 1.3, 28, ref=c - V((s * .1, 0, .3))), 1.6)
+        if pal == 'field': E = [pf(u / 6, 1.) for u in range(7)]; keep(rail([p + (p - c).normalized() * .012 for p in E], [p - c for p in E], .024, .026, 'metal', .8), 1.4)
 
 # ------------------------------------------------------------------ hands
 U.use('base', 'hand_R'); GM = grip_frame(HR, UP, m2(-1, ELB)); T(ball(.115, HR, 1, 8, 5), 'ink', .4); D.grip(GM, -1, 2.55, DARK, 'bone', .030)
@@ -157,7 +157,7 @@ for i in range(4):          # its worth, struck into every other side
     a = pi / 2 * i; n = V((S(a), -C(a), 0)); M = frame(n * .292 + UP * .94, UP, n); q = plate([(-.085, 0), (0, .085), (.085, 0), (0, -.085)], .03, smooth=0); W(on(M, T(q, 'ink', 0)))
 
 # ------------------------------------------------------------------ the coin: local x across, z up, faces -y; its joint is its middle
-U.use('base', 'shield'); CR = .90; HQ = .215; SM = Matrix.Translation(H['shield']); G = lambda o: on(SM, o); NS = 32
+U.use('base', 'shield'); CR = .90; HQ = .215; SM = Matrix.Translation(H['shield']); G = lambda o: on(SM, o); NS = 28
 def rr(r, y, sq=0.):          # a ring of the coin at radius r; sq: how square
     out = []
     for i in range(NS): a = 2 * pi * i / NS + pi / 4; c_, s_ = C(a), S(a); k = 1 / max(abs(c_), abs(s_)); out.append(V((c_ * r * mix(1, k, sq), y, s_ * r * mix(1, k, sq))))
@@ -166,6 +166,7 @@ dish = lambda r: -.10 * (1 - (r / CR) ** 2)          # it bulges a little
 face = keep(G(T(loft([rr(CR * .86, dish(CR * .86)), rr(.62, dish(.62)), rr(.40, dish(.40), .35), rr(HQ + .02, dish(HQ), 1.), rr(HQ + .02, dish(HQ) + .07, 1.), rr(.40, dish(.40) + .05, .35), rr(.62, dish(.62) + .05), rr(CR * .86, dish(CR * .86) + .05)], closed=True, smooth=40), 'field', 1.2)), 1.6)
 keep(G(T(loft([rr(CR * .82, -.045), rr(CR * .86, -.085), rr(CR * .97, -.075), rr(CR, -.030), rr(CR, .060), rr(CR * .97, .095), rr(CR * .84, .085), rr(CR * .82, .04)], closed=True, smooth=26), 'metal', 1.7)), 2)
 keep(G(T(loft([rr(HQ + .115, dish(HQ) - .015, 1.), rr(HQ + .095, dish(HQ) - .055, 1.), rr(HQ + .015, dish(HQ) - .055, 1.), rr(HQ, dish(HQ) - .02, 1.), rr(HQ, dish(HQ) + .09, 1.), rr(HQ + .10, dish(HQ) + .09, 1.)], closed=True, smooth=26), 'metal', 1.2)), 1.8)
+for r0, sq in ((CR * .815, 0.), (HQ + .135, 1.)): keep(G(T(loft([rr(r0 - .022, dish(r0) - .004, sq), rr(r0, dish(r0) - .016, sq), rr(r0 + .022, dish(r0) - .004, sq)], (False, False), 0), 'ink', 0)), 1.5)          # ink between gold and paint: in co-op the paint may be yellow
 for i in (0, 1, 2, 3):          # from every corner of the hole a claw toward the rim
     a = pi / 4 + pi / 2 * i; d = V((C(a), 0, S(a))); G(keep(leaf([d * .42 + V((0, dish(.42) - .02, 0)), d * .53 + V((0, dish(.53) - .03, 0)), d * .74 + V((0, dish(.74) - .02, 0))], [.075, .060, 0], .35, (0, -1, 0), 0, 'metal', .8), 1.4))
 G(T(tube([(0, .21, -.27), (0, .21, .27)], [.055, .055], 8, 2), 'leather', .8))          # the grip: a bar behind the hole
