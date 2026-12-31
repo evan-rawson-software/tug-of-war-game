@@ -629,12 +629,12 @@ func _fenja() -> bool:
 	battle("magra", ["h_earth"])
 	Sim.startRound(st); _kill("Big", 80, dummy(0, 30.0)); _end_round()
 	ok(you.cages.is_empty(), "nobody else tames")
-	# co-op: her own kills and the shared tower's, not a partner's
+	# co-op: whatever the team or its tower killed, whoever of them did it
 	st = Sim.newBattle(["h_fire"], Sim.rollEnemy(5), {"player": {"rules": {"commander": "fenja"}}, "coop": [{"ids": ["d_frost"], "enemy": Sim.rollEnemy(6), "player": {"rules": {"commander": "fenja"}}}]})
 	Sim.startRound(st)
 	_kill("Hers", 50, dummy(0, 30.0)); _kill("Theirs", 60, dummy(2, 30.0)); _kill("Shot", 70, null, 3, {"count": st.sides[0].towerCount})
 	_end_round()
-	ok(st.sides[0].cages.map(func(u): return u.name).slice(0, 2) == ["Shot", "Hers"] and st.sides[2].cages.map(func(u): return u.name).slice(0, 2) == ["Shot", "Theirs"], "in co-op each has their own kills and the tower's")
+	ok([0, 2].all(func(i): return st.sides[i].cages.map(func(u): return u.name) == ["Shot", "Theirs", "Hers"]), "in co-op each has all of the team's kills and the tower's")
 	return true
 
 func _pen() -> bool:

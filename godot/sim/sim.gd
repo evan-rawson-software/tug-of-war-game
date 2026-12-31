@@ -1738,8 +1738,8 @@ static func overclocked(st: Dictionary, side: SideState) -> Building:
 	return best
 
 # ---------- Fenja: taming ----------
-# What she may tame after a round: the strongest enemies she killed in it, one of each kind, the strongest first. In co-op each player's own
-# kills, and those of the shared tower
+# What she may tame after a round: the strongest enemies her team killed in it, one of each kind, the strongest first. In co-op whoever's
+# units killed them, so that a partner's shots take nothing from her (Evan, 2026-12-30: "Yes, test it")
 static func cagesOf(side: SideState) -> Array:
 	var out := []
 	for u in ssort(side.catches, func(p, q): return q.bounty - p.bounty if q.bounty != p.bounty else p.id - q.id):
@@ -2318,7 +2318,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	if tgt.giant: st.giant["fell"] = st.round
 	if tgt.bounty:
 		for s in st.sides:
-			if s.team != ts.team and cmdV(s, "tame") and (att == null or att.owner == s.idx):
+			if s.team != ts.team and cmdV(s, "tame") and (att == null or st.sides[att.owner].team == s.team):
 				var b = byUid(ts, tgt.src)
 				if b != null: tgt.kin = {"def": madeAs(ts, b), "level": tgt.level if tgt.level else b.level, "path": b.path}
 				s.catches.append(tgt)

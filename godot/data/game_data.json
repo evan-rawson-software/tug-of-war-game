@@ -1475,7 +1475,7 @@
     "v": {"traited": 1, "share": 1, "income": -200, "towerDmg": -35, "towerTrait": 5}, "per": 0,
     "base": ["..3003..", "..0000..", "32000023", "00000000", "00000000", "32000023", "..0000..", "...22..."]},
    {"id": "fenja", "name": "Fenja Wildwhistle", "motto": "Your monsters, my pets", "building": "c_pen", "crowns": 160,
-    "text": "Each round, tame an enemy you killed last round, for gold. Two of it fight for you until they die.",
+    "text": "Each round, tame an enemy killed last round, for gold. Two of it fight for you until they die.",
     "towerText": "−15 damage, but +5 for each tamed unit alive.",
     "baseText": "A paw. 36 tiles.",
     "v": {"tame": 3, "tameN": 2, "tamePrice": 8, "tameAgain": 0.25, "tameSmall": 0.25, "towerDmg": -15, "towerTame": 5}, "per": 0,
