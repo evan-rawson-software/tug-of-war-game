@@ -99,7 +99,7 @@ def act_ability(u):
     # shut. One knee, the rim of the coin rammed into the ground before him, the head in, and the lid comes down on it: a chest, and nobody has the key. It holds; and then two eyes look out through the hole, and it opens again
     n = 40; K = dict(fr=F(-.02, .50, .06, 1.10), fl=L(.05, -.10))
     lift = st(drop=-.02, y=.08, hips=(-.06, 0, 0), spine=(-.08, 0, 0), chest=(-.10, 0, 0), head=(-.02, 0, 0), dome=(-.14, 0, 0), at=(-1.10, -.52, 1.40), way=(-.45, .10, .9), gate=(.30, -1.02, 1.42), turn=(-.16, 0, -.22))
-    G0 = stood((.02, -1.50, -.10), (-.17, 0, -.24))
+    G0 = stood((.02, -1.38, -.10), (-.20, 0, -.34))
     shut = st(drop=.50, y=.05, hips=(.20, 0, 0), spine=(.14, 0, 0), chest=(.12, 0, 0), head=(.30, 0, 0), hin=(0, .30, -.14), dome=(.34, 0, 0), dl=(0, .02, -.02), at=(-.98, -.30, .52), way=(-.34, .92, .16), pads=(-.05, -.05), **G0)
     hard = merge(shut, {'hips': Lo(0, -.01, -.05), 'dome': {'r': (.07, 0, 0), 'l': (0, 0, -.02)}})
     peek = merge(shut, {'hips': Lo(0, 0, .04), 'dome': R(-.05), 'head': {'r': (-.10, 0, .10), 'l': (0, -.05, .02)}})
