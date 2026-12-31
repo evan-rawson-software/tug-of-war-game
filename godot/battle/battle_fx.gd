@@ -153,6 +153,7 @@ func _ready() -> void:
 	pops = Batch.new(self, Big.mesh(Small.pop()), ink, 8, false)
 	var small := {"leaf": Small.leaf(), "ice": Small.ice(), "flake": Small.flake(), "lance": Small.lance(), "cog": Small.cog(), "cut": Small.cut()}
 	for b in small: bits[b] = Batch.new(self, Big.mesh(small[b]), ink, 8, false)
+	bits.spear = Batch.new(self, Big.mesh(Small.spear()), ink, 32, false)
 	var tm := StandardMaterial3D.new(); tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; tm.vertex_color_use_as_albedo = true; tm.vertex_color_is_srgb = true
 	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; tm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	streaks = Batch.new(self, bx, tm, 32, false)
@@ -335,6 +336,7 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 			s.s = r.kind.scale * (1.0 + 0.08 * r.look.stage) * 0.85 if r.type == "archer" else (0.2 if ball else 0.3) * r.kind.scale
 			s.hh = far * 0.12 if r.type == "archer" else far * 0.1 if ball else maxf(2.0, far * 0.3)
 			if r.u.hero and r.type == "archer" and Weapon.has(r, RING): s.kind = "ring"; s.units = units      # Ixara: her ring blade, not an arrow
+			if r.kind.slug == "sunspear": s.kind = "spear"
 			if r.type == "siege": s.col = Color(units.BALL.get(r.kind.slug, "#8a8178"))
 			if f.shot.goblin: s.rider = units.thrown(r.u); s.riders = units
 		elif r.type == "flyer": s.from = units.spit(r, s.from)
@@ -348,7 +350,7 @@ func _land(s: Dictionary) -> void:
 	var b: Vector3 = s.to
 	_let_go(s)
 	match s.kind:
-		"arrow":
+		"arrow", "spear":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 2, 0.25, 0.4, 0.2, 0.4, 0.5)
 			if s.el < 0: sparks(b, Color("#fff1c8"), 3, 2, 0.18, 0.05)
 		"big":
@@ -395,15 +397,16 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 			_land(s); continue
 		var A: Vector3 = s.from; var B: Vector3 = s.to
 		match s.kind:
-			"arrow", "stone":
+			"arrow", "spear", "stone":
 				var at := func(kk: float) -> Vector3:
 					var p := A.lerp(B, kk); p.y = A.y + (B.y - A.y) * kk + 4.0 * s.hh * kk * (1 - kk); return p
 				var p: Vector3 = at.call(k)
-				if s.kind == "arrow":
+				if s.kind != "stone":
 					var d: Vector3 = at.call(minf(1.0, k + 0.03)) - p
 					if d.length_squared() < 1e-8: d = (B - A)
 					var basis := Basis(Quaternion(Vector3.UP, d.normalized())).scaled(Vector3.ONE * s.s)
-					arrows.add_xf(Transform3D(basis, p), Color.WHITE)
+					if s.kind == "spear": bits.spear.add_xf(Transform3D(basis, p), Color("#d9823b"))      # copper
+					else: arrows.add_xf(Transform3D(basis, p), Color.WHITE)
 					_element(s, p, d, k)
 				else:
 					stones.add_xf(Transform3D(Basis(Vector3.UP, s.t * 10.0).scaled(Vector3.ONE * s.s), p), s.col)
