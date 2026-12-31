@@ -57,6 +57,7 @@ func _fight(n: int, s: int) -> void:
 			if g.asleep:
 				asleep += 1
 				if g.dealt[0] + g.dealt[1] > g.max + 0.01 or not close(g.dealt[0] + g.dealt[1] + g.hp, g.max): off += 1
+				if a.phase != "combat": continue   # the round is over and he has just lain down again among whoever still stands
 				for u: Sim.Unit in a.units:
 					if u.flying or u.dead or u.wall < 0: continue
 					if u.pos > u.wall + 1e-6 if u.side == 0 else u.pos < u.wall - 1e-6: past += 1
@@ -70,7 +71,7 @@ func _fight(n: int, s: int) -> void:
 		ok(a.sides[0].towerHp == b.sides[0].towerHp and a.sides[1].towerHp == b.sides[1].towerHp and a.units.size() == b.units.size() and g.dealt == b.giant.dealt, "two copies stay in step, round %d" % a.round)
 	ok(asleep > 0 and past == 0, "%d players: %d times past him" % [n, past])
 	ok(off == 0, "every blow is somebody's")
-	ok(not g.asleep, "%d players: he wakes" % n)
+	ok(not g.joined.is_empty(), "%d players: he wakes" % n)
 
 # one unit a side, and the damage given by hand
 func _joins() -> void:
