@@ -120,7 +120,7 @@ func _go() -> void:
 				[2, b.faction, b.element, 0, 0], [6, b.faction, b.element, 0, 0], [0, "", "", 0, 0]]:
 			deck(run, x[0], x[1], x[2])
 			run.phase = "reward"; run.at = run.map.floors[0][0].id
-			run.offer = Run.makeOffer(run, "win"); run.offer.buildings[0] = b.id; run.offer.gained = {"crowns": 0, "relic": null}
+			run.offer = Run.makeOffer(run, "win"); run.offer.buildings[0] = b.id; run.offer.rolls[0] = [0, 0]; run.offer.gained = {"crowns": 0, "relic": null}
 			main.show_screen("offer", {}, true); await up("offer")
 			says(win + "rewards with %d %s %s" % x.slice(0, 3), ([text_of(b.faction, x[3])] if x[3] else []) + ([text_of(b.element, x[4])] if x[4] else []))
 		deck(run, 1, b.faction, b.element)
