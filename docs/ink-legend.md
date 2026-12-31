@@ -145,6 +145,12 @@ graphics card or a Steam Deck.**
 - Light copies: a unit up to 5,600 triangles at level 1 and 7,200 at level 10 in its own element (the Ashen Warlord 12,000), a building 6,000 and 8,000. Each is drawn twice.
 - Near the ground a building's body stays on its tiles (5 cm at most); what an element grows may stand out 16 cm, and so may eaves.
 
+- The simple (OpenGL) renderer, which Godot falls back to on a machine without Vulkan, Metal or Direct3D 12, has 256 places (64 on some) for instances with
+  `instance uniform`s and leaves out the bodies past that; an instance once handed one keeps its place until it is freed (Godot issue 110141). A co-op fight with four
+  full bases went past it (2026-12-31: units showed only their rings). So there no ink model has any: a unit wears its own copy of its look's material while
+  it flashes, is frozen or cloaked, or burns away (`ink.gd` `feel()`, `ink_*_plain.gdshader`). The usual renderer has room for 4,096 and its units use instance uniforms.
+  Never call `set_instance_shader_parameter` on an ink model outside `ink.gd`. `places_test` checks it.
+
 ## Pictures kept as files
 The title picture (`godot/ui/theme/textures/splash_art.jpg`) and the two bosses' keeps on the run map (`godot/ui/map/boss.png`, `midboss.png`) are taken of
 the ink models by `godot/ink/tools/ink_art.tscn`; `tools/blender/ink/splash.py` draws the title's sky and land behind them.

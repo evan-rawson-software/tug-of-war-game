@@ -262,10 +262,17 @@ func set_safe(on: bool) -> void:
 	safe_teams = on; Looks.safe = on; Collar.set_safe(on)
 	for r in recs.values():
 		var tc := team_col(whose(r.u))
-		r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
 		if r.kind.ink: r.mi.set_meta("team", Ink.team_no(whose(r.u), on))
+		else: r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
 		if r.dying < 0: Looks.show(r.mi, r.dress, r.look, 0.0, r.faint)      # its roll's colours, and Calm effects
 	if power: power.set_teams(team_col(0), team_col(1))
+
+# the older art sets' models wear their side's and element's colours by instance uniforms. An ink one has them in its material, and must get none it has no
+# use for: they take one of the simple renderer's 256 places all the same (ink.gd feel())
+static func tint(mi: MeshInstance3D, tc: Color, ec: Color) -> void:
+	if mi.has_meta("ink"): return
+	mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b)); mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
+	mi.set_instance_shader_parameter("fx", Vector4.ZERO)
 
 func slug_of(u) -> String:
 	if _slug_of.has(u.name): return _slug_of[u.name]
@@ -559,9 +566,7 @@ func _acquire(u) -> Rec:
 	add_child(r.node)
 	r.node.visible = true
 	var tc := team_col(whose(u))
-	r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
-	var ec := Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8")))
-	r.mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
+	tint(r.mi, tc, Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8"))))
 	if r.kind.ink: r.mi.set_meta("team", Ink.team_no(whose(u), safe_teams))
 	r.dress = r.mi.get_parent().get_node_or_null("Look")
 	r.look = look_of.call(u) if look_of.is_valid() else Looks.of(_st, u)
@@ -578,6 +583,7 @@ func _release(r: Rec) -> void:
 	if power: power.drop(r)
 	remove_child(r.node)
 	r.ap.stop(); arm(r, true)
+	if r.kind.ink: Ink.rest(r.mi)
 	r.kind.pool.append(r.node)
 
 # a goblin on its way through the air with a Doomflinger's stone: [its kind, its model], for battle_fx.gd to move about and give back
@@ -587,8 +593,7 @@ func thrown(by) -> Array:
 	var n: Node3D = k.pool.pop_back() if k.pool.size() else _make(k)
 	add_child(n); n.visible = true
 	var mi := _mesh_of(n); var tc := team_col(whose(by)); var ec := Color(L.ECOL.get(by.se, L.FCOL.get(by.sf, "#b8b2a8")))
-	mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b)); mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
-	mi.set_instance_shader_parameter("fx", Vector4.ZERO)
+	tint(mi, tc, ec)
 	if k.ink: mi.set_meta("team", Ink.team_no(whose(by), safe_teams))
 	Looks.show(mi, mi.get_parent().get_node_or_null("Look"), Looks.make("Bronze", 1, null, by.se, str(by.sf)))
 	var ap: AnimationPlayer = n.find_child("AnimationPlayer", true, false)
@@ -600,8 +605,7 @@ func copy_of(r: Rec) -> Node3D:
 	var n: Node3D = r.kind.pool.pop_back() if r.kind.pool.size() else _make(r.kind)
 	add_child(n); n.visible = true
 	var mi := _mesh_of(n); var tc := team_col(whose(r.u)); var ec := Color(L.ECOL.get(r.u.se, L.FCOL.get(r.u.sf, "#b8b2a8")))
-	mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b)); mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
-	mi.set_instance_shader_parameter("fx", Vector4.ZERO)
+	tint(mi, tc, ec)
 	if r.kind.ink: mi.set_meta("team", Ink.team_no(whose(r.u), safe_teams))
 	Looks.show(mi, mi.get_parent().get_node_or_null("Look"), r.look)
 	(n.find_child("AnimationPlayer", true, false) as AnimationPlayer).stop()
@@ -1076,7 +1080,8 @@ func _pose(r: Rec, u, sdt: float) -> void:
 			f.w = maxf(0.0, 1.0 - absf(ap.current_animation_position - r.aw_hit) / 0.3) * r.aw
 	if not f.is_equal_approx(r.fx):
 		r.fx = f
-		r.mi.set_instance_shader_parameter("fx", f)
+		if k.ink: Ink.feel(r.mi, f)
+		else: r.mi.set_instance_shader_parameter("fx", f)
 	if r.boss and not dying: r.boss.frame(sdt, abil_was)
 
 # where unit r's shot leaves from: its model's launch bone, or its middle

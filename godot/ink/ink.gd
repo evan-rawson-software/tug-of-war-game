@@ -11,6 +11,7 @@ const FILL_B := preload("res://godot/ink/shaders/ink_building.gdshader")
 const LINE := preload("res://godot/ink/shaders/ink_line.gdshader")
 const LINE_B := preload("res://godot/ink/shaders/ink_line_building.gdshader")
 const FOIL := preload("res://godot/ink/shaders/ink_foil.gdshader")
+const PLAIN := {FILL: preload("res://godot/ink/shaders/ink_unit_plain.gdshader"), LINE: preload("res://godot/ink/shaders/ink_line_plain.gdshader"), FOIL: preload("res://godot/ink/shaders/ink_foil_plain.gdshader")}   # the same without instance uniforms
 const ELEMENTS := ["Fire", "Frost", "Storm", "Earth", "Shadow", "Light", "Aether"]
 const ECOL := {"Fire": "#ff7a1e", "Frost": "#4fe0f2", "Storm": "#7c74ff", "Earth": "#c98a3c", "Shadow": "#b52ce6", "Light": "#f6e8b6", "Aether": "#45f0b4"}
 const EDEEP := {"Fire": "#c9240c", "Frost": "#1c86b4", "Storm": "#4b35d6", "Earth": "#7a4a24", "Shadow": "#5a1488", "Light": "#e2a52a", "Aether": "#2a62d8"}
@@ -157,20 +158,76 @@ static func dress(mi: MeshInstance3D, S: Source, team: int) -> void:
 	wear(mi, S, team, S.meta.get("element", "Light"), int(S.meta.get("tier", 0)), 0, 1.0)
 # a unit's look (unit_looks.gd): el "" keeps the element it was made for; gone 0..1: how far it has burned away
 static func show(mi: MeshInstance3D, el: String, tier: int, stage: int, made: int, gone := 0.0) -> void:
-	var S: Source = mi.get_meta("ink")
+	var S: Source = mi.get_meta("ink"); mi.set_meta("gone", gone)
 	wear(mi, S, int(mi.get_meta("team")), el if el != "" else str(S.meta.get("element", "Light")), tier, lev_of(stage), finish_of(made))
-	mi.set_instance_shader_parameter("look", Vector4(gone, 0, 0, 0))
+	if not spare: mi.set_instance_shader_parameter("look", Vector4(gone, 0, 0, 0))
+
+# ---------- what happens to one unit ----------
+# The simple (OpenGL) renderer, for machines without Vulkan, Metal or Direct3D 12, has room for 256 instances with instance uniforms (64 on some) and leaves out
+# the bodies past that. Whoever was ever given one keeps its place until it is freed (Godot issue 110141), so there units never get any: while something happens
+# to a unit it wears its own copy of the material its look shares. The usual renderer has room for 4096, and its units use instance uniforms.
+static var spare := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+static var _free := {}            # a shared material -> its copies nobody wears
+static var _busy := {}            # the ids of the copies somebody wears
+const KEEP := 12                  # free copies kept of each
+# fx: struck, frozen, cloaked, blow pulse (ink_head.gdshaderinc)
+static func feel(mi: MeshInstance3D, fx: Vector4) -> void:
+	mi.set_meta("fx", fx)
+	if spare: _happen(mi)
+	else: mi.set_instance_shader_parameter("fx", fx)
+# it wears a copy from now on, whatever happens (the Sleeping Giant getting up dyes it: sleeper.gd)
+static func hold(mi: MeshInstance3D) -> void:
+	if mi.has_meta("held"): return
+	mi.set_meta("held", true)
+	if spare: _happen(mi)
+# it goes off the lane: nothing happens to it any more
+static func rest(mi: MeshInstance3D) -> void:
+	if mi.has_meta("held"): mi.remove_meta("held")
+	mi.set_meta("gone", 0.0)
+	if not spare: mi.set_instance_shader_parameter("look", Vector4.ZERO)
+	feel(mi, Vector4.ZERO)
+# dressed: it has just been given a look
+static func _happen(mi: MeshInstance3D, dressed := false) -> void:
+	if not mi.has_meta("worn"): return
+	var worn: ShaderMaterial = mi.get_meta("worn")
+	var fx: Vector4 = mi.get_meta("fx", Vector4.ZERO); var gone: float = mi.get_meta("gone", 0.0); var own = mi.get_meta("own") if mi.has_meta("own") else null
+	var on := fx != Vector4.ZERO or gone > 0.0 or mi.has_meta("held")
+	if own != null and (not on or own[0] != worn):
+		_busy.erase(own[1].get_instance_id())
+		if not _free.has(own[0]): _free[own[0]] = []
+		if _free[own[0]].size() < KEEP: _free[own[0]].append(own[1])
+		mi.remove_meta("own"); own = null; dressed = true
+	if on and own == null: own = [worn, _copy(worn)]; mi.set_meta("own", own); dressed = true
+	if dressed: mi.material_override = own[1] if on else worn
+	if not on: return
+	_tell(own[1], fx, gone)
+	if mi.material_override != own[1]: _tell(mi.material_override, fx, gone)      # (dyed)
+static func _tell(m: ShaderMaterial, fx: Vector4, gone: float) -> void:
+	while m != null: m.set_shader_parameter("fx", fx); m.set_shader_parameter("look", Vector4(gone, 0, 0, 0)); m = m.next_pass
+static func _copy(of: ShaderMaterial) -> ShaderMaterial:
+	var top: ShaderMaterial = null
+	if _free.get(of, []).size(): top = _free[of].pop_back()
+	else:
+		var last: ShaderMaterial = null; var m := of
+		while m != null:
+			var c: ShaderMaterial = m.duplicate(); c.next_pass = null
+			if last: last.next_pass = c
+			else: top = c
+			last = c; m = m.next_pass
+	if _busy.size() > 600: for i in _busy.keys(): if not is_instance_id_valid(i): _busy.erase(i)
+	_busy[top.get_instance_id()] = true
+	return top
 
 # which cloth() a side wears: 0 yours, 1 the enemy's, 2 and up a co-op player's (player_colors.gd)
 static func team_no(side: int, safe: bool) -> int: return 0 if side <= 0 else (TEAMS.size() + side - Players.FIRST if side >= Players.FIRST else (2 if safe else 1))
-# finish: 0 worn, 1 good, 1.5 a top roll, 2 flawless. sun: a building's shadow picture and its box, else null
-static func material(S: Source, team: int, el: String, tier: int, lev: int, finish: float, sun = null, turn := 0, fa := "") -> ShaderMaterial:
-	var key := "%s %d %s %d %s %d %d %.1f" % [fa, turn, S.path if not S.meta.get("palette", {}).is_empty() or sun != null else "", team, el, tier, lev, finish]
+# finish: 0 worn, 1 good, 1.5 a top roll, 2 flawless. live: it flashes, freezes and burns by instance uniforms (spare). sun: a building's shadow picture and its box, else null
+static func material(S: Source, team: int, el: String, tier: int, lev: int, finish: float, sun = null, turn := 0, fa := "", live := false) -> ShaderMaterial:
+	var key := "%s %d %d %s %d %s %d %d %.1f" % [fa, int(live), turn, S.path if not S.meta.get("palette", {}).is_empty() or sun != null else "", team, el, tier, lev, finish]
 	if _mats.has(key): return _mats[key]
 	var b := sun != null
 	var top: ShaderMaterial = null; var last: ShaderMaterial = null
 	for sh in [FILL_B if b else FILL, LINE_B if b else LINE] + ([FOIL] if finish > 1.2 else []):
-		var m := ShaderMaterial.new(); m.shader = sh
+		var m := ShaderMaterial.new(); m.shader = sh if live else PLAIN.get(sh, sh)
 		var t: Array = cloth(team); var e := el if ECOL.has(el) else "Light"
 		for q in [["team", t[0]], ["teamD", t[1]], ["teamK", t[2]], ["met", METAL[tier][0]], ["metD", METAL[tier][1]], ["metH", METAL[tier][2]], ["el", ECOL[e]], ["elD", EDEEP[e]], ["elH", EHOT[e]], ["elI", EINK[e]]]: m.set_shader_parameter(q[0], _v(q[1]))
 		var f: Array = FACTIONS.get(fa, t)
@@ -197,8 +254,8 @@ static func trail_mat() -> ShaderMaterial:
 # Calm effects: nothing sways, licks or sweeps
 static func set_calm(on: bool) -> void:
 	if on == _calm: return
-	_calm = on
-	for m in _mats.values():
+	_calm = on; _free.clear()
+	for m in _mats.values() + _busy.keys().filter(func(i): return is_instance_id_valid(i)).map(func(i): return instance_from_id(i)):
 		var q: ShaderMaterial = m
 		while q != null: q.set_shader_parameter("motion", 0.0 if on else 1.0); q = q.next_pass
 
@@ -216,7 +273,9 @@ static func roll_of(finish: float) -> int: return 0 if finish < 0.5 else (1 if f
 static func wear(mi: MeshInstance3D, S: Source, team: int, el: String, tier: int, lev: int, finish: float) -> void:
 	var m := mesh(S, el, tier, lev, roll_of(finish))
 	if mi.mesh != m: mi.mesh = m
-	mi.material_override = material(S, team, el, tier, lev, finish)
+	var w := material(S, team, el, tier, lev, finish, null, 0, "", not spare); mi.set_meta("worn", w)
+	if spare: _happen(mi, true)
+	else: mi.material_override = w
 
 # fa: its faction, whose colour its roofs take; "": the side's all over (the mine, the towers, the walls)
 # a building has a shadow picture beside its model (meta json: sun = [x, up, z, width] of the box it holds). turn: quarter turns clockwise

@@ -143,8 +143,7 @@ static func unit_model(units, kd, side: int, ec: Color) -> Node3D:
 	n.scale = Vector3.ONE
 	var mi: MeshInstance3D = units._mesh_of(n)
 	var tc: Color = units.team_col(side)
-	mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
-	mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
+	units.tint(mi, tc, ec)
 	if kd.ink: Looks.Ink.dress(mi, kd.ink, Looks.Ink.team_no(side, units.safe_teams))
 	return n
 

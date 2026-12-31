@@ -44,8 +44,8 @@ The same battles with everything at the top look, measured 2026-12-26 without a 
 | A commander's | the same as the usual one, within 4 | 1 to 11% fewer | the same within the noise |
 | The keep | 11 more (about 5%) | from 4% fewer to 2% more | 2 to 8% longer |
 
-A keep's crystals, halos and rings are drawn in one batch for each part, and the shaders tell the players' colours apart by a number each carries (`INSTANCE_CUSTOM`). What an element grows is a mesh for each player, from look 5 on. Keep it so: each ink part on its own takes one of only 256 places the simple (OpenGL)
-renderer has for such parts, and past that things vanish.
+A keep's crystals, halos and rings are drawn in one batch for each part, and the shaders tell the players' colours apart by a number each carries (`INSTANCE_CUSTOM`). What an element grows is a mesh for each player, from look 5 on. Keep it so: each part on its own is another draw. (Until 2026-12-31 each ink part also took one of the 256 places the simple (OpenGL)
+renderer has for parts with settings of their own; now none does: docs/ink-legend.md.)
 
 ## Upgrades
 

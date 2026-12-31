@@ -76,6 +76,7 @@ static func rising(r, left: float, st: Dictionary) -> void:
 			if r.mi.material_override == r.mi.get_meta("dye")[0]: r.mi.material_override = r.mi.get_meta("dye")[1]
 			r.mi.remove_meta("dye")
 		return
+	Ink.hold(r.mi)
 	var q := _risen(left, st)
 	var k := smoothstep(TURN[0], TURN[1], q)
 	var to: Transform3D = r.node.transform

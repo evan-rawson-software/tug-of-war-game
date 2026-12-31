@@ -13,8 +13,16 @@ uniform float rar = 0.0;    // rarity, 0 to 2
 uniform float lev = 0.0;    // how far the element has taken hold, 0 to 2
 uniform float rol = 1.0;    // the finish: 0 worn, 1 good, 1.5 a top roll, 2 flawless
 uniform float motion = 1.0; // 0 with Calm effects
+// What happens to one unit. The simple (OpenGL) renderer has room for only 256 instances with these and leaves out the bodies past that, so there units are
+// drawn by the PLAIN shaders and get the numbers through a material of their own (ink.gd feel()). Buildings, towers and still figures never need them
+#if defined(BUILDING)
+const vec4 fx = vec4(0.0); const vec4 look = vec4(0.0);
+#elif defined(PLAIN)
+uniform vec4 fx = vec4(0.0); uniform vec4 look = vec4(0.0);
+#else
 instance uniform vec4 fx = vec4(0.0);   // x: struck flash, y: frozen, z: cloaked, w: blow pulse
 instance uniform vec4 look = vec4(0.0); // x: burning away
+#endif
 varying vec3 vP; varying vec3 vN; varying vec4 vC; varying float vPl; varying vec3 vW;
 
 #include "res://godot/ink/shaders/ink_tone.gdshaderinc"
