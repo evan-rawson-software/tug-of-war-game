@@ -12,8 +12,8 @@
   "heroHeal": 1.0,
   "heroUp": 0.65,
   "heroGrow": 0.4,
-  "lanternHp": 0.5,
-  "beggarEvery": 3,
+  "lanternHp": 0.75,
+  "beggarEvery": 2,
   "beggarN": 1,
   "beggarCost": 1.5,
   "startGold": 1500,
@@ -1164,13 +1164,13 @@
    }
   },
   {
-   "id": "q_lantern", "name": "Widow's Lantern", "faction": "Undead", "element": "Light", "kind": "aura", "rarity": "Unique", "cost": 750, "unique": true, "look": "h_shadow",
+   "id": "q_lantern", "name": "Widow's Lantern", "faction": "Undead", "element": "Light", "kind": "aura", "rarity": "Unique", "cost": 500, "unique": true, "look": "h_shadow",
    "shape": ["#", "#"],
    "aura": {"traits": {}},
-   "card": {"name": "Vigil", "text": "Units that revive come back as themselves at 50% health, not as Skeletons."},
+   "card": {"name": "Vigil", "text": "Units that revive come back as themselves at 75% health, not as Skeletons."},
    "paths": {
-    "A": {"name": "Bright flame", "text": "They come back at 75% health.", "v": 0.75, "fit": {"base": 1.1}, "grow": false},
-    "B": {"name": "Last light", "text": "They take no damage for 1.5s after reviving.", "v": 1.5, "fit": {"base": 1}, "grow": true}
+    "A": {"name": "Bright flame", "text": "They come back at full health.", "v": 1.0, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Last light", "text": "They take no damage for 2s after reviving.", "v": 2, "fit": {"base": 1}, "grow": true}
    }
   },
   {
@@ -1179,18 +1179,18 @@
    "aura": {"traits": {}},
    "card": {"name": "Truce", "text": "Your faction bonuses at 2 affect all your units. Faction bonuses at 4 and 6 are off."},
    "paths": {
-    "A": {"name": "Alliance", "text": "All your units have +4% health and damage per active faction bonus.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Safe passage", "text": "Units from adjacent buildings have a 20% health shield that refills each round.", "v": 0.2, "fit": {"base": 1}, "grow": true}
+    "A": {"name": "Alliance", "text": "All your units have +6% health and damage per active faction bonus.", "v": 0.06, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Safe passage", "text": "Units from adjacent buildings have a 40% health shield that refills each round.", "v": 0.4, "fit": {"base": 1}, "grow": true}
    }
   },
   {
-   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 750, "unique": true, "look": "o_frost",
+   "id": "q_beggar", "name": "The Beggar King's Hall", "faction": "Orcs", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 500, "unique": true, "look": "o_frost",
    "shape": [".##", "###"],
    "aura": {"traits": {}},
-   "card": {"name": "Rabble", "text": "Every 3rd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade."},
+   "card": {"name": "Rabble", "text": "Every 2nd round, each Bronze building spawns 1 more unit. Silver and Gold buildings cost 50% more to build and upgrade."},
    "paths": {
     "A": {"name": "Rags to riches", "text": "Units from Bronze buildings have +10% health and damage.", "v": 0.1, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Thick skins", "text": "Units from Bronze buildings take 20% less damage from ranged and caster units.", "v": 0.2, "fit": {"base": 0.8, "ranged": 1}, "grow": true}
+    "B": {"name": "Thick skins", "text": "Units from Bronze buildings take 50% less damage from ranged and caster units.", "v": 0.5, "fit": {"base": 0.8, "ranged": 1}, "grow": true}
    }
   }
  ],

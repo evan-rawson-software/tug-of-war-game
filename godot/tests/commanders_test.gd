@@ -747,7 +747,7 @@ func _counts() -> bool:
 	var truth := func(was: Dictionary, now: Dictionary, always: Array) -> Dictionary:
 		var out := {}
 		var a := TagCounts.count(was); var b := TagCounts.count(now)
-		for t in GD.FACTIONS + GD.ELEMENTS:
+		for t in GD.FACTIONS + GD.ELEMENTS + [GD.AETHER]:
 			var k: String = ("f" if t in GD.FACTIONS else "e") + t
 			if t in always or a.get(k, 0) != b.get(k, 0): out[t] = [a.get(k, 0), b.get(k, 0)]
 		return out
@@ -779,5 +779,5 @@ func _counts() -> bool:
 	y.pool[1].merge(Run.starTurned(y.pool[1]), true)
 	Run.tune(y)
 	said = TagCounts.star_brings(r, key)
-	ok(said == truth.call(r, y, Sim.topElements(Sim.tagCounts(y.pool.map(func(p): return Run.defFor(p)), {}))), "the Hollow Star: %s" % said)
+	ok(said == truth.call(r, y, [GD.AETHER]), "the Hollow Star: %s" % said)
 	return true
