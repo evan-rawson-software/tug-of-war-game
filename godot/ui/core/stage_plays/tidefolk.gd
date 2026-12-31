@@ -23,10 +23,10 @@ const PLAYS := {
 		{"who": "me", "still": true, "x": -3.6, "z": -0.6, "set": {"sneakOn": false}}, {"who": "archer", "foe": true, "still": true, "x": 3.2, "z": -0.4, "dmg": 0.1, "life": 2.4, "set": {"cd": 0.5}},
 		{"who": "brute", "foe": true, "still": true, "x": -0.8, "z": 1.4, "dmg": 0.02, "life": 9.0}]},
 
-	"t_storm": {"secs": 3.8, "shows": ["pierce", [2, "hit"], [3, "hit"]], "cast": [{"who": "me", "still": true, "x": -4.2, "z": -1.2, "spec": {"ivl": 1.8}},
+	"t_storm": {"view": [{"x": -8.6, "z": -1.2, "y": 1.2}], "secs": 3.8, "shows": ["pierce", [2, "hit"], [3, "hit"]], "cast": [{"who": "me", "still": true, "x": -4.2, "z": -1.2, "spec": {"ivl": 1.8}},
 		{"who": "dummy", "x": 1.2, "z": -0.4, "life": 3.0}, {"who": "dummy", "x": 3.2, "z": 0.5, "life": 1.1}, {"who": "dummy", "x": 5.2, "z": 1.4, "life": 1.1}]},
 	# one bolt, and they bleed on
-	"t_stormA": {"secs": 3.6, "shows": ["pierce", [1, "dotT"]], "cast": [{"who": "me", "still": true, "x": -4.2, "z": -1.0, "spec": {"ivl": 9.0}},
+	"t_stormA": {"view": [{"x": -8.6, "z": -1.0, "y": 1.2}], "secs": 3.6, "shows": ["pierce", [1, "dotT"]], "cast": [{"who": "me", "still": true, "x": -4.2, "z": -1.0, "spec": {"ivl": 9.0}},
 		{"who": "dummy", "x": 1.8, "z": -0.2, "life": 1.6}, {"who": "dummy", "x": 4.0, "z": 0.8, "life": 1.6}]},
 	# harder than in battle, so the tower's bar shows how much more the third bolt takes
 	"t_stormB": {"secs": 4.0, "siege": true, "shows": ["breach"], "cast": [{"who": "me", "x": 0.0, "z": 0.0, "spec": {"dmg": 180.0, "ivl": 1.5}, "set": {"breachN": 1}}]},

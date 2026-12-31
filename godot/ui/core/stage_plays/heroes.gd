@@ -122,7 +122,7 @@ const PLAYS := {
 	"n_kaelith3": {"secs": 3.6, "shows": ["scales", [1, "burnT"], [2, "burnT"]], "cast": [{"who": "me", "still": true, "x": -0.6, "z": 0.1, "set": {"cd": 9.0}},
 		{"who": "skeleton", "foe": true, "still": true, "x": 1.6, "z": -0.9, "dmg": 0.03, "life": 1.2, "set": {"cd": 0.6}}, {"who": "skeleton", "foe": true, "still": true, "x": 1.3, "z": 1.3, "dmg": 0.03, "life": 1.2, "set": {"cd": 1.0}}]},
 	# over the one in front to the archers behind him
-	"n_kaelith4": {"view": [{"x": 6.8, "z": 0.0, "y": 3.6}], "secs": 3.8, "shows": ["wings", [2, "burnT"], [3, "burnT"]], "do": [{"at": 0.7, "who": 0, "set": {"sneakOn": true}}], "cast": [
+	"n_kaelith4": {"view": [{"x": 6.8, "z": 0.0, "y": 5.6}, {"x": -4.4, "z": -0.6, "y": 5.4}], "secs": 3.8, "shows": ["wings", [2, "burnT"], [3, "burnT"]], "do": [{"at": 0.7, "who": 0, "set": {"sneakOn": true}}], "cast": [
 		{"who": "me", "still": true, "x": -4.4, "z": -0.6, "set": {"sneakOn": false}}, {"who": "brute", "foe": true, "still": true, "x": -0.8, "z": 1.0, "dmg": 0.02, "life": 9.0},
 		{"who": "archer", "foe": true, "still": true, "x": 3.8, "z": -0.8, "dmg": 0.02, "life": 2.4}, {"who": "archer", "foe": true, "still": true, "x": 4.2, "z": 1.7, "dmg": 0.02, "life": 2.4}]},
 	"n_kaelith5": {"view": [{"x": -6.5, "z": 0.0, "y": 7.6}, {"x": 5.0, "z": 0.6}], "secs": 4.6, "shows": ["dragonform", [0, "formRound"], [1, "dead"]], "cast": [{"who": "me", "still": true, "x": -1.2, "z": 0.0, "hp": 0.52, "set": {"sneakOn": false}},

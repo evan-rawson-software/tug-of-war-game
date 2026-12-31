@@ -75,18 +75,23 @@ const SLIDE := 14.0          # how fast a jump slides off (per battle second: mo
 const SOUL := Color("#5fe39a")                   # the ring and the light under it
 const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
-# Dragonkin and Tidefolk (docs/unit-looks.md). A Dragon (Dragon form, 6 Dragonkin, and Kaelith's) is drawn with the model of this name once
-# there is one. Until then it is its own model this much bigger, with wings of fire (dragon_tide_fx.gd)
+# Dragonkin and Tidefolk (docs/unit-looks.md). A Dragon (Dragon form, 6 Dragonkin, and Kaelith's) is drawn with the model of this name;
+# whoever has a dragon of its own is that one
 const DRAGON := "dragon"
-const DRAGON_SIZE := 1.35
-const TURNS := 0.45          # seconds it takes to turn into one, and back
+const DRAGON_OF := {"kaelith_embermaw": "kaelith_dragon"}
+const TURNS := 0.45          # seconds the new Dragon takes to grow to its full size,
+const TURN_FROM := {"dragon": 0.45, "kaelith_dragon": 1.15}      # from this share of it (Kaelith's own move has made him bigger than that by then)
 const FALLS := 0.28          # a flyer brought down is on the ground in this many seconds,
 const CLIMBS := 0.6          # and up again in these
 const LEAP := 0.42           # Kaelith's leap to the back line
-const SWEPT := 5.0           # how fast those whom Oren's wave throws back slide, against SLIDE
+const WAVE_T := 1.6          # how long the event of Oren's wave lives (dragon_tide.gd)
+const SWEPT := 8.0           # how fast those whom Oren's wave throws back slide, against SLIDE,
+const TOSS := 0.45           # how long they are off their feet,
+const FLUNG := 0.85          # and until they are where the rules have them: those walk back at once, long before the water comes, so here they are thrown further
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip", "loop"]
 # flyers that shoot: the bone each of their two blows shoots from, whose far end the shot leaves (`spit`)
-const SPITS := {"wyvern_rider": ["jaw", "tip"], "spark_drone": ["tip", "tip"], "wraith": ["hand_R", "hand_R"], "saela_sunfeather": ["tip", "tip"], "dragon": ["tip", "tip"], "thunderdrake": ["tip", "tip"], "coinwyrm": ["tip", "tip"]}
+const SPITS := {"wyvern_rider": ["jaw", "tip"], "spark_drone": ["tip", "tip"], "wraith": ["hand_R", "hand_R"], "saela_sunfeather": ["tip", "tip"], "dragon": ["tip", "tip"], "thunderdrake": ["tip", "tip"], "coinwyrm": ["tip", "tip"], "moonray": ["load", "tip"], "kaelith_dragon": ["tip", "tip"], "kaelith_embermaw": ["jaw", "jaw"]}
+const MOUTHS := ["steamcaller"]    # casters whose spell leaves their launch bone, as a hero's does (the others' from the height of a man's chest)
 const BRUTES := ["The Ashen Warlord", "The Headsman", "Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem", "Stone Titan", "Sleeping Giant"]
 const SWINGS := ["attack", "attack2", "grand"]    # Rec.anim while it strikes
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
@@ -196,13 +201,19 @@ class Rec:
 	var part := 1.0               # a small copy's body, against a whole one's (Splitting)
 	var lift := 0.0               # how much higher a small flyer hangs, so that it flies where its kind does
 	var splits := false           # it fell and split: it swells and is gone
-	var form := 0.0               # how far it has turned into a Dragon, 0 to 1
+	var turned := false           # it is drawn as the Dragon it has become
+	var form := 1.0               # how far that Dragon has grown, 0 to 1
+	var reared := false           # Kaelith has begun to turn: his own move comes first
 	var down := 0.0               # how far a flyer that was brought down has sunk, 0 to 1
 	var drop := 0.0               # and that in world units
 	var leap := -1.0              # Kaelith in the air: seconds, -1 when he isn't
 	var jump := Vector2.ZERO      # and how far off he was when he left
 	var swept := 0.0              # seconds until Oren's wave reaches it: it stays where it stood till then
 	var washed := false           # and it slides with the water
+	var wave = null               # the last wave that threw it,
+	var stood := Vector2.ZERO     # where it stood then,
+	var toss := -1.0              # seconds since the water threw it up, -1 when that is over,
+	var flung := 0.0              # and how far the rules threw it
 	var hop := -1.0               # a small copy's way out of the one it was: seconds since that fell, -1 when it has landed
 	var away := 0.0               # and how far up or down the lane it comes down first
 	var out := Vector3.ZERO       # from its own place back to where that one fell
@@ -490,7 +501,9 @@ func prefetch(st: Dictionary, per_kind := 4) -> void:
 	for sd in st.sides:
 		for d in sd.placed.map(func(b): return b.def) + sd.loadout:
 			if d is Dictionary and d.has("trait") and d.get("unit") != null: seat(kind(slug_of(d.unit))); Traits.mesh(d.trait)
-	if has_dragon() and st.sides.any(func(s): return s.lv("Dragonkin") >= 4 or s.placed.any(func(b): return b.def.id == "n_kaelith")): kind(DRAGON)      # before the first one turns
+	# before the first one turns
+	if st.sides.any(func(s): return s.lv("Dragonkin") >= 4): kind(DRAGON)
+	for own in DRAGON_OF: if names.has(own.capitalize()): kind(DRAGON_OF[own])
 	for nm in names:
 		var slug := slug_of({"name": nm, "kind": ""})
 		var k := kind(slug)
@@ -534,7 +547,7 @@ func _acquire(u) -> Rec:
 	if u.giant: r.tall = Sleeper.awake(_st)
 	if u.hero and r.big == 1.0: r.tall = HERO      # (its `rad` makes it wider already)
 	if r.big > 1.0: r.size = r.big * 1.1
-	r.form = 1.0 if is_dragon(u, _st) else 0.0
+	r.turned = r.kind.slug != slug_of(u); r.form = 1.0
 	r.size *= grown_by(r)
 	r.lift = 0.0; r.part = 1.0; r.splits = false; r.hop = -1.0; r.out = Vector3.ZERO; r.come = null
 	if u.piece:
@@ -645,6 +658,7 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 		_slid(r, slide, sdt)
 		r = _turned(r, u, fall)
 		var nx := lerpf(r.px, r.cx, alpha) + r.ox; var nz := lerpf(r.pz, r.cz, alpha) + r.oz
+		if r.toss >= 0.0: nx += r.flung * 0.6 * sin(PI * r.toss / FLUNG)
 		if r.hop >= 0.0:
 			r.hop += fall
 			var left := 1.0 - _hopped(r)
@@ -696,7 +710,10 @@ func _moved(r: Rec, u, n: int) -> void:
 	r.hauled = u.dragOn
 	if far > own + 1e-6 and not (u.dragOn or hauled):
 		var k := 1.0 - own / far
-		if _st.fx.any(func(f): return f.k == "wave" and f.s != u.side and not is_same(f, _wave)): r.swept = INF; r.washed = true      # (sweep() says for how long, this very frame)
+		for f in _st.fx:
+			if f.k == "wave" and f.s != u.side and f.t > WAVE_T - (n + 1.5) * L.DT and not is_same(f, r.wave):
+				r.wave = f; r.washed = true; r.stood = Vector2(r.x, r.z); r.flung = dp * k * L.SX
+				r.swept = _reach.call(r.x) if is_same(f, _wave) else INF      # (sweep() says for how long, this very frame)
 		r.ox -= dp * k * L.SX; r.oz -= way.z(u.pos, u.lat) - way.z(u.pos - dp * k, u.lat - dl * k)
 		dp -= dp * k; dl -= dl * k
 	r.cx = L.wx(u.pos); r.cz = way.z(u.pos, u.lat)
@@ -710,7 +727,12 @@ func _slid(r: Rec, slide: float, sdt: float) -> void:
 		r.ox = r.jump.x * (1.0 - k); r.oz = r.jump.y * (1.0 - k)
 		if k >= 1.0: r.leap = -1.0
 		return
-	if r.swept > 0.0: r.swept -= sdt; return
+	if r.swept > 0.0:      # in the rules it is on its way back already: here it stands where it stood
+		r.swept -= sdt
+		r.ox = r.stood.x - lerpf(r.px, r.cx, _last_alpha); r.oz = r.stood.y - lerpf(r.pz, r.cz, _last_alpha)
+		if r.swept <= 0.0: r.toss = 0.0
+		return
+	if r.toss >= 0.0: r.toss += sdt; if r.toss >= FLUNG: r.toss = -1.0
 	if r.washed:
 		slide = exp(-sdt * SWEPT)
 		if absf(r.ox) < 0.1: r.washed = false
@@ -720,38 +742,41 @@ func _slid(r: Rec, slide: float, sdt: float) -> void:
 func leap(r: Rec) -> void:
 	r.leap = 0.0; r.jump = Vector2(r.ox, r.oz)
 
-# Oren's wave f has just thrown everybody back (_moved): each goes as the water reaches it. reach: (world x) -> seconds from now
+# Oren's wave f throws everybody back: each goes as the water reaches it. reach: (world x) -> seconds from now. He may send it between
+# two ticks, so whoever it throws is seen to move (_moved) in this frame or a few later
 var _wave = null                  # the last one of his that has been seen
+var _reach := Callable()
 func sweep(f: Dictionary, reach: Callable) -> void:
-	_wave = f
+	_wave = f; _reach = reach
 	for r: Rec in recs.values(): if r.swept == INF: r.swept = reach.call(r.x)
 
 # ---------- a Dragon, and a flyer brought down ----------
 static func is_dragon(u, st: Dictionary) -> bool:
 	return u.dragon or u.formRound > 0 and u.formRound == int(st.get("round", 0)) and st.phase == "combat"
 
-# is there a model of a Dragon to draw one with? (The Golden Egg's borrows one until then: lent.gd)
-var _has_dragon := {}
-func has_dragon() -> bool:
-	if art_set == "": art_set = wanted_art()
-	if not _has_dragon.has(art_set): _has_dragon[art_set] = [art_set, "warband", "classic", "ink"].any(func(a): return ResourceLoader.exists(_file(DRAGON, a)) or ResourceLoader.exists(_light(DRAGON, a)))
-	return _has_dragon[art_set]
+func model_of(u) -> String:
+	var s := slug_of(u)
+	return DRAGON_OF.get(s, DRAGON) if is_dragon(u, _st) else s
 
-func model_of(u) -> String: return DRAGON if is_dragon(u, _st) and has_dragon() else slug_of(u)
-
-# how much bigger being a Dragon makes it now
+# how much of its full size a new Dragon has now
 static func grown_by(r: Rec) -> float:
-	return 1.0 if r.form <= 0.0 or r.kind.slug == DRAGON else lerpf(1.0, DRAGON_SIZE, smoothstep(0.0, 1.0, r.form))
+	return lerpf(TURN_FROM[r.kind.slug], 1.0, smoothstep(0.0, 1.0, r.form)) if r.turned and r.form < 1.0 else 1.0
+
+# Kaelith rears up and swells first (his clip `dragonform`), and the Dragon takes his place in the pose it ends in
+func _rears(r: Rec) -> bool:
+	if not is_dragon(r.u, _st): return false
+	if not r.reared: r.reared = play_move(r, "dragonform"); return r.reared
+	return r.abil_t >= 0.0 and r.abil_clip == "dragonform" and r.abil_t < float(r.kind.clips.dragonform) - 0.5 / FPS
 
 # it turns into a Dragon and back, sinks to the ground and climbs again. Returns its Rec, a new one if it got another model
 func _turned(r: Rec, u, dt: float) -> Rec:
-	var want := 1.0 if is_dragon(u, _st) else 0.0
-	if r.form != want:
+	if model_of(u) != r.kind.slug:
+		if not _rears(r): r = _swap(r, u)
+	elif r.form < 1.0:
 		var was := grown_by(r)
-		r.form = move_toward(r.form, want, dt / TURNS)
+		r.form = minf(1.0, r.form + dt / TURNS)
 		r.size *= grown_by(r) / was
-		if model_of(u) != r.kind.slug and has_dragon(): r = _swap(r, u)
-	want = 1.0 if u.kind == "flying" and u.downT > 0.0 and not u.flying else 0.0
+	var want := 1.0 if u.kind == "flying" and u.downT > 0.0 and not u.flying else 0.0
 	if r.down != want:
 		r.down = move_toward(r.down, want, dt / (FALLS if want else CLIMBS))
 	if r.down > 0.0 or r.drop > 0.0:
@@ -761,8 +786,11 @@ func _turned(r: Rec, u, dt: float) -> Rec:
 # the same unit in the model it has now, where it is and as it goes
 func _swap(old: Rec, u) -> Rec:
 	var r := _acquire(u)
-	for p in ["px", "pz", "cx", "cz", "x", "z", "pos", "lat", "ox", "oz", "yaw", "age", "t", "spd", "walk", "atk_t", "cd", "beat", "hit_prev", "hit_t", "swings", "seen", "hp_f", "chip", "chip_t", "tg_pos", "form", "down", "drop", "leap", "jump", "raised"]: r.set(p, old.get(p))
-	if power: power.drop(old)
+	for p in ["px", "pz", "cx", "cz", "x", "z", "pos", "lat", "ox", "oz", "yaw", "age", "t", "spd", "walk", "atk_t", "cd", "beat", "hit_prev", "hit_t", "swings", "seen", "hp_f", "chip", "chip_t", "tg_pos", "down", "drop", "leap", "jump", "swept", "washed", "wave", "stood", "toss", "flung", "hauled", "raised"]: r.set(p, old.get(p))
+	if r.turned: r.form = 0.0; r.size *= grown_by(r)
+	if power:
+		power.drop(old)
+		if (old.reared or old.turned) and power.fx: power.fx.abilities.sea.turned(r, _st.phase == "combat", self)
 	_release(old); recs[u.id] = r
 	return r
 
@@ -1018,12 +1046,14 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		elif q < 1.3: wide = 1.0 + 0.28 * sin(PI * (q - 1.0) / 0.3)      # it lands
 	y += r.lift - r.drop
 	if r.leap >= 0.0: y += 2.6 * 4.0 * (r.leap / LEAP) * (1.0 - r.leap / LEAP)
+	if r.toss >= 0.0 and r.toss < TOSS and not dying: y += (0.5 if power != null and power.calm else 1.3) / maxf(1.0, r.size) * 4.0 * (r.toss / TOSS) * (1.0 - r.toss / TOSS)
 	if r.come:
 		var sh := entrances.shape(r)
 		s *= sh.x; wide /= sh.y
 		entrances.along(r)
 	var fl := Vector4.ZERO if dying or not r.grand or r.abil_t >= 0 or r.come else _flourish(r)
 	if r.come: fl.z = entrances.roll(r)
+	if r.toss >= 0.0 and r.toss < TOSS and not dying: fl.z -= (0.25 if power != null and power.calm else 0.7) * sin(PI * r.toss / TOSS)      # on its back in the water
 	if r.down > 0.0 and not dying and not (power and power.calm): fl.w += 0.13 * r.down * sin(r.t * 7.0)      # it struggles to get up
 	y += fl.x * s
 	var fxx := sin(r.yaw); var fzz := cos(r.yaw)

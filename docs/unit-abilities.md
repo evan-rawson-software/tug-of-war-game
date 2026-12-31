@@ -57,7 +57,7 @@ his model has one; bodies marked * play their `ability` move):
 - 'fury'      a Kobold fell. pos/lat = it, ids = those it drives on. t 0.5
 - 'moonmend'* a Moonray heals. pos/lat = it, ids = whom. t 0.6
 - 'surge'     Oren's wave carries a Wavebreaker. pos/lat = it. t 0.6
-- 'dragon'    Dragon form (6 Dragonkin): this unit is a Dragon from now on (`Unit.dragon`). t 1.2. Until there is a model named `dragon`, it is its own model, bigger and with wings of fire
+- 'dragon'    Dragon form (6 Dragonkin): this unit is a Dragon from now on (`Unit.dragon`). t 1.2. It is drawn with the model `dragon` in its side's cloth; Kaelith with his own, `kaelith_dragon` (`battle_units.gd` `DRAGON_OF`)
 - 'breath'    Kaelith's 3rd hit. pos/lat = he, b = target, r. t 0.7
 - 'scales'    a melee attacker burns itself on him. pos/lat = the attacker, on = its id, id = Kaelith. t 0.4
 - 'wings'     he leaps to the back line. pos/lat = where he stood, b = where he stands now, r. t 0.6. He is seen flying over (battle_units.gd `leap`)

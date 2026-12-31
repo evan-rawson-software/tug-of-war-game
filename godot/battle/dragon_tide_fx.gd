@@ -21,7 +21,7 @@ const HOARD := Color("#ffd23e")
 # the waves: seconds from tower to tower, how high, how long, their colour. A Rising Tide comes every 5 seconds or 3, so it stays low
 const TIDE := [1.5, 0.42, 0.55, Color("#7fd6f0")]
 const HIGH := [1.5, 1.2, 1.1, Color("#45b8de")]
-const OREN := [1.25, 2.9, 2.0, Color("#2f9fd0")]
+const OREN := [1.1, 2.9, 2.0, Color("#2f9fd0")]
 const WET := 24                       # the most units one wave splashes about
 
 var ab                                # battle_abilities.gd
@@ -151,7 +151,7 @@ func draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt: 
 			if sdt > 0 and k < 0.6 and randf() < sdt * 40: ab._puff(Vector3(A.x + (randf() - 0.5) * 0.8, up * randf(), A.z + (randf() - 0.5) * 0.6), Vector3(randf() - 0.5, 2.2, 0), 0.7, 0.4, 1.0, MIST, 0.8)
 		"breath":  # a stream of flames out of his mouth, and the ground burns where it falls
 			var me = _live(units, f.get("id"))
-			if me != null: A = Vector3(me.x, units.top_of(me) * 0.72, me.z) + Vector3(sin(me.yaw), 0, cos(me.yaw)) * 0.5 * me.size
+			if me != null: A = units.spit(me, Vector3(me.x, units.top_of(me) * 0.72, me.z) + Vector3(sin(me.yaw), 0, cos(me.yaw)) * 0.5 * me.size)
 			var to := Vector3(B.x, 0.5, B.z); var d := to - A; var lean := atan2(-d.dot(eye.x), d.dot(eye.y))
 			for i in 9:
 				var q := k * 2.6 - i * 0.13
@@ -272,7 +272,7 @@ func look(st: Dictionary) -> void:
 	_wrath = st.sides.map(func(s): return s.lv("Dragonkin") >= 2) if st.has("sides") else []
 
 func state(r, u, top: float, size: float, sdt: float, t: float, units) -> void:
-	if r.form > 0.0 and r.kind.slug != Units.DRAGON: _dragon(r, units, top, size, sdt, t)
+	if r.turned or u.dragon: _dragon(r, top, size, sdt)
 	if u.quickT > 0.0: _quick(r, u, top, size, t)
 	if u.hp < u.maxHp * 0.95 and (u.trFury or u.owner < _wrath.size() and _wrath[u.owner] and Sim.has(units._st.sides[u.owner], "Dragonkin", u)):
 		# Dragon's Wrath: the more it has lost, the hotter it glows
@@ -288,22 +288,16 @@ func _quick(r, u, top: float, size: float, t: float) -> void:
 		var q := fmod(t * (1.3 if fx.calm else 3.0) + i * 0.37 + r.id * 0.13, 1.0); var p: Vector3 = Vector3(r.x, top * (0.22 + 0.27 * i), r.z) + back * size * (0.45 + 0.7 * q) + fx._eye().z * 0.3
 		ab._stroke(p, p + back * size * 0.75 * sin(PI * q), 0.08 * size, c, on * sin(PI * q))
 
-# a Dragon until it has a model of its own: wings of fire on its back, a glow, and embers all round it
-func _dragon(r, units, top: float, size: float, sdt: float, t: float) -> void:
-	var eye: Basis = fx._eye(); var p := Vector3(r.x, top * 0.55, r.z)
-	_spread(r, units, t, r.form)
-	ab._glow_ground(r.x, r.z, size * 1.7, size * 1.6, FIRE, 0.55 * r.form); ab._ring(r.x, r.z, size * 1.15, size * 1.05, RED, 0.9 * r.form)
-	ab._glow(p - eye.z * 0.5, size * 2.6, Color("#ff8a2e"), 0.4 * r.form)
-	if sdt > 0 and randf() < sdt * (8 if fx.calm else 20): ab._emit(Vector3(r.x + (randf() - 0.5) * 1.8 * size, top * randf(), r.z + (randf() - 0.5) * size), Vector3(0, 2.0, 0), 0.8, 0.26 * size, 0.05, EMBER, 0.95, 0, 0.5)
+# whoever became a Dragon stands in a hot light, and embers rise round it
+func _dragon(r, top: float, size: float, sdt: float) -> void:
+	ab._glow_ground(r.x, r.z, size * 1.6, size * 1.5, FIRE, 0.4 * r.form)
+	if sdt > 0 and randf() < sdt * (5 if fx.calm else 12): ab._emit(Vector3(r.x + (randf() - 0.5) * 1.8 * size, top * 0.8 * randf(), r.z + (randf() - 0.5) * size), Vector3(0, 2.0, 0), 0.8, 0.2 * size, 0.05, EMBER, 0.95, 0, 0.5)
 
-# the wings, raised and swept back from its shoulders, beating slowly; on: how far they are open
-func _spread(r, units, t: float, on: float) -> void:
-	var top: float = units.top_of(r) - r.lift + r.drop; var fwd := Vector3(sin(r.yaw), 0, cos(r.yaw)); var right := Vector3(-fwd.z, 0, fwd.x)
-	var at: Vector3 = Vector3(r.x, r.node.position.y + top * (0.62 if r.type != "flyer" else 0.72), r.z) - fwd * 0.22 * r.size
-	var beat := 0.32 * sin(t * (1.6 if fx.calm else 3.6) + r.id)
-	for w in [-1.0, 1.0]:
-		var x: Vector3 = (right * w * 0.62 + Vector3.UP * (0.72 + beat) - fwd * 0.72).normalized(); var y: Vector3 = (Vector3.UP - x * x.y).normalized()
-		fx.bits.wing.add_xf(Transform3D(Basis(x, y, x.cross(y)).scaled_local(Vector3.ONE * r.size * 1.8 * _ease(on)), at + right * w * 0.18 * r.size), Color("#ff5a1f") if w > 0 else Color("#e0441a"))
+# the Dragon bursts out of Kaelith (battle_units.gd), or is one no more; between rounds only the flames move
+func turned(r, fighting: bool, units) -> void:
+	var p := Vector3(r.x, units.top_of(r) * 0.45, r.z)
+	_throw("flame", p, 12, 4.2, 4.5, 0.6, FIRE, 0.7, -6.0, 0.8)
+	if fighting: fx.flash(p, Color("#ffb15a"), 4.6, 0.3); fx.sparks(p, EMBER, 14, 7, 0.7, 0.14, -4, 1.2); fx.shake(0.14)
 
 # ---------- the waves ----------
 func start(f: Dictionary, units) -> void:

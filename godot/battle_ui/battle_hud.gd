@@ -1305,7 +1305,7 @@ func _details_refresh() -> void:
 	var def = ctl.info_def()
 	if def == null: return
 	var b = ctl.shown()
-	if not building(): portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
+	if not building(): portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm, b != null and Portrait.BM.hatched(ctl.st, b.def))
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.fs(20 / UI.boost), def.name]
 	head += RollMark.word_bb(RollMark.of(def)) + "   " + Heroes.word_bb(def)
 	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level

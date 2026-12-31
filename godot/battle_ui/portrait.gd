@@ -81,16 +81,16 @@ func _free_model() -> void:
 		for c in _holder.get_children(): c.queue_free()
 	_model = null; _ap = null; _abil = -1.0
 
-# path: the upgrade path picked ("" for none); calm: Calm effects, the level trim stands still
-func show_building(def: Dictionary, level: int, path := "", calm := false) -> void:
-	var k := "b|%s|%d|%d|%d|%s|%s|%s" % [def.get("base", def.id), int(def.w), int(def.h), level, BM.art(), path, calm] + str(def.get("roll")) + str(def.element)
+# path: the upgrade path picked ("" for none); calm: Calm effects, the level trim stands still; open: it has hatched
+func show_building(def: Dictionary, level: int, path := "", calm := false, open := false) -> void:
+	var k := "b|%s|%d|%d|%d|%s|%s|%s" % [def.get("base", def.id), int(def.w), int(def.h), level, BM.art(), path, calm] + str(def.get("roll")) + str(def.element) + str(open)
 	if k == _key: return
 	_key = k
 	placeholder.text = str(def.name).substr(0, 1) if _holder == null else ""
 	if _holder == null: return
 	_free_model()
 	# a close-up: the full Warband model rather than its light copy
-	var m := BM.model(def, {"lv": level, "full": true, "path": path, "roll": 0.0})
+	var m := BM.model(def, {"lv": level, "full": true, "path": path, "roll": 0.0, "open": open})
 	BM.Trim.set_calm(m, calm)
 	_holder.add_child(m)
 	_model = m
@@ -107,13 +107,14 @@ func show_building(def: Dictionary, level: int, path := "", calm := false) -> vo
 func show_unit(u, units) -> void:
 	var special: String = Traits.of(u)
 	if special == "shielded" and u.shield <= 0: special = ""
-	var k := "u|%d|%s" % [int(u.id), special]
+	var slug: String = units.model_of(u) if units != null else ""      # (a Dragon's, once it is one)
+	var k := "u|%d|%s|%s" % [int(u.id), special, slug]
 	if k == _key: return
 	_key = k
 	placeholder.text = str(u.name).substr(0, 1) if _holder == null else ""
 	if _holder == null or units == null: return
 	_free_model()
-	var kd = units.kind(units.slug_of(u))
+	var kd = units.kind(slug)
 	var n := unit_model(units, kd, units.whose(u), Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8"))))
 	_holder.add_child(n)
 	_model = n

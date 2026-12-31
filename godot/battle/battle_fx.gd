@@ -97,7 +97,7 @@ var hooks: Batch
 var hammers: Batch    # a hero's hammer on its way (Hammer throw), the bolts of her Thunderclap, and the gold rings under heroes
 var shocks: Batch
 var crests: Batch
-var bits := {}        # small things by name (small_shots.gd): the other heroes' leaf, ice, flake, lance, cog, cut; the Dragonkin's and Tidefolk's flame, coin, wing, drop, joint, swell
+var bits := {}        # small things by name (small_shots.gd): the other heroes' leaf, ice, flake, lance, cog, cut; the Dragonkin's and Tidefolk's flame, coin, drop, joint, swell
 var pops: Batch       # the burst of a unit that splits
 var streaks: Batch    # what a unit that leaps out of its building draws behind it (entrances.gd)
 var _glows: Array = []
@@ -152,9 +152,9 @@ func _ready() -> void:
 	hammers = Batch.new(self, Big.mesh(Small.hammer()), ink, 2, false); shocks = Batch.new(self, Big.mesh(Small.shock()), ink, 2, false); crests = Batch.new(self, Big.mesh(Small.crest()), ink, 4, true)
 	pops = Batch.new(self, Big.mesh(Small.pop()), ink, 8, false)
 	var small := {"leaf": Small.leaf(), "ice": Small.ice(), "flake": Small.flake(), "lance": Small.lance(), "cog": Small.cog(), "cut": Small.cut(),
-		"flame": Small.flame(), "drop": Small.drop(), "coin": Small.coin(), "wing": Small.wing(), "joint": Small.joint(), "swell": Small.swell()}
+		"flame": Small.flame(), "drop": Small.drop(), "coin": Small.coin(), "joint": Small.joint(), "swell": Small.swell()}
 	for b in small: bits[b] = Batch.new(self, Big.mesh(small[b]), ink, 8, false)
-	bits.spear = Batch.new(self, Big.mesh(Small.spear()), ink, 32, false)
+	bits.spear = Batch.new(self, Big.mesh(Small.spear()), ink, 32, false); bits.harpoon = Batch.new(self, Big.mesh(Small.harpoon()), ink, 8, false)
 	var tm := StandardMaterial3D.new(); tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; tm.vertex_color_use_as_albedo = true; tm.vertex_color_is_srgb = true
 	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; tm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	streaks = Batch.new(self, bx, tm, 32, false)
@@ -329,7 +329,8 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 		s.r = r; s.look = r.look; s.type = r.type; s.grand = r.grand; s.el = power.element(r) if power else -1
 		s.col = Color(L.ECOL.get(r.u.se, L.FCOL.get(r.u.sf, L.TEAMS[f.s].glow)))
 		s.s = 0.28 * (1.0 + 0.12 * r.look.stage)
-		if r.type == "archer" or r.type == "siege":
+		if r.turned: s.from = units.spit(r, s.from)      # a Dragon breathes, whatever it was
+		elif r.type == "archer" or r.type == "siege":
 			var ball: bool = r.kind.slug == "dawn_cannon"
 			s.from = units.muzzle(r)
 			var far: float = s.from.distance_to(s.to)
@@ -339,9 +340,10 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 			if r.u.hero and r.type == "archer" and Weapon.has(r, RING): s.kind = "ring"; s.units = units      # Ixara: her ring blade, not an arrow
 			if r.kind.slug == "sunspear": s.kind = "spear"
 			if r.type == "siege": s.col = Color(units.BALL.get(r.kind.slug, "#8a8178"))
+			if r.kind.slug == "harpoon_cannon": s.kind = "harpoon"; s.hh = far * 0.05; s.s = r.kind.scale * (1.0 + 0.08 * r.look.stage) * 1.1; s.units = units
 			if f.shot.goblin: s.rider = units.thrown(r.u); s.riders = units
 		elif r.type == "flyer": s.from = units.spit(r, s.from)
-		elif r.kind.moves and r.kind.launch >= 0: s.from = units.muzzle(r)      # a hero's spell leaves its staff or its hand
+		elif (r.kind.moves or r.kind.slug in Units.MOUTHS) and r.kind.launch >= 0: s.from = units.muzzle(r)      # a hero's spell leaves its staff or its hand
 		if f.shot.stun > 0.0:   # Hammer throw: the hammer itself, out of her hand (battle_abilities.gd brings it back)
 			s.kind = "hammer"; s.type = "siege"; s.from = units.hand(r); s.hh = maxf(0.8, s.from.distance_to(s.to) * 0.22)
 			units.arm(r, false); s.units = units
@@ -364,6 +366,8 @@ func _land(s: Dictionary) -> void:
 			flash(b, s.col, 1.9, 0.2)
 			if s.el < 0: sparks(b, s.col, 8, 3.0, 0.45, 0.11, 2.0)
 			for i in 4 if s.el < 0 else 0: _emit(_glows, GLOW_CAP, Vector3(b.x + (randf() - 0.5) * 0.9, b.y, b.z + (randf() - 0.5) * 0.9), Vector3(0, 1.6 + randf(), 0), 0.55, 0.16, 0.03, s.col, 0.9, 0, 0.8)
+		"harpoon":
+			puffs(Vector3(b.x, 0.3, b.z), Color("#b49d7c"), 4, 0.45, 0.6, 0.6, 0.6, 0.6); sparks(b, Color("#fff1c8"), 8, 5, 0.3, 0.09, -10, 0.9); flash(b, Color.WHITE, 1.3, 0.12)
 		"stone":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#b49d7c"), 7, 0.6, 0.8, 0.9, 0.7, 0.6); sparks(Vector3(b.x, 0.4, b.z), Color("#d8c7a6"), 8, 4, 0.5, 0.08, -12, 1.2)
 			# by the rules' own place, so that every screen of a co-op battle has the hole in the same spot
@@ -398,7 +402,7 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 			_land(s); continue
 		var A: Vector3 = s.from; var B: Vector3 = s.to
 		match s.kind:
-			"arrow", "spear", "stone":
+			"arrow", "spear", "harpoon", "stone":
 				var at := func(kk: float) -> Vector3:
 					var p := A.lerp(B, kk); p.y = A.y + (B.y - A.y) * kk + 4.0 * s.hh * kk * (1 - kk); return p
 				var p: Vector3 = at.call(k)
@@ -406,7 +410,12 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 					var d: Vector3 = at.call(minf(1.0, k + 0.03)) - p
 					if d.length_squared() < 1e-8: d = (B - A)
 					var basis := Basis(Quaternion(Vector3.UP, d.normalized())).scaled(Vector3.ONE * s.s)
-					if s.kind == "spear": bits.spear.add_xf(Transform3D(basis, p), Color("#d9823b"))      # copper
+					if s.kind == "harpoon":      # its rope runs out behind it
+						bits.harpoon.add_xf(Transform3D(basis, p), Color.WHITE)
+						if s.r.dying < 0:
+							var last: Vector3 = units.muzzle(s.r); var end: Vector3 = p - d.normalized() * s.s * 0.95
+							for q in range(1, 6): var o := q / 5.0; var c: Vector3 = units.muzzle(s.r).lerp(end, o) - Vector3(0, 0.5 * sin(PI * o) * (1.0 - k), 0); _beam(last, c, 0.07, Color("#7a5a38"), streaks); last = c
+					elif s.kind == "spear": bits.spear.add_xf(Transform3D(basis, p), Color("#d9823b"))      # copper
 					else: arrows.add_xf(Transform3D(basis, p), Color.WHITE)
 					_element(s, p, d, k)
 				else:

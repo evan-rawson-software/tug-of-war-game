@@ -27,6 +27,12 @@ static func spear() -> Array:
 		f.append_array([[tip, a, b], [Vector3(0, 0.42, 0), a, b]])
 	return [[Big.WOOD, Big._rod(0.034, -0.78, 0.44)], [Big.OWN, Big._solid(f, Vector3(0, 0.62, 0))], [GOLD, Big._rod(0.10, 0.34, 0.42), 1], [Big.BIND, Big._rod(0.05, -0.12, 0.08)]]
 
+# a whaler's harpoon, 2 long along +y: a shaft bound twice, a long steel point with two barbs swept back, a gold ring for its rope (the Harpoon Cannon's)
+static func harpoon() -> Array:
+	var out := [[Big.WOOD, Big._rod(0.055, -0.92, 0.5)], [Big.BIND, Big._rod(0.08, 0.38, 0.52)], [Big.BIND, Big._rod(0.075, -0.3, -0.22)], [GOLD, Big._rod(0.11, -1.0, -0.9), 1], [Big.STEEL, _spike(Basis(), Vector3(0, 0.5, 0), 0.13, 0.55)]]
+	for i in 2: out.append([Big.STEEL, _spike(Basis(Vector3.UP, i * PI) * Basis(Vector3.BACK, -2.45), Vector3(0, 0.84, 0), 0.1, 0.5), i])
+	return out
+
 # a war hammer, 1 long along +y, its head at the top, its cheeks in the side's colour: what a hero throws (Hammer throw)
 static func hammer() -> Array:
 	return [[Big.WOOD, Big._rod(0.045, -0.42, 0.44)], [Big.BIND, Big._rod(0.06, -0.50, -0.38)], [Big.OWN, _box(Vector3(0, 0.36, 0), Vector3(0.13, 0.15, 0.15))],
@@ -166,15 +172,6 @@ static func drop() -> Array:
 static func coin() -> Array:
 	var out := []
 	for lay in [[1.0, 0.10, 0], [0.62, 0.15, 1]]: out.append([GOLD, _flat(range(10).map(func(i): return [cos(i * TAU / 10) * lay[0], sin(i * TAU / 10) * lay[0]]), Vector2.ZERO, lay[1]), lay[2]])
-	return out
-
-# a dragon's right wing, spread along +x from its root at the origin, about 1.3 long, its face towards +z: the skin in its own colour, the bones gold
-static func wing() -> Array:
-	var wrist := [0.36, 0.56]; var tips := [[1.30, 0.34], [1.02, -0.18], [0.56, -0.36]]
-	var out := [[Big.OWN, _flat([[0, -0.08], [0.05, 0.22], wrist, [0.80, 0.60], tips[0], [0.98, 0.16], tips[1], [0.70, 0.0], tips[2], [0.24, -0.06]], Vector2(0.46, 0.2), 0.025)]]
-	for q in [[[0, 0], wrist, 0.035]] + tips.map(func(t): return [wrist, t, 0.02]):
-		var a := Vector2(q[0][0], q[0][1]); var b := Vector2(q[1][0], q[1][1]); var w := (b - a).orthogonal().normalized() * float(q[2])
-		out.append([GOLD, _flat([[a.x + w.x, a.y + w.y], [b.x + w.x * 0.2, b.y + w.y * 0.2], [b.x - w.x * 0.2, b.y - w.y * 0.2], [a.x - w.x, a.y - w.y]], (a + b) / 2, 0.055)])
 	return out
 
 # one piece of a tentacle, 1 long along +y and 1 thick, a little thinner at its far end

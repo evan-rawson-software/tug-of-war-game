@@ -5,7 +5,7 @@
 # model(def, o) returns a new Node3D: the building on its plinth, the middle of its shape's box at the origin, one tile =
 # one unit, the front facing +z. o: {lv, team (0, 1, a co-op player's number or -1 for none), rot (quarter turns clockwise), path, full (the
 # full Warband model instead of its light copy, for close-ups), no_guard (leave out the unit at the door), classic,
-# roll (show a top roll as its units do, with a bright edge, gems and a light over it: unit_looks.gd; the light's height)}.
+# open (The Golden Egg once it has hatched), roll (show a top roll as its units do, with a bright edge, gems and a light over it: unit_looks.gd; the light's height)}.
 # Meshes are cached per look, so many copies cost one mesh each. animate(node, t) moves the flames, orbs and halos.
 #
 # Warband art (docs/art-sets.md "Warband buildings and tower"; the art set is battle_units.gd's wanted_art()): the
@@ -95,6 +95,11 @@ static func top_of(def: Dictionary) -> float:
 		if not W.is_empty(): return Y0 + _wb_top(id, W) * (1.0 if _made_for(id, def) else float(Shape.fit(id, def).sy))
 	return Y0 + (float(p.s.top) - Y0) * float(Shape.fit(id, def).sy)
 
+# The Golden Egg has hatched: from the round its Dragon comes on, in the building phase before it too
+static func hatched(st: Dictionary, def: Dictionary) -> bool:
+	var at := int(def.unit.get("traits", {}).get("hatch", 0)) if def.get("unit") != null else 0
+	return at > 0 and int(st.get("round", 0)) >= at
+
 # whether a Warband model stands on the building's tiles as it is: it was made for just them, or (lent.gd) for some of them in the same box
 static func _made_for(id: String, def: Dictionary) -> bool:
 	var mine: String = str(_meta(id).get("shape", "")); var key: String = Shape.shape_of(def).key
@@ -108,7 +113,7 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	var lv: int = clampi(int(o.get("lv", 1)), 0, 12)
 	var team: int = int(o.get("team", -1))
 	var path: String = str(o.get("path", "")) if o.get("path") != null else ""
-	if _inked(wid) and not o.get("classic", false): return _ink_model(wid, def, lv, team, path, o)
+	if _inked(wid) and not o.get("classic", false): return _ink_model(wid + "_open" if o.get("open", false) and _inked(wid + "_open") else wid, def, lv, team, path, o)
 	var wb := {}
 	var guard := ""
 	if _painted(wid) and not (o.get("classic", false) and _parts.has(wid)):

@@ -27,10 +27,12 @@ func run() -> bool:
 		view.fx.calm = calm; view.power.set_calm(calm)
 		for a in EVENTS: _seen(a)
 		for k in ["tide", "high", "wave"]: for side in 2: _rolls(k, side)
+	_between()
 	_falls()
 	_leaps()
 	_dragon()
-	_swaps()
+	_shoots()
+	_hatches()
 	_lasts()
 	view.queue_free(); await process_frame
 	return true
@@ -124,6 +126,18 @@ func _rolls(k: String, side: int) -> void:
 		ok(by(view.units.recs[foe.id].x, x0 + 4.0 * dir, 0.2) and from != foe.pos, who + ": then it is where the rules have it")
 	ok(not mine.dead, who)
 
+# his button is pressed between two ticks: the picture gets the wave a frame before the units move
+func _between() -> void:
+	_lane()
+	st.sides[0].cmd = GD.RUN.COMMANDERS.filter(func(c): return c.id == "oren")[0]
+	var foe := _put("h_earth", 1, 60.0); view.draw(DT); view.draw(DT)
+	var r = view.units.recs[foe.id]; var x0: float = r.x
+	view.alpha = 0.3; Sim.DragonTide.wave(st, 0); view.draw(0.016); view.draw(0.016)
+	_tick(); _tick()
+	ok(absf(r.x - x0) < 0.3, "sent between two ticks, it still waits for the water: %.2f" % (r.x - x0))
+	for i in 40: _tick()
+	ok(by(r.x, x0 + 4.0, 0.2), "and is thrown as far: %.2f" % (r.x - x0))
+
 # brought down, it sinks without a jump, stays down, and climbs again
 func _falls() -> void:
 	for id in ["e_frost", "b_storm", "o_storm", "de_earth", "u_shadow"]:
@@ -155,48 +169,43 @@ func _leaps() -> void:
 	ok(up > 1.5 and between >= 3, "he flies: %.1f up, %d frames on his way" % [up, between])
 	ok(by(r.x, x0 + 7.5, 0.05) and by(r.node.position.y, y0, 0.05), "and lands")
 
-# a Dragon is bigger, with two wings; Kaelith is one until the round ends
+# whoever turns is drawn as the Dragon where it stands (Kaelith as his own, once he has reared up), grows to its full size, and is itself again
 func _dragon() -> void:
-	for id in ["h_earth", "o_storm", "n_kaelith"]:
+	for id in ["h_earth", "h_fire", "o_storm", "n_kaelith"]:
 		_lane()
 		var u := _put(id, 0, 50.0)
 		for i in 8: _tick()
-		var r = view.units.recs[u.id]; var top: float = view.units.top_of(r); var size: float = r.size
-		ok(view.fx.bits.wing.n == 0, u.name + " has no wings of fire")
-		if id == "n_kaelith": u.formRound = st.round
-		else: u.dragon = true
+		var r = view.units.recs[u.id]; var top: float = view.units.top_of(r); var size: float = r.size; var was: String = r.kind.slug; var x: float = r.x
+		if id == "n_kaelith": u.formRound = st.round; Sim.ab(st, "dragonform", u, u, 1.0)
+		else: u.dragon = true; Sim.ab(st, "dragon", u, u, 1.2)
 		for i in 14: _tick()
 		r = view.units.recs[u.id]
-		if not view.units.has_dragon(): ok(by(view.units.top_of(r) / top, Units.DRAGON_SIZE, 0.01) and r.size > size and view.fx.bits.wing.n == 2, u.name + " is a Dragon")
+		if id == "n_kaelith": ok(r.kind.slug == was and r.anim == "ability", "he rears up first"); for i in 20: _tick()
+		r = view.units.recs[u.id]
+		ok(r.kind.slug == ("kaelith_dragon" if id == "n_kaelith" else "dragon") and by(r.x, x, 0.01), "%s has a Dragon's own model: %s" % [u.name, r.kind.slug])
+		ok(r.form == 1.0 and view.units.top_of(r) > top and by(r.size, size, 0.01), "%s has grown to its full size: %.2f, before %.2f" % [u.name, view.units.top_of(r), top])
 		if id == "n_kaelith": u.formRound = st.round - 1
 		else: u.dragon = false
 		for i in 14: _tick()
 		r = view.units.recs[u.id]
-		ok(by(view.units.top_of(r), top, 0.01) and by(r.size, size, 0.01) and view.fx.bits.wing.n == 0, u.name + " is itself again")
+		ok(r.kind.slug == was and by(r.x, x, 0.01) and by(view.units.top_of(r), top, 0.01) and by(r.size, size, 0.01), u.name + " is itself again")
 
-# once there is a model named "dragon", whoever turns gets it, where it stands, and gives it back
-func _swaps() -> void:
-	var units = view.units
-	_lane()
-	var u := _put("h_earth", 0, 50.0)
-	for i in 8: _tick()
-	var was: String = units.recs[u.id].kind.slug; var x: float = units.recs[u.id].x
-	var had: Dictionary = units._has_dragon.duplicate(); var made: bool = units.kinds.has("dragon")
-	units._has_dragon[units.art_set] = true
-	if not made:      # (another model stands in for it here)
-		units.kind("frostwing"); var k = units.Kind.new(); var like = units.kinds.frostwing
-		for p in like.get_property_list(): if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not p.name in ["slug", "pool"]: k.set(p.name, like.get(p.name))
-		k.slug = "dragon"; units.kinds["dragon"] = k
-	u.dragon = true
-	for i in 14: _tick()
-	ok(units.recs[u.id].kind.slug == "dragon" and by(units.recs[u.id].x, x, 0.01) and view.fx.bits.wing.n == 0, "it has the Dragon's own model")
-	u.dragon = false
-	for i in 14: _tick()
-	ok(units.recs[u.id].kind.slug == was and by(units.recs[u.id].x, x, 0.01), "and its own again")
-	units.clear(); units._has_dragon = had
-	if not made:
-		for n in units.kinds.dragon.pool: n.free()
-		units.kinds.erase("dragon")
+# The Dragon and the new flyers shoot from their mouths, the Harpoon Cannon a harpoon out of its barrel
+func _shoots() -> void:
+	for q in [["h_fire", "orb", true], ["t_storm", "harpoon", false], ["t_fire", "orb", false], ["t_light", "orb", false], ["dr_light", "spear", false], ["dr_storm", "orb", false], ["dr_frost", "orb", false]]:
+		_lane()
+		var u := _put(q[0], 0, 45.0); var foe := _put("h_earth", 1, 53.0); u.dragon = q[2]; u.tg = foe
+		view.draw(DT); view.draw(DT)
+		u.cd = 0.05; Sim.tick(st, DT); view.draw(0.0)
+		var got: Array = view.fx._shots.filter(func(s): return s.r != null and s.r.u == u); var r = view.units.recs[u.id]
+		ok(got.size() == 1 and got[0].kind == q[1], "%s shoots its %s: %s" % [u.name, q[1], got.map(func(s): return s.kind)])
+		if got.size(): ok(Vector2(got[0].from.x - r.x, got[0].from.z - r.z).length() < 3.5 and got[0].from.y > 0.3 and got[0].from.y < view.units.top_of(r) * 1.35 and got[0].from.y != 1.6, "%s: from itself (%s)" % [u.name, got[0].from - Vector3(r.x, 0, r.z)])
+
+# The Golden Egg is broken from round 4 on
+func _hatches() -> void:
+	var BM = load("res://godot/battle_ui/building_models.gd"); var egg: Dictionary = GD.DEF.q_egg
+	ok(range(1, 7).map(func(n): return BM.hatched({"round": n}, egg)) == [false, false, false, true, true, true], "it hatches in round 4")
+	ok(not BM.hatched({"round": 9}, GD.DEF.h_earth) and not BM.hatched({"round": 9}, GD.DEF.q_whirlpool), "nothing else does")
 
 # wrath only on hurt units of a side that has it, haste on whoever is hastened
 func _lasts() -> void:

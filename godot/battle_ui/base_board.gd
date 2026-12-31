@@ -364,12 +364,13 @@ func sync() -> void:
 	for b in s.placed:
 		seen[b.uid] = true
 		var def: Dictionary = b.def if not Sim.sings(b.def) else b.def.merged({"element": Sim.elementIn(s, b.def)}, true)
-		var key := "%s|%d|%s|%d|%s|%s" % [def.id, b.level, b.path, b.rot, art, def.element]
+		var open := BM.hatched(ctl.st, def)
+		var key := "%s|%d|%s|%d|%s|%s|%s" % [def.id, b.level, b.path, b.rot, art, def.element, open]
 		var r = models.get(b.uid)
 		if r == null or r.key != key:
 			var fresh_b: bool = r == null
 			if r != null: r.node.queue_free()
-			var n := BM.model(def, {"lv": b.level, "team": team, "rot": b.rot, "path": b.path if b.path != null else "", "roll": 2.6})
+			var n := BM.model(def, {"lv": b.level, "team": team, "rot": b.rot, "path": b.path if b.path != null else "", "roll": 2.6, "open": open})
 			n.name = "B%d" % b.uid
 			n.position = Vector3(tx(b.x) + (b.w - 1) / 2.0, TOP - 0.02, tz(b.y) + (b.h - 1) / 2.0)
 			add_child(n)
