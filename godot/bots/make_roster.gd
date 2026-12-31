@@ -32,7 +32,10 @@ func _initialize() -> void:
 		"- Copies cost the same as the first. Selling refunds in full in the phase placed, %s later." % pct(C.sellLater),
 		"- You bring your whole deck, each building to be placed once.", "",
 		"## Count bonuses and level-6 perks"]
-	for k in GD.BONUS_INFO: o.append("- %s, %s. At 2: %s. At 4: %s. At 6, %s." % ([k] + GD.BONUS_INFO[k]))
+	for k in GD.BONUS_INFO:
+		var i: Array = GD.BONUS_INFO[k]
+		var at := GD.steps(k)
+		o.append("- %s, %s. At %d: %s. At %d: %s. At %d, %s." % [k, i[0], at[0], i[1], at[1], i[2], at[2], i[3]])
 	o.append("")
 	for f in GD.FACTIONS:
 		o.append_array(["## " + f, ""])

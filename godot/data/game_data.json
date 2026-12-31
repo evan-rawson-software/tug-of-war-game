@@ -1279,7 +1279,7 @@
    "rollMax": 25,
    "rollSteps": 8,
    "aetherChance": 0.01,
-   "aetherMore": 0.0,
+   "aetherMore": 0.05,
    "traitChance": 0.1667,
    "traitRank": 2,
    "uniqueChance": 0.67,

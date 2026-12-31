@@ -32,6 +32,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Earth, Stoneskin. At 2: Earth units spawn with a shield worth 45% of their health. At 4: All your units spawn with a shield worth 90% of their health. At 6, Living Stone: shields refill every round.
 - Shadow, Evasion. At 2: Shadow units dodge 30% of attacks. At 4: All your units dodge 40% of attacks. At 6, Ambush: after a dodge, the next attack deals ×3 damage.
 - Light, Divine Shield. At 2: Light units survive their first killing blow and take no damage for 1.5s. At 4: All your units survive their first killing blow and take no damage for 1.5s. At 6, Radiant Burst: surviving a killing blow also heals nearby allies and hurts nearby enemies.
+- Aether, Starlight. At 1: Aether units get +5% health and damage each round (max +60%). At 2: All your units get +5% health and damage each round (max +60%). At 3, Supernova: all your units get +10% health and damage each round (max +120%).
 
 ## Humans
 
