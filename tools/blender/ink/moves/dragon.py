@@ -72,8 +72,8 @@ def act_attack2(u):
     # it drops on them: both fore paws over its head, wings thrown up, then all of it comes down and forward, the claws rake, and the jaws snap shut on what they left
     dip = pose(0, .04, -.12, .08, 0, 0, neck=(.10, 0, 0), head=.08, w=wings(-.45, 0, -.15))
     up = pose(0, .20, .62, -.72, .10, 0, -.10, neck=(-.30, .05, .45), head=.42, turn=.1, jaw=.45, w=wings(.42, .12, .15, .05, 0, -.1), arms=(-1.75, -.55, -.35), legs=(-.10, .15, .2), da=.12, tail=(.35, .3, .25, .2))
-    rake = pose(0, -.66, -.46, .34, -.06, 0, .16, neck=(.42, .0, -.30), head=-.42, turn=-.05, jaw=.72, w=wings(.38, .10, -.05, .10, .30, .15), arms=(-1.05, .35, .15), legs=(.70, -.3, .5), da=-.15, tail=(-.35, -.3, -.2, -.2))
-    snap = pose(0, -.70, -.52, .30, -.04, .0, .20, neck=(.62, .04, -.34), head=.04, turn=.02, jaw=-.30, w=wings(.10, .05, -.05, .10, .25, .1), arms=(.40, -.50, .7), legs=(.80, -.3, .6), da=-.10, tail=(-.30, -.3, -.3, -.2))
+    rake = pose(0, -.66, -.40, .10, -.06, 0, .10, neck=(.10, .04, .02), head=-.22, turn=-.05, jaw=.72, w=wings(.38, .10, -.05, .10, .30, .15), arms=(-1.30, .30, -.25), legs=(.70, -.3, .5), da=.10, tail=(-.35, -.3, -.2, -.2))
+    snap = pose(0, -.74, -.52, .26, -.04, .0, .20, neck=(.62, .04, -.34), head=.04, turn=.02, jaw=-.30, w=wings(.10, .05, -.05, .10, .25, .1), arms=(-.15, -.35, .5), legs=(.80, -.3, .6), da=-.10, tail=(-.30, -.3, -.3, -.2))
     tear = pose(0, -.48, -.20, -.04, .06, .06, 0, neck=(.10, 0, .10), head=-.05, turn=.35, tilt=.4, jaw=-.25, w=wings(-.75, -.10, -.2), arms=(.30, -.40, .5), legs=(.60, -.2, .6))
     soar(u, 30, [(0, S0), (3, dip), (9.5, up), (11.4, merge(up, {'hips': Lo(0, .02, .04)}), 'snap'), (14, rake), (16, snap), (18, merge(snap, {'head': R(.05, .15, 0)})), (22, tear), (30, S0)])
 
