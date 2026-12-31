@@ -11,7 +11,7 @@ SH, ELB, HND = (.165, -.09, .715), (.275, .045, .580), (.270, -.215, .535)
 HIP, KNEE, HOCK, ANK = (.105, .10, .490), (.185, -.075, .345), (.165, .135, .200), (.170, .035, .075)
 B_ = {'root': (None, (0, 0, 0)), 'hips': ('root', (0, .10, .500)), 'spine': ('hips', (0, .055, .580)), 'chest': ('spine', (0, -.02, .660)), 'head': ('chest', (0, -.17, .800)), 'jaw': ('head', (0, -.30, .835)),
       **{k: v for s, sd in SDS for k, v in (('arm' + sd, ('chest', m2(s, SH))), ('fore' + sd, ('arm' + sd, m2(s, ELB))), ('hand' + sd, ('fore' + sd, m2(s, HND))), ('thigh' + sd, ('hips', m2(s, HIP))), ('shin' + sd, ('thigh' + sd, m2(s, KNEE))), ('foot' + sd, ('shin' + sd, m2(s, ANK))))},
-      'pick': ('hand_R', m2(-1, HND)), 'shield': ('hand_L', m2(1, HND)), 'sack': ('chest', (0, .10, .740)), 'sack2': ('sack', (-.03, .33, 1.130)), 'cowl': ('head', (0, -.135, .860)), 'hood': ('cowl', (.01, -.10, 1.085)), 'hood2': ('hood', (.06, .01, 1.225)), 'hood3': ('hood2', (.20, .10, 1.190)),
+      'pick': ('hand_R', m2(-1, HND)), 'shield': ('hand_L', m2(1, HND)), 'sack': ('chest', (0, .10, .740)), 'sack2': ('sack', (-.03, .30, 1.080)), 'cowl': ('head', (0, -.135, .860)), 'hood': ('cowl', (.01, -.09, 1.130)), 'hood2': ('hood', (.07, .03, 1.285)), 'hood3': ('hood2', (.22, .12, 1.260)),
       'cape': ('chest', (0, .13, .680)), 'cape2': ('cape', (0, .36, .350)), 'tail': ('hips', (0, .20, .460)), 'tail2': ('tail', (0, .46, .330)), 'tail3': ('tail2', (.03, .72, .270)),
       'loot': ('root', (0, .33, .95)), 'loot2': ('root', (.10, .33, .90)), 'loot3': ('root', (-.10, .33, .90))}
 U = InkUnit('kobold', lambda B: dict(B_), old='shade_imp'); H = {k: V(v) for k, v in U.H.items()}
@@ -42,7 +42,7 @@ nt = D.near([tl])
 for y, x, h in ((.40, .0, .085), (.54, .01, .075), (.67, .04, .062), (.80, .08, .05)): p, n = nt((x, y, .6)); U.chain(leaf([p - UP * .012 - YY * .035, p + UP * h * .6 + YY * .02, p + UP * h + YY * .065], [.040, .028, 0], .55, XX, 0, DARK, .8, 0), 'tail', 'tail2', 'tail3')
 
 # ------------------------------------------------------------------ head: a gecko's eyes on a little crocodile's snout
-HC = V((0, -.315, .935)); HM = Matrix.Translation(HC) @ Matrix.Rotation(.10, 4, 'X') @ Matrix.Scale(1.12, 4); HP = lambda x, y, z: HM @ V((x, y, z)); HN = lambda *n: HM.to_3x3() @ V(n); SKL = [(0, 1), (.60, .88), (1, .15), (.86, -.60), (.40, -1), (0, -1)]
+HC = V((0, -.325, .955)); HM = Matrix.Translation(HC) @ Matrix.Rotation(.10, 4, 'X') @ Matrix.Scale(1.25, 4); HP = lambda x, y, z: HM @ V((x, y, z)); HN = lambda *n: HM.to_3x3() @ V(n); SKL = [(0, 1), (.60, .88), (1, .15), (.86, -.60), (.40, -1), (0, -1)]
 U.use('base', 'chest'); nk = sweep([(0, -.08, .735), (0, -.17, .800), HP(0, .02, -.035)], [(.10, .09, .09), (.086, .08, .08), (.09, .08, .08)], HIDE, (0, -1, 0), .05, 9, .9, 50); U.soft(nk, lambda c: (lambda t: {'chest': 1 - t, 'head': t})(sm(-.10, -.24, c.y)))
 U.use('base', 'head')
 sk = keep(spar([(HP(0, .125, -.01), .085, .085, .07), (HP(0, .04, .01), .150, .125, .095), (HP(0, -.075, .012), .152, .110, .088), (HP(0, -.165, -.004), .112, .070, .062), (HP(0, -.255, -.014), .090, .054, .046), (HP(0, -.325, -.004), .088, .062, .044), (HP(0, -.380, -.012), .052, .042, .030)], HIDE, HN(0, 0, 1), SKL, 1.3, 30), 1.4)
@@ -90,9 +90,9 @@ SK = [((0, .30, .575), .10, .10, .10), ((0, .30, .610), .205, .185, .170), ((0, 
 def lumpy(p):
     for c, r, h in LUMP: d = (p - c).length; p = p + (p - V((0, .31, .85))).normalized() * h * max(0, 1 - d / (r * 1.7))
     return p
-SZ = lambda q: V((0, .13, .72)) + (q - V((0, .13, .72))) * .94
+SZ = lambda q: V((0, .13, .70)) + (q - V((0, .13, .70))) * .87
 rings = [[SZ(lumpy(q)) for q in kr(c, rx, yf, yb, 0, 14, .2, 2.15)] for c, rx, yf, yb in SK]; sa = keep(T(loft(rings, smooth=34), 'field', 1.7), 1.6); ns = D.near([sa])
-with D.At(Matrix.Translation(SZ(V((-.052, .346, 1.205)))) @ Matrix.Scale(.94, 4)): hoop((0, 0, 0), XX * .088, YY * .084, .022, .022, 9, 'leather', .9)
+with D.At(Matrix.Translation(SZ(V((-.052, .346, 1.205)))) @ Matrix.Scale(.87, 4)): hoop((0, 0, 0), XX * .088, YY * .084, .022, .022, 9, 'leather', .9)
 RP = [ns(V((S(a) * .6, .31 - C(a) * .6, .86 - .17 * C(a - .5)))) for a in [2 * pi * i / 14 for i in range(14)]]          # the rope that holds it together
 def rope(P, w=.017): keep(T(loft([[p + n * .004 + UP * w, p + n * .030, p + n * .004 - UP * w] for p, n in P], closed=True, smooth=30), 'leather', .8), 2)
 rope(RP)
@@ -149,12 +149,12 @@ q_ = CR * .30; G(T(plate([(-q_, -q_), (-q_, q_), (q_, q_), (q_, -q_)], .012, smo
 for i, (b_, r) in enumerate((('loot', .14), ('loot2', .115), ('loot3', .125))): U.use('base', b_); coin(H[b_], (0, 0, 1), r, YY, ink=.8)
 
 # ------------------------------------------------------------------ its own element: the sack leaks. Some of what it stole was not a thing, but a piece of night
-def leak(pts, w, pal='dark', nrm=(1, 0, 0)): keep(leaf([V(p) for p in pts], w, .4, nrm, 7, pal, .8), 2)
+def leak(pts, w, pal='dark', nrm=(1, 0, 0)): keep(leaf([SZ(V(p)) for p in pts], w, .4, nrm, 7, pal, .8), 2)
 U.use('E_Shadow_0', 'sack2')
 leak([(-.10, .40, 1.28), (-.20, .52, 1.36), (-.18, .64, 1.48), (-.08, .66, 1.56)], [.040, .038, .024, 0], 'el', (1, .3, .2))
 U.use('E_Shadow_1', 'sack2'); leak([(-.14, .34, 1.28), (-.27, .30, 1.36), (-.32, .22, 1.48), (-.26, .14, 1.54)], [.036, .034, .020, 0], 'el', (.3, 1, .2)); leak([(-.02, .40, 1.28), (.10, .50, 1.38), (.16, .50, 1.52), (.10, .42, 1.62)], [.040, .038, .024, 0], 'el', (.4, 1, .2))
 U.use('E_Shadow_2', 'sack2')
-for x, y in ((-.150, .285), (-.075, .270)): leaf([(x - .030, y, 1.300), (x, y - .010, 1.312), (x + .028, y, 1.296)], [.002, .017, .002], .6, (0, -1, .5), 0, 'glow', 0)
+for x, y in ((-.150, .285), (-.075, .270)): leaf([SZ(V(q)) for q in ((x - .030, y, 1.300), (x, y - .010, 1.312), (x + .028, y, 1.296))], [.002, .017, .002], .6, (0, -1, .5), 0, 'glow', 0)
 
 # ------------------------------------------------------------------ worn
 U.use('W_0', 'sack'); p, n = ns(V((-.55, .62, .92))); d = (n + V((0, .1, .5))).normalized(); T(tube([p - d * .02, p + d * .24], [.010, .010], 5, 2), 'wood', .6)
@@ -163,5 +163,5 @@ U.use('W_0', 'tail2'); p = V((.0, .52, .308)); limb(p, p + V((.01, .07, -.014)),
 U.use('W_0', 'head'); leaf([HP(-.050, -.24, .054), HP(-.098, -.22, .010), HP(-.092, -.25, -.022)], [0, .009, 0], .4, HN(-1, -.2, .3), 0, BEL, 0)
 
 U.kit(crest={'at': HP(0, .045, .075), 'k': (1.2, 1.1, 1.15), 'bone': 'cowl'}, shoulders=[{'at': m2(s, SH) + V((s * .05, .02, .05)), 's': s, 'bone': 'arm' + sd, 'k': .62} for s, sd in SDS],
-      weapon={'M': PM @ Matrix.Translation((0, -.05, .44)) @ Matrix.Rotation(1.75, 4, 'X') @ Matrix.Diagonal((.9, 1.1, .30, 1)), 'bone': 'pick', 'blade': False}, sign={'at': (0, 0, .87), 'k': .95, 'rot': (0, 0, pi), 'bone': 'sack', 'on': [sa]}, back={'at': (0, .33, 1.02), 'k': .72, 'bone': 'sack'}, feet={'k': .78})
+      weapon={'M': PM @ Matrix.Translation((0, -.05, .44)) @ Matrix.Rotation(1.75, 4, 'X') @ Matrix.Diagonal((.9, 1.1, .30, 1)), 'bone': 'pick', 'blade': False}, sign={'at': (0, 0, .83), 'k': .88, 'rot': (0, 0, pi), 'bone': 'sack', 'on': [sa]}, back={'at': (0, .30, .98), 'k': .72, 'bone': 'sack'}, feet={'k': .78})
 U.finish(light=4000, actions=[(n, None, n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'die')])

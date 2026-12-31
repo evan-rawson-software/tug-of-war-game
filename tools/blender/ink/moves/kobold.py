@@ -34,7 +34,7 @@ def act_idle(u):
         t = TAU * f / n; bite = smooth(10, 16, f) * (1 - smooth(34, 40, f)); see = smooth(43, 46, f) * (1 - smooth(62, 66, f)); hv = bump(f, 70, 80); up = bump(f, 78, 87); g = 1 - max(bite, see, bump(f, 68, 90)); s = math.sin(4 * t); br = math.sin(6 * t); gn = math.sin(TAU * f / 4) * bump(f, 16, 28) ; hold_ = smooth(27, 31, f) * (1 - smooth(34, 40, f)); sc = math.sin(TAU * f / 4) * bump(f, 47, 62)
         return pose(.035 + .012 * br + .10 * hv - .07 * up + .03 * bite, .03 * see + .02 * hv, -.045 * s * g + .05 * see * math.copysign(1, 1), bow=.05 * br + .55 * hv - .55 * up - .25 * bite - .15 * see, tw=.10 * s * g - 1.15 * see + .15 * bite, roll=.05 * s * g + .06 * see, head=-.10 * bite + .10 * gn + .20 * hv - .15 * up - .05 * see, look=.25 * math.sin(2 * t + 1) * g - .70 * see + .25 * hold_, cock=.10 * s * g + .30 * bite - .40 * hold_ + .15 * see,
             jaw=.05 + .03 * br + .28 * bite - .16 * hold_ - .10 * gn + .15 * up, R_=(-.33 - .02 * s * g - .03 * see, -.17 + .10 * see + .02 * br, .50 + .015 * br - .06 * hv + .10 * up), k=(.42 + .14 * s * g + .75 * see + .5 * up - .15 * hv, .10 - .5 * see),
-            L_=(.26 - .14 * bite + .03 * hold_ - .04 * see, -.27 - .27 * bite - .01 * gn + .02 * hold_ + .38 * hv + .30 * up, .52 + .25 * bite - .05 * hold_ + .015 * br + .05 * hv), c=(1.57 + .55 * bite - .5 * hold_, -.35 * bite - .25 * hold_),
+            L_=(.26 - .14 * bite + .03 * hold_ - .04 * see, -.27 - .31 * bite - .01 * gn + .02 * hold_ + .38 * hv + .30 * up, .52 + .25 * bite - .05 * hold_ + .015 * br + .05 * hv), c=(1.57 + .55 * bite - .5 * hold_, -.35 * bite - .25 * hold_),
             fR=(-.02 + .10 * bump(f, 45, 64), .06 - .04 * bump(f, 45, 64), .10 * bump(f, 45, 64) + .035 * sc + .05 * up * (f > 78), .3 * bump(f, 45, 64)), fL=(.02, -.07, .05 * up, 0), tail_=(.10 * hv + .15 * see, .30 * math.sin(3 * t + .4), .15 + .2 * see), tip=(.25 * up, .05 * s))
     go(u, n, at, True)
 
@@ -43,7 +43,7 @@ def act_walk(u):
     n = 12; S = 3.333 * n / 24
     def at(f):
         p = (f / n + .04) % 1; t = TAU * p; c, s = math.cos(t), math.sin(t); hop = cyc(2 * p, (0, -.030), (.22, -.065), (.70, .050))
-        P = pose(.075 - hop, .0, .025 * math.sin(t + .3), bow=.80 + .10 * math.cos(2 * t + .6), tw=.32 * c, roll=.13 * math.sin(t + .4), head=.02 + .09 * math.cos(2 * t + 1.6), look=-.06 * c, cock=-.08 * math.sin(t + .4), jaw=.12 + .07 * math.cos(2 * t), R_=(-.36 - .03 * s, -.10 + .05 * c, .44 + hop + .03 * s), k=(2.55 + .16 * c, .30 + .1 * s), L_=(.13, -.37 + .015 * c, 1.00 + hop * .9), c=(2.85, .25),
+        P = pose(.075 - hop, .0, .025 * math.sin(t + .3), bow=.80 + .10 * math.cos(2 * t + .6), tw=.32 * c, roll=.13 * math.sin(t + .4), head=.02 + .09 * math.cos(2 * t + 1.6), look=-.06 * c, cock=-.08 * math.sin(t + .4), jaw=.12 + .07 * math.cos(2 * t), R_=(-.36 - .03 * s, -.10 + .05 * c, .44 + hop + .03 * s), k=(2.55 + .16 * c, .30 + .1 * s), L_=(.13, -.37 + .015 * c, 1.05 + hop * .9), c=(2.85, .25),
                  tail_=(.28 - 2.0 * hop, .30 * math.sin(t - .8), .1), tip=(-.15 + 2.5 * hop, 0))
         for k_, ph, x in (('fR', p, .02), ('fL', p + .5, -.02)): P[k_] = foot(x, *step(ph, S, .30, .16, .75, .25, tuck=.10, ahead=.01))
         return P
