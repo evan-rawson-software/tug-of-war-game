@@ -1238,7 +1238,7 @@ func _tower_refresh() -> void:
 				face.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT); face.offset_left = UI.px(_face_x()); face.offset_right = face.offset_left + UI.px(84); face.offset_top = -UI.px(42); face.offset_bottom = UI.px(42)
 	for i in picks.size():
 		var b: Button = tower_pick.get_child(i)
-		(b.get_node("Key") as Label).text = "" if pad_mode or UI.small() else str(i + 1)   # (small boxes have no free corner)
+		(b.get_node("Key") as Label).text = "" if pad_mode or UI.small() else str((i + 1) % 10)   # (small boxes have no free corner)
 		b.add_theme_stylebox_override("normal", UI.box("chip", "sel" if picks[i].on and (picks[i].has("brought") or picks[i].has("unit")) else "", Vector4(8, 8, 8, 8)))   # Ilvane's: the one it has now
 	_box_short = false
 	_box_texts(picks)
@@ -1251,10 +1251,20 @@ func _face_x() -> float: return 12.0 if UI.small() else 32.0
 var _box_short := false
 func _fit_boxes(picks: Array) -> void:
 	if _box_short or tower_pick.get_child_count() != picks.size() or not picks.all(func(x): return x.has("short")): return
-	_box_short = tower_pick.get_children().any(func(b): return (b.get_node("Text") as RichTextLabel).get_content_height() > b.size.y - UI.px(8) + (b.get_node("Text") as Control).offset_bottom)
+	_box_short = _box_fs(picks, 10) < UI.fs(14.5, "bold") or tower_pick.get_children().any(func(b): return (b.get_node("Text") as RichTextLabel).get_content_height() > b.size.y - UI.px(8) + (b.get_node("Text") as Control).offset_bottom)
 	if _box_short: _box_texts(picks)
 
+# the largest writing that breaks no word in a box, with this much room at each side
+func _box_fs(picks: Array, side: float) -> int:
+	var f := UI.font("bold"); var fs := UI.fs(14.5, "bold")
+	var room: float = tower_pick.get_child(0).size.x - 2.0 * UI.px(side) - 2.0
+	for x in picks: for w in (x.name + " " + x.short.replace("[b]", "").replace("[/b]", "")).split(" "):
+		while fs > 8 and f.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room: fs -= 1
+	return fs
+
 func _box_texts(picks: Array) -> void:
+	# there the writing is as large as leaves every word whole
+	var fs := _box_fs(picks, 3) if _box_short else 0
 	for i in picks.size():
 		var x: Dictionary = picks[i]
 		var t: RichTextLabel = tower_pick.get_child(i).get_node("Text")
@@ -1265,7 +1275,8 @@ func _box_texts(picks: Array) -> void:
 				"[b][color=#9fe0a0]Tamed[/color][/b]" if x.on else ("[color=#ff8a70]%s[/color]" if x.poor else "%s") % UI.coin(x.cost, 18) + ("" if x.off == 0 else "  [color=%s]%s%d%%[/color]" % (["#ffb27a", "+", x.off] if x.off > 0 else ["#9fe0a0", "−", -x.off]))]
 			continue
 		t.text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img(x.pic, 20), x.name,
-			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if x.has("short") and (_box_short or not x.on) else x.text]   # a choice that unlocks nothing yet only names what it is on the way to
+			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if x.has("short") and (_box_short or not x.on) else x.text]
+		if fs: t.text = "[font_size=%d]%s[/font_size]" % [fs, t.text]   # a choice that unlocks nothing yet only names what it is on the way to
 
 func _details_refresh() -> void:
 	var def = ctl.info_def()
