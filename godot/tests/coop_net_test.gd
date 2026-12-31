@@ -144,8 +144,8 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 		print("  the run didn't finish (host at %s)" % host.get("phase")); f += 1
 	if int(host.get("desyncs", 0)) != 0:
 		print("  %d battle fingerprints differed from the host's" % int(host.desyncs)); f += 1
-	var waves: Array = host.get("aims", []).filter(func(x): return x[4] == -1)
-	if sc.mode == "real" and (waves.is_empty() or waves.any(func(x): return x[3] != 2)): print("  waves that aren't Oren's, or none: %s" % [waves]); f += 1
+	var waves: Array = host.get("aims", []).filter(func(x): return x[4] < 0)
+	if sc.mode == "real" and (waves.is_empty() or waves.any(func(x): return x[4] != -1)): print("  waves that aren't Oren's, or none: %s" % [waves]); f += 1
 	if sc.mode == "real" and sc.n > 2 and int(host.tames) < 5: print("  only %d enemies tamed" % int(host.tames)); f += 1
 	if sc.get("again", false):   # a finished run before this one, and nothing of it in this one
 		if int(host.runs) != 2 or host.firsts.any(func(x): return x != true): print("  the second run didn't start clean: ", host.runs, " ", host.firsts); f += 1
@@ -231,7 +231,7 @@ var ahead := 0.0
 var waited := 0.0
 var ran := [0, 0.0]                 # ticks and seconds in the fights at x4
 
-# the battle's controller, noting every target as it is given here: [battle, round, tick, side, enemy], and Oren's waves among them, with -1
+# the battle's controller, noting every target as it is given here: [battle, round, tick, side, enemy], and Oren's waves among them, with -1 (-2: a wave of somebody else's; the guests sit in the order they come in)
 class Watched extends "res://godot/battle_ui/battle_controller.gd":
 	var to: Array
 	var tames := [0]
@@ -239,7 +239,7 @@ class Watched extends "res://godot/battle_ui/battle_controller.gd":
 	func apply_net(si: int, a: String, args: Array) -> bool:
 		var done := super(si, a, args)
 		if a == "tame" and done: tames[0] += 1
-		if a == "wave" and done: to.append([b, int(st.round), int(st.tickN), si, -1])
+		if a == "wave" and done: to.append([b, int(st.round), int(st.tickN), si, -1 if st.sides[si].cmd.id == "oren" else -2])
 		if a == "aim" and done: to.append([b, int(st.round), int(st.tickN), si, int(args[0])])
 		return done
 func _watched(b: int) -> Watched:
