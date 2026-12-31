@@ -261,7 +261,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 	}
 	sides[1].foe = enemy
 	if st.twists.has("giant") and not st.strips:   # he needs one whole lane
-		st["giant"] = {"hp": 0.0, "max": 0.0, "dealt": [0.0, 0.0], "asleep": true, "side": -1, "round": 0, "unit": null, "pos": st.laneLen / 2}
+		st["giant"] = {"hp": 0.0, "max": 0.0, "dealt": [0.0, 0.0], "asleep": true, "side": -1, "round": 0, "unit": null, "pos": st.laneLen / 2, "joined": []}
 	# the team's one tower starts with a tower's life for every player (Evan, 2026-12-23), before anything a market, a level or a rule does to it
 	for i in 2:
 		var more: float = C("towerHp") * float(GD.COOP_CFG.towerGrow if i == 0 else GD.COOP_CFG.foeTowerGrow) * (n - 1)
@@ -2339,7 +2339,6 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			return
 	if HeroAbilities.upAgain(st, tgt): return
 	tgt.dead = true
-	if tgt.giant: st.giant["fell"] = st.round
 	if tgt.bounty:
 		for s in st.sides:
 			if s.team != ts.team and cmdV(s, "tame") and (att == null or att.owner == s.idx):
@@ -2888,10 +2887,12 @@ static func hitTower(st: Dictionary, u: Unit, d: float) -> void:
 # ---------- the Sleeping Giant ----------
 # An elite's battle (Evan, 2026-12-30, from four ideas for new battle mechanics: "it blocks the middle, then joins whoever does more damage to
 # it"). A twist of the battle like Split Lane: opts.twists has "giant", its numbers are v in RUN.TWISTS. st.giant is
-#   {pos, hp, max, dealt: [each team's damage to him], asleep, side: the team he joined (-1: none yet), round he woke in, unit: him, once awake}
+#   {pos, hp, max, dealt: [each team's damage to him], asleep, side: the team he joined (-1: none yet), round he woke in, unit: him, once awake,
+#   joined: [team, round] for each time he got up}
 # Asleep he lies across the whole lane. Nobody walks past, and whoever has nobody to fight strikes him in place of the enemy tower (Unit.wall).
 # He is no unit then: nothing but plain damage does anything to him. When his health is gone he gets up as a unit of the team that took
 # more of it (a tie is yours) and fights like any other, units and the tower, till he falls. Nobody earns gold for him.
+# Once that round is over he sleeps in the middle again (sleepGiant), so the side that lost him can win him yet.
 static func giantK(st: Dictionary) -> float:   # as strong as the enemy's units are at this stop, whomever he joins
 	return st.sides[1].edge
 
@@ -2939,6 +2940,17 @@ static func hitGiant(st: Dictionary, u: Unit, d: float) -> void:
 	st.sides[u.owner].dealt[u.dt] += d
 	credit(st.sides[u.owner], u, d, over)
 
+# he fell: once that round is over he lies asleep in the middle again, whole, to be won by whoever takes more of him this time
+static func sleepGiant(st: Dictionary) -> void:
+	var g: Dictionary = st.giant
+	g.asleep = true
+	g.hp = g.max
+	g.dealt = [0.0, 0.0]
+	g.side = -1
+	g.unit = null
+	for u in st.units:
+		if not u.dead: u.wall = walled(st, u)
+
 static func wakeGiant(st: Dictionary) -> void:
 	var g: Dictionary = st.giant
 	var v: Dictionary = st.twists.giant
@@ -2946,6 +2958,7 @@ static func wakeGiant(st: Dictionary) -> void:
 	g.hp = 0.0
 	g.side = 0 if g.dealt[0] >= g.dealt[1] else 1
 	g.round = st.round
+	g.joined.append([g.side, st.round])
 	for u in st.units:
 		u.wall = -1.0
 		u.tt = 0.0
@@ -3959,6 +3972,7 @@ static func endRound(st: Dictionary) -> void:
 	st.round += 1
 	st.phase = "build"
 	if st.cart != null: Cart.round_over(st)
+	if st.has("giant") and not st.giant.asleep and st.giant.unit.dead: sleepGiant(st)
 	st.fx.clear()
 	st.zones.clear()
 	for s in st.sides:

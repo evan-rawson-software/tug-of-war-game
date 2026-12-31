@@ -10,6 +10,7 @@ func run() -> bool:
 		for s in (3 if n == 1 else 1): _fight(n, s)
 	_joins()
 	_rises()
+	_again()
 	_shots()
 	return true
 
@@ -103,6 +104,30 @@ func _rises() -> void:
 	var gold: float = st.sides[0].gold
 	Sim.kill(st, st.giant.unit, null, {})
 	ok(st.giant.unit.dead and st.sides[0].gold == gold, "nor does Ysolt earn anything when he falls")
+
+# he fell: from the next round on he sleeps in the middle again, and the other side can win him
+func _again() -> void:
+	var st := battle(1, 4)
+	Sim.startRound(st)
+	st.giant.hp = 0.0; st.giant.dealt = [st.giant.max, 0.0]
+	Sim.tick(st, 0.05)
+	while st.phase == "combat": Sim.tick(st, 0.05)
+	if st.giant.unit.dead: ok(false, "nobody was there to fell him"); return
+	Sim.startRound(st)
+	ok(not st.giant.asleep and st.giant.side == 0, "while he lives he stays with whoever won him")
+	Sim.kill(st, st.giant.unit, null, {})
+	Sim.tick(st, 0.05)
+	ok(not st.giant.asleep, "he isn't back in the round he fell in")
+	while st.phase == "combat": Sim.tick(st, 0.05)
+	ok(st.giant.asleep and st.giant.hp == st.giant.max and st.giant.dealt == [0.0, 0.0] and st.giant.side == -1 and st.giant.unit == null, "once it is over he sleeps again, whole")
+	var here := Sim.makeUnit(st, 0, GD.DEF.h_frost.unit, 20.0, 0, "Humans", "Frost", true, 0.0)
+	var past := Sim.makeUnit(st, 0, GD.DEF.h_frost.unit, st.giant.pos + 20.0, 0, "Humans", "Frost", true, 0.0)
+	Sim.startRound(st)
+	ok(here.wall >= 0 and past.wall == -1.0, "he bars the way of whoever stands before him, and not of who got past")
+	var foe := Sim.makeUnit(st, 1, GD.DEF.h_frost.unit, 90.0, 0, "Humans", "Frost", true, 0.0)
+	Sim.hitGiant(st, foe, st.giant.max)
+	Sim.tick(st, 0.05)
+	ok(not st.giant.asleep and st.giant.side == 1 and st.giant.joined.map(func(j): return j[0]) == [0, 1], "and the other side wins him: %s" % [st.giant.joined])
 
 # a shot in the air when he wakes is spent
 func _shots() -> void:
