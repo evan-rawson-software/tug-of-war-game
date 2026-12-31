@@ -12,7 +12,7 @@ several smaller towers, connected to each other, perhaps resembling a keep."
   the same mask all round it, two arms overhead whose callipers hold the crystal. Ozrith: a totem of stolen faces (lion, goat, serpent, night bird) cloaked in their sewn hides, with a maw open to the sky
   between two great horns. Fenja: a great timber wolf that howls at the
   crystal, with hunters' blinds hung from its shoulders and her tamed young at its feet. (Claude's designs, 2026-12-25 and 26.)
-- Veyra and Oren have none of their own yet: theirs is the usual tower.
+- Veyra: a pile of great coins with a dragon wound round it, who lifts the crystal over her horns. Oren: a ship left standing on end in the surf, whose figurehead, an old sea king, holds the crystal in his trident.
 - The keep: a small round tower for each player, joined by walls round a yard, each with its own crystal, hat and shot point. It breaks as one tower, and each small tower takes its own player's element (Evan, 2026-12-28: every player picks their own).
 - Solo: your commander's tower. Co-op: the keep, a small tower for each player. The enemy's is always the usual one, and so is yours without a commander.
 - `Tower.kind_of(st, side)` picks it: `""`, a commander's id (`RUN.COMMANDERS`), or `keep2` to `keep4`. The files are found by name in `assets/ink/towers/`:
