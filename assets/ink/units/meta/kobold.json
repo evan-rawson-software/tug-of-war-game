@@ -1,0 +1,76 @@
+{
+ "slug": "kobold",
+ "hit": 7,
+ "abilityHit": 10,
+ "actions": {
+  "idle": 96,
+  "walk": 12,
+  "attack": 18,
+  "attack2": 18,
+  "ability": 28,
+  "die": 46
+ },
+ "tier": 0,
+ "element": "Shadow",
+ "groups": {
+  "base": 6896,
+  "E_Shadow_0": 520,
+  "E_Shadow_1": 748,
+  "E_Shadow_2": 960,
+  "W_0": 120,
+  "E_Fire_0": 548,
+  "E_Fire_1": 728,
+  "E_Fire_2": 940,
+  "E_Frost_0": 424,
+  "E_Frost_1": 340,
+  "E_Frost_2": 400,
+  "E_Storm_0": 524,
+  "E_Storm_1": 1268,
+  "E_Storm_2": 588,
+  "E_Earth_0": 300,
+  "E_Earth_1": 616,
+  "E_Earth_2": 792,
+  "E_Light_0": 576,
+  "E_Light_1": 836,
+  "E_Light_2": 920,
+  "E_Aether_0": 127,
+  "E_Aether_1": 168,
+  "E_Aether_2": 254
+ },
+ "top": 1.403,
+ "mounts": {},
+ "tris": [
+  7416,
+  8164,
+  9124
+ ],
+ "light": [
+  3997,
+  4429,
+  5121
+ ],
+ "palette": {
+  "skin": [
+   "#6c4c50",
+   "#452e39",
+   "#1e111b"
+  ],
+  "skinD": [
+   "#4b343b",
+   "#302029",
+   "#150b13"
+  ],
+  "hide": [
+   "#dcbf98",
+   "#a98468",
+   "#54383a"
+  ],
+  "own": [
+   "#ffeb8c",
+   "#ffdf6c",
+   "#f0c552"
+  ]
+ },
+ "hit2": 7,
+ "stride": 1.667
+}
