@@ -1467,7 +1467,9 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"c_castingB": t.plated = v
 		"c_cradleB": t.titan = v
 		"q_stagA": t.shatter = v
-		"q_stagB": t.deathFreeze = v
+		"q_stagB":   # it falls twice, and freezes them both times
+			t.deathFreeze = v
+			t.phoenix = true
 
 static func pennantKinds(side: SideState) -> int:
 	var k = {}
@@ -2325,6 +2327,11 @@ static func terror(st: Dictionary, att: Unit) -> float:
 			m = C("terror")
 	return m
 
+# Frozen last stand, Winter's end: the enemies round one that falls freeze
+static func freezeAround(st: Dictionary, u: Unit) -> void:
+	if not truthy(u.traits.get("deathFreeze")): return
+	for e in nearestN(st, 1 - u.side, u, 3, int(C("splashCap")), null): freeze(e, float(u.traits.deathFreeze))
+
 static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	if tgt.dead:
 		return
@@ -2335,7 +2342,8 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			pb.phoenixRound = st.round
 			tgt.hp = tgt.maxHp
 			tgt.invT = 0.3
-			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.4, "c": "#F28A3C"})
+			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.4, "c": "#8FD3F5" if tgt.traits.get("deathFreeze") else "#F28A3C"})
+			freezeAround(st, tgt)
 			return
 	if HeroAbilities.upAgain(st, tgt): return
 	tgt.dead = true
@@ -2432,9 +2440,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	if truthy(TT.get("deathStun")):
 		ab(st, "tremor", tgt, tgt, 0.7, {"r": 4.0})
 		for e in nearestN(st, 1 - tgt.side, tgt, 4, int(C("splashCap")), null): stun(e, float(TT.deathStun))
-	if truthy(TT.get("deathFreeze")):
-		for e in nearestN(st, 1 - tgt.side, tgt, 3, int(C("splashCap")), null):
-			freeze(e, float(TT.deathFreeze))
+	freezeAround(st, tgt)
 	if truthy(TT.get("graveChill")):
 		for e in nearestN(st, 1 - tgt.side, tgt, 3, int(C("splashCap")), null):
 			applySlow(e, float(TT.graveChill), 1 - C("chillSlow"))

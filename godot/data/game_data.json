@@ -1160,7 +1160,7 @@
    "card": {"name": "Last of its kind", "text": "+20% health and damage per empty place in your deck (max +60%)."},
    "paths": {
     "A": {"name": "Great antlers", "text": "Hits up to 2 more enemies beside the target for 50% damage.", "v": 0.5, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Winter's end", "text": "On death, freezes up to 3 nearby enemies for 2s.", "v": 2, "fit": {"base": 1}, "grow": true}
+    "B": {"name": "Winter's end", "text": "On death, freezes up to 3 enemies for 2s. Revives once a round at full health.", "v": 2, "fit": {"base": 1}, "grow": true}
    }
   },
   {
