@@ -7,7 +7,7 @@ from serpent import Rope
 import random
 STRIDE = 0; K_ = U.rope; R0_, SB, CS, NC, LEN = K_['rest'], K_['SB'], K_['CS'], K_['NC'], K_['LEN']; BC = H['body']; SDS = ((-1, '_R'), (1, '_L'))
 REST = [V(q) for q in ((0, -.52, 2.32), (0, -.24, 2.54), (.08, .06, 2.36), (.17, .10, 1.90), (.14, .28, 1.46), (-.04, .58, 1.34), (-.20, .82, 1.66), (-.18, .92, 2.08), (-.08, 1.06, 2.40))]
-AT = {'s%d' % i: s for i, s in enumerate(SB)}; AT.update({'fin_R': .13, 'fin_L': .13, 'purse': .06, 'tass': LEN}); AT.update({'c%d%s' % (i + 1, sd): CS[i][0] for i in range(NC) for _, sd in SDS}); F0 = {b: R0_.at(s) for b, s in AT.items()}
+AT = {{1: 'neck', 2: 'chest'}.get(i, 's%d' % i): s for i, s in enumerate(SB)}; AT.update({'fin_R': .13, 'fin_L': .13, 'purse': .06, 'tass': LEN}); AT.update({'c%d%s' % (i + 1, sd): CS[i][0] for i in range(NC) for _, sd in SDS}); F0 = {b: R0_.at(s) for b, s in AT.items()}
 SEC = [S('purse', 0, [('head', 'l', 1, 1.3), ('body', 'l', 1, 1.3), ('body', 'r', 0, -.8)], gain=1.0, hz=2., zeta=.22, lim=1.0), S('purse', 1, [('head', 'l', 0, -1.6), ('body', 'l', 0, -1.6)], gain=1.0, hz=1.8, zeta=.22, lim=.9),
        S('tass2', 0, [('tass', 'r', 0, 1.), ('tass', 'l', 2, -1.)], gain=.9, hz=1.7, zeta=.35, lim=.9), S('tass2', 2, [('tass', 'r', 2, 1.), ('tass', 'l', 0, 1.2)], gain=.9, hz=1.6, zeta=.35, lim=.9)] + [
        S('wh' + sd, 0, [('head', 'r', 0, 1.), ('head', 'l', 2, -1.4), ('body', 'l', 2, -1.4)], gain=.9, hz=1.8, zeta=.3, lim=.8) for _, sd in SDS] + [S('wh' + sd, 2, [('head', 'r', 2, 1.), ('head', 'l', 1, -s * 1.), ('body', 'l', 1, -s * 1.)], gain=.8, hz=1.8, zeta=.3, lim=.6) for s, sd in SDS]
@@ -24,7 +24,7 @@ def real(P):
     line_ = [V(P.pop('p%d' % i)['l']) for i in range(9)]; k = P.pop('k')['r']; w = P.pop('wv')['r']; fan = P.pop('fan')['r']; it = P.pop('it')['r']; rp = Rope(line_, up=clamp(k[1])); hd = P['head']['r']
     for b, s in AT.items():
         A = rp.at(s) @ Matrix.Rotation(k[2] * max(smooth(.1, .8, s), 1 - k[1]), 4, 'Y'); X = Matrix.Identity(4)
-        if b[0] == 'c':
+        if b[0] == 'c' and b != 'chest':
             i = int(b[1:-2]) - 1; sd = 1 if b[-1] == 'L' else -1; a = k[0] + w[0] * math.exp(-((s / LEN - w[1]) / .11) ** 2); r = CS[i][1]; c = F0[b].inverted() @ H[b]
             X = Matrix.Translation((sd * .55 * r * math.sin(max(0, a)), 0, .10 * r * a)) @ Matrix.Translation(c) @ Matrix.Rotation(-sd * a, 4, 'Z') @ Matrix.Rotation(-.35 * a, 4, 'X') @ Matrix.Translation(-c)
         elif b[:3] == 'fin':

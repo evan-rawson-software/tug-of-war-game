@@ -12,6 +12,7 @@ SIDES = ((-1, '_R'), (1, '_L'))
 # ------------------------------------------------------------------ the line it lies on at rest, and what sits where on it
 REST = [(0, -.52, 2.32), (0, -.24, 2.54), (.08, .06, 2.36), (.17, .10, 1.90), (.14, .28, 1.46), (-.04, .58, 1.34), (-.20, .82, 1.66), (-.18, .92, 2.08), (-.08, 1.06, 2.40)]
 ROPE = Rope(REST); LEN = ROPE.L; NB = 10; SB = [.04 + (LEN - .10) * i / (NB - 1) for i in range(NB)]           # the cord's bones
+SN = lambda i: {1: 'neck', 2: 'chest'}.get(i, 's%d' % i)        # the cord's bones; two of them have the names by which the game hangs a collar, a badge and a trait on a unit
 CR = lambda t: mix(.325, .130, t ** .85)                         # a coin's radius, t: share of the body
 CS = []; s_ = .34
 while s_ < LEN - .14: r = CR(s_ / LEN); CS.append((s_, r)); s_ += r * 1.22
@@ -21,7 +22,7 @@ BC = V((0, .10, 1.95)); HC = V((0, -.68, 2.335)); HM = Matrix.Translation(HC) @ 
 def flank(s, q, r): return ROPE.at(q) @ Matrix.Translation((s * (core(q) * .80 + .050 + .13 * r), 0, .030 * r / .3))      # where a coin's middle is; q: along the body
 def bones(B):
     P = {'root': (None, (0, 0, 0)), 'body': ('root', BC)}
-    for i, s in enumerate(SB): P['s%d' % i] = ('body', ROPE.at(s).to_translation())
+    for i, s in enumerate(SB): P[SN(i)] = ('body', ROPE.at(s).to_translation())
     for i, (q, r) in enumerate(CS[:NC]):
         for s, sd in SIDES: P['c%d%s' % (i + 1, sd)] = ('body', flank(s, q, r).to_translation())
     P.update({'head': ('body', ROPE.at(0).to_translation()), 'jaw': ('head', HP(0, .015, -.055)), 'tip': ('head', HP(0, -.47, -.125)), 'lid': ('head', HP(0, -.12, .02)), 'purse': ('body', ROPE.at(.06) @ V((0, 0, -.19))),
@@ -34,9 +35,9 @@ U.palette(skin=('#7b9287', '#4a5d5a', '#1b2226'), skinD=('#39424a', '#232731', '
 HIDE, DARK, BEL, GREEN, TARN, COP = 'skin', 'skinD', 'hide', 'own', 'iron', 'brass'
 def sw(s):
     """The cord's bones at s."""
-    if s <= SB[0]: return {'s0': 1.}
-    if s >= SB[-1]: return {'s%d' % (NB - 1): 1.}
-    i = max(k for k in range(NB - 1) if SB[k] <= s); t = sm(SB[i], SB[i + 1], s); return {'s%d' % i: 1 - t, 's%d' % (i + 1): t}
+    if s <= SB[0]: return {SN(0): 1.}
+    if s >= SB[-1]: return {SN(NB - 1): 1.}
+    i = max(k for k in range(NB - 1) if SB[k] <= s); t = sm(SB[i], SB[i + 1], s); return {SN(i): 1 - t, SN(i + 1): t}
 def at_(o, s): return U.soft(o, lambda c, w=sw(s): w)                       # all of a part follows one place of the cord
 def along(o, lo=-.2, hi=9): return U.soft(o, lambda c: sw(ROPE.near(c, lo, hi)))
 
@@ -191,9 +192,9 @@ for lv, grp in ((1, ((.44, .26), (.98, .22))), (2, ((.30, .50), (.72, .44)))):  
     for q, L in grp:
         for s in (-1, 1): U.use('E_Earth_%d' % lv, 'body'); f = ROPE.at(q); b = f @ V((s * core(q) * .5, 0, core(q) * .8)); at_(gem(b, f.to_3x3() @ V((s * .55, .55, 1)), L, L * .15, f.to_3x3() @ V((s, -.3, .3))), q)
 EM = ROPE.at(CS[-1][0]); TM = frame(E0.to_translation(), E0.to_3x3() @ YY, XX) @ Matrix.Diagonal((1.3, 1.6, .55, 1))
-U.kit(crest={'M': HM @ place((0, .02, .040), (1.0, 1.05, 1.1), (.05, 0, 0)), 'bone': 'head'}, shoulders=[{'M': Matrix.Translation(ROPE.at(CS[j][0] + .02) @ V((s * .10, 0, core(CS[j][0])))) @ Matrix.Scale(k, 4), 's': s, 'bone': 's%d' % min(range(NB), key=lambda b: abs(SB[b] - CS[j][0])), 'first': j < 5} for s in (-1, 1) for j, k in ((3, .9), (6, .8))],
+U.kit(crest={'M': HM @ place((0, .02, .040), (1.0, 1.05, 1.1), (.05, 0, 0)), 'bone': 'head'}, shoulders=[{'M': Matrix.Translation(ROPE.at(CS[j][0] + .02) @ V((s * .10, 0, core(CS[j][0])))) @ Matrix.Scale(k, 4), 's': s, 'bone': SN(min(range(NB), key=lambda b: abs(SB[b] - CS[j][0]))), 'first': j < 5} for s in (-1, 1) for j, k in ((3, .9), (6, .8))],
       weapon={'M': TM, 'bone': 'tass', 'blade': False}, sign=None, rim=[{'bone': 'fin' + sd, 'points': [(H['fin' + sd] + (ROPE.at(.13).to_3x3() @ V((s * (.3 * C(a) - .28 * S(a)), C(a) * .92, S(a) * .93))) * .55, ROPE.at(.13).to_3x3() @ V((s * .5, C(a), S(a))), 1.3) for a in (-.5, .3, 1.1)]} for s, sd in SIDES],
-      back={'M': place(ROPE.at(.42) @ V((0, 0, .10)), .72, (-.3, 0, 0)), 'bone': 's1'}, feet=None)
+      back={'M': place(ROPE.at(.42) @ V((0, 0, .10)), .72, (-.3, 0, 0)), 'bone': SN(1)}, feet=None)
 
 if __name__ == '__main__' or True:
     U.finish()
