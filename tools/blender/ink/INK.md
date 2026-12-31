@@ -35,7 +35,7 @@ A hero building sends out one person with a name (Evan, 2026-12-29: "a set of ne
 Triangles as for a unit, light copy up to 5,500. Moves: `docs/unit-moves.md`, "Heroes". `InkUnit('brunna_thunderhand', ..., old='frostbreaker')` takes the skeleton and first clips of a unit built like him; rarity, element and tiles come from `heroes.json` until the game's data has them.
 
 ## Factions that are not in the game yet
-`factions.json` lists the buildings of the Dragonkin and the Tidefolk with their element, rarity and unit (its numbers are guesses, for the walk and the blows). `ink.py`, `ink_build.py`, `moves.py`, `anim_film.tscn`, `battle_demo.tscn -- --hero <slug>`, the sheets and the two model tests read it,
+`factions.json` lists the buildings of the Dragonkin and the Tidefolk with their element, rarity and unit (copied from the rules on `new-factions-2`). `ink.py`, `ink_build.py`, `moves.py`, `anim_film.tscn`, `battle_demo.tscn -- --hero <slug>`, the sheets and the two model tests read it,
 so a unit or building can be made and tested before the rules are there; what `game_data.json` has by the same id or unit counts instead. A building without a `shape` there can't be built yet: its shape comes from the rules.
 
 ## Size and budget

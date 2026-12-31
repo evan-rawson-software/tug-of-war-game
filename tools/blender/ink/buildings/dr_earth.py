@@ -6,7 +6,7 @@ from ink_build import *
 from race_automata_ink import rail
 U = InkBuilding('dr_earth', ground='own'); U.use('base')
 for o in F.new: keep(o, 9)
-U.palette(stone=('#dfc397', '#a48562', '#4d3b38'), own=('#b39a80', '#7a6258', '#33272c'), ownD=('#6d5f58', '#443a3b', '#1b161c'), dirt=('#dc9c2c', '#a3661c', '#4a2a18'), bone=('#eadcbe', '#b09a7c', '#55413f'), cloth=('#7d3d4c', '#512637', '#24111b'))
+U.palette(stone=('#dfc397', '#a48562', '#4d3b38'), own=('#b39a80', '#7a6258', '#33272c'), ownD=('#6d5f58', '#443a3b', '#1b161c'), dirt=('#dc9c2c', '#a3661c', '#4a2a18'), bone=('#eadcbe', '#b09a7c', '#55413f'), cloth=('#7d3d4c', '#512637', '#24111b'), hide=('#8b7f86', '#5a4f5c', '#2a222d'))      # hide: slate, between the gold and the golden roofs of the faction
 GX = -1.13                                           # the middle of the gate
 U.door = V((GX - .03, -.80, .07)); U.guard = .86; U.door_r = .10
 rg = random.Random(7)
@@ -53,7 +53,7 @@ for n, t0, t1, ph, lift, base, hem in ((13, .58, 1.15, .5, .17, -.02, True), (11
     for i in range(n):
         s = (i + ph) / n
         if hem and abs(((s - SG + .5) % 1) - .5) < .055: continue
-        SCALES.append(great_scale(s, .5 / n * 1.10, t0, t1, 'field', lift, base, hem))
+        SCALES.append(great_scale(s, .5 / n * 1.10, t0, t1, 'field' if n != 11 else 'hide', lift, base, hem))
 # its crown: gold scales that lap toward the tower, each with its point up
 RID = [(-1.42, .30), (-1.12, .33), (-.80, .34), (-.46, .33), (-.12, .31), (.20, .28)]
 def top(x): return V((x, VC.y, WALL + .03 + HX(x - VC.x)))
@@ -68,9 +68,9 @@ def strap_(x, w=.062):
     for front in (True, False):
         s = s_at(x, front); n = Qn(s); T_ = V((1, 0, 0)); P = [dm(s, t, o) for t, o in ((.0, .22), (.22, .235), (.42, .235), (.62, .235), (.80, .235), (.96, .235), (1.08, .215))]; N = [dn(s, max(t, .1)) for t in (.05, .22, .42, .62, .80, .96, 1.05)]
         if front and x < 0: P, N = P[:4], N[:4]          # above the coin it stops short
-        keep(T(loft([[p - T_ * w + m * -.05, p - T_ * w * .9 + m * .012, p + m * .034, p + T_ * w * .9 + m * .012, p + T_ * w + m * -.05] for p, m in zip(P, N)], (True, True), 18), 'metal', 1.1), 3)
+        keep(T(loft([[p - T_ * w + m * -.05, p - T_ * w * .9 + m * .012, p + m * .034, p + T_ * w * .9 + m * .012, p + T_ * w + m * -.05] for p, m in zip(P, N)], (True, True), 18), 'ownD', 1.1), 3)
         if front and x < 0: keep(leaf([P[-1] - N[-1] * .01, dm(s, .72, .27), dm(s, .84, .25)], [.075, .070, 0], .7, N[-1], 0, 'metal', 1.), 3); [T(ball(.030, P[i] + N[i] * .035, 1, 6, 3, 0), 'metal', .6) for i in (1, 3)]; continue
-        e = P[-1]; q = W(s, WALL - .30, .05); keep(D.sweep([e + UP * .05 - n * .02, e.lerp(q, .35) + n * .06 - UP * .02, e.lerp(q, .75) + n * .07, q + n * .0 - UP * .06], [.075, .070, .052, 0], 'metal', n, .4, 7, 1.0, 28, 7), 3)
+        e = P[-1]; q = W(s, WALL - .30, .05); keep(D.sweep([e + UP * .05 - n * .02, e.lerp(q, .35) + n * .06 - UP * .02, e.lerp(q, .75) + n * .07, q + n * .0 - UP * .06], [.075, .070, .052, 0], 'ownD', n, .4, 7, 1.0, 28, 7), 3)
         for i in (1, 3, 5): T(ball(.030, P[i] + N[i] * .035, 1, 6, 3, 0), 'metal', .6)
 for x in (-.40, .22): strap_(x)
 
@@ -101,9 +101,10 @@ on(CM, keep(T(loft([cr(CR * .5, .060), cr(CR * .94, .060), cr(CR, .040), cr(CR, 
 on(CM, raw(cr(CR * .795, -.033) + cr(CR * .745, -.033), [(i, (i + 1) % 22, 22 + (i + 1) % 22, 22 + i) for i in range(22)], 'ink', 0., None, (0, -1, 0)))
 sq = lambda r, y: [V((x * r, y, z * r)) for x, z in ((-1, 0), (0, 1), (1, 0), (0, -1))]
 on(CM, keep(T(loft([sq(.235, -.028), sq(.225, -.082), sq(.160, -.082), sq(.150, -.028)], (False, False), 0), 'metal', 1.1), 4)); on(CM, raw(sq(.155, -.036), [(0, 1, 2, 3)], 'ink', 0., None, (0, -1, 0)))
+on(CM, raw(cr(CR * .740, -.0335, 11) + cr(CR * .47, -.0335, 11), [(i, (i + 1) % 11, 11 + (i + 1) % 11, 11 + i) for i in range(11)], 'ownD', 0., None, (0, -1, 0)))      # its face is dark with age
 for i in range(4):          # a claw's three strokes in each quarter
     a = pi / 4 + i * pi / 2; X_, Z_ = V((C(a), -S(a))), V((S(a), C(a)))
-    for k, r0, r1, w in ((-1, .235, .345, .015), (0, .215, .370, .021), (1, .235, .345, .015)): on(CM, dec(Matrix.Identity(4), [tuple(X_ * x + Z_ * z) for x, z in ((k * .062, r0), (k * .072 + w, (r0 + r1) / 2), (k * .095, r1), (k * .072 - w, (r0 + r1) / 2))], 'ink', .0335))
+    for k, r0, r1, w in ((-1, .235, .345, .015), (0, .215, .370, .021), (1, .235, .345, .015)): on(CM, dec(Matrix.Identity(4), [tuple(X_ * x + Z_ * z) for x, z in ((k * .062, r0), (k * .072 + w, (r0 + r1) / 2), (k * .095, r1), (k * .072 - w, (r0 + r1) / 2))], 'metal', .0365))
 for i in range(12): a = 2 * pi * i / 12; d = V((S(a), 0, C(a))); on(CM, dec(Matrix.Identity(4), [(d.x * k + d.z * q, d.z * k - d.x * q) for k, q in ((.440, 0), (.452, .010), (.464, 0), (.452, -.010))], 'ink', .0775))          # studs round its rim
 on(CM, raw([V((p.x, .064, p.z)) for p in sq(.16, 0)], [(0, 1, 2, 3)], 'ink', 0., None, (0, 1, 0)))
 on(CM, keep(T(ball(.034, (0, -.020, 0), (1, .5, 1), 6, 4, 0), 'glow', .4), 9))
@@ -171,7 +172,7 @@ for x, y, z, r, n, sd in ((1.80, .78, 0, .104, 7, 11), (1.56, .82, 0, .098, 5, 1
 # in front of the tower: a chest too small for what is in it, coins that rolled off
 stack(.90, -.18, 0, .108, 4, .062, 21); stack(.66, -.84, 0, .085, 1, .062, 22)
 q = coin((.80, .10, .185), (.35, -1, .30), .185, ink=1.)
-for x, y, r in ((.88, -.42, .062), (.46, -.90, .055), (-1.72, -.92, .058), (.98, -.02, .05)): on(place((x, y, .012), 1., (.06, .08, 0)), T(loft([ring((0, 0, z), r, r, 8) for z in (-.014, .014)], (True, True), 0), 'metal', .6)); dec(place((x, y, .028)) @ Matrix.Rotation(-pi / 2, 4, 'X'), [(-.26 * r, 0), (0, -.26 * r), (.26 * r, 0), (0, .26 * r)], 'ink', .004)
+for x, y, r in ((.88, -.42, .062), (.46, -.90, .055), (-1.72, -.92, .058)): on(place((x, y, .012), 1., (.06, .08, 0)), T(loft([ring((0, 0, z), r, r, 8) for z in (-.014, .014)], (True, True), 0), 'metal', .6)); dec(place((x, y, .028)) @ Matrix.Rotation(-pi / 2, 4, 'X'), [(-.26 * r, 0), (0, -.26 * r), (.26 * r, 0), (0, .26 * r)], 'ink', .004)
 # a bowl on a pillar at the vault's corner
 BP = V((.76, -.56, 0)); keep(box(BP, (.24, .24, .07), 'stone', 1.0, .3), 2); keep(T(loft([ring(BP + UP * z, q, q, 6) for z, q in ((.06, .095), (.12, .065), (.30, .060), (.36, .10))], (True, True), 0), 'stone', 1.1), 2); keep(bowl(BP + UP * .34, .185, .13, 'metal', 8, 1.1), 3)
 for x, y, rx, ry, h, sd in ((-1.90, .90, .08, .05, .06, 5), (-.40, .985, .14, .03, .05, 6), (1.05, .20, .08, .05, .05, 8), (.55, -.62, .10, .05, .04, 3)): drift(x, y, rx, ry, h, 0, 7, sd)
