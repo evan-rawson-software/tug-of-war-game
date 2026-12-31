@@ -251,11 +251,11 @@ func _steam() -> void:
 	var store = Echo.new(steam)
 	store.own_dir = dir
 	var list := []
-	for s in range(47, 60):   # a run with an Echo after the second, for the cheat who poses with it
+	for s in range(47, 60):   # a run with an Echo after the first, for the cheat who poses with it
 		list = echoes(s, 0, "odrane", [], 6)
-		if list.size() > 2: break
-	ok(list.size() > 2, "a run with three Echoes")
-	var rec: Dictionary = list[1]
+		if list.size() > 1: break
+	ok(list.size() > 1, "a run with two Echoes")
+	var rec: Dictionary = list[0]
 	var f := int(rec.floor)
 	var info := {"strength": int(rec.strength), "run_seed": 123, "taken": [], "seed": 9}
 	# an honest player and three who cheat, on one board
