@@ -1,5 +1,5 @@
 # Co-op: everyone's faction and element counts in one table, yours first (Evan, 2026-12-24: "Yes, show them", to a partner's
-# counts beside yours in markets and rewards). Only to look at and plan around: nothing changes hands. A column for each of the 8
+# counts beside yours in markets and rewards). Only to look at and plan around: nothing changes hands. A column for each of the 10
 # factions and 6 elements (and Aether, once somebody has one), always in the same place, so nothing jumps as the team buys and sells; a row for each player, their
 # commander's face framed in their colour. A number on gold: its bonus is on. The dots under yours are the marks where a bonus switches on. The columns
 # of the card you are looking at light up (mark). Names and what a bonus does are in the tooltips. The counts come with every
