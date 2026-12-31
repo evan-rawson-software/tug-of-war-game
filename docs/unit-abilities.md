@@ -47,6 +47,29 @@ Kept abilities (effect only, the unit plays its normal attack; but the Lancer, m
 Summons (Evan, 2026-12-19: "Build both"; bodies marked * play their `ability` move):
 - 'feast'*   Bone Colossus Bone feast: a unit died within CFG.feastR and it healed. pos/lat = the fallen unit, b = the Colossus. t 0.5
 - 'stomp'*   Greater Demon Brimstone stomp. pos/lat = the Demon, r = CFG.stompR. t 0.5
+Dragonkin and Tidefolk (Evan, 2026-12-31: "Dragonkin and tide folk"; sent by `godot/sim/dragon_tide.gd`, drawn by `godot/battle/dragon_tide_fx.gd`; a hero's body plays the clip named like the event once
+his model has one; bodies marked * play their `ability` move):
+- 'kindle' / 'dread' the first hit each round of a unit beside the Hearth of Cinders or the Abyssal Shrine. pos/lat = target; r = its reach / on = the target's id. t 0.5 / 0.6
+- 'down'      a Thunderdrake strikes a flyer out of the air. pos/lat = the flyer, on = its id. t 0.5. While `Unit.downT` runs, battle_units.gd has it on the ground (`FALLS`, `CLIMBS`)
+- 'boil'      a Steamcaller's 4th hit. pos/lat = target, r. t 0.6
+- 'sunthrow'  a Sunspear's first throw at an enemy. pos/lat = Sunspear, b = target, air = how long the spear flies. t 0.35
+- 'hoard'*    the Hoardguard's shield. pos/lat = it, ids = whoever it shares with, r = 0 without them. t 0.7
+- 'fury'      a Kobold fell. pos/lat = it, ids = those it drives on. t 0.5
+- 'moonmend'* a Moonray heals. pos/lat = it, ids = whom. t 0.6
+- 'surge'     Oren's wave carries a Wavebreaker. pos/lat = it. t 0.6
+- 'dragon'    Dragon form (6 Dragonkin): this unit is a Dragon from now on (`Unit.dragon`). t 1.2. Until there is a model named `dragon`, it is its own model, bigger and with wings of fire
+- 'breath'    Kaelith's 3rd hit. pos/lat = he, b = target, r. t 0.7
+- 'scales'    a melee attacker burns itself on him. pos/lat = the attacker, on = its id, id = Kaelith. t 0.4
+- 'wings'     he leaps to the back line. pos/lat = where he stood, b = where he stands now, r. t 0.6. He is seen flying over (battle_units.gd `leap`)
+- 'dragonform'* his Dragon form, until the round ends (`Unit.formRound`). t 1.0
+- 'tentacle'  each hit of Nereza's. pos/lat = target, r. t 0.4
+- 'grasp'*    her arms drag enemies in. pos/lat = she, ids = whom. t 0.9; they reach out for CFG.hookAir seconds, then `dragOn` as on a Chain hook
+- 'kraken'*   pos/lat = she, ids = whom it strikes. t 1.0
+Two waves are no unit's, and have a kind of their own in st.fx (s = the side, o = the player whose it is, strip = the lane, -1 for all):
+- { k: 'tide', high } Rising Tide, every 5 seconds or 3. high: at 6 Tidefolk, when it strikes enemies too. t 1.2
+- { k: 'wave' } Oren's. t 1.6. Whom it throws back is there at once in the rules; on the screen each goes as the water reaches it (battle_units.gd `sweep`)
+What lasts: Dragon's Wrath glows on hurt units of a side that has it, hotter the more health is gone; whoever is hastened (`quickT`) has strokes running behind it.
+Pictures: `godot/battle/tools/dragon_tide_shots.gd`; the test is `godot/tests/dragon_tide_fx_test.gd`.
 Beastkin and Automata (Evan, 2026-12-22: "Both now"; bodies marked * play their `ability` move):
 - 'embertrail' a Cinderfox's burning ground (or a dead one's Last spark). pos/lat = the fire, r = its reach, t = how long it burns
 - 'dig'* / 'surface'* a Burrowback goes under and comes up. pos/lat = it. t 0.4 / 0.5

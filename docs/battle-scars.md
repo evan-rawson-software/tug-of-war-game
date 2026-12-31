@@ -7,7 +7,7 @@ number or battle result knows about it. Which attacks count, the looks and the t
 
 | Mark | Left by | Lasts |
 |---|---|---|
-| Scorch | the Greater Demon's stomp, a Cinder Ghoul (or a Volatile unit) bursting as it dies, the fire when the last boss's gate bursts | 20 s |
+| Scorch | the Greater Demon's stomp, a Cinder Ghoul (or a Volatile unit) bursting as it dies, the fire when the last boss's gate bursts, Kaelith as he lands from his leap | 20 s |
 | Crater, paving smashed round a hole | the Earthshaker's quake, the Bone Colossus, a Stone Titan as it wakes, strikes and falls with Last tremor, the Dawnfire Battery's breach shot at a tower, a tower falling | 20 s |
 | Shell hole | a siege engine's shot | 12 s |
 | Ice | the Rimehorn trampling, a ground unit freezing solid, Morthen's Blizzard | 20 s |

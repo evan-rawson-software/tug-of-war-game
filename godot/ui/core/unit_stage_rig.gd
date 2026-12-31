@@ -357,6 +357,7 @@ func _direct() -> void:
 		if t < float(d.at): continue
 		_todo.erase(d)
 		if d.get("volley", false): Sim.openingVolley(state); continue
+		if d.get("wave", false): state.sides[0].cmd = GD.RUN.COMMANDERS.filter(func(c): return c.id == "oren")[0]; Sim.DragonTide.wave(state, 0); continue
 		var u = cast[int(d.who)]
 		if u == null or u.dead: continue
 		for k in d.get("set", {}): u.set(k, d.set[k])

@@ -1,7 +1,7 @@
 # Units never teleport, in the rules or on the screen (Evan, 2026-12-21: "I notice sometimes my units teleport
 # backwards"). First the rules, then the drawing:
 # 1. In every tick a unit moves no farther than its own speed allows, except by the displacements the rules intend (Set
-#    spears' knockback, bodies pushing each other apart), and a dive is never undone.
+#    spears' knockback, an assassin's step to the back line, bodies pushing each other apart), and a dive is never undone.
 # 2. battle_units.gd drawn at 60 frames a second, at 1x, 2x and 4x speed and with pauses: no unit's place ever pops (even
 #    those intended displacements are slid), none is drawn going back while the battle moves it forward, and a unit that
 #    stands still in the rules ends up drawn where the rules have it.
@@ -21,7 +21,7 @@ const DIVERS := ["e_frost", "b_storm"]   # and a flyer that doesn't dive
 const POP := 0.3
 
 var bad := {}
-var count := {"drags": 0, "dives": 0, "back": 0, "knocks": 0, "ticks": 0, "frames": 0}
+var count := {"drags": 0, "dives": 0, "back": 0, "knocks": 0, "steps": 0, "ticks": 0, "frames": 0}
 var worst := 0.0
 
 func fail(what: String, name: String, where: String, by: float) -> void:
@@ -54,9 +54,11 @@ func rules(seed_value: int) -> void:
 			count.ticks += 1
 			var where := "battle %d, round %d, %.2f s" % [seed_value, st.round, st.t]
 			var spears := []
+			var steps := {}   # Shadowstep and Cold ambush: there at once, and drawn as a shadow that slides over
 			for f in st.fx:
 				if f.k != "ab" or old.any(func(o): return is_same(o, f)): continue
 				if f.a == "spears": spears.append(f)
+				if f.a == "blink": steps[f.id] = true
 				if f.a == "dive":
 					count.dives += 1
 					if dived.has(f.id): fail("dives a second time", f.a, where, 0)
@@ -71,9 +73,10 @@ func rules(seed_value: int) -> void:
 				if u.holding and dived.has(u.id): fail("waits again after its dive began", u.name, where, 0)
 				var d := sqrt(dp * dp + dl * dl)
 				if d <= own + 0.012: continue   # two on exactly the same spot (a goblin flung onto another) are set a centimetre apart
+				if steps.has(u.id): count.steps += 1; continue
 				if w[3] and dp > 0: continue   # Tunnel: carried forward under the ground, unseen
-				if w[4] and u.dragged == st.round:   # Chain hook: dragged along, in even steps
-					if d > (float(GD.CFG.hookR) + 8.0) / float(GD.CFG.hookTime) * dt: fail("dragged too fast", u.name, where, d)
+				if w[4] and u.dragged == st.round:   # Chain hook: dragged along, in even steps (and with a Lancer who is thrown back himself)
+					if d > (float(GD.CFG.hookR) + 8.0) / float(GD.CFG.hookTime) * dt + knock: fail("dragged too fast", u.name, where, d)
 					count.drags += 1
 					continue
 				var hits: int = spears.filter(func(f): return f.s != u.side and absf(f.b.pos - u.pos) <= own + knock).size()
@@ -128,6 +131,7 @@ func drawing(seed_value: int, view) -> void:
 				var d: float = sqrt(dx * dx + dz * dz) - r.u.spd * float(GD.CFG.swiftness4) * maxf(frame * speed, dt)
 				if (r.u.dugT > 0 or w[4]) and dx > -0.05: continue
 				if r.u.dragOn: hauled[r.id] = st.t
+				for f in st.fx: if f.k == "ab" and f.a == "blink" and f.id == r.id: hauled[r.id] = st.t + 0.4   # a shadow, sliding over
 				if st.t - hauled.get(r.id, -9.0) < dt * 2.1 + frame * speed: continue   # Chain hook: it goes a metre and a half a tick, evenly
 				worst = maxf(worst, d)
 				if d > POP * speed: fail("drawn popping back" if dx < 0 else "drawn popping forward", r.u.name, where, d)
@@ -181,7 +185,7 @@ func _run() -> void:
 	var left := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) - orphans
 	if left > 0 or pooled == 0: fail("left behind after a battle", "nodes", "%d models were pooled" % pooled, left)
 	for k in bad: print("%s: %d times, up to %.1f m (first: %s)" % [k, bad[k].n, bad[k].max, bad[k].first])
-	for k in ["dives", "back", "knocks"]:
+	for k in ["dives", "back", "knocks", "steps"]:
 		if count[k] == 0 and n > 0: bad[k] = true; print("the battles never showed: ", k)
 	if bad.is_empty():
 		print("unit motion: %d battles, %d ticks, no teleports; %d dives, none undone; %d ticks of falling back, %d knockbacks" % [n, count.ticks, count.dives, count.back, count.knocks])
