@@ -19,6 +19,14 @@ static func arrow() -> Array:
 		out.append([PALE, _slab(b, [Vector3(0, -0.22, 0.03), Vector3(0, -0.32, 0.17), Vector3(0, -0.62, 0.19), Vector3(0, -0.52, 0.03)], 0.012)])
 	return out
 
+# a thrown spear, 1.7 long along +y: a wooden shaft, a leaf of a blade of its own metal, a little sun below it (the Sunspear's)
+static func spear() -> Array:
+	var tip := Vector3(0, 0.98, 0); var f := []; var n := 4
+	for i in n:
+		var a := Vector3(cos(i * TAU / n) * 0.12, 0.58, sin(i * TAU / n) * 0.12); var b := Vector3(cos((i + 1) * TAU / n) * 0.12, 0.58, sin((i + 1) * TAU / n) * 0.12)
+		f.append_array([[tip, a, b], [Vector3(0, 0.42, 0), a, b]])
+	return [[Big.WOOD, Big._rod(0.034, -0.78, 0.44)], [Big.OWN, Big._solid(f, Vector3(0, 0.62, 0))], [GOLD, Big._rod(0.10, 0.34, 0.42), 1], [Big.BIND, Big._rod(0.05, -0.12, 0.08)]]
+
 # a war hammer, 1 long along +y, its head at the top, its cheeks in the side's colour: what a hero throws (Hammer throw)
 static func hammer() -> Array:
 	return [[Big.WOOD, Big._rod(0.045, -0.42, 0.44)], [Big.BIND, Big._rod(0.06, -0.50, -0.38)], [Big.OWN, _box(Vector3(0, 0.36, 0), Vector3(0.13, 0.15, 0.15))],

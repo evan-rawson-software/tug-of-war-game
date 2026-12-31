@@ -1,0 +1,76 @@
+{
+ "slug": "thunderdrake",
+ "hit": 7,
+ "abilityHit": 13,
+ "actions": {
+  "idle": 54,
+  "walk": 34,
+  "attack": 20,
+  "attack2": 21,
+  "ability": 30,
+  "die": 48
+ },
+ "tier": 1,
+ "element": "Storm",
+ "groups": {
+  "base": 9408,
+  "W_0": 144,
+  "E_Storm_0": 276,
+  "E_Storm_1": 1460,
+  "E_Storm_2": 444,
+  "E_Fire_0": 548,
+  "E_Fire_1": 936,
+  "E_Fire_2": 544,
+  "E_Frost_0": 424,
+  "E_Frost_1": 420,
+  "E_Frost_2": 200,
+  "E_Earth_0": 300,
+  "E_Earth_1": 792,
+  "E_Earth_2": 440,
+  "E_Shadow_0": 468,
+  "E_Shadow_1": 852,
+  "E_Shadow_2": 440,
+  "E_Light_0": 576,
+  "E_Light_1": 916,
+  "E_Light_2": 600,
+  "E_Aether_0": 127,
+  "E_Aether_1": 208,
+  "E_Aether_2": 126
+ },
+ "top": 3.198,
+ "mounts": {},
+ "tris": [
+  9684,
+  11144,
+  11588
+ ],
+ "light": [
+  4634,
+  5330,
+  5690
+ ],
+ "palette": {
+  "skin": [
+   "#b2abc4",
+   "#7b7294",
+   "#342d46"
+  ],
+  "skinD": [
+   "#665c80",
+   "#3f3756",
+   "#1b1628"
+  ],
+  "hide": [
+   "#f6f1ee",
+   "#cbbfca",
+   "#796f86"
+  ],
+  "bone": [
+   "#f4eee4",
+   "#b9aeb4",
+   "#574e63"
+  ]
+ },
+ "hit2": 8,
+ "stride": 0.0
+}

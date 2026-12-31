@@ -10,7 +10,7 @@
 #         --shot start:t=1 --shot mid:t=55 --shot close:t=55,zoom=0.3,panx=0,panz=0 [--seed 3] [--players 2] [--size 1600x900]
 #   Each --shot is name:key=value,...  t = battle seconds (combat time), zoom (1 = whole lane), panx / panz (world units
 #   from the framing's centre), build=1 (the build view), units=N (top the lane up to N units first).
-#   --hero brunna_thunderhand puts that hero into the thick of the fight, one on each side, at the size the game draws heroes; hero=1 in a --shot looks at yours, hero=2 at the enemy's.
+#   --hero brunna_thunderhand puts that hero into the thick of the fight, one on each side, at the size the game draws heroes; hero=1 in a --shot looks at yours, hero=2 at the enemy's. Several, with commas, make a little army.
 #   --giant 0/40 puts the Sleeping Giant across the lane; he wakes 40 battle seconds in, on side 0 (yours) or 1. gx=1 in a --shot looks at the middle of the lane, where he lies, gx=2 at him once he is up.
 #   you=3/0.55 and foe=4/0.3 in a --shot (or --tower you=3/0.55,foe=4/0.3 for the whole battle) give that side's tower
 #   so many upgrades and that share of its life; watch=1 looks at your tower, 2 at the enemy's; lord=1 breaks the last boss's gate.
@@ -254,18 +254,23 @@ func _run_to(t: float, warm := 3.0, top_up := 0) -> void:
 func _heroes() -> void:
 	if hero == "": return
 	var Defs = load("res://godot/battle/tools/hero_defs.gd")
-	var d: Dictionary = (Defs.all() + Defs.drafts()).filter(func(b): return b.get("unit") != null).filter(func(b): return b.unit.name.to_lower().replace(" ", "_") == hero)[0]
+	var defs := {}
+	for b in Defs.all() + Defs.drafts(): if b.get("unit") != null: defs[b.unit.name.to_lower().replace(" ", "_")] = b
 	var mid := 0.0; var n := 0
 	for u in st.units: mid += u.pos; n += 1
 	mid = mid / n if n else st.laneLen / 2.0
 	heroes = heroes.filter(func(u): return u in st.units)
-	for si in 2:
-		if heroes.any(func(u): return u.side == si): continue
-		var u = Sim.makeUnit(st, si, d.unit.duplicate(true), mid + (-9.0 if si == 0 else 9.0), null, d.faction, d.element, false, 2.5 if si == 0 else -2.5)
-		u.hp = 1e6; u.maxHp = 1e6; heroes.append(u)
+	var names := hero.split(",")
+	for i in names.size():
+		var d: Dictionary = defs[names[i]]
+		for si in 2:
+			if heroes.any(func(u): return u.side == si and u.name == d.unit.name): continue
+			var far := 9.0 + 5.0 * (i / 3); var across := (2.5 if names.size() == 1 else 5.5 * (i % 3 - 1)) * (1 if si == 0 else -1)
+			var u = Sim.makeUnit(st, si, d.unit.duplicate(true), mid + (-far if si == 0 else far), null, d.faction, d.element, false, across)
+			u.hp = 1e6; u.maxHp = 1e6; heroes.append(u)
 	if not view.units.look_of.is_valid():      # gold and its own element, before the rules know it
 		var Looks = load("res://godot/battle/unit_looks.gd")
-		view.units.look_of = func(u): return Looks.make(d.rarity, 1, null, u.se, str(u.sf), null) if u in heroes else Looks.of(st, u)
+		view.units.look_of = func(u): return Looks.make(defs[u.name.to_lower().replace(" ", "_")].rarity, 1, null, u.se, str(u.sf), null) if u in heroes else Looks.of(st, u)
 
 func _step_battle() -> void:
 	if st.phase == "combat" and st.time > 8.0: _heroes()
