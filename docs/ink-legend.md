@@ -87,7 +87,7 @@ The Pen takes its collar, bell, whistle and trap from `units/trapper.py`: after 
 **Hero buildings** (`n_…`, `tools/blender/ink/heroes.json`) are only here in the same way, each with its hero: `INK.md`, "Heroes", says what makes one, and [unit-moves.md](unit-moves.md) how their several ability moves are named and called. Their buildings are hung with the hero's own things, taken from the unit's script: after a change to the staff, flame, ring blade or spear there, build both.
 
 **The Golden Egg and The Whirlpool** (`q_egg`, `q_whirlpool`, uniques of the factions still in the making, `tools/blender/ink/factions.json`) are only here in the same way. The egg has a second
-model on the same tiles, `q_egg_open`, for when it has hatched. Both share `buildings/q_egg_parts.py`, which takes the head and claws in the open one from `units/dragon.py`: after a change there, build them again.
+model on the same tiles, `q_egg_open`, for when it has hatched. Both share `buildings/q_egg_parts.py`; the Dragon in the open one is drawn after `units/dragon.py`.
 Nobody stands at its door: `U.guard = 0`.
 
 ## The stops of a run
