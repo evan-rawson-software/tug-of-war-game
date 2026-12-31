@@ -146,6 +146,7 @@ class Unit:
 	var dragB: float = 0.0
 	var dragged: int = 0
 	var tamed: bool = false    # Fenja: an enemy she paid for (comeTamed)
+	var by: int = -1           # whose unit killed it, or -1: a tower or a bonus (Fenja's cages)
 	var kin = null             # tamed: the building it came from, for its look and its card: {"def", "level", "path"}, or null
 	var giant: bool = false    # the Sleeping Giant, awake (Sim.wakeGiant): of no faction or element
 	var riseT: float = 0.0     # he is getting up: he neither acts nor can be hurt
