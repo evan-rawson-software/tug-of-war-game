@@ -160,7 +160,7 @@ func fair_road(who: String, tier: int) -> Dictionary:
 func _fair(run: Dictionary, f: int, from, stops: Array) -> Array:
 	if f >= run.map.floors.size() or run.map.floors[f][0].type == "midboss":
 		var fights := stops.map(func(id): return Run.node(run, id)).filter(func(n): return n.type in ["battle", "elite"] and EchoStore.shares(run, n))
-		return stops if fights.size() >= 3 and fights.any(func(n): return EchoStore.can_meet(run, n)) else []
+		return stops if fights.size() >= 2 and fights.any(func(n): return EchoStore.can_meet(run, n)) else []
 	for n in run.map.floors[f]:
 		if from != null and not from.next.any(func(id): return int(id) == int(n.id)): continue
 		if n.type == "event": continue   # a challenge taken there lies on the next fight, which then makes and meets none
