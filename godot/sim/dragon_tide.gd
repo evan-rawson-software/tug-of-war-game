@@ -82,7 +82,9 @@ static func bringDown(st: Dictionary, u: Sim.Unit, e: Sim.Unit) -> void:
 	if e.flying:
 		e.flying = false
 		e.tt = 0.0
-		if st.has("giant"): e.wall = Sim.walled(st, e)
+		if st.has("giant"):
+			e.wall = Sim.walled(st, e)
+			if e.wall >= 0: e.pos = Sim._bar(st, e, e.pos)   # it was over him: it lands on its own side
 		if Sim.truthy(u.traits.get("crash")): Sim.stun(e, float(u.traits.crash))
 		Sim.ab(st, "down", u, e, 0.5, {"on": e.id})
 	e.downT = maxf(e.downT, float(u.traits.down))
