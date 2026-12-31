@@ -7,7 +7,7 @@ from race_automata_ink import rail
 import kits
 U = InkBuilding('dr_fire', ground='own'); U.use('base')
 for o in F.new: keep(o, 9)
-U.palette(stone=('#dcb189', '#a07257', '#4a3130'), own=('#a58f82', '#6e5b56', '#2f2529'), ownD=('#55474a', '#352c33', '#151118'), bone=('#fbf1d8', '#cdb08a', '#604540'), hide=('#c9a57f', '#8f6b56', '#44302f'), dirt=('#6b4a43', '#3f2c2f', '#1d1519'))
+U.palette(skin=('#8a4a30', '#562c24', '#251216'), stone=('#dcb189', '#a07257', '#4a3130'), own=('#a58f82', '#6e5b56', '#2f2529'), ownD=('#55474a', '#352c33', '#151118'), bone=('#fbf1d8', '#cdb08a', '#604540'), hide=('#c9a57f', '#8f6b56', '#44302f'), dirt=('#6b4a43', '#3f2c2f', '#1d1519'))
 U.guard = 0; U.door = V((.88, -.38, 0)); U.door_r = .10          # nobody at the door: here the game plants its standard
 rg = random.Random(3)
 
@@ -71,7 +71,7 @@ def hood(x, v, o=0.):
 def scale(x0, w, v0, v1, lift=.07, base=.0, hem=False, ink=1.3, nv=3):
     def fn(u, v):
         b = u * 2 - 1; pt = 1 - .34 * abs(b) ** 1.5; q = .78 + .30 * S(clamp(v * 1.25) * pi * .62); return hood(x0 + b * w * q, v0 + (v1 - v0) * v * pt, base + lift * v * pt + .040 * (1 - abs(b)) * (.3 + .7 * v) - .022 * b * b)[0]
-    c = hood(x0, (v0 + v1) / 2, -.4)[0]; keep(sheet(fn, 4, nv, .024, 'field', 'field', ink, 24, ref=c), 2.)
+    c = hood(x0, (v0 + v1) / 2, -.4)[0]; P_ = 'field' if hem else 'skin'; keep(sheet(fn, 4, nv, .024, P_, P_, ink, 24, ref=c), 2.)
     if hem: E = [fn(i / 6, 1.) for i in range(7)]; keep(rail([p + (p - c).normalized() * .008 for p in E], [p - c for p in E], .020, .024, 'metal', .8), 1.6)
     n = hood(x0, (v0 + v1) / 2)[1]; rib([(fn(.5 + .12 * S(x0 * 9), k) + n * .010, n) for k in (.52, .68, .84)], .007, 'ink') if hem or int(x0 * 50) % 2 else None
 XS = lambda n, off: [(-1 + 2 * (i + .5) / n) * .86 for i in range(n)] if not off else [(-1 + 2 * i / n) * .86 for i in range(n + 1)]

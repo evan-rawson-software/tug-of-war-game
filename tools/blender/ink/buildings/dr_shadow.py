@@ -6,7 +6,7 @@ from race_orcbeasts_ink import hoop
 from ink_build import *
 U = InkBuilding('dr_shadow', ground='dirt'); U.use('base')
 for o in F.new: keep(o, 9)
-U.palette(dirt=('#a8836e', '#6e5152', '#33232e'), stone=('#d9b88e', '#977160', '#442f39'), own=('#ffeb8c', '#ffdf6c', '#f0c552'), ownD=('#7e5b52', '#4f3740', '#241722'), clothD=('#4a2c62', '#2f1a44', '#190c28'), cloth=('#a888a8', '#735a80', '#3a2a4a'), wood=('#a9744c', '#6c4634', '#2d1b1f'), hide=('#dcbf98', '#a98468', '#54383a'))
+U.palette(skin=('#6e4a86', '#452c5c', '#1e112b'), dirt=('#a8836e', '#6e5152', '#33232e'), stone=('#d9b88e', '#977160', '#442f39'), own=('#ffeb8c', '#ffdf6c', '#f0c552'), ownD=('#7e5b52', '#4f3740', '#241722'), clothD=('#4a2c62', '#2f1a44', '#190c28'), cloth=('#a888a8', '#735a80', '#3a2a4a'), wood=('#a9744c', '#6c4634', '#2d1b1f'), hide=('#dcbf98', '#a98468', '#54383a'))
 EYE, NIGHT = 'own', 'clothD'; SD = (-1, 1)
 U.door = V((.575, -.83, 0)); U.guard = .66; U.door_r = .10
 def curve(P, n=41): r = spline([V(p) for p in P], n); return lambda t: (lambda q: r[min(n - 2, int(q))].lerp(r[min(n - 2, int(q)) + 1], q - min(n - 2, int(q))))(clamp(t) * (n - 1))
@@ -55,7 +55,7 @@ SK = [((-.47, .50, .34), .60, .34, .34), ((-.47, .50, .42), .80, .45, .45), ((-.
 def lumpy(p):
     for c, r, h in LUMP: d = (p - V(c)).length; p = p + (p - SC_).normalized() * h * max(0, 1 - d / (r * 1.7))
     return p
-sa = keep(T(loft([[lumpy(q) for q in kr(c, rx, yf, yb, 0, 18, .15, 2.2)] for c, rx, yf, yb in SK], smooth=30), 'field', 1.7), 3.5); ns = D.near([sa])
+sa = keep(T(loft([[lumpy(q) for q in kr(c, rx, yf, yb, 0, 18, .15, 2.2)] for c, rx, yf, yb in SK], smooth=30), 'skin', 1.7), 3.5); ns = D.near([sa])
 def rope(pts, w=.030, pal='leather'):
     P = [ns(p) for p in pts]; return keep(T(loft([[p + n * .004 + UP * w, p + n * w * 1.5, p + n * .004 - UP * w] for p, n in P], closed=True, smooth=30), pal, .9), 2)
 rope([V((-.50 + S(a) * 1.2, .5 - C(a) * .8, .83 - .10 * C(a - .6))) for a in [2 * pi * i / 18 for i in range(18)]])
@@ -64,7 +64,7 @@ with D.At(NK):
     hoop((0, 0, 0), XX * .225, YY * .180, .045, .040, 11, 'leather', 1.)
     for s in SD: leaf([(s * .03, -.21, .0), (s * .10, -.27, -.05), (s * .13, -.27, -.19 - .05 * s)], [.022, .026, .012], .6, (0, -1, .1), 0, 'leather', .7)
 def mouth(u, v): a = 2 * pi * u; w = 1 + .13 * C(a * 5 + .6) * v; r = mix(.20, .375, v ** .8) * w; return NK @ V((S(a) * r, -C(a) * r * .86, .01 + .20 * v + .035 * C(a * 5 + .6) * v))
-keep(sheet(mouth, 15, 2, .018, 'field', 'ink', 1.5, 40, closed=True, ref=tuple(NK @ V((0, 0, .5)))), 3)
+keep(sheet(mouth, 15, 2, .018, 'skin', 'ink', 1.5, 40, closed=True, ref=tuple(NK @ V((0, 0, .5)))), 3)
 with D.At(NK): T(loft([ring((0, 0, z), r, r * .86, 9) for z, r in ((.06, .20), (.13, .27))], smooth=0), 'ink', 0)
 for a, z0, z1 in ((-.5, 1.10, .84), (.25, 1.10, .93), (.9, 1.09, .80), (1.9, 1.10, .88), (2.8, 1.10, .84), (3.7, 1.10, .90), (4.7, 1.10, .84)):       # folds that run down from the rope
     rib([(p + n * .010, n) for p, n in [ns(V((-.60 + S(a) * k, .49 - C(a) * k * .75, z - .09))) for z, k in [(mix(z0, z1, t / 5), mix(.45, 1., t / 5)) for t in range(6)]]], .016, 'ink', ends=(1, 0))

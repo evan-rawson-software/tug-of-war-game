@@ -5,7 +5,7 @@ from dragon_sails import *
 from race_orcbeasts_ink import paw
 U = InkBuilding('dr_light', ground='dirt'); U.use('base')
 for o in F.new: keep(o, 9)
-U.palette(stone=('#f0cf98', '#bb8e62', '#573c3a'), own=('#cfa06a', '#8d6047', '#40292d'), hide=('#fbf0d6', '#d6bd98', '#86695a'), bone=('#fdf3dc', '#cdb08e', '#63494a'), wood=('#80573f', '#56372d', '#2a1a1b'), hair=('#ecc765', '#b3803a', '#5b3a28'), dirt=('#a9825f', '#735447', '#33232a'))
+U.palette(skin=('#fff7e2', '#e6d2ab', '#8c6f5a'), stone=('#f0cf98', '#bb8e62', '#573c3a'), own=('#cfa06a', '#8d6047', '#40292d'), hide=('#fbf0d6', '#d6bd98', '#86695a'), bone=('#fdf3dc', '#cdb08e', '#63494a'), wood=('#80573f', '#56372d', '#2a1a1b'), hair=('#ecc765', '#b3803a', '#5b3a28'), dirt=('#a9825f', '#735447', '#33232a'))
 CX = -.5; Z1, Z2, Z3 = .27, .54, .84
 U.door = V((-.79, -.66, Z1)); U.guard = .80; U.door_r = .11
 rg = random.Random(8)
@@ -71,7 +71,7 @@ for s in (-1, 1):
 TN = .64; HB = V((CX, .98, 1.30)); FN = V((0, -C(TN), S(TN))); FU = V((0, S(TN), C(TN))); NR = 9; RA = [math.radians(-126 + 31.5 * i) for i in range(NR)]
 def RL(i): a = RA[i]; return min((.86, .76)[i % 2] * (1 - .16 * abs(a) / 2.2), .650 / max(.01, abs(S(a))))
 RY = [ray3(HB, FU * C(a) + XX * S(a) - FN * .06, RL(i), FN * -.05) for i, a in enumerate(RA)]
-WEB = [leather(RY[i], RY[i + 1], .90, .17, FN * -.05, nu=4, ref=HB + FN * 3, t0=.12) for i in range(NR - 1)]
+WEB = [leather(RY[i], RY[i + 1], .90, .17, FN * -.05, nu=4, ref=HB + FN * 3, t0=.12, pal='skin', hem='field') for i in range(NR - 1)]
 for o, _ in WEB: keep(o, 3.6)
 for i, f in enumerate(RY): thorn_(lambda t, f=f: f(t) + FN * .012, (.038, .032)[i % 2], up=FN, k=1.6, t0=.10)
 # its hub: a dish of copper; the mast, and the bones that prop it from behind
@@ -110,7 +110,7 @@ javelin((.40, -1.28, .30), (.35, .10, -1), .24, 1., .09)          # one that fel
 for x, y, h in ((.07, -.56, .90), (.95, -.56, .87)): keep(D.sweep([(x, y, 0), (x + .02, y + .01, h * .6), (x, y - .03, h)], [.032, .028, .010], 'bone', (0, -1, 0), .3, 6, .9, 30), 1.4)
 bk = spline([V((.07, -.57, .80)), V((.32, -.55, .70)), V((.51, -.55, .82)), V((.72, -.55, .69)), V((.95, -.57, .77))], 13)
 def aw(u, v): q = u * 12; i = min(11, int(q)); p = bk[i].lerp(bk[i + 1], q - i); return p + V((.05 * v * v, -.045 * v + .022 * S(u * 9 + v * 2) * v, -(.62 - .16 * abs(S(u * pi * 2.)) ) * v * (p.z / .8)))
-aws = keep(sheet(aw, 12, 4, .014, 'field', 'field', 1.4, 40, ref=(.5, 3, .4)), 3); hem_(aws, 'hide', .74); aws['freev'] = [0.] * len(aws.data.vertices)
+aws = keep(sheet(aw, 12, 4, .014, 'skin', 'skin', 1.4, 40, ref=(.5, 3, .4)), 3); hem_(aws, 'field', .74); aws['freev'] = [0.] * len(aws.data.vertices)
 beam((.51, -.518, 0), (.51, -.530, .88), .024, 'wood', .8, 5)
 # ------------------------------------------------------------------ odds
 for x, y, rx, ry, h, sd in ((-.10, .30, .05, .16, .04, 3), (.12, -1.0, .06, .09, .04, 6), (-.93, .30, .03, .12, .04, 7)): drift(x, y, rx, ry, h, 0, 7, sd)

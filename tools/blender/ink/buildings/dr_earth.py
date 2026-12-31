@@ -6,7 +6,7 @@ from ink_build import *
 from race_automata_ink import rail
 U = InkBuilding('dr_earth', ground='own'); U.use('base')
 for o in F.new: keep(o, 9)
-U.palette(stone=('#dfc397', '#a48562', '#4d3b38'), own=('#b39a80', '#7a6258', '#33272c'), ownD=('#6d5f58', '#443a3b', '#1b161c'), dirt=('#dc9c2c', '#a3661c', '#4a2a18'), bone=('#eadcbe', '#b09a7c', '#55413f'), cloth=('#7d3d4c', '#512637', '#24111b'), hide=('#8b7f86', '#5a4f5c', '#2a222d'))      # hide: slate, between the gold and the golden roofs of the faction
+U.palette(leaf=('#7e9158', '#4d5d3a', '#232c22'), stone=('#dfc397', '#a48562', '#4d3b38'), own=('#b39a80', '#7a6258', '#33272c'), ownD=('#6d5f58', '#443a3b', '#1b161c'), dirt=('#dc9c2c', '#a3661c', '#4a2a18'), bone=('#eadcbe', '#b09a7c', '#55413f'), cloth=('#7d3d4c', '#512637', '#24111b'), hide=('#8b7f86', '#5a4f5c', '#2a222d'))      # hide: slate, between the gold and the golden roofs of the faction
 GX = -1.13                                           # the middle of the gate
 U.door = V((GX - .03, -.80, .07)); U.guard = .86; U.door_r = .10
 rg = random.Random(7)
@@ -53,7 +53,7 @@ for n, t0, t1, ph, lift, base, hem in ((13, .58, 1.15, .5, .17, -.02, True), (11
     for i in range(n):
         s = (i + ph) / n
         if hem and abs(((s - SG + .5) % 1) - .5) < .055: continue
-        SCALES.append(great_scale(s, .5 / n * 1.10, t0, t1, 'field' if n != 11 else 'hide', lift, base, hem))
+        SCALES.append(great_scale(s, .5 / n * 1.10, t0, t1, {13: 'field', 11: 'hide', 9: 'leaf'}[n], lift, base, hem))
 # its crown: gold scales that lap toward the tower, each with its point up
 RID = [(-1.42, .30), (-1.12, .33), (-.80, .34), (-.46, .33), (-.12, .31), (.20, .28)]
 def top(x): return V((x, VC.y, WALL + .03 + HX(x - VC.x)))

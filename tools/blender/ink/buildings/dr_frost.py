@@ -4,7 +4,7 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(
 from dragon_sails import *
 U = InkBuilding('dr_frost', ground='own'); U.use('base')
 for o in F.new: keep(o, 9)
-U.palette(stone=('#e0cdb0', '#a08c84', '#463c4b'), own=('#7d8092', '#4d5063', '#1f202c'), ownD=('#565a6d', '#353848', '#14151e'), hide=('#f8f1de', '#cfc0b0', '#776468'), bone=('#f6ead0', '#c3a582', '#5d4440'), cloth=('#dfe3d6', '#8fa0a3', '#333e4c'), wood=('#8a6a55', '#57404a', '#231a25'))
+U.palette(skin=('#bfe0ea', '#86aec6', '#34506c'), stone=('#e0cdb0', '#a08c84', '#463c4b'), own=('#7d8092', '#4d5063', '#1f202c'), ownD=('#565a6d', '#353848', '#14151e'), hide=('#f8f1de', '#cfc0b0', '#776468'), bone=('#f6ead0', '#c3a582', '#5d4440'), cloth=('#dfe3d6', '#8fa0a3', '#333e4c'), wood=('#8a6a55', '#57404a', '#231a25'))
 MX, MY = 1.0, -.30
 U.door = V((MX - .06, MY - .15, 0)); U.guard = .62; U.door_r = .02          # the brow hangs over its back, at .7: it is .62 high
 W = Vault([(MX, MY), (MX, -.02), (.96, .32), (.70, .555), (.30, .585), (-.20, .565), (-.62, .555), (-.86, .55)], [.36, .385, .40, .39, .385, .375, .36, .34], [.76, .80, .82, .80, .78, .74, .68, .60])
@@ -14,7 +14,7 @@ c = W.c(1); ec = [W.raw(1, a) for a in (-1, -.75, -.5, -.25, 0, .25, .5, .75, 1)
 surf = lambda sd: lambda u, a: (W.at(u, sd * a, .03), W.nrm(u, sd * a))
 for sd in (-1, 1):
     W.scales(.08, .955, sd * .10, sd * .37, 9 if sd < 0 else 11, .030, .046, point=.15)
-    W.scales(.07, .96, sd * .33, sd * .53, 9 if sd < 0 else 11, .012, .034, half=.5, point=.15)
+    W.scales(.07, .96, sd * .33, sd * .53, 9 if sd < 0 else 11, .012, .034, half=.5, point=.15, pal='skin')
     for i in range(9 if sd < 0 else 11):        # a keel on each scale
         u = mix(.08, .955, (i + .5) / (9 if sd < 0 else 11))
         if i % 2 == (sd > 0): detail(rib([(W.at(u, sd * a, o), W.nrm(u, sd * a)) for a, o in ((.20, .055), (.32, .072), (.42, .084))], .009, 'ink'))
@@ -30,7 +30,7 @@ for u, L, a in zip(SU, SL, SA):
     t = W.t(u); a = math.radians(a); d = UP * C(a) + t * S(a) + YY * .10 * (u > .3); SPN.append(ray3(W.at(u, 0) - UP * .07, d, L + .07, (t * C(a) - UP * S(a)) * L * .16))
 for i, f in enumerate(SPN): thorn_(f, (.034, .042, .048, .050, .050, .046, .040, .032)[i], up=W.side(SU[i]))
 SAIL = []
-for i in range(7): SAIL.append(leather(SPN[i], SPN[i + 1], .88, .16, W.side((SU[i] + SU[i + 1]) / 2) * (.035 if i % 2 else -.035)))
+for i in range(7): SAIL.append(leather(SPN[i], SPN[i + 1], .88, .16, W.side((SU[i] + SU[i + 1]) / 2) * (.035 if i % 2 else -.035), pal='skin', hem='ownD'))
 for i in range(7):          # thorny plates at its root
     for sd in (-1, 1): u = (SU[i] + SU[i + 1]) / 2 - .02; p, n = W.at(u, sd * .10, .02), W.nrm(u, sd * .3); keep(scale_(p, n, .24, .085, 'own', W.t(u) * 1. - UP * .1 + W.side(u) * sd * .35, .8, .02), 1.4)
 # ------------------------------------------------------------------ the mouth: an arch, frills, two horns, teeth of ice

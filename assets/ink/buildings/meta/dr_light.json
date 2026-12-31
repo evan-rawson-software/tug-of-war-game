@@ -57,6 +57,11 @@
   5579
  ],
  "palette": {
+  "skin": [
+   "#fff7e2",
+   "#e6d2ab",
+   "#8c6f5a"
+  ],
   "stone": [
    "#f0cf98",
    "#bb8e62",

@@ -6,7 +6,7 @@ from race_orcbeasts_ink import hoop
 from ink_build import *
 U = InkBuilding('dr_storm', ground='stone'); U.use('base')
 for o in F.new: keep(o, 9)
-U.palette(stone=('#dcc6b4', '#9b827e', '#493b4a'), own=('#b2abc4', '#7b7294', '#342d46'), ownD=('#665c80', '#3f3756', '#1b1628'), bone=('#f6efe4', '#bfb0b0', '#594e62'), wood=('#a9907c', '#6c5558', '#2e2434'), dirt=('#c3b5b4', '#8a7a86', '#463c50'))
+U.palette(skin=('#8f7cc0', '#5f4d93', '#2a2048'), stone=('#dcc6b4', '#9b827e', '#493b4a'), own=('#b2abc4', '#7b7294', '#342d46'), ownD=('#665c80', '#3f3756', '#1b1628'), bone=('#f6efe4', '#bfb0b0', '#594e62'), wood=('#a9907c', '#6c5558', '#2e2434'), dirt=('#c3b5b4', '#8a7a86', '#463c50'))
 PX, PY, PZ = -1.24, -.80, .61                         # the perch where one of the two waits
 U.door = V((PX, PY, 0)); U.guard = 1.30; U.door_r = 0        # it hovers: its feet are at .47 of that height, on the perch's bar
 SD = (-1, 1); m2 = lambda s, p: V((s * p[0], p[1], p[2]))
@@ -53,7 +53,7 @@ for s in SD:
                 if i == R - 1 and not back: t *= mix(1, step(min(u, .995)), v)
                 return wp(s, u, t, back) + wn(s, u, t, back) * (.010 + .030 * v + .010 * (R - i))
             if i < R - 1:       # only its last row is seen from below
-                m = nn * 2; vs = [fn(a / m, v) for a in range(m + 1) for v in (0, 1)]; ROOF.append(keep(raw(vs, [(2 * a, 2 * a + 1, 2 * a + 3, 2 * a + 2) for a in range(m)], 'field', 1.2, 0., lambda c: V((0, 1 if back else -1, 1.5)), 26), 9)); detail(rib([(fn(a / m, 1) + wn(s, min(.98, a / m), t1, back) * .004, wn(s, min(.98, a / m), t1, back)) for a in range(m + 1)], .0085, 'ink', ends=(1, 1))); continue
+                m = nn * 2; vs = [fn(a / m, v) for a in range(m + 1) for v in (0, 1)]; ROOF.append(keep(raw(vs, [(2 * a, 2 * a + 1, 2 * a + 3, 2 * a + 2) for a in range(m)], 'skin', 1.2, 0., lambda c: V((0, 1 if back else -1, 1.5)), 26), 9)); detail(rib([(fn(a / m, 1) + wn(s, min(.98, a / m), t1, back) * .004, wn(s, min(.98, a / m), t1, back)) for a in range(m + 1)], .0085, 'ink', ends=(1, 1))); continue
             o = sheet(fn, nn * 2, 2 if not back and i == R - 1 else 1, .016, 'field', 'ink', 1.2, 26, ref=(s * .7, -.35, .3)); o['freev'] = [0.] * len(o.data.vertices); ROOF.append(keep(o, 4 if back else 9))
 T(loft([[V((x, y, z)) for y, z in ((-.62, .52), (-.36, zz), (-.02, .52))] for x, zz in ((-1.36, .72), (-.74, 1.06), (0, .92), (.74, 1.06), (1.36, .72))], (True, True), 0), 'ink', 0)
 nr = D.near(ROOF); top_ = ray(ROOF, (0, 0, -1), .0)

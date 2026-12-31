@@ -88,7 +88,7 @@ def scalehat(c, r0, H, rows, n, bend, hollow=1.25, flare=.36, lap=.80):
                 for Q, q in ((E1, .02), (E2, -.026 - .012 * k)): te = max(tb + q, -.10); Q.append(at(t0) + d * (low(te) + .020) + UP * H * (te - t0))
         if low: m = n * 2; keep(raw(E1 + E2, [(j, (j + 1) % m, m + (j + 1) % m, m + j) for j in range(m)], 'ink', 0, None, lambda c: V((c.x - HX, c.y - HY, .3))), 9)          # the shadow under its points, drawn with a brush
         low = lambda t, a=r0_, b=max(pr(t1), .004), u=t0, v=t1: mix(a, b, (t - u) / (v - u))
-        keep(T(loft([D_, B, A], (False, i == rows - 1), 22), 'field', 1.5, back=('ink', lambda p, m=n * 2: p.index < m)), 6)
+        keep(T(loft([D_, B, A], (False, i == rows - 1), 22), 'field' if i == 0 else 'leaf', 1.5, back=('ink', lambda p, m=n * 2: p.index < m)), 6)
     return at(1)
 tip = scalehat((HX, HY, HZ), .47, .60, 4, 8, (.05, .02))
 T(loft([[V((HX + r * S(2 * pi * i / 8), HY - r * C(2 * pi * i / 8), z)) for r, z in ((.40, HZ + .00), (.455, HZ + .02), (.455, HZ + .05), (.40, HZ + .07))] for i in range(8)], closed=True, smooth=0), 'metal', .7)
@@ -149,7 +149,7 @@ for i in range(3):
     A = [AW(u, v0) + UP * (.004 + .010 * i) for u in [q / 12 for q in range(13)]]; B = []
     for q in range(13): j = ((q + (i % 2)) % 2); p = AW(q / 12, v1); B.append(p + V((0, -.055 * j, -.045 * j + .040 + .004 * i)))
     C1 = [p + V((0, .03, -.030)) for p in B]; C2 = [p - UP * .035 for p in A]; k = 13
-    AWS.append(keep(raw(A + B + C1 + C2, [(q, q + 1, k + q + 1, k + q) for q in range(12)] + [(k + q, k + q + 1, 2 * k + q + 1, 2 * k + q) for q in range(12)], 'field', 1.2, None, V((0, -.5, 1)), 28), 9)); keep(raw(C1 + C2, [(q, q + 1, k + q + 1, k + q) for q in range(12)], 'ink', 0, None, -UP), 2)
+    AWS.append(keep(raw(A + B + C1 + C2, [(q, q + 1, k + q + 1, k + q) for q in range(12)] + [(k + q, k + q + 1, 2 * k + q + 1, 2 * k + q) for q in range(12)], 'field' if i == 2 else 'leaf', 1.2, None, V((0, -.5, 1)), 28), 9)); keep(raw(C1 + C2, [(q, q + 1, k + q + 1, k + q) for q in range(12)], 'ink', 0, None, -UP), 2)
 keep(T(loft([[V((x, y, z)) for y, z in ((-.285, .775), (-.33, .79), (-.32, .835), (-.28, .83))] for x in (.55, 1.43)], smooth=0), 'metal', .9), 1.5)
 for x in (.60, 1.38): D.sweep([(x, -.66, .0), (x + (.03 if x > 1 else -.03), -.70, .28), (x, -.655, .55)], [.036, .030, .026], 'bone', (0, -1, 0), .3, 6, 1., 30, 6)
 # the desk, the ledger, a scale to weigh with
