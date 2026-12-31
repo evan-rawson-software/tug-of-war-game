@@ -71,10 +71,11 @@ func forge_numbers() -> int:
 	var View = load("res://godot/ui/core/upgrade_view.gd")
 	var CT = load("res://godot/ui/core/card_text.gd")
 	var fails := 0
+	var past := {}   # whether upgrades came out too good for Rough Diamond, and whether some didn't
 	var all: Array = Run.RELICS().map(func(r): return [r.id])
 	for relics in [[], ["r_gem", "r_nest", "r_egg"]] + all:
 		for boons in [{}, {"vigor": 2, "might": 3, "haste": 2}] if relics.size() != 1 or relics[0] == "r_gem" else [{}]:
-			var run: Dictionary = Run.newRun(80, 0, null, not boons.is_empty())   # a seed whose upgrades take three of the four past Rough Diamond
+			var run: Dictionary = Run.newRun(80, 0, null, not boons.is_empty())
 			run.shop = null; run.phase = "loadout"; run.pool = []
 			for x in [["h_fire", [-20, -18]], ["o_fire", [0, 0]], ["e_frost", [8, 10]], ["d_storm", [-5, 2]]]: Run.addToPool(run, x[0], x[1])
 			run.relics = relics.duplicate()
@@ -85,7 +86,9 @@ func forge_numbers() -> int:
 				var v: Dictionary = View.of(run, e)
 				var got := [v.rows.map(func(r): return r.was), v.rows.map(func(r): return r.now)]
 				var held: bool = relics.has("r_gem") and v.unit
-				if v.loses != ("r_gem" if held and e.id != "e_frost" else ""): print("FAIL: %s with %s loses '%s'" % [e.id, relics, v.loses]); fails += 1
+				var rank: int = Run.rollRank(Run.upgraded(run, e).roll)
+				if held: past[rank > int(Run.GD.CFG.gemRank)] = true
+				if v.loses != ("r_gem" if held and Run.rollRank(e.get("roll")) <= int(Run.GD.CFG.gemRank) and rank > int(Run.GD.CFG.gemRank) else ""): print("FAIL: %s with %s loses '%s'" % [e.id, relics, v.loses]); fails += 1
 				for r in v.rows:
 					if not held and r.way < 0: print("FAIL: %s with %s: %s falls" % [e.id, relics, r]); fails += 1
 				if not v.unit: continue
@@ -98,6 +101,7 @@ func forge_numbers() -> int:
 					var mine: Dictionary = View.sent(run, Run.defFor(one.pool.filter(func(x): return x.key == e.key)[0]), 1)   # what every screen shows of a building you own
 					if not ["hp", "dmg", "ivl", "n"].all(func(k): return is_equal_approx(float(mine[k]), float(u[k]))): print("FAIL: %s with %s, %s: a sheet says %s, its card in battle %s" % [e.id, relics, boons, mine, u]); fails += 1
 					if got[i] != [CT.hp(u.hp), CT.num(u.dmg)]: print("FAIL: %s with %s, %s: the Forge says %s, its card in battle %s" % [e.id, relics, ["before", "after"][i], got[i], [CT.hp(u.hp), CT.num(u.dmg)]]); fails += 1
+	if past.size() < 2: print("FAIL: this seed's upgrades all fall on one side of Rough Diamond"); fails += 1
 	return fails
 
 # a battle opens with nothing in hand, so that you pick the first building (Evan, 2026-12-27), and in co-op you place your own, whichever
