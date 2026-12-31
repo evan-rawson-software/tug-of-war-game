@@ -34,6 +34,15 @@ func _finding() -> void:
 	var n := 0
 	for i in 60000: n += int(Run.isAether(Run.rollFor(r)))
 	ok(n > 500 and n < 700, "about 1%% of offers: %d of 60000" % n)
+	# aetherMore comes on top once you own one, and only then
+	var usual: float = Run.CFG().aetherMore
+	Run.CFG().aetherMore = 0.05
+	ok(is_equal_approx(Run.aetherChance(r), 0.01), "no more before the first")
+	r.pool.append({"key": "kA", "id": "o_earth", "faction": "Orcs", "element": A})
+	n = 0
+	for i in 20000: n += int(Run.isAether(Run.rollFor(r)))
+	ok(is_equal_approx(Run.aetherChance(r), 0.06) and n > 1050 and n < 1350, "about 6%% once you own one: %d of 20000" % n)
+	Run.CFG().aetherMore = usual
 	# a run is the same as it was but for the Aether marks
 	var traits: float = Run.CFG().traitChance
 	GD.RUN.RUN_CFG.traitChance = 0.0   # a building with a trait has a lower roll at most, and no Aether

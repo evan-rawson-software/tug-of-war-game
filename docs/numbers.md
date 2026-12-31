@@ -163,6 +163,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `uniqueChance` | How many runs hold a unique building (2 in 3). |
 | `uniqueFrom`, `uniqueLate` | It lies in the first market or elite reward. From this floor on (0 is the first) it may also turn up in any other battle's reward, with this chance; the mid-run boss has it if nothing else did. |
 | `aetherChance` | How often a building on offer comes as Aether in place of its own element (Evan: 1%). |
+| `aetherMore` | Added to that chance while you own an Aether building, so that its bonuses at 2 and 3 can happen. 0 until Evan picks. |
 | `traitChance`, `traitRank` | How often a building that spawns units comes with a trait (one in six), and the best colour it can then have, counted from 0: a trait or a high roll, never both (Ozrith's come with one whatever they roll). |
 | `RUN.TRAITS` | The traits: what each `gives` its units (`thorns`: the share of a melee hit sent back; `shielded`: a shield of this much at level 1, growing with the level, so it does most for small units; `volatile`: the explosion's radius and damage at level 1, growing with the level; `freezing`: seconds, on each unit's first hit; `vampiric`: the share of its damage it heals; `splitting`: the share of its health and damage each small copy has) and the buildings it `never` comes on, since they do the same already. |
 | `shopBuildings`, `shopRelics`, `price`, `relicPrice`, `sellPct`, `minPool` | Markets: what is for sale and for how much, what a sale pays back, and the last building you can't sell. |
