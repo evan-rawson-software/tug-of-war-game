@@ -141,7 +141,7 @@ func run() -> bool:
 			pace(what, now - from)
 			var mine := seen.filter(func(x): return x[2].mine)
 			ok(mine.filter(func(x): return x[2].key == "Orcs").size() == 2, what + ": War Drums in rounds 3 and 6")
-			ok(mine.filter(func(x): return x[2].key == "q_beggar").size() == 2, what + ": the Hall too")
+			ok(mine.filter(func(x): return x[2].key == "q_beggar").size() == 3, what + ": the Hall in rounds 2, 4 and 6")
 			ok(mine.any(func(x): return x[2].key == "Storm"), what + ": Thunderhead shows")
 			for k in ["Orcs", "Storm", "q_beggar"]: ok(mine.filter(func(x): return x[2].key == k and x[2].name != "").size() == 1, "%s: %s says its name once a battle" % [what, k])
 			ok(seen.all(func(x): return x[2].mine or x[2].name == ""), what + ": nobody else's says it")
