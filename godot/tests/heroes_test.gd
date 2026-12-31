@@ -48,6 +48,7 @@ func _building() -> void:
 	var at = _spot("n_brunna")
 	var b: Sim.Building = Sim.place(st, 0, "n_brunna", at[0], at[1], at[2])
 	ok(b != null, "placed")
+	ok(C.heroUp < 0.8 and Sim.upgradeCost(st.sides[0], b) == Sim.priced(b.def.cost * C.upBase * C.heroUp), "his levels cost less than another building's of his price")
 	Sim.startRound(st)
 	var mine := func(): return st.units.filter(func(u): return u.hero and not u.dead)
 	ok(mine.call().size() == 1 and mine.call()[0].bounty > 0, "one hero, who pays a bounty")

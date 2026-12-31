@@ -908,6 +908,7 @@ static func freeUpgrade(side: SideState, b: Building) -> bool:
 static func upgradeCost(side: SideState, b: Building) -> float:
 	if freeUpgrade(side, b): return 0.0
 	var c = float(b.def.cost) * (C("upBase") + C("upStep") * (b.level - 1))
+	if isHero(b.def): c *= C("heroUp")
 	var lv = side.lv("Dwarves")
 	c *= beggar(side, b.def)
 	if wide(side, "Dwarves") or (lv >= 2 and b.def.faction == "Dwarves"):
