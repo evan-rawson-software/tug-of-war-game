@@ -56,7 +56,7 @@ def act_walk(u):
     # it swims: the wave starts behind a head that hardly stirs, grows on its way down the cord and leaves through the streamers; every coin lifts as the wave goes under it
     def at(f):
         t = f / NW; P = []
-        for i in range(9): q = i / 8; e = mix(.11, .50, q ** .55); a = TAU * (1.12 * q - t) + 1.9; P.append(V((.42 * e * math.sin(a - .9), -.68 + 1.80 * q + .04 * math.cos(2 * a), 2.18 - .20 * smooth(0, .6, q) + .12 * q + e * math.sin(a))))
+        for i in range(9): q = i / 8; e = mix(.11, .45, q ** .5); a = TAU * (1.12 * q - t) + 1.9; P.append(V((.42 * e * math.sin(a - .9), -.68 + 1.80 * q + .04 * math.cos(2 * a), 2.18 - .20 * smooth(0, .6, q) + .12 * q + e * math.sin(a))))
         a = TAU * (-t) + 1.9; return pose(P, y=.10 * math.cos(a + .6), z=.075 * math.sin(a - .5), pitch=.05 * math.sin(a), head=-.06 - .14 * math.cos(a), turn=.06 * math.sin(a), jaw=-.14 + .06 * math.sin(a), wave=(.42, -.25 + 1.2 * ((t + .35) % 1.)), open_=.05, fan=-.12 + .14 * math.sin(a), fold=.22 + .16 * math.sin(a))
     swim(u, NW, at, True)
 

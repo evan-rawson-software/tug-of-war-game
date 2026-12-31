@@ -28,7 +28,7 @@ def bones(B):
     return {k: (p, tuple(h)) for k, (p, h) in P.items()}
 U = InkUnit('coinwyrm', bones, old='gargoyle'); H = U.H
 U.rope = dict(rest=ROPE, SB=SB, CS=CS, NC=NC, LEN=LEN, flank=flank)          # for the moves
-U.palette(skin=('#5b6a63', '#353f40', '#171b1f'), skinD=('#39424a', '#232731', '#111218'), hide=('#f0ddae', '#b8976f', '#574038'), bone=('#f6ead0', '#c3a582', '#5d4440'), own=('#86a892', '#4f7467', '#22333a'), ownD=('#f6e7c0', '#c9ad7c', '#6d5440'))
+U.palette(skin=('#7b9287', '#4a5d5a', '#1b2226'), skinD=('#39424a', '#232731', '#111218'), hide=('#f0ddae', '#b8976f', '#574038'), bone=('#f6ead0', '#c3a582', '#5d4440'), own=('#86a892', '#4f7467', '#22333a'), ownD=('#f6e7c0', '#c9ad7c', '#6d5440'))
 HIDE, DARK, BEL, GREEN = 'skin', 'skinD', 'hide', 'own'
 def sw(s):
     """The cord's bones at s."""
@@ -47,10 +47,10 @@ while q < LEN * .62:
     def fn(u, v, q=q, L=L): b = (u * 2 - 1) * .95; s = q + L * 1.45 * v * (1 - .25 * abs(b)); r = core(s) + .012 + .030 * v; return ROPE.at(s) @ V((S(b) * r * .95, 0, -C(b) * r * 1.12 + .02))
     at_(sheet(fn, 4, 1, .013, BEL, 'ink', .9, 24, ref=ROPE.at(q).to_translation()), q + L * .4); q += L
 
-q = .20
+q = .04
 while q < LEN - .10:          # and down its back, between the coins, plates in the side's colour
     L = mix(.22, .13, q / LEN)
-    def fn(u, v, q=q, L=L): b = (u * 2 - 1) * 1.0; s = q + L * 1.45 * v * (1 - .30 * abs(b)); r = core(s) + .010 + .034 * v; return ROPE.at(s) @ V((S(b) * r * .98, 0, C(b) * r * 1.02 + .02))
+    def fn(u, v, q=q, L=L): b = (u * 2 - 1) * mix(1.35, 1.0, sm(.3, 1.2, q)); s = q + L * 1.45 * v * (1 - .30 * abs(b)); r = core(s) + .010 + .034 * v; return ROPE.at(s) @ V((S(b) * r * .98, 0, C(b) * r * 1.02 + .02))
     at_(keep(sheet(fn, 2, 1, .013, 'field', 'ink', .9, 24, ref=ROPE.at(q).to_translation()), 1.5), q + L * .4); q += L
 
 # ------------------------------------------------------------------ the coins
@@ -98,7 +98,7 @@ for s in (-1, 1):
     keep(leaf([HP(s * .032, -.255, .058), HP(s * .088, -.170, .104), HP(s * .140, -.040, .134), HP(s * .225, .10, .200)], [.014, .036, .040, 0], .65, HN(s * .55, -.4, .8), 0, 'metal', .9), 1.5)
     leaf([HP(s * .034, -.455, -.085), HP(s * .066, -.38, -.055), HP(s * .064, -.30, -.056), HP(s * .100, -.12, -.050), HP(s * .120, -.01, -.015)], [.008, .016, .018, .018, 0], .3, HN(s, -.1, -.1), 0, 'ink', 0)
     leaf([HP(s * .044, -.44, -.005), HP(s * .070, -.385, .015)], [.014, .004], .5, HN(s * .8, -.6, .4), 0, 'ink', 0)
-    for y, L, w, x in ((-.425, .110, .020, .052), (-.325, .055, .014, .064), (-.22, .070, .014, .072)): claw(HP(s * x, y, -.045), HN(s * .10, .12, -1), L, w, HN(s, -.3, 0), HN(0, 1, 0), 'bone', .25, .4, 0)
+    for y, L, w, x in ((-.425, .135, .024, .054), (-.325, .070, .017, .068), (-.22, .090, .018, .076)): claw(HP(s * x, y, -.045), HN(s * .10, .12, -1), L, w, HN(s, -.3, 0), HN(0, 1, 0), 'bone', .25, .4, 0)
     for y, z, L, w, up_ in ((.03, -.07, .22, .040, -.08), (.06, .01, .26, .044, .06)): leaf([HP(s * .095, y - .02, z), HP(s * (.095 + L * .45), y + L * .42, z + up_ * .4), HP(s * (.095 + L * .60), y + L * .95, z + up_)], [w, w * .92, 0], .30, HN(s * .55, -1, .3), 0, 'field', .8)      # cheek
     HO = [HP(s * .062, .050, .085), HP(s * .115, .20, .165), HP(s * .150, .40, .185), HP(s * .150, .60, .235), HP(s * .095, .76, .370)]
     D.horn(HO, .046, 'bone', 4, 14, HN(0, 0, 1), 1.2, None, 7); keep(F.new[-1], 2.2)
@@ -149,7 +149,7 @@ for i in range(12): a = 2 * pi * i / 12; d = V((0, S(a), C(a))); L = 1. if i % 3
 for i in range(4): a = 2 * pi * i / 4 + pi / 4; d, e_ = V((0, S(a), C(a))), V((0, C(a), -S(a))); keep(leaf([b0 + d * .20 - e_ * .20, b0 + d * .20 + e_ * .20], [.034, .034], .5, XX, 0, 'glow', .6, 0), 4)
 for o in F.new[n0:]: o.data.transform(Matrix.Translation(b0) @ Matrix.Scale(1 / 6, 4) @ Matrix.Translation(-b0)); o.data.update()
 EM = ROPE.at(CS[-1][0]); TM = frame(E0.to_translation(), E0.to_3x3() @ YY, XX) @ Matrix.Diagonal((1.3, 1.6, .55, 1))
-U.kit(crest={'M': HM @ place((0, .04, .020), .80, (.10, 0, 0)), 'bone': 'head'}, shoulders=[{'M': Matrix.Translation(ROPE.at(CS[j][0] + .02) @ V((s * .10, 0, core(CS[j][0])))) @ Matrix.Scale(k, 4), 's': s, 'bone': 's%d' % min(range(NB), key=lambda b: abs(SB[b] - CS[j][0])), 'first': j < 5} for s in (-1, 1) for j, k in ((3, .9), (6, .8))],
+U.kit(crest={'M': HM @ place((0, .02, .040), (1.0, 1.05, 1.1), (.05, 0, 0)), 'bone': 'head'}, shoulders=[{'M': Matrix.Translation(ROPE.at(CS[j][0] + .02) @ V((s * .10, 0, core(CS[j][0])))) @ Matrix.Scale(k, 4), 's': s, 'bone': 's%d' % min(range(NB), key=lambda b: abs(SB[b] - CS[j][0])), 'first': j < 5} for s in (-1, 1) for j, k in ((3, .9), (6, .8))],
       weapon={'M': TM, 'bone': 'tass', 'blade': False}, sign=None, rim=[{'bone': 'fin' + sd, 'points': [(H['fin' + sd] + (ROPE.at(.13).to_3x3() @ V((s * (.3 * C(a) - .28 * S(a)), C(a) * .92, S(a) * .93))) * .55, ROPE.at(.13).to_3x3() @ V((s * .5, C(a), S(a))), 1.3) for a in (-.5, .3, 1.1)]} for s, sd in SIDES],
       back={'M': place(ROPE.at(.42) @ V((0, 0, .10)), .72, (-.3, 0, 0)), 'bone': 's1'}, feet=None)
 
