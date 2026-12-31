@@ -115,7 +115,7 @@ U.use('base', 'neck'); T(loft(rs, smooth=30, closed=True), 'metal', .9); p = sk(
 wt = lambda r, t: (lambda q: r[min(29, int(q))].lerp(r[min(29, int(q)) + 1], q - min(29, int(q))))(clamp(t) * 30); SAIL = {}
 def ww(s, sd):
     def w(c):
-        c = m2(s, c); x = c.x; l = sm(.80, 1.16, x + .10 * c.y); t = sm(.42, .60, x + .10 * min(0, c.y + .47) + .10 * max(0, c.y + .3)); a = sm(.20, .40, x)
+        c = m2(s, c); x = c.x; l = sm(.80, 1.16, x + .10 * c.y); t = sm(.42, .60, x + .10 * min(0, c.y + .47) + .10 * max(0, c.y + .3)); a = sm(.20, .40, x); t *= 1 - .62 * sm(-.42, -.05, c.y) * (1 - sm(.60, .86, x))      # the inmost finger only half follows the hand, or the web would turn inside out as it folds
         return {'wing' + sd: 1 - a, 'wfore' + sd: a * (1 - t), 'wtip' + sd: a * t * (1 - l), 'wlow' + sd: a * t * l}
     return w
 for s, sd in SIDES:
@@ -150,7 +150,7 @@ with D.At(Matrix.Translation((0, 0, DZ))):
 # ------------------------------------------------------------------ lights: small at rest and hidden; the clips blow them up as the charge runs from tail to horns
 U.use('base', 'tip'); T(ball(.020, H['tip'], (1, 1.4, .7), 6, 4, 0), 'glow', 0)
 def burst(bone, r, n=5, seed=0):
-    U.use('base', bone); c = V(H[bone]); T(ball(r * .34, c, 1, 6, 4, 0), 'glow', 0)
+    U.use('base', bone); c = V(H[bone]); T(ball(r * .20, c, 1, 6, 4, 0), 'glow', 0)
     for k in range(n): a = 2 * pi * k / n + seed; d = V((S(a), .35 * C(3 * a), C(a))); bolt(c + d * r * .15, d, d.cross(YY), r * (1.25 if k % 2 else .95), r * .16, (0, -1, .3) if abs(d.y) < .8 else UP, 3, .20, 0, 'glow')
 Q = .06         # their size at rest, against that in the clips (scale 1 / Q)
 for b_, r, sd_ in (('spark', .30, .2), ('spark2', .36, .8), ('spark3', .32, 1.3), ('arc', .34, .4)):
@@ -180,5 +180,15 @@ for lv, ks, w in ((0, (2, 5), .024), (1, (3,), .026), (2, (1, 4), .030)):
     for k in ks[:1] if lv else (2, 5): jump(FP(*FK(-1)[k]), FP(*FK(1)[k]), w * .9, 3 if k < 4 else 2, .16 if k < 4 else .35, EB, 'el')
 U.use('E_Storm_0', 'head'); a = HP(0, .74, .635); bolt(a, HN(0, .75, 1), XX, .27, .055, HN(0, -.7, .7), 3, .22); U.use('E_Storm_1', 'head')
 for s in (-1, 1): bolt(HP(s * .098, .76, .650), HN(s * .9, .5, .8), HN(-s, .3, .8), .26, .040, HN(0, -.7, .7), 3, .22)
+# ------------------------------------------------------------------ all of it was drawn a seventh too large: it is the small one of the family, and it flies in twos
+def shrink(k, c):
+    M = Matrix.Translation(c) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c); I = M.inverted()
+    for os_ in F.groups.values():
+        for o in os_:
+            o.data.transform(M); o.data.update()
+            if o.name in F.wts: F.wts[o.name] = (lambda f: lambda p: f(I @ p))(F.wts[o.name])
+    for b in U.H:
+        if b != 'root': U.H[b] = M @ U.H[b]; U.BONES[b] = (U.BONES[b][0], tuple(U.H[b]))
+shrink(.86, V((0, .04, 2.11)))
 if __name__ == '__main__' or True:
     U.finish()
