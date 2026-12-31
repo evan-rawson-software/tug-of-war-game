@@ -29,7 +29,7 @@ func battle(tags: Array, foes: Array, more := [], rules := {}, mates := []) -> D
 		var want: Array = foes if x.team == 1 else (tags if x.idx == 0 else mates[x.idx / 2 - 1])
 		var key := str([want, x.team, more if x.idx == 0 else []])
 		if _bases.has(key): Sim.setBase(st, x.idx, {"b": _bases[key]})
-		else: _bases[key] = Shots.base_of(st, x.idx, want, 3 + x.team, more if x.idx == 0 else [], 30)
+		else: _bases[key] = Shots.base_of(st, x.idx, want, 3 + x.team, more if x.idx == 0 else [], 90)
 	return st
 
 func fight(st: Dictionary, rounds := 1) -> void:

@@ -62,6 +62,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | teammate | the other players in co-op | partner, ally (allies are units) |
 | allies, enemies | units | friends, foes |
 | Fighter, Tank, Assassin, Glass cannon, Splash, Siege, Swarm, Support, Control, Anti-air, Scaling | what a unit is good for: one word beside its name (`docs/roles.md`) | bruiser, bulwark, nuker, AoE |
+| wave | what Rising Tide sends every few seconds, and what Oren sends once per combat ("Oren's wave"). Enemies come in rounds, never in waves | tide |
 | front line, back line | back line = ranged, caster and siege units | |
 
 ## Keywords
@@ -92,6 +93,8 @@ Use the word everybody knows, then the number. The same word on the card, the st
 | Execute | more damage to enemies on low health | Finisher |
 | Revive | comes back after dying | rise, reassemble |
 | Knockback | pushes back | |
+| Pull | drags an enemy toward the one who does it | Hook, Grasp (only as abilities' names) |
+| Forced to land | a flyer fights on the ground for a moment, where every unit can hit it. On its status: Grounded | knocked down, brought down |
 | Dodge | an attack does nothing to it | evade, miss |
 | Aura | an effect on units from adjacent buildings | |
 

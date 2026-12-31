@@ -99,7 +99,7 @@ func take() -> void:
 		run.event = {"kind": "retag", "title": "The Turncoat's Oath", "keys": run.pool.map(func(p): return p.key), "tags": Run.GD.FACTIONS + Run.GD.ELEMENTS}
 		main.go(); await settle()
 		main.screen._set_pick({"key": run.pool[5].key, "axis": "element", "tag": "Shadow"}); await settle(0.4); await shot("relic_oath")
-		main.screen._set_pick({"key": run.pool[5].key, "axis": "faction", "tag": "Beastkin"}); await settle(0.4); await shot("relic_oath_longest")   # the longest line still fits
+		main.screen._set_pick({"key": run.pool[5].key, "axis": "faction", "tag": "Tidefolk"}); await settle(0.4); await shot("relic_oath_longest")   # the longest line still fits
 	# in battle: the Headsman on the lane, your own deck across it
 	for id in ["headsman", "duel", "hourglass"] if part in ["", "battle"] else []:
 		main.run = clean.duplicate(true)

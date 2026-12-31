@@ -1,4 +1,4 @@
-# The eight commanders (RUN.COMMANDERS): each one's passive, tower, base and building with both its paths, how they meet the battle
+# The ten commanders (RUN.COMMANDERS): each one's passive, tower, base and building with both its paths, how they meet the battle
 # twists, the dares, markets, co-op and the enemy, and that a run saved without one still plays.
 extends "res://godot/tests/test.gd"
 
@@ -40,7 +40,7 @@ func dummy(side: int, pos: float, hp := 1e6) -> Sim.Unit:
 	return Sim.makeUnit(st, side, {"name": "Dummy", "kind": "melee", "hp": hp, "dmg": 0.0, "ivl": 1.0, "rng": 2.5, "spd": 0.0, "dt": "Slashing", "at": "Light", "traits": {}}, pos, 0, null, null, false, 0.0)
 
 func _data() -> bool:
-	ok(GD.RUN.COMMANDERS.map(func(c): return c.id) == ["magra", "odrane", "ilvane", "hadrum", "ysolt", "pell", "ozrith", "fenja"], "eight commanders")
+	ok(GD.RUN.COMMANDERS.map(func(c): return c.id) == ["magra", "odrane", "ilvane", "hadrum", "ysolt", "pell", "ozrith", "fenja", "veyra", "oren"], "ten commanders")
 	for c in GD.RUN.COMMANDERS:
 		var d: Dictionary = GD.DEF[c.building]
 		ok(d.commander == c.id and not GD.BUILDINGS.any(func(b): return b.id == d.id), d.name + " is hers or his, and in no other list")
@@ -251,6 +251,7 @@ func _cradle() -> bool:
 				if mine.size(): hp[n + 1] = mine[0].maxHp
 				if n == 2 and path == "A":
 					var foe := dummy(1, mine[0].pos + 1.0)
+					foe.lat = mine[0].lat   # wherever in the lane it came out
 					Sim.indexUnits(st)
 					Sim.kill(st, mine[0], null, {})
 					ok(foe.stunT > 0, "Last tremor stuns")

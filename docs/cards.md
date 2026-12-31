@@ -224,7 +224,7 @@ Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawin
 
 | Badge | Look | Glyphs |
 |---|---|---|
-| Faction | Filled in the faction colour, white glyph | Humans, Dwarves, Elves, Orcs, Undead, Demons, Beastkin (a paw), Automata (a hex nut) |
+| Faction | Filled in the faction colour, white glyph | Humans, Dwarves, Elves, Orcs, Undead, Demons, Beastkin (a paw), Automata (a hex nut), Dragonkin (a horned dragon's head), Tidefolk (two waves) |
 | Element | Dark disc, glyph in the element colour; the tooltip says what it is strong against and weak to (`godot/ui/core/element_tip.gd`) | Fire, Frost, Storm, Earth, Shadow, Light |
 | Aether | Night-sky disc, a filled star | A four-point star with an orbit ring |
 | Aura | Brass disc, a radiating ring; only on buildings that send no units | |

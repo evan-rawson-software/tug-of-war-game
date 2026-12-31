@@ -78,7 +78,7 @@ static func _event(s, d: Dictionary) -> void:
 	if def != null: s.mini(def, Vector3(0, 0.43, -1.6), 0.5, 1.15)
 	else: s.bob(s.put("stops", "gem", Vector3(0, 1.75, -1.6), 0.0, 1.2, {"el": "Aether"}))
 	for i in GD.FACTIONS.size():
-		var x := (i - (GD.FACTIONS.size() - 1) / 2.0) * 1.72
+		var x := (i / (GD.FACTIONS.size() - 1.0) - 0.5) * 12.1
 		var b: Node3D = s.put("common", "banner", Vector3(x, 0, -5.9 + absf(x) * 0.12), -x * 0.03, 0.95, {"cloth": Pal.FCOL[GD.FACTIONS[i]]})
 		_sign(b, Icons.faction(GD.FACTIONS[i], 128))
 	var n := GD.ELEMENTS.size()

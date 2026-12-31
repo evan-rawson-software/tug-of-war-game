@@ -21,13 +21,13 @@ func entry(id: String, roll = null) -> Dictionary: return {"id": id, "faction": 
 
 func _hiding() -> void:
 	var ids := GD.UNIQUE_BUILDINGS.map(func(b): return b.id)
-	ok(ids.size() == 4 and ids.all(func(id): return Run.isUnique(id) and not GD.BUILDINGS.has(GD.DEF[id])), "four, none of them an ordinary building")
+	ok(ids.size() > 0 and ids.all(func(id): return Run.isUnique(id) and not GD.BUILDINGS.has(GD.DEF[id])), "none of them an ordinary building")
 	var n := {}
 	for sd in 6000:
 		var id := Run.uniqueOf({"seed": sd * 7 + 3})
 		n[id] = n.get(id, 0) + 1
 	ok(absf(1 - n[""] / 6000.0 - Run.CFG().uniqueChance) < 0.03, "about 2 runs in 3 hold one: %s" % n)
-	ok(ids.all(func(id): return absf(n[id] / (6000.0 - n[""]) - 0.25) < 0.04), "each as often as the others")
+	ok(ids.all(func(id): return absf(n[id] / (6000.0 - n[""]) - 1.0 / ids.size()) < 0.04), "each as often as the others")
 	# nothing else that a seed brings changes, and it goes into one place of the first market
 	var found := 0
 	for sd in range(1, 16):

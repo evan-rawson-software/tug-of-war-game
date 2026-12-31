@@ -310,7 +310,7 @@ func _fill_side() -> void:
 	two.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_side.add_child(two)
 	for axis in axes:
-		var v := Kit.vbox(8)
+		var v := Kit.vbox(5)   # ten factions, one under the other
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(Kit.label(axis.capitalize(), "InkHeading"))
 		# Aether is nothing this event can make (the Hollow Star does), so it only stands in the list as what the building is now
@@ -320,7 +320,13 @@ func _fill_side() -> void:
 			b.button_pressed = pick.axis == axis and pick.tag == t
 			b.icon = Icons.faction(t, 64) if axis == "faction" else Icons.element(t, 64)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.custom_minimum_size = Vector2(0, 58)
+			b.custom_minimum_size = Vector2(0, 46)
+			b.add_theme_constant_override("icon_max_width", 34)
+			for s in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:   # lower than the other buttons, or ten don't fit over Change
+				if not _side.has_theme_stylebox(s, "ChoiceButton"): continue
+				var low := _side.get_theme_stylebox(s, "ChoiceButton").duplicate()
+				low.content_margin_top = 5; low.content_margin_bottom = 8
+				b.add_theme_stylebox_override(s, low)
 			var fixed: bool = axis == "element" and Sim.sings(d)
 			b.disabled = t == p[axis] or fixed     # what it already is
 			b.name = "Tag_" + t

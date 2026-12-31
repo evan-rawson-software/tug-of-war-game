@@ -3,8 +3,8 @@
 # what each shows, is in SIGNS: every bonus at 6 that does something in a fight, the unique buildings that do, and the Titan that wakes every 3rd round.
 # Relics have their markers on the base instead (Evan, 2026-12-18: "Markers only").
 # The first sign of each in a battle has its name beside it; after that it is only the icon and the number.
-#   once in a while   War Drums, Hellgate, Supernova: a sign when it happens
-#   all the time      Thunderhead, Conflagration (SUM): one sign for all since the round began, now and then
+#   once in a while   War Drums, Hellgate, Supernova, Dragon form: a sign when it happens
+#   all the time      Thunderhead, Conflagration, High tide (SUM): one sign for all since the round began, now and then
 # It stays calm however much goes off: PAUSE, SUM_PAUSE and AGAIN below hold back signs by the clock on the wall, so ×4 speed shows no more
 # of them a second than ×1, and the running ones by the battle's clock too.
 # Whose: yours in full, on your list. A teammate's only as a small icon and number at their button, with a fainter glow on their base; the
@@ -23,7 +23,7 @@ const SUM := 1             # it goes off all the time: its signs show the sum of
 # build, where the price says Free
 const SIGNS := {
 	"Orcs": ["+%s", "", 0], "Automata": ["+%s", "", 0], "Demons": ["+%s", "", 0], "Undead": ["+%s", "", 0],
-	"Beastkin": ["×2", "s_speed", 0], "Earth": ["%s", "s_guard", 0], "Humans": ["+%s%%", "", 0],
+	"Beastkin": ["×2", "s_speed", 0], "Earth": ["%s", "s_guard", 0], "Humans": ["+%s%%", "", 0], "Dragonkin": ["×%s", "", 0], "Tidefolk": ["%s", "s_dmg", SUM],
 	"Storm": ["%s", "s_dmg", SUM], "Fire": ["%s", "s_dmg", SUM], "Elves": ["%s", "s_dmg", SUM], "Shadow": ["%s", "s_dmg", SUM],
 	"Frost": ["×%s", "", SUM], "Light": ["×%s", "", SUM], "Aether": ["+%s%%", "", 0],
 	"q_beggar": ["+%s", "", 0], "q_lantern": ["+%s", "", SUM], "c_cradle": ["+%s", "", 0],
@@ -120,7 +120,7 @@ func _pick(st: Dictionary) -> void:
 	var n: float = bs.big[bk] - (0.0 if SIGNS[bk][2] == SUM else m.shown)
 	m.last = Vector2(_clock, st.time); m.since = -1.0; m.shown = bs.big[bk]
 	_next = _clock + PAUSE; _next_sum = _clock + SUM_PAUSE
-	_show(bs, bk, n if bk != "Humans" else 100 * Sim.C("veteran"))
+	_show(bs, bk, 100 * Sim.C("veteran") if bk == "Humans" else Sim.C("dragonK") if bk == "Dragonkin" else n)
 
 func _show(s, k: String, n: float) -> void:
 	var ctl = hud.ctl
