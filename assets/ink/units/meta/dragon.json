@@ -1,0 +1,81 @@
+{
+ "slug": "dragon",
+ "hit": 12,
+ "abilityHit": 14,
+ "actions": {
+  "idle": 76,
+  "walk": 30,
+  "attack": 30,
+  "attack2": 30,
+  "ability": 40,
+  "die": 52
+ },
+ "tier": 2,
+ "element": "Fire",
+ "groups": {
+  "base": 14154,
+  "W_0": 112,
+  "E_Fire_0": 644,
+  "E_Fire_1": 936,
+  "E_Fire_2": 544,
+  "E_Frost_0": 160,
+  "E_Frost_1": 420,
+  "E_Frost_2": 200,
+  "E_Storm_0": 440,
+  "E_Storm_1": 1380,
+  "E_Storm_2": 336,
+  "E_Earth_0": 240,
+  "E_Earth_1": 792,
+  "E_Earth_2": 440,
+  "E_Shadow_0": 288,
+  "E_Shadow_1": 852,
+  "E_Shadow_2": 440,
+  "E_Light_0": 300,
+  "E_Light_1": 916,
+  "E_Light_2": 600,
+  "E_Aether_0": 96,
+  "E_Aether_1": 210,
+  "E_Aether_2": 126
+ },
+ "top": 3.907,
+ "mounts": {},
+ "tris": [
+  14798,
+  15734,
+  16278
+ ],
+ "light": [
+  5500,
+  5906,
+  6186
+ ],
+ "palette": {
+  "skin": [
+   "#5a4843",
+   "#35292b",
+   "#160f12"
+  ],
+  "skinD": [
+   "#3f3337",
+   "#251c22",
+   "#110c11"
+  ],
+  "hide": [
+   "#f2deb0",
+   "#bf9566",
+   "#5b3a33"
+  ],
+  "bone": [
+   "#f8ecd2",
+   "#c4a582",
+   "#5c4340"
+  ],
+  "own": [
+   "#fbf0d4",
+   "#e3cc9f",
+   "#b3946c"
+  ]
+ },
+ "hit2": 14,
+ "stride": 0.0
+}

@@ -1,7 +1,7 @@
 """Nereza Deepcaller, Ink Legend: a wave that stood up and looked at you. A witch from the floor of the sea: tall, narrow to the knee, and there her robe (the side's colour) breaks into arms that feel their way
 over the ground; a hard, beautiful, grey-violet face under a crown of coral, webbed fins for ears, the hollow of a great shell behind her head, and hair that streams up and to one side as if she had never left the
 water. Her one great thing: the crook, a whale's rib bent like a breaking wave round a black pearl. One sleeve, one bare arm in gold; the arms of what serves her stand up out of the ground behind her.
-Tidefolk, Shadow, Gold, a caster. Bones and clips are Morthen's for now (he glides too), with bones of her own for the hair (h1 to h3) and the great arms (a1.., b1.., c1..), which move() keys on top of his clips.
+Tidefolk, Shadow, Gold, a caster. Bones are Morthen's (he glides too), with bones of her own for the hair (h1 to h3) and the great arms (at0 to at3, bt.., ct..); her clips are in moves/nereza_deepcaller.py.
 crook() and the great arms are drawn by functions, so that the Drowned Gate (buildings/n_nereza.py) wears the same."""
 import os, sys; _h = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(_h, '..'), _h]
 from race_tidefolk_ink import *
@@ -192,43 +192,4 @@ def build():
     if 'Shadow' in only: rest.pop('sign'); U.kit(only=['Shadow'], shoulders=[{**q, 'first': False} for q in shd], **rest)
     return U
 
-# ------------------------------------------------------------------ the clips: Morthen's, with the hair and the great arms moving over them
-def clips(U):
-    import moves; g = U.old; acts = [(n, g['act_' + n], n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die') if 'act_' + n in g]; sl = U.slug; U.slug = 'morthen_coldgrave'
-    try: acts, say = moves.own(U, acts, None, None)
-    finally: U.slug = sl
-    G = next(f for n, f, _ in acts if n == 'attack').__globals__; acts = [a for a in acts if a[0] in ('idle', 'walk', 'attack', 'attack2', 'ability', 'die')]
-    pose, go, merge, Lo_, R_, sw = G['pose'], G['go'], G['merge'], G['Lo'], G['R'], G['smooth']
-    def die(u):
-        # the sea lets go of her: one jolt, then she goes down in her own robe as in a pool, folds over, and lies; the crook topples; what stood behind her sinks back
-        n = 52; jolt = pose(.14, .14, lean=-.70, tw=.30, head=-.25, R_=(-.60, .02, 1.60), st=(-.30, .3, 0), L_=(.66, -.05, 1.86), lz=(.6, .2, .8), ly=(.3, .9, -.1), curl=(-.2, -.2), flame=1.6, fan=.30, tr=(.2, .1, .1, 0))
-        lies = {'rF1': R_(-1.35), 'rB1': R_(1.35), 'rR1': R_(0, 1.35), 'rL1': R_(0, -1.35)}
-        kneel = pose(-.92, .06, lean=.30, tw=.20, head=.20, R_=(-.46, -.34, 1.36), L_=(.42, -.40, 1.34), lz=(.3, -.7, -.3), curl=(.3, .3), flame=.3, tr=(.30, .10, -.10, -.20), **lies)
-        down = pose(-1.04, .06, lean=.10, tw=.34, head=.30, look=.3, spine=R_(.75), chest=R_(.62), R_=(-.40, -.72, 1.13), L_=(.40, -.76, 1.13), lz=(.4, -.7, .06), ly=(.1, .2, 1), curl=(.3, .3), flame=.02, tr=(-.30, -.12, -.62, -.62), **lies)
-        def after(f, P):
-            k = sw(7, 18, f); P = dict(P)
-            for b, s in (('rF1', (1, .22, .62)), ('rB1', (1, .20, .74)), ('rR1', (.22, 1, .66)), ('rL1', (.22, 1, .66)), ('slv_R', (1, 1, .40))): P[b] = {**P.get(b, {}), 's': tuple(mix(1, q, k) for q in s)}
-            return P
-        go(u, n, [(0, G['S0'], 'snap'), (4, jolt), (8, merge(jolt, {'hips': Lo_(0, .03, .02)}), 'in'), (17, kneel), (28, down), (31, merge(down, {'hips': Lo_(0, 0, .02)})), (35, down), (n, down)], after=after); G['toss'](u, n, [('staff', 9, 28, (-.62, -.42, .12), (PI_ / 2, 0, -1.15), .06, ((1, 0, 0), 0), .06)], hop=7)
-    acts = [(n, die if n == 'die' else f, l) for n, f, l in acts]
-    def live(name, fn, loop):
-        def run(u):
-            fn(u); scn = u.scn; end = int(u.ao.animation_data.action.frame_range[1]); pb = u.ao.pose.bones; hit = say['hit'] or 14
-            for b in [k + 't' + str(i) for k in ARMS for i in range(4)] + ['h1', 'h2', 'h3']: pb[b].rotation_mode = 'XYZ'
-            for f in range(end + 1):
-                ph = TAU_ * f / end if loop else f / 24. * 2.2; m = 2 if name == 'idle' and end > 60 else 1
-                for j, k in enumerate(ARMS):
-                    for i in range(4):
-                        a = (.045, .075, .10, .15)[i] * S(ph * m - .8 * i + 2.1 * j); x = (.03, .05, .06, .08)[i] * S(ph * m - .7 * i + 1.3 * j + 1); z = 0.; s = 1 if k != 'b' else -1
-                        if name in ('attack', 'attack2', 'ability'):          # they draw back with her, and come over
-                            back = sm(2, 10, f) * (1 - sm(hit - 3, hit, f)); go_ = sm(hit - 3, hit + 1, f) * (1 - sm(hit + 8, end, f)); x += (-.16 * back + (.24, .30, .34, .40)[i] * go_); a += .10 * s * back
-                        q = pb[f'{k}t{i}']; q.rotation_euler = (x, a, z); q.keyframe_insert('rotation_euler', frame=f)
-                    q = pb[f'{k}t0']; d = sm(5, 26, f) if name == 'die' else 0.; q.scale = (1 - .55 * d, 1 - .55 * d, 1 - .97 * d); q.location = V((0, 0, 0)); q.keyframe_insert('scale', frame=f)
-                w = {'walk': -.30, 'attack': .0}.get(name, 0.)
-                for i, b in enumerate(('h1', 'h2', 'h3')):
-                    e = S(ph * m - .9 * i); d = sm(10, 24, f) if name == 'die' else 0.; q = pb[b]; q.rotation_euler = (.04 * S(ph * m + i) + w * (.6 if i else .3) * -1 * .5 + d * .25, (.05, .09, .13)[i] * e + d * (.55, .30, .20)[i], .04 * S(ph * m - i)); q.keyframe_insert('rotation_euler', frame=f)
-        return run
-    return [(n, live(n, f, l), l) for n, f, l in acts], say
-PI_, TAU_ = pi, 2 * pi
-
-if __name__ == '__main__': U = build(); A, say = clips(U); U.finish(actions=A, hit=say['hit'], ability_hit=say['abilityHit'], light=5200)
+if __name__ == '__main__': build().finish(actions=[], light=5200)          # her clips: moves/nereza_deepcaller.py

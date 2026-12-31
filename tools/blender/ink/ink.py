@@ -26,7 +26,12 @@ def heroes(d):
     """The hero buildings: the game's own, and those of heroes.json that it doesn't have yet (a model may be there before its hero is)."""
     h = d.get('HERO_BUILDINGS', []); return h + [q for q in json.load(open(os.path.join(HERE, 'heroes.json'))) if q['id'] not in {b['id'] for b in h}]
 HEROES = heroes(DATA)
-LEADERS = {(q.get('unit') or {}).get('name', '').lower().replace(' ', '_') for q in DATA['COMMANDER_BUILDINGS'] + HEROES} - {''}
+def drafts(d):
+    """factions.json: the buildings of factions whose rules are still being made, so that their models can be built before the game has them. What the game's data has by the same unit or id counts instead."""
+    al = [b for v in d.values() if isinstance(v, list) for b in v if isinstance(b, dict)]; ids = {b.get('id') for b in al}; un = {(b.get('unit') or {}).get('name') for b in al}
+    return [q for q in json.load(open(os.path.join(HERE, 'factions.json'))) if q['id'] not in ids and (q.get('unit') or {'name': 0})['name'] not in un - {None}]
+DRAFTS = drafts(DATA)
+LEADERS = {(q.get('unit') or {}).get('name', '').lower().replace(' ', '_') for q in DATA['COMMANDER_BUILDINGS'] + HEROES + [q for q in DRAFTS if q['id'][:2] in ('c_', 'q_')]} - {''}
 ELEMENTS = ['Fire', 'Frost', 'Storm', 'Earth', 'Shadow', 'Light', 'Aether']
 from strokes import *
 from kits import *
@@ -56,7 +61,7 @@ class InkUnit(K.Unit):
         self.old = old_script(old or slug, patch)
         super().__init__(slug, self.old['BONES'])
         self.F = Forge(seed, reset=False); self.kits = {}; self.pal = {}
-        self.actions = None; b = [q for q in DATA['BUILDINGS'] + DATA['COMMANDER_BUILDINGS'] + DATA.get('UNIQUE_BUILDINGS', []) + HEROES if (q.get('unit') or {}).get('name', '').lower().replace(' ', '_') == slug]
+        self.actions = None; b = [q for q in DATA['BUILDINGS'] + DATA['COMMANDER_BUILDINGS'] + DATA.get('UNIQUE_BUILDINGS', []) + HEROES + DRAFTS if (q.get('unit') or {}).get('name', '').lower().replace(' ', '_') == slug]
         self.tier = tier if tier is not None else ({'Bronze': 0, 'Silver': 1}.get(b[0]['rarity'], 2) if b else 0); self.element = b[0]['element'] if b else 'Shadow'
     def use(self, group=None, bone=None):
         """What follows goes in this group and follows this bone."""

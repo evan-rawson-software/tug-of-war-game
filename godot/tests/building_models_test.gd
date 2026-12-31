@@ -78,7 +78,8 @@ func _ink() -> void:
 	if gs: gs.debug.art_set = "ink"
 	ok(BM.art() == "ink", "Ink Legend is the art drawn")
 	for def in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS).filter(func(b): return Lent.building(b.id) == "" or Ink.has_building(b.id)): if _ink_files(def.id): _ink_one(def)
-	for def in preload("res://godot/battle/tools/hero_defs.gd").all(): if Ink.has_building(def.id) and _ink_files(def.id): _ink_one(def)
+	var Defs = preload("res://godot/battle/tools/hero_defs.gd")
+	for def in Defs.all() + Defs.drafts().filter(func(b): return b.has("shape") and not GD.DEF.has(b.id)): if Ink.has_building(def.id) and _ink_files(def.id): _ink_one(def)
 	if _ink_files("gold_mine"): _ink_mine()
 	_ink_in_builds()
 	if gs: gs.debug.art_set = art
@@ -142,7 +143,7 @@ func _ink_one(def: Dictionary) -> void:
 		ok(q[0] == a[0] and q[1].get_shader_parameter("turn") == r and is_equal_approx(q[6], -r * PI / 2), "%s: turned %d quarters, its shadows are not" % [who, r])
 	ok(sh.cells.all(func(c): return a[7].has(c)) and a[7].size() == sh.cells.size() and a[7].values().all(func(h): return h >= BM.Y0 - 0.001 and h <= BM.Y0 + float(J.top) + 0.9), "%s: where a pointer finds it (%s)" % [who, a[7]])
 	# the unit at its door, all of it over its tiles
-	ok((a[2] != null) == (def.get("unit") != null), who + ": a spawner, and no other, shows its unit")
+	ok((a[2] != null) == (def.get("unit") != null and float((J.get("guard", [0, 0, 0, 1]) as Array)[3]) > 0.0), who + ": a spawner, and no other, shows its unit (none where the model's guard is 0 high)")
 	if a[2] != null:
 		var at: Vector3 = (a[3] as Transform3D).origin
 		var d: float = sh.cells.map(func(c): var m := Shape.at(sh, c); return maxf(absf(at.x - m.x), absf(at.z - m.z))).min()

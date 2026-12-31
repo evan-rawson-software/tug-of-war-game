@@ -129,7 +129,7 @@ def stride(p, given=None, C=None):
 METRE = 1.2; SIZE = {'ironhide': .82, 'stone_titan': .9, 'the_ashen_warlord': 1.36, 'skeleton': 1.15, 'flung_goblin': 1.4, 'sleeping_giant': 2.75}      # battle_units.gd SIZE
 HERO = {b['unit']['name'].lower().replace(' ', '_') for b in json.load(open(os.path.join(HERE, 'heroes.json')))}      # battle_units.gd HERO: drawn 1.25 times as big
 def rules(slug):
-    D = json.load(open(os.path.join(REPO, 'godot', 'data', 'game_data.json'))); us = [b['unit'] for b in D['BUILDINGS'] + D['COMMANDER_BUILDINGS'] + D.get('UNIQUE_BUILDINGS', []) + D.get('HERO_BUILDINGS', []) + json.load(open(os.path.join(HERE, 'heroes.json'))) if b.get('unit')] + list(D['SUMMONS'].values())
+    D = json.load(open(os.path.join(REPO, 'godot', 'data', 'game_data.json'))); us = [b['unit'] for b in D['BUILDINGS'] + D['COMMANDER_BUILDINGS'] + D.get('UNIQUE_BUILDINGS', []) + D.get('HERO_BUILDINGS', []) + json.load(open(os.path.join(HERE, 'heroes.json'))) if b.get('unit')] + list(D['SUMMONS'].values()) + [b['unit'] for b in json.load(open(os.path.join(HERE, 'factions.json'))) if b.get('unit')]
     return next((u for u in us if u['name'].lower().replace(' ', '_') == slug), {})
 def check(slug):
     C = clips(os.path.join(UNITS, slug + '.glb')); m = json.load(open(os.path.join(UNITS, 'meta', slug + '.json'))); u = rules(slug); top = m['top']; w = []; bones = list(C['walk'])

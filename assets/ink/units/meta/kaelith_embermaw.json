@@ -6,12 +6,16 @@
   "idle": 72,
   "walk": 24,
   "attack": 26,
+  "attack2": 26,
+  "breath": 24,
+  "wings": 32,
+  "dragonform": 28,
   "die": 50
  },
  "tier": 2,
  "element": "Fire",
  "groups": {
-  "base": 13192,
+  "base": 13836,
   "blade_good": 308,
   "blade_worn": 308,
   "W_0": 168,
@@ -40,14 +44,14 @@
  "top": 3.641,
  "mounts": {},
  "tris": [
-  14256,
-  15244,
-  16340
+  14900,
+  15888,
+  16984
  ],
  "light": [
-  5500,
-  5972,
-  6696
+  5560,
+  6016,
+  6734
  ],
  "palette": {
   "skin": [
@@ -76,5 +80,20 @@
    "#b3946c"
   ]
  },
- "stride": 1.128
+ "hit2": 10,
+ "stride": 1.83,
+ "moves": {
+  "breath": [
+   9,
+   0.17
+  ],
+  "wings": [
+   19,
+   0.5
+  ],
+  "dragonform": [
+   11,
+   0.46
+  ]
+ }
 }

@@ -1,0 +1,116 @@
+{
+ "slug": "steamcaller",
+ "hit": 10,
+ "abilityHit": 12,
+ "actions": {
+  "idle": 76,
+  "walk": 12,
+  "attack": 24,
+  "attack2": 24,
+  "ability": 28,
+  "die": 48
+ },
+ "tier": 0,
+ "element": "Fire",
+ "groups": {
+  "base": 11359,
+  "W_0": 160,
+  "E_Fire_0": 684,
+  "E_Fire_1": 968,
+  "E_Fire_2": 1148,
+  "E_Frost_0": 424,
+  "E_Frost_1": 340,
+  "E_Frost_2": 400,
+  "E_Storm_0": 524,
+  "E_Storm_1": 1268,
+  "E_Storm_2": 588,
+  "E_Earth_0": 300,
+  "E_Earth_1": 616,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 468,
+  "E_Shadow_1": 644,
+  "E_Shadow_2": 920,
+  "E_Light_0": 576,
+  "E_Light_1": 836,
+  "E_Light_2": 920,
+  "E_Aether_0": 127,
+  "E_Aether_1": 168,
+  "E_Aether_2": 254
+ },
+ "top": 2.088,
+ "mounts": {},
+ "tris": [
+  12043,
+  13011,
+  14159
+ ],
+ "light": [
+  5497,
+  5965,
+  6689
+ ],
+ "palette": {
+  "own": [
+   "#f4e9e4",
+   "#b99fb4",
+   "#4a3657"
+  ],
+  "ownD": [
+   "#b79fb4",
+   "#7d617f",
+   "#372339"
+  ],
+  "hide": [
+   "#5a4380",
+   "#33234f",
+   "#120b20"
+  ],
+  "bone": [
+   "#e9d6de",
+   "#b08aa8",
+   "#4d3358"
+  ],
+  "flesh": [
+   "#a86f8e",
+   "#6a3c5f",
+   "#2a1430"
+  ],
+  "leaf": [
+   "#7fe3df",
+   "#2f9aa8",
+   "#12404f"
+  ],
+  "skin": [
+   "#d6cbe2",
+   "#9482b0",
+   "#3e3059"
+  ],
+  "skinD": [
+   "#d9cbe0",
+   "#a48db4",
+   "#4a3557"
+  ],
+  "hair": [
+   "#6553a0",
+   "#34285f",
+   "#110b24"
+  ],
+  "cloth": [
+   "#3d3160",
+   "#251c42",
+   "#0e0a1c"
+  ],
+  "clothD": [
+   "#3d3160",
+   "#251c42",
+   "#0e0a1c"
+  ],
+  "wood": [
+   "#b79a78",
+   "#7a5d4c",
+   "#33222a"
+  ]
+ },
+ "hit2": 10,
+ "stride": 1.25
+}

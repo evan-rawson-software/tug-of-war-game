@@ -7,7 +7,9 @@
   "walk": 44,
   "attack": 38,
   "attack2": 38,
-  "ability": 38,
+  "dragunder": 19,
+  "grasp": 28,
+  "kraken": 36,
   "die": 52
  },
  "tier": 2,
@@ -104,6 +106,21 @@
    "#3d3160",
    "#251c42",
    "#0e0a1c"
+  ]
+ },
+ "hit2": 14,
+ "moves": {
+  "dragunder": [
+   7,
+   0.12
+  ],
+  "grasp": [
+   11,
+   0.2
+  ],
+  "kraken": [
+   21,
+   0.45
   ]
  }
 }

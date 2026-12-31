@@ -1,0 +1,92 @@
+{
+ "slug": "rimescale",
+ "hit": 13,
+ "abilityHit": 14,
+ "actions": {
+  "idle": 96,
+  "walk": 16,
+  "attack": 32,
+  "attack2": 32,
+  "ability": 38,
+  "die": 48
+ },
+ "tier": 0,
+ "element": "Frost",
+ "groups": {
+  "base": 9302,
+  "W_0": 152,
+  "E_Fire_0": 732,
+  "E_Fire_1": 1196,
+  "E_Fire_2": 940,
+  "E_Frost_0": 1168,
+  "E_Frost_1": 760,
+  "E_Frost_2": 600,
+  "E_Storm_0": 628,
+  "E_Storm_1": 2464,
+  "E_Storm_2": 588,
+  "E_Earth_0": 380,
+  "E_Earth_1": 1056,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 668,
+  "E_Shadow_1": 1136,
+  "E_Shadow_2": 920,
+  "E_Light_0": 872,
+  "E_Light_1": 1076,
+  "E_Light_2": 920,
+  "E_Aether_0": 178,
+  "E_Aether_1": 280,
+  "E_Aether_2": 254
+ },
+ "top": 1.72,
+ "mounts": {},
+ "tris": [
+  10470,
+  11230,
+  11830
+ ],
+ "light": [
+  4300,
+  4652,
+  5052
+ ],
+ "palette": {
+  "skin": [
+   "#e4e0d8",
+   "#a49fa4",
+   "#4f4b5c"
+  ],
+  "skinD": [
+   "#6d6f80",
+   "#444657",
+   "#1c1d28"
+  ],
+  "hide": [
+   "#f8f1de",
+   "#cfc0b0",
+   "#776468"
+  ],
+  "bone": [
+   "#f6ead0",
+   "#c3a582",
+   "#5d4440"
+  ],
+  "cloth": [
+   "#f7eedb",
+   "#cbb9ae",
+   "#6d5c66"
+  ],
+  "flesh": [
+   "#8d5f74",
+   "#573a52",
+   "#251a2c"
+  ]
+ },
+ "hit2": 13,
+ "stride": 1.389,
+ "moves": {
+  "ability": [
+   14,
+   0.08
+  ]
+ }
+}
