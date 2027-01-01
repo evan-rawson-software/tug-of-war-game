@@ -66,7 +66,7 @@ func rules(seed_value: int) -> void:
 			for u in st.units:
 				var w = was.get(u.id)
 				if w == null: continue
-				var own: float = u.spd * float(GD.CFG.swiftness4) * dt + 1e-6
+				var own: float = u.spd * float(GD.CFG.stampedeMult) * dt + 1e-6
 				var dp: float = (u.pos - w[0]) * (1 if u.side == 0 else -1)
 				var dl: float = u.lat - w[1]
 				if w[2] and dp < -1e-6: count.back += 1
@@ -128,7 +128,7 @@ func drawing(seed_value: int, view) -> void:
 				if w == null or r.dying >= 0 or r.age < 0.3: continue   # still popping in: a crowd sent out together spreads
 				var dx: float = (r.x - w[0]) / L.SX * (1 if r.side == 0 else -1)
 				var dz: float = (r.z - w[1]) / L.SZ
-				var d: float = sqrt(dx * dx + dz * dz) - r.u.spd * float(GD.CFG.swiftness4) * maxf(frame * speed, dt)
+				var d: float = sqrt(dx * dx + dz * dz) - r.u.spd * float(GD.CFG.stampedeMult) * maxf(frame * speed, dt)
 				if (r.u.dugT > 0 or w[4]) and dx > -0.05: continue
 				if r.u.dragOn: hauled[r.id] = st.t
 				for f in st.fx: if f.k == "ab" and f.a == "blink" and f.id == r.id: hauled[r.id] = st.t + 0.4   # a shadow, sliding over

@@ -262,7 +262,7 @@ Complementary bonuses by unit design (no rule change): each faction's own units 
 ## Faction count bonuses
 Each grows at 2, 4 and 6 different buildings of the faction: at 2 it is for that faction's own units, at 4 for your whole army and mostly stronger, and 6 adds the rule named last. The numbers are placeholders; they and the texts players read are `CFG` and `BONUS_INFO` in `godot/data/game_data.json`.
 - Humans, Discipline: units take less damage. Veterans: your units grow stronger with each round they survive.
-- Elves, Swiftness: units attack faster, and from 4 on move faster too. Double Strike: every 2nd attack hits twice.
+- Elves, Swiftness: units attack faster (from 4 on they moved faster too, until 2027-01-01). Double Strike: every 2nd attack hits twice.
 - Dwarves, Master Craft: building upgrades in battle cost less gold. Masterwork: your first upgrade each round is free, up to level 3.
 - Orcs, Warband: units have more health and damage (extra units until 2026-12-24). War Drums: every 3rd round your buildings spawn 1 more unit.
 - Undead, Reanimation: units that die have a chance to revive as a weaker Skeleton. Bone Colossus: a giant joins your army after every 30 deaths on either side.

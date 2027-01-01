@@ -13,7 +13,7 @@ list of roles, who has which, the names and all numbers are Claude's: placeholde
 
 Each building that spawns units has a `role` in `godot/data/game_data.json`. It is an icon on every building card, in shops and in battle, and
 the icon with one word beside the unit's name on the building's sheet, in the battle's details panel and in a build card's tooltip (`ROLES` in
-`godot/ui/core/card_text.gd` has the words and their tooltips). It does nothing by itself. `godot/tests/roles_test.gd` holds the rules below; `-- list` prints every unit's numbers.
+`godot/ui/core/card_text.gd` has the words and their tooltips). It does one thing by itself: Tanks come onto the lane ahead of the others (`Sim.tanky`, below). `godot/tests/roles_test.gd` holds the rules below; `-- list` prints every unit's numbers.
 
 | Role | Stands for | Who |
 |---|---|---|
@@ -64,4 +64,7 @@ nothing can target it.
 - **A frail melee unit has a way out.** One that would fall to its own damage within 7.5 seconds needs Shadowstep, Pounce's second or
   Tunnel. Swarms are the exception: there are four of them.
 - **A tank** lasts over 25 seconds against its own damage and brings over 240 health for 500 gold.
+- **Tanks first, and one speed** (Evan, 2027-01-01: "just spawn the tanks in front and make them all the same movement speed"). Everybody on foot
+  walks at `CFG.walk`; flyers have their own speed. Tanks come out `tankAhead` m ahead of the rest. So do the other big bodies that fight up close
+  (500 health or more at level 1: Earthshaker, Furnace Golem, Stone Titan, Brunna, Drogath, Kaelith), which is Claude's choice.
 - **Paths keep to the role.** A path may bend it (Shieldwall on a Pikeman), but none makes a back line unit tougher.

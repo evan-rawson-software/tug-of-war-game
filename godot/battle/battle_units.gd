@@ -73,7 +73,7 @@ const EVERY := [0, 0, 4, 3, 2]                   # by power stage: one blow in t
 const GROW := [0.0, 0.0, 0.03, 0.07, 0.12]       # and how much bigger the body is drawn
 const SLIDE := 14.0          # how fast a jump slides off (per battle second: most of it gone in 0.15 s)
 const SOUL := Color("#5fe39a")                   # the ring and the light under it
-const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
+const HASTE := 1.25          # a step this many times its own speed is still a step, and not a throw
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
 # Dragonkin and Tidefolk (docs/unit-looks.md). A Dragon (Dragon form, 6 Dragonkin, and Kaelith's) is drawn with the model of this name;
 # whoever has a dragon of its own is that one

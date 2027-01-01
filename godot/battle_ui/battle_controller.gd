@@ -1293,7 +1293,8 @@ func stat_line(u, hp: String, dmg: float, dmg_as := "%s") -> String:
 	for x in [["Health", "s_hp", hp], [CT.arm_tip(str(u.at)), "k_" + str(u.at), str(u.at)],
 			["Damage", "s_dmg", dmg_as % _r1(dmg)],
 			[CT.dmg_tip(str(u.dt)), "k_" + str(u.dt), str(u.dt)] if u.get("dt") != null else [],
-			[CT.haste_tip(_n(u.ivl)), "s_haste", _n(u.ivl) + "s"], ["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
+			[CT.haste_tip(_n(u.ivl)), "s_haste", _n(u.ivl) + "s"], ["Range", "s_range", _n(u.rng)],
+			["Speed", "s_speed", _r1(u.spd)] if u.kind == "flying" else []]:   # on foot they're all as fast
 		if x.size(): out.append("[hint=\"%s\"]%s\u00a0[b]%s[/b][/hint]" % [x[0], Look.img(x[1], 20), x[2]])
 	return "   ".join(out)
 
