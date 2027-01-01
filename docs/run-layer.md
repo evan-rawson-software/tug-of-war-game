@@ -114,7 +114,7 @@ Eight, chosen before a run beside the difficulty (`godot/ui/screens/commander.gd
 
 Evan, 2026-12-25: "Make an infinite run mode where it gets harder and harder until the player loses". Everything below is Claude's choice, and the numbers are placeholders (`RUN.ENDLESS`, `RUN.BOONS`; `docs/numbers.md`).
 
-- **Picked on the Commander screen**, beside the difficulty tiers. It has no tier of its own and opens none. In co-op the host picks it in the room.
+- **Picked on the Commander screen**, beside the difficulty tiers. It has no tier of its own and opens none. In co-op the host picks it in the room. Or a run that was won goes on in it: "From a won run", below.
 - **The first map is a normal run's**, stop for stop and number for number (the same seed makes the same one). After the last boss and his reward comes another map of the same 13 stops, "Loop 2", and so on. Floors count on: loop 2 begins on floor 14.
 - **Enemies** go on from where the normal run ends: the climb's tower strength and levels count on, and from floor 14 their units have 3% more health and damage for every floor (`grow`), compounding, without a cap: ×1.5 at the end of loop 2, ×2.2, ×3.2, ×4.7. It is worked out from the normal run's numbers, so a change to those changes Endless too. Both towers grow by the same factor, or one lost round would end a late battle.
 - **What they bring changes too.** From loop 2 every battle has a twist, the last boss's too, elites come one in each half as in the first loop (until 2026-12-30 by chance, more of them each loop; the branching map still does that) and nobody is on the gentler numbers of the first floors. Each loop adds one of the difficulty rules: Spoils of War, Watchful Foes, Wild Lands, Twin Crowns, Dead Weight; in co-op Watchful Foes, Twin Crowns, Dead Weight, the ones that work for a team. A deck that was full when Dead Weight comes keeps all it holds: a new building still goes in for one sold.
@@ -124,6 +124,17 @@ Evan, 2026-12-25: "Make an infinite run mode where it gets harder and harder unt
 - **Lives** work as ever. A loss to the last boss costs one and leads on to the next loop, without his prize; the run ends with the last life. Nothing gives one back.
 - **How far you got** is the floor. The best is kept for each commander, and for each team size in co-op (`godot/ui/core/progress.gd`), on this computer and in the player's own Steam cloud save. It goes up while the run goes on. Endless runs stay out of runs won, lost and streaks.
 - Echoes never appear in it, when they are on.
+
+### From a won run
+
+Evan, 2026-12-31: "Once a run is won, allow them to continue the run in endless mode". Everything below is Claude's choice.
+
+- **The win screen has Continue in Endless**, beside New run and Main menu. It leads to the last boss's prize (crowns, a boon, a relic, a building) and then to Loop 2. Without a difficulty tier that is, to the last number, the Endless run it would have been (`godot/tests/go_on_test.gd`), with the same deck, relics, crowns and lives.
+- **The win counts as the boss falls**, before the choice: Run history, streaks and the next tier. Nothing later takes it back. Run history keeps one entry for the run, "Won", with the floor it got to in the end (`docs/chronicle.md`). That floor is up for the commander's best in Endless like any other.
+- **A difficulty tier stays.** Its rules go on and its enemies stay stronger, half as much before each mid-run boss and not at all at the last bosses, as on the first map. Each loop adds the next Endless rule the run doesn't have yet; after tier 5 none is left, and enemies only grow.
+- **The choice can wait.** The run stays saved until another run begins: Main menu and closing the game keep it, and Continue run on the title leads back to the win screen.
+- **In co-op everyone still here has to want it**, as with a dare for the whole team: the button counts them, a tick stands by each name, and a second press takes it back. One who would rather stop leaves, and the others are asked again, since the AI would play for them. The first Play again ends the run for everyone. Someone who loses the connection on that screen can come back to it. The host's computer keeps the won run, "Won" in the list of saved runs, until the team goes on, somebody presses Play again or the host deletes it.
+- In code: `Run.canGoOn`, `Run.goOn`, `run.won`; `Coop` `more`, the action `goOn`; `coop_session.gd` `can_go_on`; `godot/ui/screens/end.gd`. Test players: `sims.gd` with `go_on=true`.
 
 Measured 2026-12-26 with `sims.gd` (`endless=true`): the ordinary test player (40 runs) gets past the first last boss in 45% and reaches floor 11 in the middle run, 17 when it got past; the stronger one (Odrane, `strong=true tower=1 any_relic=true`, 30 runs) floor 17, 20 when it got past, the best 56; one that starts with six relics and earns twice the crowns, to stand in for a very good player, floor 42 in the middle run of 20, the best 74. It wins 89, 84, 71, 50 and 55% of its battles in loops 1 to 5. Two players against enemies a quarter weaker (8 runs): floor 29, the best 42. Every run ended. `godot/tests/endless_test.gd` goes to loop 25.
 
@@ -229,7 +240,7 @@ run = {
   event,                              // { kind: 'retag'|'upgrade', title, text, keys, tags? }, { kind: 'star', title, text, keys } (the Hollow Star), { kind: 'vat', title, text, keys, got? } (the Alchemist's Vat; got: the two that went in), { kind: 'bargain', id, title } (a dare) or null
   eventsMet?, dare?,                  // ids of RUN.EVENTS this run has met, 'star' for the Hollow Star and 'vat' for the Alchemist's Vat; the dare taken
   rerolled?,                          // the last upgrade, for the screens
-  endless?, loop?, climbed?, boons?, boonsBought?, uniquesMet?,   // an Endless run; climbed: floors of the maps behind you; boons: { id: how many }
+  endless?, loop?, climbed?, boons?, boonsBought?, uniquesMet?, won?,   // an Endless run; won: it was won first and then went on; climbed: floors of the maps behind you; boons: { id: how many }
   team?, echoesMet?, inBattle,        // players of a co-op team; Echoes fought; the stop whose battle is under way
   battles: { won, lost }, stats, result,  // result: null | 'won' | 'lost'
   log: [string]                       // short lines the screens can show ("Lost a life to ...")
@@ -251,6 +262,7 @@ Functions:
 - `Run.reachable(run)` -> [nodeId]; `Run.node(run, id)` -> node; `Run.travel(run, nodeId)` (battle nodes go to `loadout`).
 - `Run.battleSetup(run, poolKeys)` -> `{ playerIds, enemy, opts }` for `Sim.newBattle(playerIds, enemy, opts)`. The screens give it the whole deck; a building that rests, and in the Oath of Three's battle all but the three, stay out.
 - `Run.finishBattle(run, won)` -> sets the next phase (`reward` or `over`).
+- `Run.canGoOn(run)`: it is won and can still go on in Endless. `Run.goOn(run)` does it: phase `reward`, with the last boss's prize.
 - `Run.shopBuy(run, i, out)`, `Run.shopSell(run, poolKey)`, `Run.canSell(run, poolKey)`, `Run.canSwap(run, poolKey, id)`, `Run.sellValue(run, poolKey)`, `Run.shopRetune(run, i, poolKey, element)` (Ilvane's).
 - `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`; the Hollow Star: `{ key }`; the Alchemist's Vat: `{ key: 'yes', keys }`, then `Run.leave`; a dare: `{ key: 'yes' }`, the Oath with `keys` too).
 - `Run.upgradeNode(run, poolKey)`: the Forge. Every upgrade goes through `Run.upgrade(run, entries, where)` and leaves `run.rerolled = { n, list: [{ key, from, to, level? }] }` for the screens; `Run.upgradeRank(entry)` is the least colour it gives, `Run.betterRolls(entry)` what it can give.

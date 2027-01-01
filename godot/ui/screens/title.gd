@@ -71,7 +71,7 @@ func enter(d := {}) -> void:
 		var bt: Dictionary = saved.get("battles", {})
 		var lives := "%d of %d lives" % [int(saved.lives), int(Run.CFG().lives)]
 		var won := int(bt.get("won", 0))
-		var note := Kit.label("Endless run: floor %d, %s" % [Run.floorsReached(saved), lives] if Run.endless(saved) else "Saved run: %s, %d %s" % [lives, won, "win" if won == 1 else "wins"], "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
+		var note := Kit.label("Run won: %s" % lives if Run.canGoOn(saved) else "Endless run: floor %d, %s" % [Run.floorsReached(saved), lives] if Run.endless(saved) else "Saved run: %s, %d %s" % [lives, won, "win" if won == 1 else "wins"], "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
 		col.add_child(note)
 	# who is signed in to Steam, bottom right
 	if SteamService.is_online():

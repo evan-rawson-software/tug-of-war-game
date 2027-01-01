@@ -133,6 +133,8 @@ func close(all: Array) -> void:
 	ok(main.run.is_empty() and main.coop == null, "back on the title")
 	ok(steam.load_file("run") == SAVED, "the solo run saved before is still there")
 
+func parts() -> Array: return [_host.bind(2), _host.bind(3), _host.bind(4), _guest, _host_goes, _left_in_run, _left_in_battle, _over_steam, _saved_run]
+
 func _go() -> void:
 	port = 24000 + OS.get_process_id() % 100 * 20
 	steam = root.get_node("SteamService")
@@ -144,10 +146,10 @@ func _go() -> void:
 	main.chronicle.path = "user://play_again_test/chronicle.json"
 	root.add_child(main)
 	main.show_screen("title", {}, true)
-	for part in [_host.bind(2), _host.bind(3), _host.bind(4), _guest, _host_goes, _left_in_run, _left_in_battle, _over_steam, _saved_run]:
+	for part in parts():
 		await part.call()
 	ok(catch.errors.is_empty(), "script errors: %s" % [catch.errors.slice(0, 5)])
-	print("play again test: %d checks, %d failed" % [checks, fails])
+	print(get_script().resource_path.get_file() + ": %d checks, %d failed" % [checks, fails])
 	quit(1 if fails else 0)
 
 # this copy hosts
@@ -161,16 +163,17 @@ func _host(n: int) -> void:
 		ok(h.coop.away[1], "one leaves on the way")
 	var old: Dictionary = h.coop
 	await finish(h, n != 3)
-	var b := find("PlayAgain") as Button
-	ok(b != null and b.text == "Play again" and "Close the room" in texts(), "the end screen offers both (%s)" % texts(main.screen))
+	var b := func() -> Button: return find("PlayAgain")
+	ok(b.call() != null and b.call().text == "Play again" and "Close the room" in texts(), "the end screen offers both (%s)" % texts(main.screen))
 	main.kbd_mode = true; main.focus_default()
-	ok(b.has_focus(), "the keyboard and a controller start on Play again")
+	ok((find("GoOn") if n != 3 else b.call()).has_focus(), "the keyboard and a controller start on Play again, or after a win on Continue in Endless (go_on_ui_test.gd)")
 	# a guest is first
 	all[1].play_again()
-	ok(await until(func(): return b.text == "Play again (1/%d)" % all.size()), "a guest's press is counted (%s)" % b.text)
+	ok(await until(func(): return b.call().text == "Play again (1/%d)" % all.size()), "a guest's press is counted (%s)" % b.call().text)
+	ok(find("GoOn") == null, "and ends the run for good")
 	var mark := find("Player%d" % (2 if n == 4 else 1))
 	ok(mark.find_child("Again", true, false) != null and main.screen.find_children("Again", "Control", true, false).size() == 1, "and stands by their name")
-	ok(main.screen_name == "end" and b.has_focus() and h.started, "nobody is pulled out of the end screen")
+	ok(main.screen_name == "end" and b.call().has_focus() and h.started, "nobody is pulled out of the end screen")
 	ok(await until(func(): return all[1].names.size() == all.size()), "the guest waits in the room: %s" % [all[1].names])
 	ok(all[1].names == old.names.filter(func(x): return n != 4 or x != "Bryn") and not all[1].started, "with everyone still here")
 	ok(not all[1].lobby_ready[1] and all[1].room.back == all.map(func(s): return s == all[1]), "nobody counts as ready")
@@ -179,7 +182,7 @@ func _host(n: int) -> void:
 	ok(await until(func(): return h.lobby_ready[1]), "they may get ready at once")
 	if n == 3:   # one goes home from the end screen
 		all[2].leave(); all.remove_at(2)
-		ok(await until(func(): return b.text == "Play again (1/2)" and find("Player2").modulate.a < 1.0), "who leaves is dim and no longer counted (%s)" % b.text)
+		ok(await until(func(): return b.call().text == "Play again (1/2)" and find("Player2").modulate.a < 1.0), "who leaves is dim and no longer counted (%s)" % b.call().text)
 	elif n == 4:   # one is still looking at their end screen: the start waits for them
 		pass
 	main.screen.on_main()   # Enter, or the controller's button

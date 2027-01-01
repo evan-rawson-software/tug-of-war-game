@@ -254,6 +254,7 @@ static func finishBattle(coop: Dictionary, won) -> bool:
 	if over:
 		coop.phase = "over"
 		coop.result = coop.runs[0].result
+		coop.more = coop.away.map(func(_a): return false)
 		for r in coop.runs:
 			r.phase = "over"
 			r.result = coop.result
@@ -264,6 +265,23 @@ static func finishBattle(coop: Dictionary, won) -> bool:
 		log_(coop, "The team won a battle." if won else "The team lost a battle and a life (" + str(coop.lives) + " left).")
 	link(coop)
 	return true
+
+# ---- a won run can go on in Endless (Run.goOn), once everyone still here wants it, like a dare for the whole team. coop.more says who does, by
+# player number. One who would rather not leaves or presses Play again (coop_session.gd); when somebody leaves, the others are asked again,
+# since the game would play for them ----
+static func canGoOn(coop: Dictionary) -> bool:
+	return Run.canGoOn(coop)
+static func _wants_on(coop: Dictionary) -> bool:
+	return canGoOn(coop) and range(coop.n).all(func(p): return coop.away[p] or coop.get("more", [])[p])
+static func _goOn(coop: Dictionary) -> void:
+	for r in coop.runs: Run.goOn(r)
+	for k in ["endless", "loop", "climbed", "won"]: coop[k] = coop.runs[0][k]
+	coop.result = null
+	coop.phase = "prep"
+	coop.erase("more")
+	coop.votes = coop.votes.map(func(_v): return null)
+	link(coop)
+	log_(coop, "On to Endless.")
 
 # ---- a player who isn't here, because they left or the run was resumed without them: the game plays their part (ally_ai.gd) ----
 static func autoStep(coop: Dictionary, p: int) -> bool:
@@ -289,6 +307,7 @@ static func _all(arr: Array, f: Callable) -> bool:
 # the votes for the next one count (coop_session.gd saves the run there)
 static func sync(coop: Dictionary, stop_done := Callable()) -> Dictionary:
 	var guard = 0
+	if coop.phase == "over" and _wants_on(coop): _goOn(coop)
 	while guard < 50 and coop.phase != "over":
 		var moved = false
 		for p in coop.away.size():
@@ -367,11 +386,15 @@ static func _own(r: Dictionary, name: String, args: Array) -> bool:
 static func act(coop: Dictionary, p: int, name: String, args = [], stop_done := Callable()) -> bool:
 	if typeof(args) != TYPE_ARRAY:
 		args = []
-	if p < 0 or p >= coop.runs.size() or coop.phase == "over":
+	if p < 0 or p >= coop.runs.size() or coop.phase == "over" and not (name == "goOn" and canGoOn(coop)):
 		return false
 	var r = coop.runs[p]
 	var ok = false
-	if OWN.has(name):
+	if name == "goOn":   # this player wants to go on in Endless, or no longer does
+		if coop.phase != "over" or typeof(_arg(args, 0)) != TYPE_BOOL or coop.more[p] == args[0]: return false
+		coop.more[p] = args[0]
+		ok = true
+	elif OWN.has(name):
 		if coop.phase != "prep" and not (name == "shopSell" and coop.phase == "vote"): # selling stays open on the map
 			return false
 		link(coop)
@@ -409,6 +432,9 @@ static func setAway(coop: Dictionary, p: int, away, stop_done := Callable()) -> 
 	if p < 0 or p >= coop.away.size() or coop.away[p] == a:
 		return false
 	coop.away[p] = a
+	if coop.phase == "over":   # nobody plays for anyone here, but who wants to go on in Endless is asked again
+		coop.more = coop.away.map(func(_a): return false)
+		return true
 	if a:
 		coop.votes[p] = null   # the ones still here choose the way
 		log_(coop, "The AI is playing for " + coop.names[p] + ".")
@@ -438,10 +464,11 @@ static func toSave(coop: Dictionary) -> Dictionary:
 # the run from such a copy, with everyone back in it; null when this version of the game can't play it on
 static func fromSave(c: Dictionary):
 	GD.ensure()
-	if c.get("phase") not in ["prep", "vote", "loadout"] or typeof(c.get("runs")) != TYPE_ARRAY or typeof(c.get("map")) != TYPE_DICTIONARY \
+	if c.get("phase") not in ["prep", "vote", "loadout"] and not canGoOn(c) or typeof(c.get("runs")) != TYPE_ARRAY or typeof(c.get("map")) != TYPE_DICTIONARY \
 			or c.runs.size() != c.get("n") or c.n < 2 or c.n > MAX or [c.names, c.votes, c.ready, c.away].any(func(a): return a.size() != c.n):
 		return null
 	c.away = c.away.map(func(_a): return false)
+	if canGoOn(c): c.more = c.away.duplicate()
 	link(c)
 	for r in c.runs:
 		RunSave.dropLostRelics(r)
@@ -491,6 +518,6 @@ static func view(coop: Dictionary, p: int) -> Dictionary:
 		"me": p, "n": coop.n, "names": coop.names.duplicate(), "colours": cols, "colourNames": cnames,
 		"phase": coop.phase, "votes": coop.votes.duplicate(), "roll": coop.roll, "ready": coop.ready.map(func(x): return x != null), "away": coop.away.duplicate(), "done": done, "pact": coop.runs.map(_pact),
 		"battle": coop.battle, "battles": coop.battles.duplicate(), "result": coop.result, "log": coop.log.slice(-8),
-		"no": coop.get("no"), "extra": extra, "leaders": coop.runs.map(func(x): return x.get("commander")), "uniques": coop.runs.map(func(x): return x.get("unique")),
+		"more": coop.get("more"), "no": coop.get("no"), "extra": extra, "leaders": coop.runs.map(func(x): return x.get("commander")), "uniques": coop.runs.map(func(x): return x.get("unique")),
 	}
 	return v

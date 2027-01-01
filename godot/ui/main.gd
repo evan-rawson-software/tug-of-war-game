@@ -541,7 +541,7 @@ func pool_title(p = null) -> String:
 # ---------- the run: saving ----------
 func save_run() -> void:
 	if run.is_empty() or run.get("coop") != null: return   # a co-op run lives on the host's copy, which saves it (coop_session.gd); its end leaves your own run alone
-	if run.phase == "over":
+	if run.phase == "over" and not Run.canGoOn(run):   # a won one stays until another begins: it can still go on in Endless
 		SteamService.delete_file("run")
 		return
 	SteamService.save_file("run", JSON.stringify(run))
@@ -568,7 +568,7 @@ func load_saved() -> Dictionary:
 
 func saved_summary() -> Dictionary:
 	var s := load_saved()
-	if s.is_empty() or s.phase == "over": return {}
+	if s.is_empty() or s.phase == "over" and not Run.canGoOn(s): return {}
 	return s
 
 # ---------- the run: starting, continuing, routing ----------
@@ -607,6 +607,14 @@ func continue_run() -> void:
 		beaten = "You left the battle"
 		save_run()
 	go()
+
+# the end screen's Continue in Endless. In co-op it is this player's word, and a second press takes it back
+func go_on() -> void:
+	if coop != null:
+		coop.go_on(not run.coop.more[run.coop.me]); return
+	var ok := Run.goOn(run)
+	if ok: chronicle.go_on(run)
+	act(ok)
 
 func to_title() -> void:
 	if coop != null:
@@ -905,6 +913,7 @@ func coop_leave() -> void:
 func coop_again() -> void:
 	if coop == null or not coop.run_over(): return
 	_coop_clear()
+	GameSettings.forget_room()
 	coop.play_again()
 	show_screen("coop")
 
@@ -1049,8 +1058,8 @@ func _coop_view(v: Dictionary) -> void:
 	progress.reached(run)
 	if first:
 		_rejoin = {}
-		if not coop.is_host and c.phase != "over": GameSettings.coop.last = coop.joined.merged({"host": str(c.names[0])}); GameSettings.save()
-	if c.phase == "over": GameSettings.forget_room()
+		if not coop.is_host and (c.phase != "over" or Run.canGoOn(run)): GameSettings.coop.last = coop.joined.merged({"host": str(c.names[0])}); GameSettings.save()
+	if c.phase == "over" and not Run.canGoOn(run): GameSettings.forget_room()
 	if first: _rerolls_known()
 	if was != null and v.event == null and c.get("no") != null and c.no.at == v.at and c.no.by != c.me and Run.EVENT(was.get("id")) != null and Run.EVENT(was.id).get("team", false):
 		toast(c.names[c.no.by] + " turned it down")
@@ -1070,7 +1079,7 @@ func _coop_view(v: Dictionary) -> void:
 	get_tree().call_group(TeamCounts.GROUP, "refresh", run)   # a partner bought or sold: their counts change where they stand
 	if battle_node != null or not _coop_battle_info.is_empty():
 		return   # a battle or its report is up: the next screen comes after Continue
-	if screen_name == "end" and not first and is_instance_valid(screen): screen.refresh_team()
+	if screen_name == "end" and not first and c.phase == "over" and is_instance_valid(screen): screen.refresh_team()
 	elif first or old != sig or screen_name in ["coop_wait", "coop"]:
 		go()
 	elif screen_name == "map" and screen.has_method("refresh_votes"):

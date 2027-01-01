@@ -17,13 +17,8 @@ func _init() -> void:
 	focus_mode = Control.FOCUS_ALL
 	name = "LoopBanner"
 
-# the rule that came with this loop, or null once it has them all
-static func new_rule(run: Dictionary):
-	var rules := Run.tierRules(run)
-	return rules.back() if rules.size() == Run.loopOf(run) - 1 and not rules.is_empty() else null
-
 func build(run: Dictionary) -> void:
-	var rule = new_rule(run)
+	var rule = Run.loopRule(run)
 	var v := Kit.vbox(0)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.set_anchors_preset(Control.PRESET_CENTER)

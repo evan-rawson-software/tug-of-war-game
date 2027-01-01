@@ -2,8 +2,11 @@
 # the floors climbed and crowns earned, the tower's upgrades and relics if there are any, and the Deck in pictures.
 # An Endless run always ends in a loss, so its title is the floor it reached, with "New best!" or the best one under it, and its board has the
 # bosses beaten and the boons instead of the floors.
-# Main menu or New run. In co-op Play again takes you back to the room with whoever else wants to (Evan, 2026-12-24: "Yes, add the button"):
-# everyone presses it for themselves, a tick stands by those who have, and the button counts them.
+# Main menu or New run, and after a win Continue in Endless (Evan, 2026-12-31: "Once a run is won, allow them to continue the run in endless
+# mode"; Run.goOn): the win is counted by then, and the run stays saved until another begins. In co-op the team goes on once everyone still
+# here has pressed it, and not once one has pressed Play again. In co-op Play again takes you back to the room with whoever else wants to (Evan, 2026-12-24: "Yes, add the button"):
+# everyone presses it for themselves, a tick stands by those who have, and the button counts them. The ticks and the count are
+# Endless's until somebody has.
 extends "res://godot/ui/core/screen.gd"
 
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
@@ -12,7 +15,9 @@ const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
 const BoonUI := preload("res://godot/ui/core/boon_ui.gd")
 
 var _new: Button
+var _again: Button
 var _bar: Control
+var _shows := []   # what the bar is for: [the room is still there, the run can go on]
 var _team: HBoxContainer    # co-op: the players' names under the line
 var _down := 0   # how much lower the boards stand, when co-op's names need a row under the line
 
@@ -129,9 +134,18 @@ func enter(o := {}) -> void:
 		refresh_team()
 		return
 	if int(o.get("opened", 0)) > 0: _opened(int(o.opened), deck_w)
-	_new = Kit.btn("New run", "gold", main.start_new, "main")
-	_new.custom_minimum_size = Vector2(300, 76)
-	action_bar([Kit.btn("Main menu", "", main.to_title, "back"), _new])
+	var on: bool = Run.canGoOn(run)
+	var next := Kit.btn("New run", "" if on else "gold", main.start_new, "" if on else "main")
+	next.custom_minimum_size = Vector2(300, 76)
+	_new = _go_on() if on else next
+	action_bar([Kit.btn("Main menu", "", main.to_title, "back"), next] + ([_new] if on else []))
+
+func _go_on() -> Button:
+	var b := Kit.btn("Continue in Endless", "gold", main.go_on, "main")
+	b.name = "GoOn"
+	b.tooltip_text = Run.ENDLESS().text
+	b.custom_minimum_size = Vector2(420, 76)
+	return b
 
 # who is still here and who plays again: news of it comes while the screen is up
 func refresh_team() -> void:
@@ -139,44 +153,53 @@ func refresh_team() -> void:
 	var c: Dictionary = main.run.coop
 	var here: bool = main.coop != null   # false once the host is gone
 	var now: Dictionary = main.coop.after_run() if here else {"left": range(c.n).map(func(i): return i != c.me), "back": range(c.n).map(func(_i): return false)}
+	var on: bool = here and main.coop.can_go_on()
 	for x in _team.get_children(): _team.remove_child(x); x.queue_free()
 	for i in c.names.size():
 		var who := Kit.hbox(8, [TeamStrip.Ring.new(Coop.color(i), 30), Kit.label(str(c.names[i]), "Subhead")])
 		who.name = "Player%d" % i
 		if GD.commander(c.leaders[i]) != null: who.add_child(CUI.face(GD.commander(c.leaders[i]), 44))
 		if now.left[i]: who.modulate.a = 0.55
-		elif now.back[i]: who.add_child(Tick.new(34))
+		elif on and c.more[i]: who.add_child(Tick.new(34, "Wants to continue"))
+		elif now.back[i]: who.add_child(Tick.new(34, "Wants to play again"))
 		_team.add_child(who)
-	var had: bool = _new != null and _new.has_focus()
-	if _bar != null and here != (_new.name == "PlayAgain"): remove_child(_bar); _bar.queue_free(); _bar = null
+	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var had: bool = _bar != null and f != null and _bar.is_ancestor_of(f)
+	var shows := [here, on]
+	var old := _bar != null and shows == _shows
+	if _bar != null and not old: remove_child(_bar); _bar.queue_free(); _bar = null
+	_shows = shows
 	if _bar == null:
 		if here:
-			_new = Kit.btn("", "gold", main.coop_again, "main")
-			_new.name = "PlayAgain"
-			_bar = action_bar([Kit.btn("Close the room" if main.coop.is_host else "Leave the room", "", main.coop_leave, "back"), _new])
+			_again = Kit.btn("", "" if on else "gold", main.coop_again, "" if on else "main")
+			_again.name = "PlayAgain"
+			_again.custom_minimum_size = Vector2(380, 76)
+			_new = _go_on() if on else _again
+			_bar = action_bar([Kit.btn("Close the room" if main.coop.is_host else "Leave the room", "", main.coop_leave, "back"), _again] + ([_new] if on else []))
 		else:
 			_new = Kit.btn("Main menu", "gold", main.to_title, "main")
+			_new.custom_minimum_size = Vector2(380, 76)
 			_bar = action_bar([_new])
-		_new.custom_minimum_size = Vector2(380, 76)
 	if here:
-		var n: int = now.back.count(true)
-		_new.text = "Play again" + (" (%d/%d)" % [n, now.left.count(false)] if n else "")
-	if had: _new.grab_focus()
+		var count := func(text: String, n: int): return text + (" (%d/%d)" % [n, now.left.count(false)] if n else "")
+		_again.text = count.call("Play again", now.back.count(true))
+		if on: _new.text = count.call("Continue in Endless", c.more.count(true))
+	if had and not old: _new.grab_focus()
 
-# this player wants another run
+# this player wants another run, or this one to go on
 class Tick extends Control:
-	func _init(px: int) -> void:
+	func _init(px: int, tip: String) -> void:
 		name = "Again"
 		custom_minimum_size = Vector2(px, px)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tooltip_text = "Wants to play again"
+		tooltip_text = tip
 	func _draw() -> void:
 		var u := size.x / 24.0
 		var at := PackedVector2Array([Vector2(4, 12) * u, Vector2(9.5, 18.5) * u, Vector2(20.5, 5) * u])
 		draw_polyline(at, Color(0.06, 0.03, 0.02, 0.9), 7.0 * u, true)
 		draw_polyline(at, Pal.GOOD, 3.8 * u, true)
 
-# the difficulty (co-op has only the one), or whether an Endless run went further than any before it, and, after a loss, what beat you in the last battle
+# the difficulty (co-op has only the one), or whether an Endless run went further than any before it, and whether it was won before that, and, after a loss, what beat you in the last battle
 func _line(run: Dictionary, won: bool) -> Control:
 	var h := Kit.hbox(18)
 	if Run.endless(run):
@@ -184,10 +207,13 @@ func _line(run: Dictionary, won: bool) -> Control:
 		var c := Kit.chip(Icons.loop(96), "New best!" if new else "Best: floor %d" % main.progress.best_of(run), "Subhead" if new else "Sub", 36, Run.ENDLESS().name)
 		c.name = "Best"
 		h.add_child(c)
-	elif run.get("coop") == null:
-		var tier: int = Run.tierOf(run)
-		var t: Dictionary = Run.TIERS()[tier - 1] if tier else {"id": "normal", "name": "Normal"}
-		h.add_child(Kit.chip(Icons.tier(t.id, 96), t.name, "Sub", 36, "Difficulty"))
+	var tier: int = Run.tierOf(run)
+	var t: Dictionary = Run.TIERS()[tier - 1] if tier else {"id": "normal", "name": "Normal"}
+	if run.get("won", false):   # before it went on in Endless
+		var c := Kit.chip(Icons.tier(t.id, 96), "Run won", "Sub", 36, t.name)
+		c.name = "Won"
+		h.add_child(c)
+	elif run.get("coop") == null and not Run.endless(run): h.add_child(Kit.chip(Icons.tier(t.id, 96), t.name, "Sub", 36, "Difficulty"))
 	if not won and main.beaten != "":
 		if h.get_child_count():
 			var bar := ColorRect.new()

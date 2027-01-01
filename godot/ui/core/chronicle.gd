@@ -173,10 +173,26 @@ func record_battle(run: Dictionary, node: Dictionary, won: bool, how: String, lo
 	snapshot(rec, run)
 	save()
 
+# a run that was won goes on in Endless (Run.goOn): the same record is open again, and ends as won however far it gets. What the totals
+# have of it already is kept in `counted`, so that only the rest is added when it ends
+func go_on(run: Dictionary) -> void:
+	var now := now_ms()
+	if store.active != null: _close(store.active, "abandoned", "new_run", now)
+	var at: int = range(store.runs.size()).filter(func(i): return int(store.runs[i].seed) == int(run.seed) and store.runs[i].result == "won").reduce(func(a, i): return i if a < 0 else a, -1)
+	var rec: Dictionary = store.runs.pop_at(at) if at >= 0 else new_record(run, now, true)   # the history was cleared since
+	if at < 0: snapshot(rec, run)
+	rec.merge({"endless": true, "won": true, "floors_total": 0, "result": "in_progress", "end_reason": "", "ended_at": "",
+		"counted": {"crowns": int(rec.crowns_earned), "relics": rec.relics.size(), "seconds": int(rec.play_seconds)}}, true)
+	store.active = rec
+	save()
+
 func _close(rec: Dictionary, result: String, reason: String, now: int) -> void:
 	var t: Dictionary = store.totals
+	var had: Dictionary = rec.get("counted", {})
+	rec.erase("counted")
+	if rec.get("won", false): result = "won"
 	rec.result = result; rec.end_reason = reason; rec.ended_at = iso(now)
-	t.crowns_earned += int(rec.crowns_earned); t.relics_found += rec.relics.size(); t.play_seconds += int(rec.play_seconds)
+	t.crowns_earned += int(rec.crowns_earned) - int(had.get("crowns", 0)); t.relics_found += rec.relics.size() - int(had.get("relics", 0)); t.play_seconds += int(rec.play_seconds) - int(had.get("seconds", 0))
 	if rec.get("endless", false): _endless(t, rec)   # no run won or lost, and no streak: it can only end one way
 	elif result == "won":
 		t.runs_won += 1; t.win_streak += 1; t.best_win_streak = maxi(int(t.best_win_streak), int(t.win_streak)); t.bosses_beaten += 1

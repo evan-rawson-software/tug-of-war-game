@@ -238,6 +238,7 @@ func _progress(head: Dictionary) -> Control:
 	for i in int(Run.CFG().lives): hearts.add_child(Kit.icon(Icons.run_icon("heart" if i < head.lives else "heart_lost", 96), 34))
 	h.add_child(hearts)
 	if head.get("fight", false): h.add_child(Kit.label("Battle restarts", "Ink"))
+	if head.get("won", false): h.add_child(Kit.label("Won", "InkBold"))
 	return h
 
 func _show_saves() -> void:
