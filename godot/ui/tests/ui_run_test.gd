@@ -227,14 +227,20 @@ func play_run(r: int) -> void:
 			find_button(rw, "Continue").pressed.emit(); await frames(1)
 		if name == "end":
 			ok(run.phase == "over", "end screen only when the run is over")
-			ok(main.saved_summary().is_empty(), "a finished run leaves no save")
-			ok(end_line().size() == (1 if run.result == "won" or main.beaten == "" else 2), "the end says the difficulty, and after a loss what beat you: %s" % [end_line()])
+			var won: bool = run.result == "won"
+			ok(main.saved_summary().is_empty() != won, "a finished run leaves no save, and a won one stays: it can go on in Endless")
+			ok((main.screen.find_child("GoOn", true, false) != null) == won, "a won run can go on in Endless")
+			ok(run.get("won", false) or end_line().size() == (1 if won or main.beaten == "" else 2), "the end says the difficulty, and after a loss what beat you: %s" % [end_line()])
 			var echoes := 0
 			for row in run.map.floors:
 				for nd in row:
 					if nd.get("echo") != null: echoes += 1
 			print("run %d: %s after %d steps, %d won / %d lost, %d Echo battles on the map, %d met" % [r, run.result, guard, int(run.battles.won), int(run.battles.lost), echoes, run.get("echoesMet", []).size() if run.get("echoesMet") != null else 0])
 			ok(EchoStore.on or echoes == 0 and run.get("echoesMet") == null, "Echoes on the map only while they are on (%d)" % echoes)
+			if won and r % 2 == 0:   # every other one that is won goes on, until it ends there
+				main.screen.find_child("GoOn", true, false).pressed.emit(); await frames(3)
+				ok(main.screen_name == "offer" and Run.endless(main.run), "on to the last boss's prize (%s)" % main.screen_name)
+				continue
 			return
 		if not EchoStore.on: no_echo_words(name)
 		# a saved copy always matches the run on screen
