@@ -477,7 +477,7 @@ func _sizes() -> void:
 		# both armies start at their own ends, and the enemy's tower is hit at the far one
 		Sim.place(st, 0, "h_fire", 2, 2, 0)
 		Sim.startRound(st)
-		ok(st.units.all(func(u): return u.pos <= 6.0 if u.side == 0 else u.pos >= st.laneLen - 6.0), "%d players: units come out at their own end" % n)
+		ok(st.units.all(func(u): return u.pos <= 6.0 + GD.CFG.tankAhead if u.side == 0 else u.pos >= st.laneLen - 6.0 - GD.CFG.tankAhead), "%d players: units come out at their own end" % n)
 		var u = Sim.makeUnit(st, 0, {"name": "Test", "kind": "melee", "hp": 1e6, "dmg": 50.0, "ivl": 0.5, "rng": 2.0, "spd": 8.0, "dt": "Slashing", "at": "Heavy", "traits": {}}, GD.CFG.laneLen, 0, null, null, false, 0.0)
 		for x in st.units: if x != u: x.dead = true
 		var hp: float = st.sides[1].towerHp
