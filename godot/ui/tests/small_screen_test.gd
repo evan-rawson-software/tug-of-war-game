@@ -103,7 +103,7 @@ func _go() -> void:
 	ok(UITheme.shrink == 0.0 and UITheme.least(7) == 7 and UITheme.font("body") is FontFile, "and not at 1600x900")
 	ok(main.root.theme.get_font_size("font_size", "Small") == 20, "where the screens' sizes are as they were (%d)" % main.root.theme.get_font_size("font_size", "Small"))
 	# no building's name is broken inside a word, on any width of card
-	for w in [122, 130, 138, 150, 170, 190, 214]:
+	for w in [98, 112, 122, 130, 138, 150, 170, 190, 214]:
 		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS + GD.HERO_BUILDINGS:
 			var card = load("res://godot/ui/core/tile.gd").new(); main.root.add_child(card); card.setup({"def": d, "width": w})
 			var nm := _name(card); var px := nm.get_theme_font_size("font_size"); var f := nm.get_theme_font("font")

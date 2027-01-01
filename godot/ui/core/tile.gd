@@ -40,7 +40,8 @@ func _small_name(nm: Label, w: float) -> void:
 	var wide := func(g: Font) -> float: return Array(nm.text.split(" ")).map(func(t): return g.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x).max()
 	var longest: float = wide.call(f)
 	if longest > w - 14:
-		var v: FontVariation = f.duplicate()
+		var v: FontVariation = f.duplicate() if f is FontVariation else FontVariation.new()
+		if not f is FontVariation: v.base_font = f   # (in a large window it is the plain file)
 		v.variation_transform = Transform2D(Vector2((w - 16) / longest, 0), Vector2(0, 1), Vector2.ZERO)
 		for k in 4:   # narrower letters can keep the room they had: close them up until the word fits
 			if wide.call(v) <= w - 14: break
