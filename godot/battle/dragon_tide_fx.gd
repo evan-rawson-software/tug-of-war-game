@@ -303,6 +303,7 @@ func turned(r, fighting: bool, units) -> void:
 func start(f: Dictionary, units) -> void:
 	var W: Array = OREN if f.k == "wave" else HIGH if f.get("high", false) else TIDE
 	var w := {"f": f, "k": W, "side": int(f.s), "t": 0.0, "wet": 0}
+	w["col"] = W[3] if w.side == 0 else W[3].lerp(units.team_col(1).lightened(0.25), 0.85)   # the enemy's has their colour
 	w.x = _reach(w, 0.0); _waves.append(w)
 	fx.heard.emit("hightide" if W == HIGH else str(f.k), Vector3(w.x, 1.0, 0.0))
 	if f.k != "wave": return
@@ -335,7 +336,7 @@ func frame(st: Dictionary, units, dt: float) -> void:
 
 # the crest across its lane or lanes, a sheen of water behind it and lines of foam
 func _roll(w: Dictionary, k: float, dt: float) -> void:
-	var way = fx.way; var dir := 1.0 if w.side == 0 else -1.0; var strip := int(w.f.get("strip", -1)); var c: Color = w.k[3]
+	var way = fx.way; var dir := 1.0 if w.side == 0 else -1.0; var strip := int(w.f.get("strip", -1)); var c: Color = w.col
 	var high: float = w.k[1] * smoothstep(0.0, 0.10, k) * (1.0 - smoothstep(0.90, 1.0, k)); var long: float = w.k[2]
 	if fx.calm: high *= 0.8
 	for i in way.lanes:
@@ -362,7 +363,7 @@ func _wet(w: Dictionary, was: float, st: Dictionary, units) -> void:
 		if r.side == w.side:
 			if r.u.owner != int(w.f.o) or not (big or Sim.has(st.sides[int(w.f.o)], "Tidefolk", r.u)): continue
 			fx.sparks(Vector3(r.x, 0.4, r.z), Color("#8ff0c8"), 2 if not big else 4, 1.6, 0.6, 0.1 * r.size, 2.4, 1.4); ab._glow(Vector3(r.x, units.top_of(r) * 0.5, r.z), 1.8 * r.size, ab._c("heal"), 0.5)
-		elif big or w.f.get("high", false): _throw("drop", Vector3(r.x, 0.5, r.z), 3 if big else 2, 1.8, 3.6, 0.28, w.k[3], 0.45); fx.puffs(Vector3(r.x, 0.3, r.z), FOAM, 1, 0.5, 0.45, 0.4, 0.8, 0.6)
+		elif big or w.f.get("high", false): _throw("drop", Vector3(r.x, 0.5, r.z), 3 if big else 2, 1.8, 3.6, 0.28, w.col, 0.45); fx.puffs(Vector3(r.x, 0.3, r.z), FOAM, 1, 0.5, 0.45, 0.4, 0.8, 0.6)
 		else: continue
 		w.wet += 1
 		if w.wet >= WET: return
