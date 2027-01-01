@@ -293,12 +293,12 @@ func _icon(tex: Texture2D, size: float) -> TextureRect:
 	return ic
 
 # a list's rows, the most damage first: its buildings, its tower and what no building did
-func _rows(buildings: Array, tower: Dictionary, rest: Dictionary, tamed: Dictionary, giant: Dictionary, side: int) -> Array:
+func _rows(buildings: Array, tower: Dictionary, rest: Array, tamed: Dictionary, giant: Dictionary, side: int) -> Array:
 	var out := _grouped(buildings)
 	if side == 0 or ctl.st.get("lord") == null or tower.dmg >= 0.5:   # the last boss's empty tower is himself by then
 		out.append({"name": ("Your team's tower" if ctl.players() > 1 else "Your tower") if side == 0 else "Enemy tower", "tower": true, "icon": Icons.glyph("tower", UI.side_col(side).darkened(0.25), 96, 2.4), "col": UI.side_col(side)}.merged(tower))
-	if rest.dmg >= 0.5 or rest.taken >= 0.5:
-		out.append({"name": "Bonuses and sold buildings" if side == 0 else "Bonuses", "rest": true, "icon": UI.icon_tex("k_aura"), "col": Color(TYPE_COL.Other)}.merged(rest))
+	for x in rest:
+		if x.dmg >= 0.5 or x.taken >= 0.5: out.append(x.merged({"name": "Bonuses", "rest": not x.has("name"), "icon": UI.icon_tex("k_aura"), "col": Color(TYPE_COL.Other)}))
 	if tamed.dmg >= 0.5 or tamed.taken >= 0.5:   # Fenja's
 		out.append({"name": "Tamed units", "tamed": true, "icon": Icons.faction("Beastkin", 96), "col": UI.side_col(side)}.merged(tamed))
 	if giant.dmg >= 0.5 or giant.taken >= 0.5:
@@ -361,7 +361,7 @@ func _types_in(t: String) -> String:
 # a whole row: what it is, its copies' levels and paths, and every number with its name
 func _row_tip(r: Dictionary) -> String:
 	var t := _title(r.name) + (" ×%d" % r.n if r.n > 1 else "")
-	if r.has("rest"): t += "\nDamage from bonuses" + (" and from units of buildings you sold." if r.name != "Bonuses" else ".")
+	if r.get("rest", false): t += "\nDamage from bonuses."
 	elif r.has("tamed"): t += "\nEnemies that Fenja tamed."
 	elif r.has("who") and r.who != "": t += "\nThe enemy's boss." if r.who == "lord" else "\nThe enemy's champion."
 	if r.n > 1: t += "\n%d copies, added together:" % r.n

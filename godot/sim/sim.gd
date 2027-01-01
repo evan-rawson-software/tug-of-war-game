@@ -786,6 +786,7 @@ static func sell(st: Dictionary, si: int, uid: int) -> bool:
 			side.cells.erase(k)
 	side.placed = side.placed.filter(func(p): return not is_same(p, b))
 	side.stored = side.stored.filter(func(p): return not is_same(p, b))
+	if b.placedRound != st.round or b.counts() != [0.0, 0.0, 0.0, 0]: side.sold.append(b)
 	recount(side)
 	logAct(st, si, ["sell", uid])
 	return true
@@ -1962,7 +1963,7 @@ static func startRound(st: Dictionary) -> bool:
 		side.masterwork = side.lv("Dwarves") >= 6   # for the next build phase
 		side.big = {}
 		side.spawnLog = {}
-		for b in owned(side) + [side.towerCount, side.restCount, side.champCount, side.tameCount, side.giantCount]: b.was = b.counts()
+		for b in owned(side) + side.sold + side.others(): b.was = b.counts()
 		for u in st.units:
 			if u.owner == si:
 				Abilities.unhook(u)
@@ -2073,12 +2074,14 @@ static func healBy(st: Dictionary, by: Unit, u: Unit, x: float) -> void:
 	heal(u, x)
 	if u.hp > had: countOf(st.sides[by.owner], by).healed += u.hp - had
 
-# where what a unit does is counted: its building, or the side's tameCount, champCount or restCount
+# where what a unit does is counted: its building, also once it is sold, or the side's tameCount, champCount or restCount
 static func countOf(side: SideState, u: Unit) -> Building:
 	var b = byUid(side, u.src) if u.src else null
 	if b != null: return b
 	if u.tamed: return side.tameCount
 	if u.giant: return side.giantCount
+	if u.src:
+		for x in side.sold: if x.uid == u.src: return x
 	return side.champCount if u.lord or (not u.src and u.name == GD.SUMMONS.headsman.name) else side.restCount
 
 static func applySlow(tgt: Unit, time: float, pct: float) -> void:
@@ -2538,7 +2541,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 
 # whether a kill without a unit to its name is a partner's: of their Rising Tide or Thunderhead
 static func _partners(st: Dictionary, s: SideState, fl) -> bool:
-	return fl != null and fl.has("count") and st.sides.any(func(o): return o != s and is_same(fl.count, o.restCount))
+	return fl != null and fl.has("count") and st.sides.any(func(o): return o != s and o.tagCount.values().any(func(c): return is_same(fl.count, c)))
 
 # Reanimation and Undying: a fallen unit gets up as a Skeleton with this share of its health and damage (never less than a plain
 # Skeleton's) and its own armor, the same whichever of the two raised it: both together add nothing (Evan, 2026-12-26: "Make them last longer")
@@ -3739,7 +3742,7 @@ static func fireTowers(st: Dictionary, dt: float, px: PosIndex, lord) -> void:
 					st.fx.append({"k": "bolt", "pos": top.pos, "lat": top.lat, "t": 0.3})
 					var bolt: float = C("thunderDmg") + (0.0 if top.lord else C("thunderPct") * top.maxHp)
 					var left: float = top.hp + top.shield
-					var done := dealDamage(st, null, top, bolt, "Magic", {"count": side.restCount})
+					var done := dealDamage(st, null, top, bolt, "Magic", {"count": side.tagCount.Storm})
 					side.dealt.Magic += done
 					side.did("Storm", minf(left, done))
 					side.thunderDmg += bolt

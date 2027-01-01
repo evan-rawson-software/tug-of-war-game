@@ -114,6 +114,12 @@ func rows() -> void:
 	ok(not row(0, grunt).gone, "units on the lane: a bright face")
 	for u in ctl.st.units: if u.src == mine[2].uid and u.owner == 0: u.dead = true
 	again(); ok(row(0, grunt).gone and not row(0, ember).gone, "a cross with its last unit")
+	# a building sold keeps its row while its units do something, and a bonus that strikes by itself has one
+	var sold = mine.pop_front(); ctl.side().sold.append(sold); again()
+	ok(row(0, ember).get("n", 0) == 2 and is_equal_approx(row(0, ember).dmg, 1400.0), "a sold building's units still count (%s)" % str(names(0)))
+	ctl.side().sold.erase(sold); mine.push_front(sold)
+	ctl.side().tagCount.Tidefolk.dmgDone += 9000.0; again(); ok(names(0)[0] == "Rising Tide" and list.rows[0][0].icon != null, "Rising Tide's own damage has a row (%s)" % str(names(0)))
+	ctl.side().tagCount.Tidefolk.dmgDone = 0.0
 	# three a side, the best of them
 	for id in ["u_earth", "h_earth"]:
 		var b = Sim.Building.new(); b.uid = 700 + ctl.side().placed.size(); b.def = GD.DEF[id]; b.dmgDone = 5000.0 if id == "u_earth" else 1.0; ctl.side().placed.append(b)

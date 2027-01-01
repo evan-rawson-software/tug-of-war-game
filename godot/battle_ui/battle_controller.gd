@@ -146,7 +146,7 @@ func adopt(st0: Dictionary) -> void:
 	st = st0
 	_last_phase = st.phase
 	lane = Sim.laneFor(side())
-	fought = st.sides.map(func(s): return Sim.owned(s).filter(func(b): return b.placedRound < st.round or not is_build()))
+	fought = st.sides.map(func(s): return (Sim.owned(s) + s.sold).filter(func(b): return b.placedRound < st.round or not is_build()))
 	for u in st.units:
 		var b = Sim.byUid(st.sides[u.owner], u.src) if u.src else null
 		if b != null: _came_at[u.id] = b.level
@@ -221,7 +221,7 @@ func _check_phase() -> void:
 	if st.phase == _last_phase: return
 	var from := _last_phase
 	_last_phase = st.phase
-	if st.phase == "combat": fought = st.sides.map(func(s): return Sim.owned(s).duplicate())
+	if st.phase == "combat": fought = st.sides.map(func(s): return Sim.owned(s) + s.sold)
 	if st.phase == "build":   # a unit you were reading stays selected while it lives
 		sel_uid = 0
 		hint = ""
