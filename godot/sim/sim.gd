@@ -1878,6 +1878,7 @@ static func _sendTamed(st: Dictionary, side: SideState, was: Unit, k: float, str
 		"rng": was.rng, "spd": was.spd, "dt": was.dt, "at": was.at, "rad": was.rad, "traits": was.traits.duplicate()}, pos, 0, was.sf, was.se, false, null, strip)
 	u.tamed = true
 	u.dragon = was.dragon
+	u.star = was.star   # what Starlight gave it over there (the Glass Duel) is in its health and damage already
 	shine(side, u)
 	u.kin = was.kin
 	u.champion = was.champion
