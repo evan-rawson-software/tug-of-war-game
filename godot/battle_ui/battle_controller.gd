@@ -1377,7 +1377,7 @@ func relic_marks(s) -> Dictionary:
 		if r.get("acorn") and sp and st.round > b.stood: add.call(b, "r_acorn")
 		if r.get("thread") and b.def.has("trait"):
 			for n in Sim.neighbors(s, b): if n.def.kind == "spawner": add.call(n, "r_thread")
-		if r.get("bell") and sp and st.phase == "build" and b.placedRound == st.round: add.call(b, "r_bell")
+		if sp and st.phase == "build" and Sim.rings(st, s, b): add.call(b, "r_bell")
 		if r.get("lattice") and b.def.kind == "aura":
 			var ns := Sim.neighbors(s, b)
 			for n in Sim.auraTouch(s, b):

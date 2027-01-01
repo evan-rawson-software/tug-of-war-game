@@ -1884,13 +1884,19 @@ static func _sendTamed(st: Dictionary, side: SideState, was: Unit, k: float, str
 	u.champion = was.champion
 	u.nth = was.nth
 
+# Homecoming Bell: whether a building spawns twice this round, the one it was placed in. Each of your deck does so once a battle: sold and placed again, it isn't a new one
+static func rings(st: Dictionary, side: SideState, b: Building) -> bool:
+	return truthy(side.rules.get("bell")) and b.placedRound == st.round and not side.rung.has(b.def.id)
+
 static func triggerSide(st: Dictionary, si: int) -> void:
 	var side: SideState = st.sides[si]
 	for b in side.placed.duplicate():
 		if b.def.kind == "spawner":
 			if ebb(st, side, b): continue
 			spawnBuilding(st, si, b, 0.0, false, waves(side, b))
-			if truthy(side.rules.get("bell")) and b.placedRound == st.round and st.t == 0.0: spawnBuilding(st, si, b, 0.0, true, waves(side, b))   # the relic Homecoming Bell
+			if st.t == 0.0 and rings(st, side, b):
+				side.rung[b.def.id] = true
+				spawnBuilding(st, si, b, 0.0, true, waves(side, b))
 	for x in retrigList(side):
 		if not ebb(st, side, x[0]): spawnBuilding(st, si, x[0], x[1], true, waves(side, x[0]))
 	var over := overclocked(st, side)
