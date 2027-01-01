@@ -3565,6 +3565,9 @@ static func step(st: Dictionary, dt: float) -> void:
 	for u in st.units:
 		if u.dead: fell = true; break
 	if fell:
+		for u in st.units:
+			# the fallen let go of whom they fought: two that held on to each other would stay in memory for good
+			if u.dead: u.tg = null; u.foeBy = null; u.tauntBy = null; u.burnBy = null; u.dotBy = null; u.wait = null; u.pull = null; u.dragBy = null
 		st.units = st.units.filter(func(u): return not u.dead)
 		indexUnits(st)
 	else: px.known = living
