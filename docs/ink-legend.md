@@ -24,6 +24,22 @@ saves are the same with every set.
 `battle_units.gd`, `building_models.gd`, `building_trim.gd` (`ink()`), `battle_tower.gd`, `gold_mine.gd` and `base_ground.gd` use them. The builds hold
 only the json files named in `export_presets.cfg`; a new `meta/` folder has to be added there (`building_models_test.gd` checks).
 
+## How the files are kept small
+
+A model is packed as Godot imports it (`godot/ink/tools/pack_import.gd`, named in every model's `.import` file; `ink.py` writes that for a new one), and `godot/ink/pack.gd` opens it again in the
+game. Without it Godot squeezes a file in pieces of 4 KB, which finds little to save. Packed:
+
+- all parts of a model are squeezed together, one kind of number after another, in the order Blender wrote them;
+- places are rounded to 1/2048 of a tile or a metre. Colours, directions and bones are exactly those of the file;
+- a unit's full model has no skeleton or clips: it borrows its light copy's, which are the same;
+- a tower's file holds its six `sun/` pictures, already in the graphics card's format. Godot doesn't import those of `towers/sun/` (`.gdignore`). `pack(f, suns=…)` marks the model with them, so that
+  a new picture has it imported again.
+
+Towers, units and buildings with their shadows take 146 MB this way, not 300 (2026-12-31), and open about as fast. The first import of a fresh copy takes about two minutes longer.
+`godot/tests/ink_pack_test.gd` holds the packed models against their files. The commanders' portraits and the title picture are imported with `compress/mode=1` (lossy, 0.98).
+
+To see what a build would take without making one, add up the files the presets ship, each squeezed: `python3 tools/build_size.py`.
+
 ## How a look is put together
 
 A model's file holds a mesh for each group of parts. `Ink.mesh()` joins those a look shows into one, and everything with that look shares it.
@@ -121,7 +137,7 @@ draws again from the pictures already taken there (15 seconds instead of 6 minut
 
 - `godot/ink/tools/ink_sheet.tscn`: pictures of one model straight from its file; its header lists the sheets (`review`, `elements`, `moves`, `battle`, `safe` ...).
 - `godot/battle/tools/tower_shots.tscn -- --art=ink`: the towers. `godot/ui/tools/shots.gd`: every screen. `battle_screen.tscn -- --shots <dir>`: the battle.
-- `--art=ink|warband|classic` on the command line, or Settings > Debug > Art set.
+- `--art=ink|warband|classic` on the command line, or Settings > Debug > Art set (not in the builds: docs/art-sets.md).
 
 ## Cost
 

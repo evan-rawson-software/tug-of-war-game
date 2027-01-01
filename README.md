@@ -59,7 +59,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `docs/ui-wording.md` | The first UI and wording pass (2026-12-17), before and after. A dated record. |
 | `HANDOFF.md` | A prompt for starting a new session on this project. |
 | `godot/` | The game. Folders below. `project.godot`, `export_presets.cfg` and `steam_appid.txt` sit at the root, and `addons/godotsteam/` is GodotSteam. |
-| `tools/` | Viewer pages for the models: `model-viewer.html` and `art-compare.html` (serve the folder over http, for example with `python3 -m http.server`). |
+| `tools/` | Viewer pages for the models: `model-viewer.html` and `art-compare.html` (serve the folder over http, for example with `python3 -m http.server`). `build_size.py` adds up what the game's download would hold, without a build. |
 | `tools/blender/` | The scripts that make the 3D models: `ink/` Ink Legend (`INK.md`, `BUILDINGS.md`), `v2/` the Warband units and buildings (`ART.md`, `BUILDINGS.md`), `units/` the Classic units (`README.md`), `logo/` the logo and key art. |
 | `assets/ink/` | The Ink Legend models the game draws: units, buildings, towers and the base. |
 | `assets/units/` | The older unit models: Warband in `v2/` (40 spawner units and 4 summoned ones), Classic at the top (34, no Beastkin or Automata); each has light copies in `lod/` that the battles draw. |

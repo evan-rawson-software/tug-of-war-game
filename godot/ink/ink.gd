@@ -96,7 +96,7 @@ static func source(path: String, n: Node = null) -> Source:
 			if mi.mesh == null or mi.mesh.get_surface_count() == 0: continue
 			s.groups[String(mi.name)] = mi.mesh.surface_get_arrays(0)
 			if mi.name == "base": s.box = mi.mesh.get_aabb()
-		if own: n.free()
+	if own and n != null: n.free()
 	var mp := path.get_base_dir().trim_suffix("/lod") + "/meta/%s.json" % path.get_file().get_basename()
 	if FileAccess.file_exists(mp):
 		var j = JSON.parse_string(FileAccess.get_file_as_string(mp))

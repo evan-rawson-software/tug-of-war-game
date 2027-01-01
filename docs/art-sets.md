@@ -35,8 +35,8 @@ building and the unit named under `look` in `godot/data/game_data.json` (`godot/
 - **Settings > Debug > Art set: Ink Legend | Warband | Classic** (`debug.art_set`). It takes effect at once, and remakes the board, towers,
   stage scene and pictures too.
 - **Command line**: `--art=ink`, `--art=warband` or `--art=classic` overrides it.
-- The Windows and Linux builds leave out the Classic unit models and the full Warband models that Ink Legend has too (`export_presets.cfg`; a zipped
-  build has to stay under 500 MB): there, Classic draws the Warband units, and Warband its light copies up close too.
+- The Windows and Linux builds leave both older sets out (`export_presets.cfg`: their models, the painted lane and base; 130 MB of a zipped build on 2026-12-31). There the game is
+  always Ink Legend, whatever the setting or `--art` says (`battle_units.gd` `older_art()`), and Settings has no Debug page. In the project, both sets are still there to switch to.
 - In code: `battle_units.gd` `wanted_art()`.
 - The viewer pages: `tools/model-viewer.html?unit=<slug>&art=warband|classic` (a picker beside the unit picker; a unit with no
   Warband model shows its Classic one and says so; an Ability button when the model has that action) and
