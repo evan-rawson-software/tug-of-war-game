@@ -409,6 +409,7 @@ ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow'
 BASE=.11
 LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-4,'zap':-4,'gun':-3,'launch':1,'cannon':4,'crash':4,'cartroll':-3,
  'fall':-4,'howl':-3,'quake':1,'shield':0,'bless':-5,'charge':3,'chain':1,'snap':1,'pop':0,'blast':4,'bones':-2,'muster':-2,'land':-3,'colossus':3,'hellgate':3,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
+ 'harpoon':-1,'glaive':-3,'splash':-3,'parry':0,'steam':-2,'burrow':-2,'hammer':0,'bark':-3,'lance':0,'rebuild':-1,
  'ui_hover':-12,'ui_click':0,'ui_confirm':2,'ui_back':-1,'ui_coin':1,'ui_page':-3,'ui_whoosh':-3,'ui_deny':1,'ui_chime':2,'ui_upgrade':3,'ui_place':5,'ui_unique':4}
 TUNED={}
 try:
@@ -422,21 +423,32 @@ PICK={'bite':'c','bow':'c','arrowhit':'a','fire':'b','bolt':'g','fall':'b','ui_p
 SEED={'bolt':'bolt_g','zap':'bolt','gun':'cannon'}   # the very takes he heard before: made from this name's numbers, not the sound's own
 ALL['zap']=(alt.bolt_a,4)   # the towers' first shot, that the giant bow took the place of: a tower's spell now
 for _n,_l in PICK.items(): ALL[_n]=(getattr(alt,_n+'_'+_l),ALL[_n][1]); TUNED.pop(_n,None)
+for _n,_o in {'heal':'bless','ward':'shield'}.items(): ALL[_n]=ALL[_o]; LEVEL[_n]=LEVEL[_o]; SEED[_n]=_o   # a healing and a magic shield keep the sound they had under another name
 def take(name,v): return fin(ALL[name][0](Rng([v+1,sum(map(ord,SEED.get(name,name)))]),**({'p':TUNED[name]} if name in TUNED else {})))
 def loud(x):
     y=signal.sosfilt(signal.butter(2,90,'high',fs=SR,output='sos'),x); y=y+.6*signal.sosfilt(signal.butter(1,1800,'high',fs=SR,output='sos'),y); k=n_(.1); return np.sqrt(np.convolve(y**2,np.ones(k)/k).max())
+# the second pass: what each sound is made of now (picked/__init__.py). A sound that isn't in there is one clip, as above
+from picked import PICKED,TODAY,render
+SOUNDS=list(ALL)+[n for n in PICKED if n not in ALL]
+def clips(name):                                         # [[its takes, and how loud they are on average]]
+    out=[]
+    for c in PICKED.get(name,[TODAY]):
+        L=[take(name,v) for v in range(ALL[name][1])] if c is TODAY else [render(name,c,v) for v in c[3]]
+        out.append((L,np.mean([loud(x) for x in (L if c is TODAY else L[:2])])))      # a picked clip is set by the two takes he heard
+    return out
 if __name__=='__main__':
     import sys
     if sys.argv[1]=='--game':                                                # the game's own files: godot/ui/sfx/*.ogg and bank.json
         import json,os,subprocess
         out=sys.argv[2]; bank=json.load(open(out+'/bank.json')); bank=bank if sys.argv[3:] else {}
-        for n in sys.argv[3:] or ALL:
-            L=[take(n,v) for v in range(ALL[n][1])]; ref=np.mean([loud(x) for x in L]); bank[n]={'takes':len(L),'db':round(float(LEVEL[n]+20*np.log10(BASE/ref)),1)}
-            for v,x in enumerate(L):
+        for n in sys.argv[3:] or SOUNDS:
+            C=clips(n); S=[[len(L),round(float(LEVEL[n]+20*np.log10(BASE/ref)),1)] for L,ref in C]; bank[n]={'takes':sum(k for k,_ in S),'db':S[0][1]}
+            if len(S)>1: bank[n]['clips']=S
+            for v,(x,ref) in enumerate((x,ref) for L,ref in C for x in L):
                 x=np.r_[x,np.zeros(max(0,n_(.06)-len(x)))]; x=x*min(1.25,max(.8,ref/loud(x))); x=x/max(1,np.abs(x).max()/.95)
                 subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libvorbis','-q:a','5','-fflags','+bitexact','-flags:a','+bitexact','-map_metadata','-1',f'{out}/{n}_{v}.ogg'],input=x.astype(np.float32).tobytes(),check=True)
         json.dump(dict(sorted(bank.items())),open(out+'/bank.json','w'),indent=1); sys.exit()
     import soundfile as sf
     out=sys.argv[1]
-    for n in sys.argv[2:] or ALL:
-        for v in range(ALL[n][1]): sf.write(f'{out}/{n}_{v}.wav',take(n,v),SR,subtype='PCM_16')
+    for n in sys.argv[2:] or SOUNDS:
+        for v,x in enumerate(x for L,_ in clips(n) for x in L): sf.write(f'{out}/{n}_{v}.wav',x,SR,subtype='PCM_16')
