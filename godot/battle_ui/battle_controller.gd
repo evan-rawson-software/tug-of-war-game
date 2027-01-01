@@ -1171,7 +1171,7 @@ func info() -> Dictionary:
 	var twice := [] if b == null or b.held else _again(s, b)
 	var hero := Heroes.is_one(def)
 	if hero: out.ability = _hero_does(def, L, out.chips)
-	if wakes(def) and not def.unit.traits.has("hatch"): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
+	if wakes(def) and (b != null or not def.unit.traits.has("hatch")): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
 	if def.get("unit") != null:
 		var spec = _spec(s, b) if b != null else card_unit(def)
 		var n := int(spec.get("n", def.unit.n))
