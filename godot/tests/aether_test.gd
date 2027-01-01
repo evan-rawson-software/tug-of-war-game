@@ -13,6 +13,7 @@ func run() -> bool:
 	_counting()
 	_battle()
 	_starlight()
+	_tamed()
 	_events()
 	_looks()
 	_tower()
@@ -181,6 +182,19 @@ func _starlight() -> void:
 func _put(st: Dictionary, id: String) -> bool:
 	var at = Value.spot(st.sides[0], GD.DEF[id])
 	return at != null and Sim.place(st, 0, id, at[0], at[1], at[2]) != null
+
+# The Glass Duel: an enemy that Fenja tames brings the Starlight it had, and gets no more than what the rounds since add
+func _tamed() -> void:
+	var st := Sim.newBattle(["h_earth"], Sim.rollEnemy(3), {"player": {"rules": {"commander": "fenja"}}})
+	var s: Sim.SideState = st.sides[0]
+	var was := Sim.makeUnit(st, 1, GD.DEF.h_earth.unit, 50.0, 0, "Humans", A, false)
+	for lv in [0, 1]:
+		s.levels = {A: lv}; s.now = 6
+		was.star = 1.25; was.maxHp = 1250.0; was.dmg = 12.5
+		Sim._sendTamed(st, s, was, 1.0, -1)
+		var u: Sim.Unit = st.units[-1]
+		ok(is_equal_approx(u.maxHp, 1300.0 if lv else 1250.0) and is_equal_approx(u.dmg, 13.0 if lv else 12.5), "a tamed unit's Starlight counts once: %s" % u.maxHp)
+
 
 # ---------- events and relics that change an element ----------
 func _events() -> void:

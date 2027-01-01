@@ -215,7 +215,7 @@ func _picture(d: Dictionary, head: int) -> Control:
 		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		Kit.AetherSky.behind(pic, {"zoom": 0.6})
 	v.add_child(pic)
-	var nm := Kit.label(d.name + (" Lv %d" % (1 + head) if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)
+	var nm := Kit.label(d.name + (" Lv\u00a0%d" % (1 + head) if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.custom_minimum_size.x = w
 	v.add_child(nm)
 	return v

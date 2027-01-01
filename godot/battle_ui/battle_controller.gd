@@ -146,7 +146,7 @@ func adopt(st0: Dictionary) -> void:
 	st = st0
 	_last_phase = st.phase
 	lane = Sim.laneFor(side())
-	fought = st.sides.map(func(s): return Sim.owned(s).filter(func(b): return b.placedRound < st.round or not is_build()))
+	fought = st.sides.map(func(s): return (Sim.owned(s) + s.sold).filter(func(b): return b.placedRound < st.round or not is_build()))
 	for u in st.units:
 		var b = Sim.byUid(st.sides[u.owner], u.src) if u.src else null
 		if b != null: _came_at[u.id] = b.level
@@ -191,8 +191,8 @@ func read(p: int, uid: int) -> void:
 	if 2 * p != me or not is_build(): look = p
 	changed.emit()
 
-func card_text(def: Dictionary) -> Dictionary:
-	var s := CT.short(def)
+func card_text(def: Dictionary, paths := []) -> Dictionary:
+	var s := CT.short(def, paths)
 	return {"a": s[0], "d": s[1]}
 
 # ---------- the clock ----------
@@ -221,7 +221,7 @@ func _check_phase() -> void:
 	if st.phase == _last_phase: return
 	var from := _last_phase
 	_last_phase = st.phase
-	if st.phase == "combat": fought = st.sides.map(func(s): return Sim.owned(s).duplicate())
+	if st.phase == "combat": fought = st.sides.map(func(s): return Sim.owned(s) + s.sold)
 	if st.phase == "build":   # a unit you were reading stays selected while it lives
 		sel_uid = 0
 		hint = ""
@@ -665,7 +665,7 @@ func select_building(uid: int) -> void:
 	cell_tap(c.x, c.y)
 
 func lonely_aura(b, s = shown_side()) -> bool:
-	if b == null or b.def.kind != "aura" or Sim.base_id(b.def) in ["q_beggar", "q_parley", "q_whirlpool"]: return false   # those work on the whole base
+	if b == null or b.def.kind != "aura" or Sim.base_id(b.def) in ["q_beggar", "q_parley", "q_whirlpool", "q_lantern"]: return false   # those work on the whole base
 	for n in Sim.auraTouch(s, b):
 		if n.def.kind == "spawner": return false
 	return true
@@ -1029,7 +1029,7 @@ func strip() -> Dictionary:
 		var pending := Sim.needsPath(b, b.level)
 		var at_pick := not pending and Sim.needsPath(b, b.level + 1)
 		return {"mode": "building", "text": "", "pending": pending, "at_pick": at_pick, "cost": uc, "can_upgrade": s.gold >= uc,
-			"sell": Sim.sellValue(st, b, s), "full_refund": b.placedRound == st.round, "uid": b.uid}
+			"sell": Sim.sellValue(st, b, s), "full_refund": b.placedRound == st.round and not Sim.cmdV(s, "fullSale"), "uid": b.uid}
 	if sel_card != "":
 		var d: Dictionary = GD.DEF[sel_card]
 		var turnable: bool = Sim.turns(d) > 1
@@ -1040,7 +1040,7 @@ func strip() -> Dictionary:
 			elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
 			else: t = "[b]No room for %s.[/b]" % d.name
 			return {"mode": "picked", "text": t, "turnable": turnable, "foot": foot(d), "uid": mv.uid,
-				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round}
+				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round and not Sim.cmdV(s, "fullSale")}
 		if fits_anywhere(d, rot): t = big_room_line(d)
 		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
 		else:
@@ -1164,14 +1164,14 @@ func info() -> Dictionary:
 	var b = shown()
 	var def = info_def()
 	if def == null: return {}
-	var sh := card_text(def)
+	var sh := card_text(def, _paths_of(b) if b != null else [])
 	var out := {"stats": "", "ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": [], "picking": false}
 	var L: int = b.level if b != null else 1 + head_start(def.id)
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
 	var twice := [] if b == null or b.held else _again(s, b)
 	var hero := Heroes.is_one(def)
 	if hero: out.ability = _hero_does(def, L, out.chips)
-	if wakes(def) and not def.unit.traits.has("hatch"): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
+	if wakes(def) and (b != null or not def.unit.traits.has("hatch")): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
 	if def.get("unit") != null:
 		var spec = _spec(s, b) if b != null else card_unit(def)
 		var n := int(spec.get("n", def.unit.n))
@@ -1378,7 +1378,7 @@ func relic_marks(s) -> Dictionary:
 		if r.get("acorn") and sp and st.round > b.stood: add.call(b, "r_acorn")
 		if r.get("thread") and b.def.has("trait"):
 			for n in Sim.neighbors(s, b): if n.def.kind == "spawner": add.call(n, "r_thread")
-		if r.get("bell") and sp and st.phase == "build" and b.placedRound == st.round: add.call(b, "r_bell")
+		if sp and st.phase == "build" and Sim.rings(st, s, b): add.call(b, "r_bell")
 		if r.get("lattice") and b.def.kind == "aura":
 			var ns := Sim.neighbors(s, b)
 			for n in Sim.auraTouch(s, b):
@@ -1430,6 +1430,18 @@ static func relic_tip(x: Dictionary) -> String:
 
 # ---------- bonuses ----------
 # [{name, tag, count, level, next: the count the next step needs, tip}], the strongest first
+# what a bonus is called and does at each step (GD.BONUS_INFO), as this side's unique buildings have changed it
+func bonus_info(s, tag: String) -> Array:
+	var i: Array = GD.BONUS_INFO.get(tag, [tag, "", "", ""]).duplicate()
+	if GD.FACTIONS.has(tag) and s.uniq.has("q_parley"): i[1] = Uniques.stretched(i[1])
+	if tag == "Undead" and s.uniq.has("q_lantern"):
+		var lamp = s.uniq.q_lantern
+		var at: float = Sim.pathVal(lamp) if lamp.path == "A" else Sim.C("lanternHp")
+		for k in [1, 2]: i[k] = i[k].replace("revive as a Skeleton with %s of their health and damage" % CT.pct(Sim.C("skeletonPct")), "revive as themselves at %s health" % ("full" if at >= 1 else CT.pct(at)))
+	if tag == "Tidefolk" and s.uniq.has("q_whirlpool"):
+		for k in [1, 2]: i[k] = i[k].replace("every %ss" % CT.num(Sim.C("tideEvery")), "every %ss" % CT.num(Sim.C("tideFast")))
+	return i
+
 func bonus_lines(s) -> Array:
 	var out := []
 	var foes: bool = s.team != side().team   # told of the enemy: "their", and their +20% is no good news
@@ -1438,12 +1450,15 @@ func bonus_lines(s) -> Array:
 	for tag in tags:
 		var c: int = s.counts[tag]
 		var lvl: int = s.levels.get(tag, 0)
-		var i: Array = GD.BONUS_INFO.get(tag, [tag, "", "", ""])
+		var i: Array = bonus_info(s, tag)
 		var at: Array = GD.steps(tag)
 		var tip := "[b][color=%s]%s[/color][/b]   %s ×%d" % [GOLD_T, i[0], tag, c]
 		var parley: bool = s.uniq.has("q_parley") and GD.FACTIONS.has(tag)
-		for x in [[2, Uniques.stretched(i[1])]] if parley else [[at[0], i[1]], [at[1], i[2]], [at[2], i[3]]]:
+		for x in [[2, i[1]]] if parley else [[at[0], i[1]], [at[1], i[2]], [at[2], i[3]]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
+		if tag == "Tidefolk" and lvl and s.uniq.has("q_whirlpool"):
+			var pool = s.uniq.q_whirlpool
+			tip += "\n%s: the wave also hits every enemy for %s of its health." % [pool.def.name, CT.pct1(Sim.pathVal(pool) if pool.path == "B" else Sim.C("whirl"))]
 		if tag == GD.AETHER and lvl: tip += "\nRound %d: +%s." % [s.now, CT.pct1(Sim.starlight(s, tag) - 1)]
 		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as 1."
 		if foes: tip = tip.replace("your ", "their ").replace("Your ", "Their ")
@@ -1636,20 +1651,20 @@ func unit_info() -> Dictionary:
 	var from := _maker(u)
 	var hp := "%s/%s" % [CT.hp(clampi(ceili(u.hp), 0, roundi(u.maxHp))), CT.hp(u.maxHp)]
 	var def := def_of_unit(u.name)
-	var sh := card_text(def) if not def.is_empty() else {"a": "", "d": ""}
 	var chips := []
 	if u.tamed: chips.append({"t": "Tamed", "tip": "", "warn": false})
 	var level: int = u.level if u.hero else _came_at.get(u.id, src.level) if src != null else 0   # a hero who stays learns with his building
 	if src != null: chips.append({"t": lv(level), "tip": "From %s" % src.def.name, "warn": false})
 	if u.star > 1: chips.append({"t": "%s +%s" % [GD.BONUS_INFO[GD.AETHER][0], CT.pct1(u.star - 1)], "tip": "Health and damage, this round", "warn": false})
 	var pathed: bool = src != null and level >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name
+	var sh := card_text(def, _paths_of(src) if pathed else []) if not def.is_empty() else {"a": "", "d": ""}
 	var own := _told(def, level, src if pathed else null) if not def.is_empty() else []
 	var does: String = ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d)
 	if u.hero and not def.is_empty(): does = _hero_does(def, level, chips)
 	var found := found_traits(u.traits)   # each has its own line, so it is no chip
 	for w in trait_words(u.traits.keys().filter(func(k): return not (k in found))):
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
-	# its building's path, once the unit came out with it: its own card still has the number the path changed ("Heals for 30%")
+	# its building's path, once the unit came out with it
 	var path := ""
 	if pathed:
 		for p in _paths_of(src): path += "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[p].name, src.def.paths[p].text]

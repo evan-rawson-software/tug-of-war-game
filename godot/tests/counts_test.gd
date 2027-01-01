@@ -3,9 +3,10 @@
 extends "res://godot/tests/test.gd"
 
 const PT := preload("res://godot/tests/scripted.gd")
+const DragonTide := preload("res://godot/sim/dragon_tide.gd")
 
 static func all_of(s) -> Array:
-	return s.placed + [s.towerCount, s.restCount, s.champCount]
+	return Sim.owned(s) + s.sold + s.others()
 
 static func sum(s, i: int) -> float:
 	var x := 0.0
@@ -37,22 +38,19 @@ func whole_battles() -> void:
 		var sc = PT.scenario(sd)
 		var st = Sim.newBattle(sc.pool, Sim.rollEnemy(sd), sc.opts)
 		for s in st.sides: s.towerHp = 1e7; s.towerMaxHp = 1e7
-		var ever := [[], []]   # a building sold takes its own numbers with it, also when the enemy sells it as a round ends
+
 		while st.phase != "over" and st.round <= 8:
 			PT.bot(st, sc.r, sc.pool)
 			EnemyAi.aiBuildOne(st, 1)
 			Sim.startRound(st)
-			for i in 2:
-				for b in st.sides[i].placed:
-					if not ever[i].has(b): ever[i].append(b)
+
 			for s in st.sides:
 				for b in all_of(s): ok(b.round_counts()[1] == 0.0, "seed %d: a new round starts from nothing" % sd)
 			while st.phase == "combat": Sim.tick(st, float(GD.CFG.dt))
 		for i in 2:
 			var s = st.sides[i]
 			var by := 0.0; var all := 0.0
-			for b in ever[i]:
-				if not s.placed.has(b): by += b.dmgDone
+
 			for b in all_of(s):
 				by += b.dmgDone
 				var c: Array = b.counts()
@@ -62,7 +60,28 @@ func whole_battles() -> void:
 			ok(absf(by - all) < 0.001 * maxf(1.0, all), "seed %d side %d: every blow is counted once (%.0f of %.0f)" % [sd, i, by, all])
 			ok(sum(s, 1) > 0.0 and sum(s, 3) > 0, "seed %d side %d: damage taken and kills are counted" % [sd, i])
 
+# a building sold while its unit lives: what the unit does next still counts for it, and for nothing else. Rising Tide's wave has a count of its own
+func sold() -> void:
+	var st := Sim.newBattle(["h_earth"], Sim.rollEnemy(1))
+	var s = st.sides[0]
+	s.gold = 9999.0
+	for at in s.unlocked.keys(): if Sim.place(st, 0, "h_earth", at.x, at.y) != null: break
+	var b = s.placed[0]; var uid: int = b.uid
+	Sim.startRound(st)
+	var u = st.units.filter(func(x): return x.src == uid)[0]
+	st.phase = "build"; st.round += 1
+	ok(Sim.sell(st, 0, uid) and s.placed.is_empty() and s.sold == [b], "a building that has fought is remembered once it is sold")
+	var foe = Sim.summon(st, 1, "skeleton", 50.0); foe.hp = 500.0; foe.maxHp = 500.0
+	Sim.dealDamage(st, u, foe, 40.0, null, {"el": ""})
+	ok(b.counts()[0] > 0.0 and s.restCount.counts()[0] == 0.0, "its unit's blows still count for it")
+	for at in s.unlocked.keys(): if Sim.place(st, 0, "h_earth", at.x, at.y) != null: break
+	ok(Sim.sell(st, 0, s.placed[0].uid) and s.sold.size() == 1, "one sold before it fought leaves nothing")
+	DragonTide.washed(st, s, 0.1, true, s.tagCount.Tidefolk)
+	u.hp = u.maxHp * 0.5; DragonTide.washed(st, s, 0.1, true, s.tagCount.Tidefolk)
+	ok(s.tagCount.Tidefolk.healed > 0.0 and s.restCount.healed == 0.0, "a wave of Rising Tide counts as its own")
+
 func run() -> bool:
 	one_blow()
+	sold()
 	whole_battles()
 	return true

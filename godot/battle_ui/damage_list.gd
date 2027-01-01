@@ -3,7 +3,8 @@
 #   Army health         who is winning: the life left in the units on the lane, yours in blue against theirs in red
 #   Damage this round   who is doing the work: each side's top three units, with face, name and number. A cross once all of them are dead
 # The numbers are this round's (Building.round_counts() in godot/sim/sim.gd). Copies of a building share a row. Auras and towers have no
-# row here: the report has them. An enemy unit shows once you have met it.
+# row here: the report has them. What a bonus did by itself has one, by its name (Rising Tide, Thunderhead), and a sold building keeps its own
+# while its units fight on. An enemy unit shows once you have met it.
 # In co-op (Evan, 2026-12-28: "In coop battles, I want to see the combat stats of my allies units too. Maybe color code them too") every player has a
 # column under their name, in their colour (player_colors.gd), yours first, then the enemy team's, each with what it adds up to; where the
 # columns are narrow the faces do without names. Your team's part of the bar is split into the players' colours. A giant who woke for the team
@@ -24,6 +25,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 const Face := preload("res://godot/battle_ui/face.gd")
 const Widgets := preload("res://godot/battle_ui/hud_widgets.gd")
 const Coop := preload("res://godot/run/coop.gd")
+const Result := preload("res://godot/battle_ui/battle_result.gd")
 const P_FIRST := Coop.Players.FIRST
 
 signal tip_wanted(row: Control, text: String)
@@ -170,19 +172,24 @@ func _rows_of(of: Array, living: Dictionary) -> Array:
 	var by := {}
 	var i: int = of[0].team; var own: bool = of[0] == ctl.side()
 	for s in of:
-		for b in (Sim.owned(s) if not last else ctl.fought[s.idx]):
+		var copies := {}
+		for b in (Sim.owned(s) + s.sold if not last else ctl.fought[s.idx]):
 			var aura: bool = b.def.kind == "aura"
 			if aura and (not last or i == 1): continue
 			var id: int = s.idx * 100000 + b.uid
 			var c: Array = b.round_counts()
-			var met: bool = c[0] > 0.0 or c[1] > 0.0 or (_out.has(id) if not last else s.spawnLog.has(Sim.madeAs(s, b).unit.name) if not aura else true)
-			if i == 1 and not met: continue   # none of its units met this round
+			var met: bool = c[0] > 0.0 or c[1] > 0.0 or not s.sold.has(b) and (_out.has(id) if not last else s.spawnLog.has(Sim.madeAs(s, b).unit.name) if not aura else true)
+			if not met and (i == 1 or s.sold.has(b)): continue   # none of its units met this round
 			var key: String = b.def.name
 			if not by.has(key): by[key] = _row(s, b, by.size())
 			_add(by[key], b)
+			if s.sold.has(b) and copies.has(b.def.id): by[key].n -= 1   # sold and placed again: the same copy
+			copies[b.def.id] = true
 			if last or living.has(id) or not met: by[key].gone = false
 			if last and own and b.uid == ctl.sel_uid and not ctl.looking(): by[key].mine = true
 		_extra(by, "tamed%d" % s.idx, "Tamed", s.tameCount, Icons.faction("Beastkin", 96))
+		for tag in s.tagCount: _extra(by, tag, Result.bonus_name(tag), s.tagCount[tag], Result.bonus_icon(tag))
+		_extra(by, "rest", "Bonuses", s.restCount, UI.icon_tex("k_aura"))
 	var first = ctl.st.sides[i]    # the tower and the last boss belong to each team's first side
 	if last and (own or i == 1): _extra(by, "tower", "Enemy tower" if i == 1 else ("Your tower" if ctl.players() == 1 else "Your team's tower"), first.towerCount)
 	if ctl.st.has("giant") and ctl.st.giant.joined.size() and ctl.st.giant.joined[-1][0] == i and (own or i == 1):   # who had him last: he may sleep again by now
@@ -209,7 +216,7 @@ func _add(r: Dictionary, b) -> void:
 # a row that isn't a building's, once it has done something
 func _extra(by: Dictionary, key: String, title_: String, count, icon: Texture2D = null) -> void:
 	if count.round_counts()[0] <= 0.0: return
-	by[key] = {"key": key, "name": title_, "n": 0, "def": null, "icon": icon, "dmg": 0.0, "now": [0.0, 0.0, 0.0, 0], "all": [0.0, 0.0, 0.0, 0], "gone": false, "plus": false, "mine": false, "at": by.size(), "whose": -1}
+	if not by.has(key): by[key] = {"key": key, "name": title_, "n": 0, "def": null, "icon": icon, "dmg": 0.0, "now": [0.0, 0.0, 0.0, 0], "all": [0.0, 0.0, 0.0, 0], "gone": false, "plus": false, "mine": false, "at": by.size(), "whose": -1}
 	_add(by[key], count)
 
 # ---------- where things go ----------

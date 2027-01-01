@@ -293,12 +293,12 @@ func _icon(tex: Texture2D, size: float) -> TextureRect:
 	return ic
 
 # a list's rows, the most damage first: its buildings, its tower and what no building did
-func _rows(buildings: Array, tower: Dictionary, rest: Dictionary, tamed: Dictionary, giant: Dictionary, side: int) -> Array:
+func _rows(buildings: Array, tower: Dictionary, rest: Array, tamed: Dictionary, giant: Dictionary, side: int) -> Array:
 	var out := _grouped(buildings)
 	if side == 0 or ctl.st.get("lord") == null or tower.dmg >= 0.5:   # the last boss's empty tower is himself by then
 		out.append({"name": ("Your team's tower" if ctl.players() > 1 else "Your tower") if side == 0 else "Enemy tower", "tower": true, "icon": Icons.glyph("tower", UI.side_col(side).darkened(0.25), 96, 2.4), "col": UI.side_col(side)}.merged(tower))
-	if rest.dmg >= 0.5 or rest.taken >= 0.5:
-		out.append({"name": "Bonuses and sold buildings" if side == 0 else "Bonuses", "rest": true, "icon": UI.icon_tex("k_aura"), "col": Color(TYPE_COL.Other)}.merged(rest))
+	for x in rest:
+		if x.dmg >= 0.5 or x.taken >= 0.5: out.append(x.merged({"name": "Bonuses", "rest": not x.has("name"), "icon": UI.icon_tex("k_aura"), "col": Color(TYPE_COL.Other)}))
 	if tamed.dmg >= 0.5 or tamed.taken >= 0.5:   # Fenja's
 		out.append({"name": "Tamed units", "tamed": true, "icon": Icons.faction("Beastkin", 96), "col": UI.side_col(side)}.merged(tamed))
 	if giant.dmg >= 0.5 or giant.taken >= 0.5:
@@ -307,13 +307,15 @@ func _rows(buildings: Array, tower: Dictionary, rest: Dictionary, tamed: Diction
 	out.sort_custom(func(a, b): return a.dmg + a.sup > b.dmg + b.sup)
 	return out
 
-# copies of one building as one row: how many, their numbers together, and each copy's level and path as a tip
+# copies of one building as one row: how many, their numbers together, and each copy's level and path as a tip. One sold and placed again is the same copy
 func _grouped(rows: Array) -> Array:
-	var by := {}
+	var by := {}; var met := {}
 	for r in rows:
 		if not by.has(r.name): by[r.name] = {"name": r.name, "def": r.def, "n": 0, "dmg": 0.0, "taken": 0.0, "healed": 0.0, "kills": 0, "sup": 0.0, "aura": r.aura, "dt": r.dt, "who": r.get("who", ""), "tip": []}
 		var g: Dictionary = by[r.name]
-		g.n += 1
+		var copy: String = r.def.get("id", r.name)
+		if not met.has(copy) or not r.get("sold", false): g.n += 1
+		met[copy] = true
 		for k in ["dmg", "taken", "healed", "kills", "sup"]: g[k] += r[k]
 		if r.level: g.tip.append("Lv %d" % r.level + (", %s" % r.path_name if r.path_name != "" else ""))
 	return by.values()
@@ -361,7 +363,7 @@ func _types_in(t: String) -> String:
 # a whole row: what it is, its copies' levels and paths, and every number with its name
 func _row_tip(r: Dictionary) -> String:
 	var t := _title(r.name) + (" ×%d" % r.n if r.n > 1 else "")
-	if r.has("rest"): t += "\nDamage from bonuses" + (" and from units of buildings you sold." if r.name != "Bonuses" else ".")
+	if r.get("rest", false): t += "\nDamage from bonuses."
 	elif r.has("tamed"): t += "\nEnemies that Fenja tamed."
 	elif r.has("who") and r.who != "": t += "\nThe enemy's boss." if r.who == "lord" else "\nThe enemy's champion."
 	if r.n > 1: t += "\n%d copies, added together:" % r.n

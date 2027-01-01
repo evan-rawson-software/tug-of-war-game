@@ -171,6 +171,29 @@ func _lantern() -> void:
 	Sim.kill(st, h, null, null)
 	var back: Array = st.units.filter(func(u): return not u.dead and u.summon)
 	ok(back.size() == 1 and back[0].hero and back[0].level == 3 and back[0].upRound == st.round and back[0].upN == 2 and s.flock == back[0], "a hero comes back as the hero he was")
+	battle(["n_kaelith", "q_lantern"])   # also in Kaelith's Dragon form, and as the veteran he was
+	b("n_kaelith").level = 5; s.levels.Undead = 4
+	Sim.startRound(st)
+	h = st.units.filter(func(u): return u.hero)[0]
+	h.vet = 1.3; h.sneakOn = false
+	Sim.dealDamage(st, null, h, h.maxHp * 0.6, null, {})
+	ok(h.formRound == st.round, "he takes Dragon form")
+	Sim.kill(st, h, null, null)
+	var him: Sim.Unit = st.units.filter(func(u): return not u.dead and u.summon)[0]
+	Sim.dealDamage(st, null, him, him.maxHp * 0.5, null, {})
+	ok(is_equal_approx(him.hp, him.maxHp * 0.25) and him.formRound == st.round and not him.sneakOn and is_equal_approx(him.vet, 1.3), "the form stays and heals him once a round, he leaps once, and he stays a veteran")
+	Sim.endRound(st); Sim.startRound(st)
+	him.hp = him.maxHp; Sim.dealDamage(st, null, him, him.maxHp * 0.6, null, {})
+	ok(him.sneakOn and is_equal_approx(him.hp, him.maxHp * 0.9), "both again in the next round")
+	battle(["dr_earth", "q_lantern"])   # a Hoardguard's shield, and the same for the once a round of other units
+	s.levels.Undead = 4
+	Sim.startRound(st)
+	h = st.units.filter(func(u): return u.src == s.placed[0].uid)[0]
+	Sim.dealDamage(st, null, h, h.maxHp * 0.6, null, {}); h.snared = st.round; h.sparked = st.round; h.hookOn = false; h.angryRound = st.round
+	Sim.kill(st, h, null, null)
+	him = st.units.filter(func(u): return not u.dead and u.summon)[0]
+	Sim.dealDamage(st, null, him, him.maxHp * 0.5, null, {})
+	ok(him.shield == 0 and him.snared == st.round and him.sparked == st.round and him.angryRound == st.round and not him.hookOn, "once a round is once a round")
 	r = after_death(["u_fire", "q_lantern"], "A"); ok(r[1].all(func(u): return is_equal_approx(u.hp, u.maxHp)), "Bright flame: full health")
 	r = after_death(["u_fire", "q_lantern"], "B"); ok(r[1].size() and r[1].all(func(u): return is_equal_approx(u.invT, 2)), "Last light: 2s")
 	GD.CFG.reanimChance = 0.3

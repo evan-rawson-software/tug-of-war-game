@@ -52,6 +52,7 @@ func _finding() -> void:
 		for t in Run.TRAITS():
 			var can: bool = Run.traitsFor(b.id).any(func(x): return x.id == t.id)
 			ok(can == (b.kind == "spawner" and not t.never.has(b.id)), "%s on %s" % [t.id, b.id])
+	ok(GD.HERO_BUILDINGS.all(func(b): return not Run.traitsFor(b.id).any(func(t): return t.id == "splitting")), "there is only one of any hero: none can split")
 	C.traitChance = was
 
 # ---------- from the offer to the deck, a save, an upgrade ----------

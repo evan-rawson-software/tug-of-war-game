@@ -165,6 +165,15 @@ func _breakers() -> void:
 	ok(absi(by.call("", true, 12.0)[0] - by.call("", false, 12.0)[0] - usual[0]) <= 1, "and no longer than that")
 	ok(absi(by.call("A", true, 12.0)[0] - by.call("", false, 12.0)[0] - by.call("", false, 8.0)[0]) <= 1, "Long swell: 8 seconds")
 	ok(now[2] == 0.0 and near(by.call("B", true, 1.0)[2], 0.3), "Surf: a 30% shield")
+	# a Moonray beside them (Moonrise: 15% for 3 seconds) doesn't make the 5 seconds longer
+	var w := stand(field(), 0, "c_pier", 30.0)
+	Sim.DragonTide.hasten(w, 1.0, 5.0)
+	for i in 80: w.countDown(0.05)
+	Sim.DragonTide.hasten(w, 0.15, 3.0)
+	ok(near(w.quickP, 1.0) and absf(w.quickT - 1.0) < 1e-6, "4 seconds in there is one left: %s" % w.quickT)
+	for i in 21: w.countDown(0.05)
+	Sim.DragonTide.hasten(w, 0.15, 3.0)
+	ok(near(w.quickP, 0.15) and near(w.quickT, 3.0), "the weaker one counts after that")
 	# as his Pier really makes them
 	var st := Sim.newBattle(["c_pier"], Sim.rollEnemy(3), {"player": {"rules": {"commander": "oren"}, "gold": 9000.0}})
 	_builds(st, ["c_pier"])

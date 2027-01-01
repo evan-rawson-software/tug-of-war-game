@@ -636,6 +636,10 @@ func _fenja() -> bool:
 	_kill("Hers", 50, dummy(0, 30.0)); _kill("Theirs", 60, dummy(2, 30.0)); _kill("Shot", 70, null, 3, {"count": st.sides[0].towerCount})
 	_end_round()
 	ok(st.sides[0].cages.map(func(u): return u.name).slice(0, 2) == ["Shot", "Hers"] and st.sides[2].cages.map(func(u): return u.name).slice(0, 2) == ["Shot", "Theirs"], "in co-op each has their own kills and the tower's")
+	Sim.startRound(st)   # and what the waves and lightning of their own bonuses at 6 kill
+	_kill("Hers", 50, null, 3, {"count": st.sides[0].tagCount.Tidefolk}); _kill("Theirs", 60, null, 3, {"count": st.sides[2].tagCount.Storm})
+	_end_round()
+	ok([0, 2].map(func(i): return st.sides[i].cages.map(func(u): return u.name)) == [["Hers"], ["Theirs"]], "High tide and Thunderhead kill for whose they are")
 	return true
 
 func _pen() -> bool:

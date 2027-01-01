@@ -708,7 +708,7 @@ static func recast(side: SideState, b: Building) -> Building:
 	if b.held or b.def.get("unit") == null or not truthy(b.def.unit.traits.get("recast")): return null
 	var best: Building = null
 	for n in neighbors(side, b):
-		if n.def.kind != "spawner" or truthy(n.def.unit.traits.get("recast")) or titan(n) or isHero(n.def): continue
+		if n.def.kind != "spawner" or truthy(n.def.unit.traits.get("recast")) or own_time(n) or isHero(n.def): continue
 		if best == null or float(n.def.cost) * n.level > float(best.def.cost) * best.level: best = n
 	return best
 
@@ -786,6 +786,7 @@ static func sell(st: Dictionary, si: int, uid: int) -> bool:
 			side.cells.erase(k)
 	side.placed = side.placed.filter(func(p): return not is_same(p, b))
 	side.stored = side.stored.filter(func(p): return not is_same(p, b))
+	if b.placedRound != st.round or b.counts() != [0.0, 0.0, 0.0, 0]: side.sold.append(b)
 	recount(side)
 	logAct(st, si, ["sell", uid])
 	return true
@@ -1889,10 +1890,16 @@ static func _sendTamed(st: Dictionary, side: SideState, was: Unit, k: float, str
 		"rng": was.rng, "spd": was.spd, "dt": was.dt, "at": was.at, "rad": was.rad, "traits": was.traits.duplicate()}, arrivesAt(st, side, was.tank), 0, was.sf, was.se, false, null, strip)
 	u.tamed = true
 	u.tank = was.tank
+	u.dragon = was.dragon
+	u.star = was.star   # what Starlight gave it over there (the Glass Duel) is in its health and damage already
 	shine(side, u)
 	u.kin = was.kin
 	u.champion = was.champion
 	u.nth = was.nth
+
+# Homecoming Bell: whether a building spawns twice this round, the one it was placed in. Each of your deck does so once a battle: sold and placed again, it isn't a new one
+static func rings(st: Dictionary, side: SideState, b: Building) -> bool:
+	return truthy(side.rules.get("bell")) and b.placedRound == st.round and not side.rung.has(b.def.id)
 
 static func triggerSide(st: Dictionary, si: int) -> void:
 	var side: SideState = st.sides[si]
@@ -1900,7 +1907,9 @@ static func triggerSide(st: Dictionary, si: int) -> void:
 		if b.def.kind == "spawner":
 			if ebb(st, side, b): continue
 			spawnBuilding(st, si, b, 0.0, false, waves(side, b))
-			if truthy(side.rules.get("bell")) and b.placedRound == st.round and st.t == 0.0: spawnBuilding(st, si, b, 0.0, true, waves(side, b))   # the relic Homecoming Bell
+			if st.t == 0.0 and rings(st, side, b) and not sleeps(st, b):   # a Titan or an egg still asleep keeps its ring
+				side.rung[b.def.id] = true
+				spawnBuilding(st, si, b, 0.0, true, waves(side, b))
 	for x in retrigList(side):
 		if not ebb(st, side, x[0]): spawnBuilding(st, si, x[0], x[1], true, waves(side, x[0]))
 	var over := overclocked(st, side)
@@ -1911,14 +1920,15 @@ static func triggerSide(st: Dictionary, si: int) -> void:
 
 # Tidecaller's Conch: whether a building's units come in waves, twice as many each time it spawns, whatever makes it spawn
 static func waves(side: SideState, b: Building) -> bool:
-	return truthy(side.rules.get("conch")) and not titan(b)
+	return truthy(side.rules.get("conch")) and not own_time(b)
 
-# Tidecaller's Conch: whether a building waits this round, for a Moonwell and Overclock too. A Titan keeps its own time. The waves begin again as the last boss comes out (gateBreaks): nobody faces him with an empty lane
+# Tidecaller's Conch: whether a building waits this round, for a Moonwell and Overclock too. A Titan and The Golden Egg keep their own time. The waves begin again as the last boss comes out (gateBreaks): nobody faces him with an empty lane
 static func ebb(st: Dictionary, side: SideState, b: Building) -> bool:
-	return truthy(side.rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 and b.def.kind == "spawner" and not titan(b)
+	return truthy(side.rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 and b.def.kind == "spawner" and not own_time(b)
 
-static func titan(b: Building) -> bool:
-	return b.def.get("unit") != null and truthy(b.def.unit.traits.get("titan"))
+# whether a building has rounds of its own to send units in: the Titan's Cradle and The Golden Egg
+static func own_time(b: Building) -> bool:
+	return b.def.get("unit") != null and (truthy(b.def.unit.traits.get("titan")) or truthy(b.def.unit.traits.get("hatch")))
 
 static func supportMult(L: int) -> float:
 	return 1 + C("supportDmg") + C("supportStep") * (L - 1)
@@ -1971,7 +1981,7 @@ static func startRound(st: Dictionary) -> bool:
 		side.masterwork = side.lv("Dwarves") >= 6   # for the next build phase
 		side.big = {}
 		side.spawnLog = {}
-		for b in owned(side) + [side.towerCount, side.restCount, side.champCount, side.tameCount, side.giantCount]: b.was = b.counts()
+		for b in owned(side) + side.sold + side.others(): b.was = b.counts()
 		for u in st.units:
 			if u.owner == si:
 				Abilities.unhook(u)
@@ -2082,12 +2092,14 @@ static func healBy(st: Dictionary, by: Unit, u: Unit, x: float) -> void:
 	heal(u, x)
 	if u.hp > had: countOf(st.sides[by.owner], by).healed += u.hp - had
 
-# where what a unit does is counted: its building, or the side's tameCount, champCount or restCount
+# where what a unit does is counted: its building, also once it is sold, or the side's tameCount, champCount or restCount
 static func countOf(side: SideState, u: Unit) -> Building:
 	var b = byUid(side, u.src) if u.src else null
 	if b != null: return b
 	if u.tamed: return side.tameCount
 	if u.giant: return side.giantCount
+	if u.src:
+		for x in side.sold: if x.uid == u.src: return x
 	return side.champCount if u.lord or (not u.src and u.name == GD.SUMMONS.headsman.name) else side.restCount
 
 static func applySlow(tgt: Unit, time: float, pct: float) -> void:
@@ -2409,7 +2421,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	tgt.dead = true
 	if tgt.bounty:
 		for s in st.sides:
-			if s.team != ts.team and cmdV(s, "tame") and (att == null or att.owner == s.idx):
+			if s.team != ts.team and cmdV(s, "tame") and (not _partners(st, s, fl) if att == null else att.owner == s.idx):
 				var b = byUid(ts, tgt.src)
 				if b != null: tgt.kin = {"def": madeAs(ts, b), "level": tgt.level if tgt.level else b.level, "path": b.path}
 				s.catches.append(tgt)
@@ -2545,6 +2557,10 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				stoneskin(st.sides[w.owner], w)
 				ab(st, "rise", w, w, 0.9, {"up": w.id})
 
+# whether a kill without a unit to its name is a partner's: of their Rising Tide or Thunderhead
+static func _partners(st: Dictionary, s: SideState, fl) -> bool:
+	return fl != null and fl.has("count") and st.sides.any(func(o): return o != s and o.tagCount.values().any(func(c): return is_same(fl.count, c)))
+
 # Reanimation and Undying: a fallen unit gets up as a Skeleton with this share of its health and damage (never less than a plain
 # Skeleton's) and its own armor, the same whichever of the two raised it: both together add nothing (Evan, 2026-12-26: "Make them last longer")
 static func raise(st: Dictionary, u: Unit):
@@ -2569,12 +2585,18 @@ static func comeBack(st: Dictionary, u: Unit, lamp: Building):
 	r.shield = 0.0
 	r.hp = r.maxHp * (pathVal(lamp) if lamp.path == "A" else C("lanternHp"))
 	if lamp.path == "B": r.invT = pathVal(lamp)
-	r.star = u.star
+	r.star = u.star; r.dragon = u.dragon
 	r.champion = u.champion
 	r.nth = u.nth
 	r.tamed = u.tamed; r.kin = u.kin
 	r.hero = u.hero; r.level = u.level   # a hero is one at once, not from the next round on,
-	r.upRound = u.upRound; r.upN = u.upN   # and what he can do once a round (Rebuild, Rebirth) stays used up
+	r.vet = u.vet
+	# and what it can do once a round stays used up: Rebuild, Rebirth, Too angry to die, Golden scales and Dragon form, which goes on, Kindle
+	# and Dread, a snare, the chain, and Kaelith's leap
+	r.upRound = u.upRound; r.upN = u.upN
+	r.angryRound = u.angryRound; r.guardRound = u.guardRound; r.formRound = u.formRound
+	r.sparked = u.sparked; r.snared = u.snared; r.hookOn = u.hookOn
+	if tr.has("wings"): r.sneakOn = u.sneakOn; r.behind = u.behind
 	if truthy(tr.get("flock")): st.sides[u.owner].flock = r
 	ab(st, "relight", r, r, 0.6)
 	st.sides[u.owner].did("q_lantern", 1)
@@ -2589,7 +2611,7 @@ static func copyOf(st: Dictionary, u: Unit) -> void:   # Mirror image: a copy wi
 	for x in ["copy", "splitting", "cloak", "coins", "summonOnDeath"]: tr.erase(x)
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * float(u.traits.copy), "dmg": u.dmg, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
 		u.pos, u.src, u.sf, u.se, true, u.lat, u.strip)
-	r.star = u.star
+	r.star = u.star; r.dragon = u.dragon
 	r.champion = u.champion
 	r.nth = u.nth
 	r.growth = u.growth
@@ -2608,7 +2630,7 @@ static func split(st: Dictionary, u: Unit) -> void:
 	for i in SPLIT_N:
 		var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * part, "dmg": u.dmg * part, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad * SPLIT_SIZE, "traits": tr, "sup": u.sup},
 			u.pos, u.src, u.sf, u.se, true, u.lat + u.rad * (i * 2 - 1) * 0.8, u.strip)
-		r.star = u.star
+		r.star = u.star; r.dragon = u.dragon
 		r.piece = true
 		r.champion = u.champion
 		r.nth = u.nth
@@ -2642,7 +2664,7 @@ static func reassemble(st: Dictionary, u: Unit) -> void:
 	tr.erase("splitting")   # both have split already
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * k, "dmg": u.dmg * k, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
 		(u.pos + b.pos) / 2, u.src, u.sf, u.se, true, (u.lat + b.lat) / 2, u.strip)
-	r.star = u.star
+	r.star = u.star; r.dragon = u.dragon
 	r.reborn = true
 	r.tamed = u.tamed; r.kin = u.kin
 	ab(st, "reassemble", r, r, 0.6)
@@ -3557,6 +3579,9 @@ static func step(st: Dictionary, dt: float) -> void:
 	for u in st.units:
 		if u.dead: fell = true; break
 	if fell:
+		for u in st.units:
+			# the fallen let go of whom they fought: two that held on to each other would stay in memory for good
+			if u.dead: u.tg = null; u.foeBy = null; u.tauntBy = null; u.burnBy = null; u.dotBy = null; u.wait = null; u.pull = null; u.dragBy = null
 		st.units = st.units.filter(func(u): return not u.dead)
 		indexUnits(st)
 	else: px.known = living
@@ -3737,7 +3762,7 @@ static func fireTowers(st: Dictionary, dt: float, px: PosIndex, lord) -> void:
 					st.fx.append({"k": "bolt", "pos": top.pos, "lat": top.lat, "t": 0.3})
 					var bolt: float = C("thunderDmg") + (0.0 if top.lord else C("thunderPct") * top.maxHp)
 					var left: float = top.hp + top.shield
-					var done := dealDamage(st, null, top, bolt, "Magic", {"count": side.restCount})
+					var done := dealDamage(st, null, top, bolt, "Magic", {"count": side.tagCount.Storm})
 					side.dealt.Magic += done
 					side.did("Storm", minf(left, done))
 					side.thunderDmg += bolt

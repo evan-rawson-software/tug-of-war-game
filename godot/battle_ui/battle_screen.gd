@@ -163,6 +163,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	for sd in ctl.st.sides:
 		defs.append_array(sd.loadout)
 		for b in Sim.owned(sd): defs.append(b.def)
+	BM.Ink.trim()   # before this battle's looks are made: an evening of battles would keep every look it ever showed
 	BM.prefetch(defs)
 	view.bounty.me = ctl.me
 	_lay_bases()
@@ -267,7 +268,7 @@ func summary() -> Dictionary:
 	for k in p.dealt: dealt += float(p.dealt[k])
 	b.damage = roundi(dealt)
 	var top := ""; var top_d := -1
-	for pl in Sim.owned(p):
+	for pl in Sim.owned(p) + p.sold:
 		var id := Chronicle.base_of(pl.def.get("base", pl.def.id))
 		if not b.per_building.has(id): b.per_building[id] = {"kills": 0, "damage": 0, "best_level": 0}
 		var r: Dictionary = b.per_building[id]

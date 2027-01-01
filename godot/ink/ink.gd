@@ -271,7 +271,7 @@ static func set_calm(on: bool) -> void:
 		var q: ShaderMaterial = m
 		while q != null: q.set_shader_parameter("motion", 0.0 if on else 1.0); q = q.next_pass
 
-# a menu battle goes on for hours: past so many looks they are all let go (what is on screen keeps its own)
+# battle after battle, and behind the main menu for hours: past so many looks they are all let go (what is on screen keeps its own)
 static func trim(most := 240) -> void:
 	var n := 0
 	for s in _src.values(): n += s.meshes.size()
