@@ -664,6 +664,13 @@ func commander_checks() -> void:
 	main.screen._buy(w); await frames(2)
 	var k: String = main.run.pool.filter(func(e): return e.id == "h_fire")[0].key
 	main.screen._set_pick({"key": k, "axis": "element", "tag": "Frost"}); await frames(1)
+	var fell := 0
+	for t in GD.ELEMENTS:   # those that fall with the one chosen say so, the one the Spire leaves as well
+		var n: Array = main.TagCounts.retag_brings(main.run, k, "element", t, "Frost")
+		if n[1] >= n[0]: continue
+		fell += 1
+		ok(main.screen.find_child("Brings" + t, true, false).text == "%d → %d" % n, "%s falls %s" % [t, n])
+	ok(fell > 0, "something falls")
 	find_button(main.screen, "Change").pressed.emit(); await frames(2)
 	ok(main.screen_name == "shop" and int(main.run.crowns) == 60 and Run.entry(main.run, k).element == "Frost" and main.run.shop.items[w].sold, "one building changes, once")
 	# at the change-a-tag event the Spire keeps its element and may change its faction
