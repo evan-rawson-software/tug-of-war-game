@@ -97,7 +97,7 @@ func _go() -> void:
 
 func _choose() -> void:
 	main.show_screen("title", {}, true)
-	main.start_new(); await frames()
+	main.start_new(true); await frames()
 	var e := find("Endless") as Button
 	ok(e != null and find("Tier0") != null and main.screen.tier == 0, "it stands beside the tiers, and the normal game is chosen first")
 	ok(not main.screen._marks[-1][3].visible and find("Tier1").tooltip_text == e.tooltip_text, "without a lock")
@@ -153,7 +153,7 @@ func _whole() -> void:
 	main.screen.on_tab(1); await frames()
 	ok("Best in Endless" in texts() and "Floor %d" % floor_ in texts(find("Endless")), "its best among the totals")
 	ok(int(main.chronicle.store.totals.runs_lost) == 0 and int(main.chronicle.store.totals.bosses_beaten) == 1, "no run lost")
-	main.start_new(); await frames()
+	main.start_new(true); await frames()
 	ok(main.screen.id == "magra" and main.screen.tier == main.screen.ENDLESS() and "Best: floor 40" in texts(find("Tiers")), "the next one starts from the same choice, with the best: " + texts(find("Tiers")))
 
 # the most a run can end with, in co-op with the largest text, stays on the screen
@@ -178,7 +178,7 @@ func _given_up() -> void:
 	main.begin("ilvane", 0, true); await frames()
 	await play(func(): return main.run.visited.size() == 2 and main.run.phase == "map")
 	main.to_title(); await frames()
-	main.start_new(); await frames()
+	main.start_new(true); await frames()
 	main.begin("ilvane", 0); await frames()
 	ok(not Run.endless(main.run) and main.progress.best_floor("ilvane") == 2, "a run given up counts")
 	await play(func(): return main.run.visited.size() == 3)

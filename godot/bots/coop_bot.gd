@@ -29,7 +29,10 @@ func play(seed_value: int, n: int, options := {}) -> Dictionary:
 		team.append(b)
 		recs.append(RunBot.new_record(seed_value))
 	for p in range(n - int(options.get("missing", 0)), n): coop.away[p] = true
-	for step in 5000 if not options.get("endless", false) else 200000:
+	var far: bool = options.get("endless", false) or options.get("go_on", false)
+	for step in 5000 if not far else 200000:
+		if options.get("go_on", false) and Coop.canGoOn(coop):
+			for p in n: if not coop.away[p]: Coop.act(coop, p, "goOn", [true])
 		if coop.phase == "over" or int(coop.get("loop", 1)) > int(options.get("loops", 30)): break
 		if coop.phase == "battle":
 			_battle()
@@ -37,7 +40,7 @@ func play(seed_value: int, n: int, options := {}) -> Dictionary:
 		for p in n:
 			if not coop.away[p]: _step(p)
 		Coop.sync(coop)
-	assert(coop.phase == "over" or options.get("endless", false), "a co-op run never ended")
+	assert(coop.phase == "over" or far, "a co-op run never ended")
 	return team[0].close_record(recs[0])
 
 func _step(p: int) -> void:

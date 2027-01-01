@@ -24,7 +24,7 @@ func take() -> void:
 	var P = main.progress
 	P.by.magra.open = 3; P.by.magra.last = 2
 	if want("choose"):
-		main.start_new(); await shot("choose_tier")
+		main.start_new(true); await shot("choose_tier")
 		main.screen._say(4); await shot("choose_locked")
 		main.screen.choose(main.screen.ENDLESS()); await shot("choose_endless_first")
 		P.best.magra = {"floor": 31, "won": 17, "seed": 1}

@@ -52,6 +52,7 @@ const SCREENS := {
 }
 const Settings := preload("res://godot/ui/screens/settings.gd")
 const Pause := preload("res://godot/ui/screens/pause.gd")
+const Ask := preload("res://godot/ui/core/ask.gd")
 const Modal := preload("res://godot/ui/core/modal.gd")
 const HoldPanel := preload("res://godot/ui/core/hold_panel.gd")
 const DeckWindow := preload("res://godot/ui/core/deck_window.gd")
@@ -426,6 +427,14 @@ func modal(title: String, body: Control, wide := 1100, tall := 0) -> Control:
 	focus_default()
 	return m
 
+# asks first, in a box of its own (ask.gd). from: the button that asks, or its screen
+func ask(from: Node, o: Dictionary) -> Control:
+	var a := Ask.new(); a.main = self
+	overlays.add_child(a)
+	a.build(from, o)
+	focus_default()
+	return a
+
 func overlays_close_all() -> void:
 	for c in overlays.get_children():
 		c.queue_free()
@@ -541,7 +550,7 @@ func pool_title(p = null) -> String:
 # ---------- the run: saving ----------
 func save_run() -> void:
 	if run.is_empty() or run.get("coop") != null: return   # a co-op run lives on the host's copy, which saves it (coop_session.gd); its end leaves your own run alone
-	if run.phase == "over":
+	if run.phase == "over" and not Run.canGoOn(run):   # a won one stays until another begins: it can still go on in Endless
 		SteamService.delete_file("run")
 		return
 	SteamService.save_file("run", JSON.stringify(run))
@@ -568,13 +577,23 @@ func load_saved() -> Dictionary:
 
 func saved_summary() -> Dictionary:
 	var s := load_saved()
-	if s.is_empty() or s.phase == "over": return {}
+	if s.is_empty() or s.phase == "over" and not Run.canGoOn(s): return {}
 	return s
 
+# the saved run in a few words: "saved run: 2 of 3 lives, 4 wins"
+func saved_line(s: Dictionary) -> String:
+	var lives := "%d of %d lives" % [int(s.lives), int(Run.CFG().lives)]
+	if Run.canGoOn(s): return "run won: %s" % lives
+	if Run.endless(s): return "Endless run: floor %d, %s" % [Run.floorsReached(s), lives]
+	var won := int(s.get("battles", {}).get("won", 0))
+	return "saved run: %s, %d %s" % [lives, won, "win" if won == 1 else "wins"]
+
 # ---------- the run: starting, continuing, routing ----------
-# the New run buttons: first who leads it and how hard it is
-func start_new() -> void:
-	show_screen("commander")
+# the New run buttons: first who leads it and how hard it is. A run that is still saved would go, so it asks before that
+func start_new(sure := false) -> void:
+	var s := {} if sure else saved_summary()
+	if s.is_empty(): show_screen("commander")
+	else: ask(screen, {"title": "Start a new run?", "text": "You won't be able to continue this run in Endless. The win still counts." if Run.canGoOn(s) else "This will delete your %s." % saved_line(s), "yes": "Start new run", "do": start_new.bind(true)})
 
 func begin(leader: String, tier: int, without_end := false) -> void:
 	progress.choose(leader, tier, without_end)
@@ -607,6 +626,14 @@ func continue_run() -> void:
 		beaten = "You left the battle"
 		save_run()
 	go()
+
+# the end screen's Continue in Endless. In co-op it is this player's word, and a second press takes it back
+func go_on() -> void:
+	if coop != null:
+		coop.go_on(not run.coop.more[run.coop.me]); return
+	var ok := Run.goOn(run)
+	if ok: chronicle.go_on(run)
+	act(ok)
 
 func to_title() -> void:
 	if coop != null:
@@ -703,6 +730,11 @@ func scout_echoes() -> void:
 	var here: int = int(Run.node(run, run.at).floor) if run.at != null else -1
 	var floors := range(maxi(1, here + 1), mini(here + 3, run.map.floors.size())).filter(func(f): return run.map.floors[f].any(func(n): return n.type == "battle"))
 	echo_store.scout({"strength": EchoStore.strength(run), "run_seed": int(run.seed), "taken": run.get("echoesMet", []) if run.get("echoesMet") != null else [], "seed": int(run.seed)}, floors)
+
+func ask_report(from: Node, owner: String, done := Callable()) -> void:
+	ask(from, {"title": "Hide this player?", "text": "You won't meet their bases again.", "yes": "Hide player", "do": func():
+		if done.is_valid(): done.call()
+		report_echo(owner)})
 
 # Report: this player's Echoes never come up again on this device, and the enemy that was there all along takes the stop back
 func report_echo(owner: String) -> void:
@@ -905,6 +937,7 @@ func coop_leave() -> void:
 func coop_again() -> void:
 	if coop == null or not coop.run_over(): return
 	_coop_clear()
+	GameSettings.forget_room()
 	coop.play_again()
 	show_screen("coop")
 
@@ -1049,8 +1082,8 @@ func _coop_view(v: Dictionary) -> void:
 	progress.reached(run)
 	if first:
 		_rejoin = {}
-		if not coop.is_host and c.phase != "over": GameSettings.coop.last = coop.joined.merged({"host": str(c.names[0])}); GameSettings.save()
-	if c.phase == "over": GameSettings.forget_room()
+		if not coop.is_host and (c.phase != "over" or Run.canGoOn(run)): GameSettings.coop.last = coop.joined.merged({"host": str(c.names[0])}); GameSettings.save()
+	if c.phase == "over" and not Run.canGoOn(run): GameSettings.forget_room()
 	if first: _rerolls_known()
 	if was != null and v.event == null and c.get("no") != null and c.no.at == v.at and c.no.by != c.me and Run.EVENT(was.get("id")) != null and Run.EVENT(was.id).get("team", false):
 		toast(c.names[c.no.by] + " turned it down")
@@ -1070,7 +1103,7 @@ func _coop_view(v: Dictionary) -> void:
 	get_tree().call_group(TeamCounts.GROUP, "refresh", run)   # a partner bought or sold: their counts change where they stand
 	if battle_node != null or not _coop_battle_info.is_empty():
 		return   # a battle or its report is up: the next screen comes after Continue
-	if screen_name == "end" and not first and is_instance_valid(screen): screen.refresh_team()
+	if screen_name == "end" and not first and c.phase == "over" and is_instance_valid(screen): screen.refresh_team()
 	elif first or old != sig or screen_name in ["coop_wait", "coop"]:
 		go()
 	elif screen_name == "map" and screen.has_method("refresh_votes"):

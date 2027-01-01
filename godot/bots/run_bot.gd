@@ -49,6 +49,7 @@ const DEFAULTS := {
 	"plan": 0.06,       # Ysolt: what each unit more that a building spawns is worth to it. Pell: what each copy it has already is. Ozrith: a trait it has none of. Below 0: it plays against them
 	"tier": 0,          # the difficulty tier it plays on
 	"endless": false,   # an Endless run, to its end
+	"go_on": false,     # a normal run, and on into Endless once it is won
 	"loops": 30,        # and no more than this many loops of it
 	"missing": 0,       # co-op: this many players of the team are missing, and the game plays for them (coop_bot.gd)
 	"on_echo": Callable(),  # (rec, run): takes the Echo of every battle that makes one
@@ -586,7 +587,8 @@ func play(seed_value: int) -> Dictionary:
 		if e == null: push_error("no such building: " + o.force)
 		else: forced = e.key
 	var rec := new_record(seed_value)
-	for step in 500 if not o.endless else 100000:
+	for step in 500 if not o.endless and not o.go_on else 100000:
+		if o.go_on: Run.goOn(run)
 		if run.phase == "over" or Run.loopOf(run) > int(o.loops): break
 		if at_stop(rec): continue
 		match run.phase:
@@ -624,6 +626,7 @@ func close_record(rec: Dictionary) -> Dictionary:
 		rec.bosses = int(run.stats.get("bosses", 0))
 		rec.boons = run.boons.duplicate()
 		rec.heads = run.pool.map(Run.headOf)
+		rec.won = run.get("won", false)
 	return rec
 
 # one choice at a reward, a market, an event or the Forge; false when the run waits for something else

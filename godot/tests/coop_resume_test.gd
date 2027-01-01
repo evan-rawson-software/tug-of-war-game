@@ -170,7 +170,7 @@ func _day_after_day(n: int, seed_v: int) -> void:
 	var one := [0]
 	h.saved.connect(func(): one[0] += 1)
 	ok(await _play(h, func(): return false) and h.view.coop.phase == "over", "%d players: a run in one go" % n)
-	ok(_saved().is_empty(), "a run that is over leaves no save")
+	ok(_kept(h), "a run that is over leaves no save, and a won one stays as won")
 	var end := RT.canon(h.coop.runs)
 	await _new_team()
 	h = await _start(n, seed_v)
@@ -180,7 +180,9 @@ func _day_after_day(n: int, seed_v: int) -> void:
 		var was: Array = h.saved_at
 		var over := func(): return h.saved_at != was
 		ok(await _play(h, over), "%d players, evening %d goes on" % [n, evenings])
-		if h.view.coop.phase == "over": break
+		if h.view.coop.phase == "over":
+			many += _saved().size()   # a won one is saved once more
+			break
 		var l := _saved()
 		ok(l.size() == 1, "one run, one save: %d" % l.size())
 		if l.is_empty(): return
@@ -195,7 +197,25 @@ func _day_after_day(n: int, seed_v: int) -> void:
 	print("%d players: %d evenings, %s" % [n, evenings, h.coop.result])
 	ok(evenings > 12 and one[0] == many, "%d players: %d saves, %d in one go" % [n, many, one[0]])
 	ok(RT.canon(h.coop.runs) == end, "%d players: the run ends as it does in one go" % n)
-	ok(_saved().is_empty(), "%d players: and leaves no save" % n)
+	ok(_kept(h), "%d players: and leaves no save, or a won one" % n)
+	if h.coop.result == "won": await _goes_on(h, n)
+
+# a won run is still saved, as won: it can go on in Endless
+func _kept(h: Session) -> bool:
+	return _saved().map(func(x): return x.head.won) == ([true] if h.coop.result == "won" else [])
+
+# the team goes home from the end screen, and goes on in Endless another day
+func _goes_on(h: Session, n: int) -> void:
+	var id: String = _saved()[0].id
+	ok(await until(func(): return here.values().all(func(s): return s.would_resume() == "here")), "%d players: everyone is told the win is saved" % n)
+	h.leave()
+	ok(await until(func(): return here.values().all(func(s): return s.over)), "everyone goes home after the win")
+	await _evening()
+	h = await _resume(n, id)
+	ok(await until(func(): return here.values().all(func(s): return s.can_go_on())), "%d players: the win is there again, and they can go on" % n)
+	for s in here.values(): s.go_on(true)
+	ok(await until(func(): return here.values().all(func(s): return s.view.coop.phase == "prep" and Run.endless(s.view))), "%d players: on to Endless" % n)
+	ok(_saved().size() == 1 and _saved()[0].head.endless and not _saved()[0].head.won, "%d players: saved as an Endless run" % n)
 
 # ---- who may come back ----
 func _who_may_come() -> void:
@@ -365,7 +385,7 @@ func _same_fight() -> void:
 		await _play_ready(h)
 		h.settle_battle(true)
 	ok(met.size() == 4 and h.coop.phase == "over", "every kind of fight: %s, %s" % [met.keys(), h.coop.phase])
-	ok(_saved().is_empty(), "and no save is left")
+	ok(_kept(h), "and no save is left, or a won one")
 
 # ---- without Steam ----
 func _local_network() -> void:

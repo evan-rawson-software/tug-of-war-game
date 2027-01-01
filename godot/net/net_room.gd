@@ -34,7 +34,7 @@ const MAX := 4
 # turns another version away. Raise the first part when the messages change, or a rule of co-op battles alone; the rest follows the game's data and rules
 static var _version := ""
 static func version() -> String:
-	if _version == "": _version = "9.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
+	if _version == "": _version = "10.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
 	return _version
 const Saves := preload("res://godot/net/coop_saves.gd")
 const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ"
@@ -274,7 +274,7 @@ func _lobby() -> void:
 	agreed = players.map(func(x): return x.agree and not x.gone)
 	was = players.map(func(x): return x.was)
 	back = players.map(func(x): return x.back)
-	var show := {} if saved.is_empty() else {"floor": saved.floor, "floors": saved.floors, "lives": saved.lives, "fight": saved.get("fight", false), "endless": saved.get("endless", false)}
+	var show := {} if saved.is_empty() else {"floor": saved.floor, "floors": saved.floors, "lives": saved.lives, "fight": saved.get("fight", false), "endless": saved.get("endless", false), "won": saved.get("won", false)}
 	for i in range(1, players.size()):
 		if here[i]: _send(players[i].peer, {"t": "lobby", "names": n, "code": code, "ready": r, "leaders": led, "here": here, "agreed": agreed, "saved": show, "endless": endless, "was": was, "back": back})
 	lobby.emit(n, code, r, led)

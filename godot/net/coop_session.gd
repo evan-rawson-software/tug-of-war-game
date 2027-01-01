@@ -27,6 +27,10 @@
 # done with a stop, before the votes for the next one count, and as a battle ends, with the rewards still to pick, so a lost battle stays
 # lost. A battle or a stop left half way starts over, as it was. The run's end removes the file. host_saved() opens a room for a saved run.
 #
+# Endless after a win (Evan, 2026-12-31: "Once a run is won, allow them to continue the run in endless mode"): on the end screen everyone
+# still here says whether they want to go on (the run's own action "goOn", coop.gd). Until then the file stays, as a won run, a friend who
+# lost the connection can come back, and the first Play again ends the run for good.
+#
 # A player who is missing (Evan, 2026-12-24: "the game should be paused automatically when a player disconnects and only replaced by Ai if the
 # other players all agree to continue without waiting. If a player returns, the ai stops playing for them"):
 # - The host's copy keeps `missing`: who left, lost the connection or is on the way back in. While there is anyone, the run and the fight stand
@@ -85,6 +89,7 @@ var steam: Node = null             # tests: another SteamService than the game's
 var room_silent := 15.0            # seconds of silence before a player counts as gone (tests shorten it)
 var started := false
 var over := false                  # the room ended
+var _back_in_room := false         # Play again was pressed, and the next run hasn't begun
 
 # the saved run
 var saves: Saves = null            # host: where its saves lie; the game's own save folder unless a test says otherwise
@@ -285,7 +290,7 @@ func start_run() -> bool:
 	else:
 		coop = _resumed.coop
 		coop.names = names.duplicate()
-		room.endless = Run.endless(coop)   # Play again goes on with another one
+		room.endless = Run.endless(coop) and not coop.get("won", false)   # Play again goes on with another one
 		save_id = _resumed.head.id
 		saved_at = [Run.floorsReached(coop), coop.phase]   # it lies there as it is
 	pv = names.map(func(_x): return 0)
@@ -305,11 +310,21 @@ func start_run() -> bool:
 func run_over() -> bool:
 	return started and not over and view.get("coop", {}).get("phase") == "over"
 
+# the team has won, and nobody has gone back to the room yet: it can still go on in Endless
+func can_go_on() -> bool:
+	return started and view.get("coop", {}).get("phase") == "over" and Run.canGoOn(view) and not _open_since_run()
+
+# this player wants to go on in Endless, or no longer does
+func go_on(on: bool) -> void:
+	if can_go_on(): act("goOn", [on])
+
 # Play again: this player goes back to the room, where nothing is left of the run
 func play_again() -> void:
 	if not run_over(): return
 	if view.commander != null: my_leader = view.commander   # still picked, also after a resumed run
+	if is_host: _end_save()
 	started = false
+	_back_in_room = true
 	coop = {}; view = {}; battle = {}
 	pv = 0; _pend = 0; _key = ""
 	speed_votes = []; team_speed = 1; _my_speed = 0
@@ -322,7 +337,14 @@ func play_again() -> void:
 	names = []   # the host's answer brings the room as it is now
 	room.send({"t": "again"})
 
+# host: a won run ends for good with the first Play again
+func _end_save() -> void:
+	if save_id == "": return
+	_saves().remove(save_id)
+	save_id = ""; saved_at = []
+
 func _open_again(p: int) -> void:
+	_end_save()
 	if room.started and kind == "steam": transport.unlock()
 	room.again(p)
 
@@ -368,7 +390,7 @@ func _stop_done() -> void:
 # a battle ended, won or lost: it can't be fought again
 func _battle_over(won: bool) -> void:
 	Coop.finishBattle(coop, won)
-	if coop.phase == "over":
+	if coop.phase == "over" and not Coop.canGoOn(coop):
 		if room != null: room.door = false
 		_saves().remove(save_id)
 		save_id = ""
@@ -378,8 +400,9 @@ func _battle_over(won: bool) -> void:
 # where the team would be again if the run stopped now: "" (nowhere: nothing is saved), "here", "rewards" (the last battle's), the start of
 # this "battle", before this "stop", or "earlier": before the last stop, which wasn't saved because somebody left during it (_stop_done)
 func would_resume() -> String:
-	if view.is_empty() or view.coop.phase == "over" or saved_at.is_empty(): return ""
+	if view.is_empty() or view.coop.phase == "over" and not can_go_on() or saved_at.is_empty(): return ""
 	var phase: String = view.coop.phase
+	if phase == "over": return "here"   # the win, with Endless still to come
 	if saved_at[1] == "prep": return "rewards"
 	if saved_at[1] == "loadout": return "battle"
 	var since: int = Run.floorsReached(view) - int(saved_at[0])
@@ -401,7 +424,7 @@ func _shut() -> void:
 
 func _on_closed(text: String) -> void:
 	if over: return
-	lost = started and not "closed" in text and view.get("coop", {}).get("phase", "over") != "over"
+	lost = started and not "closed" in text and (view.get("coop", {}).get("phase", "over") != "over" or can_go_on())
 	if would_resume() != "" and not lost: text += " The run is saved on %s's computer." % battle_names()[0]
 	over = true
 	battle = {}
@@ -412,7 +435,9 @@ func _on_closed(text: String) -> void:
 func act(name: String, args: Array = []) -> bool:
 	if over or not started and is_host or held(): return false
 	if is_host:
+		if name == "goOn" and not can_go_on(): return false
 		if Coop.act(coop, 0, name, args, _stop_done):
+			_went_on(name)
 			_changed(); return true
 		return false
 	if _pend and Time.get_ticks_msec() - _pend < 2500:
@@ -420,6 +445,12 @@ func act(name: String, args: Array = []) -> bool:
 	_pend = Time.get_ticks_msec()
 	room.send({"t": "act", "name": name, "args": args, "pv": pv})
 	return true
+
+# host: everyone wanted it, so the run goes on: it is saved as after any battle, with the rewards to pick
+func _went_on(name: String) -> void:
+	if name != "goOn" or coop.phase == "over": return
+	room.door = true
+	_save()
 
 func _changed() -> void:
 	var k := "%s/%s/%d" % [coop.phase, str(coop.at), int(coop.battle)]
@@ -448,6 +479,7 @@ func _on_message(p: int, m: Dictionary) -> void:
 			"act":
 				if typeof(m.get("pv")) == TYPE_INT and m.pv == pv[p] and missing.is_empty() and not coop.away[p] and Coop.act(coop, p, str(m.get("name", "")), m.get("args", []), _stop_done):
 					pv[p] += 1
+					_went_on(str(m.get("name", "")))
 					_changed()
 				else:   # refused or out of date: send the current view back
 					room.to(p, {"t": "view", "v": Coop.view(coop, p), "pv": pv[p]})
@@ -460,11 +492,12 @@ func _on_message(p: int, m: Dictionary) -> void:
 				if battle.is_empty() or m.get("b") == battle.b: _caught(p)
 			"bat":
 				if not battle.is_empty() and m.get("b") == battle.b and typeof(m.get("at")) == TYPE_FLOAT: battle.at[p] = m.at
-	elif started or t == "view" and m.v.coop.phase != "over":   # the rest is the last run's, sent before the host knew this player is done with it
+	elif started or t == "view" and (m.v.coop.phase != "over" or not _back_in_room):   # the rest is the last run's, sent before the host knew this player is done with it
 		match t:
 			"view":
 				if not started:
 					room.was = []
+					_back_in_room = false
 					if kind == "steam": joined = {"kind": kind, "to": str(transport.lobby_id), "name": m.v.coop.names[m.v.coop.me]}
 				started = true
 				pv = m.pv
@@ -503,6 +536,7 @@ func _on_gone(p: int, left: bool) -> void:
 	if over or not started or coop.is_empty(): return
 	if coop.phase == "over":   # nothing to wait for; the end screen shows who has left
 		Coop.setAway(coop, p, true)
+		if Coop.canGoOn(coop) and room.started: _door()
 		_changed(); return
 	_miss(p, "left" if left else "lost")
 

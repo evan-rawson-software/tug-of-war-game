@@ -73,7 +73,6 @@ func _deck_row(sell: bool, box: Container) -> Control:
 	deck = DeckView.new()
 	_shelf.share(deck)
 	deck.build(main, {"inspector": box, "quiet": true, "keys": true, "width": w, "room": 900, "sell": sell})
-	deck.sold.connect(func(k): main.run_act("shopSell", [k]))
 	h.add_child(Kit.panel("DarkCard", deck))
 	var team = null
 	if TeamCounts.has(main.run):   # co-op: everyone's, yours first

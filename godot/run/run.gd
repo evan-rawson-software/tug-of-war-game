@@ -506,9 +506,9 @@ static func TIERS() -> Array:
 static func tierOf(run: Dictionary) -> int:
 	return clampi(int(Sim.orf(run.get("tier"), 0.0)), 0, TIERS().size())
 # how much more damage and health a stop's enemy units have on the run's tier (Evan, 2026-12-26: "Yes, stronger each tier"): CFG.tierFoe for
-# each tier, only `early` of it before the mid-run boss, and nothing at the last boss. {} without a tier: a normal, an Endless or a co-op run
+# each tier, only `early` of it before the mid-run boss, and nothing at the last boss, on every map. {} without a tier: a normal or a co-op run, or an Endless one from the start
 static func tierFoe(run: Dictionary, n: Dictionary) -> Dictionary:
-	if tierOf(run) == 0 or endless(run) or n.type == "boss": return {}
+	if tierOf(run) == 0 or n.type == "boss": return {}
 	var F: Dictionary = CFG().tierFoe
 	var k: float = tierOf(run) * (float(F.early) if int(n.floor) < planOf(run).find("midboss") else 1.0)
 	return {"dmg": float(F.dmg) * k, "hp": float(F.hp) * k}
@@ -517,10 +517,18 @@ static func tierFoeText(tier: int, all := false) -> String:
 	if tier == 0: return ""
 	var F: Dictionary = CFG().tierFoe
 	return "Enemies: +%d%% damage, +%d%% health" % [roundi(float(F.dmg) * tier * 100), roundi(float(F.hp) * tier * 100)] + (". Half before the mid-run boss, none at the last boss." if all else "")
-# the rules a run is under: its tier's, or in an Endless run one more for every loop behind you (RUN.ENDLESS)
+# the rules a run is under: its tier's, and in an Endless run one more for every loop behind you (RUN.ENDLESS)
 static func tierRules(run: Dictionary) -> Array:
-	if not endless(run): return TIERS().slice(0, tierOf(run))
-	return ENDLESS()["teamRules" if run.get("team", false) else "rules"].slice(0, loopOf(run) - 1).map(tierById)
+	return TIERS().slice(0, tierOf(run)) + _loopRules(run).slice(0, loopOf(run) - 1)
+# what the loops of an Endless run add, in order: a run that was won on a tier has some of them already
+static func _loopRules(run: Dictionary) -> Array:
+	var had := TIERS().slice(0, tierOf(run))
+	return ENDLESS()["teamRules" if run.get("team", false) else "rules"].map(tierById).filter(func(t): return not t in had)
+# the rule that came with the loop the run is in, or null once it has them all
+static func loopRule(run: Dictionary):
+	var all := _loopRules(run)
+	var i := loopOf(run) - 2
+	return all[i] if i >= 0 and i < all.size() else null
 static func tierById(id: String):
 	for t in TIERS():
 		if t.id == id: return t
@@ -561,6 +569,22 @@ static func growth(run: Dictionary, f: int) -> float:
 # the climb steps of the maps behind you
 static func loopSteps(run: Dictionary) -> int:
 	return climb(CFG().floorPlan, CFG().floorPlan.size()) * (loopOf(run) - 1)
+
+# A run that was won can go on in Endless (Evan, 2026-12-31: "Once a run is won, allow them to continue the run in endless mode"). It is then
+# where an Endless run stands once its first last boss is beaten: his prize, then Loop 2, with all you have, and with the tier's rules and
+# stronger enemies. run.won stays true, whatever comes after: the win is counted as the boss falls (main.gd go), before this choice
+static func canGoOn(run: Dictionary) -> bool:
+	return run.get("phase") == "over" and run.get("result") == "won" and not endless(run)
+static func goOn(run: Dictionary) -> bool:
+	if not canGoOn(run): return false
+	run.merge({"endless": true, "loop": 1, "climbed": 0, "boons": {}, "won": true, "result": null}, true)
+	run.erase("journal")   # no Echoes from here on
+	var n: Dictionary = node(run, run.at)
+	run.stats.bosses = 1
+	_reward(run, n, "", [], relicPrize(run, n))
+	run.phase = "reward"
+	log_(run, "On to Endless.")
+	return true
 
 # past the last boss: the next map. Co-op gives the whole team one (coop.gd nextLoop), and each player's own part turns here
 static func nextLoop(run: Dictionary) -> void:
@@ -1192,37 +1216,7 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 	if n.type == "boss" and won: run.stats.bosses = int(run.stats.get("bosses", 0)) + 1
 	if n.type == "midboss" and won:
 		run.stats.midbossWon = int(Sim.orf(run.stats.get("midbossWon"), 0.0)) + 1
-	if won:
-		var elite: bool = n.type == "elite"
-		var boss: bool = n.type == "boss"
-		var mid: bool = n.type == "midboss" or boss
-		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else float(ENDLESS().bossCrowns) if boss else (float(C.midboss.crowns) if mid else 0.0)) + (float(C.hourglassCrowns) if dare == "hourglass" else 0.0)
-		gain(run, c)
-		var relics = []
-		if prize[1]:
-			var worn = n.enemy.get("relic")   # Spoils of War: the one it carried is among them, in the open place
-			var held: bool = worn != null and not run.relics.has(worn)
-			relics = drawRelics(run, int(C.eliteRelicChoices) - int(held), int(C.relicLean.win), worn).map(func(r): return r.id)
-			if held: relics.append(worn)
-		run.offer = makeOffer(run, "midboss" if mid else ("elite" if elite else "win"))
-		_hideUnique(run, run.offer, elite or mid)
-		run.offer.gained = {"crowns": c, "relic": null}
-		if boss: run.offer.kind = "boss"
-		if boss or endless(run) and (elite or mid) and prize[1] == 0:   # and in place of a relic once you have them all
-			run.offer.boons = drawBoons(run, int(ENDLESS().boonChoices))
-		if relics.size():
-			run.offer.relics = relics
-			if prize[0] > 1: run.offer.relicPicks = prize[0]
-		match dare:
-			"oath":
-				upgrade(run, run.pool.filter(func(e): return sworn.has(e.key) and (canUpgrade(e) or levelsUp(run, e))))
-			"duel": run.offer.prize = run.pool.filter(func(e): return not onlyOne(e.id)).map(func(e): return e.duplicate(true))   # there is only one of a unique, and of a hero
-			"headsman":
-				var gold := drawBuildings(run, "midboss", run.offer.buildings.filter(onlyOne))   # you pick one from each: never the same hero in both
-				var rolls := rollAll(run, gold)
-				run.offer.prize = range(gold.size()).map(func(i): return {"id": gold[i], "roll": rolls[i], "faction": BASE(gold[i]).faction, "element": GD.AETHER if isAether(rolls[i]) else BASE(gold[i]).element, "head": 0}.merged({"trait": traitOf(rolls[i])} if traitOf(rolls[i]) != "" else {}))
-		if dare != "": run.offer.dare = dare
-		log_(run, "Beat " + foe + (", the mid-run boss" if mid and not boss else "") + " (+" + jstr(c) + " " + NAMES().currency + ").")
+	if won: _reward(run, n, dare, sworn, prize)
 	else:
 		run.lives = maxi(0, int(run.lives) - 1)
 		if Sim.truthy(C.lossCrowns):
@@ -1239,6 +1233,41 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 		run.offer.gained = {"crowns": C.lossCrowns, "relic": null}
 	run.phase = "reward"
 	return true
+
+# what a battle that was won gives: crowns, and what you pick from. dare: the Challenge it was, or ""; sworn: the keys of the Oath of Three's
+static func _reward(run: Dictionary, n: Dictionary, dare: String, sworn: Array, prize: Array) -> void:
+	var C = CFG()
+	var foe: String = n.echo.name if n.get("echo") != null else n.enemy.name
+	var elite: bool = n.type == "elite"
+	var boss: bool = n.type == "boss"
+	var mid: bool = n.type == "midboss" or boss
+	var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else float(ENDLESS().bossCrowns) if boss else (float(C.midboss.crowns) if mid else 0.0)) + (float(C.hourglassCrowns) if dare == "hourglass" else 0.0)
+	gain(run, c)
+	var relics = []
+	if prize[1]:
+		var worn = n.enemy.get("relic")   # Spoils of War: the one it carried is among them, in the open place
+		var held: bool = worn != null and not run.relics.has(worn)
+		relics = drawRelics(run, int(C.eliteRelicChoices) - int(held), int(C.relicLean.win), worn).map(func(r): return r.id)
+		if held: relics.append(worn)
+	run.offer = makeOffer(run, "midboss" if mid else ("elite" if elite else "win"))
+	_hideUnique(run, run.offer, elite or mid)
+	run.offer.gained = {"crowns": c, "relic": null}
+	if boss: run.offer.kind = "boss"
+	if boss or endless(run) and (elite or mid) and prize[1] == 0:   # and in place of a relic once you have them all
+		run.offer.boons = drawBoons(run, int(ENDLESS().boonChoices))
+	if relics.size():
+		run.offer.relics = relics
+		if prize[0] > 1: run.offer.relicPicks = prize[0]
+	match dare:
+		"oath":
+			upgrade(run, run.pool.filter(func(e): return sworn.has(e.key) and (canUpgrade(e) or levelsUp(run, e))))
+		"duel": run.offer.prize = run.pool.filter(func(e): return not onlyOne(e.id)).map(func(e): return e.duplicate(true))   # there is only one of a unique, and of a hero
+		"headsman":
+			var gold := drawBuildings(run, "midboss", run.offer.buildings.filter(onlyOne))   # you pick one from each: never the same hero in both
+			var rolls := rollAll(run, gold)
+			run.offer.prize = range(gold.size()).map(func(i): return {"id": gold[i], "roll": rolls[i], "faction": BASE(gold[i]).faction, "element": GD.AETHER if isAether(rolls[i]) else BASE(gold[i]).element, "head": 0}.merged({"trait": traitOf(rolls[i])} if traitOf(rolls[i]) != "" else {}))
+	if dare != "": run.offer.dare = dare
+	log_(run, "Beat " + foe + (", the mid-run boss" if mid and not boss else "") + " (+" + jstr(c) + " " + NAMES().currency + ").")
 
 # ---- shop ----
 # buildings, relics, a place in the deck and Ilvane's new element. No upgrades for the tower (Evan, 2026-12-25: "Remove tower upgrades

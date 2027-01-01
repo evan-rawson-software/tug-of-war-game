@@ -30,6 +30,7 @@ Plain JSON with `snake_case` keys, read with `JSON.parse_string()`. Every number
 | `players` | int | 1 |
 | `tier` | int | The difficulty tier, 0 for the normal game (added 2026-12-22; missing in older records means 0). |
 | `endless` | bool | An Endless run (added 2026-12-25; missing in older records means false). See "Endless runs". |
+| `won` | bool | True when the run was won and then went on in Endless (added 2026-12-31). |
 | `commander` | string | The id of the commander who led it (added 2026-12-23; `""` or missing: none). |
 | `partial` | bool | True when the run started before Run history was recording it. |
 | `started_at`, `ended_at` | string | ISO time; `ended_at` is `""` until the run ends. |
@@ -77,6 +78,8 @@ These counts are what likely Steam achievements need: first win, wins with each 
 ## Endless runs
 
 An Endless run can only end one way, so it is no run lost: its `result` is `lost` (or `abandoned`) and its `end_reason` `no_lives` (or `new_run`), but it stays out of `runs_won`, `runs_lost`, `runs_abandoned`, the win streaks and `best_floor`. It counts in `runs_started`, and its battles, kills, crowns and time count like any other's. Each last boss beaten in it adds one to `bosses_beaten`. The best floors that the Commander screen shows are `progress.gd`'s own, noted as a run goes on; `totals.endless` is what they are read back from when that file is lost.
+
+A run that was won and then went on in Endless is one record. It is counted as won when the boss falls; going on opens it again (`go_on`: `endless` and `won` are true, `counted` holds the crowns, relics and seconds the totals have already), and when it ends its `result` is `won` again, whatever ended it, and only what came since is added. Its floor counts in `totals.endless`.
 
 ## Known limits
 

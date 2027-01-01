@@ -141,7 +141,7 @@ when none of your units could hit them. In co-op your partners' units count too.
 
 ### The end of a run (Evan, 2026-12-23, after critic pass 16: "Yes, one short line")
 
-One line under "Run won" or "Run lost": the difficulty's mark and name and, after a loss, the last battle's reason in a few words.
+One line under "Run won" or "Run lost" (a run that was won and went on in Endless has "Run won" in that line, beside its best floor): the difficulty's mark and name and, after a loss, the last battle's reason in a few words.
 
 | The report says | The end screen says |
 |---|---|

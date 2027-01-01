@@ -185,14 +185,17 @@ func old_save_with_echoes() -> void:
 				n.echoTried = true
 	steam.save_file("run", JSON.stringify(old))
 
+# the title's New run: it asks first while a run is saved
+func new_run(nb: Button) -> void:
+	nb.pressed.emit()
+	ok((main.top_overlay() == null) == main.saved_summary().is_empty(), "New run asks only when it would delete a saved run")
+	if main.top_overlay() != null: main.top_overlay().find_child("Yes", true, false).pressed.emit()
+
 func play_run(r: int) -> void:
 	main.show_screen("title"); await frames(2)
 	var nb := find_button(main.screen, "New run")
 	ok(nb != null, "title has New run")
-	if main.saved_summary().is_empty():
-		nb.pressed.emit()
-	else:
-		nb.pressed.emit(); nb.pressed.emit()
+	await new_run(nb)
 	await frames(3)
 	ok(main.screen_name == "commander", "New run asks who leads (%s)" % main.screen_name)
 	var a := OS.get_cmdline_user_args()   # --commander odrane: that one leads every run
@@ -227,14 +230,20 @@ func play_run(r: int) -> void:
 			find_button(rw, "Continue").pressed.emit(); await frames(1)
 		if name == "end":
 			ok(run.phase == "over", "end screen only when the run is over")
-			ok(main.saved_summary().is_empty(), "a finished run leaves no save")
-			ok(end_line().size() == (1 if run.result == "won" or main.beaten == "" else 2), "the end says the difficulty, and after a loss what beat you: %s" % [end_line()])
+			var won: bool = run.result == "won"
+			ok(main.saved_summary().is_empty() != won, "a finished run leaves no save, and a won one stays: it can go on in Endless")
+			ok((main.screen.find_child("GoOn", true, false) != null) == won, "a won run can go on in Endless")
+			ok(run.get("won", false) or end_line().size() == (1 if won or main.beaten == "" else 2), "the end says the difficulty, and after a loss what beat you: %s" % [end_line()])
 			var echoes := 0
 			for row in run.map.floors:
 				for nd in row:
 					if nd.get("echo") != null: echoes += 1
 			print("run %d: %s after %d steps, %d won / %d lost, %d Echo battles on the map, %d met" % [r, run.result, guard, int(run.battles.won), int(run.battles.lost), echoes, run.get("echoesMet", []).size() if run.get("echoesMet") != null else 0])
 			ok(EchoStore.on or echoes == 0 and run.get("echoesMet") == null, "Echoes on the map only while they are on (%d)" % echoes)
+			if won and r % 2 == 0:   # every other one that is won goes on, until it ends there
+				main.screen.find_child("GoOn", true, false).pressed.emit(); await frames(3)
+				ok(main.screen_name == "offer" and Run.endless(main.run), "on to the last boss's prize (%s)" % main.screen_name)
+				continue
 			return
 		if not EchoStore.on: no_echo_words(name)
 		# a saved copy always matches the run on screen
@@ -355,8 +364,10 @@ func play_run(r: int) -> void:
 					ok((sl != null) == Run.canSell(main.run, main.run.pool[0].key), "the market sells the chosen building")
 					if sl:
 						var n0: int = main.run.pool.size()
-						sl.pressed.emit(); sl.pressed.emit(); await frames(2)
-						ok(main.run.pool.size() == n0 - 1, "selling needs two presses and removes the building")
+						sl.pressed.emit()
+						ok(main.top_overlay() != null and main.run.pool.size() == n0, "selling asks first")
+						main.top_overlay().find_child("Yes", true, false).pressed.emit(); await frames(2)
+						ok(main.run.pool.size() == n0 - 1, "and then removes the building")
 						continue
 				if main.screen_name == "shop":
 					find_button(main.screen, "Leave market").pressed.emit()
@@ -512,8 +523,7 @@ func tier_checks() -> void:
 	ok(main.progress.leader == "magra" and main.progress.by.values().all(func(x): return x.open == 0), "no tier is open at first")
 	main.show_screen("title"); await frames(2)
 	var nb := find_button(main.screen, "New run")
-	nb.pressed.emit()
-	if not main.saved_summary().is_empty(): nb.pressed.emit()
+	await new_run(nb)
 	await frames(3)
 	ok(main.screen_name == "commander" and main.screen.id == "magra" and main.screen.tier == 0, "the first time Magra is chosen, on Normal")
 	main.screen.find_child("Tier1", true, false).pressed.emit()
@@ -540,7 +550,7 @@ func tier_checks() -> void:
 	for c in main.screen.get_children():
 		if c is PanelContainer: ok(not c.get_global_rect().intersects(box), "with the largest text it still stands between the two boards")
 	gs.access.text = "normal"; main.apply_theme()
-	find_button(main.screen, "New run").pressed.emit(); await frames(3)
+	new_run(find_button(main.screen, "New run")); await frames(3)
 	ok(main.screen_name == "commander" and main.screen.id == "magra" and main.screen.tier == 1, "New run comes back to her, with the new tier chosen")
 	main.screen.find_child("Tier3", true, false).pressed.emit()
 	ok(main.screen.tier == 1, "a locked tier can't be chosen")
@@ -552,7 +562,7 @@ func tier_checks() -> void:
 	main.screen.find_child("Tier0", true, false).pressed.emit()
 	ok(main.screen.tier == 0, "the normal game can be chosen")
 	main.progress.by.magra.open = Run.TIERS().size()
-	main.show_screen("title"); main.start_new(); await frames(2)
+	main.show_screen("title"); main.start_new(true); await frames(2)
 	main.screen.find_child("Tier5", true, false).pressed.emit()
 	await press("tow_main"); await frames(2)
 	ok(main.screen_name == "start_shop" and Run.tierOf(main.run) == 5 and main.hud._tier.get_child_count() == 5, "the top tier begins with its five rules in the top bar")
@@ -612,7 +622,7 @@ func commander_checks() -> void:
 		gs.access.text = size_; main.apply_theme()
 		for sz in [Vector2i(1920, 1080), Vector2i(1600, 900), Vector2i(1280, 800)]:
 			root.size = sz
-			main.show_screen("title"); main.start_new()
+			main.show_screen("title"); main.start_new(true)
 			await create_timer(0.5).timeout   # the sheet has slid in
 			for c in Run.COMMANDERS():
 				main.screen.lead(c.id); await frames(4)
@@ -737,10 +747,12 @@ func deck_checks() -> void:
 	main.go(); await frames(2)
 	main.show_pool(); await frames(3)
 	w = main.deck_window()
-	# selling: two presses, the window stays open
+	# selling asks first, the window stays open
 	w.deck.select(0, true); await frames(2)
 	var c0 := int(main.run.crowns)
-	find_button(w, "Sell").pressed.emit(); find_button(w, "Sell?").pressed.emit(); await frames(3)
+	find_button(w, "Sell").pressed.emit()
+	ok(main.run.pool.size() == 3, "selling asks first")
+	main.top_overlay().find_child("Yes", true, false).pressed.emit(); await frames(3)
 	w = main.deck_window()
 	ok(int(main.run.crowns) == c0 + 20 and main.run.pool.size() == 2 and w != null and w.deck.tiles.size() == 2 and w.deck.places.size() == size - 2, "sold, and the window shows it gone")
 	ok(int(main.load_saved().crowns) == c0 + 20, "the sale is saved")
@@ -992,8 +1004,7 @@ func pad_smoke() -> void:
 	gs.pad_mode = true
 	main.show_screen("title"); await frames(3)
 	var nb := find_button(main.screen, "New run")
-	if main.saved_summary().is_empty(): nb.pressed.emit()
-	else: nb.pressed.emit(); nb.pressed.emit()
+	await new_run(nb)
 	await frames(4)
 	# who leads: the stick moves over both rows and each shows as it is reached, down to the difficulty, Menu begins
 	var d = main.screen
@@ -1471,7 +1482,7 @@ func play_battle(r: int) -> void:
 			ok(qb != null, "the pause menu offers Quit battle")
 			if qb:
 				qb.pressed.emit(); await frames(2)
-				var cq: Node = main.overlays.find_child("ConfirmQuit", true, false)
+				var cq: Node = main.top_overlay().find_child("Yes", true, false)
 				ok(cq != null, "Quit battle asks again")
 				if cq: cq.pressed.emit(); await frames(2)
 			ok(ctl.st.phase == "over" and not ctl.won() and ctl.st.get("quit", false), "Quit battle ends the battle as a quit")

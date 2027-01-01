@@ -58,9 +58,9 @@ func enter(d := {}) -> void:
 	row.add_child(right)
 	_back = Kit.btn("Back", "gold", func(): main.show_screen("title"), "main")
 	var clear := Kit.btn("Clear history", "red")
-	Kit.two_tap(clear, "Press again to clear", func():
+	clear.pressed.connect(func(): main.ask(clear, {"title": "Clear history?", "text": "This will delete all runs and totals.", "yes": "Clear history", "do": func():
 		main.chronicle.clear_all()
-		main.show_screen("history", {"tab": tab}, true))
+		main.show_screen("history", {"tab": tab}, true)}))
 	action_bar([clear, _back])
 	_fill()
 
@@ -113,7 +113,7 @@ func _fill() -> void:
 		h.add_child(Kit.label("Floor %d" % int(r.floor_reached), ""))
 		var tier := clampi(int(r.get("tier", 0)), 0, Run.TIERS().size())
 		if r.get("endless", false) and res != FAR: h.add_child(Kit.icon(Icons.loop(80), 40, Run.ENDLESS().name))
-		elif tier: h.add_child(Kit.icon(Icons.tier(Run.TIERS()[tier - 1].id, 80), 40, "Tier %s" % Icons.ROMAN[tier]))
+		if tier: h.add_child(Kit.icon(Icons.tier(Run.TIERS()[tier - 1].id, 80), 40, "Tier %s" % Icons.ROMAN[tier]))
 		h.add_child(Kit.spacer(0, 0, true))
 		h.add_child(Kit.label(_day(str(r.started_at)), "Sub"))
 		for c in h.get_children(): c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -223,7 +223,7 @@ func _picture(d: Dictionary, head: int) -> Control:
 func _totals(st: Dictionary) -> void:
 	var t: Dictionary = st.totals
 	var a = st.active
-	var secs := int(t.play_seconds) + (int(a.get("play_seconds", 0)) if a != null else 0)
+	var secs := int(t.play_seconds) + (int(a.get("play_seconds", 0)) - int(a.get("counted", {}).get("seconds", 0)) if a != null else 0)
 	_body.add_child(_numbers([["Runs won", int(t.runs_won)], ["Runs lost", int(t.runs_lost)], ["Win streak", int(t.win_streak)], ["Best streak", int(t.best_win_streak)],
 		["Battles won", int(t.battles_won)], ["Battles lost", int(t.battles_lost)], ["Elites beaten", int(t.elites_won)], ["Bosses beaten", int(t.bosses_beaten)],
 		["Kills", _num(t.kills)], ["Damage", _num(t.damage)], ["Flawless wins", int(t.flawless_wins)], ["Time played", _dur(secs)]], 4))

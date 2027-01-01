@@ -141,7 +141,7 @@ func _files() -> void:
 		_put(DIR + "/x.json", bad[k])
 		var l := saves.list().filter(func(x): return x.id == "x")
 		ok(l.size() == 1 and l[0].why == Saves.DAMAGED and l[0].when > 0 and saves.open("x").why == Saves.DAMAGED and not saves.open("x").has("coop"), "a damaged file (%s): %s" % [k, l])
-	_put(DIR + "/x.json", good.replace("\"format\":1", "\"format\":4"))
+	_put(DIR + "/x.json", good.replace("\"format\":1", "\"format\":5"))
 	ok(saves.open("x").why == Saves.NEWER, "a later version's file")
 	_put(DIR + "/x.json", good.replace("\"format\":1", "\"format\":0"))
 	ok(saves.open("x").why == Saves.OLDER, "an older one's")

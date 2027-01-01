@@ -153,7 +153,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 			side.alignment = BoxContainer.ALIGNMENT_CENTER
 			row.add_child(side)
 		_button(side, act_word(n), "gold", on_go).set_meta("tut", "travel")
-		if side != row: report_button(side, func(): main.report_echo(n.echo.owner))
+		if side != row: report_button(side, main, str(n.echo.owner))
 	return P
 
 # an Echo is another player's: their name on Steam as they write it, and the commander they play, by face and name (Evan, 2026-12-26: "i want
@@ -183,11 +183,11 @@ static func _whose(main: Node, row: Control, v: Control, echo: Dictionary) -> vo
 static func _leader(echo: Dictionary) -> Variant:
 	return GD.commander(echo.rules.get("commander")) if echo.get("rules") != null else null
 
-static func report_button(v: Control, fn: Callable) -> void:
+static func report_button(v: Control, main: Node, owner: String) -> void:
 	var b := Kit.btn("Report", "")
 	b.name = "Report"
 	b.custom_minimum_size = Vector2(150, 44)
-	Kit.two_tap(b, "Hide player?", fn)
+	b.pressed.connect(main.ask_report.bind(b, owner))
 	v.add_child(b)
 
 static func _rule(v: Control, name: String, text: String) -> void:

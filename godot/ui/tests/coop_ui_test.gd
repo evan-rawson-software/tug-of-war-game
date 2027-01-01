@@ -392,7 +392,9 @@ func _play() -> void:
 				run_no += 1
 				await frames(rng.randi_range(1, 90))   # an answer to a late tap can bring the first run's last view once more meanwhile
 				final_hash = ""; expected = []; shop_new = true; spent = 0
+				again = main.screen.find_child("PlayAgain", true, false)   # after a win another one is there once a partner has pressed it
 				again.pressed.emit(); await frames(3)
+				if main.top_overlay() != null: main.top_overlay().find_child("Yes", true, false).pressed.emit(); await frames(3)   # a won run could still go on, so it asks
 				_ok(main.screen_name == "coop" and main.run.is_empty() and main.coop != null, "it goes back to the room (%s)" % main.screen_name)
 				await _start()
 				continue
