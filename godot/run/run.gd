@@ -1353,6 +1353,25 @@ static func openStartShop(run: Dictionary) -> void:
 	for k in int(C.startStock):
 		run.shop.items.append({"kind": "building", "id": null, "price": 0.0, "sold": false})
 	stockStart(run)
+	_startRoll(run)
+
+# one building in the starting shop is always Superb (RUN_CFG.startRoll) or better (Evan, 2027-01-01: "Lets make at least one building
+# roll superb in the starting market"). When none came so by chance, any one without a trait gets a Superb roll; the free reroll is as random
+# as ever. Drawn like Aether, without moving the run's own numbers on, so a seed's run is otherwise the one it was
+static func _startRoll(run: Dictionary) -> void:
+	var want := int(CFG().startRoll)
+	var items: Array = run.shop.items
+	if items.any(func(it): return rollRank(it.roll) >= want): return
+	var g := Sim.Rng.new(to_i32(int(run.rng)) ^ 0x50B3)
+	var plain := items.filter(func(it): return traitOf(it.roll) == "")
+	if plain.is_empty(): plain = items   # Ozrith's: a trait and a high roll go together for him
+	var it: Dictionary = plain[int(g.next() * plain.size())]
+	var rolls := []
+	var all := range(-int(CFG().rollSteps), int(CFG().rollSteps) + 1).map(rollAt)
+	for a in all:
+		for b in all:
+			if rollRank([a, b]) == want: rolls.append([a, b])
+	it.roll = rolls[int(g.next() * rolls.size())] + it.roll.slice(2)
 
 # why a ware can't be bought right now: "sold", "crowns", "spawner" (the starting shop only, see above), "full" (the deck is; a buy
 # that names a building to sell for it still goes through), or "" when it can

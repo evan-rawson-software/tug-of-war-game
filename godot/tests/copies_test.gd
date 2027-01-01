@@ -116,6 +116,7 @@ func run() -> bool:
 	var seen := {}
 	var total := 0
 	C.traitChance = 0.0   # a trait brings a high roll down (traits_test.gd)
+	C.startRoll = 0   # nor the sure Superb one (run_test.gd)
 	for s in range(1, 401):
 		for it in Run.newRun(s).shop.items:
 			for x in it.roll.slice(0, 2):   # a third number marks Aether

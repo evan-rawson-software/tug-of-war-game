@@ -1434,6 +1434,7 @@
    "firstHalfIncome": -50,
    "startCrowns": 200,
    "startStock": 8,
+   "startRoll": 5,
    "startRerolls": 1,
    "winCrowns": 25,
    "eliteCrowns": 30,
