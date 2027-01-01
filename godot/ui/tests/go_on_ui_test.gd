@@ -125,9 +125,15 @@ func answer(name: String) -> void:
 	await until(func(): return Time.get_ticks_msec() - from > 300)   # it doesn't take the second press of a double one
 	asks().find_child(name, true, false).pressed.emit(); await frames()
 
+# a friend says whether they want to go on, once they have what the host last showed: until then the host takes a guest's word for an old one
+func want(s: Session, on: bool, all: Array) -> void:
+	var host: Array = all.filter(func(x): return x.is_host)
+	await until(func(): return s.is_host or host.is_empty() or s._pend == 0 and s.pv == host[0].get("pv")[s.view.coop.me])
+	s.go_on(on)
+
 # everyone on the end screen wants to
 func all_go(all: Array) -> void:
-	for s in all: s.go_on(true)
+	for s in all: await want(s, true, all)
 	ok(await until(func(): return all.all(func(s): return s.view.coop.phase == "prep")), "once everyone wants to, it goes on: %s" % [all.map(func(s): return s.view.coop.phase)])
 	ok(all.all(func(s): return Run.endless(s.view) and s.view.result == null and s.view.phase == "reward" and s.view.offer.boons.size() == 3), "with a prize for everyone")
 # the team takes what it won, and meets on the next map
@@ -148,17 +154,17 @@ func _team_host() -> void:
 		await finish(h, true)
 		ok(button("GoOn") != null and button("GoOn").text == "Continue in Endless" and button("PlayAgain").text == "Play again", "both are offered: %s" % texts(main.screen))
 		ok(saves().list().size() == 1 and saves().list()[0].head.won and h.would_resume() == "here", "and the run is kept")
-		all[1].go_on(true)
+		await want(all[1], true, all)
 		ok(await until(func(): return button("GoOn").text == "Continue in Endless (1/%d)" % n), "a friend's word is counted: %s" % button("GoOn").text)
 		ok(find("Player1").find_child("Again", true, false) != null and main.screen.find_children("Again", "Control", true, false).size() == 1, "with a tick by their name")
-		all[1].go_on(false)
+		await want(all[1], false, all)
 		ok(await until(func(): return button("GoOn").text == "Continue in Endless"), "and can be taken back")
 		button("GoOn").pressed.emit()
 		ok(await until(func(): return button("GoOn").text == "Continue in Endless (1/%d)" % n) and h.view.coop.more[0], "this player's own")
 		button("GoOn").pressed.emit()
 		ok(await until(func(): return not h.view.coop.more[0]), "too")
 		button("GoOn").pressed.emit()
-		for s in all.slice(1): s.go_on(true)
+		for s in all.slice(1): await want(s, true, all)
 		ok(await until(func(): return main.screen_name == "offer" and not main.busy), "everyone wants to: on to the prize")
 		ok(h.saved_at == [13, "prep"] and saves().list().size() == 1 and saves().list()[0].head.endless and not saves().list()[0].head.won, "saved at once, as an Endless run: %s" % [h.saved_at])
 		await to_loop_2(all)
@@ -176,7 +182,7 @@ func _team_guest() -> void:
 	button("GoOn").pressed.emit()
 	ok(await until(func(): return button("GoOn").text == "Continue in Endless (1/3)"), "and says so to the others")
 	ok(all[0].coop.more == [false, true, false], "the host has heard")
-	all[0].go_on(true); all[2].go_on(true)
+	await want(all[0], true, all); await want(all[2], true, all)
 	ok(await until(func(): return main.screen_name == "offer" and not main.busy), "on to the prize")
 	await to_loop_2(all)
 	ok(await until(func(): return main.screen_name == "map"), "and the map")
@@ -190,12 +196,12 @@ func _leaves() -> void:
 	var all: Array = await team(3, 0)
 	var h: Session = all[0]
 	await finish(h, true)
-	button("GoOn").pressed.emit(); all[1].go_on(true)
+	button("GoOn").pressed.emit(); await want(all[1], true, all)
 	ok(await until(func(): return button("GoOn").text == "Continue in Endless (2/3)"), "two want to")
 	all[2].leave(); all.remove_at(2)
 	ok(await until(func(): return button("GoOn") != null and button("GoOn").text == "Continue in Endless" and find("Player2").modulate.a < 1.0), "the third leaves, and it waits for their word again: %s" % button("GoOn").text)
 	ok(h.coop.phase == "over", "nothing goes on by itself")
-	button("GoOn").pressed.emit(); all[1].go_on(true)
+	button("GoOn").pressed.emit(); await want(all[1], true, all)
 	ok(await until(func(): return main.screen_name == "offer"), "then the two go on")
 	ok(h.coop.away == [false, false, true] and h.coop.runs[2].phase == "map" and not h.held(), "the AI plays for the third")
 	await to_loop_2(all)
@@ -225,7 +231,7 @@ func _drops() -> void:
 	ok(main._rejoin.size() > 0 and main._rejoin.saved, "this copy tries to get back in")
 	ok(await until(func(): return main.screen_name == "end" and button("GoOn") != null and main.coop != null and main.coop.can_go_on(), 30.0), "and is on the end screen again (on %s)" % main.screen_name)
 	all[1] = main.coop
-	button("GoOn").pressed.emit(); all[0].go_on(true)
+	button("GoOn").pressed.emit(); await want(all[0], true, all)
 	ok(await until(func(): return main.screen_name == "offer"), "where it can still go on")
 	await close(all)
 
