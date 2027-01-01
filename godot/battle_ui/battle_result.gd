@@ -4,6 +4,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
 
 var ctl
 var st: Dictionary
@@ -18,7 +19,7 @@ func report() -> Dictionary:
 	var title := "Victory" if w else ("You quit: counts as a loss" if st.get("quit", false) else "Defeat")
 	var rows := _rows_of(p)
 	var erows := []
-	for b in Sim.owned(e): erows.append(_credit_row(b, e))
+	for b in Sim.owned(e) + e.sold: erows.append(_credit_row(b, e))
 	for who in ["lord", "headsman"]:   # the last boss himself, and the Headsman's Purse's champion: no building sent them
 		var u = st.get(who)
 		if u != null:
@@ -31,13 +32,13 @@ func report() -> Dictionary:
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [ceilf(maxf(0, T0.towerHp)), T0.towerMaxHp], "enemy": [ceilf(maxf(0, T1.towerHp)), T1.towerMaxHp],   # rounded up, as over the battle
 		"bounty": [p.bounty, e.bounty], "rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
-		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)], "tamed": [_count_row(p.tameCount), _count_row(e.tameCount)], "giant": _giant(),
+		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_rows(p), _rest_rows(e)], "tamed": [_count_row(p.tameCount), _count_row(e.tameCount)], "giant": _giant(),
 		"bonus": ctl.bonus_lines(p), "enemy_bonus": ctl.bonus_lines(e), "beat": why[0], "beat_short": why[1]}
 
 # a side's buildings, the most damage first
 func _rows_of(s) -> Array:
 	var rows := []
-	for b in Sim.owned(s): rows.append(_credit_row(b, s))
+	for b in Sim.owned(s) + s.sold: rows.append(_credit_row(b, s))
 	rows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	return rows
 
@@ -48,14 +49,14 @@ func _giant() -> Array:
 # co-op: what of the report is one player's own
 func part_of(s) -> Dictionary:
 	var e = ctl.foe()
-	return {"rows": _rows_of(s), "rest": [_rest_row(s), _rest_row(e)], "tamed": [_count_row(s.tameCount), _count_row(e.tameCount)], "giant": _giant(), "bonus": ctl.bonus_lines(s), "bounty": [s.bounty, e.bounty]}
+	return {"rows": _rows_of(s), "rest": [_rest_rows(s), _rest_rows(e)], "tamed": [_count_row(s.tameCount), _count_row(e.tameCount)], "giant": _giant(), "bonus": ctl.bonus_lines(s), "bounty": [s.bounty, e.bounty]}
 
 # in co-op the whole enemy team's buildings, so that every player reads the same reason: the rows of the base you faced, and the others'
 func _team_rows(erows: Array, faced) -> Array:
 	var out := erows.duplicate()
 	for s in st.sides:
 		if s.team == faced.team and not is_same(s, faced):
-			for b in Sim.owned(s): out.append(_credit_row(b, s))
+			for b in Sim.owned(s) + s.sold: out.append(_credit_row(b, s))
 	return out
 
 # what beat you, with one reason: flyers your army couldn't fight, armor that halved your damage, or else the damage type
@@ -151,7 +152,7 @@ func _credit_row(b, s = null) -> Dictionary:
 	var c: Array = b.counts()
 	var aura: bool = b.def.kind == "aura"
 	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": ctl.path_names(b),
-		"dmg": 0.0 if aura else c[0], "gate": b.gate, "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def,
+		"dmg": 0.0 if aura else c[0], "gate": b.gate, "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def, "sold": s != null and s.sold.has(b),
 		"dt": (b.def if s == null else Sim.madeAs(s, b)).unit.dt if b.def.get("unit") != null else ""}
 
 # a team's tower: its shots, and what the other team's units took off it. Partners share one
@@ -166,9 +167,13 @@ func _tower_row(team: int) -> Dictionary:
 	row.taken = minf(row.taken, life)   # the last blow counts no more than it had left
 	return row
 
-# what no building did: storm bolts, units that a bonus or a twist raised, units whose building was sold
-func _rest_row(s) -> Dictionary:
-	return _count_row(s.restCount)
+# what no building did: units that a bonus or a twist raised, and one row for each bonus that strikes by itself
+func _rest_rows(s) -> Array:
+	return [_count_row(s.restCount)] + s.tagCount.keys().map(func(tag): return _count_row(s.tagCount[tag]).merged({"name": bonus_name(tag), "icon": bonus_icon(tag)}))
+
+# a bonus that strikes by itself, in a list of what did the damage
+static func bonus_name(tag: String) -> String: return GD.BONUS_INFO[tag][0] if tag == "Tidefolk" else str(GD.BONUS_INFO[tag][3]).get_slice(":", 0)
+static func bonus_icon(tag: String) -> Texture2D: return Icons.element(tag, 96) if GD.ELEMENTS.has(tag) else Icons.faction(tag, 96)
 
 static func _count_row(count) -> Dictionary:
 	var c: Array = count.counts()

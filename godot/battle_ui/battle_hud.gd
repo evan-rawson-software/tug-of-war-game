@@ -1388,6 +1388,7 @@ func _fill_twists() -> void:
 	for c in twist_chips.get_children(): twist_chips.remove_child(c); c.queue_free()
 	roads = null; strips = null; track = null; lane_bars.clear(); post = null; giant_bar = null
 	var dare = ctl.dare()
+	var line: HBoxContainer = null   # two side by side: one over the other they hid the back row of the base
 	for t in ctl.twists() + ([dare] if dare != null else []):
 		var p := UI.panel("slab", Vector4(16, 4, 18, 5)); p.name = "Twist_" + t.id
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", UI.px(7)); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(h)
@@ -1400,8 +1401,12 @@ func _fill_twists() -> void:
 		if t.id == "cart":
 			track = Widgets.CartTrack.new(); track.name = "Track"; h.add_child(track)
 		if t.id == "outpost": _make_post(p, h, ic)
-		if t.id == "riven": _make_roads(p)
-		else: twist_chips.add_child(p)
+		if t.id == "riven": _make_roads(p); continue
+		if line == null or line.get_child_count() == 2:
+			line = HBoxContainer.new(); line.add_theme_constant_override("separation", UI.px(5)); line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; twist_chips.add_child(line)
+		p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		line.add_child(p)
 	if ctl.sundered(): _make_strips()
 	_fill_rules()
 

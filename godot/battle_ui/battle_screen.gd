@@ -163,6 +163,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	for sd in ctl.st.sides:
 		defs.append_array(sd.loadout)
 		for b in Sim.owned(sd): defs.append(b.def)
+	BM.Ink.trim()   # before this battle's looks are made: an evening of battles would keep every look it ever showed
 	BM.prefetch(defs)
 	view.bounty.me = ctl.me
 	_lay_bases()
@@ -213,13 +214,13 @@ func _status() -> void:
 	var ss := get_node_or_null("/root/SteamService")
 	if ss and not ctl.st.is_empty(): ss.show_status("Battle", {"round": ctl.st.round})
 
-func _audio(what: String, arg = "", pan := 0.0, vol := 1.0) -> void:
+func _audio(what: String, arg = "", pan := 0.0, vol := 1.0, from := 0.0) -> void:
 	var a := get_node_or_null("/root/GameAudio")
 	if a == null: return
 	match what:
 		"music": a.music(arg)
 		"ui": a.ui(arg)
-		"play": a.play(arg, pan, vol)
+		"play": a.play(arg, pan, vol, from)
 		"ending": a.ending(arg, ctl.st.get("quit", false) or ctl.st.timeUp)
 
 # where a point of the field sits on screen decides its sound's pan and how loud it is
@@ -233,14 +234,14 @@ func _place(p: Vector3) -> Vector2:
 	var off := absf(nx) > 1.05 or absf(ny) > 1.05
 	return Vector2(nx * 0.75, 0.35 if off else 1.0)
 
-func _sound_at(name: String, at: Vector3, vol := 1.0) -> void:
+func _sound_at(name: String, at: Vector3, vol := 1.0, from := 0.0) -> void:
 	if ctl.st.is_empty() or ctl.st.phase != "combat": return
 	var pv := _place(at)
-	_audio("play", name, pv.x, pv.y * vol)
+	_audio("play", name, pv.x, pv.y * vol, from)
 
 func _on_heard(kind: String, at: Vector3) -> void:
 	var s = Sounds.ABILITY.get(kind, Sounds.EFFECT.get(kind))
-	if s != null: _sound_at(s[0], at, s[1])
+	if s != null: _sound_at(s[0], at, s[1], s[2] if s.size() > 2 else 0.0)
 	elif kind == "tower_hit": _sound_at(kind, at)
 
 func _on_attack(type: String, element, from: Vector3, to: Vector3, name: String) -> void:
@@ -267,7 +268,7 @@ func summary() -> Dictionary:
 	for k in p.dealt: dealt += float(p.dealt[k])
 	b.damage = roundi(dealt)
 	var top := ""; var top_d := -1
-	for pl in Sim.owned(p):
+	for pl in Sim.owned(p) + p.sold:
 		var id := Chronicle.base_of(pl.def.get("base", pl.def.id))
 		if not b.per_building.has(id): b.per_building[id] = {"kills": 0, "damage": 0, "best_level": 0}
 		var r: Dictionary = b.per_building[id]

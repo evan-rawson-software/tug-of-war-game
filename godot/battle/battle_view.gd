@@ -176,6 +176,7 @@ func _lay(st: Dictionary) -> void:
 	if st.has("outpost"):
 		outpost = OutpostView.new(); outpost.name = "Outpost"; add_child(outpost)
 		outpost.lay(st, field)
+		outpost.taken.connect(func(team: int, at: Vector3): fx.heard.emit("captured" if team == 0 else "captured_foe", at))
 
 # a unit's ability move: its model's `ability` clip once (Warband), else its attack; for the rules' ability signal
 func play_ability(unit_id: int) -> bool:

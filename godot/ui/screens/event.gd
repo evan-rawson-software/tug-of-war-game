@@ -9,6 +9,7 @@ extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+const FALLS := Color("#ff9a80")
 const Sim := preload("res://godot/sim/sim.gd")
 
 var pick := {"key": null, "axis": null, "tag": null}
@@ -332,18 +333,21 @@ func _fill_side() -> void:
 			b.name = "Tag_" + t
 			if fixed: b.tooltip_text = "Always has your tower's element."
 			elif axis == "element": Kit.ElementTip.put(b, t)
-			# what the change brings its count to, as on a card; the one it has now falls once you choose another
-			_count_on(b, t, TagCounts.retag_brings(main.run, pick.key, axis, t, (pick.tag if pick.axis == axis else null) if t == p[axis] else t))
+			# what the change brings its count to, as on a card. Once you choose one, those that fall with it say so: the one it has now, and
+			# the one the Singing Spire leaves
+			var n: Array = TagCounts.retag_brings(main.run, pick.key, pick.axis, t, pick.tag) if pick.tag != null else [0, 0]
+			if n[1] >= n[0]: n = TagCounts.retag_brings(main.run, pick.key, axis, t, null if t == p[axis] else t)
+			_count_on(b, t, n)
 			v.add_child(b)
 		two.add_child(v)
 	main.stage.show_scene("event", {"def": d}, "event%s%s%s" % [str(pick.key), str(pick.axis), str(pick.tag)])
 
-# the count at the button's right end (Kit.brought), light on the wood unless it stands on gold
+# the count at the button's right end (Kit.brought), light on the wood unless it stands on gold, and red when it falls
 func _count_on(b: Button, tag: String, n: Array) -> void:
 	var l := Kit.brought(tag, n, 22)
 	if l == null: return
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not l.has_theme_stylebox_override("normal"): l.add_theme_color_override("font_color", b.get_theme_color("font_color"))
+	if not l.has_theme_stylebox_override("normal"): l.add_theme_color_override("font_color", b.get_theme_color("font_color") if n[1] >= n[0] else FALLS)
 	b.add_child(l)
 	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN; l.grow_vertical = Control.GROW_DIRECTION_BOTH

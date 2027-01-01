@@ -41,10 +41,10 @@ const MUSIC_DIR := "res://godot/ui/music/"
 # how many of one sound may play at once (3 if it isn't here), and how long before it may start again, in seconds
 const CAP := {"sword": 4, "bite": 4, "fire": 2, "heavy": 2, "fall": 2, "launch": 2, "crash": 2, "cannon": 2, "storm": 2, "shadow": 2, "light": 2,
 	"howl": 1, "quake": 1, "bless": 1, "shield": 1, "blast": 2, "charge": 1, "chain": 2, "snap": 2, "pop": 2, "bones": 1, "muster": 1, "land": 2, "colossus": 1, "hellgate": 1, "dive": 1, "thunder": 2, "tower_hit": 2, "ui_hover": 2,
-	"splash": 2, "heal": 1, "ward": 1, "burrow": 2, "steam": 2, "rebuild": 1, "parry": 2, "bark": 1}
+	"splash": 2, "heal": 1, "ward": 1, "burrow": 2, "steam": 2, "rebuild": 1, "parry": 2, "bark": 1, "grasp": 1, "kraken": 1, "wave": 1, "capture": 1}
 const GAPS := {"fall": 0.12, "fire": 0.12, "storm": 0.12, "shadow": 0.1, "tower_hit": 0.18, "quake": 0.9, "howl": 1.2, "bless": 1.0, "shield": 0.5, "bones": 0.3, "muster": 1.2, "land": 0.15, "dive": 0.6, "charge": 0.3, "chain": 0.25, "snap": 0.12, "pop": 0.1, "thunder": 0.4,
-	"splash": 0.12, "heal": 1.2, "ward": 0.5, "burrow": 0.3, "steam": 0.2, "rebuild": 0.5}
-const BIG := ["horn", "win", "loss", "tower_fall", "thunder", "cannon", "crash", "blast", "charge", "colossus", "hellgate"]
+	"splash": 0.12, "heal": 1.2, "ward": 0.5, "burrow": 0.3, "steam": 0.2, "rebuild": 0.5, "grasp": 0.5, "kraken": 1.0, "wave": 1.0, "capture": 1.0}
+const BIG := ["horn", "win", "loss", "tower_fall", "thunder", "cannon", "crash", "blast", "charge", "colossus", "hellgate", "kraken", "wave", "capture"]
 
 var bank := {}          # name -> its clips, each [[AudioStream], how loud in decibels]
 var _built := 0
@@ -130,7 +130,7 @@ func progress() -> float:
 	return clampf(float(_built) / float(_total), 0, 1)
 
 # ---------- playing ----------
-func play(name: String, pan := 0.0, vol := 1.0) -> bool:
+func play(name: String, pan := 0.0, vol := 1.0, from := 0.0) -> bool:
 	if not bank.has(name):
 		return false
 	var gs := get_node_or_null("/root/GameSettings")
@@ -154,13 +154,13 @@ func play(name: String, pan := 0.0, vol := 1.0) -> bool:
 	var clips: Array = bank[name]
 	var d := draw(clips.map(func(c): return c[0].size()), _last_take.get(name, []), r)
 	_last_take[name] = d
-	var tune := name.begins_with("ui_") or name in ["horn", "win", "loss", "bless", "heal"]   # these have notes: keep them in tune
+	var tune := name.begins_with("ui_") or name in ["horn", "win", "loss", "bless", "heal", "capture"]   # these have notes: keep them in tune
 	free.stream = clips[d[0]][0][d[1]]
 	free.pitch_scale = 1.0 if tune else 0.93 + r.randf() * 0.14
 	free.volume_db = float(clips[d[0]][1]) + _db(vol) - (0.0 if first else r.randf() * 2.0) - (0.0 if first else 8.7 * log(1 + 0.03 * busy))
 	free.bus = "SFX%d" % clampi(roundi(pan / 0.3) + 2, 0, PANS.size() - 1)
 	free.set_meta("n", name)
-	free.play()
+	free.play(from)
 	_last_at[name] = now
 	return true
 

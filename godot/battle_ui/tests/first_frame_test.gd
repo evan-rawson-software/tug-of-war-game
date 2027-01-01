@@ -2,6 +2,7 @@
 # pointer has moved yet. No HUD panel may cover the battlefield (Evan, 2026-12-21: "a big dark rectangle appears on the
 # screen in the middle and then goes away when I move the mouse": the status strip was laid out before its text had a
 # width, about 2,000 pixels tall, and kept that size until something laid the HUD out again).
+# And the models' looks that the battles before it showed are let go once there are too many.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/first_frame_test.gd
 extends SceneTree
 
@@ -12,12 +13,16 @@ func _init() -> void:
 
 func _run() -> void:
 	var fails := 0
+	var Ink = load("res://godot/ink/ink.gd")
+	var shown = Ink.Source.new(); Ink._src["test"] = shown      # the looks of an evening of battles (ink.gd trim)
 	for size in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
 		root.size = size
 		var s = load("res://godot/battle_ui/battle_screen.tscn").instantiate()
 		root.add_child(s)
 		var Ctl = load("res://godot/battle_ui/battle_controller.gd")
+		for i in 300: shown.meshes["look %d" % i] = null
 		s.start(Ctl.sample_setup(7), {"record": {}})
+		if shown.meshes.size(): print("FAIL: a battle begins with every look of the battles before it still in memory"); fails += 1
 		await process_frame
 		await process_frame
 		var vs: Vector2 = s.hud.root.get_viewport_rect().size

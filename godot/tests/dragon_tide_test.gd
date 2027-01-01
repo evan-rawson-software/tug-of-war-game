@@ -19,6 +19,7 @@ func run() -> bool:
 		_kaelith(); _nereza()
 	_whirlpool()
 	_bases()
+	_egg()
 	_veyra()
 	return true
 
@@ -80,10 +81,30 @@ func _dragon() -> void:
 	ok(strong.dragon and not weak.dragon and near(strong.maxHp, 2000) and near(strong.hp, 2000) and near(strong.dmg, 60) and saw("dragon"), "Dragon form: the strongest, twice the health and damage")
 	DT.crown(st, side)
 	ok(weak.dragon and near(strong.maxHp, 2000), "the next round another one, and never the same twice")
+	_still_dragons(side)
 	side.levels = {"Dragonkin": 4}
 	var third := put(true, 50, {}, {"lat": -2.0})
 	DT.crown(st, side)
 	ok(not third.dragon, "not at 4")
+
+# one that comes back or leaves copies, and a tamed one: it is a Dragon already and has its health and damage, so it isn't made one again
+func _still_dragons(side: Sim.SideState) -> void:
+	var b := Sim.Building.new(); b.def = GD.DEF.q_lantern
+	for how in ["lantern", "copy", "splitting", "tamed"]:
+		for u in st.units: u.dead = true
+		var u := put(true, 50, {how: 0.5} if how in ["copy", "splitting"] else {})
+		DT.crown(st, side)
+		u.dead = true
+		match how:
+			"lantern": Sim.comeBack(st, u, b)
+			"copy": Sim.copyOf(st, u)
+			"splitting": Sim.split(st, u)
+			"tamed": Sim._sendTamed(st, side, u, 1.0, -1)
+		var now: Array = st.units.filter(func(x): return not x.dead)
+		var was := now.map(func(x): return [x.maxHp, x.dmg])
+		DT.crown(st, side)
+		ok(now.size() > 0 and now.all(func(x): return x.dragon) and now.map(func(x): return [x.maxHp, x.dmg]) == was, "never twice: %s" % how)
+	for u in st.units: u.dead = true
 
 func _tide() -> void:
 	for lv in [2, 4, 6]:
@@ -290,6 +311,26 @@ func _bases() -> void:
 	for r in range(1, 9):
 		st.round = r
 		ok(Sim.sleeps(st, egg) == (r not in [4, 6, 8]) and Sim.hatches(egg.def, r) == [4, 4, 4, 4, 6, 6, 8, 8][r - 1], "a Dragon every second round from the fourth on (%d)" % r)
+
+# the rounds The Golden Egg sends a Dragon in, whatever else says when buildings spawn
+func _egg() -> void:
+	for rule in ["", "conch"]:
+		ok(_dragons(["q_egg", "h_earth"], {rule: 1} if rule != "" else {}) == [[4, 1], [6, 1], [8, 1]], "a Dragon in rounds 4, 6 and 8, %s" % ("with Tidecaller's Conch too" if rule != "" else "one each"))
+	ok(_dragons(["q_egg", "c_casting"], {"commander": "pell"}) == [[4, 1], [6, 1], [8, 1]], "a Casting Floor beside it makes no Dragons")
+
+# [round, how many Dragons come] over eight rounds of a base with these side by side
+func _dragons(ids: Array, rules: Dictionary) -> Array:
+	st = Sim.newBattle(ids, {"pool": [], "opening": [], "seed": 5}, {"player": {"rules": rules}, "echo": {"rounds": []}})
+	st.sides[0].gold = 1e6; open_all(st.sides[0])
+	for i in ids.size(): Sim.place(st, 0, ids[i], i, 0)
+	var out := []
+	while st.round < 9:
+		Sim.startRound(st)
+		var n: int = st.units.filter(func(u): return u.name == "Dragon").size()
+		if n: out.append([st.round, n])
+		st.units.clear(); Sim.indexUnits(st)
+		Sim.endRound(st)
+	return out
 
 func _veyra() -> void:
 	for who in ["", "veyra"]:

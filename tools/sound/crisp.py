@@ -40,6 +40,9 @@ def scrape(r,sec,f0,f1,rate,bright=5000,rough=.6):      # a hard edge dragged: t
     c=np.exp(np.interp(t,[0,sec],[np.log(f0),np.log(f1)])); x=rush(r,sec,[(0,f0),(sec,f1)],.5,[(0,1),(sec,1)]); return nz(lp(x*teeth,bright*1.6,1))
 def punch(r,f0=170,f1=62,d=.085,knock=.35):             # weight, kept short so that it hits and is gone
     s=d*1.8; t=T(s); f=f1+(f0-f1)*np.exp(-t/.012); y=np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-6.91*t/(d*1.5))*np.clip(t/.0012,0,1); add(y,burst(r,.02,600,3500,.0005,.012),0,knock); return nz(y)
+def bands(x):                                           # how much of a sound lies where: lows, the box that muddies, body, presence, air
+    m=max(len(x),4096); X=np.abs(np.fft.rfft(x,m))**2; f=np.fft.rfftfreq(m,1/SR); b=lambda a,c: X[(f>=a)&(f<c)].sum(); t=b(40,16000)+1e-20
+    return dict(sub=b(40,150)/t,mud=b(150,600)/t,mid=b(600,2000)/t,pres=b(2000,6000)/t,air=b(6000,16000)/t)
 # ---------- the last step of every clip ----------
 # class: longest (s), what the box under 600 Hz may hold, low cut (Hz)
 CLASS={'hit':(.42,70),'shot':(.45,75),'cast':(.65,80),'move':(.9,65),'big':(1.4,45),'hit2':(.55,45),'move2':(.95,45),'big2':(1.5,40)}   # the second set: fuller

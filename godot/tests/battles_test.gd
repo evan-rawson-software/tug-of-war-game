@@ -10,7 +10,18 @@ func run() -> bool:
 	_paths()
 	_path_rules()
 	_lane_end()
+	_let_go()
 	return true
+
+# a battle that is over and dropped leaves nothing in memory: units that fell fighting each other used to hold on to one another for good
+func _let_go() -> void:
+	var fight := func(k: int) -> void:
+		var st := Sim.newBattle(["h_fire", "u_earth", "e_storm", "b_light"], Sim.rollEnemy(k))
+		Value.fight(st, Value.Rand.new(k), ["h_fire", "u_earth", "e_storm", "b_light"])
+	fight.call(1)
+	var was := Performance.get_monitor(Performance.OBJECT_COUNT)
+	for k in 4: fight.call(k)
+	ok(Performance.get_monitor(Performance.OBJECT_COUNT) == was, "nothing is left of four battles: %d objects" % (Performance.get_monitor(Performance.OBJECT_COUNT) - was))
 
 # a unit summoned past the end of the lane is back on it after its turn, also when it only stands there: after a tick the
 # units around it are where they'd be had it been summoned at the very end

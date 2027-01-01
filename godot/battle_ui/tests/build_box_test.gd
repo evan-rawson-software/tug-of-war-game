@@ -125,7 +125,7 @@ func _numbers() -> void:
 	var said: int = up.call()
 	ctl.upgrade(); await frames()
 	ok(said == now.call(), "the next level's health: %d, %d" % [said, now.call()])
-	ctl.side().loadout.append_array([GD.DEF.c_dais, GD.DEF.q_beggar, GD.DEF.q_parley])
+	ctl.side().loadout.append_array([GD.DEF.c_dais, GD.DEF.q_beggar, GD.DEF.q_parley, GD.DEF.q_lantern, GD.DEF.q_whirlpool, GD.DEF.t_earth])
 	var dais = null
 	for at in ctl.side().unlocked:
 		if dais == null: dais = Sim.place(ctl.st, 0, "c_dais", at.x, at.y)
@@ -175,11 +175,22 @@ func _numbers() -> void:
 		ok(near(card, ctl._spec(s, u).hp), "placed at Lv 1 beside Lv %d: %s said, %s after" % [lv, card, ctl._spec(s, u).hp])
 		Sim.sell(ctl.st, 0, u.uid)
 	s.rules.erase("scales")
-	for id in ["q_beggar", "q_parley"]:
+	for id in ["q_beggar", "q_parley", "q_lantern", "q_whirlpool"]:
 		var q = null
 		for at in ctl.side().unlocked:
 			if q == null: q = Sim.place(ctl.st, 0, id, at.x, at.y)
 		ok(q != null and not ctl.lonely_aura(q), id + " works on the whole base, wherever it stands")
+	# the tip of a bonus says what it does with them there: Vigil and The Whirlpool's wave
+	s.uniq = {"q_lantern": s.placed.filter(func(x): return Sim.base_id(x.def) == "q_lantern")[0]}
+	var deathless: String = ctl.bonus_info(s, "Undead")[1]
+	ok(deathless.contains("revive as themselves at 75% health") and not deathless.contains("Skeleton"), "Reanimation with Widow's Lantern: " + deathless)
+	s.uniq.q_lantern.path = "A"; ok(ctl.bonus_info(s, "Undead")[2].contains("at full health"), "and with Bright flame"); s.uniq.q_lantern.path = null
+	var pool = s.placed.filter(func(x): return Sim.base_id(x.def) == "q_whirlpool")[0]
+	s.uniq = {"q_whirlpool": pool}; s.counts["Tidefolk"] = 2; s.levels["Tidefolk"] = 2
+	var wave: Callable = func() -> String: return strip_.call(ctl.bonus_lines(s).filter(func(x): return x.tag == "Tidefolk")[0].tip)
+	ok(wave.call().contains("every 2s") and not wave.call().contains("every 5s") and wave.call().contains("every enemy for 4%"), "Rising Tide with The Whirlpool: " + wave.call())
+	pool.path = "B"; pool.level = 4; ctl.select_building(pool.uid)
+	ok(wave.call().contains("for 8%") and ctl.info().ability.contains("for 8%") and not ctl.info().ability.contains("4%"), "and with Riptide, in its own line too: " + ctl.info().ability)
 	b.both = true; b.level = 4; b.path = null
 	ok(b.def.paths.A.name in ctl.path_names(b) and b.def.paths.B.name in ctl.path_names(b), "both paths in the report with Master's Blueprint")
 

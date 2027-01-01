@@ -308,6 +308,7 @@ static func trim(levels: Array, kinds: Array = [""]) -> void:
 		if n in stay or _inks[n].is_empty(): continue
 		for m in Ink._mats.keys(): if (n + "_d") in str(m): Ink._mats.erase(m)
 		_inks.erase(n)
+	for n in _ink_asked.keys(): if _ink_asked[n][0] < 0 and not n in stay: _ink_asked.erase(n)      # read ahead in an earlier battle and never worn
 	for lv in _models.keys():
 		if lv in levels or _models[lv].is_empty(): continue
 		for ks in _models[lv].paint:

@@ -22,7 +22,8 @@ const ELEMENT := {"Fire": "fire", "Frost": "frost", "Storm": "storm", "Earth": "
 # what is heard as a shot strikes, by the kind of unit: [sound, loudness]
 const LANDING := {"archer": ["arrowhit", 1.0], "siege": ["crash", 1.0]}
 
-# abilities that are heard over the attack itself: [sound, loudness]. The rest have their attack's sound.
+# abilities that are heard over the attack itself: [sound, loudness], and how many seconds into its clip it starts. The rest have their attack's sound.
+# The Kraken's clips slam 0.45 seconds in, and its arms strike after 0.24 (battle/dragon_tide_fx.gd)
 # Two are silent because Evan chose it (2027-01-01): a Pounce, and Thorns ("No sound for thorns")
 const ABILITY := {
 	"howl": ["howl", 1.0], "quake": ["quake", 0.7], "trample": ["quake", 0.7], "stomp": ["quake", 1.0], "dig": ["burrow", 0.6], "surface": ["burrow", 0.9],
@@ -34,7 +35,7 @@ const ABILITY := {
 	"grave": ["bones", 0.9], "rise": ["bones", 0.9], "reassemble": ["rebuild", 0.8], "dive": ["dive", 1.0], "blink": ["shadow", 0.7], "gdive": ["dive", 1.0],
 	# Dragonkin and Tidefolk (godot/battle/dragon_tide_fx.gd)
 	"kindle": ["fire", 0.9], "dread": ["shadow", 0.9], "down": ["zap", 0.9], "boil": ["steam", 0.8], "breath": ["blast", 0.7], "sunthrow": ["light", 0.7], "hoard": ["ward", 1.0],
-	"dragon": ["hellgate", 0.9], "dragonform": ["hellgate", 1.0], "fury": ["howl", 0.35], "moonmend": ["heal", 0.5], "grasp": ["chain", 0.9], "kraken": ["quake", 1.0], "tentacle": ["splash", 0.5],
+	"dragon": ["hellgate", 0.9], "dragonform": ["hellgate", 1.0], "fury": ["howl", 0.35], "moonmend": ["heal", 0.5], "grasp": ["grasp", 1.0], "kraken": ["kraken", 1.0, 0.21], "tentacle": ["splash", 0.5],
 	"surge": ["splash", 0.6], "scales": ["fire", 0.4], "wings": ["dive", 1.0],
 }
 # new units coming onto the lane, by how (godot/battle/entrances.gd): a wave leaping out of its buildings is one sound. Skeletons, a Cobblekin put
@@ -42,7 +43,8 @@ const ABILITY := {
 const ARRIVAL := {"leap": ["muster", 1.0], "tumble": ["land", 1.0], "giant": ["colossus", 1.0], "gate": ["hellgate", 1.0], "drop": ["land", 1.5]}
 # the battle's other effects: a tower's shot (its arrow, gun or spell: godot/battle/tower_shot.gd), lightning jumping between units, lightning from the sky
 const EFFECT := {"tshot": ["bolt", 1.0], "tgun": ["gun", 1.0], "tspell": ["zap", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0], "horn": ["horn", 1.0], "ram": ["crash", 1.0], "cartroll": ["cartroll", 0.8],
-	"tide": ["splash", 0.3], "hightide": ["splash", 0.6], "wave": ["quake", 1.2]}      # Rising Tide, the same at 6 Tidefolk, and Oren's wave
+	"tide": ["splash", 0.3], "hightide": ["splash", 0.6], "wave": ["wave", 1.0],      # Rising Tide, the same at 6 Tidefolk, and Oren's wave
+	"captured": ["capture", 1.0], "captured_foe": ["capture", 0.6]}      # the Outpost changes hands: yours, or the enemy's
 
 static func attack(type: String, element, name: String) -> String:
 	if UNIT.has(name): return UNIT[name]

@@ -61,7 +61,7 @@ Evan, 2026-12-22: "I want the tower to look better as it's upgraded". Seven look
 | 5 | gold caps and flags |
 | 6 | white stone, a crown of gold blades, long banners; shards circle the crystal |
 
-- The look is the tower's level in this battle (a keep's: everyone's levels shared out over the players, rounded up, so one player's first upgrade shows) plus one for every 400 life it began with above the plain 4000 (`CFG.towerHp`, times the players for a co-op team; `STEP_LIFE`
+- The look is the tower's level in this battle (a keep's: everyone's levels shared out over the players, rounded up, so one player's first upgrade shows) plus one for every 400 life it began with above the plain 4000 (`CFG.towerHp`, times the players in co-op, for both sides' towers; `STEP_LIFE`
   in `battle_tower.gd`). So a tougher tower shows from the first round: Hadrum's, one from an old saved run that bought life at markets, and enemy towers, which never
   buy upgrades but begin with more life at each stop (`advTowerHp`), grow grander through the run: the last boss's is look 3.
 - The crystal, its halo and its shots take the colour of the element the tower took with its first upgrade: in a keep each player's own. The keep's windows and trim take one only when everybody picked the same.

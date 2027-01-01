@@ -29,7 +29,9 @@ func _initialize() -> void:
 	var asked := ["horn", "win", "loss", "fall", "tower_hit", "tower_fall"]
 	asked.append_array(Sounds.UNIT.values() + Sounds.KIND.values() + Sounds.ELEMENT.values())
 	for d in [Sounds.ABILITY, Sounds.EFFECT, Sounds.LANDING, Sounds.ARRIVAL]:
-		for k in d: asked.append(d[k][0])
+		for k in d:
+			asked.append(d[k][0])
+			if d[k].size() > 2: ok(d[k][2] > 0.0 and load(Audio.path_of(d[k][0], 0)).get_length() > d[k][2] + 0.5, k + " starts inside its clip")
 	asked.append_array(Audio.CAP.keys() + Audio.GAPS.keys() + Audio.BIG)
 	for name in asked: ok(list.has(name), "a file for " + name)
 	# the interface: every sfx("..."), ui("...") and _audio("ui", "...") in the code
