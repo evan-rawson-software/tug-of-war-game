@@ -28,6 +28,7 @@ class Unit:
 	var goal: float = 0.0
 	var sight: float = 9.0   # how far up and down the lane it looks for an enemy to go for, if it doesn't strike further
 	var spd: float
+	var tank: bool = false   # it takes the blows for the others (Sim.tanky()): it comes onto the lane ahead of the others (arrivesAt())
 	var dt  # damage type String, or null
 	var at: String
 	var traits: Dictionary
@@ -299,7 +300,6 @@ class Unit:
 	func act(dt: float, elves: int, swift: float, L: float) -> int:
 		var f := 1 - slowP if slowT > 0 else 1.0
 		cd -= dt * f * (swift if elves >= 3 or (elves >= 2 and (sf == "Elves" or se == "Elves")) else 1.0)
-		if elves >= 4: f *= swift   # at 2 they only attack faster: quicker on their feet, they'd reach the enemy before their army and die alone
 		if tg != null:
 			var dx: float = tg.pos - pos
 			var dy: float = tg.lat - lat

@@ -69,6 +69,8 @@ rolls, health and damage, goes up to 25% up or down (`RUN_CFG.rollMax`; 40% unti
 | Superb | orange | 90% | 3% |
 | Perfect | holographic (drifts slowly, still with Calm effects) | 99% | 1 in 289 |
 
+The starting shop always opens with at least one Superb or Perfect building.
+
 The names and cut-offs are `RUN_CFG.rollRanks`; `Run.rollRank(roll)` gives the rank. On the stat sheet each rolled number takes the
 colour of its own roll, at most orange. The tile's top edge stays the rarity colour.
 

@@ -137,7 +137,7 @@ func _bonuses() -> void:
 		e.cd = 100.0
 		play(2)
 		return [e.pos - 10, 100.0 - e.cd]
-	for at in [["e_fire", 2, false, 1.0, C.swiftness], ["u_shadow", 2, false, 1.0, 1.0], ["u_shadow", 2, true, 1.0, C.swiftness], ["e_fire", 4, false, C.swiftness4, C.swiftness4], ["u_shadow", 4, false, C.swiftness4, C.swiftness4]]:
+	for at in [["e_fire", 2, false, 1.0, C.swiftness], ["u_shadow", 2, false, 1.0, 1.0], ["u_shadow", 2, true, 1.0, C.swiftness], ["e_fire", 4, false, 1.0, C.swiftness4], ["u_shadow", 4, false, 1.0, C.swiftness4]]:
 		var slow: Array = pace.call(at[0], 0)
 		var fast: Array = pace.call(at[0], at[1], at[2])
 		ok(near(fast[0] / slow[0], at[3]) and near(fast[1] / slow[1], at[4]), "Swiftness, %s: walks and attacks %s times as fast" % [str(at), [fast[0] / slow[0], fast[1] / slow[1]]])
@@ -250,12 +250,13 @@ func _at_four() -> void:
 			u.hp = 1e9; u.invT = 0
 			if Sim.dealDamage(st, null, u, 1, "Slashing", {"direct": true}) == 0: dodged += 1
 		ok(absf(dodged / 4000.0 - C["evasion" + k]) < 0.03, "Evasion%s: %d of 4000 dodged" % [at, dodged])
-	# Swiftness, by how far a unit walks
+	# Swiftness, by how soon it can strike again
 	var far := func(lv):
 		battle([["u_shadow", 2, 2]], {"tagBonus": {"Elves": lv}})
 		var u: Sim.Unit = field(1, 10)[0]
+		u.cd = 100.0
 		play(2)
-		return u.pos - 10
+		return 100.0 - u.cd
 	ok(near(far.call(4) / far.call(0), C.swiftness4), "Swiftness at 4")
 
 func _beastkin() -> void:

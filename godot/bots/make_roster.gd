@@ -58,7 +58,7 @@ static func tag(b: Dictionary) -> String:
 static func entry(b: Dictionary, C: Dictionary) -> Array:
 	var o := []
 	o.append("**%s** (%s, %s, %s, %d tile%s, %s gold)" % [b.name, tag(b), b.kind, b.rarity, b.cells.size(), "s" if b.cells.size() > 1 else "", n(b.cost)])
-	if b.has("unit"): o.append("- Unit: %s x %s" % [n(b.unit.n), unit(b.unit, ", range %s, speed %s" % [n(b.unit.rng), n(b.unit.spd)], ", ")] + " Bounty %s gold." % n(b.bounty))
+	if b.has("unit"): o.append("- Unit: %s x %s" % [n(b.unit.n), unit(b.unit, ", range %s" % n(b.unit.rng) + (", speed %s" % n(b.unit.spd) if b.unit.kind == "flying" else ""), ", ")] + " Bounty %s gold." % n(b.bounty))
 	if b.has("abilities"):
 		for i in b.abilities.size(): o.append("- Lv %d, %s: %s" % [i + 1, b.abilities[i].name, b.abilities[i].text])
 		return o + [""]

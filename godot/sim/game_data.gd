@@ -58,10 +58,17 @@ static func ensure() -> void:
 	HERO_BUILDINGS = d.HERO_BUILDINGS
 	for b in BUILDINGS + COMMANDER_BUILDINGS + UNIQUE_BUILDINGS + HERO_BUILDINGS:
 		_measure(b)
+		if b.has("unit"): _walks(b.unit)
 		DEF[b.id] = b
+	for k in SUMMONS: _walks(SUMMONS[k])
 	RUN = d.RUN
 	_grid()
 	loaded = true
+
+# Everybody on foot walks at the same speed (Evan, 2027-01-01: "just spawn the tanks in front and make them all the same movement speed"), so only
+# flyers have one of their own in the file
+static func _walks(u: Dictionary) -> void:
+	if u.kind != "flying": u.spd = CFG.walk
 
 static func read() -> Dictionary:
 	var f := FileAccess.open(PATH, FileAccess.READ)
@@ -142,7 +149,7 @@ static func commander(id) -> Variant:
 # recorded under other numbers is never fought. Always read from the file, so a test's own numbers don't count.
 static func fingerprint() -> String:
 	var d := read()
-	var words := ["name", "text", "short", "more", "card", "look", "motto", "towerText", "baseText", "NAMES", "role", "ENDLESS", "BOONS"]   # an Endless run makes and meets no Echoes
+	var words := ["name", "text", "short", "more", "card", "look", "motto", "towerText", "baseText", "NAMES", "ENDLESS", "BOONS"]   # an Endless run makes and meets no Echoes
 	var bare := func(v, me: Callable):
 		if v is Array: return v.map(func(x): return me.call(x, me))
 		if not v is Dictionary: return v

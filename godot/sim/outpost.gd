@@ -78,7 +78,7 @@ static func placed(st: Dictionary, side: Sim.SideState, b: Sim.Building) -> void
 static func sends(st: Dictionary, side: Sim.SideState, b: Sim.Building) -> bool:
 	return b.ahead > 0 and holds(st, side.team)
 
-# The picks of the enemy, of the test players and of a player who left: the buildings whose units gain most by it, the strong and the slow
+# The picks of the enemy, of the test players and of a player who left: the buildings whose units gain most by it, the strong ones (and those on foot before flyers)
 static func pickBest(st: Dictionary, si: int) -> void:
 	var side: Sim.SideState = st.sides[si]
 	var l := []
