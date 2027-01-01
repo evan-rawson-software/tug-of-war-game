@@ -191,8 +191,8 @@ func read(p: int, uid: int) -> void:
 	if 2 * p != me or not is_build(): look = p
 	changed.emit()
 
-func card_text(def: Dictionary) -> Dictionary:
-	var s := CT.short(def)
+func card_text(def: Dictionary, paths := []) -> Dictionary:
+	var s := CT.short(def, paths)
 	return {"a": s[0], "d": s[1]}
 
 # ---------- the clock ----------
@@ -1164,7 +1164,7 @@ func info() -> Dictionary:
 	var b = shown()
 	var def = info_def()
 	if def == null: return {}
-	var sh := card_text(def)
+	var sh := card_text(def, _paths_of(b) if b != null else [])
 	var out := {"stats": "", "ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": [], "picking": false}
 	var L: int = b.level if b != null else 1 + head_start(def.id)
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
@@ -1455,6 +1455,9 @@ func bonus_lines(s) -> Array:
 		var parley: bool = s.uniq.has("q_parley") and GD.FACTIONS.has(tag)
 		for x in [[2, i[1]]] if parley else [[at[0], i[1]], [at[1], i[2]], [at[2], i[3]]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
+		if tag == "Tidefolk" and lvl and s.uniq.has("q_whirlpool"):
+			var pool = s.uniq.q_whirlpool
+			tip += "\n%s: the wave also hits every enemy for %s of its health." % [pool.def.name, CT.pct1(Sim.pathVal(pool) if pool.path == "B" else Sim.C("whirl"))]
 		if tag == GD.AETHER and lvl: tip += "\nRound %d: +%s." % [s.now, CT.pct1(Sim.starlight(s, tag) - 1)]
 		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as 1."
 		if foes: tip = tip.replace("your ", "their ").replace("Your ", "Their ")
@@ -1647,20 +1650,20 @@ func unit_info() -> Dictionary:
 	var from := _maker(u)
 	var hp := "%s/%s" % [CT.hp(clampi(ceili(u.hp), 0, roundi(u.maxHp))), CT.hp(u.maxHp)]
 	var def := def_of_unit(u.name)
-	var sh := card_text(def) if not def.is_empty() else {"a": "", "d": ""}
 	var chips := []
 	if u.tamed: chips.append({"t": "Tamed", "tip": "", "warn": false})
 	var level: int = u.level if u.hero else _came_at.get(u.id, src.level) if src != null else 0   # a hero who stays learns with his building
 	if src != null: chips.append({"t": lv(level), "tip": "From %s" % src.def.name, "warn": false})
 	if u.star > 1: chips.append({"t": "%s +%s" % [GD.BONUS_INFO[GD.AETHER][0], CT.pct1(u.star - 1)], "tip": "Health and damage, this round", "warn": false})
 	var pathed: bool = src != null and level >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name
+	var sh := card_text(def, _paths_of(src) if pathed else []) if not def.is_empty() else {"a": "", "d": ""}
 	var own := _told(def, level, src if pathed else null) if not def.is_empty() else []
 	var does: String = ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d)
 	if u.hero and not def.is_empty(): does = _hero_does(def, level, chips)
 	var found := found_traits(u.traits)   # each has its own line, so it is no chip
 	for w in trait_words(u.traits.keys().filter(func(k): return not (k in found))):
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
-	# its building's path, once the unit came out with it: its own card still has the number the path changed ("Heals for 30%")
+	# its building's path, once the unit came out with it
 	var path := ""
 	if pathed:
 		for p in _paths_of(src): path += "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[p].name, src.def.paths[p].text]

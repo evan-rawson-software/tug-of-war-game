@@ -97,7 +97,7 @@ func _numbers() -> void:
 		"de_light": [[], [pc(v.call("de_light", "A"))], [1 + v.call("de_light", "B")]],
 		"b_fire": [[], [v.call("b_fire", "A")], [v.call("b_fire", "B")]],
 		"b_frost": [[roundf(1 / G.trampleSmall), G.trampleSlow], [v.call("b_frost", "A")], [pc(v.call("b_frost", "B"))]],
-		"b_storm": [[pc(tr.call("b_storm").mob), pc(tr.call("b_storm").mob * G.mobCap)], [pc(v.call("b_storm", "A"))], [pc(v.call("b_storm", "B")), S.ashT]],
+		"b_storm": [[pc(tr.call("b_storm").mob), pc(tr.call("b_storm").mob * G.mobCap)], [pc(v.call("b_storm", "A")), pc(v.call("b_storm", "A") * G.mobCap)], [pc(v.call("b_storm", "B")), S.ashT]],
 		"b_earth": [[], [cap, v.call("b_earth", "A")], [pc(v.call("b_earth", "B"))]],
 		"b_shadow": [[tr.call("b_shadow").pounce, tr.call("b_shadow").slip], [v.call("b_shadow", "A")], [tr.call("b_shadow").pounce + v.call("b_shadow", "B")]],
 		"b_light": [[pc(au.call("b_light").pride)], [pc(v.call("b_light", "A"))], [pc(v.call("b_light", "B"))]],
@@ -135,6 +135,13 @@ func _numbers() -> void:
 		agree(b.id + " short line", CT.short(b)[1], r[0])
 		agree(b.id + " path A", b.paths.A.text, r[1])
 		agree(b.id + " path B", b.paths.B.text, r[2])
+		for k in ["A", "B"]:   # what the path changes in the short line: words that stand there, and only numbers the path itself names
+			for x in b.paths[k].get("card", []):
+				ok(b.card.text.count(x[0]) == 1, "%s path %s: \"%s\" stands once in \"%s\"" % [b.id, k, x[0], b.card.text])
+				for n in _num.search_all(x[1]): ok(r[1 + int(k == "B")].any(func(w): return is_equal_approx(w, n.get_string().to_float())), "%s path %s: %s is the path's number" % [b.id, k, n.get_string()])
+	for b in GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
+		for k in b.paths: for x in b.paths[k].get("card", []): ok(b.card.text.count(x[0]) == 1, "%s path %s: \"%s\" stands once in \"%s\"" % [b.id, k, x[0], b.card.text])
+	ok(CT.short(GD.DEF.q_whirlpool, ["B"])[1].contains("for 8%") and CT.short(GD.DEF.d_light, ["B"])[1].find("flyers") < 0 and CT.short(GD.DEF.de_fire, ["A", "B"])[1].contains("+55% damage."), "a picked path's numbers stand in the building's own line")
 	# the new heroes, ability by ability, and the new commanders
 	var gives := func(id, k): return GD.DEF[id].abilities.filter(func(x): return x.gives.has(k))[0].gives[k]
 	var breath: Dictionary = gives.call("n_kaelith", "breath"); var grasp: Dictionary = gives.call("n_nereza", "grasp"); var kraken: Dictionary = gives.call("n_nereza", "kraken")

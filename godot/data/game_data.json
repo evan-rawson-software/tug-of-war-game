@@ -401,7 +401,7 @@
    "aura": {"traits": {"chain1": true, "chainPct": 0.25}},
    "card": {"name": "Chain", "text": "Units from adjacent buildings also hit 1 more enemy for 25% damage."},
    "paths": {
-    "A": {"name": "Overcharge", "text": "Chains to 2 enemies instead of 1.", "v": 0.25, "fit": {"base": 1.2}, "grow": true},
+    "A": {"name": "Overcharge", "text": "Chains to 2 enemies instead of 1.", "card": [["1 more enemy", "2 more enemies"]], "v": 0.25, "fit": {"base": 1.2}, "grow": true},
     "B": {"name": "Live wire", "text": "Units from adjacent buildings have +15% attack speed.", "v": 0.15, "fit": {"base": 1.1, "ranged": 0.1}, "grow": true}
    }
   },
@@ -452,8 +452,8 @@
    "unit": {"name": "Dawn Cannon", "n": 1, "hp": 152, "dmg": 122, "ivl": 4.5, "rng": 24, "spd": 3.5, "kind": "siege", "dt": "Siege", "at": "Heavy", "traits": {"splash": {"r": 3, "pct": 0.6}, "breach": 3}},
    "card": {"name": "Breach shot", "text": "60% splash damage to 2 more enemies. Every 3rd tower shot: ×3 damage. Can't hit flyers."},
    "paths": {
-    "A": {"name": "Heavy shells", "text": "120% splash damage.", "v": 1.2, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Flak", "text": "Can hit flyers.", "v": null, "fit": {"base": 0.2, "fly": 3}, "grow": false}
+    "A": {"name": "Heavy shells", "text": "120% splash damage.", "card": [["60%", "120%"]], "v": 1.2, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Flak", "text": "Can hit flyers.", "card": [[" Can't hit flyers.", ""]], "v": null, "fit": {"base": 0.2, "fly": 3}, "grow": false}
    }
   },
   {
@@ -503,7 +503,7 @@
    "unit": {"name": "Stormbow", "n": 3, "hp": 22, "dmg": 5.6, "ivl": 0.9, "rng": 18, "spd": 7, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"pierce": true}},
    "card": {"name": "Pierce", "text": "Arrows also hit the enemy behind the target for 60% damage."},
    "paths": {
-    "A": {"name": "Storm arrows", "text": "Arrows hit 2 enemies behind the target.", "v": 0.6, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Storm arrows", "text": "Arrows hit 2 enemies behind the target.", "card": [["the enemy behind", "2 enemies behind"]], "v": 0.6, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Longbow", "text": "+40% range.", "v": 0.4, "fit": {"base": 1}, "grow": true, "growTo": 5}
    }
   },
@@ -519,7 +519,7 @@
    "aura": {"traits": {"regen": true}},
    "card": {"name": "Regeneration", "text": "Units from adjacent buildings heal 2% of their health per second."},
    "paths": {
-    "A": {"name": "Deep roots", "text": "Heals 4% per second.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Deep roots", "text": "Heals 4% per second.", "card": [["2%", "4%"]], "v": 0.04, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Barkskin", "text": "Units from adjacent buildings take 20% less Piercing and Slashing damage.", "v": 0.2, "fit": {"base": 0.4, "phys": 1.5}, "grow": true}
    }
   },
@@ -569,7 +569,7 @@
    "unit": {"name": "Doomflinger", "n": 1, "hp": 99, "dmg": 86, "ivl": 3, "rng": 22, "spd": 4, "kind": "siege", "dt": "Siege", "at": "Unarmored", "traits": {"splash": {"r": 3, "pct": 0.6}, "launch": true}},
    "card": {"name": "Goblin toss", "text": "60% splash damage to 2 more enemies. Every 2nd shot spawns a goblin. Can't hit flyers."},
    "paths": {
-    "A": {"name": "Goblin rain", "text": "Every shot spawns a goblin.", "v": null, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Goblin rain", "text": "Every shot spawns a goblin.", "card": [["Every 2nd shot", "Every shot"]], "v": null, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Burning pitch", "text": "Shots leave burning ground for 3s.", "v": 3, "fit": {"base": 1, "melee": 0.6}, "grow": true}
    }
   },
@@ -586,7 +586,7 @@
    "unit": {"name": "Frost Wolf", "n": 2, "hp": 112, "dmg": 11.2, "ivl": 0.9, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"howl": 0.3}},
    "card": {"name": "Howl", "text": "Every 6s, nearby wolves deal +30% damage for 3s."},
    "paths": {
-    "A": {"name": "Pack hunt", "text": "Howl affects all nearby allies.", "v": null, "fit": {"base": 1.2}, "grow": false},
+    "A": {"name": "Pack hunt", "text": "Howl affects all nearby allies.", "card": [["nearby wolves", "all nearby allies"]], "v": null, "fit": {"base": 1.2}, "grow": false},
     "B": {"name": "Hamstring", "text": "Hits slow by 30%.", "v": 0.3, "fit": {"base": 0.8, "melee": 0.8}, "grow": true}
    }
   },
@@ -654,7 +654,7 @@
    "unit": {"name": "Ironhide", "n": 3, "hp": 101, "dmg": 2.4, "ivl": 1.2, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"bristle": 0.6}},
    "card": {"name": "Thorns", "text": "For 2s of every 5s, melee attackers take 60% of their damage back."},
    "paths": {
-    "A": {"name": "Barbed hide", "text": "Attackers take 120% back.", "v": 1.2, "fit": {"base": 0.5, "melee": 1.5}, "grow": true},
+    "A": {"name": "Barbed hide", "text": "Attackers take 120% back.", "card": [["60%", "120%"]], "v": 1.2, "fit": {"base": 0.5, "melee": 1.5}, "grow": true},
     "B": {"name": "Taunt", "text": "Enemies must always attack it first.", "v": null, "fit": {"base": 1}, "grow": false}
    }
   },
@@ -704,7 +704,7 @@
    "unit": {"name": "Wight", "n": 2, "hp": 99, "dmg": 12.8, "ivl": 1.1, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"lifesteal": 0.3}},
    "card": {"name": "Lifesteal", "text": "Heals for 30% of the damage it deals."},
    "paths": {
-    "A": {"name": "Soul siphon", "text": "Heals for 60%.", "v": 0.6, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Soul siphon", "text": "Heals for 60%.", "card": [["30%", "60%"]], "v": 0.6, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Shared blood", "text": "Also heals the most hurt ally nearby for the same amount.", "v": null, "fit": {"base": 1.1}, "grow": false}
    }
   },
@@ -750,7 +750,7 @@
    "unit": {"name": "Wraith", "n": 2, "hp": 85, "dmg": 13.6, "ivl": 1.2, "rng": 8, "spd": 8.5, "kind": "flying", "dt": "Magic", "at": "Unarmored", "traits": {"harvest": true}},
    "card": {"name": "Soul harvest", "text": "Each kill gives Wraiths you spawn later +2% health and damage (max +100%)."},
    "paths": {
-    "A": {"name": "Endless hunger", "text": "+4% per kill.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Endless hunger", "text": "+4% health and damage per kill.", "card": [["+2%", "+4%"]], "v": 0.04, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Phase", "text": "Dodges 30% of Piercing and Slashing attacks.", "v": 0.3, "fit": {"base": 0.4, "phys": 1.5}, "grow": true}
    }
   },
@@ -783,8 +783,8 @@
    "aura": {"dmgMult": 1.35, "hpMult": 0.8},
    "card": {"name": "Pact", "text": "Units from adjacent buildings have +35% damage and −20% health."},
    "paths": {
-    "A": {"name": "Hellfire", "text": "+55% damage.", "v": 0.55, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Bound pact", "text": "+25% damage, and no lost health.", "v": 0.25, "fit": {"base": 1}, "grow": true}
+    "A": {"name": "Hellfire", "text": "+55% damage.", "card": [["+35%", "+55%"]], "v": 0.55, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Bound pact", "text": "+25% damage, and no lost health.", "card": [["+35%", "+25%"], [" and −20% health", ""]], "v": 0.25, "fit": {"base": 1}, "grow": true}
    }
   },
   {
@@ -817,7 +817,7 @@
    "unit": {"name": "Storm Tyrant", "n": 1, "hp": 134, "dmg": 54, "ivl": 2.2, "rng": 16, "spd": 5, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"splash": {"r": 3.5, "pct": 1}, "ramp": true}},
    "card": {"name": "Tempest", "text": "100% splash damage to 2 more enemies. +10% damage per attack, resets each round."},
    "paths": {
-    "A": {"name": "Eye of the storm", "text": "The bonus damage no longer resets each round.", "v": null, "fit": {"base": 1.2}, "grow": false},
+    "A": {"name": "Eye of the storm", "text": "The bonus damage no longer resets each round.", "card": [[", resets each round", ""]], "v": null, "fit": {"base": 1.2}, "grow": false},
     "B": {"name": "Thunderstruck", "text": "Every 4th hit stuns for 1s.", "v": 1, "fit": {"base": 1}, "grow": true}
    }
   },
@@ -851,7 +851,7 @@
    "unit": {"name": "Shade Imp", "n": 3, "hp": 74, "dmg": 6.4, "ivl": 0.8, "rng": 2.5, "spd": 8.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"snare": 1.5}},
    "card": {"name": "Trap", "text": "Each round, each Imp lays a trap (max 6): damages and stuns a ground enemy for 1.5s."},
    "paths": {
-    "A": {"name": "Wide snares", "text": "Traps hit up to 3 enemies.", "v": null, "fit": {"base": 1, "melee": 0.8}, "grow": false},
+    "A": {"name": "Wide snares", "text": "Traps hit up to 3 enemies.", "card": [["a ground enemy", "up to 3 ground enemies"]], "v": null, "fit": {"base": 1, "melee": 0.8}, "grow": false},
     "B": {"name": "Soul feast", "text": "Heals 20% health when an enemy dies nearby.", "v": 0.2, "fit": {"base": 1}, "grow": true}
    }
   },
@@ -919,7 +919,7 @@
    "unit": {"name": "Stormcrow", "n": 4, "hp": 27, "dmg": 5.6, "ivl": 0.8, "rng": 3, "spd": 10.5, "kind": "flying", "dt": "Piercing", "at": "Unarmored", "traits": {"mob": 0.1}},
    "card": {"name": "Mob", "text": "+10% damage per other Stormcrow on the same target (max +80%)."},
    "paths": {
-    "A": {"name": "Murder of crows", "text": "+18% per Stormcrow.", "v": 0.18, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Murder of crows", "text": "+18% damage per other Stormcrow (max +144%).", "card": [["+10%", "+18%"], ["+80%", "+144%"]], "v": 0.18, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Eye peck", "text": "Enemies hit miss 20% of their attacks for 3s.", "v": 0.2, "fit": {"base": 1, "melee": 0.5}, "grow": true}
    }
   },
@@ -954,7 +954,7 @@
    "card": {"name": "Pounce", "text": "First hit on each enemy deals ×2 damage. Can't be targeted for 1s after it."},
    "paths": {
     "A": {"name": "Long leap", "text": "Leaps at new enemies from up to 7 range.", "v": 7, "fit": {"base": 1, "ranged": 0.8}, "grow": false},
-    "B": {"name": "Savage pounce", "text": "Pounce deals ×3 damage.", "v": 1, "fit": {"base": 1.1}, "grow": true}
+    "B": {"name": "Savage pounce", "text": "Pounce deals ×3 damage.", "card": [["×2", "×3"]], "v": 1, "fit": {"base": 1.1}, "grow": true}
    }
   },
   {
@@ -969,7 +969,7 @@
    "aura": {"pride": 0.04},
    "card": {"name": "Pride", "text": "Units from adjacent buildings: +4% health and damage per different unit among them."},
    "paths": {
-    "A": {"name": "Great pride", "text": "+7% per different unit.", "v": 0.07, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Great pride", "text": "+7% health and damage per different unit.", "card": [["+4%", "+7%"]], "v": 0.07, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Swift pride", "text": "Also +3% attack speed per different unit.", "v": 0.03, "fit": {"base": 1}, "grow": true}
    }
   },
@@ -986,7 +986,7 @@
    "unit": {"name": "Furnace Golem", "n": 1, "hp": 632, "dmg": 57, "ivl": 1.8, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"meltdown": true}, "rad": 1.6},
    "card": {"name": "Meltdown", "text": "Below 30% health, deals ×2 damage but burns itself."},
    "paths": {
-    "A": {"name": "Overheat", "text": "Meltdown starts below 50% health.", "v": 0.5, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Overheat", "text": "Meltdown starts below 50% health.", "card": [["30%", "50%"]], "v": 0.5, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Core blast", "text": "Explodes on death for 120 damage, hitting up to 3 enemies.", "v": 120, "fit": {"base": 1, "melee": 0.6}, "grow": true}
    }
   },
@@ -1020,7 +1020,7 @@
    "unit": {"name": "Spark Drone", "n": 2, "hp": 42, "dmg": 11.2, "ivl": 1.2, "rng": 9, "spd": 8.5, "kind": "flying", "dt": "Magic", "at": "Light", "traits": {"relay": 0.5}},
    "card": {"name": "Relay", "text": "Hits chain to 1 enemy per nearby drone (max 2 enemies) for 50% damage."},
    "paths": {
-    "A": {"name": "Strong relay", "text": "Chained hits deal 80% damage.", "v": 0.8, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Strong relay", "text": "Chained hits deal 80% damage.", "card": [["50%", "80%"]], "v": 0.8, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Short circuit", "text": "Every 4th hit stuns for 0.8s.", "v": 0.8, "fit": {"base": 1}, "grow": true}
    }
   },
@@ -1070,7 +1070,7 @@
    "aura": {"traits": {"charged": 0.4}},
    "card": {"name": "Charged shells", "text": "Each round, the first unit from each adjacent building gets a 40% health shield."},
    "paths": {
-    "A": {"name": "Spare shells", "text": "The first 2 units get the shield.", "v": 2, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Spare shells", "text": "The first 2 units get the shield.", "card": [["the first unit from each adjacent building gets", "the first 2 units from each adjacent building get"]], "v": 2, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Live shells", "text": "Shielded units deal +25% damage.", "v": 0.25, "fit": {"base": 1}, "grow": true}
    }
   },
@@ -1080,7 +1080,7 @@
    "aura": {"traits": {"kindle": 3}},
    "card": {"name": "Kindle", "text": "The first hit each round by units from adjacent buildings burns up to 3 enemies for 3s."},
    "paths": {
-    "A": {"name": "Lasting fire", "text": "Burns for 6s.", "v": 6, "fit": {"base": 1}, "grow": true},
+    "A": {"name": "Lasting fire", "text": "Burns for 6s.", "card": [["3s", "6s"]], "v": 6, "fit": {"base": 1}, "grow": true},
     "B": {"name": "Hot blood", "text": "Units from adjacent buildings deal +25% damage below half health.", "v": 0.25, "fit": {"base": 1.1}, "grow": true}
    }
   },
@@ -1110,7 +1110,7 @@
    "unit": {"name": "Hoardguard", "look": "b_frost", "n": 1, "hp": 900, "dmg": 28, "ivl": 1.5, "rng": 3, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "rad": 1.6, "traits": {"hoardShield": 0.4}},
    "card": {"name": "Golden scales", "text": "Once a round, below half health, gains a 40% health shield."},
    "paths": {
-    "A": {"name": "Thick gold", "text": "The shield is worth 70% health.", "v": 0.7, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Thick gold", "text": "The shield is worth 70% health.", "card": [["40%", "70%"]], "v": 0.7, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Shared hoard", "text": "Nearby allies also get a 20% health shield.", "v": 0.2, "fit": {"base": 1}, "grow": true}
    }
   },
@@ -1130,7 +1130,7 @@
    "unit": {"name": "Sunspear", "look": "h_earth", "n": 2, "hp": 32, "dmg": 8.6, "ivl": 1.3, "rng": 15, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Unarmored", "traits": {"firstThrow": 2}},
    "card": {"name": "First throw", "text": "First throw at each enemy deals ×2 damage."},
    "paths": {
-    "A": {"name": "Blazing spear", "text": "First throws deal ×3 damage.", "v": 1, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Blazing spear", "text": "First throws deal ×3 damage.", "card": [["×2", "×3"]], "v": 1, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Glare", "text": "First throws make the enemy miss 30% of its attacks for 3s.", "v": 0.3, "fit": {"base": 1, "melee": 0.5}, "grow": true}
    }
   },
@@ -1141,7 +1141,7 @@
    "card": {"name": "Scald", "text": "Every 4th attack hits up to 3 enemies."},
    "paths": {
     "A": {"name": "Burning steam", "text": "Those enemies burn for 3s.", "v": 3, "fit": {"base": 1}, "grow": true},
-    "B": {"name": "High pressure", "text": "Every 3rd attack.", "v": 3, "fit": {"base": 1.1}, "grow": false}
+    "B": {"name": "High pressure", "text": "Scald on every 3rd attack.", "card": [["4th", "3rd"]], "v": 3, "fit": {"base": 1.1}, "grow": false}
    }
   },
   {
@@ -1151,7 +1151,7 @@
    "card": {"name": "Cold ambush", "text": "Teleports to the enemy back line. Its first hit freezes for 1s."},
    "paths": {
     "A": {"name": "Slip away", "text": "After a kill, it can't be targeted for 1.5s.", "v": 1.5, "fit": {"base": 1, "ranged": 1}, "grow": true},
-    "B": {"name": "Deep cold", "text": "Freezes for 2s.", "v": 2, "fit": {"base": 1}, "grow": true}
+    "B": {"name": "Deep cold", "text": "Freezes for 2s.", "card": [["1s", "2s"]], "v": 2, "fit": {"base": 1}, "grow": true}
    }
   },
   {
@@ -1222,7 +1222,7 @@
    "unit": {"name": "Spiresinger", "n": 2, "hp": 32, "dmg": 7.2, "ivl": 1.2, "rng": 14, "spd": 7, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"song": 6}},
    "card": {"name": "Tower song", "text": "Every 6th hit, your tower also shoots the target, at any range. Has your tower's element."},
    "paths": {
-    "A": {"name": "Chorus", "text": "Every 4th hit.", "v": 4, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Chorus", "text": "Tower song on every 4th hit.", "card": [["6th", "4th"]], "v": 4, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Echoing note", "text": "The tower also shoots 1 more enemy near the target.", "v": 1, "fit": {"base": 1}, "grow": false}
    }
   },
@@ -1233,7 +1233,7 @@
    "card": {"name": "Slumber", "text": "Every 3rd round, spawns a Titan (+30% health and damage each time)."},
    "paths": {
     "A": {"name": "Last tremor", "text": "On death, stuns up to 3 nearby enemies for 2s.", "v": 2, "fit": {"base": 1}, "grow": true},
-    "B": {"name": "Deep sleep", "text": "+50% each time.", "v": 0.5, "fit": {"base": 1.2}, "grow": true}
+    "B": {"name": "Deep sleep", "text": "Each new Titan gains +50%.", "card": [["+30%", "+50%"]], "v": 0.5, "fit": {"base": 1.2}, "grow": true}
    }
   },
   {
@@ -1242,7 +1242,7 @@
    "unit": {"name": "Pauper", "look": "u_fire", "n": 3, "hp": 48, "dmg": 5.6, "ivl": 1, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"graves": {"per": 4, "max": 5}}},
    "card": {"name": "Mass grave", "text": "Spawns 1 more per 4 of your units that died last round (max +5)."},
    "paths": {
-    "A": {"name": "Deep grave", "text": "1 more per 3 units that died (max +8).", "v": 8, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Deep grave", "text": "1 more per 3 units that died (max +8).", "card": [["per 4", "per 3"], ["+5", "+8"]], "v": 8, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Burial coins", "text": "+20 gold when a Pauper dies.", "v": 20, "fit": {"base": 1}, "grow": false}
    }
   },
@@ -1272,7 +1272,7 @@
    "unit": {"name": "Trapper", "look": "h_fire", "n": 2, "hp": 30, "dmg": 4.8, "ivl": 1.1, "rng": 13, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"tamer": 0.5}},
    "card": {"name": "Litter", "text": "Also spawns one more of the enemy you tamed, at half health and damage."},
    "paths": {
-    "A": {"name": "Twins", "text": "Spawns two more, not one.", "v": 2, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Twins", "text": "Spawns two more, not one.", "card": [["one more", "two more"]], "v": 2, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Good care", "text": "Tamed units have +25% health and damage.", "v": 0.25, "fit": {"base": 1.0}, "grow": true}
    }
   },
@@ -1282,7 +1282,7 @@
    "unit": {"name": "Coinwyrm", "look": "de_earth", "n": 1, "hp": 170, "dmg": 20, "ivl": 1.1, "rng": 4, "spd": 8, "kind": "flying", "dt": "Slashing", "at": "Medium", "traits": {"hoard": 0.05}},
    "card": {"name": "Hoard", "text": "+5% health and damage per 1,000 gold spent on your base (max +60%)."},
    "paths": {
-    "A": {"name": "Greed", "text": "+8% per 1,000 gold (max +96%).", "v": 0.08, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Greed", "text": "+8% health and damage per 1,000 gold (max +96%).", "card": [["+5%", "+8%"], ["+60%", "+96%"]], "v": 0.08, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Plunder", "text": "+30 gold per kill.", "v": 30, "fit": {"base": 1}, "grow": false}
    }
   },
@@ -1292,7 +1292,7 @@
    "unit": {"name": "Wavebreaker", "look": "h_earth", "n": 3, "hp": 64, "dmg": 6.6, "ivl": 1, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"surge": 5}},
    "card": {"name": "Surge", "text": "Attacks twice as fast for 5s after Oren's wave."},
    "paths": {
-    "A": {"name": "Long swell", "text": "For 8s.", "v": 8, "fit": {"base": 1.1}, "grow": true},
+    "A": {"name": "Long swell", "text": "Surge lasts 8s.", "card": [["5s", "8s"]], "v": 8, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Surf", "text": "The wave also gives them a 30% health shield.", "v": 0.3, "fit": {"base": 1}, "grow": true}
    }
   }
@@ -1314,7 +1314,7 @@
    "aura": {"traits": {}},
    "card": {"name": "Vigil", "text": "Units that revive come back as themselves at 75% health, not as Skeletons."},
    "paths": {
-    "A": {"name": "Bright flame", "text": "They come back at full health.", "v": 1.0, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Bright flame", "text": "They come back at full health.", "card": [["75%", "full"]], "v": 1.0, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Last light", "text": "They take no damage for 2s after reviving.", "v": 2, "fit": {"base": 1}, "grow": true}
    }
   },
@@ -1344,7 +1344,7 @@
    "unit": {"name": "Dragon", "look": "o_storm", "n": 1, "hp": 240, "dmg": 24, "ivl": 1.4, "rng": 6, "spd": 8, "kind": "flying", "dt": "Magic", "at": "Heavy", "rad": 1.6, "traits": {"hatch": 4, "brood": 0.1}},
    "card": {"name": "Dragonbirth", "text": "Hatches every 2nd round from round 4. +10% health and damage per other Dragonkin building (max +60%)."},
    "paths": {
-    "A": {"name": "Elder blood", "text": "+15% per building (max +90%).", "v": 0.15, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Elder blood", "text": "+15% per other Dragonkin building (max +90%).", "card": [["+10%", "+15%"], ["+60%", "+90%"]], "v": 0.15, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Molten breath", "text": "Attacks burn up to 3 enemies for 3s.", "v": 3, "fit": {"base": 1}, "grow": true}
    }
   },
@@ -1355,7 +1355,7 @@
    "card": {"name": "Endless tide", "text": "Your Rising Tide wave comes every 2s and hits every enemy for 4% of its health."},
    "paths": {
     "A": {"name": "Flood", "text": "The wave also slows all enemies by 40% for 2s.", "v": 0.4, "fit": {"base": 1.1}, "grow": false},
-    "B": {"name": "Riptide", "text": "Waves hit for 8% of health.", "v": 0.08, "fit": {"base": 1}, "grow": true}
+    "B": {"name": "Riptide", "text": "Waves hit for 8% of health.", "card": [["4%", "8%"]], "v": 0.08, "fit": {"base": 1}, "grow": true}
    }
   }
  ],
