@@ -1,6 +1,6 @@
 # Every building's unit has a role (Evan, 2026-12-27: "I want units to fill roles so players have a reason to select a building other than
 # its quality and its damage and armor types"), docs/roles.md: one the cards know, with numbers to match; no unit that fights from behind is
-# built to last; a frail melee unit has a way out of a blow; and what those ways do, for either side.
+# built to last; a frail melee unit has a way out of a blow; what those ways do, for either side; and the tanks come first, as fast as the rest.
 #   godot --headless --path . -s godot/tests/roles_test.gd            -- list prints every unit's numbers
 extends "res://godot/tests/test.gd"
 
@@ -17,6 +17,7 @@ func run() -> bool:
 		_shadowstep(side)
 		_back_line(side)
 		_pounce(side)
+		_tanks_first(side)
 	return true
 
 func _numbers() -> void:
@@ -164,3 +165,26 @@ func _pounce(side: int) -> void:
 	ok(Sim.aimable(u, true), "a second blow on the same enemy is no pounce")
 	Sim.hitUnit(st, u, other)
 	ok(not Sim.aimable(u, true), "a new enemy is")
+
+# Evan, 2027-01-01: "just spawn the tanks in front and make them all the same movement speed"
+func _tanks_first(side: int) -> void:
+	for u in GD.DEF.values().filter(func(b): return b.has("unit")).map(func(b): return b.unit) + GD.SUMMONS.values():
+		if u.kind != "flying": ok(u.spd == GD.CFG.walk, u.name + " walks as fast as everybody")
+		else: ok(u.spd > GD.CFG.walk, u.name + " flies faster than they walk")
+	for id in ["h_frost", "d_earth", "a_fire", "n_aurum"]: ok(Sim.tanky(GD.DEF[id]), id + " takes the blows for the others")
+	for id in ["o_earth", "h_fire", "d_light", "b_shadow", "de_fire"]: ok(not GD.DEF[id].has("unit") or not Sim.tanky(GD.DEF[id]), id + " doesn't")
+	# an army as it comes out, and after a walk with nobody in its way
+	var ids := ["h_fire", "h_frost", "h_storm", "d_earth", "d_light", "o_earth", "e_storm"]
+	st = Sim.newBattle(ids, {"pool": [], "opening": [], "seed": 11}, {"echo": {"rounds": []}})
+	st.phase = "combat"; st.t = 0.0
+	for id in ids:
+		var b := Sim.Building.new()
+		b.def = GD.DEF[id]; b.level = 1; b.uid = 100 + ids.find(id)
+		Sim.spawnBuilding(st, side, b)
+	var on := func(u): return u.pos if side == 0 else st.laneLen - u.pos
+	for secs in [0, 5]:
+		for i in secs * 20: Sim.tick(st, 0.05)
+		var all: Array = st.bySide[side].filter(func(u): return not u.dead)
+		var last: float = all.filter(func(u): return u.tank).map(on).min()
+		var first: float = all.filter(func(u): return not u.tank).map(on).max()
+		ok(all.filter(func(u): return u.tank).size() == 3 and last > first - 0.5, "the tanks go first after %d s: the last one at %.1f m, the others up to %.1f" % [secs, last, first])

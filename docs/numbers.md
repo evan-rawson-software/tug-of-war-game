@@ -20,7 +20,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `faction`, `element`, `rarity`, `cost` | Two of a faction or element turn its bonus on (`BONUS_INFO`); rarity sets how often it is offered and its price in markets. |
 | `kind` | `spawner` (has a `unit`) or `aura` (has an `aura`, which works on the spawners it touches: `traits` it lends their units, `dmgMult` and `hpMult`, and rules of their own such as `pride`, `retrigger` and `champion`). |
 | `shape` | The tiles it covers, one text for each row, back row first, `#` for a tile. |
-| `unit` | `n` units each round, `hp` health, `dmg` damage every `ivl` seconds, `rng` range and `spd` speed in metres, `kind` (melee, ranged, caster, siege, flying), `dt` damage type, `at` armor, `rad` body size when it is a big one, `traits` its ability. |
+| `unit` | `n` units each round, `hp` health, `dmg` damage every `ivl` seconds, `rng` range in metres, `spd` a flyer's speed in metres a second (everybody on foot walks at `walk`), `kind` (melee, ranged, caster, siege, flying), `dt` damage type, `at` armor, `rad` body size when it is a big one, `traits` its ability. |
 | `card` | The ability's name and the one line on the card. |
 | `text` | The ability in full, on the detail sheet. |
 | `paths` | The two upgrade paths, `A` and `B`. `v` is the path's number; `grow` says whether each level after the pick adds to it, `growTo` until which level; `fit` is what the enemy AI likes it against (`base` always, the rest by what it has seen). |
@@ -35,6 +35,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 
 | Numbers | What they do |
 |---|---|
+| `walk` | How fast everybody on foot walks, in metres a second (Evan: "make them all the same movement speed"). |
+| `tankAhead`, `tankHp` | Tanks come onto the lane this many metres ahead of the others (Evan: "spawn the tanks in front"): the role Tank, and everybody else who fights up close with `tankHp` health or more at level 1 (`Sim.tanky`). |
 | `laneLen`, `laneHalf` | The lane's length, and half its width. A longer lane needs longer rounds (`roundTime`), or standoffs grow: `docs/run-layer.md`. |
 | `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. An empty lane ends the round sooner (`EMPTY_PAUSE` in `sim.gd`). |
 | `priceStep` | Prices come out in steps of this many gold. Gold is ten times finer than prices need, so that bounties can be tuned (Evan, 2026-12-26: "I suggest we multiply all gold values by 10 so that we can have more fine control over how much bounty a unit gives"). Gold in older documents and notes is ten times smaller. |
@@ -69,7 +71,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; about a third stronger again since 2026-12-24: "Yes, do both"; the sizes are placeholders). |
 | `discipline`, `discipline4`, `veteran` | Humans: damage taken; what survivors gain each round. |
 | `starStep`, `starMax` | Aether's own bonus, Starlight: how much health and damage units gain with every round of the battle, and the most of it; with three Aether buildings both are doubled. |
-| `swiftness`, `swiftness4`, `doubleEvery` | Elves: how fast Elf units attack with two; how fast all units move and attack with four; with six, every how many attacks one hits twice. |
+| `swiftness`, `swiftness4`, `doubleEvery` | Elves: how fast Elf units attack with two; how fast all units attack with four; with six, every how many attacks one hits twice. |
 | `masterCraft`, `masterCraft4`, `masterworkTo` | Dwarves: what upgrades cost; with six, the level up to which each round's first one is free. |
 | `warband`, `warband4`, `warDrumsEvery`, `warDrumsN` | Orcs: how much more health and damage units have with two and with four different Orc buildings; with six, every how many rounds each building spawns more units, and how many. |
 | `reanimChance`, `reanimChance4`, `skeletonPct`, `colossusDeaths` | Undead: the chance to rise as a skeleton; also for the Bone Chill Obelisk, the share of the fallen unit's health and damage that skeleton has (never less than a plain Skeleton's); deaths for a Bone Colossus. |
@@ -159,6 +161,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `secondHalfPeak` | How many levels more that spawner arrives with in every ordinary and elite fight after the mid-run boss, not at the last boss (Evan, 2026-12-23: "Make them tougher"). 0 since the balance pass of 2026-12-26: it came at level 3 and won many fights in two or three rounds; stronger units (`stages[].units`) make up for it. |
 | `advTowerHp`, `advTowerDmg` | What enemy towers gain each floor. |
 | `firstHalfIncome` | Gold a round every enemy up to and with the mid-run boss earns more or, below 0, less (Evan, 2026-12-23: "Weaken enemies"). |
+| `startRoll` | The roll colour, counted from 0, that at least one building in the starting shop opens with: 5, Superb (Evan, 2027-01-01). 0 switches it off, to compare. |
 | `startCrowns`, `startStock`, `startRerolls` | The starting shop: 200 crowns without a commander (Evan, 2026-12-26: "Let's start with 40 more crowns"; 160 before; each commander has their own `crowns`), 8 buildings, a free reroll. Crowns left over stay with you (Evan). |
 | `winCrowns`, `eliteCrowns`, `lossCrowns`, `skipValue` | Crowns for a win, extra for an elite, for a loss, and for skipping a reward. |
 | `rerollBase`, `rerollStep` | A market reroll's price, and what each later one adds. It resets at each market (Evan: "Keep resetting"). |

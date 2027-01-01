@@ -66,7 +66,7 @@ func _numbers() -> void:
 		"h_shadow": [[], [1 + v.call("h_shadow", "A")], []],
 		"h_light": [[G.consEvery, pc(tr.call("h_light").consecrate), G.consTime], [pc(v.call("h_light", "A"))], [S.avenge, v.call("h_light", "B")]],
 		"d_fire": [[cap], [v.call("d_fire", "A")], [pc(v.call("d_fire", "B"))]],
-		"d_frost": [[S.sunder, S.sunderT], [cap - 1, pc(v.call("d_frost", "A"))], [pc(v.call("d_frost", "B"))]],
+		"d_frost": [[S.sunder, S.sunderT], [cap - 1, pc(v.call("d_frost", "A"))], []],
 		"d_storm": [[S.arcs, pc(au.call("d_storm").traits.chainPct)], [S.chainN, S.arcs], [pc(v.call("d_storm", "B"))]],
 		"d_earth": [[tr.call("d_earth").quake], [S.after, cap, v.call("d_earth", "A")], [pc(v.call("d_earth", "B"))]],
 		"d_shadow": [[S.weak, S.weakT], [pc(v.call("d_shadow", "A"))], [cap - 1]],

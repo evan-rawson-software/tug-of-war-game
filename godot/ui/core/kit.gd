@@ -459,7 +459,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
 		st.add_child(changed(change.rows[1]) if change != null and change.rows.size() > 1 else rolled(chip(Icons.sword(), CT.num(u.dmg * grown), "InkBold", 30, "Damage"), Run.statRank(rl[1] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt)))
-		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
+		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed") if u.kind == "flying" else Control.new())   # on foot they're all as fast
 		st.add_child(chip(Icons.stopwatch(), CT.num(u.ivl) + "s", "InkBold", 30, CT.haste_tip(CT.num(u.ivl))))
 		if hero:   # beside the unit, where another has its ability
 			who.add_child(st)

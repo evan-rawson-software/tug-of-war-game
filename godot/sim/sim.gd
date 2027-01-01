@@ -1383,7 +1383,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"d_fireA": t.molten = v
 		"d_fireB": s.rng *= 1 + v
 		"d_frostA": t.shatter = v
-		"d_frostB": t.unstoppable = true; s.spd *= 1 + v
+		"d_frostB": t.unstoppable = true
 		"d_earthA": t.aftershock = v
 		"d_earthB": t.livingStone = v
 		"d_shadowA": t.binding = minf(0.6, v)
@@ -1671,6 +1671,16 @@ static func hatches(def: Dictionary, round_n: int) -> int:
 	if first == 0 or round_n <= first: return first
 	return round_n + (round_n - first) % int(C("hatchEvery"))
 
+# Who takes the blows for the others: the role Tank, and everybody else who fights up close with tankHp health or more (an Earthshaker, a Furnace Golem)
+static func tanky(def: Dictionary) -> bool:
+	var d: Dictionary = GD.DEF.get(base_id(def), def)   # without its roll
+	return d.get("role", "") == "Tank" or (d.unit.kind == "melee" and d.unit.hp >= C("tankHp"))
+
+# Where a unit comes onto the lane: near its tower, whoever is tanky tankAhead m before the others. All walk at one speed, so the tanks meet the enemy first
+static func arrivesAt(st: Dictionary, side: SideState, tank: bool) -> float:
+	var at: float = 2 + st.rng.next() * 4 + (C("tankAhead") if tank else 0.0)
+	return at if side.team == 0 else st.laneLen - at
+
 # free: one more time than its building was paid for (a relic, an aura, Overclock): its units carry no bounty. wave: the relic Tidecaller's Conch. woken: a sleeping Titan comes too (Last Horn)
 static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0, free := false, wave := false, woken := false) -> void:
 	var side: SideState = st.sides[si]
@@ -1743,9 +1753,11 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	var i = 0
 	var ahead := not woken and Outpost.sends(st, side, b)   # the Outpost: from there. What Last Horn calls comes to the tower
 	while i < spec.n:
-		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (st.laneLen - 2 - st.rng.next() * 4)
+		var tank := tanky(made)
+		var pos := arrivesAt(st, side, tank)
 		if ahead: pos += (Outpost.pos(st) - 6) * (1 if side.team == 0 else -1)
 		var u = makeUnit(st, si, spec, pos, b.uid, made.faction, elementIn(side, made), false, null, b.strip)
+		u.tank = tank
 		if i < paid: u.bounty = worth
 		u.extra = i >= own
 		u.level = b.level
@@ -1873,10 +1885,10 @@ static func comeTamed(st: Dictionary, side: SideState) -> void:
 # with the health, damage, abilities, faction and element it had. Nobody earns anything for it, and it can't be tamed again
 static func _sendTamed(st: Dictionary, side: SideState, was: Unit, k: float, strip: int) -> void:
 	if st.units.size() > SAFETY_MAX_UNITS: return
-	var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (st.laneLen - 2 - st.rng.next() * 4)
 	var u := makeUnit(st, side.idx, {"name": was.name, "kind": was.kind, "hp": was.maxHp * k * side.hpUp, "dmg": was.dmg * k * side.dmgUp, "ivl": was.ivl / side.haste,
-		"rng": was.rng, "spd": was.spd, "dt": was.dt, "at": was.at, "rad": was.rad, "traits": was.traits.duplicate()}, pos, 0, was.sf, was.se, false, null, strip)
+		"rng": was.rng, "spd": was.spd, "dt": was.dt, "at": was.at, "rad": was.rad, "traits": was.traits.duplicate()}, arrivesAt(st, side, was.tank), 0, was.sf, was.se, false, null, strip)
 	u.tamed = true
+	u.tank = was.tank
 	shine(side, u)
 	u.kin = was.kin
 	u.champion = was.champion
@@ -3340,7 +3352,7 @@ static func step(st: Dictionary, dt: float) -> void:
 	var L: float = px.laneLen
 	# each team's front unit on the ground, and (for target search) where the team begins and ends
 	var front = [null, null]
-	var step: float = px.top * maxf(1, px.swift.max()) * dt + 1e-6   # the furthest a unit can walk this tick
+	var step: float = px.top * C("stampedeMult") * dt + 1e-6   # the furthest a unit can walk this tick
 	if px.known != st.units.size(): findEnds(st, px)   # else the last tick worked them out when it put the units back in their places
 	px.known = -1
 	for s in 2:
@@ -3450,7 +3462,6 @@ static func step(st: Dictionary, dt: float) -> void:
 		var f = 1 - u.slowP if u.slowT > 0 else 1.0
 		if stampede[u.owner] and not u.lord: f *= C("stampedeMult")
 		u.cd -= dt * f * (px.swift[u.owner] if elv >= 3 or (elv >= 2 and (u.sf == "Elves" or u.se == "Elves")) else 1.0)
-		if elv >= 4: f *= px.swift[u.owner]   # as act()
 		var dir = 1 if u.side == 0 else -1
 		var tp: float = u.wall if u.wall >= 0 else L if u.side == 0 else 0.0   # enemyTowerPos(u.side), or the giant asleep before it
 		u.tt = u.tt - dt
