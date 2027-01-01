@@ -2400,7 +2400,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	tgt.dead = true
 	if tgt.bounty:
 		for s in st.sides:
-			if s.team != ts.team and cmdV(s, "tame") and (att == null or att.owner == s.idx):
+			if s.team != ts.team and cmdV(s, "tame") and (not _partners(st, s, fl) if att == null else att.owner == s.idx):
 				var b = byUid(ts, tgt.src)
 				if b != null: tgt.kin = {"def": madeAs(ts, b), "level": tgt.level if tgt.level else b.level, "path": b.path}
 				s.catches.append(tgt)
@@ -2535,6 +2535,10 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				shine(st.sides[w.owner], w)
 				stoneskin(st.sides[w.owner], w)
 				ab(st, "rise", w, w, 0.9, {"up": w.id})
+
+# whether a kill without a unit to its name is a partner's: of their Rising Tide or Thunderhead
+static func _partners(st: Dictionary, s: SideState, fl) -> bool:
+	return fl != null and fl.has("count") and st.sides.any(func(o): return o != s and is_same(fl.count, o.restCount))
 
 # Reanimation and Undying: a fallen unit gets up as a Skeleton with this share of its health and damage (never less than a plain
 # Skeleton's) and its own armor, the same whichever of the two raised it: both together add nothing (Evan, 2026-12-26: "Make them last longer")
