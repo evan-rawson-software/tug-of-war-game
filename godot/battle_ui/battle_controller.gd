@@ -665,7 +665,7 @@ func select_building(uid: int) -> void:
 	cell_tap(c.x, c.y)
 
 func lonely_aura(b, s = shown_side()) -> bool:
-	if b == null or b.def.kind != "aura" or Sim.base_id(b.def) in ["q_beggar", "q_parley", "q_whirlpool"]: return false   # those work on the whole base
+	if b == null or b.def.kind != "aura" or Sim.base_id(b.def) in ["q_beggar", "q_parley", "q_whirlpool", "q_lantern"]: return false   # those work on the whole base
 	for n in Sim.auraTouch(s, b):
 		if n.def.kind == "spawner": return false
 	return true
@@ -1429,6 +1429,18 @@ static func relic_tip(x: Dictionary) -> String:
 
 # ---------- bonuses ----------
 # [{name, tag, count, level, next: the count the next step needs, tip}], the strongest first
+# what a bonus is called and does at each step (GD.BONUS_INFO), as this side's unique buildings have changed it
+func bonus_info(s, tag: String) -> Array:
+	var i: Array = GD.BONUS_INFO.get(tag, [tag, "", "", ""]).duplicate()
+	if GD.FACTIONS.has(tag) and s.uniq.has("q_parley"): i[1] = Uniques.stretched(i[1])
+	if tag == "Undead" and s.uniq.has("q_lantern"):
+		var lamp = s.uniq.q_lantern
+		var at: float = Sim.pathVal(lamp) if lamp.path == "A" else Sim.C("lanternHp")
+		for k in [1, 2]: i[k] = i[k].replace("revive as a Skeleton with %s of their health and damage" % CT.pct(Sim.C("skeletonPct")), "revive as themselves at %s health" % ("full" if at >= 1 else CT.pct(at)))
+	if tag == "Tidefolk" and s.uniq.has("q_whirlpool"):
+		for k in [1, 2]: i[k] = i[k].replace("every %ss" % CT.num(Sim.C("tideEvery")), "every %ss" % CT.num(Sim.C("tideFast")))
+	return i
+
 func bonus_lines(s) -> Array:
 	var out := []
 	var foes: bool = s.team != side().team   # told of the enemy: "their", and their +20% is no good news
@@ -1437,11 +1449,11 @@ func bonus_lines(s) -> Array:
 	for tag in tags:
 		var c: int = s.counts[tag]
 		var lvl: int = s.levels.get(tag, 0)
-		var i: Array = GD.BONUS_INFO.get(tag, [tag, "", "", ""])
+		var i: Array = bonus_info(s, tag)
 		var at: Array = GD.steps(tag)
 		var tip := "[b][color=%s]%s[/color][/b]   %s ×%d" % [GOLD_T, i[0], tag, c]
 		var parley: bool = s.uniq.has("q_parley") and GD.FACTIONS.has(tag)
-		for x in [[2, Uniques.stretched(i[1])]] if parley else [[at[0], i[1]], [at[1], i[2]], [at[2], i[3]]]:
+		for x in [[2, i[1]]] if parley else [[at[0], i[1]], [at[1], i[2]], [at[2], i[3]]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
 		if tag == GD.AETHER and lvl: tip += "\nRound %d: +%s." % [s.now, CT.pct1(Sim.starlight(s, tag) - 1)]
 		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as 1."
