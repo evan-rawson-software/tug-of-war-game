@@ -903,7 +903,9 @@ Evan: "Consider what each sound effect is trying to represent", study similar re
 - Second pass (2027-01-01): "Make the sounds crisp so they don't sound muddy" and "Generate 5 different clips for each combat sound. Give abilities sounds that should have them". He picked by ear on a page, as many clips as he liked for each sound: "if multiple are chosen, when the sound is played the game will randomly play one of them". So every clip of a sound is equally likely, however many takes it has, and no file plays twice running.
   - Settled and in the game: new clips beside the old ones for arrows landing, the giant bow, spear, sword, bow, crossbow, thunderbolt, trap and tower spell; new ones in place of the old for the maul, blessing, chain hook, dive, splitting and skeletons; and sounds of their own for the harpoon, fire glaive, water, riposte, steam, burrowing, hammer throw, living armor, sun lance and rebuilding. Healing and magic shields keep the sound they had, split off from blessings and shields. What he left at today's stays as it was.
   - Silent by his choice: "No sound for thorns", and a Pounce.
-  - 19 sounds wait for new clips, since he picked none of the five. Until then they keep the sound they had, borrowed or none.
+  - A second set of five for the 19 he picked none for: settled and in the game are "Rear up" for a charge, "Undertow" for Nereza's Grasp, three for her Kraken (its clips start 0.21 seconds in, so that the slam falls as the arms strike), two for Oren's wave, and "Horn and flag" as the Outpost changes hands, new, and quieter when the enemy takes it. A big landing stays at today's.
+  - 13 wait for a third set. Until then they keep the sound they had, borrowed or none.
+  - The old sounds he kept stay as they are, not even made crisper: "No, keep the old ones".
 
 ## Wireframes
 Four game-style screen mockups from before the Godot version (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m. The game's own screens have replaced them.

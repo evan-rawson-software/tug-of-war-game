@@ -49,9 +49,13 @@ func _hold() -> void:
 	ok(hud.post != null and hud.post.is_visible_in_tree() and "Nobody" in hud.post.chip.tooltip_text, "the chip says that nobody holds it")
 	ctl.start_round(); await frames()
 	ok(road_btn() == null and not ctl.can_ahead(), "no picking in a fight")
+	var heard := []; var hear := func(kind: String, _at: Vector3): if kind.begins_with("captured"): heard.append(kind)
+	scr.view.fx.heard.connect(hear)
 	for x in [[0, "You hold"], [1, "The enemy holds"]]:
 		ctl.st.outpost.merge({"team": x[0], "by": -1, "t": 0.0}, true); await frames()
 		ok(x[1] in hud.post.chip.tooltip_text and hud.post._s[0] == x[0] and hud.news.get_child_count() == 0, "%s: %s" % [x[0], hud.post.chip.tooltip_text])
+	scr.view.fx.heard.disconnect(hear)
+	ok(heard == ["captured", "captured_foe"], "each side is heard once as it takes it: %s" % [heard])
 	for px in [Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		for tx in [1.0, 1.3]:
 			root.size = px; scr.set_access({"text": tx}); await frames(); hud = scr.hud

@@ -11,6 +11,8 @@ const CHALK := Color("#f3ead2")
 const POLE := 8.32           # where the flag hangs from the lookout's pole, 0.62 behind its middle
 const SWAP := 0.9            # seconds for one flag to go down and the next to come up
 
+signal taken(team: int, at: Vector3)   # it changes hands, as its flag goes down: whose it is now, and where it stands
+
 var field
 var _ground: ShaderMaterial
 var _flags: Array = []       # nobody's, yours, theirs
@@ -56,7 +58,7 @@ func tick(st: Dictionary, dt: float) -> void:
 	if field.teams[1] != _foe: lay(st, field)   # colourblind-safe colours switched on or off
 	_time += dt
 	var o: Dictionary = st.outpost
-	if o.team != _team: _was = _team; _team = o.team; _t = 0.0; _fill = 0.0
+	if o.team != _team: _was = _team; _team = o.team; _t = 0.0; _fill = 0.0; taken.emit(_team, global_position)
 	if _t < SWAP: _t = minf(SWAP, _t + dt); _show()
 	for n in _flags: n.rotation.y = sin(_time * 1.7) * 0.10
 	var share := clampf(o.t / float(st.twists.outpost.take), 0.0, 1.0)

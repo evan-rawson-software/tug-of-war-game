@@ -1,10 +1,12 @@
-# The clips Evan picked from the second pass on the sounds (2027-01-01), and the last step that each of them goes through.
+# The clips Evan picked on the sounds pages (2027-01-01), and the last step that each of them goes through.
 import crisp
 from crisp import *
-from . import a,b,c,d,e,f
+from . import a,b,c,d,e,f,h,i
 # sound -> its clips, in the order of the game's files. TODAY is the sound the game had before (make.py). Any other clip: its number on the page he picked from
 # (it seeds the takes), its maker, how much its hits are let ring on (crisp.A_, found once by measuring, so that nothing is searched for here), and its takes:
-# a number is missing where a take came out much longer or shorter than the ones he heard, the first two
+# a number is missing where a take came out much longer or shorter than the ones he heard, the first two. Clips 6 to 10 are from the second set (h.py and
+# i.py): made full from the start, so nothing is added to them: FULL in place of the ring
+FULL=None
 TODAY=None
 PICKED={
  'arrowhit':[TODAY, (1,a.arrow1,0.67,[0,1,2,3])],
@@ -32,8 +34,15 @@ PICKED={
  'bark':[(4,d.bark4,0.67,[0,1,2])],
  'lance':[(1,b.ln1,0.6,[0,1,2])],
  'rebuild':[(1,f.rebuild1,0.67,[0,1,2]), (2,f.rebuild2,0.67,[0,1,2])],
+ 'charge':[(9,i.charge4,FULL,[0,1,2])],
+ 'grasp':[(6,h.gr1,FULL,[0,1,3])],
+ 'kraken':[(6,h.kr1,FULL,[0,1,2]), (8,h.kr3,FULL,[0,1,2]), (10,h.kr5,FULL,[0,1,2])],
+ 'wave':[(6,h.wave1,FULL,[0,1,2]), (7,h.wave2,FULL,[0,1,2])],
+ 'capture':[(6,i.capt1,FULL,[0,1,2])],
 }
 WEIGHT={'thunder':3,'hammer':2,'heavy':4,'bolt':2,'spear':1,'snap':1}   # how much of the low weight (under 150 Hz) is given back; 1.5 for the rest
 def render(name,clip,take):
-    n,maker,ring,_=clip; crisp.A_=ring; x=maker(Rng([take+1,n,sum(map(ord,name))])); crisp.A_=0.
+    n,maker,ring,_=clip
+    if ring is FULL: return fin(maker(Rng([take+1,n-5,sum(map(ord,name))])),.9)
+    crisp.A_=ring; x=maker(Rng([take+1,n,sum(map(ord,name))])); crisp.A_=0.
     return fin(nz(x+lp(x,150,2)*(10**(1.6*WEIGHT.get(name,1.5)/20)-1)),.9)
