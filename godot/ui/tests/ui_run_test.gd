@@ -1567,7 +1567,7 @@ func wild_check() -> void:
 	main.screen._scout(stop.id); await frames(2)
 	ok(two.all(func(t): return main.screen.find_child(t, true, false) != null), "its pop-up says both")
 	main.travel(stop.id); await frames(3)
-	ok(main.battle_node != null and two.all(func(t): return main.battle_node.hud.twist_chips.has_node(t)), "and so does the battle")
+	ok(main.battle_node != null and two.all(func(t): return main.battle_node.hud.twist_chips.find_child(t, true, false) != null), "and so does the battle")
 	ok(main.battle_node.ctl.loadout_ids().size() == main.run.pool.size(), "with every building")
 	await play_battle(0)
 
