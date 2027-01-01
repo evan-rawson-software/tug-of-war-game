@@ -1877,6 +1877,7 @@ static func _sendTamed(st: Dictionary, side: SideState, was: Unit, k: float, str
 	var u := makeUnit(st, side.idx, {"name": was.name, "kind": was.kind, "hp": was.maxHp * k * side.hpUp, "dmg": was.dmg * k * side.dmgUp, "ivl": was.ivl / side.haste,
 		"rng": was.rng, "spd": was.spd, "dt": was.dt, "at": was.at, "rad": was.rad, "traits": was.traits.duplicate()}, pos, 0, was.sf, was.se, false, null, strip)
 	u.tamed = true
+	u.dragon = was.dragon
 	shine(side, u)
 	u.kin = was.kin
 	u.champion = was.champion
@@ -2558,7 +2559,7 @@ static func comeBack(st: Dictionary, u: Unit, lamp: Building):
 	r.shield = 0.0
 	r.hp = r.maxHp * (pathVal(lamp) if lamp.path == "A" else C("lanternHp"))
 	if lamp.path == "B": r.invT = pathVal(lamp)
-	r.star = u.star
+	r.star = u.star; r.dragon = u.dragon
 	r.champion = u.champion
 	r.nth = u.nth
 	r.tamed = u.tamed; r.kin = u.kin
@@ -2584,7 +2585,7 @@ static func copyOf(st: Dictionary, u: Unit) -> void:   # Mirror image: a copy wi
 	for x in ["copy", "splitting", "cloak", "coins", "summonOnDeath"]: tr.erase(x)
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * float(u.traits.copy), "dmg": u.dmg, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
 		u.pos, u.src, u.sf, u.se, true, u.lat, u.strip)
-	r.star = u.star
+	r.star = u.star; r.dragon = u.dragon
 	r.champion = u.champion
 	r.nth = u.nth
 	r.growth = u.growth
@@ -2603,7 +2604,7 @@ static func split(st: Dictionary, u: Unit) -> void:
 	for i in SPLIT_N:
 		var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * part, "dmg": u.dmg * part, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad * SPLIT_SIZE, "traits": tr, "sup": u.sup},
 			u.pos, u.src, u.sf, u.se, true, u.lat + u.rad * (i * 2 - 1) * 0.8, u.strip)
-		r.star = u.star
+		r.star = u.star; r.dragon = u.dragon
 		r.piece = true
 		r.champion = u.champion
 		r.nth = u.nth
@@ -2637,7 +2638,7 @@ static func reassemble(st: Dictionary, u: Unit) -> void:
 	tr.erase("splitting")   # both have split already
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * k, "dmg": u.dmg * k, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
 		(u.pos + b.pos) / 2, u.src, u.sf, u.se, true, (u.lat + b.lat) / 2, u.strip)
-	r.star = u.star
+	r.star = u.star; r.dragon = u.dragon
 	r.reborn = true
 	r.tamed = u.tamed; r.kin = u.kin
 	ab(st, "reassemble", r, r, 0.6)

@@ -81,10 +81,30 @@ func _dragon() -> void:
 	ok(strong.dragon and not weak.dragon and near(strong.maxHp, 2000) and near(strong.hp, 2000) and near(strong.dmg, 60) and saw("dragon"), "Dragon form: the strongest, twice the health and damage")
 	DT.crown(st, side)
 	ok(weak.dragon and near(strong.maxHp, 2000), "the next round another one, and never the same twice")
+	_still_dragons(side)
 	side.levels = {"Dragonkin": 4}
 	var third := put(true, 50, {}, {"lat": -2.0})
 	DT.crown(st, side)
 	ok(not third.dragon, "not at 4")
+
+# one that comes back or leaves copies, and a tamed one: it is a Dragon already and has its health and damage, so it isn't made one again
+func _still_dragons(side: Sim.SideState) -> void:
+	var b := Sim.Building.new(); b.def = GD.DEF.q_lantern
+	for how in ["lantern", "copy", "splitting", "tamed"]:
+		for u in st.units: u.dead = true
+		var u := put(true, 50, {how: 0.5} if how in ["copy", "splitting"] else {})
+		DT.crown(st, side)
+		u.dead = true
+		match how:
+			"lantern": Sim.comeBack(st, u, b)
+			"copy": Sim.copyOf(st, u)
+			"splitting": Sim.split(st, u)
+			"tamed": Sim._sendTamed(st, side, u, 1.0, -1)
+		var now: Array = st.units.filter(func(x): return not x.dead)
+		var was := now.map(func(x): return [x.maxHp, x.dmg])
+		DT.crown(st, side)
+		ok(now.size() > 0 and now.all(func(x): return x.dragon) and now.map(func(x): return [x.maxHp, x.dmg]) == was, "never twice: %s" % how)
+	for u in st.units: u.dead = true
 
 func _tide() -> void:
 	for lv in [2, 4, 6]:
