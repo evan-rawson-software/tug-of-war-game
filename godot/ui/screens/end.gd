@@ -160,9 +160,14 @@ func refresh_team() -> void:
 		who.name = "Player%d" % i
 		if GD.commander(c.leaders[i]) != null: who.add_child(CUI.face(GD.commander(c.leaders[i]), 44))
 		if now.left[i]: who.modulate.a = 0.55
-		elif on and c.more[i]: who.add_child(Tick.new(34, "Wants to continue"))
-		elif now.back[i]: who.add_child(Tick.new(34, "Wants to play again"))
+		elif on and c.more[i]: _wants(who, Icons.loop(96), "Wants to continue")
+		elif now.back[i]: _wants(who, Icons.glyph("reroll", Pal.GOLD_LIGHT, 80), "Wants to play again")
 		_team.add_child(who)
+	var ended := range(c.n).filter(func(i): return here and i != c.me and now.back[i])
+	if Run.canGoOn(main.run) and not on and ended.size():   # why Continue in Endless is grey
+		var why := Kit.label("%s chose Play again" % c.names[ended[0]], "Sub")
+		why.name = "Ended"
+		_team.add_child(why)
 	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	var had: bool = _bar != null and f != null and _bar.is_ancestor_of(f)
 	var shows := [here, on]
@@ -197,6 +202,11 @@ func refresh_team() -> void:
 func _play_again() -> void:
 	if main.coop == null or not main.coop.can_go_on(): main.coop_again()
 	else: main.ask(self, {"title": "Play again?", "text": "Your team won't be able to continue this run in Endless. The win still counts.", "yes": "Play again", "do": main.coop_again})
+
+# which of the two a player pressed: the run that goes on, or another one
+func _wants(who: Control, icon: Texture2D, tip: String) -> void:
+	who.add_child(Kit.icon(icon, 34, tip))
+	who.add_child(Tick.new(34, tip))
 
 # this player wants another run, or this one to go on
 class Tick extends Control:
