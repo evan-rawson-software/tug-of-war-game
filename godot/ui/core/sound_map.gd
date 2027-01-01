@@ -30,21 +30,23 @@ const ABILITY := {
 	"challenge": ["shield", 1.0], "lure": ["shield", 0.8], "consecrate": ["bless", 1.0], "charged": ["ward", 0.4],
 	"snap": ["snap", 1.0], "split": ["pop", 1.0], "charge": ["charge", 1.0], "hook": ["chain", 1.0], "cinder": ["blast", 0.9], "blaze": ["blast", 0.7], "meltdown": ["steam", 1.0],
 	"clap4": ["thunder", 0.6], "hammer": ["hammer", 1.0],
-	"riposte": ["parry", 1.0], "vanish": ["shadow", 0.6], "bark": ["bark", 0.8], "rebirth": ["bless", 0.9], "undying": ["hellgate", 0.6], "trophy": ["bones", 0.25], "blizzard": ["frost", 1.2], "inferno": ["glaive", 1.0], "harpoon": ["harpoon", 0.9],
+	"riposte": ["parry", 1.0], "vanish": ["shadow", 0.6], "bark": ["bark", 0.8], "rebirth": ["bless", 0.9], "undying": ["roar", 0.6], "trophy": ["bones", 0.25], "blizzard": ["frost", 1.2], "inferno": ["glaive", 1.0], "harpoon": ["harpoon", 0.9],
 	"lance": ["lance", 1.0], "lance_hit": ["light", 1.2], "sunburst": ["heal", 1.0], "mend": ["heal", 0.3], "renew": ["heal", 0.4], "field": ["ward", 0.9], "rebuild": ["rebuild", 1.0], "wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5], "relight": ["bless", 0.6],
-	"grave": ["bones", 0.9], "rise": ["bones", 0.9], "reassemble": ["rebuild", 0.8], "dive": ["dive", 1.0], "blink": ["shadow", 0.7], "gdive": ["dive", 1.0],
+	"grave": ["bones", 0.9], "rise": ["bones", 0.9], "reassemble": ["rebuild", 0.8], "dive": ["dive", 1.0], "blink": ["blink", 0.9], "gdive": ["dive", 1.0],
 	# Dragonkin and Tidefolk (godot/battle/dragon_tide_fx.gd)
-	"kindle": ["fire", 0.9], "dread": ["shadow", 0.9], "down": ["zap", 0.9], "boil": ["steam", 0.8], "breath": ["blast", 0.7], "sunthrow": ["light", 0.7], "hoard": ["ward", 1.0],
-	"dragon": ["hellgate", 0.9], "dragonform": ["hellgate", 1.0], "fury": ["howl", 0.35], "moonmend": ["heal", 0.5], "grasp": ["grasp", 1.0], "kraken": ["kraken", 1.0, 0.21], "tentacle": ["splash", 0.5],
+	"kindle": ["fire", 0.9], "dread": ["shadow", 0.9], "down": ["zap", 0.9], "boil": ["steam", 0.8], "breath": ["breath", 1.0], "sunthrow": ["light", 0.7], "hoard": ["ward", 1.0],
+	"dragon": ["roar", 0.9], "dragonform": ["roar", 1.0], "fury": ["howl", 0.35], "moonmend": ["heal", 0.5], "grasp": ["grasp", 1.0], "kraken": ["kraken", 1.0, 0.21], "tentacle": ["splash", 0.5],
 	"surge": ["splash", 0.6], "scales": ["fire", 0.4], "wings": ["dive", 1.0],
 }
 # new units coming onto the lane, by how (godot/battle/entrances.gd): a wave leaping out of its buildings is one sound. Skeletons, a Cobblekin put
-# together again, a Titan, and a unit the Widow's Lantern brings back have their ability's above
+# together again, a Titan, and a unit the Widow's Lantern brings back have their ability's above. The Greater Demon's fire bursts 0.7 seconds into his clip, as he
+# stands there (Entrances.DUR.gate), and his foot comes down after it
 const ARRIVAL := {"leap": ["muster", 1.0], "tumble": ["land", 1.0], "giant": ["colossus", 1.0], "gate": ["hellgate", 1.0], "drop": ["land", 1.5]}
 # the battle's other effects: a tower's shot (its arrow, gun or spell: godot/battle/tower_shot.gd), lightning jumping between units, lightning from the sky
 const EFFECT := {"tshot": ["bolt", 1.0], "tgun": ["gun", 1.0], "tspell": ["zap", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0], "horn": ["horn", 1.0], "ram": ["crash", 1.0], "cartroll": ["cartroll", 0.8],
 	"tide": ["splash", 0.3], "hightide": ["splash", 0.6], "wave": ["wave", 1.0],      # Rising Tide, the same at 6 Tidefolk, and Oren's wave
-	"captured": ["capture", 1.0], "captured_foe": ["capture", 0.6]}      # the Outpost changes hands: yours, or the enemy's
+	"captured": ["capture", 1.0], "captured_foe": ["capture", 0.6],      # the Outpost changes hands: yours, or the enemy's
+	"gate_gold": ["bounty", 0.9]}      # the gold you get for each quarter of the enemy tower's health (battle/bounty_text.gd)
 
 static func attack(type: String, element, name: String) -> String:
 	if UNIT.has(name): return UNIT[name]

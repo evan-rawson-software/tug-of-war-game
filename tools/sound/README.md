@@ -12,7 +12,7 @@ A sound can have several clips, each with its own takes: the game draws a clip, 
 
 - `syn.py`: the building blocks.
 - `make.py`: one maker per sound of the first pass, and how many takes each gets. The same take always comes out the same.
-- `picked/`: the clips Evan picked from the second pass (2027-01-01), which had two sets. `PICKED` in `picked/__init__.py` says what each of those sounds is made of: today's sound (`TODAY`, from `make.py`), new clips, or both, with the settings found for each. The makers are in `a.py` to `f.py` (first set) and in `h.py` and `i.py` (second set, clips 6 to 10: made full from the start, so they take no settings). A sound that isn't in `PICKED` is one clip from `make.py`.
+- `picked/`: the clips Evan picked from the second pass (2027-01-01), which came in sets. `PICKED` in `picked/__init__.py` says what each of those sounds is made of: today's sound (`TODAY`, from `make.py`), new clips, or both, with the settings found for each. The makers are in `a.py` to `f.py` (first set) and in `h.py` and `i.py` (second set, clips 6 to 10) and `k.py` and `l.py` (third set, clips 11 to 15), which are made full from the start and take no settings. A sound that isn't in `PICKED` is one clip from `make.py`.
 - `crisp.py`: what the second pass is built from and finished with: dry, a hard front, little between 200 and 500 Hz.
 - `alt.py`: other versions of the sounds Evan had made again. `PICK` in `make.py` is what he picked.
 - `tuned.json`: settings for the makers that were tuned.
