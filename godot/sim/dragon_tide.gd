@@ -21,7 +21,7 @@ static func fury(st: Dictionary, side: Sim.SideState, u: Sim.Unit) -> float:
 
 # Dragon form (6 Dragonkin): as a round begins, the side's strongest unit that isn't one yet becomes a Dragon, for good
 static func crown(st: Dictionary, side: Sim.SideState) -> void:
-	if side.lv("Dragonkin") < 6: return
+	if side.lv("Dragonkin") < 6 and not Sim.cmdV(side, "dragon"): return
 	var best: Sim.Unit = null
 	var most := 0.0
 	for u: Sim.Unit in st.units:
@@ -29,7 +29,7 @@ static func crown(st: Dictionary, side: Sim.SideState) -> void:
 		var s := (u.hp + u.shield) * u.dmg / u.ivl
 		if s > most: most = s; best = u
 	if best == null: return
-	var k := Sim.C("dragonK")
+	var k := Sim.C("dragonK") if not Sim.cmdV(side, "dragon") else Sim.cmdV(side, "dragon")
 	best.dragon = true
 	best.maxHp *= k; best.hp *= k; best.shield *= k; best.dmg *= k
 	best.vet *= k   # a hero stays one as he is renewed

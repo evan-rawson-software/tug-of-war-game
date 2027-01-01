@@ -33,6 +33,7 @@ const DEFAULTS := {
 	"toll": 0.8,        # Ysolt: how much of the gold that a building's units will bring as they die it takes off the price in its head
 	"one": 0.6,         # Ilvane: a new building of her tower's element counts this much more
 	"wave": true,       # Oren: sends his wave (Sim.DragonTide.wave) as soon as it does much, looked at twice a second
+	"small_k": 1.0, "legion_k": 1.0, "rise_k": 1.25, "mimic_k": 1.5, "save": 1.0,
 	"tower": 0,         # upgrades the tower to this level (0: never, as the aim for win rates is set)
 	"tower_from": 1,    # from this round on
 	"tower_per": 1,     # at most this many levels a round
@@ -104,6 +105,9 @@ static func spot(side: Sim.SideState, def: Dictionary, carry, paid := false) -> 
 					elif not aura and n.def.kind == "aura" and not Sim.has_same(real, n): v += 2.0
 				if def.get("unit") != null and def.unit.traits.has("recast"):   # the Casting Floor: beside the carry
 					if carry != null and Sim.has_same(real, carry): v += 6.0
+				elif Sim.cmdV(side, "mimic") and not aura:
+					for n in real:
+						if n.def.kind == "spawner" and Sim.base_id(n.def) != Sim.base_id(def): v += 1.0 + (1.0 if carry != null and is_same(n, carry) else 0.0)
 				elif carry != null and not aura and Sim.has_same(real, carry): v -= 1.5
 				v += 1.2 * Sim.leyPull(side, g)
 				if Sim.truthy(side.rules.get("hermit")) and not aura and (carry == null or not is_same(carry.def, def)):
@@ -213,6 +217,8 @@ func build(st: Dictionary, ids: Array, want := "") -> void:
 	_least = 0.0
 	_buy(st, ids, want)
 	tame_best(st, _least * 0.3)   # what is left over would only wait for the next round
+	for b: Sim.Building in (st.sides[me] as Sim.SideState).placed:   # what Hadrum's free levels reach
+		if Sim.needsPath(b, b.level): Sim.choosePath(st, me, b.uid, path_for(st, me, b))
 	if Sim.riven(st): EnemyAi.pickRoads(st, me, o.road)
 	if Sim.Outpost.on(st) and o.outpost: Sim.Outpost.pickBest(st, me)
 
@@ -265,12 +271,14 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			var more := 0.6 * (_spawners(touch) - 1) if Sim.truthy(side.rules.get("lattice")) else 0.0
 			if d.aura.get("champion") and int(carry.def.unit.n) > 1: more += 2.0
 			if d.has("commander"): more += 1.0
-			opts.append([(3.0 + more) / Sim.cost(side, d) * 100.0, func(): return put(st, d, placed_of(side, cd))])
+			opts.append([(3.0 + more) / maxf(300.0, Sim.cost(side, d)) * 100.0, func(): return put(st, d, placed_of(side, cd))])
 		var lone: bool = Sim.truthy(side.rules.get("lone"))
 		for d in spawners:
 			var c := Sim.cost(side, d)
 			if c > side.gold or Sim.usedUp(side, d): continue
 			var k: float = (0.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else (1.15 if lone else 1.0)
+			if Sim.cmdV(side, "rise"): k *= o.rise_k
+			if Sim.cmdV(side, "small") and d.shape.reduce(func(a, x): return a + x.count("#"), 0) <= int(Sim.cmdV(side, "small")): k *= (float(d.unit.n) + 1) / float(d.unit.n)
 			if Sim.cmdV(side, "copies"): k = 1.0 + 0.3 * mini(4, Sim.copiesPlaced(side, d))   # Pell
 			if d.has("commander"): k *= o.own
 			if Sim.cmdV(side, "towerEl") and side.towerEl != "" and not here.has(Sim.base_id(d)) and Sim.elementIn(side, d) == side.towerEl and side.counts.get(side.towerEl, 0) < 6: k *= 1.0 + float(o.one)
@@ -280,6 +288,8 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			if Sim.truthy(side.rules.get("bell")): k *= 1.4    # it comes twice this round
 			if Sim.truthy(side.rules.get("drill")) and d.unit.kind != cd.unit.kind and Sim.pennantKinds(side) == 1: k *= 0.35   # it would end the bonus
 			var w: float = power(d, 1) * (1.0 + rate(d)) * ring.call(d)
+			if Sim.cmdV(side, "legion"):   # one more building makes the whole army stronger
+				w += float(o.legion_k) * 2.0 * Sim.cmdV(side, "legion") / (1 + Sim.cmdV(side, "legion") * side.placed.size()) * side.placed.reduce(func(a, b): return a + (power(b.def, b.level) if b.def.kind == "spawner" else 0.0), 0.0)
 			if st.cart != null: w *= 1.0 + float(o.crowd) * (float(d.unit.n) - 1)
 			if o.pick_up and not _room(side, d):
 				var way = way_for(side, d, carry, worth)
@@ -305,6 +315,10 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 		if side.cages.size() and side.pet < 0:
 			_least = opts.reduce(func(m, x): return maxf(m, x[0]), 1e-6)
 			if tame_best(st, _least): continue
+		if Sim.cmdV(side, "treasure") and side.gold < 100.0 * Sim.cmdV(side, "treasureMax") / Sim.cmdV(side, "treasure") + 200:   # Veyra: gold kept makes the whole army stronger as long as it is kept
+			var tr := Sim.cmdV(side, "treasure")
+			var per: float = float(o.save) * 2.0 * tr / 100.0 / (1 + minf(Sim.cmdV(side, "treasureMax"), tr * side.gold / 100.0)) * side.placed.reduce(func(a, b): return a + (power(b.def, b.level) if b.def.kind == "spawner" else 0.0), 0.0)
+			opts = opts.filter(func(x): return x[0] > per)
 		var did := false
 		for op in Sim.ssort(opts, func(a, b): return b[0] - a[0]):
 			if op[1].call():
@@ -315,6 +329,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 # Ysolt: a building's price, less what its units bring as they die over the next rounds
 func _net(st: Dictionary, side: Sim.SideState, d: Dictionary, c: float) -> float:
 	var back := Sim.cmdV(side, "toll") * float(o.toll)
+	if c <= 0: return 10.0
 	return c if back == 0 else maxf(0.35 * c, c - back * float(d.unit.n) * clampf(10.0 - st.round, 0.0, 5.0))
 
 # the highest step of 2, 4 or 6 that one more of this building would switch on for you, or 0

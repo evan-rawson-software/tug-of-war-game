@@ -263,6 +263,8 @@ func best_building(ids: Array, rolls: Array) -> Array:
 		if sp.size() < 2: s += -0.3 if aura else 0.3
 		if aura and auras >= (3 if rules.get("lattice") else 2): s -= 0.15
 		if hits_air(ids[i]) and not sp.any(hits_air): s += 0.1
+		var lead = GD.commander(o.commander) if o.commander != "" else null
+		if lead != null and not aura and Sim.truthy(lead.v.get("small")) and d.shape.reduce(func(a, x): return a + x.count("#"), 0) <= int(lead.v.small): s += 0.25 / float(d.unit.n) + 0.05
 		if o.commander == "ysolt" and not aura: s += o.plan * (clampf(d.unit.n, 1, 4) - 2)
 		if o.commander == "pell" and not aura: s += o.plan * pool.count(ids[i])
 		if o.commander == "ozrith" and Run.traitOf(rolls[i]) != "" and not run.pool.any(func(e): return e.get("trait", "") == Run.traitOf(rolls[i])): s += o.plan

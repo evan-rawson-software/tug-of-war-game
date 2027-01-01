@@ -662,6 +662,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	for c in tiles(def, rt):
 		side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed.append(b)
+	side.placedN += 1
 	b.deal = deal
 	side.dealUsed = true
 	recount(side)
@@ -734,8 +735,9 @@ static func priced(gold: float) -> float:
 	return jround(gold / C("priceStep")) * C("priceStep")
 
 static func cost(side: SideState, def: Dictionary) -> float:
+	if cmdV(side, "third") and side.placedN % int(cmdV(side, "third")) == int(cmdV(side, "third")) - 1: return 0.0
 	var twin := C("twinCost") if truthy(side.rules.get("twin")) and owned(side).any(func(b): return base_id(b.def) == base_id(def)) else 1.0   # the relic Twin Seal
-	return priced(float(def.cost) * beggar(side, def) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
+	return priced(float(def.cost) * beggar(side, def) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0) * orf(cmdV(side, "cheap"), 1.0))
 
 # Magra: whether the next building is the round's first, which costs less
 static func dealOpen(side: SideState) -> bool:
@@ -968,7 +970,7 @@ static func pathVal(b, L: int = 0) -> float:
 	return float(p.v) * pathK(L if L else b.level) if truthy(p.get("grow")) else float(p.v)
 
 static func mineCost(side: SideState):
-	return null if side.mine >= int(C("mineMax")) or side.twists.has("veins") else C("mineBaseCost") + C("mineStepCost") * side.mine
+	return null if side.mine >= int(C("mineMax")) or side.twists.has("veins") else priced((C("mineBaseCost") + C("mineStepCost") * side.mine) * cmdV(side, "mineCost", 1.0))
 
 static func towerCost(side: SideState):
 	return null if side.towerLvl >= int(C("towerMax")) else C("towerUpCost") + C("towerUpStep") * side.towerLvl
@@ -1154,6 +1156,12 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	if isHero(b.def):
 		for a in known(b.def, L): s.traits.merge(a.gives, true)
 	if shares(side) or truthy(s.traits.get("chimera")) or not is_same(made, b.def): _spread(side, b, s.traits)   # a Casting Floor's own trait too
+	if cmdV(side, "mimic"): mimic(side, b, s.traits)
+	if cmdV(side, "traitK"):
+		for x in GD.RUN.TRAITS:
+			var has_it = s.traits.get(x.id)
+			if has_it is Dictionary: s.traits[x.id] = has_it.merged({"dmg": float(has_it.dmg) * cmdV(side, "traitK")}, true)
+			elif truthy(has_it): s.traits[x.id] = float(has_it) * cmdV(side, "traitK")
 	if truthy(s.traits.get("volatile")): s.traits.volatile = s.traits.volatile.merged({"dmg": float(s.traits.volatile.dmg) * lvl}, true)   # it grows with the level, as health and damage do
 	if truthy(s.traits.get("shielded")): s.traits.shielded = float(s.traits.shielded) * lvl   # so does this
 	for n in auraTouch(side, b):
@@ -1239,6 +1247,12 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		s.traits.reach = true
 	if truthy(side.rules.get("pennant")):
 		s.dmg *= 1 + C("pennantStep") * pennantKinds(side)
+	var army := 1.0 + cmdV(side, "legion") * side.placed.size()
+	if cmdV(side, "treasure"): army += minf(cmdV(side, "treasureMax"), cmdV(side, "treasure") * (side.saved if side.saved >= 0 else side.gold) / 100.0)
+	if cmdV(side, "swell"): army += cmdV(side, "swell") * floorf(side.now / cmdV(side, "swellEvery", 3.0))
+	s.hp *= army
+	s.dmg *= army
+	if cmdV(side, "small") and s.n > 0 and b.def.kind == "spawner" and b.def.shape.reduce(func(a, x): return a + x.count("#"), 0) <= int(cmdV(side, "small")): s.n += 1
 	relicStats(side, b, s)
 	if onLey(side, b):
 		s.dmg *= 1 + float(side.twists.ley.dmg)
@@ -1305,6 +1319,15 @@ static func traitsOn(side: SideState, b: Building) -> Array:
 # the different traits in a base, in the order of RUN.TRAITS
 static func traitsIn(side: SideState) -> Array:
 	return GD.RUN.TRAITS.map(func(x): return x.id).filter(func(id): return side.placed.any(func(b): return b.def.get("trait", "") == id))
+
+# Ozrith (prototype): the abilities of the units of adjacent buildings, for those that spawn units
+const NO_MIMIC := ["titan", "muster", "recast", "song", "graves", "tamer", "chimera", "hoard", "brood", "hatch", "lonely", "surge"]
+static func mimic(side: SideState, b: Building, t: Dictionary) -> void:
+	if b.def.kind != "spawner" or b.held: return
+	for n in neighbors(side, b):
+		if n.def.kind != "spawner" or n.def.get("unit") == null: continue
+		for k in n.def.unit.traits:
+			if not NO_MIMIC.has(k) and not t.has(k): t[k] = n.def.unit.traits[k]
 
 static func _spread(side: SideState, b: Building, t: Dictionary) -> void:
 	if b.def.kind != "spawner": return
@@ -1745,6 +1768,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	while i < spec.n:
 		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (st.laneLen - 2 - st.rng.next() * 4)
 		if ahead: pos += (Outpost.pos(st) - 6) * (1 if side.team == 0 else -1)
+		elif cmdV(side, "ride"): pos += cmdV(side, "ride") * st.laneLen * (1 if side.team == 0 else -1)
 		var u = makeUnit(st, si, spec, pos, b.uid, made.faction, elementIn(side, made), false, null, b.strip)
 		if i < paid: u.bounty = worth
 		u.extra = i >= own
@@ -1952,6 +1976,8 @@ static func startRound(st: Dictionary) -> bool:
 	for side in st.sides:
 		var si: int = side.idx
 		var tm: int = side.team
+		side.saved = side.gold
+		side.saved0 = side.gold
 		side.bountyRound = 0.0
 		side.tollRound = 0.0
 		side.deathsRound = 0
@@ -1977,6 +2003,7 @@ static func startRound(st: Dictionary) -> bool:
 		if cmdV(side, "tame"): comeTamed(st, side)
 		DragonTide.crown(st, side)
 		side.tideT = 0.0
+		side.waveT = cmdV(side, "autoWave") - cmdV(side, "firstWave", cmdV(side, "autoWave"))
 		gleam(st, side)
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
 			var front: float = 2.0 if tm == 0 else st.laneLen - 2
@@ -3360,6 +3387,12 @@ static func step(st: Dictionary, dt: float) -> void:
 	# Stampede: which sides run at double speed now (6 Beastkin, the first seconds of every third round)
 	for s: SideState in st.sides:
 		if s.lv("Tidefolk") >= 2: DragonTide.tide(st, s, dt)
+		if cmdV(s, "autoWave"):
+			s.waveT += dt
+			if s.waveT >= cmdV(s, "autoWave") - 1e-6:
+				s.waveT = 0.0
+				s.waveRound = 0
+				DragonTide.wave(st, s.idx)
 	var stampede: Array[bool] = []
 	var drums: bool = st.round % int(C("stampedeEvery")) == 0 and st.t < C("stampedeTime")
 	for s: SideState in st.sides:
@@ -3950,9 +3983,10 @@ static func payKill(st: Dictionary, u: Unit, by_tower: bool) -> void:
 static func pay(st: Dictionary, team: int, n: int, at: Dictionary) -> void:
 	for s: SideState in st.sides:
 		if s.team != team: continue
-		s.gold += n
-		s.bounty += n
-		s.bountyRound += n
+		var more := int(n * cmdV(s, "bountyK", 1.0))
+		s.gold += more
+		s.bounty += more
+		s.bountyRound += more
 	st.golds.append({"n": n, "team": team}.merged(at))
 
 # how many of CFG.gateMarks (shares of its health) a tower is down to
@@ -4064,6 +4098,10 @@ static func endRound(st: Dictionary) -> void:
 		s.cages = cagesOf(s)
 		s.catches = []
 		s.dealUsed = false
+		s.saved = -1.0
+		if cmdV(s, "rise") and st.round % int(cmdV(s, "rise")) == 0:
+			for b in s.placed: b.level += 1
+		if cmdV(s, "interest"): s.gold += minf(cmdV(s, "interestMax", 1e9), priced((s.saved0) * cmdV(s, "interest")))
 		setUnlocked(s, st.round)
 	if st.echo != null:
 		st.sides[1].gold = 0.0

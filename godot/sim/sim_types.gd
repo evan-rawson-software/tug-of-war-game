@@ -561,6 +561,10 @@ class SideState:
 	var thunderT: float = 0.0
 	var tideT: float = 0.0        # Rising Tide: seconds since its last wave
 	var waveRound: int = 0        # Oren: the round he last sent his wave in
+	var waveT: float = 0.0
+	var placedN: int = 0
+	var saved: float = -1.0
+	var saved0: float = 0.0
 	var shotN: int = 0            # Oren: how often his tower has shot
 	var thunderDmg: float = 0.0
 	# Only for the screen (battle_ui/bonus_signs.gd), nothing here reads it: what its big bonuses did since this round of combat began. A faction's
