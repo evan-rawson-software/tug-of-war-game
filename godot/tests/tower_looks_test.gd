@@ -34,7 +34,10 @@ func run() -> bool:
 	Tower._ink_asked["test"] = [WorkerThreadPool.add_task(func(): got.read = true), got]
 	field.free(); fx.free()
 	ok(Tower._ink_asked.test[0] == -1 and got.has("read"), "a tower that goes waits for what was read ahead, and keeps it")
-	Tower._ink_asked.erase("test")
+	Tower._ink_asked[Tower.ink_name(2)] = [-1, {}]
+	Tower.trim([1, 2])
+	ok(not Tower._ink_asked.has("test") and Tower._ink_asked.has(Tower.ink_name(2)), "the next battle lets go of it, unless one of its towers can come to wear it")
+	Tower._ink_asked.clear()
 	return true
 
 func battle(o := {}) -> void:

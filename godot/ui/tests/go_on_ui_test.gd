@@ -30,6 +30,7 @@ func win(tier := 0) -> Dictionary:
 	main.finish_standin(true)
 	ok(await until(func(): return main.screen_name == "end" and not main.busy), "falls")
 	await frames()
+	ok(Node.get_orphan_node_ids().map(func(i): return instance_from_id(i)).all(func(n): return not (n is HBoxContainer) or n.get_parent() != null or n.get_theme_constant("separation") != 24), "the end screen leaves no row without a place")
 	return main.run
 
 # his prize: a boon, a relic and a building, and then the map

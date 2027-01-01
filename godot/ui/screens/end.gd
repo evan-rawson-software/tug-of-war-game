@@ -79,6 +79,7 @@ func enter(o := {}) -> void:
 	if float(tower.get("hp", 0)) > 0: tb.add_child(Kit.chip(Icons.glyph("walls", Pal.INK, 80), "+%d" % int(tower.hp), "InkBold", 40, "Tower health"))
 	if float(tower.get("dmg", 0)) > 0: tb.add_child(Kit.chip(Icons.glyph("arrows", Pal.INK, 80), "+%d" % int(tower.dmg), "InkBold", 40, "Tower damage"))
 	if tb.get_child_count(): v.add_child(tb)
+	else: tb.free()
 	var boons := BoonUI.owned(run)
 	if not boons.is_empty():
 		var bb := Kit.hbox(24)
