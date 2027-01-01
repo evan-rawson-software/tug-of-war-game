@@ -33,7 +33,7 @@ func enter(_d := {}) -> void:
 	var gap := 14 if items.size() < 8 else 10
 	var w := mini(WARE_W, (1196 - gap * (items.size() - 1)) / maxi(1, items.size()))
 	_stock(items, {"inspector": box, "columns": items.size(), "width": w, "gap": gap})
-	_shelf.set_meta("tut", "shopWares")
+	_shelf.set_meta("tut", "shopWares"); _shelf.set_meta("tut_over", 22.0)   # the Deal plates
 	col.add_child(centered(_shelf))
 	col.add_child(Kit.spacer(0, 0, true))
 	col.add_child(_deck_row(true, box))
