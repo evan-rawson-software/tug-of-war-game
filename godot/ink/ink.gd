@@ -6,6 +6,7 @@
 extends RefCounted
 
 const DIR := "res://assets/ink/"
+const Pack := preload("res://godot/ink/pack.gd")
 const FILL := preload("res://godot/ink/shaders/ink_unit.gdshader")
 const FILL_B := preload("res://godot/ink/shaders/ink_building.gdshader")
 const LINE := preload("res://godot/ink/shaders/ink_line.gdshader")
@@ -87,7 +88,10 @@ static func source(path: String, n: Node = null) -> Source:
 	if own:
 		var ps = load(path) if ResourceLoader.exists(path) else null
 		if ps is PackedScene: n = ps.instantiate()
-	if n != null:
+	if Pack.has(n):
+		s.groups = Pack.open(n)
+		if s.groups.has("base"): s.box = _box(s.groups.base[Mesh.ARRAY_VERTEX])
+	elif n != null:               # (one that was never packed)
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			if mi.mesh == null or mi.mesh.get_surface_count() == 0: continue
 			s.groups[String(mi.name)] = mi.mesh.surface_get_arrays(0)
@@ -102,6 +106,11 @@ static func source(path: String, n: Node = null) -> Source:
 		for k in SLOTS: var c := Color((P.get(k, PAL[k]) as Array)[i]); s.pal.append(Vector3(c.r, c.g, c.b))
 	_src[path] = s
 	return s
+
+static func _box(v: PackedVector3Array) -> AABB:
+	var b := AABB(v[0], Vector3.ZERO)
+	for p in v: b = b.expand(p)
+	return b
 
 # does a look show a group? el: the element's name; tier 0..2; lev 0..2; roll 0 worn, 1 good, 2 flawless
 static func shows(g: String, S: Source, el: String, tier: int, lev: int, roll: int) -> bool:
@@ -142,11 +151,14 @@ static func mesh(S: Source, el: String, tier: int, lev: int, roll: int) -> Array
 # ---------- materials ----------
 static func _v(h: String) -> Vector3: var c := Color(h); return Vector3(c.r, c.g, c.b)
 # a unit's scene with only its body left in it, for the skeleton and the clips, and the parts its looks are made of: [PackedScene, Source]
+# (a full model is packed without a skeleton and clips: its light copy has the same ones)
 static var _scenes := {}
 static func unit_scene(path: String) -> Array:
 	if _scenes.has(path): return _scenes[path]
 	var n: Node = (load(path) as PackedScene).instantiate()
 	var S := source(path, n)
+	if Pack.has(n) and n.get_child_count() == 0: n.free(); n = (load(path.get_base_dir() + "/lod/" + path.get_file()) as PackedScene).instantiate()
+	if Pack.has(n): n.remove_meta(Pack.KEY)
 	for mi in n.find_children("*", "MeshInstance3D", true, false): if mi.name != "base": mi.free()
 	var ps := PackedScene.new(); ps.pack(n); n.free()
 	_scenes[path] = [ps, S]

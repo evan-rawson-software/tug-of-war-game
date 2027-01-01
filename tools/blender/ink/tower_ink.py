@@ -13,7 +13,7 @@ What breaks  d1 holes in the roof, a bent corner hat, cracks, lost battlements  
 The lane's camera sees the front left of the enemy's tower and the back right of yours, 60 degrees off the gate and off the back and 50 down: here at +x -y and at -x +y (HERO), on
 the corners 1 and 4, so every big break is made on both.
 Drawn at the keep's scale, where every stroke of ink_build.py has its natural size, and written K times as large: 1 m in the file is 0.8 in the lane. Front -Y, z = 0 the ground."""
-import os, sys, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import glob, os, sys, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ink_build import *
 import ink
 K = 3.
@@ -577,7 +577,7 @@ def make(lv, only=None):
             o.name = o.data.name = 'base'; o.data.transform(Matrix.Translation((0, 0, -.165))); f = os.path.join(OUTD, 't%d%s.glb' % (lv, g)); export([o], f, False); pack(f); o.name = 'x'
             json.dump({'id': 'x', 'shape': '#', 'top': GEM[lv], 'tier': meta['tier'], 'element': 'Light', 'palette': meta['palette'], 'sun': [0, .95, 0, 4.7]}, open(os.path.join(OUTD, 'meta', 't%d%s.json' % (lv, g)), 'w'))
         return
-    f = os.path.join(OUTD, 'tower_%d.glb' % lv); export([o for _, o in out], f, False); pack(f); import_file(f); json.dump(meta, open(os.path.join(OUTD, 'meta', 'tower_%d.json' % lv), 'w'), indent=1); print('INK TOWER', lv, 'bytes', os.path.getsize(f), '%.0f s' % (time.time() - t0))
+    f = os.path.join(OUTD, 'tower_%d.glb' % lv); export([o for _, o in out], f, False); pack(f, suns=sorted(glob.glob(os.path.join(OUTD, 'sun', 'tower_%d' % lv + '_d?.png')))); import_file(f); json.dump(meta, open(os.path.join(OUTD, 'meta', 'tower_%d.json' % lv), 'w'), indent=1); print('INK TOWER', lv, 'bytes', os.path.getsize(f), '%.0f s' % (time.time() - t0))
 def join(objs, name):
     for o in objs:
         for k in ('freev', 'free', 'tag', 'cut', 'bone'):

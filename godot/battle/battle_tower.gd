@@ -204,7 +204,7 @@ static func prefetch(lv: int, kd := "") -> void:
 	if lv < 0 or lv >= LEVELS: return
 	if BM.art() == "ink":
 		var n := ink_name(lv, kd)
-		if not _inks.has(n) and not _ink_asked.has(n) and ResourceLoader.exists(_ink_path(n)): _ink_asked[n] = _ink_files(n).filter(func(p): return ResourceLoader.load_threaded_request(p) == OK)
+		if not _inks.has(n) and not _ink_asked.has(n) and ResourceLoader.exists(_ink_path(n)): var got := {}; _ink_asked[n] = [WorkerThreadPool.add_task(func(): got.merge(_meshes(_ink_path(n)))), got]
 		return
 	if _models.has(lv) or _asked.has(lv) or BM.art() != "warband" or not ResourceLoader.exists(_path(lv)): return
 	if ResourceLoader.load_threaded_request(_path(lv)) == OK: _asked[lv] = ResourceLoader.load_threaded_request(_paint(lv)) == OK
@@ -241,19 +241,23 @@ static func model(lv: int) -> Dictionary:
 
 # ---------- Ink Legend ----------
 static var _inks := {}        # name (tower_3, magra_3) -> {mesh: [Mesh x6], src: [Ink.Source x6], sun: [[picture, box] x6], states, gem} or {} when it failed
-static var _ink_asked := {}   # name -> the files being read on another thread
+static var _ink_asked := {}   # name -> [the task that reads and unpacks its file on another thread, what it makes of it]
 static var _bits := {}        # the parts of bits.glb: name -> Mesh ({} when it failed), "src": what their materials are made from
 static var _kinds := {}       # kind -> whether all its levels are there
 static func ink_name(lv: int, kd := "") -> String:
 	if kd != "" and not _kinds.has(kd): _kinds[kd] = range(LEVELS).all(func(n): return ResourceLoader.exists(_ink_path("%s_%d" % [kd, n])))
 	return "%s_%d" % [kd if kd != "" and _kinds[kd] else "tower", lv]
 static func _ink_path(n: String) -> String: return INK_DIR + n + ".glb"
-static func _ink_files(n: String) -> Array: return [_ink_path(n)] + range(STAGES).map(func(d): return INK_DIR + "sun/%s_d%d.png" % [n, d])
 static func _meshes(path: String) -> Dictionary:
 	var ps = load(path) if ResourceLoader.exists(path) else null; var out := {}
 	if not ps is PackedScene: return out
 	var root: Node = ps.instantiate()
-	for mi in root.find_children("*", "MeshInstance3D", true, false): out[String(mi.name)] = mi.mesh
+	if Ink.Pack.has(root):
+		var parts := Ink.Pack.open(root)
+		for k in parts: out[k] = ArrayMesh.new(); out[k].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts[k])
+		out.suns = Ink.Pack.suns(root)
+	else:
+		for mi in root.find_children("*", "MeshInstance3D", true, false): out[String(mi.name)] = mi.mesh
 	root.free()
 	return out
 static func _source(path: String, palette: Dictionary) -> Ink.Source:
@@ -264,17 +268,17 @@ static func _source(path: String, palette: Dictionary) -> Ink.Source:
 static func ink_model(lv: int, kd := "") -> Dictionary:
 	var n := ink_name(lv, kd)
 	if _inks.has(n): return _inks[n]
-	for p in _ink_asked.get(n, []): ResourceLoader.load_threaded_get(p)      # (they are in the cache now: load() finds them)
-	_ink_asked.erase(n)
-	var out := {}; var j := INK_DIR + "meta/%s.json" % n; var M := _meshes(_ink_path(n))
+	var out := {}; var j := INK_DIR + "meta/%s.json" % n; var M := {}
+	if _ink_asked.has(n): WorkerThreadPool.wait_for_task_completion(_ink_asked[n][0]); M = _ink_asked[n][1]; _ink_asked.erase(n)
+	else: M = _meshes(_ink_path(n))
 	var meta = JSON.parse_string(FileAccess.get_file_as_string(j)) if FileAccess.file_exists(j) else null
 	if ink_bits().has("crystal") and meta is Dictionary and meta.states.size() == STAGES and range(STAGES).all(func(d): return M.has("d%d" % d)):
 		out = {"mesh": [], "src": [], "sun": [], "states": meta.states, "gem": float(meta.gem), "tier": int(meta.tier), "stone": meta.palette.own,
 			"gem_k": float(meta.get("gem_k", 1.0)), "studs": meta.get("studs", [2.10, 0.27]), "growth": meta.get("growth", [0, 0, 0, 1])}
 		for d in STAGES:
-			var b: Array = meta.states[d].sun; var pic := INK_DIR + "sun/%s_d%d.png" % [n, d]
+			var b: Array = meta.states[d].sun
 			out.mesh.append(M["d%d" % d]); out.src.append(_source("%s_d%d" % [n, d], meta.palette))
-			out.sun.append([load(pic) if ResourceLoader.exists(pic) else Ink._dark(), Vector4(b[0], b[1], b[2], b[3])])
+			out.sun.append([M.suns[d] if d < M.get("suns", []).size() else Ink._dark(), Vector4(b[0], b[1], b[2], b[3])])
 	else: BM.failed[_ink_path(n)] = "did not load"
 	_inks[n] = out
 	return out

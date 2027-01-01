@@ -10,7 +10,7 @@ One material for everything. What a vertex is made of sits in the UV: u = palett
 b part random, a = slot-specific (cloth: 0 top .. 1 hem; element shapes: 1 on the spine .. 0 on the edge, cut into hard colour bands).
 Groups: base; R_0 R_1 R_2 (only that rarity); W_0 W_1 W_2 (only that finish: worn, good, flawless); blade_good, blade_worn;
 E_<Element>_0 / _1 / _2 (from level 1, 4 and 9 up); E_<Element>_blade (level 9 up, in place of blade_*)."""
-import sys, os, ast, json, struct, random
+import sys, os, ast, json, struct, random, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path[:0] = [HERE, os.path.join(REPO, 'tools', 'blender', 'v2')]
 import bpy, bmesh, math
@@ -274,8 +274,9 @@ def export(objs, path, anim):
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(path), export_format='GLB', use_selection=True, export_yup=True, export_normals=True, export_texcoords=True, export_vertex_color='ACTIVE',
         export_all_vertex_colors=False, export_materials='NONE', export_extras=False, export_apply=False, **kw)
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
-def pack(path, cut=False):
-    """Writes the smoothed normal of every corner into TANGENT (the pen line grows along it; the skeleton turns it with the body), and packs the file. cut: a light copy; its thin edges need the normals weighed by angle."""
+def pack(path, cut=False, suns=()):
+    """suns: pictures that go into the same file as Godot imports it (godot/ink/tools/pack_import.gd); their mark here has it imported again when only they change.
+    Writes the smoothed normal of every corner into TANGENT (the pen line grows along it; the skeleton turns it with the body), and packs the file. cut: a light copy; its thin edges need the normals weighed by angle."""
     d = open(path, 'rb').read(); jl = struct.unpack('<I', d[12:16])[0]; j = json.loads(d[20:20 + jl]); b = d[28 + jl:]; out = bytearray(); views = []
     def read(i):
         a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); n = NC[a['type']]; x = np.frombuffer(b, CT[a['componentType']], a['count'] * n, o).reshape(-1, n)
@@ -328,6 +329,7 @@ def pack(path, cut=False):
             if keepmm[0]: a['min'], a['max'] = keepmm
     for n in j.get('nodes', []): n['name'] = n.get('name', '').replace('__L', '')
     while len(out) % 4: out.append(0)
+    if suns: j['asset']['extras'] = {'suns': hashlib.md5(b''.join(open(f, 'rb').read() for f in suns)).hexdigest()}
     j['bufferViews'] = views; j['buffers'] = [{'byteLength': len(out)}]; j['extensionsUsed'] = ['KHR_mesh_quantization']       # Godot reads the packed numbers, but refuses a file that says it must know the extension
     s = json.dumps(j, separators=(',', ':')).encode(); s += b' ' * (-len(s) % 4)
     open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(s) + len(out)) + struct.pack('<I4s', len(s), b'JSON') + s + struct.pack('<I4s', len(out), b'BIN\0') + out)
@@ -335,4 +337,4 @@ def import_file(path):
     """The import settings Godot must use: no generated detail levels, no compression (it would bend the smoothed normals)."""
     p = path + '.import'
     if os.path.exists(p): return
-    open(p, 'w').write('[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n[deps]\n\n[params]\n\nnodes/use_name_suffixes=false\nnodes/use_node_type_suffixes=false\nmeshes/ensure_tangents=false\nmeshes/generate_lods=false\nmeshes/create_shadow_meshes=false\nmeshes/light_baking=0\nmeshes/force_disable_compression=true\nanimation/import=true\nanimation/fps=24\n')
+    open(p, 'w').write('[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n[deps]\n\n[params]\n\nnodes/use_name_suffixes=false\nnodes/use_node_type_suffixes=false\nmeshes/ensure_tangents=false\nmeshes/generate_lods=false\nmeshes/create_shadow_meshes=false\nmeshes/light_baking=0\nmeshes/force_disable_compression=true\nimport_script/path="res://godot/ink/tools/pack_import.gd"\nanimation/import=true\nanimation/fps=24\n')

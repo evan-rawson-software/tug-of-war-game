@@ -10,6 +10,8 @@ const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 
 const TABS := [["sound", "Sound"], ["access", "Accessibility"], ["controls", "Controls"], ["display", "Display"], ["credits", "Credits"], ["debug", "Debug"]]
+# Debug has only the art sets to choose from, and the builds leave the older two out
+static func tabs() -> Array: return TABS.filter(func(x): return x[0] != "debug" or Units.older_art())
 # each: key, name, [value, label] choices, and a short line only where the name doesn't say enough
 const ACCESS := [
 	["colors", "Team colours", [["standard", "Standard"], ["safe", "Colourblind-safe"]], ""],
@@ -18,6 +20,7 @@ const ACCESS := [
 	["speed", "Battle speed", [["normal", "Normal"], ["slower", "Slower"], ["slowest", "Slowest"]], ""],
 	["calm", "Calm effects", [[false, "Off"], [true, "On"]], "No flashes, bouncing or shaking."],
 ]
+const Units := preload("res://godot/battle/battle_units.gd")
 const ControlsPage := preload("res://godot/ui/screens/settings_controls.gd")
 
 var main: Node
@@ -54,7 +57,7 @@ func build(start := "") -> void:
 	var side := Kit.vbox(10)
 	side.custom_minimum_size.x = 300
 	var g := ButtonGroup.new()
-	for tb in TABS:
+	for tb in tabs():
 		var b := Kit.btn(tb[1], "tab", func(): _switch(tb[0]))
 		b.toggle_mode = true
 		b.button_group = g
@@ -95,7 +98,7 @@ func default_focus() -> Control:
 
 func handle(e: InputEvent) -> bool:
 	if e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev"):
-		var keys := TABS.map(func(x): return x[0])
+		var keys := tabs().map(func(x): return x[0])
 		var i := keys.find(tab)
 		i = (i + (1 if e.is_action_pressed("tow_tab_next") else -1) + keys.size()) % keys.size()
 		_tabs[keys[i]].button_pressed = true

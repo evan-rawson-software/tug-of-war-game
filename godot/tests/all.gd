@@ -57,9 +57,9 @@ const AREAS := {
 	"godot/ui/": ["ui_run_test", "map_test", "small_screen_test", "relic_cards_test", "bonus_card_test", "uniques_ui_test", "hero_card_test"],
 	"godot/battle_ui/": ["says_test", "player_colors_test", "bonus_signs_test", "hud_test", "screen_test", "cart_view_test", "giant_ui_test", "controls_test", "build_box_test", "damage_list_test", "picking_test", "read_units_test", "report_test", "partners_test", "foe_gold_test", "wave_button_test"],
 	"godot/battle/": ["places_test", "hero_fx_test", "dragon_tide_fx_test", "entrances_test", "element_fx_test", "skeletons_test", "screen_test", "player_colors_test", "shots_test", "unit_motion_test", "tower_looks_test", "lands_test", "scars_test", "warlord_test", "lane_looks_test"],
-	"godot/ink/": ["places_test", "lands_test", "player_colors_test", "lane_looks_test", "tower_looks_test", "unit_models_test", "building_models_test"],
+	"godot/ink/": ["ink_pack_test", "places_test", "lands_test", "player_colors_test", "lane_looks_test", "tower_looks_test", "unit_models_test", "building_models_test"],
 	"project.godot": ["title_test"],
-	"assets/": ["unit_models_test", "building_models_test", "tower_looks_test", "sound_test", "relic_icons_test"],
+	"assets/": ["ink_pack_test", "unit_models_test", "building_models_test", "tower_looks_test", "sound_test", "relic_icons_test"],
 }
 
 var jobs: Jobs

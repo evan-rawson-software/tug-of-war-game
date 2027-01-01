@@ -27,7 +27,8 @@ var gw := 8
 var gh := 8
 var top := 0.32
 var _floor: MeshInstance3D
-var _mat: ShaderMaterial         # the painted floor
+var _mat: ShaderMaterial         # the painted floor (_painted())
+var _land                        # the battlefield it lies on
 var _ink_mat: ShaderMaterial     # the ink one
 var _state: Image
 var _state_tex: ImageTexture
@@ -42,16 +43,8 @@ func build(w: int, h: int, y: float, team_hex: String) -> void:
 	var pm := PlaneMesh.new(); pm.size = Vector2(gw + 0.5, gh + 0.5); g.mesh = pm
 	g.position.y = top - 0.015
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mat = ShaderMaterial.new(); _mat.shader = SHADER
-	_mat.set_shader_parameter("open_paint", load(PAINT + LOOK + "_open.png"))
-	_mat.set_shader_parameter("wild_paint", load(PAINT + LOOK + "_wild.png"))
-	if _noise == null:
-		var fn := FastNoiseLite.new(); fn.frequency = 0.02; fn.fractal_octaves = 3; fn.seed = 4
-		_noise = ImageTexture.create_from_image(fn.get_seamless_image(128, 128))
-	_mat.set_shader_parameter("noise", _noise)
 	_state = Image.create(gw + 2, gh + 2, false, Image.FORMAT_RG8); _state.fill(Color(1, 0, 0))
 	_state_tex = ImageTexture.create_from_image(_state)
-	_mat.set_shader_parameter("state", _state_tex)
 	_ink_mat = ShaderMaterial.new(); _ink_mat.shader = INK_SHADER
 	_ink_mat.set_shader_parameter("state", _state_tex); _ink_mat.set_shader_parameter("tiles", Vector2(gw, gh))
 	add_child(g)
@@ -59,12 +52,26 @@ func build(w: int, h: int, y: float, team_hex: String) -> void:
 	_wild = MeshInstance3D.new(); _wild.name = "Wild"; add_child(_wild)
 	_dress(team_hex)
 
+# the older art sets' painted floor, made when it is first asked for: the builds don't have its paintings
+func _painted() -> ShaderMaterial:
+	if _mat != null: return _mat
+	_mat = ShaderMaterial.new(); _mat.shader = SHADER
+	_mat.set_shader_parameter("open_paint", load(PAINT + LOOK + "_open.png"))
+	_mat.set_shader_parameter("wild_paint", load(PAINT + LOOK + "_wild.png"))
+	if _noise == null:
+		var fn := FastNoiseLite.new(); fn.frequency = 0.02; fn.fractal_octaves = 3; fn.seed = 4
+		_noise = ImageTexture.create_from_image(fn.get_seamless_image(128, 128))
+	_mat.set_shader_parameter("noise", _noise)
+	_mat.set_shader_parameter("state", _state_tex)
+	if is_instance_valid(_land) and _land.has_method("court"): _land.court(_mat)
+	return _mat
+
 static func inked() -> bool: return BM.art() == "ink" and ResourceLoader.exists(INK) and Ink.source(INK).groups.has("base")
 
 # the floor and the border in the art set in use
 func _dress(team_hex: String) -> void:
 	var ink := inked()
-	_floor.material_override = _ink_mat if ink else _mat
+	_floor.material_override = _ink_mat if ink else _painted()
 	_border.material_override = _ink_for(team_hex, true) if ink else null
 	_border.mesh = _ink_border(_row) if ink else Parts.mesh(DIR + "base_%s.glb" % LOOK, "all", func(_b): return true, team_hex, GLOW)
 
@@ -100,7 +107,8 @@ static func flag(team_hex: String) -> MeshInstance3D:
 # the battlefield it lies on (battle/lands/land.gd) may tone its painted floor. The ink one needs none of it: like all of Ink Legend it
 # undoes the tone curve of the picture it is in, so its colours are the same on every battlefield
 func on_land(field) -> void:
-	if field.has_method("court"): field.court(_mat)
+	_land = field
+	if _mat != null and field.has_method("court"): field.court(_mat)
 
 # unlocked, cells: the side's own (tile -> anything); soon: the tiles that open next round
 func sync(unlocked: Dictionary, cells: Dictionary, soon: Dictionary, team_hex: String) -> void:

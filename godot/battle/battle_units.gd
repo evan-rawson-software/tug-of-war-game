@@ -284,8 +284,11 @@ func slug_of(u) -> String:
 	_slug_of[u.name] = s
 	return s
 
+# are the two older art sets' models here? The builds leave them out (export_presets.cfg)
+static func older_art() -> bool: return ResourceLoader.exists("res://assets/units/v2/lod/grunt.glb")
 # the art set to draw: the command line's --art=classic|warband|ink, else Settings > Debug, else Classic
 static func wanted_art() -> String:
+	if not older_art(): return "ink"
 	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
 		if a.begins_with("--art="):
 			var v := a.substr(6).to_lower()
@@ -309,8 +312,7 @@ func _path(slug: String) -> String:
 			if ResourceLoader.exists(p): return p
 	return _file(slug, art_set)
 
-# the light copy: the builds leave the full Classic models out (export_presets.cfg), 99 MB that only a close look at a
-# Classic unit would show
+# the light copy
 static func _light(slug: String, art: String) -> String:
 	return ART_DIRS[art] + "lod/%s.glb" % MODEL.get(slug, slug)
 

@@ -15,7 +15,7 @@ A script towers/<kind>.py (keep2, keep3 and keep4 share keep.py: p.n is the numb
   p.top = dict(strip, z, r, tip)      what is burnt away at 20 %, and the rafters left: from the height z, r wide, to tip
   p.relic(p)                what of it still tells whose it was lies in the ruins
   p.T  the two torches      p.gems  the crystals ([p.gem] unless it says otherwise)      p.shift  where the middle of a round tower stands"""
-import importlib, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import glob, importlib, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tower_ink import *
 import tower_ink as TI
 import ink
@@ -210,7 +210,7 @@ def write(name, meta, t0):
             o.name = o.data.name = 'base'; o.data.transform(Matrix.Translation((0, 0, -.165))); f = os.path.join(O, '%s%s.glb' % (name, g)); export([o], f, False); pack(f); o.name = 'x'
             json.dump({'id': 'x', 'shape': '#', 'top': 3.2, 'tier': meta['tier'], 'element': 'Light', 'palette': meta['palette'], 'sun': [0, .95, 0, 4.7]}, open(os.path.join(O, 'meta', '%s%s.json' % (name, g)), 'w'))
         return
-    f = os.path.join(O, name + '.glb'); export([o for _, o in out], f, False); pack(f); import_file(f); json.dump(meta, open(os.path.join(O, 'meta', name + '.json'), 'w'), indent=1); print('INK TOWER', name, 'bytes', os.path.getsize(f), '%.0f s' % (time.time() - t0))
+    f = os.path.join(O, name + '.glb'); export([o for _, o in out], f, False); pack(f, suns=sorted(glob.glob(os.path.join(O, 'sun', name + '_d?.png')))); import_file(f); json.dump(meta, open(os.path.join(O, 'meta', name + '.json'), 'w'), indent=1); print('INK TOWER', name, 'bytes', os.path.getsize(f), '%.0f s' % (time.time() - t0))
 
 if __name__ == '__main__':
     for a in sys.argv[2:]: make(sys.argv[1], int(a.split('.')[0]), int(a.split('.')[1]) if '.' in a else None)
