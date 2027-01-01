@@ -241,7 +241,7 @@ static func model(lv: int) -> Dictionary:
 
 # ---------- Ink Legend ----------
 static var _inks := {}        # name (tower_3, magra_3) -> {mesh: [Mesh x6], src: [Ink.Source x6], sun: [[picture, box] x6], states, gem} or {} when it failed
-static var _ink_asked := {}   # name -> [the task that reads and unpacks its file on another thread, what it makes of it]
+static var _ink_asked := {}   # name -> [the task that reads and unpacks its file on another thread (-1: waited for), what it makes of it]
 static var _bits := {}        # the parts of bits.glb: name -> Mesh ({} when it failed), "src": what their materials are made from
 static var _kinds := {}       # kind -> whether all its levels are there
 static func ink_name(lv: int, kd := "") -> String:
@@ -269,7 +269,7 @@ static func ink_model(lv: int, kd := "") -> Dictionary:
 	var n := ink_name(lv, kd)
 	if _inks.has(n): return _inks[n]
 	var out := {}; var j := INK_DIR + "meta/%s.json" % n; var M := {}
-	if _ink_asked.has(n): WorkerThreadPool.wait_for_task_completion(_ink_asked[n][0]); M = _ink_asked[n][1]; _ink_asked.erase(n)
+	if _ink_asked.has(n): _wait(_ink_asked[n]); M = _ink_asked[n][1]; _ink_asked.erase(n)
 	else: M = _meshes(_ink_path(n))
 	var meta = JSON.parse_string(FileAccess.get_file_as_string(j)) if FileAccess.file_exists(j) else null
 	if ink_bits().has("crystal") and meta is Dictionary and meta.states.size() == STAGES and range(STAGES).all(func(d): return M.has("d%d" % d)):
@@ -282,6 +282,14 @@ static func ink_model(lv: int, kd := "") -> Dictionary:
 	else: BM.failed[_ink_path(n)] = "did not load"
 	_inks[n] = out
 	return out
+
+static func _wait(ask: Array) -> void:
+	if ask[0] >= 0: WorkerThreadPool.wait_for_task_completion(ask[0]); ask[0] = -1
+
+# A task nobody waits for keeps its meshes until the engine has closed, after the renderer they belong to: the game then crashed as it
+# quit. So a tower that goes waits for the looks read ahead and never worn (long done by then); what they read stays for the next battle.
+func _exit_tree() -> void:
+	for n in _ink_asked: _wait(_ink_asked[n])
 
 static func ink_bits() -> Dictionary:
 	if _bits.is_empty(): _bits = _meshes(INK_DIR + "bits.glb"); _bits.src = _source("tower_bits", {"stone": Ink.PAL.stone})

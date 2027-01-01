@@ -29,7 +29,12 @@ func run() -> bool:
 	_the_last_boss()
 	_whose()
 	_colours()
+	# a look read ahead and never worn (the game crashed as it closed, 2027-01-01); nothing is read ahead without a screen, so a task of our own
+	var got := {}
+	Tower._ink_asked["test"] = [WorkerThreadPool.add_task(func(): got.read = true), got]
 	field.free(); fx.free()
+	ok(Tower._ink_asked.test[0] == -1 and got.has("read"), "a tower that goes waits for what was read ahead, and keeps it")
+	Tower._ink_asked.erase("test")
 	return true
 
 func battle(o := {}) -> void:
