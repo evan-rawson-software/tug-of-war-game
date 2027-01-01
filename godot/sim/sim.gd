@@ -1907,7 +1907,7 @@ static func triggerSide(st: Dictionary, si: int) -> void:
 		if b.def.kind == "spawner":
 			if ebb(st, side, b): continue
 			spawnBuilding(st, si, b, 0.0, false, waves(side, b))
-			if st.t == 0.0 and rings(st, side, b):
+			if st.t == 0.0 and rings(st, side, b) and not sleeps(st, b):   # a Titan or an egg still asleep keeps its ring
 				side.rung[b.def.id] = true
 				spawnBuilding(st, si, b, 0.0, true, waves(side, b))
 	for x in retrigList(side):

@@ -115,9 +115,14 @@ func rows() -> void:
 	for u in ctl.st.units: if u.src == mine[2].uid and u.owner == 0: u.dead = true
 	again(); ok(row(0, grunt).gone and not row(0, ember).gone, "a cross with its last unit")
 	# a building sold keeps its row while its units do something, and a bonus that strikes by itself has one
-	var sold = mine.pop_front(); ctl.side().sold.append(sold); again()
+	var sold = mine.pop_front(); var its: Dictionary = sold.def
+	sold.def = its.merged({"id": its.id + "_2"}, true); ctl.side().sold.append(sold); again()   # another copy, as a deck has them
 	ok(row(0, ember).get("n", 0) == 2 and is_equal_approx(row(0, ember).dmg, 1400.0), "a sold building's units still count (%s)" % str(names(0)))
-	ctl.side().sold.erase(sold); mine.push_front(sold)
+	ctl.side().sold.erase(sold); sold.def = its; mine.push_front(sold); again()
+	var before: int = row(0, ember).n
+	var again_b = Sim.Building.new(); again_b.def = mine[0].def; again_b.dmgDone = 300.0; ctl.side().sold.append(again_b); again()
+	ok(row(0, ember).n == before, "sold and placed again, it is one copy still (%d, %d)" % [before, row(0, ember).n])
+	ctl.side().sold.erase(again_b)
 	ctl.side().tagCount.Tidefolk.dmgDone += 9000.0; again(); ok(names(0)[0] == "Rising Tide" and list.rows[0][0].icon != null, "Rising Tide's own damage has a row (%s)" % str(names(0)))
 	ctl.side().tagCount.Tidefolk.dmgDone = 0.0
 	# three a side, the best of them

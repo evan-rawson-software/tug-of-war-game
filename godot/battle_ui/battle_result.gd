@@ -152,7 +152,7 @@ func _credit_row(b, s = null) -> Dictionary:
 	var c: Array = b.counts()
 	var aura: bool = b.def.kind == "aura"
 	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": ctl.path_names(b),
-		"dmg": 0.0 if aura else c[0], "gate": b.gate, "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def,
+		"dmg": 0.0 if aura else c[0], "gate": b.gate, "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def, "sold": s != null and s.sold.has(b),
 		"dt": (b.def if s == null else Sim.madeAs(s, b)).unit.dt if b.def.get("unit") != null else ""}
 
 # a team's tower: its shots, and what the other team's units took off it. Partners share one

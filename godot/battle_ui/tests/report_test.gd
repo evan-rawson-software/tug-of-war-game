@@ -158,8 +158,10 @@ func run() -> bool:
 	c.side().restCount.dmgDone = 500.0
 	c.side().tagCount.Tidefolk.dmgDone = 300.0
 	var gone = Sim.Building.new(); gone.def = GD.DEF.u_shadow; gone.dmgDone = 200.0; c.side().sold.append(gone)
+	var twice = Sim.Building.new(); twice.def = gone.def; twice.dmgDone = 50.0; c.side().sold.append(twice)
 	var rep := open(c, Vector2i(1920, 1080))
 	await process_frame
+	ok(not tips(rep).any(func(x): return x.contains("copies, added together") and x.begins_with(gone.def.name)), "one building sold twice isn't two copies")
 	ok(not tips(rep).has("Healing") and not tips(rep).has("Kills") and tips(rep).has("Damage dealt"), "no column nobody has a number in")
 	ok(tips(rep.find_child("ReportDamage", true, false)).any(func(t): return t.begins_with("Bonuses")), "a row for what no building did")
 	for t in ["Rising Tide", GD.DEF.u_shadow.name]: ok(tips(rep.find_child("ReportDamage", true, false)).any(func(x): return x.begins_with(t)), "and one for " + t)

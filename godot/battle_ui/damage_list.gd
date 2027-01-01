@@ -172,16 +172,19 @@ func _rows_of(of: Array, living: Dictionary) -> Array:
 	var by := {}
 	var i: int = of[0].team; var own: bool = of[0] == ctl.side()
 	for s in of:
+		var copies := {}
 		for b in (Sim.owned(s) + s.sold if not last else ctl.fought[s.idx]):
 			var aura: bool = b.def.kind == "aura"
 			if aura and (not last or i == 1): continue
 			var id: int = s.idx * 100000 + b.uid
 			var c: Array = b.round_counts()
-			var met: bool = c[0] > 0.0 or c[1] > 0.0 or (_out.has(id) if not last else s.spawnLog.has(Sim.madeAs(s, b).unit.name) if not aura else not s.sold.has(b))
+			var met: bool = c[0] > 0.0 or c[1] > 0.0 or not s.sold.has(b) and (_out.has(id) if not last else s.spawnLog.has(Sim.madeAs(s, b).unit.name) if not aura else true)
 			if not met and (i == 1 or s.sold.has(b)): continue   # none of its units met this round
 			var key: String = b.def.name
 			if not by.has(key): by[key] = _row(s, b, by.size())
 			_add(by[key], b)
+			if s.sold.has(b) and copies.has(b.def.id): by[key].n -= 1   # sold and placed again: the same copy
+			copies[b.def.id] = true
 			if last or living.has(id) or not met: by[key].gone = false
 			if last and own and b.uid == ctl.sel_uid and not ctl.looking(): by[key].mine = true
 		_extra(by, "tamed%d" % s.idx, "Tamed", s.tameCount, Icons.faction("Beastkin", 96))
@@ -213,7 +216,7 @@ func _add(r: Dictionary, b) -> void:
 # a row that isn't a building's, once it has done something
 func _extra(by: Dictionary, key: String, title_: String, count, icon: Texture2D = null) -> void:
 	if count.round_counts()[0] <= 0.0: return
-	by[key] = {"key": key, "name": title_, "n": 0, "def": null, "icon": icon, "dmg": 0.0, "now": [0.0, 0.0, 0.0, 0], "all": [0.0, 0.0, 0.0, 0], "gone": false, "plus": false, "mine": false, "at": by.size(), "whose": -1}
+	if not by.has(key): by[key] = {"key": key, "name": title_, "n": 0, "def": null, "icon": icon, "dmg": 0.0, "now": [0.0, 0.0, 0.0, 0], "all": [0.0, 0.0, 0.0, 0], "gone": false, "plus": false, "mine": false, "at": by.size(), "whose": -1}
 	_add(by[key], count)
 
 # ---------- where things go ----------

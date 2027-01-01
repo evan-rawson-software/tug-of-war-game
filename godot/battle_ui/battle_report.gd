@@ -307,13 +307,14 @@ func _rows(buildings: Array, tower: Dictionary, rest: Array, tamed: Dictionary, 
 	out.sort_custom(func(a, b): return a.dmg + a.sup > b.dmg + b.sup)
 	return out
 
-# copies of one building as one row: how many, their numbers together, and each copy's level and path as a tip
+# copies of one building as one row: how many, their numbers together, and each copy's level and path as a tip. One sold and placed again is the same copy
 func _grouped(rows: Array) -> Array:
-	var by := {}
+	var by := {}; var met := {}
 	for r in rows:
 		if not by.has(r.name): by[r.name] = {"name": r.name, "def": r.def, "n": 0, "dmg": 0.0, "taken": 0.0, "healed": 0.0, "kills": 0, "sup": 0.0, "aura": r.aura, "dt": r.dt, "who": r.get("who", ""), "tip": []}
 		var g: Dictionary = by[r.name]
-		g.n += 1
+		if not met.has(r.def.id) or not r.get("sold", false): g.n += 1
+		met[r.def.id] = true
 		for k in ["dmg", "taken", "healed", "kills", "sup"]: g[k] += r[k]
 		if r.level: g.tip.append("Lv %d" % r.level + (", %s" % r.path_name if r.path_name != "" else ""))
 	return by.values()

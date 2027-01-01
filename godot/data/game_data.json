@@ -1235,7 +1235,7 @@
    "card": {"name": "Slumber", "text": "Every 3rd round, spawns a Titan (+30% health and damage each time)."},
    "paths": {
     "A": {"name": "Last tremor", "text": "On death, stuns up to 3 nearby enemies for 2s.", "v": 2, "fit": {"base": 1}, "grow": true},
-    "B": {"name": "Deep sleep", "text": "Each new Titan gains +50%.", "card": [["+30%", "+50%"]], "v": 0.5, "fit": {"base": 1.2}, "grow": true}
+    "B": {"name": "Deep sleep", "text": "Each new Titan gains +50% health and damage.", "card": [["+30%", "+50%"]], "v": 0.5, "fit": {"base": 1.2}, "grow": true}
    }
   },
   {
@@ -1346,7 +1346,7 @@
    "unit": {"name": "Dragon", "look": "o_storm", "n": 1, "hp": 240, "dmg": 24, "ivl": 1.4, "rng": 6, "spd": 8, "kind": "flying", "dt": "Magic", "at": "Heavy", "rad": 1.6, "traits": {"hatch": 4, "brood": 0.1}},
    "card": {"name": "Dragonbirth", "text": "Hatches every 2nd round from round 4. +10% health and damage per other Dragonkin building (max +60%)."},
    "paths": {
-    "A": {"name": "Elder blood", "text": "+15% per other Dragonkin building (max +90%).", "card": [["+10%", "+15%"], ["+60%", "+90%"]], "v": 0.15, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Elder blood", "text": "+15% health and damage per other Dragonkin building (max +90%).", "card": [["+10%", "+15%"], ["+60%", "+90%"]], "v": 0.15, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Molten breath", "text": "Attacks burn up to 3 enemies for 3s.", "v": 3, "fit": {"base": 1}, "grow": true}
    }
   },

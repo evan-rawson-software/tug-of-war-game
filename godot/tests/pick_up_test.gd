@@ -128,6 +128,13 @@ func _no_gain() -> void:
 	var were: int = b.units.filter(func(u): return u.side == 0).size()
 	Sim.startRound(b)
 	ok(b.units.filter(func(u): return u.side == 0).size() - were == twice / 2, "the bell doesn't ring again")
+	# a Titan's Cradle placed in a round it sleeps keeps its ring for later
+	var cr := Sim.newBattle(["c_cradle"], Sim.rollEnemy(4), {"player": {"rules": {"bell": true}}})
+	cr.sides[0].gold = 1e5
+	p = spot(cr.sides[0], GD.DEF.c_cradle)
+	Sim.place(cr, 0, "c_cradle", p[0], p[1], p[2])
+	Sim.startRound(cr)
+	ok(cr.sides[0].rung.is_empty(), "no ring used up while it sleeps")
 	# nor for one that was sold and placed again, with Veyra for all of its gold; another copy of it is a new one
 	_fight(b)
 	for again in 2:
