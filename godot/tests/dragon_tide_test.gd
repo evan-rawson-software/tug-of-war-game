@@ -296,6 +296,7 @@ func _bases() -> void:
 func _egg() -> void:
 	for rule in ["", "conch"]:
 		ok(_dragons(["q_egg", "h_earth"], {rule: 1} if rule != "" else {}) == [[4, 1], [6, 1], [8, 1]], "a Dragon in rounds 4, 6 and 8, %s" % ("with Tidecaller's Conch too" if rule != "" else "one each"))
+	ok(_dragons(["q_egg", "c_casting"], {"commander": "pell"}) == [[4, 1], [6, 1], [8, 1]], "a Casting Floor beside it makes no Dragons")
 
 # [round, how many Dragons come] over eight rounds of a base with these side by side
 func _dragons(ids: Array, rules: Dictionary) -> Array:

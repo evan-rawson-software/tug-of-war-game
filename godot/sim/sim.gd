@@ -708,7 +708,7 @@ static func recast(side: SideState, b: Building) -> Building:
 	if b.held or b.def.get("unit") == null or not truthy(b.def.unit.traits.get("recast")): return null
 	var best: Building = null
 	for n in neighbors(side, b):
-		if n.def.kind != "spawner" or truthy(n.def.unit.traits.get("recast")) or isHero(n.def) or n.def.unit.traits.has("titan"): continue
+		if n.def.kind != "spawner" or truthy(n.def.unit.traits.get("recast")) or own_time(n) or isHero(n.def): continue
 		if best == null or float(n.def.cost) * n.level > float(best.def.cost) * best.level: best = n
 	return best
 
