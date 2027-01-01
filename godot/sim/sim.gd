@@ -263,7 +263,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 	sides[1].foe = enemy
 	if st.twists.has("giant") and not st.strips:   # he needs one whole lane
 		st["giant"] = {"hp": 0.0, "max": 0.0, "dealt": [0.0, 0.0], "asleep": true, "side": -1, "round": 0, "unit": null, "pos": st.laneLen / 2, "joined": []}
-	# the team's one tower starts with a tower's life for every player (Evan, 2026-12-23), before anything a market, a level or a rule does to it
+	# both sides' one tower starts with a tower's life for every player (Evan, 2026-12-23, and the enemy's 2027-01-01), before anything a market, a level, a floor or a rule does to it
 	for i in 2:
 		var more: float = C("towerHp") * float(GD.COOP_CFG.towerGrow if i == 0 else GD.COOP_CFG.foeTowerGrow) * (n - 1)
 		sides[i].towerBase += more; sides[i].towerHp += more; sides[i].towerMaxHp += more

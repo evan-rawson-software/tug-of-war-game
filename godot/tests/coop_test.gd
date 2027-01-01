@@ -12,6 +12,7 @@ const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
 const Room := preload("res://godot/net/net_room.gd")
 const Tower := preload("res://godot/battle/battle_tower.gd")
 const Session := preload("res://godot/net/coop_session.gd")
+const StopCard := preload("res://godot/ui/core/stop_card.gd")
 
 var counts := {"mid-run boss fights": 0, "upgrades": 0, "dares": 0, "new elements": 0, "shared events": 0, "sundered fields": 0}
 
@@ -174,6 +175,7 @@ func _run_battle(coop: Dictionary, n: int, g: Value.Rand, quick: bool) -> void:
 		var head: Dictionary = s.opts.coop[q - 1].player.head if q else s.opts.player.head
 		for i in es.size():
 			ok(ids[i] in (s.opts.coop[q - 1].ids if q else s.playerIds) and not head.has(ids[i]), "a co-op building comes with its own roll, at level 1")
+	ok(Run.dareAt(coop.runs[0], node) != null or is_equal_approx(StopCard.tower_life(node), Sim.newBattle(s.playerIds, s.enemy, s.opts).sides[1].towerHp), "the map says how much health the team's enemy tower has")
 	var won := g.next() < 0.85
 	var st = null
 	if not quick:
@@ -447,7 +449,7 @@ func _stand_in_tower() -> void:
 	EnemyAi.standIn(st, 2)
 	ok(st.sides[2].towerLvl == 0, "no level that switches on nothing much")
 
-# ---- the lane grows with the team, and its one tower starts with a tower's life for every player ----
+# ---- the lane grows with the team, and each side's one tower starts with a tower's life for every player ----
 func _sizes() -> void:
 	var base: float = GD.CFG.towerHp
 	var solo := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"player": {"towerHp": 400}})
@@ -461,7 +463,9 @@ func _sizes() -> void:
 		ok(st.laneHalf > was.laneHalf and st.laneLen > was.laneLen, "%d players: a wider and longer lane than for one less" % n)
 		var t: Sim.SideState = st.sides[0]
 		ok(t.towerBase == base * n and t.towerHp == base * n + 400 and t.towerMaxHp == t.towerHp, "%d players: the tower begins with %s life" % [n, t.towerHp])
-		ok(st.sides[1].towerMaxHp == st.sides[1].towerBase + 300, "%d players: the enemy's tower with %s" % [n, st.sides[1].towerMaxHp])
+		var e: Sim.SideState = st.sides[1]
+		ok(e.towerBase == base * n and e.towerMaxHp == base * n + 300 and e.towerHp == e.towerMaxHp, "%d players: the enemy's tower too, with %s" % [n, e.towerHp])
+		ok(Tower.level_of(e) == 0, "%d players: and it looks like the plain one it is" % n)
 		var more: float = 1 + float(GD.COOP_CFG.foeStats[n - 1])
 		ok(range(st.sides.size()).all(func(i): return st.sides[i].edge == (more if i % 2 else 1.0)), "%d players: only the enemy's units are %s times as strong" % [n, more])
 		var last := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": extra, "enemy": {"rules": {"warlord": true}}})

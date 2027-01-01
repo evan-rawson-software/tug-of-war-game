@@ -130,6 +130,7 @@ func _the_bases_stand() -> void:
 		for b in s.placed: b.dmgDone = 900.0
 	break_gate()
 	ok(st.lord != null and range(st.sides.size()).all(func(i): return was[i].size() > 0 and was[i].all(func(b): return st.sides[i].placed.has(b))), "every base stands when he comes out")
+	ok(near(foe.towerMaxHp, 2 * GD.CFG.towerHp) and near(st.lord.hp, foe.towerMaxHp * GD.CFG.gateAt) and near(st.lord.maxHp, st.lord.hp), "and against two players he has half of a tower twice as tough")
 	ok(you.loadout.size() == 3 and st.sides[2].loadout.size() == 2, "and every card can still be built")
 
 # the battle report lists him among his buildings, by damage
