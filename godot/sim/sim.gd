@@ -2563,7 +2563,13 @@ static func comeBack(st: Dictionary, u: Unit, lamp: Building):
 	r.nth = u.nth
 	r.tamed = u.tamed; r.kin = u.kin
 	r.hero = u.hero; r.level = u.level   # a hero is one at once, not from the next round on,
-	r.upRound = u.upRound; r.upN = u.upN   # and what he can do once a round (Rebuild, Rebirth) stays used up
+	r.vet = u.vet
+	# and what it can do once a round stays used up: Rebuild, Rebirth, Too angry to die, Golden scales and Dragon form, which goes on, Kindle
+	# and Dread, a snare, the chain, and Kaelith's leap
+	r.upRound = u.upRound; r.upN = u.upN
+	r.angryRound = u.angryRound; r.guardRound = u.guardRound; r.formRound = u.formRound
+	r.sparked = u.sparked; r.snared = u.snared; r.hookOn = u.hookOn
+	if tr.has("wings"): r.sneakOn = u.sneakOn; r.behind = u.behind
 	if truthy(tr.get("flock")): st.sides[u.owner].flock = r
 	ab(st, "relight", r, r, 0.6)
 	st.sides[u.owner].did("q_lantern", 1)
