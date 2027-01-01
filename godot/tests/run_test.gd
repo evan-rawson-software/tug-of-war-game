@@ -4,6 +4,7 @@ extends "res://godot/tests/test.gd"
 
 const Value := preload("res://godot/bots/value_bot.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
+const Coop := preload("res://godot/run/coop.gd")
 
 var counts := {}   # how often each choice came up
 var ends := {}
@@ -31,7 +32,7 @@ func run() -> bool:
 				"rerolls", "shopBuys", "shopSells", "relicsBought", "slotBuys", "retags", "eventUps", "bargains", "stars", "vats", "upgradeNodes", "eliteRelics", "variantBattles",
 				"relicBattles", "midbossFights", "midbossPrizes", "noRoom", "soldForRoom", "swaps"]:
 			ok(counts.has(k), "never exercised: " + k)
-	return _acts() and _lost_relic() and _spawner_first()
+	return _acts() and _lost_relic() and _spawner_first() and _superb_start()
 
 # ---- the buildings: no economy buildings remain (Evan, 2026-12-18), and every one has its two upgrade paths ----
 func _data() -> bool:
@@ -249,6 +250,7 @@ func _start_shop(r: Dictionary, g: Value.Rand) -> void:
 	if not r.shop.has("checked"):
 		r.shop.checked = true
 		ok(it.size() == C.startStock and _unique(it.map(func(x): return x.id)) and it.all(func(x): return x.kind == "building" and x.price == C.price[GD.DEF[x.id].rarity] and not x.sold), "starting stock")
+		ok(it.any(func(x): return Run.rollRank(x.roll) >= int(C.startRoll)) and it.all(func(x): return _offered_roll(x.roll)), "a Superb building in the starting stock")
 		ok(not Run.leave(r) and not Run.canStart(r) and not Run.shopSell(r, "k1"), "a run cannot begin with nothing bought")
 	var c0: float = r.crowns
 	if r.shop.rerolls and g.next() < 0.2:
@@ -748,6 +750,40 @@ func _acts() -> bool:
 	return true
 
 # ---- a save or an Echo that holds a relic that has left the game (Kinship Rune) still loads and plays ----
+# every starting shop has a Superb building or better you can buy, whoever leads, in Endless and for each player of a team; the same seed
+# has the same one, the rest of the stock is what it was, and the reroll promises nothing
+func _superb_start() -> bool:
+	var C := Run.CFG()
+	var want := int(C.startRoll)
+	ok(C.rollRanks[want].name == "Superb", "startRoll is Superb")
+	var high := func(r: Dictionary) -> Array: return r.shop.items.filter(func(x): return Run.rollRank(x.roll) >= want)
+	var by_chance := 0
+	var bare := 0
+	var k := 0
+	for leader in [""] + GD.RUN.COMMANDERS.map(func(c): return c.id):
+		for s in 12:
+			k += 1
+			var r := Run.newRun(k, 0, leader, s % 2 == 1)
+			var at := " (%s, seed %d)" % [leader, k]
+			ok(high.call(r).size() > 0 and high.call(r).all(func(x): return x.price <= r.crowns), "a Superb building you can buy" + at)
+			ok(JSON.stringify(r) == JSON.stringify(Run.newRun(k, 0, leader, s % 2 == 1)), "the same seed, the same stock" + at)
+			C.startRoll = 0
+			var was := Run.newRun(k, 0, leader, s % 2 == 1)
+			C.startRoll = want
+			var other: Array = range(r.shop.items.size()).filter(func(i): return JSON.stringify(r.shop.items[i]) != JSON.stringify(was.shop.items[i]))
+			if high.call(was).size(): by_chance += 1
+			ok(other.size() == (0 if high.call(was).size() else 1) and r.rng == was.rng, "only one building rolls again, and only when none is Superb" + at)
+			for i in other:
+				var x: Dictionary = r.shop.items[i]
+				ok(x.id == was.shop.items[i].id and x.price == was.shop.items[i].price and Run.rollRank(x.roll) == want and Run.traitOf(x.roll) == Run.traitOf(was.shop.items[i].roll) \
+					and Run.isAether(x.roll) == Run.isAether(was.shop.items[i].roll), "it is the same building with a Superb roll" + at)
+			ok(Run.shopReroll(r) and r.shop.items.size() == C.startStock, "the free reroll" + at)
+			if high.call(r).is_empty(): bare += 1
+	ok(by_chance > 0 and bare > 0, "some have one by chance, and a reroll may have none (%d, %d)" % [by_chance, bare])
+	for s in 5:
+		for x in Coop.newCoop(s, ["Evan", "Bryn", "Cato"], [null, "magra", "ozrith"]).runs: ok(high.call(x).size() > 0, "each player of a team has their own")
+	return true
+
 # the starting shop keeps the crowns for a first spawner. With today's crowns random runs hardly ever come to it, so it has a check of its own
 func _spawner_first() -> bool:
 	for s in range(1, 200):
