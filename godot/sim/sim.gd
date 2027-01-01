@@ -708,7 +708,7 @@ static func recast(side: SideState, b: Building) -> Building:
 	if b.held or b.def.get("unit") == null or not truthy(b.def.unit.traits.get("recast")): return null
 	var best: Building = null
 	for n in neighbors(side, b):
-		if n.def.kind != "spawner" or truthy(n.def.unit.traits.get("recast")) or titan(n) or isHero(n.def): continue
+		if n.def.kind != "spawner" or truthy(n.def.unit.traits.get("recast")) or isHero(n.def) or n.def.unit.traits.has("titan"): continue
 		if best == null or float(n.def.cost) * n.level > float(best.def.cost) * best.level: best = n
 	return best
 
@@ -1899,14 +1899,15 @@ static func triggerSide(st: Dictionary, si: int) -> void:
 
 # Tidecaller's Conch: whether a building's units come in waves, twice as many each time it spawns, whatever makes it spawn
 static func waves(side: SideState, b: Building) -> bool:
-	return truthy(side.rules.get("conch")) and not titan(b)
+	return truthy(side.rules.get("conch")) and not own_time(b)
 
-# Tidecaller's Conch: whether a building waits this round, for a Moonwell and Overclock too. A Titan keeps its own time. The waves begin again as the last boss comes out (gateBreaks): nobody faces him with an empty lane
+# Tidecaller's Conch: whether a building waits this round, for a Moonwell and Overclock too. A Titan and The Golden Egg keep their own time. The waves begin again as the last boss comes out (gateBreaks): nobody faces him with an empty lane
 static func ebb(st: Dictionary, side: SideState, b: Building) -> bool:
-	return truthy(side.rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 and b.def.kind == "spawner" and not titan(b)
+	return truthy(side.rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 and b.def.kind == "spawner" and not own_time(b)
 
-static func titan(b: Building) -> bool:
-	return b.def.get("unit") != null and truthy(b.def.unit.traits.get("titan"))
+# whether a building has rounds of its own to send units in: the Titan's Cradle and The Golden Egg
+static func own_time(b: Building) -> bool:
+	return b.def.get("unit") != null and (truthy(b.def.unit.traits.get("titan")) or truthy(b.def.unit.traits.get("hatch")))
 
 static func supportMult(L: int) -> float:
 	return 1 + C("supportDmg") + C("supportStep") * (L - 1)

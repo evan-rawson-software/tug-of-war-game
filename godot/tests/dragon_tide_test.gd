@@ -19,6 +19,7 @@ func run() -> bool:
 		_kaelith(); _nereza()
 	_whirlpool()
 	_bases()
+	_egg()
 	_veyra()
 	return true
 
@@ -290,6 +291,25 @@ func _bases() -> void:
 	for r in range(1, 9):
 		st.round = r
 		ok(Sim.sleeps(st, egg) == (r not in [4, 6, 8]) and Sim.hatches(egg.def, r) == [4, 4, 4, 4, 6, 6, 8, 8][r - 1], "a Dragon every second round from the fourth on (%d)" % r)
+
+# the rounds The Golden Egg sends a Dragon in, whatever else says when buildings spawn
+func _egg() -> void:
+	for rule in ["", "conch"]:
+		ok(_dragons(["q_egg", "h_earth"], {rule: 1} if rule != "" else {}) == [[4, 1], [6, 1], [8, 1]], "a Dragon in rounds 4, 6 and 8, %s" % ("with Tidecaller's Conch too" if rule != "" else "one each"))
+
+# [round, how many Dragons come] over eight rounds of a base with these side by side
+func _dragons(ids: Array, rules: Dictionary) -> Array:
+	st = Sim.newBattle(ids, {"pool": [], "opening": [], "seed": 5}, {"player": {"rules": rules}, "echo": {"rounds": []}})
+	st.sides[0].gold = 1e6; open_all(st.sides[0])
+	for i in ids.size(): Sim.place(st, 0, ids[i], i, 0)
+	var out := []
+	while st.round < 9:
+		Sim.startRound(st)
+		var n: int = st.units.filter(func(u): return u.name == "Dragon").size()
+		if n: out.append([st.round, n])
+		st.units.clear(); Sim.indexUnits(st)
+		Sim.endRound(st)
+	return out
 
 func _veyra() -> void:
 	for who in ["", "veyra"]:
