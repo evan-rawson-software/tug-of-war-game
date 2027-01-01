@@ -1324,7 +1324,7 @@ static func traitsIn(side: SideState) -> Array:
 const NO_MIMIC := ["titan", "muster", "recast", "song", "graves", "tamer", "chimera", "hoard", "brood", "hatch", "lonely", "surge"]
 static func mimic(side: SideState, b: Building, t: Dictionary) -> void:
 	if b.def.kind != "spawner" or b.held: return
-	for n in neighbors(side, b):
+	for n in neighbors(side, b) if cmdV(side, "mimic") < 2 else side.placed:
 		if n.def.kind != "spawner" or n.def.get("unit") == null: continue
 		for k in n.def.unit.traits:
 			if not NO_MIMIC.has(k) and not t.has(k): t[k] = n.def.unit.traits[k]
@@ -1985,6 +1985,10 @@ static func startRound(st: Dictionary) -> bool:
 	st.t = 0.0
 	indexUnits(st)
 	st.posIndex.load(st)
+	for side in st.sides:
+		if cmdV(side, "wash"):
+			for e in st.bySide[1 - side.team].duplicate():
+				if not e.dead and not e.lord and not e.giant: dealDamage(st, null, e, e.maxHp * cmdV(side, "wash"), null, {"count": side.restCount})
 	for side in st.sides:
 		var si: int = side.idx
 		var tm: int = side.team

@@ -105,7 +105,7 @@ static func spot(side: Sim.SideState, def: Dictionary, carry, paid := false) -> 
 					elif not aura and n.def.kind == "aura" and not Sim.has_same(real, n): v += 2.0
 				if def.get("unit") != null and def.unit.traits.has("recast"):   # the Casting Floor: beside the carry
 					if carry != null and Sim.has_same(real, carry): v += 6.0
-				elif Sim.cmdV(side, "mimic") and not aura:
+				elif Sim.cmdV(side, "mimic") == 1 and not aura:
 					for n in real:
 						if n.def.kind == "spawner" and Sim.base_id(n.def) != Sim.base_id(def): v += 1.0 + (1.0 if carry != null and is_same(n, carry) else 0.0)
 				elif carry != null and not aura and Sim.has_same(real, carry): v -= 1.5
@@ -288,6 +288,8 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			if Sim.truthy(side.rules.get("bell")): k *= 1.4    # it comes twice this round
 			if Sim.truthy(side.rules.get("drill")) and d.unit.kind != cd.unit.kind and Sim.pennantKinds(side) == 1: k *= 0.35   # it would end the bonus
 			var w: float = power(d, 1) * (1.0 + rate(d)) * ring.call(d)
+			if Sim.cmdV(side, "mimic") >= 2 and not here.has(Sim.base_id(d)):   # its ability for the whole army
+				w += float(o.mimic_k) * 0.1 * side.placed.reduce(func(a, b): return a + (power(b.def, b.level) if b.def.kind == "spawner" else 0.0), 0.0)
 			if Sim.cmdV(side, "legion"):   # one more building makes the whole army stronger
 				w += float(o.legion_k) * 2.0 * Sim.cmdV(side, "legion") / (1 + Sim.cmdV(side, "legion") * side.placed.size()) * side.placed.reduce(func(a, b): return a + (power(b.def, b.level) if b.def.kind == "spawner" else 0.0), 0.0)
 			if st.cart != null: w *= 1.0 + float(o.crowd) * (float(d.unit.n) - 1)
