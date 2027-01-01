@@ -113,7 +113,10 @@ func _rolls(k: String, side: int) -> void:
 		_tick()
 		var b = view.fx.bits.swell
 		if b.n: xs.append(b.buf[3]); top = maxf(top, Vector3(b.buf[1], b.buf[5], b.buf[9]).length())
-		if i == 1: held = absf(view.units.recs[foe.id].x - x0)
+		if i == 1:
+			held = absf(view.units.recs[foe.id].x - x0)
+			var c: Color = view.fx.abilities.sea._waves[0].col
+			ok(c.b > c.r if side == 0 else c.r > c.b, "%s is %s" % [k, "blue, yours" if side == 0 else "red, the enemy's"])
 	var who := "%s, side %d" % [k, side]
 	ok(xs.size() >= 20, "%s is seen for a second or more: %d frames" % [who, xs.size()])
 	var dir := 1.0 if side == 0 else -1.0

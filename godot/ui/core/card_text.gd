@@ -27,10 +27,15 @@ const DMG := ["Slashing", "Piercing", "Magic", "Siege"]
 static func base_id(def: Dictionary) -> String:
 	return str(def.get("base", def.id))
 
-# [ability name, what it does]
-static func short(def: Dictionary) -> Array:
+# [ability name, what it does]. paths: the upgrade paths it has ("A", "B"), which put their own numbers in it (a path's "card" in
+# game_data.json: pairs of words, the old and the new)
+static func short(def: Dictionary, paths := []) -> Array:
 	var c = def.get("card")
-	return [str(c.name), str(c.text)] if c != null else ["", str(def.get("text", ""))]
+	if c == null: return ["", str(def.get("text", ""))]
+	var t := str(c.text)
+	for p in paths:
+		for x in def.paths[p].get("card", []): t = t.replace(x[0], x[1])
+	return [str(c.name), t]
 
 static func dmg_tip(dt: String) -> String:
 	GD.ensure()

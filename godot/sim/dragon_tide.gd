@@ -134,7 +134,7 @@ static func tide(st: Dictionary, side: Sim.SideState, dt: float) -> void:
 	if side.tideT < Sim.C("tideFast" if pool != null else "tideEvery") - 1e-6: return
 	side.tideT = 0.0
 	st.fx.append({"k": "tide", "s": side.team, "o": side.idx, "t": 1.2, "strip": side.strip, "high": side.lv("Tidefolk") >= 6})
-	washed(st, side, Sim.bonusC(side, "Tidefolk", "tide"), false)
+	washed(st, side, Sim.bonusC(side, "Tidefolk", "tide"), false, side.tagCount.Tidefolk)
 	if pool != null and pool.path == "A":
 		for e: Sim.Unit in st.bySide[1 - side.team]:
 			if not e.dead and (side.strip < 0 or e.strip == side.strip): Sim.applySlow(e, 2.0, Sim.pathVal(pool))
@@ -143,17 +143,17 @@ static func tide(st: Dictionary, side: Sim.SideState, dt: float) -> void:
 		for e: Sim.Unit in st.bySide[1 - side.team].duplicate():
 			if e.dead or (side.strip >= 0 and e.strip != side.strip): continue
 			var left := e.hp + e.shield
-			side.did("Tidefolk", minf(left, Sim.dealDamage(st, null, e, (minf(e.maxHp, Sim.C("tideLord") * side.grow) if e.lord or e.giant else e.maxHp) * strike, null, {"count": side.restCount})))
+			side.did("Tidefolk", minf(left, Sim.dealDamage(st, null, e, (minf(e.maxHp, Sim.C("tideLord") * side.grow) if e.lord or e.giant else e.maxHp) * strike, null, {"count": side.tagCount.Tidefolk})))
 
 # a wave of the side's heals its units for this share of their health
-static func washed(st: Dictionary, side: Sim.SideState, pct: float, all: bool) -> void:
+static func washed(st: Dictionary, side: Sim.SideState, pct: float, all: bool, count: Sim.Building) -> void:
 	for u: Sim.Unit in st.bySide[side.team]:
 		if u.dead or u.owner != side.idx or not (all or Sim.has(side, "Tidefolk", u)): continue
 		var x := u.maxHp * pct
 		var got := minf(x, u.maxHp - u.hp)
 		if got > 0:
 			u.hp += got
-			side.restCount.healed += got
+			count.healed += got
 
 # ---------- Oren Highwater ----------
 # Once a round, in the middle of the fight, his wave throws every enemy back and heals his units
@@ -174,7 +174,7 @@ static func wave(st: Dictionary, si: int) -> bool:
 		if st.has("giant"): e.wall = Sim.walled(st, e)
 		if px != null: px.moved(e)
 		Sim.stun(e, Sim.cmdV(s, "waveStun"))
-	washed(st, s, Sim.cmdV(s, "waveHeal"), true)
+	washed(st, s, Sim.cmdV(s, "waveHeal"), true, s.restCount)
 	for u: Sim.Unit in st.bySide[s.team]:
 		if u.dead or u.owner != si or not u.traits.has("surge"): continue
 		hasten(u, 1.0, float(u.traits.surge))

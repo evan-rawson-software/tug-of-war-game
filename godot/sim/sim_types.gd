@@ -533,7 +533,9 @@ class SideState:
 	var placed: Array = []   # of Building
 	var loadout: Array = []  # of definitions
 	var towerCount := Building.new()   # what its tower has done, counted as a building's is (its def is empty)
-	var restCount := Building.new()    # what no building of its has done: storm bolts, a Bone Colossus, units whose building was sold
+	var restCount := Building.new()    # what no building of its has done: a Bone Colossus, a Greater Demon, whom a twist raised
+	var tagCount := {"Tidefolk": Building.new(), "Storm": Building.new()}   # and what a bonus did by itself: the waves of Rising Tide, Thunderhead's bolts
+	var sold: Array = []               # the buildings it sold that had fought: what their units did and still do is counted on them. For the lists the player is shown, no rule reads it
 	var champCount := Building.new()   # what the last boss himself, or the Headsman, has done
 	var giantCount := Building.new()   # what the giant has done since he joined it
 	var tameCount := Building.new()    # what the enemies Fenja tamed have done
@@ -597,6 +599,9 @@ class SideState:
 
 	func lv(tag: String) -> int:
 		return levels.get(tag, 0)
+
+	# all that counts what something other than a building of its did
+	func others() -> Array: return [towerCount, restCount, champCount, tameCount, giantCount] + tagCount.values()
 
 	func did(k: String, n: float) -> void:
 		if n > 0: big[k] = big.get(k, 0.0) + n

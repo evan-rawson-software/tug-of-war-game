@@ -268,7 +268,7 @@ func summary() -> Dictionary:
 	for k in p.dealt: dealt += float(p.dealt[k])
 	b.damage = roundi(dealt)
 	var top := ""; var top_d := -1
-	for pl in Sim.owned(p):
+	for pl in Sim.owned(p) + p.sold:
 		var id := Chronicle.base_of(pl.def.get("base", pl.def.id))
 		if not b.per_building.has(id): b.per_building[id] = {"kills": 0, "damage": 0, "best_level": 0}
 		var r: Dictionary = b.per_building[id]

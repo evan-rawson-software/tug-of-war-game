@@ -232,6 +232,7 @@ func _layout() -> void:
 	var ar := _anchor_rect()
 	if ar.size != Vector2.ZERO:
 		r = ar.grow(10)
+		if _target and is_instance_valid(_target): r = r.grow_individual(0, _target.get_meta("tut_over", 0.0), 0, 0)   # what stands out over it
 	var has := r.size != Vector2.ZERO
 	# the dim round the hole: top, bottom, left, right
 	_dims[0].position = Vector2.ZERO; _dims[0].size = Vector2(vp.x, r.position.y)

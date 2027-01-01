@@ -12,6 +12,8 @@ const L := preload("res://godot/battle/battle_lane.gd")
 
 signal ready_one(id: String)
 
+const WHOLE := {"Dawn Cannon": 2.0, "Harpoon Cannon": 2.2, "Shellback": 4.6}   # no face to speak of: shown whole, from this many times their height
+
 static var _cache := {}
 var _queue := []
 var _busy := false
@@ -80,6 +82,8 @@ func _aim_unit(u: Dictionary) -> void:
 	if h >= 0:
 		var at := sk.get_bone_global_pose(h).origin
 		tgt = n.basis * Vector3(at.x, minf(at.y, kd.top * 0.9), at.z); d += maxf(0.0, at.z) * 0.6
+	if WHOLE.has(u.unit.name):
+		tgt = Vector3(0, kd.top * 0.45, 0); d = kd.top * WHOLE[u.unit.name]
 	var az := deg_to_rad(20.0); var el := deg_to_rad(8.0)
 	_cam.position = tgt + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 	_cam.look_at(tgt, Vector3.UP)

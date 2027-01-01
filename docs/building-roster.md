@@ -217,7 +217,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Wraithspire** (Shadow, spawner, Gold, 5 tiles, 1100 gold)
 - Unit: 2 x Wraith, flying, Magic damage, Unarmored armor. Health 85, damage 13.6 every 1.2s, range 8, speed 8.5. Bounty 50 gold.
 - Ability: Soul harvest: Each kill gives Wraiths you spawn later +2% health and damage (max +100%).
-- Path A, Endless hunger: +4% per kill. Grows 25% of 0.04 per level after 4.
+- Path A, Endless hunger: +4% health and damage per kill. Grows 25% of 0.04 per level after 4.
 - Path B, Phase: Dodges 30% of Piercing and Slashing attacks. Grows 25% of 0.3 per level after 4.
 
 **Pale Sanctum** (Light, spawner, Bronze, 5 tiles, 500 gold)
@@ -281,7 +281,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Stormcrow Rookery** (Storm, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 4 x Stormcrow, flying, Piercing damage, Unarmored armor. Health 27, damage 5.6 every 0.8s, range 3, speed 10.5. Bounty 18 gold.
 - Ability: Mob: +10% damage per other Stormcrow on the same target (max +80%).
-- Path A, Murder of crows: +18% per Stormcrow. Grows 25% of 0.18 per level after 4.
+- Path A, Murder of crows: +18% damage per other Stormcrow (max +144%). Grows 25% of 0.18 per level after 4.
 - Path B, Eye peck: Enemies hit miss 20% of their attacks for 3s. Grows 25% of 0.2 per level after 4.
 
 **Burrowback Sett** (Earth, spawner, Bronze, 4 tiles, 500 gold)
@@ -299,7 +299,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Sunmane Rock** (Light, aura, Silver, 2 tiles, 600 gold)
 - Ability: Pride: Units from adjacent buildings: +4% health and damage per different unit among them.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Path A, Great pride: +7% per different unit. Grows 25% of 0.07 per level after 4.
+- Path A, Great pride: +7% health and damage per different unit. Grows 25% of 0.07 per level after 4.
 - Path B, Swift pride: Also +3% attack speed per different unit. Grows 25% of 0.03 per level after 4.
 
 ## Automata
@@ -384,7 +384,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Unit: 2 x Steamcaller, caster, Magic damage, Light armor. Health 28, damage 9.6 every 1.2s, range 14. Bounty 22 gold.
 - Ability: Scald: Every 4th attack hits up to 3 enemies.
 - Path A, Burning steam: Those enemies burn for 3s. Grows 25% of 3 per level after 4.
-- Path B, High pressure: Every 3rd attack. Does not grow.
+- Path B, High pressure: Scald on every 3rd attack. Does not grow.
 
 **Icefin Grotto** (Frost, spawner, Bronze, 3 tiles, 500 gold)
 - Unit: 1 x Icefin, melee, Piercing damage, Light armor. Health 62, damage 20 every 0.9s, range 2.5. Bounty 44 gold.
@@ -435,14 +435,14 @@ Each comes with its commander and is never on offer.
 **Singing Spire** (Elves Light, Ilvane Towersong, spawner, Bronze, 4 tiles, 700 gold)
 - Unit: 2 x Spiresinger, caster, Magic damage, Unarmored armor. Health 32, damage 7.2 every 1.2s, range 14. Bounty 32 gold.
 - Ability: Tower song: Every 6th hit, your tower also shoots the target, at any range. Has your tower's element.
-- Path A, Chorus: Every 4th hit. Does not grow.
+- Path A, Chorus: Tower song on every 4th hit. Does not grow.
 - Path B, Echoing note: The tower also shoots 1 more enemy near the target. Does not grow.
 
 **Titan's Cradle** (Dwarves Earth, Hadrum the Patient, spawner, Silver, 7 tiles, 900 gold)
 - Unit: 1 x Stone Titan, melee, Siege damage, Heavy armor. Health 800, damage 40 every 1.8s, range 3. Bounty 180 gold.
 - Ability: Slumber: Every 3rd round, spawns a Titan (+30% health and damage each time).
 - Path A, Last tremor: On death, stuns up to 3 nearby enemies for 2s. Grows 25% of 2 per level after 4.
-- Path B, Deep sleep: +50% each time. Grows 25% of 0.5 per level after 4.
+- Path B, Deep sleep: Each new Titan gains +50%. Grows 25% of 0.5 per level after 4.
 
 **Paupers' Grave** (Undead Shadow, Ysolt Gravetithe, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 3 x Pauper, melee, Slashing damage, Unarmored armor. Health 48, damage 5.6 every 1s, range 2.5. Bounty 10 gold.
@@ -471,13 +471,13 @@ Each comes with its commander and is never on offer.
 **Coinwyrm Nest** (Dragonkin Earth, Veyra Coinkeeper, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 1 x Coinwyrm, flying, Slashing damage, Medium armor. Health 170, damage 20 every 1.1s, range 4, speed 8. Bounty 70 gold.
 - Ability: Hoard: +5% health and damage per 1,000 gold spent on your base (max +60%).
-- Path A, Greed: +8% per 1,000 gold (max +96%). Does not grow.
+- Path A, Greed: +8% health and damage per 1,000 gold (max +96%). Does not grow.
 - Path B, Plunder: +30 gold per kill. Does not grow.
 
 **Wavebreaker Pier** (Tidefolk Frost, Oren Highwater, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 3 x Wavebreaker, melee, Slashing damage, Medium armor. Health 64, damage 6.6 every 1s, range 2.5. Bounty 14 gold.
 - Ability: Surge: Attacks twice as fast for 5s after Oren's wave.
-- Path A, Long swell: For 8s. Grows 25% of 8 per level after 4.
+- Path A, Long swell: Surge lasts 8s. Grows 25% of 8 per level after 4.
 - Path B, Surf: The wave also gives them a 30% health shield. Grows 25% of 0.3 per level after 4.
 
 ## Hero buildings
@@ -595,7 +595,7 @@ A run finds one at most (an Endless run one in each loop). They have no roll.
 **The Golden Egg** (Dragonkin Fire, spawner, Unique, 2 tiles, 500 gold)
 - Unit: 1 x Dragon, flying, Magic damage, Heavy armor. Health 240, damage 24 every 1.4s, range 6, speed 8. Bounty 46 gold.
 - Ability: Dragonbirth: Hatches every 2nd round from round 4. +10% health and damage per other Dragonkin building (max +60%).
-- Path A, Elder blood: +15% per building (max +90%). Does not grow.
+- Path A, Elder blood: +15% per other Dragonkin building (max +90%). Does not grow.
 - Path B, Molten breath: Attacks burn up to 3 enemies for 3s. Grows 25% of 3 per level after 4.
 
 **The Whirlpool** (Tidefolk Storm, aura, Unique, 3 tiles, 500 gold)
