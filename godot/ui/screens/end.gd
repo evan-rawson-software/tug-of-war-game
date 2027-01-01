@@ -196,7 +196,7 @@ func refresh_team() -> void:
 # the first Play again ends a won run for the whole team, so it asks
 func _play_again() -> void:
 	if main.coop == null or not main.coop.can_go_on(): main.coop_again()
-	else: main.ask(self, {"title": "Play again?", "text": "The win still counts, but your team can't continue this run in Endless.", "yes": "Play again", "do": main.coop_again})
+	else: main.ask(self, {"title": "Play again?", "text": "Your team won't be able to continue this run in Endless. The win still counts.", "yes": "Play again", "do": main.coop_again})
 
 # this player wants another run, or this one to go on
 class Tick extends Control:

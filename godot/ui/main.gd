@@ -593,7 +593,7 @@ func saved_line(s: Dictionary) -> String:
 func start_new(sure := false) -> void:
 	var s := {} if sure else saved_summary()
 	if s.is_empty(): show_screen("commander")
-	else: ask(screen, {"title": "Start a new run?", "text": "The win still counts, but this run can't continue in Endless." if Run.canGoOn(s) else "This will delete your %s." % saved_line(s), "yes": "Start new run", "do": start_new.bind(true)})
+	else: ask(screen, {"title": "Start a new run?", "text": "You won't be able to continue this run in Endless. The win still counts." if Run.canGoOn(s) else "This will delete your %s." % saved_line(s), "yes": "Start new run", "do": start_new.bind(true)})
 
 func begin(leader: String, tier: int, without_end := false) -> void:
 	progress.choose(leader, tier, without_end)

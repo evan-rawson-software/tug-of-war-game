@@ -364,8 +364,10 @@ func play_run(r: int) -> void:
 					ok((sl != null) == Run.canSell(main.run, main.run.pool[0].key), "the market sells the chosen building")
 					if sl:
 						var n0: int = main.run.pool.size()
-						sl.pressed.emit(); sl.pressed.emit(); await frames(2)
-						ok(main.run.pool.size() == n0 - 1, "selling needs two presses and removes the building")
+						sl.pressed.emit()
+						ok(main.top_overlay() != null and main.run.pool.size() == n0, "selling asks first")
+						main.top_overlay().find_child("Yes", true, false).pressed.emit(); await frames(2)
+						ok(main.run.pool.size() == n0 - 1, "and then removes the building")
 						continue
 				if main.screen_name == "shop":
 					find_button(main.screen, "Leave market").pressed.emit()
@@ -548,7 +550,7 @@ func tier_checks() -> void:
 	for c in main.screen.get_children():
 		if c is PanelContainer: ok(not c.get_global_rect().intersects(box), "with the largest text it still stands between the two boards")
 	gs.access.text = "normal"; main.apply_theme()
-	find_button(main.screen, "New run").pressed.emit(); await frames(3)
+	new_run(find_button(main.screen, "New run")); await frames(3)
 	ok(main.screen_name == "commander" and main.screen.id == "magra" and main.screen.tier == 1, "New run comes back to her, with the new tier chosen")
 	main.screen.find_child("Tier3", true, false).pressed.emit()
 	ok(main.screen.tier == 1, "a locked tier can't be chosen")

@@ -15,6 +15,7 @@ func take() -> void:
 	if want("solo"):
 		_won("odrane", 2)
 		main.go(); await shot("solo_win")
+		main.start_new(); await wait(0.5); await shot("solo_asks"); main.overlays_close_all()
 		main.to_title(); await wait(0.5); await shot("solo_title")
 		main.continue_run(); await wait(0.5)
 		main.go_on(); await wait(0.5); await shot("solo_prize")
@@ -84,6 +85,10 @@ func _team() -> void:
 	main.go_on()
 	await wait(0.3)
 	await shot("team_win_mine")
+	main.screen.find_child("PlayAgain", true, false).pressed.emit(); await wait(0.5); await shot("team_asks"); main.overlays_close_all()
+	friends[1].play_again()
+	await _until(func(): return not h.can_go_on())
+	await wait(0.5); await shot("team_again")
 	main.coop_leave()
 	await _until(func(): return main.coop == null)
 	main.show_screen("coop", {}, true); await shot("team_saved")

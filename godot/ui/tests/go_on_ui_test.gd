@@ -105,7 +105,7 @@ func _solo_new_run() -> void:
 	at = "alone, another run instead"
 	await win()
 	main.start_new(); await frames()
-	ok(main.screen_name == "end" and "The win still counts, but this run can't continue in Endless." in texts(asks()), "it asks first: %s" % texts(asks()))
+	ok(main.screen_name == "end" and "You won't be able to continue this run in Endless. The win still counts." in texts(asks()), "it asks first: %s" % texts(asks()))
 	await answer("No")
 	ok(asks() == null and main.screen_name == "end" and not main.saved_summary().is_empty(), "No leaves everything as it was")
 	main.start_new(); await frames()
@@ -240,7 +240,7 @@ func _again_ends_it() -> void:
 		ok(await until(func(): return h.coop.more.count(true) == 1), "one wants to go on")
 		if first == 0:
 			button("PlayAgain").pressed.emit(); await frames()
-			ok(main.screen_name == "end" and h.can_go_on() and asks() != null and "your team can't continue this run in Endless." in texts(asks()), "it asks first")
+			ok(main.screen_name == "end" and h.can_go_on() and asks() != null and "Your team won't be able to continue this run in Endless." in texts(asks()), "it asks first")
 			await answer("Yes")
 		else: all[1].play_again()
 		if first == 1:
