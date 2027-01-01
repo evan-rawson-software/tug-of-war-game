@@ -442,7 +442,7 @@ Each comes with its commander and is never on offer.
 - Unit: 1 x Stone Titan, melee, Siege damage, Heavy armor. Health 800, damage 40 every 1.8s, range 3. Bounty 180 gold.
 - Ability: Slumber: Every 3rd round, spawns a Titan (+30% health and damage each time).
 - Path A, Last tremor: On death, stuns up to 3 nearby enemies for 2s. Grows 25% of 2 per level after 4.
-- Path B, Deep sleep: Each new Titan gains +50%. Grows 25% of 0.5 per level after 4.
+- Path B, Deep sleep: Each new Titan gains +50% health and damage. Grows 25% of 0.5 per level after 4.
 
 **Paupers' Grave** (Undead Shadow, Ysolt Gravetithe, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 3 x Pauper, melee, Slashing damage, Unarmored armor. Health 48, damage 5.6 every 1s, range 2.5. Bounty 10 gold.
@@ -595,7 +595,7 @@ A run finds one at most (an Endless run one in each loop). They have no roll.
 **The Golden Egg** (Dragonkin Fire, spawner, Unique, 2 tiles, 500 gold)
 - Unit: 1 x Dragon, flying, Magic damage, Heavy armor. Health 240, damage 24 every 1.4s, range 6, speed 8. Bounty 46 gold.
 - Ability: Dragonbirth: Hatches every 2nd round from round 4. +10% health and damage per other Dragonkin building (max +60%).
-- Path A, Elder blood: +15% per other Dragonkin building (max +90%). Does not grow.
+- Path A, Elder blood: +15% health and damage per other Dragonkin building (max +90%). Does not grow.
 - Path B, Molten breath: Attacks burn up to 3 enemies for 3s. Grows 25% of 3 per level after 4.
 
 **The Whirlpool** (Tidefolk Storm, aura, Unique, 3 tiles, 500 gold)

@@ -313,8 +313,9 @@ func _grouped(rows: Array) -> Array:
 	for r in rows:
 		if not by.has(r.name): by[r.name] = {"name": r.name, "def": r.def, "n": 0, "dmg": 0.0, "taken": 0.0, "healed": 0.0, "kills": 0, "sup": 0.0, "aura": r.aura, "dt": r.dt, "who": r.get("who", ""), "tip": []}
 		var g: Dictionary = by[r.name]
-		if not met.has(r.def.id) or not r.get("sold", false): g.n += 1
-		met[r.def.id] = true
+		var copy: String = r.def.get("id", r.name)
+		if not met.has(copy) or not r.get("sold", false): g.n += 1
+		met[copy] = true
 		for k in ["dmg", "taken", "healed", "kills", "sup"]: g[k] += r[k]
 		if r.level: g.tip.append("Lv %d" % r.level + (", %s" % r.path_name if r.path_name != "" else ""))
 	return by.values()

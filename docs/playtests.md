@@ -1,6 +1,6 @@
 # Critic-agent playtests (since 2026-12-16)
 
-A separate agent plays the game through its interface using the owner's game-critic taste: 26 rounds so far, each followed by owner decisions and fixes. These are dated records of the game as it was then. The first eleven played the browser demo, which is gone (Playwright, mostly phone size, fast-forward on): names, numbers and rules in them may have changed since (partners, economy buildings, milestone levels, the starting draft and 2×2 boxes are all gone). The first four full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
+A separate agent plays the game through its interface using the owner's game-critic taste: 28 rounds so far, each followed by owner decisions and fixes. These are dated records of the game as it was then. The first eleven played the browser demo, which is gone (Playwright, mostly phone size, fast-forward on): names, numbers and rules in them may have changed since (partners, economy buildings, milestone levels, the starting draft and 2×2 boxes are all gone). The first four full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
 
 The verdict was "Would try a few runs" until the seventeenth, "Would finish and recommend, just" from the eighteenth and "Would finish and recommend" since the twenty-first. The fifth to tenth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, the later ones in `docs/critic-pass-11-report.md` and up.
 
@@ -15,17 +15,17 @@ The verdict was "Would try a few runs" until the seventeenth, "Would finish and 
 | Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
 | Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 | 3 |
 
-The critic passes since (full reports in `docs/critic-pass-12-report.md` to `docs/critic-pass-26-report.md`):
+The critic passes since (full reports in `docs/critic-pass-12-report.md` to `docs/critic-pass-28-report.md`):
 
-| Area | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Choice depth | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 |
-| Compounding and synergy | 3 | 3 | 4 | 4 | 4 | 4 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
-| Readability | 4 | 4 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| Run shape and pacing | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 4 |
-| Challenge and mastery | 3 | 3 | 3 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 4 | 4 |
-| Replay pull | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| Co-op | - | - | - | - | - | - | 2 | 2 | 2 | 3 | 4 | 4 | 4 | 4 | 4 |
+| Area | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Choice depth | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 4 | 4 |
+| Compounding and synergy | 3 | 3 | 4 | 4 | 4 | 4 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
+| Readability | 4 | 4 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Run shape and pacing | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Challenge and mastery | 3 | 3 | 3 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 4 | 4 | 4 | 4 |
+| Replay pull | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Co-op | - | - | - | - | - | - | 2 | 2 | 2 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 3 |
 
 ## First playtest: 8 battles (7 wins, 1 loss)
 
@@ -363,3 +363,15 @@ Tried in test runs on the same seeds, not in the game:
 - A hero who survived begins the next round at the base when no unit of his side stands ahead of him: for Corvin, Linnea, Morthen, Ixara and Saela 41% of 100 won (40%), dead within 5 seconds in 7% of those rounds (24%); for Brunna, Drogath and Aurum 13% of 60 (33%). Always back to the base: 35% of 100 and 10% of 30.
 
 Fixed: 26 bugs, listed in the report (rules version 78). The ideas in the report are the critic's, not decisions.
+
+## Twenty-eighth playtest (2027-01-01)
+Full report: `docs/critic-pass-28-report.md`. Played fdb12a40 (rules version 85), the first pass with Dragonkin, Tidefolk, Veyra, Oren, Aether's own bonuses and won runs that go on in Endless; the last run on rules version 86 with this pass's fixes. Verdict: "Would finish and recommend". Co-op 4 to 3 (12 of 14 fights took under 3% of the tower, and neither commander changed what the other bought), the rest unchanged. Seven runs by hand, all won: Normal with Veyra 8 to 0, Oren 6 to 2, Oren as a newcomer 5 to 2, Fenja 7 to 1; tier 2 with Ilvane 5 to 2; tier 4 with Ser Odrane 7 to 0; co-op with Veyra and Oren 7 to 0. Three were won on the last life. The ten commanders are ranked by how fun they are, after Evan's "Sir ordane is the best commander. Some of the other commanders aren't very fun."
+
+The usual test player, rules version 85: solo Normal 27% of 660, two players with random commanders 38% of 200, tier 4 3% and tier 5 0% of 66. Rules version 86 with the fixes: solo 16% of 330, two players 18% of 100.
+
+Tried in test runs, not in the game (166 solo Normal runs each, today 22%):
+- 100 or 50 gold each round for whoever's units stand farther past the middle: 24% won both ways, fights as long and as quiet, and the enemy earned it twice as often.
+- Overtime from round 5 in a run's first battle (279 first battles): as long as before.
+- Tidefolk's bonus at 4, set-up battles: worth 4% more army health and damage today; 9% when the wave also hits for 3% of enemies' health, 8% when it heals 15%, 7% when it comes every 3 seconds, 17% when it heals 15% and hits for 6% (10% at 6).
+
+Fixed: 28 bugs, listed in the report (rules version 87). The ideas in the report are the critic's, not decisions.
