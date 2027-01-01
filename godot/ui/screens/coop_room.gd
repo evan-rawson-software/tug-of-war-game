@@ -222,14 +222,20 @@ func _save_row(x: Dictionary, of := 1) -> Control:
 		var d := Kit.btn("Delete")
 		d.name = "Delete"
 		d.custom_minimum_size.x = 190
-		Kit.two_tap(d, "Press again", func():
+		d.pressed.connect(func(): main.ask(d, {"title": "Delete this run?", "text": _with(x), "yes": "Delete", "do": func():
 			_saved_runs().remove(x.id)
 			main.overlays_close_modals()
 			_build()
-			main.focus_default())
+			main.focus_default()}))
 		h.add_child(d)
 	for c in h.get_children(): c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return h
+
+# which one it is: "With Sam and Ana, floor 3". Nothing for one that can't be read
+func _with(x: Dictionary) -> String:
+	if x.why != Saves.OK: return ""
+	var who: Array = x.head.players.slice(1).map(func(p): return p.name)
+	return "With %s, floor %d" % [who[0] if who.size() == 1 else ", ".join(who.slice(0, -1)) + " and " + who[-1], x.head.floor]
 
 # how far a saved run got: its floor (an Endless run has no last one) and its lives, and whether it goes on with a battle
 func _progress(head: Dictionary) -> Control:

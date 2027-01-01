@@ -550,20 +550,3 @@ static func path_box() -> StyleBoxFlat:
 	s.content_margin_left = 12; s.content_margin_right = 12; s.content_margin_top = 8; s.content_margin_bottom = 12
 	s.shadow_color = Color(0.2, 0.1, 0.0, 0.18); s.shadow_size = 3; s.shadow_offset = Vector2(0, 2)
 	return s
-
-# ---------- confirm-by-second-press buttons (selling, replacing a saved run) ----------
-static func two_tap(b: Button, label_again: String, fn: Callable, secs := 6.0) -> void:
-	var first := b.text
-	var armed := [false]
-	b.pressed.connect(func():
-		if armed[0]:
-			armed[0] = false
-			b.text = first
-			fn.call()
-			return
-		armed[0] = true
-		b.text = label_again
-		await b.get_tree().create_timer(secs).timeout
-		if is_instance_valid(b) and armed[0]:
-			armed[0] = false
-			b.text = first)

@@ -185,14 +185,17 @@ func old_save_with_echoes() -> void:
 				n.echoTried = true
 	steam.save_file("run", JSON.stringify(old))
 
+# the title's New run: it asks first while a run is saved
+func new_run(nb: Button) -> void:
+	nb.pressed.emit()
+	ok((main.top_overlay() == null) == main.saved_summary().is_empty(), "New run asks only when it would delete a saved run")
+	if main.top_overlay() != null: main.top_overlay().find_child("Yes", true, false).pressed.emit()
+
 func play_run(r: int) -> void:
 	main.show_screen("title"); await frames(2)
 	var nb := find_button(main.screen, "New run")
 	ok(nb != null, "title has New run")
-	if main.saved_summary().is_empty():
-		nb.pressed.emit()
-	else:
-		nb.pressed.emit(); nb.pressed.emit()
+	await new_run(nb)
 	await frames(3)
 	ok(main.screen_name == "commander", "New run asks who leads (%s)" % main.screen_name)
 	var a := OS.get_cmdline_user_args()   # --commander odrane: that one leads every run
@@ -512,8 +515,7 @@ func tier_checks() -> void:
 	ok(main.progress.leader == "magra" and main.progress.by.values().all(func(x): return x.open == 0), "no tier is open at first")
 	main.show_screen("title"); await frames(2)
 	var nb := find_button(main.screen, "New run")
-	nb.pressed.emit()
-	if not main.saved_summary().is_empty(): nb.pressed.emit()
+	await new_run(nb)
 	await frames(3)
 	ok(main.screen_name == "commander" and main.screen.id == "magra" and main.screen.tier == 0, "the first time Magra is chosen, on Normal")
 	main.screen.find_child("Tier1", true, false).pressed.emit()
@@ -552,7 +554,7 @@ func tier_checks() -> void:
 	main.screen.find_child("Tier0", true, false).pressed.emit()
 	ok(main.screen.tier == 0, "the normal game can be chosen")
 	main.progress.by.magra.open = Run.TIERS().size()
-	main.show_screen("title"); main.start_new(); await frames(2)
+	main.show_screen("title"); main.start_new(true); await frames(2)
 	main.screen.find_child("Tier5", true, false).pressed.emit()
 	await press("tow_main"); await frames(2)
 	ok(main.screen_name == "start_shop" and Run.tierOf(main.run) == 5 and main.hud._tier.get_child_count() == 5, "the top tier begins with its five rules in the top bar")
@@ -612,7 +614,7 @@ func commander_checks() -> void:
 		gs.access.text = size_; main.apply_theme()
 		for sz in [Vector2i(1920, 1080), Vector2i(1600, 900), Vector2i(1280, 800)]:
 			root.size = sz
-			main.show_screen("title"); main.start_new()
+			main.show_screen("title"); main.start_new(true)
 			await create_timer(0.5).timeout   # the sheet has slid in
 			for c in Run.COMMANDERS():
 				main.screen.lead(c.id); await frames(4)
@@ -737,10 +739,12 @@ func deck_checks() -> void:
 	main.go(); await frames(2)
 	main.show_pool(); await frames(3)
 	w = main.deck_window()
-	# selling: two presses, the window stays open
+	# selling asks first, the window stays open
 	w.deck.select(0, true); await frames(2)
 	var c0 := int(main.run.crowns)
-	find_button(w, "Sell").pressed.emit(); find_button(w, "Sell?").pressed.emit(); await frames(3)
+	find_button(w, "Sell").pressed.emit()
+	ok(main.run.pool.size() == 3, "selling asks first")
+	main.top_overlay().find_child("Yes", true, false).pressed.emit(); await frames(3)
 	w = main.deck_window()
 	ok(int(main.run.crowns) == c0 + 20 and main.run.pool.size() == 2 and w != null and w.deck.tiles.size() == 2 and w.deck.places.size() == size - 2, "sold, and the window shows it gone")
 	ok(int(main.load_saved().crowns) == c0 + 20, "the sale is saved")
@@ -992,8 +996,7 @@ func pad_smoke() -> void:
 	gs.pad_mode = true
 	main.show_screen("title"); await frames(3)
 	var nb := find_button(main.screen, "New run")
-	if main.saved_summary().is_empty(): nb.pressed.emit()
-	else: nb.pressed.emit(); nb.pressed.emit()
+	await new_run(nb)
 	await frames(4)
 	# who leads: the stick moves over both rows and each shows as it is reached, down to the difficulty, Menu begins
 	var d = main.screen
@@ -1471,7 +1474,7 @@ func play_battle(r: int) -> void:
 			ok(qb != null, "the pause menu offers Quit battle")
 			if qb:
 				qb.pressed.emit(); await frames(2)
-				var cq: Node = main.overlays.find_child("ConfirmQuit", true, false)
+				var cq: Node = main.top_overlay().find_child("Yes", true, false)
 				ok(cq != null, "Quit battle asks again")
 				if cq: cq.pressed.emit(); await frames(2)
 			ok(ctl.st.phase == "over" and not ctl.won() and ctl.st.get("quit", false), "Quit battle ends the battle as a quit")

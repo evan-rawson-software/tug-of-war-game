@@ -109,7 +109,9 @@ func _go() -> void:
 
 func run_screens() -> void:
 	main.show_screen("title", {}, true); await look("the title")
-	main.start_new(); await look("the commanders")
+	main.ask(main.screen, {"title": "Start a new run?", "text": "This will delete your saved run: 3 of 3 lives, 4 wins.", "yes": "Start new run", "do": Callable()}); await look("the box that asks")
+	main.overlays_close_all()
+	main.start_new(true); await look("the commanders")
 	for c in Run.COMMANDERS(): main.screen.lead(c.id); await look("the commanders, " + c.id)
 	main.run = Run.newRun(424242); main.chronicle.start_run(main.run)
 	main.go(); await look("the starting shop")

@@ -50,8 +50,8 @@ func run() -> bool:
 	main.screen._open_sheet(); await frames(2)
 	ok(button() != null, "another player's Echo can be reported")
 	button().pressed.emit(); await frames(2)
-	ok(to.get("echo") != null and button().text == "Hide player?", "it asks once more")
-	button().pressed.emit(); await frames(4)
+	ok(to.get("echo") != null and main.top_overlay() != null, "it asks first")
+	main.top_overlay().find_child("Yes", true, false).pressed.emit(); await frames(4)
 	ok(to.get("echo") == null and main.echo_store.is_hidden(ID) and main.screen_name == "map", "the usual enemy takes the stop back")
 	# under the battle report
 	main.echo_store._hidden = []
@@ -67,8 +67,8 @@ func run() -> bool:
 	var rep = main.battle_node.report
 	var b: Button = rep.find_child("Report", true, false)
 	b.pressed.emit(); await frames(1)
-	ok(not main.echo_store.is_hidden(ID), "it asks once more")
-	b.pressed.emit(); await frames(2)
+	ok(not main.echo_store.is_hidden(ID), "it asks first")
+	main.top_overlay().find_child("Yes", true, false).pressed.emit(); await frames(2)
 	ok(main.echo_store.is_hidden(ID) and b.disabled and b.text == "Hidden" and main.battle_node != null, "hidden, and the report stays")
 	rep.find_child("Continue", true, false).pressed.emit(); await frames(4)
 	ok(main.screen_name == "offer" and r.echoesMet == [theirs.id], "the run goes on (%s)" % main.screen_name)
