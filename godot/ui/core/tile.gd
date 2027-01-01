@@ -104,10 +104,12 @@ func setup(o: Dictionary) -> Button:
 	nm.custom_minimum_size = Vector2(w - 28, 0)
 	nm.max_lines_visible = 2
 	var px_name := Theme_.least(int(clampf(w / 9.2, 14, 22)), "display")
-	var small := w < 130.0 or Theme_.shrink > 0.0 and w < 180.0 \
-		or def == null and Array(nm.text.split(" ")).any(func(t): return Theme_.font("display").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px_name).x > w - 28)
+	var too_wide := func(px: int) -> bool: return Array(nm.text.split(" ")).any(func(t): return Theme_.font("display").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w - 28)
+	var small: bool = w < 130.0 or Theme_.shrink > 0.0 and w < 180.0 or def == null and too_wide.call(px_name)
 	if small: _small_name(nm, w)
-	else: nm.add_theme_font_size_override("font_size", px_name)
+	else:
+		while px_name > 12 and too_wide.call(px_name): px_name -= 1   # THUNDERDRAKE on a card of 150: never broken in two
+		nm.add_theme_font_size_override("font_size", px_name)
 	nm.add_theme_constant_override("line_spacing", -4)
 	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
