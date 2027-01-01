@@ -45,7 +45,7 @@ const DEFAULTS := {
 	"random_picks": false,  # takes buildings at random (for fitting ratings)
 	"echoes": Echo.ON,  # battle stops hold training Echoes, when the game has them
 	"commander": "",    # who leads the run: an id of RUN.COMMANDERS, or nobody
-	"lean": 0.08,       # Ilvane: what a building of her main element is worth more
+	"lean": 0.16,       # Ilvane: what a building of her main element is worth more
 	"plan": 0.06,       # Ysolt: what each unit more that a building spawns is worth to it. Pell: what each copy it has already is. Ozrith: a trait it has none of. Below 0: it plays against them
 	"tier": 0,          # the difficulty tier it plays on
 	"endless": false,   # an Endless run, to its end

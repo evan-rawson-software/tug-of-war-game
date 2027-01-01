@@ -30,6 +30,8 @@ const DEFAULTS := {
 	"crowd": 0.0,       # Siege Cart: what each unit more that a building spawns adds to its worth there
 	"tower_aim": "",    # what it has its tower attack (Sim.aimTower), looked at once a second: "" the nearest enemy, as the tower does by itself and as the aim for win
 	                    # rates is set, "danger" the one in reach that deals the most damage, "worst" the one that deals the least
+	"toll": 0.8,        # Ysolt: how much of the gold that a building's units will bring as they die it takes off the price in its head
+	"one": 0.6,         # Ilvane: a new building of her tower's element counts this much more
 	"wave": true,       # Oren: sends his wave (Sim.DragonTide.wave) as soon as it does much, looked at twice a second
 	"tower": 0,         # upgrades the tower to this level (0: never, as the aim for win rates is set)
 	"tower_from": 1,    # from this round on
@@ -271,6 +273,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			var k: float = (0.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else (1.15 if lone else 1.0)
 			if Sim.cmdV(side, "copies"): k = 1.0 + 0.3 * mini(4, Sim.copiesPlaced(side, d))   # Pell
 			if d.has("commander"): k *= o.own
+			if Sim.cmdV(side, "towerEl") and side.towerEl != "" and not here.has(Sim.base_id(d)) and Sim.elementIn(side, d) == side.towerEl and side.counts.get(side.towerEl, 0) < 6: k *= 1.0 + float(o.one)
 			if d.element == GD.AETHER and not here.has(Sim.base_id(d)) and side.counts.get(GD.AETHER, 0) < o.aether.size(): k *= float(o.aether[side.counts.get(GD.AETHER, 0)])
 			if even: k *= 1.5 if side.placed.size() < 4 else 1.0 if carry.level == 1 else 0.3
 			if Sim.truthy(side.rules.get("motley")) and _brings(side, d) == 2: k *= 1.3   # Patchwork Cloak: one more bonus
@@ -280,9 +283,9 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			if st.cart != null: w *= 1.0 + float(o.crowd) * (float(d.unit.n) - 1)
 			if o.pick_up and not _room(side, d):
 				var way = way_for(side, d, carry, worth)
-				if way != null and w > way[0] * 1.05: opts.append([(w - way[0]) / c * k, func(): return swap_in(st, way, d, null)])
+				if way != null and w > way[0] * 1.05: opts.append([(w - way[0]) / _net(st, side, d, c) * k, func(): return swap_in(st, way, d, null)])
 				continue
-			opts.append([w / c * k, func(): return put(st, d, placed_of(side, cd))])
+			opts.append([w / _net(st, side, d, c) * k, func(): return put(st, d, placed_of(side, cd))])
 		var up := func(b: Sim.Building): return func(): return Sim.upgrade(st, me, b.uid, path_for(st, me, b))
 		for b: Sim.Building in side.placed:
 			if b.def.kind != "spawner" or even: continue
@@ -308,6 +311,11 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 				did = true
 				break
 		if not did: return
+
+# Ysolt: a building's price, less what its units bring as they die over the next rounds
+func _net(st: Dictionary, side: Sim.SideState, d: Dictionary, c: float) -> float:
+	var back := Sim.cmdV(side, "toll") * float(o.toll)
+	return c if back == 0 else maxf(0.35 * c, c - back * float(d.unit.n) * clampf(10.0 - st.round, 0.0, 5.0))
 
 # the highest step of 2, 4 or 6 that one more of this building would switch on for you, or 0
 static func _brings(side: Sim.SideState, d: Dictionary) -> int:

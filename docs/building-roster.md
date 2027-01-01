@@ -434,8 +434,8 @@ Each comes with its commander and is never on offer.
 
 **Singing Spire** (Elves Light, Ilvane Towersong, spawner, Bronze, 4 tiles, 700 gold)
 - Unit: 2 x Spiresinger, caster, Magic damage, Unarmored armor. Health 32, damage 7.2 every 1.2s, range 14, speed 7. Bounty 32 gold.
-- Ability: Tower song: Every 8th hit, your tower also shoots the target, at any range. Has your tower's element.
-- Path A, Chorus: Every 5th hit. Does not grow.
+- Ability: Tower song: Every 6th hit, your tower also shoots the target, at any range. Has your tower's element.
+- Path A, Chorus: Every 4th hit. Does not grow.
 - Path B, Echoing note: The tower also shoots 1 more enemy near the target. Does not grow.
 
 **Titan's Cradle** (Dwarves Earth, Hadrum the Patient, spawner, Silver, 7 tiles, 900 gold)
