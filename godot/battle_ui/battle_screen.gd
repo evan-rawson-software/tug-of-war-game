@@ -163,6 +163,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	for sd in ctl.st.sides:
 		defs.append_array(sd.loadout)
 		for b in Sim.owned(sd): defs.append(b.def)
+	BM.Ink.trim()   # before this battle's looks are made: an evening of battles would keep every look it ever showed
 	BM.prefetch(defs)
 	view.bounty.me = ctl.me
 	_lay_bases()

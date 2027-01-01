@@ -1491,7 +1491,7 @@
    {"id": "volatile", "name": "Volatile", "text": "On death, 18 damage to up to 3 enemies.", "gives": {"volatile": {"r": 3, "dmg": 18}}, "never": ["u_fire"]},
    {"id": "freezing", "name": "Freezing", "text": "A unit's first hit freezes for 3s.", "gives": {"freezing": 3}, "never": ["de_frost", "e_frost"]},
    {"id": "vampiric", "name": "Vampiric", "text": "Heals for 45% of the damage it deals.", "gives": {"vampiric": 0.45}, "never": ["u_storm"]},
-   {"id": "splitting", "name": "Splitting", "text": "On death, splits into 2 small copies.", "gives": {"splitting": 0.3}, "never": ["n_corvin", "n_brunna", "n_linnea", "n_drogath", "n_morthen", "n_ixara", "n_saela", "n_aurum"]}
+   {"id": "splitting", "name": "Splitting", "text": "On death, splits into 2 small copies.", "gives": {"splitting": 0.3}, "never": ["n_corvin", "n_brunna", "n_linnea", "n_drogath", "n_morthen", "n_ixara", "n_saela", "n_aurum", "n_kaelith", "n_nereza"]}
   ],
   "RELICS": [
    {"id": "r_humans", "tag": "Humans", "name": "Lion Banner"},

@@ -582,6 +582,7 @@ class SideState:
 	var trophies: int = 0
 	var masterwork: bool = false   # 6 Dwarves: this round's free upgrade is there to take
 	var hornAt: int = 0      # the relic Last Horn: the round it blew (0: not yet)
+	var rung := {}           # the relic Homecoming Bell: the ids of the buildings it has rung for
 	var now: int = 1         # the round, for Deeproot Acorn
 	var tagBonus = null
 	var bonusIncome: float = 0.0

@@ -5,6 +5,8 @@
 #   godot --headless --path . -s godot/ui/tests/go_on_ui_test.gd
 extends "res://godot/ui/tests/play_again_test.gd"
 
+const WarMap := preload("res://godot/ui/core/war_map.gd")
+
 func parts() -> Array: return [_solo, _solo_new_run, _team_host, _team_guest, _leaves, _drops, _again_ends_it, _host_leaves, _another_day]
 
 func button(name: String) -> Button: return find(name) as Button
@@ -28,6 +30,7 @@ func win(tier := 0) -> Dictionary:
 	main.finish_standin(true)
 	ok(await until(func(): return main.screen_name == "end" and not main.busy), "falls")
 	await frames()
+	ok(Node.get_orphan_node_ids().map(func(i): return instance_from_id(i)).all(func(n): return not (n is HBoxContainer) or n.get_parent() != null or n.get_theme_constant("separation") != 24), "the end screen leaves no row without a place")
 	return main.run
 
 # his prize: a boon, a relic and a building, and then the map
@@ -146,6 +149,13 @@ func to_loop_2(all: Array) -> void:
 			ok(await until(func(): return str(s.view.offer) != n), "%s takes the %s" % [s.name, a])
 	ok(await until(func(): return all.all(func(s): return s.view.coop.phase == "vote" and Run.loopOf(s.view) == 2)), "Loop 2 for everyone")
 
+func stops_of(run: Dictionary) -> Dictionary:
+	var m := WarMap.new()
+	m.setup({"run": run, "floors": run.map.floors, "at": run.at, "reach": [], "visited": run.visited, "sel": null})
+	var out: Dictionary = m._pos.duplicate()
+	m.free()
+	return out
+
 func _team_host() -> void:
 	for n in [2, 3]:
 		at = "host of %d" % n
@@ -170,6 +180,10 @@ func _team_host() -> void:
 		await to_loop_2(all)
 		ok(await until(func(): return main.screen_name == "map" and banner() != null), "and the map, with its banner")
 		banner().close()
+		await frames()
+		var x: float = main.screen._map.stop_pos(int(Run.reachable(main.run)[0])).x - main.screen._view
+		ok(x > 0 and x < main.screen.size.x, "it opens on the first stop, though this player waited for the others on the old map: %d of %d" % [x, main.screen.size.x])
+		ok(all.all(func(s): return stops_of(s.view) == stops_of(h.view)), "and every player's road winds the same way")
 		ok(h.coop.lives == 1 and h.coop.battles == {"won": 7, "lost": 1} and main.progress.best_floor(n) == 13, "the same lives and battles, and the team's best floor")
 		ok(not h.room.endless, "a next room is for a normal run, as this one was")
 		await close(all)

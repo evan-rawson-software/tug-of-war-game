@@ -515,7 +515,7 @@ static func view(coop: Dictionary, p: int) -> Dictionary:
 			extra.append(e.name)
 	v.coop = {
 		"counts": coop.runs.map(counts_of),
-		"me": p, "n": coop.n, "names": coop.names.duplicate(), "colours": cols, "colourNames": cnames,
+		"me": p, "n": coop.n, "seed": coop.seed, "names": coop.names.duplicate(), "colours": cols, "colourNames": cnames,
 		"phase": coop.phase, "votes": coop.votes.duplicate(), "roll": coop.roll, "ready": coop.ready.map(func(x): return x != null), "away": coop.away.duplicate(), "done": done, "pact": coop.runs.map(_pact),
 		"battle": coop.battle, "battles": coop.battles.duplicate(), "result": coop.result, "log": coop.log.slice(-8),
 		"more": coop.get("more"), "no": coop.get("no"), "extra": extra, "leaders": coop.runs.map(func(x): return x.get("commander")), "uniques": coop.runs.map(func(x): return x.get("unique")),

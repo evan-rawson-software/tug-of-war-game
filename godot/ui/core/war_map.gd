@@ -58,7 +58,8 @@ func setup(d: Dictionary) -> void:
 	for f in range(1, xs.size()): near = minf(near, xs[f] - xs[f - 1])
 	var loose := clampf((near - 100) * 0.75, 12, 44)
 	var path := floors.all(func(row): return row.size() == 1)
-	var bend_ := int(d.run.seed) % 1000 if d.get("run") != null else 0   # every run winds its own way
+	var run = d.get("run")
+	var bend_ := int(run.coop.seed if run.get("coop") != null else run.seed) % 1000 if run != null else 0   # every run winds its own way, and a team's the same way for all of them
 	for row in floors:
 		for n in row:
 			var k: int = row.size()

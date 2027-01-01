@@ -24,6 +24,7 @@ const StopCard := preload("res://godot/ui/core/stop_card.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const VoteRoll := preload("res://godot/ui/core/vote_roll.gd")
+var _at := []                      # where the run stood as this was drawn: [its stop, its loop]
 var _rolling := false              # the roll for the next stop is on: nothing can be picked
 
 func shows_hud() -> bool: return true
@@ -34,6 +35,7 @@ func enter(_d := {}) -> void:
 	guide_screen = "map"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var run: Dictionary = main.run
+	_at = [run.at, Run.loopOf(run)]
 	main.stage.hide_stage()   # nothing 3D behind it
 	_map = WarMap.new()
 	_world = Control.new()
@@ -318,13 +320,13 @@ func _gui_input(e: InputEvent) -> void: _map_input(e)
 func place() -> Dictionary:
 	var p := super()
 	p.view = _view if is_nan(_goal) else _goal
-	p.at = main.run.at
+	p.at = _at
 	return p
 
 func put_back(p: Dictionary) -> void:
 	super(p)
 	_stop_moving()
-	if p.get("at") == main.run.at: _set_view(p.view)
+	if p.get("at") == _at: _set_view(p.view)
 
 # your banner goes to the stop, then done (main.gd travel); false when there is nothing to show
 func walk(id, done: Callable) -> bool:

@@ -72,8 +72,9 @@ static func packFury(st: Dictionary, u: Sim.Unit) -> void:
 
 # this unit attacks faster by this share for so many seconds; a weaker one counts only once the stronger has worn off
 static func hasten(u: Sim.Unit, p: float, secs: float) -> void:
-	if not (u.quickT > 0) or p >= u.quickP: u.quickP = p
-	u.quickT = maxf(u.quickT, secs)
+	if u.quickT > 0 and p < u.quickP: return   # or it would make the stronger one last longer
+	u.quickT = maxf(u.quickT, secs) if p == u.quickP else secs
+	u.quickP = p
 	u.trPace = true
 
 # Thunderdrake: a flyer it strikes has to land, and walks and fights on the ground until it is over: everybody can reach it there

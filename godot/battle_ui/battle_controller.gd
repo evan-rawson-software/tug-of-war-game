@@ -1029,7 +1029,7 @@ func strip() -> Dictionary:
 		var pending := Sim.needsPath(b, b.level)
 		var at_pick := not pending and Sim.needsPath(b, b.level + 1)
 		return {"mode": "building", "text": "", "pending": pending, "at_pick": at_pick, "cost": uc, "can_upgrade": s.gold >= uc,
-			"sell": Sim.sellValue(st, b, s), "full_refund": b.placedRound == st.round, "uid": b.uid}
+			"sell": Sim.sellValue(st, b, s), "full_refund": b.placedRound == st.round and not Sim.cmdV(s, "fullSale"), "uid": b.uid}
 	if sel_card != "":
 		var d: Dictionary = GD.DEF[sel_card]
 		var turnable: bool = Sim.turns(d) > 1
@@ -1040,7 +1040,7 @@ func strip() -> Dictionary:
 			elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
 			else: t = "[b]No room for %s.[/b]" % d.name
 			return {"mode": "picked", "text": t, "turnable": turnable, "foot": foot(d), "uid": mv.uid,
-				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round}
+				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round and not Sim.cmdV(s, "fullSale")}
 		if fits_anywhere(d, rot): t = big_room_line(d)
 		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
 		else:
@@ -1378,7 +1378,7 @@ func relic_marks(s) -> Dictionary:
 		if r.get("acorn") and sp and st.round > b.stood: add.call(b, "r_acorn")
 		if r.get("thread") and b.def.has("trait"):
 			for n in Sim.neighbors(s, b): if n.def.kind == "spawner": add.call(n, "r_thread")
-		if r.get("bell") and sp and st.phase == "build" and b.placedRound == st.round: add.call(b, "r_bell")
+		if sp and st.phase == "build" and Sim.rings(st, s, b): add.call(b, "r_bell")
 		if r.get("lattice") and b.def.kind == "aura":
 			var ns := Sim.neighbors(s, b)
 			for n in Sim.auraTouch(s, b):
