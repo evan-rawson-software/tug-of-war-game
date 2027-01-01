@@ -105,11 +105,25 @@ func _solo_new_run() -> void:
 	at = "alone, another run instead"
 	await win()
 	main.start_new(); await frames()
+	ok(main.screen_name == "end" and "The win still counts, but this run can't continue in Endless." in texts(asks()), "it asks first: %s" % texts(asks()))
+	await answer("No")
+	ok(asks() == null and main.screen_name == "end" and not main.saved_summary().is_empty(), "No leaves everything as it was")
+	main.start_new(); await frames()
+	await answer("Yes")
+	ok(await until(func(): return main.screen_name == "commander"), "Yes: who leads the next one")
 	main.begin("magra", 0); await frames()
 	ok(solo_saved().get("result") == null and solo_saved().get("commander") == "magra" and main.chronicle.store.runs[0].result == "won", "a new run ends the old one, which stays won")
 	await title()
 	steam.save_file("run", SAVED)
 	main.run = {}
+
+# the box that asks, or null
+func asks() -> Control:
+	return main.top_overlay()
+func answer(name: String) -> void:
+	var from := Time.get_ticks_msec()
+	await until(func(): return Time.get_ticks_msec() - from > 300)   # it doesn't take the second press of a double one
+	asks().find_child(name, true, false).pressed.emit(); await frames()
 
 # everyone on the end screen wants to
 func all_go(all: Array) -> void:
@@ -224,12 +238,17 @@ func _again_ends_it() -> void:
 		await finish(h, true)
 		all[1 - first].go_on(true)
 		ok(await until(func(): return h.coop.more.count(true) == 1), "one wants to go on")
-		if first == 0: main.coop_again()
+		if first == 0:
+			button("PlayAgain").pressed.emit(); await frames()
+			ok(main.screen_name == "end" and h.can_go_on() and asks() != null and "your team can't continue this run in Endless." in texts(asks()), "it asks first")
+			await answer("Yes")
 		else: all[1].play_again()
 		if first == 1:
-			ok(await until(func(): return button("GoOn") == null and button("PlayAgain").text == "Play again (1/2)") and main.screen.find_children("Again", "Control", true, false).size() == 1, "the other plays again, and it is no longer offered: %s" % texts(main.screen))
+			ok(await until(func(): return button("GoOn") != null and button("GoOn").disabled and button("PlayAgain").text == "Play again (1/2)") and main.screen.find_children("Again", "Control", true, false).size() == 1, "the other plays again, and going on is grey: %s" % texts(main.screen))
 			ok(not h.can_go_on() and not h.act("goOn", [true]) and h.coop.phase == "over", "nor possible")
-			main.coop_again()
+			button("PlayAgain").pressed.emit()
+			ok(asks() == null, "nothing is left to ask about")
+			ok(await until(func(): return main.screen_name == "coop"), "back in the room (on %s)" % main.screen_name)
 		else:
 			ok(await until(func(): return not all[1].can_go_on()), "the host plays again, and it is no longer offered")
 			all[1].go_on(true); all[1].act("goOn", [true])

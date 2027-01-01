@@ -171,11 +171,18 @@ func refresh_team() -> void:
 	_shows = shows
 	if _bar == null:
 		if here:
-			_again = Kit.btn("", "" if on else "gold", main.coop_again, "" if on else "main")
+			_again = Kit.btn("", "" if on else "gold", _play_again, "" if on else "main")
 			_again.name = "PlayAgain"
 			_again.custom_minimum_size = Vector2(380, 76)
-			_new = _go_on() if on else _again
-			_bar = action_bar([Kit.btn("Close the room" if main.coop.is_host else "Leave the room", "", main.coop_leave, "back"), _again] + ([_new] if on else []))
+			_new = _again
+			var all := [Kit.btn("Close the room" if main.coop.is_host else "Leave the room", "", main.coop_leave, "back"), _again]
+			if Run.canGoOn(main.run):   # it stays, grey, once somebody has pressed Play again
+				var b := _go_on()
+				if on: _new = b
+				b.disabled = not on
+				b.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
+				all.append(b)
+			_bar = action_bar(all)
 		else:
 			_new = Kit.btn("Main menu", "gold", main.to_title, "main")
 			_new.custom_minimum_size = Vector2(380, 76)
@@ -185,6 +192,11 @@ func refresh_team() -> void:
 		_again.text = count.call("Play again", now.back.count(true))
 		if on: _new.text = count.call("Continue in Endless", c.more.count(true))
 	if had and not old: _new.grab_focus()
+
+# the first Play again ends a won run for the whole team, so it asks
+func _play_again() -> void:
+	if main.coop == null or not main.coop.can_go_on(): main.coop_again()
+	else: main.ask(self, {"title": "Play again?", "text": "The win still counts, but your team can't continue this run in Endless.", "yes": "Play again", "do": main.coop_again})
 
 # this player wants another run, or this one to go on
 class Tick extends Control:

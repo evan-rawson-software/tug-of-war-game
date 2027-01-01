@@ -122,7 +122,7 @@ func fight() -> bool:
 		return main.battle_node != null, 20.0)
 
 func out() -> void:
-	press("ConfirmLeave")
+	press("Yes")
 	ok(await until(func(): return main.coop == null and main.screen_name == "title"), "back on the title")
 	await until(func(): return cloud.lobby_of(me.id) == 0)
 
@@ -154,14 +154,14 @@ func _go() -> void:
 	ok(find("Saved") == null and find("Resume") == null, "nothing saved, nothing shown")
 	await start(["Sam", "Ana"])
 	ok("Nothing is saved yet" in leave_text(), "before the first save the menu says so: " + texts(main.top_overlay()))
-	ok(find("ConfirmLeave").text == "End the run", "and what it does")
+	ok(find("Yes").text == "End the run", "and what it does")
 	main.overlays_close_all()
 	await to_map()
 	ok(find("SavedNote") != null, "a word says it is saved")
 	await shot("1 saved")
 	ok(saves().list().size() == 1, "and it is")
 	var t := leave_text()
-	ok(t.contains("so everyone leaves. The run is saved. |") and find("ConfirmLeave").text == "Leave", "on the map: " + t)
+	ok(t.contains("so everyone leaves. The run is saved. |") and find("Yes").text == "Leave", "on the map: " + t)
 	await shot("2 leaving")
 	main.overlays_close_all()
 	await vote()
@@ -214,14 +214,15 @@ func _go() -> void:
 	ok(list.find_children("Resume", "Button", true, false).size() == 3 and "Floor 1 of 13" in texts(list), "all of them in the list: " + texts(list))
 	await shot("4 saved runs")
 
-	# deleting asks twice
+	# deleting asks first
 	var d: Button = list.find_children("Delete", "Button", true, false)[1]
 	var gone: String = ids[1]
 	d.pressed.emit()
-	ok(saves().list().size() == 3 and d.text == "Press again", "one press deletes nothing")
-	d.pressed.emit()
+	ok(saves().list().size() == 3 and main.top_overlay() != list, "deleting asks first: " + texts(main.top_overlay()))
+	await shot("4b delete")
+	press("Yes")
 	await process_frame
-	ok(saves().list().size() == 2 and not saves().has(gone), "two do, and only that one")
+	ok(saves().list().size() == 2 and not saves().has(gone), "then it goes, and only that one")
 
 	# the first run, resumed
 	main.show_screen("coop", {}, true)

@@ -109,7 +109,6 @@ func _fill(sel := "") -> void:
 	if take.is_empty() and sel == "" and main.run.pool.size(): sel = main.run.pool[0].key
 	deck.build(main, {"inspector": _side, "room": room, "sell": take.is_empty(), "sel": sel})
 	deck.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	deck.sold.connect(func(k): main.run_act("shopSell", [k]))
 	if not take.is_empty(): deck.activated.connect(func(_i): if not _swap.disabled: _swap.grab_focus())
 	_row.add_child(deck)
 	if TeamCounts.has(main.run):   # co-op: everyone's, yours first

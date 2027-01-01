@@ -71,7 +71,7 @@ From 8 to 10 (2026-12-27, on b182cafc, the same seeds with both sizes, played be
 - The top bar's button says how full it is (`Deck 7/10`) and opens it. Both shops show the deck under their wares.
 - A card for each building, an empty place for each one it could still hold, and stones in the place Dead Weight takes. A small drawing
   of the building's footprint sits in the corner of its picture, since that matters in battle. The chosen one's sheet stands beside them
-  with its Sell button, which asks once. Its health, damage, attack time and units count your relics and boons, as in the Forge and on its
+  with its Sell button, which asks first. Its health, damage, attack time and units count your relics and boons, as in the Forge and on its
   card in battle (Evan, 2026-12-27, asked whether the deck screen should include them: "Yes, include them"): `UpgradeView.sent`, which
   `Kit.sheet` asks (`mine`). A building on offer, in a reward, a market or a swap, shows what it would have once it's yours, the same way
   (Evan, 2026-12-27: "Yes, show that").

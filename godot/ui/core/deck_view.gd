@@ -7,8 +7,6 @@ const Run := preload("res://godot/run/run.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 
-signal sold(key: String)
-
 var main: Node
 var keys: Array = []        # the pool key of each card
 var places: Array = []      # the empty places, and the ones the tier Dead Weight fills
@@ -52,7 +50,7 @@ func _sell_btn(k: String) -> Button:
 	s.icon = Icons.run_icon("crown", 64)
 	s.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	s.custom_minimum_size = Vector2(240, 70)
-	Kit.two_tap(s, "Sell?", func(): sold.emit(k))
+	s.pressed.connect(func(): main.ask(s, {"title": "Sell %s?" % Run.defFor(Run.entry(main.run, k)).name, "yes": s.text, "crowns": true, "do": main.run_act.bind("shopSell", [k])}))
 	return s
 
 # a place with nothing in it; the tier Dead Weight's hold its stones

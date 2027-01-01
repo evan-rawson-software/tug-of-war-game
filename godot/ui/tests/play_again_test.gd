@@ -170,7 +170,7 @@ func _host(n: int) -> void:
 	# a guest is first
 	all[1].play_again()
 	ok(await until(func(): return b.call().text == "Play again (1/%d)" % all.size()), "a guest's press is counted (%s)" % b.call().text)
-	ok(find("GoOn") == null, "and ends the run for good")
+	ok(n == 3 or find("GoOn").disabled, "and ends the run for good")
 	var mark := find("Player%d" % (2 if n == 4 else 1))
 	ok(mark.find_child("Again", true, false) != null and main.screen.find_children("Again", "Control", true, false).size() == 1, "and stands by their name")
 	ok(main.screen_name == "end" and b.call().has_focus() and h.started, "nobody is pulled out of the end screen")

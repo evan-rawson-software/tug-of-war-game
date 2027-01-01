@@ -1,5 +1,6 @@
-# The title screen: the lane, both towers and the armies marching in 3D behind, the logo, and the menu: Continue (when a
-# run is saved), New run (asks twice when it would replace a saved run), Online Co-op, Run history, Settings, Quit.
+# The title screen: the lane, both towers and the armies marching in 3D behind, the logo, and the menu: Continue (grey
+# while no run is saved), New run (main.gd start_new asks first when it would replace a saved run), Online Co-op, Run history, Settings, Quit.
+# Every option keeps its words and its place, saved run or not (Evan, 2026-12-31: "I dont like menu options changing").
 # The buttons keep their full size and the logo takes the room that's left, so the last button always shows.
 extends "res://godot/ui/core/screen.gd"
 
@@ -41,19 +42,17 @@ func enter(d := {}) -> void:
 	var live := not saved.is_empty()
 	var menu := Kit.vbox(12)
 	menu.alignment = BoxContainer.ALIGNMENT_CENTER
-	if live:
-		var cb := Kit.btn("Continue run", "title_gold", main.continue_run, "main")
-		cb.set_meta("tut", "continue")
-		menu.add_child(cb)
-		_first = cb
-	var nb := Kit.btn("New run", "title" if live else "title_gold", null, "" if live else "main")
+	var cb := Kit.btn("Continue run", "title_gold" if live else "title", main.continue_run, "main" if live else "")
+	cb.set_meta("tut", "continue")
+	if not live:
+		cb.disabled = true
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	menu.add_child(cb)
+	var nb := Kit.btn("New run", "title" if live else "title_gold", main.start_new, "" if live else "main")
 	nb.set_meta("tut", "newRun")
-	if live:
-		Kit.two_tap(nb, "Press again to delete your saved run", main.start_new)
-	else:
-		nb.pressed.connect(main.start_new)
-		_first = nb
 	menu.add_child(nb)
+	_first = cb if live else nb
 	var co := Kit.btn("Online Co-op", "title", func(): main.show_screen("coop"))
 	co.name = "CoopButton"
 	co.tooltip_text = "2 to 4 players, over Steam or your local network"
@@ -67,12 +66,11 @@ func enter(d := {}) -> void:
 	for b in menu.get_children():
 		b.custom_minimum_size = Vector2(560, 78)
 	col.add_child(menu)
-	if live:
-		var bt: Dictionary = saved.get("battles", {})
-		var lives := "%d of %d lives" % [int(saved.lives), int(Run.CFG().lives)]
-		var won := int(bt.get("won", 0))
-		var note := Kit.label("Run won: %s" % lives if Run.canGoOn(saved) else "Endless run: floor %d, %s" % [Run.floorsReached(saved), lives] if Run.endless(saved) else "Saved run: %s, %d %s" % [lives, won, "win" if won == 1 else "wins"], "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
-		col.add_child(note)
+	# the gold one's frame is a little taller: both get its height, whichever is gold
+	var tall := maxf(cb.get_combined_minimum_size().y, nb.get_combined_minimum_size().y)
+	for b in [cb, nb]: b.custom_minimum_size.y = tall
+	var words: String = main.saved_line(saved) if live else " "   # its line stays, so the options don't move
+	col.add_child(Kit.label(words.left(1).to_upper() + words.substr(1), "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
 	# who is signed in to Steam, bottom right
 	if SteamService.is_online():
 		var info := Kit.label("Steam: " + SteamService.get_player_name(), "Small", false, HORIZONTAL_ALIGNMENT_RIGHT)

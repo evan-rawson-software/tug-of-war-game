@@ -27,6 +27,7 @@ screen fix: ask him.
 | 19 | **Controls work the way the genre does.** | "research standard RTS controls and implement them" |
 | 20 | **Everything on screen can be clicked, first time.** | "sometimes it is almost impossible to click on a building that is placed right behind another" |
 | 21 | **On a small window, the Steam Deck's 1280x800, every capital and figure is at least 9 of its pixels tall.** Larger windows keep their sizes. See below. | "Yes, make them bigger" (2026-12-23) |
+| 22 | **A button keeps its words and its place.** What can't be taken back asks in a box of its own (`main.ask()`, `godot/ui/core/ask.gd`): the question, what is lost, the safe answer first. No second press on the same button. An option that can't be used now is grey, not gone. | "I dont like having to double click", "I dont like menu options changing. I think there should be a separate confirmation dialog" (2026-12-31) |
 
 ## The least size of writing (rule 21)
 

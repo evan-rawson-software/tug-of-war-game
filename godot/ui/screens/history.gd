@@ -58,9 +58,9 @@ func enter(d := {}) -> void:
 	row.add_child(right)
 	_back = Kit.btn("Back", "gold", func(): main.show_screen("title"), "main")
 	var clear := Kit.btn("Clear history", "red")
-	Kit.two_tap(clear, "Press again to clear", func():
+	clear.pressed.connect(func(): main.ask(clear, {"title": "Clear history?", "text": "This will delete all runs and totals.", "yes": "Clear history", "do": func():
 		main.chronicle.clear_all()
-		main.show_screen("history", {"tab": tab}, true))
+		main.show_screen("history", {"tab": tab}, true)}))
 	action_bar([clear, _back])
 	_fill()
 

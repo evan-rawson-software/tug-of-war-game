@@ -369,7 +369,10 @@ func _open_report() -> void:
 	hud.set_top_visible(false)
 	report.open(ctl, standalone)
 	report.left.connect(_leave)
-	report.reported.connect(func(owner: String): if shell != null: shell.report_echo(owner))
+	report.reported.connect(func(owner: String, by: Button): if shell != null: shell.ask_report(by, owner, func():
+		by.disabled = true
+		by.text = "Hidden"
+		report.main_btn.grab_focus()))
 	_guide("report")
 
 # ---------- what the controller says ----------

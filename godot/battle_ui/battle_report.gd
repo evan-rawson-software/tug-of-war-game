@@ -24,7 +24,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 const Coop := preload("res://godot/run/coop.gd")
 
 signal left(action: String)
-signal reported(owner: String)   # another player's Echo: hide them
+signal reported(owner: String, by: Button)   # Report on another player's Echo was pressed: battle_screen.gd has the run screens ask
 
 const TYPE_COL := {"Slashing": "#c9cdd6", "Piercing": "#9fd06a", "Magic": "#b9a4e6", "Siege": "#e0a050", "Other": "#a89f95"}
 const INK := Color("#2e1d10")
@@ -140,11 +140,7 @@ func _fill(again_ := false) -> void:
 		main_btn = go
 		if ctl.st.get("echo") != null and ctl.st.echo.get("owner") != null:
 			var rep := UI.button("Report", "btn", 20, Vector4(26, 12, 26, 14)); rep.name = "Report"
-			Kit.two_tap(rep, "Hide player?", func():
-				rep.disabled = true
-				rep.text = "Hidden"
-				main_btn.grab_focus()
-				reported.emit(str(ctl.st.echo.owner)))
+			rep.pressed.connect(func(): reported.emit(str(ctl.st.echo.owner), rep))
 			acts.add_child(rep)
 			var about := _title("Report") + "\nYou won't meet this player's bases again."
 			for on in [rep.mouse_entered, rep.focus_entered]: on.connect(func(): _say(rep, about))
