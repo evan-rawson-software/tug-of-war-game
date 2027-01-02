@@ -436,7 +436,7 @@ Co-op battles last about as long as solo ones (2026-12-23). Test runs without a 
 
 - The team's tower alone (the old lane) only drew out the lost battles: 10.4 rounds with two, 9.3 with four. Most of the length comes from the longer lane: units meet after about 7 seconds instead of 5.
 - With four players a lane 75% longer was too much: 15 rounds, every fifth battle 20 or more.
-- The enemy's one tower kept solo's life, so bigger teams won more, until `foeStats` evened that out (below). Raising it with the team too (`foeTowerGrow` 1) was tried and is not in the game: with four 69% of 48 runs won and 15.6 rounds, with two 50% of 54 and 13.9; half as much with four (0.5), 75% of 36 and 14.0.
+- The enemy's one tower kept solo's life, so bigger teams won more, until `foeStats` evened that out (below). Raising it with the team too (`foeTowerGrow` 1; in the game since 2027-01-01, measured again in `docs/design-decisions.md`, "The enemy's tower grows with the team too") was tried that day and left out: with four 69% of 48 runs won and 15.6 rounds, with two 50% of 54 and 13.9; half as much with four (0.5), 75% of 36 and 14.0.
 
 Stronger enemies for teams of three and four (2026-12-24), measured again on the version with the reach fix, tougher enemies after the mid-run boss, the Hook, the snares and towers at 40 gold a level:
 
