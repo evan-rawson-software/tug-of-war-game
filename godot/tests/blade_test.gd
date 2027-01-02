@@ -51,8 +51,12 @@ func _take() -> void:
 	ok(st.blade.by == nearer and nearer.blade and not near.blade, "the nearest on foot takes it, wherever it stands across the lane")
 	ok(is_equal_approx(nearer.maxHp, 1000.0 * float(v.hp)) and is_equal_approx(nearer.hp, nearer.maxHp) and is_equal_approx(nearer.dmg, 10.0 * float(v.dmg)) and nearer.rad >= 1.6, "a giant: %s health, %s damage" % [nearer.maxHp, nearer.dmg])
 	ok(far.maxHp == 1000.0 and st.blade.hands == 1, "nobody else is changed")
+	ticks(st, 1)   # both have seen each other
+	var had: float = nearer.hp
 	ticks(st, 20)
-	ok(is_equal_approx(nearer.hp, nearer.maxHp * (1.0 - float(v.burn))) and far.hp == 1000.0, "it burns him, %s of his health a second: %s left" % [v.burn, nearer.hp])
+	ok(is_equal_approx(had - nearer.hp, nearer.maxHp * float(v.burn)) and far.hp == 1000.0, "it burns him while he fights, %s of his health a second: %s left" % [v.burn, nearer.hp])
+	near.dead = true; ticks(st, 5); had = nearer.hp; ticks(st, 20)
+	ok(nearer.hp == had and nearer.blade, "and not with nobody to fight")
 
 func _kill() -> void:
 	var st := battle()

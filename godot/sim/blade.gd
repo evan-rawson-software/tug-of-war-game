@@ -2,7 +2,8 @@
 # combat event"). The rest is Claude's:
 # - A golden sword lies in the middle of the lane. The first unit on foot that gets there, of either side, takes it and becomes a giant: v.hp
 #   times the health and v.dmg times the damage. Nobody goes out of their way for it: units walk as they always do.
-# - It burns him: v.burn of his health a second. Without that whoever had it first kept it (docs/run-layer.md).
+# - It burns him while he fights: v.burn of his health a second. Without that whoever had it first kept it, and had it burned him on the way too,
+#   bringing it would have been a loss (docs/run-layer.md).
 # - Whoever kills the giant has the sword at once, from any distance. Killed by a tower, a flyer or nobody, he drops it where he falls, and the
 #   next one on foot to get there takes it.
 # - If a giant still stands as the round ends, he is himself again and his player has the sword: in the build phase they pick which building's first
@@ -61,7 +62,7 @@ static func fell(st: Dictionary, u: Sim.Unit, by) -> void:
 static func step(st: Dictionary, dt: float) -> void:
 	var b: Dictionary = st.blade
 	if b.by != null:
-		Sim.dealDamage(st, null, b.by, b.by.maxHp * float(st.twists.blade.burn) * dt, null, {"tick": true})
+		if fights(st, b.by): Sim.dealDamage(st, null, b.by, b.by.maxHp * float(st.twists.blade.burn) * dt, null, {"tick": true})
 		return
 	var r := float(st.twists.blade.r)
 	var best: Sim.Unit = null
@@ -72,6 +73,10 @@ static func step(st: Dictionary, dt: float) -> void:
 			var d := absf(u.pos - b.pos)
 			if d <= r and d < far and canHold(u) and not u.cloaked and not (u.dugT > 0) and not u.dragOn and not (u.riseT > 0): best = u; far = d
 	if best != null: take(st, best)
+
+# whether he has somebody to fight, or the enemy tower
+static func fights(st: Dictionary, u: Sim.Unit) -> bool:
+	return u.tg != null and not u.tg.dead or absf(Sim.enemyTowerPos(st, u.side) - u.pos) <= u.rng
 
 static func round_over(st: Dictionary) -> void:
 	var b: Dictionary = st.blade

@@ -32,7 +32,7 @@ const DEFAULTS := {
 	"random_paths": false,
 	"outpost": true,    # The Outpost: whether it picks the best buildings for it, or leaves the first ones it placed there
 	"road": "match",    # Split Lane: how it shares its buildings out over the two roads (EnemyAi.pickRoads)
-	"blade": "",        # The Golden Blade: whose unit brings it: "" the strongest (as the game picks), "hp" who has the most health, "dmg" who strikes hardest, "least" the weakest
+	"blade": "",        # The Golden Blade: whose unit brings it: "" the strongest (as the game picks), "hp" who has the most health, "dmg" who strikes hardest, "rng" who strikes from furthest, "least" the weakest
 	"crowd": 0.0,       # Siege Cart: what each unit more that a building spawns adds to its worth there
 	"tower_aim": "",    # what it has its tower attack (Sim.aimTower), looked at once a second: "" the nearest enemy, as the tower does by itself and as the aim for win
 	                    # rates is set, "danger" the one in reach that deals the most damage, "worst" the one that deals the least
@@ -241,7 +241,7 @@ func _give_blade(st: Dictionary) -> void:
 	for b in side.placed:
 		if not Sim.Blade.fits(st, side, b): continue
 		var u = Sim.effectiveSpec(side, b)
-		l.append([{"hp": u.hp, "dmg": u.dmg / u.ivl, "least": -Sim.Blade.worth(side, b)}[o.blade], b.uid])
+		l.append([{"hp": u.hp, "dmg": u.dmg / u.ivl, "rng": u.rng, "least": -Sim.Blade.worth(side, b)}[o.blade], b.uid])
 	if l.size(): Sim.Blade.pick(st, me, Sim.ssort(l, func(p, q): return q[0] - p[0])[0][1])
 
 func _buy(st: Dictionary, ids: Array, want: String) -> void:
