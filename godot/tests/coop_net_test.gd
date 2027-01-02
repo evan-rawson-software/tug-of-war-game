@@ -325,7 +325,7 @@ func _new_session() -> void:
 	session.failed.connect(func(text):
 		if returns or p > 0 and tries < 5: tries += 1; _come_back.call_deferred(); return   # not let in yet, or the host is still loading: again
 		errors.append("failed: " + text); _finish("failed"))
-	session.hold_changed.connect(func():   # whoever is asked agrees after a while, sometimes only once the missing one is back
+	if not "--patient" in args: session.hold_changed.connect(func():   # whoever is asked agrees after a while, sometimes only once the missing one is back. With --patient they wait
 		if session.held() and not session.i_agree(): create_timer(rng.randf() * 1.5).timeout.connect(func(): if is_instance_valid(session) and session.held(): session.agree(true)))
 
 # --back: drops out without a word or with one, at a moment of its own, and comes back a little later as a game that has just been started
