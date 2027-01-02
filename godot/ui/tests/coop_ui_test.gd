@@ -484,6 +484,14 @@ func _play() -> void:
 					if go == null: await frames(1); continue   # a teammate's answer is drawing the screen again: look once more
 					go.pressed.emit()
 					await _wait_for(func(): return main.run.get("phase") != "shop")
+			"land":   # the market's land: the piece lies on a place it fits
+				var size := Run.baseOf(run).size()
+				var buy = main.screen.find_child("BuyLand", true, false)
+				_ok(buy != null and not buy.disabled, "land I can pay for can be bought")
+				if buy == null or buy.disabled: find_button(main.screen, "Back").pressed.emit(); await frames(2); continue
+				buy.pressed.emit()
+				await _wait_for(func(): return Run.baseOf(main.run).size() > size)
+				_ok(Run.baseOf(main.run).size() == size + 4 and main.screen_name == "shop", "four tiles more, and back at the market (%d, had %d, %s)" % [Run.baseOf(main.run).size(), size, main.screen_name])
 			"retune":   # Ilvane's ware at the market
 				var s = main.screen
 				var e: Dictionary = Run.entry(run, s._keys[0])
