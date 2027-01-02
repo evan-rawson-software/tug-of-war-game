@@ -17,7 +17,7 @@ His: Gold, one unit, an ability at each level up to 5, one a faction. The heroes
   - A level comes in the middle of the fight: more health, and as much more of what he has left; more damage; the ability, at once.
   - It lasts for the battle, and the next one starts him over. Picking up his building, or selling and placing it again, takes nothing away.
   - His building's level is always his own, so what goes by a building's level goes by his: the bounty for him, Overclock. A head start counts as if he had earned it (Ser
-    Odrane, The Oath of Three, a Perfect building in an Endless run). What makes upgrades cheaper, dearer or free does nothing for him. Balanced Scales doesn't look at him.
+    Odrane, The Oath of Three, a Perfect building in an Endless run). What makes upgrades cheaper, dearer or free does nothing for him.
 - **He comes back.** A hero who fell is back in the next round. One who still stands is healed and fights on from where he is.
   The shields he would arrive with (Beacon Relay's, Unbroken's, Shielded) come back too, never on top of what is left of them.
 - **There is only one.** Whatever would send one more unit (War Drums, Moonwell, a relic) gives him 50% more health and damage instead, and never makes him weaker (Last Horn's half health isn't his). His building sold and placed again, he is the same hero. A run is offered each hero
