@@ -6,8 +6,8 @@
 #             stand together, then the elements, a thin line between them (Evan, 2026-12-26: "group them by whether they are
 #             factions bonuses or element bonuses"); a relic whose bonus changes as you build has its row over both
 #   Scouting  the enemy's gold mine level, the units it sent last round (face, name, how many);
-#             while building only: a fight has the damage list. In co-op under a thin line the units of the enemy bases
-#             your partners face (Evan, 2026-12-28: "Build it"), since they come down your lane too
+#             while building only: a fight has the damage list. In co-op all the enemy bases make one list, each unit once (Evan,
+#             2027-01-01: "All units spawn in a single lane so they are effectively all our enemies")
 # Only a row takes the mouse (hovering it opens the HUD's tooltip) and a click on one still reaches the field behind it.
 # With a controller the rows can hold the focus, which shows the same tooltip.
 # While a card or a building of yours is pointed at or picked, the scouting list grows to the left: your unit's face and name on top, and
@@ -23,10 +23,8 @@ const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 const Match := preload("res://godot/battle_ui/matchups.gd")
 const Face := preload("res://godot/battle_ui/face.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-const Players := preload("res://godot/run/player_colors.gd")
 const MUTE := "#b8ad99"
 const MAX_ROWS := 9   # units on the scouting list
-const FAR_ROWS := 4   # as many of them are your partners' enemies in co-op, when both have more than fits
 
 signal tip_wanted(row: Control, text: String)
 signal tip_over(row: Control)
@@ -37,7 +35,10 @@ var glyph: Callable        # makes a command glyph (battle_hud.gd Glyph): the go
 var pad := false
 var _box: VBoxContainer
 var _sig := ""
-var shots                  # model_shots.gd, for the faces
+var shots:                 # model_shots.gd, for the faces; your unit's is drawn here, so it is drawn again once its picture is ready
+	set(v):
+		if v != null and not is_same(v, shots): v.ready_one.connect(func(_id): queue_redraw())
+		shots = v
 var me := {}               # your building the enemies are compared with (matchups.gd), {} for none
 var my_def = null          # and what it is
 var pointed := {}          # the enemy whose row is pointed at, {} for none
@@ -147,11 +148,16 @@ func _write(t: String, at: Vector2, fs: int, col: Color) -> void:
 	draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.px(3), Color(0.07, 0.05, 0.06, 0.95))
 	draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
-# the building an enemy unit came from, for its face; null for one no building sends
-static func def_of(ctl, unit: String):
+# the building an enemy unit came from, for its face; null for one no building sends. el: of the same unit in two elements, the one of this
+static func def_of(ctl, unit: String, el = null):
+	var found = null
 	for s in ctl.st.sides:
 		if s.team == 1:
-			for b in (s.placed + s.stored): if b.def.get("unit") != null and b.def.unit.name == unit: return b.def
+			for b in (s.placed + s.stored):
+				if b.def.get("unit") != null and b.def.unit.name == unit:
+					if el == null or b.def.get("element") == el: return b.def
+					if found == null: found = b.def
+	if found != null: return found
 	for d in GD.DEF.values(): if d.get("unit") != null and d.unit.name == unit: return d
 	return null
 
@@ -196,35 +202,26 @@ func _group(lines: Array, k: String) -> Array:
 
 func _scout_rows(ctl) -> Array:
 	var e: Dictionary = ctl.enemy_info()
-	var out := [{"glyph": "mine", "name": "Enemy mine", "end": "Lv %d" % e.mine, "on": e.mine > 0,
-		"tip": "[b][color=#f0cf85]Enemy gold mine[/color][/b]\n" + ("+%s gold per round" % CT.whole(e.mine_income) if e.mine > 0 else ("No gold mines this battle" if ctl.foe().twists.has("veins") else "Not upgraded yet"))}]
-	var near: Array = ctl.seen_lines()
-	var far: Array = ctl.met_lines(ctl.far_foes())   # those of three or four players together
-	var n := mini(far.size(), maxi(FAR_ROWS, MAX_ROWS - near.size()))
-	for l in _most(ctl, near, MAX_ROWS - n): out.append(_unit_row(ctl, l, ctl.foe()))
-	if n:
-		out.append({"line": true})
-		out.append(_far_head(ctl))
-		for l in _most(ctl, far, n): out.append(_unit_row(ctl, l, ctl.st.sides[l.sides[0]], l.sides))
+	var many: bool = e.mines.size() > 1
+	var best: int = e.mines[0]
+	var title := "Enemy gold mines" if many else "Enemy gold mine"
+	if many and best: title += ": Lv " + ", ".join(e.mines)
+	var out := [{"glyph": "mine", "name": "Enemy mines" if many else "Enemy mine", "end": "Lv %d" % best if e.mines[-1] == best else "Lv %d-%d" % [e.mines[-1], best], "on": best > 0,
+		"tip": "[b][color=#f0cf85]%s[/color][/b]\n" % title + ("+%s gold per round" % CT.whole(e.mine_income) + (" in total" if many else "") if best else ("No gold mines this battle" if ctl.foe().twists.has("veins") else "Not upgraded yet"))}]
+	var met: Array = _most(ctl, ctl.met_lines(), MAX_ROWS)
+	for l in met: out.append(_unit_row(ctl, l, met.filter(func(x): return x.name == l.name)))
 	return out
 
-func _unit_row(ctl, l: Dictionary, side, faces := []) -> Dictionary:
+# same: the lines of this unit. More than one: its row shows what sets them apart
+func _unit_row(ctl, l: Dictionary, same: Array) -> Dictionary:
 	var tip := "[b][color=#f0cf85]%s[/color][/b]   %s\n%d last round · %d on the lane" % [l.name, l.kind, l.last, l.lane]
-	if faces.size() and ctl.players() > 2: tip += "\nFrom the base facing " + " and ".join(faces.map(func(k): return _who(ctl, k)))
+	var apart := []
+	for x in [["el", "e_"], ["at", "k_"], ["dt", "k_"]]:
+		if l[x[0]] != null and same.any(func(o): return o[x[0]] != l[x[0]]): apart.append(x[1] + str(l[x[0]]))
 	if l.dt != null: tip += "\n%s %s" % [UI.img("k_" + str(l.dt), 16), CT.dmg_tip(str(l.dt))]
 	tip += "\n%s %s" % [UI.img("k_" + str(l.at), 16), CT.arm_tip(str(l.at))]
 	if l.el != null: tip += "\n" + ElementTip.bb(l.el, 16.0, true, true)
-	return {"face": def_of(ctl, l.name), "mark": mark_of(ctl, l.name), "name": l.name, "end": "×%d" % l.last, "on": l.last > 0, "tip": tip, "foe": Match.of_seen(l), "far": faces.size() > 0}
-
-# whose enemies stand under the line. With one partner their enemy's mine heads them, as yours does
-func _far_head(ctl) -> Dictionary:
-	var k: Array = ctl.far_foes()
-	if k.size() > 1: return {"head": true, "name": "Facing your team", "end": "", "on": true, "tip": "Enemies facing your partners"}
-	var side = ctl.st.sides[k[0]]
-	return {"head": true, "glyph": "mine", "name": "Facing " + str(ctl.partner_name(k[0] / 2)), "end": "Lv %d" % side.mine, "on": side.mine > 0, "col": Players.text(k[0] / 2),
-		"tip": "[b][color=#f0cf85]Enemy facing %s[/color][/b]\nGold mine level %d" % [_who(ctl, k[0]), side.mine]}
-
-static func _who(ctl, k: int) -> String: return str(ctl.partner_name(k / 2)).replace("[", "[lb]")
+	return {"face": def_of(ctl, l.name, l.el), "mark": mark_of(ctl, l.name), "name": l.name, "end": "×%d" % l.last, "on": l.last > 0, "tip": tip, "foe": Match.of_seen(l), "apart": apart}
 
 # n of these lines, the most first. When there are more, those that are worth least together are left out, not the fewest.
 # The best flyer always stays: who can't hit it has to know
@@ -233,9 +230,8 @@ static func _most(ctl, lines: Array, n: int) -> Array:
 		var d = def_of(ctl, l.name)
 		return INF if _lord(ctl, l.name) else maxf(1.0, l.last) * float(d.get("bounty", 10) if d != null else 1)
 	if lines.size() > n:
-		var by := {}
-		for l in lines: by[l.name] = worth.call(l)
-		lines.sort_custom(func(a, b): return by[a.name] > by[b.name])
+		for l in lines: l.worth = worth.call(l)
+		lines.sort_custom(func(a, b): return a.worth > b.worth)
 		var fly: Array = lines.filter(func(l): return Match.of_seen(l).fly).slice(0, 1)
 		lines = lines.slice(0, n)
 		if fly.size() and not fly[0] in lines: lines[-1] = fly[0]
@@ -269,10 +265,9 @@ func _row(r: Dictionary) -> Control:
 		h.add_child(g)
 	elif r.has("icon"): h.add_child(_icon(UI.icon_tex(r.icon), 22))
 	if r.has("foe"): h.add_child(Face.make(r.face, 1, shots, UI.px(_face), r.mark))
-	if r.get("road", -1) >= 0: h.add_child(_icon(UI.icon_tex("road_%d" % r.road), 20))
-	var n := UI.label(str(r.name), 15, r.get("col", P.TEXT if r.on else Color(MUTE)), "bold", 3)
+	for i in r.get("apart", []): h.add_child(_icon(UI.icon_tex(i), 20))
+	var n := UI.label(str(r.name), 15, P.TEXT if r.on else Color(MUTE), "bold", 3)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if r.has("head"): n.name = "Far"; n.clip_text = true; n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # a partner's name can be long
 	h.add_child(n)
 	var e := UI.label(str(r.end), 15, Color(P.GOLD_LIGHT) if r.on else Color(MUTE), "bold", 3)
 	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

@@ -409,7 +409,7 @@ ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow'
 BASE=.11
 LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-4,'zap':-4,'gun':-3,'launch':1,'cannon':4,'crash':4,'cartroll':-3,
  'fall':-4,'howl':-3,'quake':1,'shield':0,'bless':-5,'charge':3,'chain':1,'snap':1,'pop':0,'blast':4,'bones':-2,'muster':-2,'land':-3,'colossus':3,'hellgate':3,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
- 'harpoon':-1,'glaive':-3,'splash':-3,'parry':0,'steam':-2,'burrow':-2,'hammer':0,'bark':-3,'lance':0,'rebuild':-1,'grasp':-1,'kraken':3,'wave':1,'capture':0,
+ 'harpoon':-1,'glaive':-3,'splash':-3,'parry':0,'steam':-2,'burrow':-2,'hammer':0,'bark':-3,'lance':0,'rebuild':-1,'grasp':-1,'kraken':3,'wave':1,'capture':0,'blink':-3,'breath':1,'bounty':0,'giant':3,
  'ui_hover':-12,'ui_click':0,'ui_confirm':2,'ui_back':-1,'ui_coin':1,'ui_page':-3,'ui_whoosh':-3,'ui_deny':1,'ui_chime':2,'ui_upgrade':3,'ui_place':5,'ui_unique':4}
 TUNED={}
 try:
@@ -423,7 +423,7 @@ PICK={'bite':'c','bow':'c','arrowhit':'a','fire':'b','bolt':'g','fall':'b','ui_p
 SEED={'bolt':'bolt_g','zap':'bolt','gun':'cannon'}   # the very takes he heard before: made from this name's numbers, not the sound's own
 ALL['zap']=(alt.bolt_a,4)   # the towers' first shot, that the giant bow took the place of: a tower's spell now
 for _n,_l in PICK.items(): ALL[_n]=(getattr(alt,_n+'_'+_l),ALL[_n][1]); TUNED.pop(_n,None)
-for _n,_o in {'heal':'bless','ward':'shield'}.items(): ALL[_n]=ALL[_o]; LEVEL[_n]=LEVEL[_o]; SEED[_n]=_o   # a healing and a magic shield keep the sound they had under another name
+for _n,_o in {'heal':'bless','ward':'shield','roar':'hellgate'}.items(): ALL[_n]=ALL[_o]; LEVEL[_n]=LEVEL[_o]; SEED[_n]=_o   # a healing, a magic shield and a Dragon's roar keep the sound they had under another name
 def take(name,v): return fin(ALL[name][0](Rng([v+1,sum(map(ord,SEED.get(name,name)))]),**({'p':TUNED[name]} if name in TUNED else {})))
 def loud(x):
     y=signal.sosfilt(signal.butter(2,90,'high',fs=SR,output='sos'),x); y=y+.6*signal.sosfilt(signal.butter(1,1800,'high',fs=SR,output='sos'),y); k=n_(.1); return np.sqrt(np.convolve(y**2,np.ones(k)/k).max())

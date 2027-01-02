@@ -16,7 +16,7 @@ const TIPS := [
 	"Upgrades from the Forge last for the whole run.",
 	"From round {ot}, all units deal more damage every round.",
 	"After round {last}, the tower with the higher health % wins.",
-	"Upgrading your tower doesn't heal it.",
+	"Upgrading your tower adds health right away.",
 	"Your tower's first upgrade lets you pick its element. It counts as 1 building of that element.",
 	"At Lv 3 your tower also gives +1 to a faction you pick.",
 	"Click any battle on the map to see the enemy.",

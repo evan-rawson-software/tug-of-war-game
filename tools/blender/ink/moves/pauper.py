@@ -20,7 +20,7 @@ def act_idle(u):
 
 def act_walk(u):
     # headlong: one good leg leaps, the other is dragged after it and gives way, and each time the sack of him pitches down over it and is hauled up again; he begs as he runs
-    n = 16; S = 3.125 * n / 24
+    n = 18; S = 2.5 * n / 24
     def at(f):
         ph = f / n + .1; t = TAU * ph; up = cyc(ph, (0, -.04), (.16, -.08), (.36, .12), (.5, 0), (.64, -.17), (.84, -.04)); bad = cyc(ph, (0, 0), (.3, -.15), (.5, .3), (.66, 1), (.86, .35)); yaw = .3 * math.cos(t); lag = cyc(ph - .1, (0, 0), (.3, -.3), (.5, .1), (.66, 1), (.86, .4))
         P = plant(u, {'hips': {'l': (-.04 + .1 * bad, -.06 * bad, up), 'r': (.14, .2 * bad - .08, yaw)}, 'spine': R(.3 + .2 * bad, .16 * bad, -yaw * .8), 'chest': R(.16 + .2 * lag, .14 * lag, -yaw * .9),

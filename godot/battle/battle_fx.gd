@@ -109,7 +109,7 @@ var elements          # element_fx.gd: what a blow and a shot of each element lo
 var power             # unit_power.gd: the bigger blows of high-level units
 var calm := false     # Calm effects: softer flashes
 var jolt := 0.0       # how far the ground shakes now, in world units (battle_view.gd moves the camera by it); never with Calm effects
-signal heard(kind: String, at: Vector3)   # an effect with a sound started: an ability's name, tshot, tgun, tspell, zap, bolt, tower_hit, or the Outpost's captured and captured_foe
+signal heard(kind: String, at: Vector3)   # an effect with a sound started: an ability's name, tshot, tgun, tspell, zap, bolt, tower_hit, gate_gold, giant_up, or the Outpost's captured and captured_foe
 var scars             # battle_scars.gd: the marks big attacks leave on the ground
 var snares            # battle_snares.gd: the Shade Imps' snares on the road
 var cart              # siege_cart.gd: the Siege Cart

@@ -21,7 +21,7 @@ def act_idle(u):
 
 def act_walk(u):
     # a bear's lope, one long bound and one short step: the hammer flies up off his shoulder in the bound and comes down on it with the foot, and drives him into the next
-    n = 16; S = 1.875 * n / 24
+    n = 17; S = 2.5 * n / 24
     def at(f):
         ph = f / n + .09; t = TAU * ph; up = cyc(ph, (.0, .0), (.14, -.12), (.38, -.10), (.50, -.13), (.72, .02), (.88, .12)); land = cyc(ph, (.02, .0), (.15, 1), (.38, .35), (.52, .7), (.78, -.2), (.90, -.5)); s = math.sin(t - .4); c = math.cos(t)
         P = st(drop=.09 - up, x=-.06 * s, hips=(.16 + .10 * land, -.12 * s, .22 * c), spine=(.18 + .12 * land, .08 * s, -.16 * c), chest=(.10 + .14 * land, .06 * s, -.24 * c - .05), head=(-.32 - .28 * land, 0, .22 * c + .05),

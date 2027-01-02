@@ -22,7 +22,7 @@ def act_idle(u):
 
 def act_walk(u):
     # a flat gallop: two hinds, two fores, and a moment with nothing on the ground; he rides it standing, so that the lance runs on a rail while she goes up and down under him
-    n = 14; S_ = 3.75 * n / 24
+    n = 17; S_ = 2.5 * n / 24
     def at(f):
         p = (f / n + .3) % 1; t = TAU * p; pitch = cyc(p, (.0, .0), (.17, -.19), (.40, .0), (.60, .20), (.80, .10)); z = cyc(p, (.10, -.06), (.38, -.05), (.62, -.08), (.88, .11))
         k = dict(duty=.27, heel=0.); ff = dict(k, lift=.24, toe=.9, tuck=.30, ahead=.12); hf = dict(k, lift=.14, toe=.9, tuck=.24, ahead=.10)

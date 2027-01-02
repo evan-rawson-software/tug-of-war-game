@@ -55,9 +55,15 @@ func run() -> bool:
 	b.step(st, 0.05)
 	ok(b.live.size() <= Bounty.MOST and shown(b) == sum, "a crowd's numbers join: %d in %d, %d earned" % [shown(b), b.live.size(), sum])
 	b.begin(st)
+	var heard := []; var hear := func(kind: String, _at: Vector3): if kind == "gate_gold": heard.append(kind)
+	s.view.fx.heard.connect(hear)
 	st.golds.append({"n": 25, "team": 0, "pos": 120.0, "lat": 0.0, "gate": true}); st.golds.append(gold(1))
 	b.step(st, 0.05)
+	ok(heard.size() == 1, "the gold for a mark of the enemy tower's is heard, a fallen unit's isn't: %s" % [heard])
 	ok(b.font_size(b.live[0]) > 1.4 * b.font_size(b.live[1]), "the tower's is bigger")
+	st.golds.append({"n": 25, "team": 1, "pos": 0.0, "lat": 0.0, "gate": true}); b.step(st, 0.05)
+	ok(heard.size() == 1, "nor the enemy's for your tower")
+	s.view.fx.heard.disconnect(hear)
 	# the room a number is given holds all of it, its coin too
 	ok(b._coin != null, "the coin's picture is there")
 	for n in [5, 18, 118, 250]:
