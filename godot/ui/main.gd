@@ -491,6 +491,8 @@ func deck_window() -> Control:
 func relic_sheet(id: String, brings := {}) -> Control:
 	var r = Run.RELIC(id)
 	var v := Kit.rule_sheet(Icons.relic(id, 192), r.name if r else id, Run.relicRule(id), run.get("coop") != null, id)
+	var plan := Kit.relic_diagram(r.get("rule") if r else null, 20 if run.get("coop") != null else 30)
+	if plan: v.add_child(plan)
 	for tag in brings:
 		var n := Kit.brought(tag, brings[tag], 30, true)
 		if n:

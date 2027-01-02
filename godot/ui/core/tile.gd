@@ -160,7 +160,7 @@ func setup(o: Dictionary) -> Button:
 		for tag in brings if brings.size() == 2 else brings.keys().slice(0, 1):
 			var n := Kit.brought(tag, brings[tag], int(clampf(w / 8.5, 17, 24)))
 			if n == null: continue
-			if brings.size() == 2 or o.get("whose", false):   # whose: its picture doesn't say (the Allied Standard)
+			if brings.size() == 2:
 				row.add_child(Kit.icon(Icons.faction(tag, 48) if tag in Kit.GD.FACTIONS else Icons.element(tag, 48), int(clampf(w / 8.0, 18, 24))))
 			row.add_child(n)
 		row.custom_minimum_size.y = Theme_.font("body_bold").get_height(Theme_.least(int(clampf(w / 8.5, 17, 24))))

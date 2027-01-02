@@ -25,27 +25,25 @@ func as_spawned() -> int:
 	var fails := 0
 	var Sim = load("res://godot/sim/sim.gd")
 	var CT = load("res://godot/ui/core/card_text.gd")
-	for rule in ["", "egg", "nest", "gem", "conch"]:
+	for rule in ["", "egg", "nest", "gem", "mason", "motley"]:
 		var s: Dictionary = Ctl.sample_setup(5)
-		s.playerIds = ["h_fire"]
+		var id := "o_earth" if rule == "egg" else "h_fire"
+		s.playerIds = [id]
 		s.opts.player = {"rules": {} if rule == "" else {rule: 3 if rule == "nest" else true}}
-		var c = Ctl.new(); c.start(s); c.pick_card("h_fire")
+		var c = Ctl.new(); c.start(s)
+		if rule == "egg": c.st.round = int(Ctl.Sim.GD.CFG.eggEvery)
+		c.pick_card(id)
 		var card: String = c.info().stats
 		c.cell_tap(3, 3); c.select_building(c.side().placed[0].uid)
 		var placed: String = c.info().stats
 		var chips: Array = c.info().chips.map(func(x): return x.t)
 		c.deselect(); c.start_round(); c.advance(0.1)
 		var us: Array = c.st.units.filter(func(u): return u.side == 0)
-		var times := 2 if rule == "conch" else 1
 		for t in [card, placed]:
-			if not t.contains("%d× " % (us.size() / times)) or not t.contains("[b]%s[/b]" % CT.hp(us[0].maxHp)): print("FAIL: %s: %d units with %s health come out of what says %s" % [rule, us.size(), us[0].maxHp, t]); fails += 1
-		if chips.has("Spawns ×2") != (times == 2): print("FAIL: %s: %s" % [rule, chips]); fails += 1
-		if rule == "conch":
-			while c.st.phase == "combat": c.advance(2.0)
-			c.select_building(c.side().placed[0].uid)
-			if c.wakes(c.info_def()) != 3 or not c.info().chips.any(func(x): return x.t.contains("Spawns in round 3")): print("FAIL: the Conch's quiet round isn't told"); fails += 1
+			if not t.contains("%d× " % us.size()) or not t.contains("[b]%s[/b]" % CT.hp(us[0].maxHp)): print("FAIL: %s: %d units with %s health come out of what says %s" % [rule, us.size(), us[0].maxHp, t]); fails += 1
+		if rule == "egg" and us.size() != int(c.side().placed[0].def.unit.n) + 1: print("FAIL: the Egg sends %d" % us.size()); fails += 1
 	# a hero, who comes alone: as strong as his card says, also a level up with Ser Odrane or in an Endless run, and stronger in place of a second one
-	for rules in [{}, {"commander": "odrane"}, {"egg": 1}, {"conch": 1}]:
+	for rules in [{}, {"commander": "odrane"}, {"egg": 1, "lone": 1}]:
 		var s: Dictionary = Ctl.sample_setup(5)
 		s.playerIds = ["n_brunna"]
 		s.opts.player = {"rules": rules, "head": {"n_brunna": 2}}
@@ -57,11 +55,11 @@ func as_spawned() -> int:
 		var chips: Array = c.info().chips.map(func(x): return x.t)
 		c.deselect(); c.start_round(); c.advance(0.1)
 		var us: Array = c.st.units.filter(func(u): return u.side == 0)
-		var most: float = us[0].maxHp / (1.5 if rules.has("conch") else 1.0)
+		var most: float = us[0].maxHp
 		for t in [card, placed]:
 			if us.size() != 1 or not t.contains("[b]%s[/b]" % CT.hp(most)): print("FAIL: a hero with %s: %d with %s health, where it says %s" % [rules, us.size(), most, t]); fails += 1
-		if chips.has("+50% health and damage") != rules.has("conch") or chips.any(func(x): return x.contains("Spawns")): print("FAIL: a hero with %s: %s" % [rules, chips]); fails += 1
-	if not Ctl.relic_tip(Ctl.relic("r_scales")).contains("3 or more") or Ctl.relic_tip(Ctl.relic("r_motley")).contains("\n"): print("FAIL: a relic's tooltip in battle says all of its rule"); fails += 1
+		if chips.has("+50% health and damage") or chips.any(func(x): return x.contains("Spawns")): print("FAIL: a hero with %s: %s" % [rules, chips]); fails += 1
+	if not Ctl.relic_tip(Ctl.relic("r_nest")).contains("counts too") or Ctl.relic_tip(Ctl.relic("r_motley")).contains("\n"): print("FAIL: a relic's tooltip in battle says all of its rule"); fails += 1
 	return fails
 
 # the Forge's numbers, before and after an upgrade, are those on the building's card in the battle that follows, whatever relic or boons you own

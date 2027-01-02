@@ -859,28 +859,23 @@ static func relicWeight(run: Dictionary, r: Dictionary) -> int:
 			for d in defs:
 				if d.kind == "spawner": kinds[d.unit.kind] = true
 			return int(kinds.size() >= 2)
-		"twin": return int(defs.any(func(d): return defs.filter(func(x): return Sim.base_id(x) == Sim.base_id(d)).size() > 1))
-		"vulture": return int(counts.get("Frost", 0) >= 2 or defs.any(hampers))
+		"twin", "lone": return int(defs.any(func(d): return defs.filter(func(x): return Sim.base_id(x) == Sim.base_id(d)).size() > 1))
 		"drill":
 			var types := {}
 			for d in defs:
 				if d.kind == "spawner": types[d.unit.kind] = types.get(d.unit.kind, 0) + 1
 			return int(types.size() and types.values().max() >= 3)
 		"gem": return int(run.pool.filter(func(e): return isSpawner(e.id) and not isUnique(e.id) and rollRank(e.get("roll")) <= int(GD.CFG.gemRank)).size() >= 3)
-		"thread": return int(run.pool.any(func(e): return e.get("trait")))
 		"motley":
 			var on := Sim.tagCounts(defs, tagBonus(run))
 			return int(on.values().filter(func(n): return n >= 2).size() >= 3)
-		"egg": return int(defs.filter(func(d): return d.kind == "spawner" and int(d.unit.n) == 1).size() >= 2)
+		"egg": return int(defs.filter(func(d): return d.kind == "spawner" and int(d.unit.n) >= int(GD.CFG.eggMin)).size() >= 2)
+		"mason": return int(defs.filter(Sim.large).size() >= 2)
 	return 1
-
-# whether a building's units slow, stun, freeze or burn enemies by themselves (Vulture's Eye)
-static func hampers(d: Dictionary) -> bool:
-	return d.kind == "spawner" and ["slow", "quake", "burn", "charge", "snare", "trail", "trample"].any(func(k): return Sim.truthy(d.unit.traits.get(k)))
 
 # the relics a run can still be offered
 static func freeRelics(run: Dictionary) -> Array:
-	return RELICS().filter(func(r): return not run.relics.has(r.id) and (not r.get("team", false) or int(run.get("team", 0)) > 1))
+	return RELICS().filter(func(r): return not run.relics.has(r.id))
 
 # n relics you don't have, `lean` of them drawn by relicWeight, in no telling order; never the one called `but`
 static func drawRelics(run: Dictionary, n: int, lean: int, but = null) -> Array:

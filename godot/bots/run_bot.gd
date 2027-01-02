@@ -215,7 +215,6 @@ func worth(roll) -> float:
 func _suits(roll) -> float:
 	var v := 0.0
 	if run.relics.has("r_gem") and Run.rollRank(roll) <= int(GD.CFG.gemRank): v += o.roll * float(GD.CFG.gem)
-	if run.relics.has("r_thread") and Run.traitOf(roll) != "": v += 0.08
 	return v
 
 # ----- the deck -----
@@ -262,12 +261,12 @@ func best_building(ids: Array, rolls: Array) -> Array:
 			if pool.has(ids[i]): s -= 0.3
 			if rules.get("lattice"): s += 0.12   # it reaches more spawners
 		else:
-			if rules.get("lone"): s += 0.08      # every kind of spawner carries its own banner
+			if rules.get("lone") and pool.has(ids[i]): s += 0.15 if not rules.get("twin") else 0.05
+			if rules.get("mason") and Sim.large(d): s += 0.1
 			if rules.get("pennant") and not sp.any(func(x): return GD.DEF[x].unit.kind == d.unit.kind): s += 0.12
 			if rules.get("twin") and pool.has(ids[i]): s += 0.15
 			if rules.get("bell") and not pool.has(ids[i]): s += 0.05
-			if rules.get("vulture") and (d.element == "Frost" or Run.hampers(d)): s += 0.12
-			if rules.get("egg") and int(d.unit.n) == 1: s += 0.08
+			if rules.get("egg") and d.unit.n >= GD.CFG.eggMin and not d.get("hero", false): s += 0.24 / d.unit.n
 			if rules.get("motley"):   # one more bonus
 				var c := Sim.tagCounts(run.pool.map(func(e): return Run.defFor(e)), Run.tagBonus(run))
 				if not pool.has(ids[i]): s += 0.05 * [d.faction, d.element].filter(func(t): return int(c.get(t, 0)) == 1).size()
@@ -412,7 +411,7 @@ func relic_worth(id: String) -> float:
 		var c: int = Sim.tagCounts(defs).get(x.tag, 0)
 		return {0: 0.0, 1: 2.0, 3: 4.0, 5: 5.0}.get(c, 1.0)
 	if Run.relicWeight(run, x) == 0: return 0.0
-	return {"lone": 3.0, "lattice": 2.0, "skyhook": 1.0 if run.pool.any(func(e): return hits_air(e.id)) else 3.0, "pennant": 1.5}.get(x.rule, 2.0)
+	return {"lattice": 2.0, "skyhook": 1.0 if run.pool.any(func(e): return hits_air(e.id)) else 3.0, "pennant": 1.5}.get(x.rule, 2.0)
 func best_relic(ids: Array) -> int:
 	if o.relic_pick != "fit": return 0
 	return Sim.ssort(range(ids.size()), func(a, b): return relic_worth(ids[b]) - relic_worth(ids[a]))[0]
@@ -499,7 +498,7 @@ func star(rec: Dictionary) -> void:
 func vat_worth(e: Dictionary) -> float:
 	var u: Dictionary = Run.BASE(e.id).unit
 	var suits := 0.5 * int(u.n >= 3) + 0.5 * int(u.kind == "melee")
-	return (0.04 + 0.11 * suits + (0.08 if run.relics.has("r_thread") else 0.0) - (1 - sqrt(Run.vatLeft()))) * maxf(0.1, 1 + worth_of(e))
+	return (0.04 + 0.11 * suits - (1 - sqrt(Run.vatLeft()))) * maxf(0.1, 1 + worth_of(e))
 
 func vat(rec: Dictionary) -> void:
 	var can := Sim.ssort(Run.vatCan(run), func(a, b): return vat_worth(b) - vat_worth(a)).slice(0, int(GD.RUN.VAT.count))

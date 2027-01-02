@@ -150,31 +150,18 @@ func _numbers() -> void:
 	ok(hud._trait_line(other.def, other).contains(" %d shield" % roundi(40 * Sim.levelMult(other.level) * big.n)), "and its shield is all of theirs: " + hud._trait_line(other.def, other))
 	var s = ctl.side()
 	for x in s.placed.duplicate(): Sim.sell(ctl.st, 0, x.uid)
-	s.rules["scales"] = 1
-	for x in [["h_fire", 0], ["o_earth", 3], ["d_fire", 6]]:
-		var set_ := false
-		for at in s.unlocked:
-			if not set_ and at.y >= x[1]: set_ = Sim.place(ctl.st, 0, x[0], at.x, at.y) != null
-	ok(s.placed.size() == 3, "three buildings")
-	b = s.placed[0]
-	for even in [true, false]:   # from all alike to uneven, and back to all alike
-		if not even: b = s.placed[1]; ctl.select_building(s.placed[2].uid); ctl.upgrade()
-		ctl.select_building(b.uid); await frames()
-		ok(Sim.evenLevels(s) == even, "levels %s" % [s.placed.map(func(x): return x.level)])
-		said = up.call()
-		ctl.upgrade(); await frames()
-		var after := roundi(ctl._spec(s, b).hp)
-		ok(said == after and Sim.evenLevels(s) != even, "Balanced Scales %s with the upgrade: %d said, %d after" % ["goes off" if even else "comes on", said, after])
-	Sim.sell(ctl.st, 0, s.placed[2].uid)
-	for lv in [2, 1]:   # a card's numbers: as if it stood there already
-		for x in s.placed: x.level = lv
-		var card: float = ctl.card_unit(GD.DEF.u_shadow).hp
-		var u = null
-		for at in s.unlocked:
-			if u == null: u = Sim.place(ctl.st, 0, "u_shadow", at.x, at.y)
-		ok(near(card, ctl._spec(s, u).hp), "placed at Lv 1 beside Lv %d: %s said, %s after" % [lv, card, ctl._spec(s, u).hp])
-		Sim.sell(ctl.st, 0, u.uid)
-	s.rules.erase("scales")
+	s.rules["lone"] = 1   # a card's numbers: as if it stood there already, here as the second of its kind
+	var twin: Dictionary = GD.DEF.h_fire.merged({"id": "h_fire#twin", "base": "h_fire"}, true); GD.DEF[twin.id] = twin; s.loadout.append(twin)
+	var first = null
+	for at in s.unlocked:
+		if first == null: first = Sim.place(ctl.st, 0, "h_fire", at.x, at.y)
+	var alone: float = ctl._spec(s, first).hp
+	var card: float = ctl.card_unit(twin).hp
+	var u = null
+	for at in s.unlocked:
+		if u == null: u = Sim.place(ctl.st, 0, twin.id, at.x, at.y)
+	ok(near(card, ctl._spec(s, u).hp) and near(ctl._spec(s, first).hp, alone * (1 + GD.CFG.lone)), "Brotherhood Banner: %s said, %s after, and the first one too" % [card, ctl._spec(s, u).hp])
+	s.rules.erase("lone")
 	for id in ["q_beggar", "q_parley", "q_lantern", "q_whirlpool"]:
 		var q = null
 		for at in ctl.side().unlocked:
@@ -191,7 +178,7 @@ func _numbers() -> void:
 	ok(depths.call().contains("+30% damage") and not depths.call().contains("max ") and not depths.call().contains("+15%"), "Crushing Depths with The Whirlpool: " + depths.call())
 	pool.path = "B"; pool.level = 4; ctl.select_building(pool.uid)
 	ok(depths.call().contains("+45% damage") and ctl.info().ability.contains("×3") and not ctl.info().ability.contains("×2"), "and with Riptide, in its own line too: " + ctl.info().ability)
-	b.both = true; b.level = 4; b.path = null
+	b.both = true; b.level = int(GD.CFG.bothLevel); b.path = "A"
 	ok(b.def.paths.A.name in ctl.path_names(b) and b.def.paths.B.name in ctl.path_names(b), "both paths in the report with Master's Blueprint")
 
 func _pad() -> void:

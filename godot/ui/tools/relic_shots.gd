@@ -81,7 +81,7 @@ func take() -> void:
 			g.add_theme_constant_override("h_separation", 20); g.add_theme_constant_override("v_separation", 30)
 			back.add_child(Kit.full(g)); g.offset_left = 30; g.offset_top = 30; g.offset_right = -20
 			var ids: Array = GD.RUN.RELICS.map(func(r): return r.id)
-			if w == 240: ids = ["r_lone", "r_fire", "r_humans", "r_frost", "r_undead", "r_allied", "r_satchel", "r_automata", "r_light", "r_keystone", "r_dragonkin", "r_shadow", "r_earth", "r_egg", "r_tidefolk", "r_orcs", "r_elves", "r_scales"]
+			if w == 240: ids = ["r_lone", "r_fire", "r_humans", "r_frost", "r_undead", "r_nest", "r_satchel", "r_automata", "r_light", "r_keystone", "r_dragonkin", "r_shadow", "r_earth", "r_egg", "r_tidefolk", "r_orcs", "r_elves", "r_scales"]
 			for i in ids.size():
 				var o := relic_card(ids[i]).duplicate(); o.width = w; o.height = 300 if w == 240 else maxf(200, w * 1.52)
 				if w != 240: o.foot = "80 crowns"

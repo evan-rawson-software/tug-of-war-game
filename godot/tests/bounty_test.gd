@@ -92,7 +92,7 @@ func _free() -> void:
 	var paid := 0
 	for b in st.sides[0].placed:
 		var l := _of(st, 0).filter(func(u): return u.src == b.uid)
-		ok(l.size() == 2 * (int(b.def.unit.n) + 1), "Swarm Lord and the bell send more")
+		ok(l.size() == 2 * 2 * int(b.def.unit.n), "Swarm Lord and the bell send more")
 		ok(l.filter(func(u): return u.bounty > 0).size() == int(b.def.unit.n), b.def.name + ": only the units it was paid for carry a bounty")
 		for u in l: if u.bounty: paid += u.bounty
 	for pass_ in 4:

@@ -336,6 +336,16 @@ static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := fals
 		pic.resized.connect(func(): if pic.size.x > 1: pic.texture = RF.niche(relic, pic.size))
 	return vbox(12, [pic, label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
 
+# the diagram under a relic's rule (Evan, 2027-01-02, on Lattice Compass: "Add a diagram"), or null: most need none
+static func relic_diagram(rule, cell := 24) -> TextureRect:
+	if rule != "lattice": return null
+	var n := int(GD.CFG.latticeReach)
+	var t := icon(Icons.reach(n, cell))
+	t.custom_minimum_size = Vector2((4 * n + 3.8) * cell, (2 * n + 1.4) * cell)
+	t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	t.name = "Diagram"
+	return t
+
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
 # o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), mine (the run, for a building you own or are offered: its numbers count your relics and boons, UpgradeView.sent), still (true: the unit
 # only moves while the pointer or the controller is on this sheet, for lists of many)}

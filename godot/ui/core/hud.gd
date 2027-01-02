@@ -233,9 +233,10 @@ func _show_tip(id: String, at: Control) -> void:
 	if r and r.get("tag"): said += "\n" + TagCounts.bonus_now(r.tag, TagCounts.relic_brings(_run, id)[r.tag][0])
 	var t := Kit.rich(said, "InkRich")
 	t.custom_minimum_size.x = 400
-	_slip(t, "RelicTip", Vector2(at.global_position.x - global_position.x, _row.position.y + RELIC + 8))
+	var plan := Kit.relic_diagram(r.get("rule") if r else null, 18)
+	_slip(Kit.vbox(8, [t, plan]) if plan else t, "RelicTip", Vector2(at.global_position.x - global_position.x, _row.position.y + RELIC + 8))
 
-func _slip(t: RichTextLabel, named: String, at: Vector2) -> void:
+func _slip(t: Control, named: String, at: Vector2) -> void:
 	_tip = Kit.panel("Parchment", t)
 	_tip.name = named
 	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
