@@ -27,7 +27,7 @@ def act_idle(u):
 
 def act_walk(u):
     # zigzag: one bound off to the left, the next to the right, high and light, folded up small over each landing and strung out long between them, the tail thrown the other way for a rudder
-    n = 24; S = 3.333 * n / 24
+    n = 28; S = 2.5 * n / 24
     def at(f):
         w = (f / n + .03) % 1; p = 2 * w % 1; t = TAU * p; s = math.sin(TAU * w); c = math.cos(TAU * w); coil = cyc(p, (.02, 1.), (.22, .4), (.44, -.9), (.62, -.55), (.82, .4)); up = cyc(p, (.0, .02), (.16, -.10), (.44, .20), (.66, -.06), (.78, -.09), (.90, -.02))
         x = .15 * s; P = merge(STAND, loopfire(f, n), {'body': {'l': (x, .04 * coil, up + .02), 'r': (-.28 * coil - .05, -.24 * s, .30 * c)}, 'chest': R(.40 * coil, 0, .10 * c), 'neck': R(.24 - .14 * coil, 0, -.10 * c), 'head': R(-.16 - .10 * coil, .14 * s, -.20 * c), 'jaw': R(.12 + .2 * max(0, -coil)), 'ear_R': R(.55 + .15 * coil), 'ear_L': R(.55 + .15 * coil),

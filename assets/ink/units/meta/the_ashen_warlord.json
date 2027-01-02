@@ -4,7 +4,7 @@
  "abilityHit": 13,
  "actions": {
   "idle": 84,
-  "walk": 34,
+  "walk": 32,
   "attack": 28,
   "ability": 28,
   "emerge": 66,
@@ -78,5 +78,5 @@
  ],
  "slam": 40,
  "roar": 52,
- "stride": 1.954
+ "stride": 2.451
 }

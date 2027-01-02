@@ -36,7 +36,7 @@ def act_walk(u):
         P = beast(go=v * f, nose=fr - bk, sway=(0, 0, -.05 * j), tilt=(.05 * j, .045 * math.sin(t + 1) + .04 * jar(25), 0), arm=COCK - .10 * jar(4) + .13 * jar(25) + .04 * math.sin(2 * t), tip=.05 * j, hop=.52 * leap + .24 * small, gob=1 + .16 * leap - .15 * max(0, jar(25)), gr=(.3 * leap, 0, .25 * math.sin(t)), look=(-.35 * leap + .2 * j, .3 * math.sin(t), 0), wave=-.30 + .18 * math.sin(2 * t))
         q = 2 * f / n + .1; a = TAU * q; r = step(q, v * n / 2, .52, .24, .7, .3, tuck=.06); l = step(q + .5, v * n / 2, .52, .24, .7, .3, tuck=.06); dn = .05 * math.cos(2 * a - .5)
         P.update(man('w_', at=(-.35, .42), hips=(.04 * math.sin(a), -.18, -.14 + dn), lean=(.62, 0, .16 * math.sin(a)), chest=(.16 + .06 * math.cos(2 * a), 0, -.24 * math.sin(a)), head=(-.55, 0, .12 * math.sin(a)), R_=('e', -.69, 1.27, 1.28), L_=('e', .69, 1.27, 1.28), eR=(1, .3, -.3), eL=(1, .3, -.3), fR=(-.02, *r), fL=(.02, *l))); return P
-    shoot(u, n, at, True, (), cloth)
+    shoot(u, 29, lambda f: at(f * n / 29), True, (), cloth)
 
 def boards(u, n, f0, f1, f2):
     """The next goblin: out from under the cart at f0, he runs a few steps, jumps at f1 and is in the cup at f2."""

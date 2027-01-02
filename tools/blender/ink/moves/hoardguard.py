@@ -64,7 +64,7 @@ def act_idle(u):
 
 def act_walk(u):
     # a strongroom on its way somewhere: the coin goes first, wide feet well apart, all of him falls onto one leg and then onto the other, and the lid is always a little late
-    n = 22; S = 1.875 * n / 24
+    n = 20; S = 2.5 * n / 24
     def at(f):
         ph = f / n + .07; t = TAU * ph; s = lambda d=0.: math.sin(t - d); c = lambda d=0.: math.cos(t - d); up = cyc(2 * ph, (.0, -.125), (.16, -.185), (.50, -.075), (.80, -.065)); land = lambda d: cyc(2 * ph - d, (0, 0), (.12, 1), (.42, .1), (.72, -.25))
         P = st(drop=-up, x=-.105 * s(.25), y=-.03, hips=(.06 + .03 * land(0), .085 * s(.2), .13 * c()), spine=(.05 + .03 * land(.06), -.05 * s(.4), -.07 * c(.2)), chest=(.05 + .04 * land(.1), -.06 * s(.6), -.13 * c(.3)),

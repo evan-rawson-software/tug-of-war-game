@@ -26,10 +26,10 @@ def act_idle(u):
         P = plant(u, P, FR, FL); q = hold(u, P, (-.40 + .06 * s, -.50 - .10 * go + .04 * br, .93 + .14 * go), (.40 + .08 * s, -.02 + .06 * e8, 1.50 + .04 * br), GRIP, GRIP, (-.9, .3, -.3), (.9, .5, .2)); return slip(f, q)
     round_robe(u, n, at, CL)
 
-STRIDE = 3.75 * 20 / 24          # (a stance is only four frames long: the check's own measure of it comes out short)
+STRIDE = 2.5 * 24 / 24          # (a stance is only four frames long: the check's own measure of it comes out short)
 def act_walk(u):
     # a skater's slalom at a dead run: two steps leaning into the left with the left blade leading, two into the right with the right one, the other flung back like a wing
-    n = 20; S = 3.75 * n / 24
+    n = 24; S = 2.5 * n / 24
     def at(f):
         ph = f / n + .04; t = TAU * ph; w = math.sin(t); c = math.cos(t); up = cyc(4 * ph, (.0, -.04), (.2, -.08), (.6, .04), (.85, .03)); a = .5 + .5 * math.sin(t + .3)           # a: 1 = the right side leads
         P = pose(.27 - up, (mix(2.10, 1.45, a), .0, mix(2.6, .10, a)), (mix(1.35, 2.10, a), 0, mix(-.10, -2.6, a)), hx=-.16 * w, hy=-.08, side=-.85 * w, tw=.62 * math.sin(t + .3), arch=-1.05, head=(.05, 0, 0), cape=R(.10), cape2=R(.12), scarf=R(.30), peak=R(.2), tab_F=R(-.2))

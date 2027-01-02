@@ -40,7 +40,7 @@ def act_idle(u):
 
 def act_walk(u):
     # bent double, chin to the ground, feet a blur under it; one hand holds the hood down, the pick trails behind; and the sack comes down on every step just after the step
-    n = 12; S = 3.333 * n / 24
+    n = 14; S = 2.5 * n / 24
     def at(f):
         p = (f / n + .04) % 1; t = TAU * p; c, s = math.cos(t), math.sin(t); hop = cyc(2 * p, (0, -.030), (.22, -.065), (.70, .050))
         P = pose(.075 - hop, .0, .025 * math.sin(t + .3), bow=.80 + .10 * math.cos(2 * t + .6), tw=.32 * c, roll=.13 * math.sin(t + .4), head=.02 + .09 * math.cos(2 * t + 1.6), look=-.06 * c, cock=-.08 * math.sin(t + .4), jaw=.12 + .07 * math.cos(2 * t), R_=(-.36 - .03 * s, -.10 + .05 * c, .44 + hop + .03 * s), k=(2.55 + .16 * c, .30 + .1 * s), L_=(.13, -.37 + .015 * c, 1.05 + hop * .9), c=(2.85, .25),

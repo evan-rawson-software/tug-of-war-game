@@ -30,7 +30,7 @@ def act_idle(u):
 
 def act_walk(u):
     # tolling: the whole bell heels over one foot, hangs there, and swings across to the other; every second step the staff strikes the ground ahead and he hauls himself past it
-    n = 20; S = 1.875 * n / 24
+    n = 20; S = 2.5 * n / 24
     def at(f):
         ph = f / n + .07; t = TAU * ph; up = cyc(2 * ph, (.0, -.10), (.20, -.17), (.55, .0), (.80, .04)); s = math.sin(t - .3); land = cyc(2 * ph, (.0, 0), (.18, 1), (.55, 0), (.8, -.3)); g = step(ph + .42, S, .50, .34, 0, 0)
         r = step(ph, S, .42, .16, .5, .2); l = step(ph + .5, S, .42, .16, .5, .2); G = V((-.56, -.34 + g[0] * .92, g[1])); fist = V((-.50 - .05 * s, -.34 + .16 * math.cos(t + .9), .90 + up * .6 + .25 * g[1]))
