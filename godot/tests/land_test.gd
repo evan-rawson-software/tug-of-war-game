@@ -129,8 +129,13 @@ func _battle() -> void:
 	ok(st.phase == "over" or you.unlocked.size() == n + 4, "it stays for the battle")
 	# the seven all come by
 	var seen := {}
+	you.landN = 0
 	for r in 60:
-		you.landN = r; seen[Land.offered(you).id] = true
+		you.now = r
+		var first: String = Land.offered(you).id
+		seen[first] = true
+		you.landN += 1
+		ok(Land.offered(you).id != first, "another piece after each you buy")
 	ok(seen.size() == 7, "every piece comes up")
 	# Surveyor's Stakes, Tight Quarters
 	you = _fight({"rules": {"stakes": 1}}).sides[0]

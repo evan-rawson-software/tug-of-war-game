@@ -75,11 +75,12 @@ static func joins(base: int, def: Dictionary, x: int, y: int, rot: int) -> bool:
 static func sells(side) -> bool:
 	return side.land != null and not side.twists.has("tight")
 
-# the piece for sale now
+# the piece for sale now: after each you buy in a round it is another one than before
 static func offered(side) -> Dictionary:
-	var r := Rng.new((int(side.landSeed) * 31 + side.now * 977 + side.landN * 6151 + side.idx * 389) & 0xFFFFFFFF)
+	var r := Rng.new((int(side.landSeed) * 31 + side.now * 977 + side.idx * 389) & 0xFFFFFFFF)
 	r.next()
-	return defs()[int(r.next() * SHAPES.size())]
+	var n := SHAPES.size()
+	return defs()[(int(r.next() * n) + side.landN * (1 + int(r.next() * (n - 1)))) % n]
 
 static func price(side) -> float:
 	var free: int = int(CFG().stakes) if Sim.truthy(side.rules.get("stakes")) else 0
