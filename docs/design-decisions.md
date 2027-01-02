@@ -127,7 +127,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
   - The tag at the mine says what the next level brings, and pointing at it in how many rounds that pays back.
   - Measured on the same 453 solo battles, with the mine to a level against no mine at all (within 4 points): before, to level 4: 0. Now to level 2, 4 and 6: +3, +6 and +3. So it is worth it early, and too much of it costs the army it needs: to level 4 won 51 battles that no mine lost, and lost 23 that no mine won.
   - Tried and left out: 25 more a level (no better than before), every level for 600 (digging on was always best, +9 at level 6), and 75 more a level or prices that climb by 200 (no different from the pick).
-RUNSLINE
+  - Whole runs alone on Normal, the usual test player on the same 198 maps, nobody and the ten commanders evenly: 30% won before, 40% now (within 7). Hadrum gains the most, 3 to 9 of 18.
 - The gold mine and the tower are both off the grid; all grid tiles are for buildings.
 
 ## Base and buildings

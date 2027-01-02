@@ -194,6 +194,9 @@ func _fit(cap: RichTextLabel, room: float) -> void:
 		fs -= 1
 		for f in ["normal_font_size", "bold_font_size"]: cap.add_theme_font_size_override(f, fs)
 
+# the mine's tag leaves the word "income" to its tooltip where it would be too wide to touch the mine and stay off your tiles
+func short_mine() -> bool: return UI.text_k >= 1.3 or hud.ctl.players() > 1
+
 # after the buttons have their places: their order in the box, and the tags' words
 func arrange(cmds: Array) -> void:
 	var n := 0
@@ -205,7 +208,7 @@ func arrange(cmds: Array) -> void:
 	tags.mine.lv.text = "" if s.twists.has("veins") else "Lv %d" % s.mine
 	tags.mine.lv.visible = tags.mine.lv.text != ""
 	tags.mine.plus.visible = Sim.mineCost(s) != null
-	if tags.mine.plus.visible: tags.mine.plus.text = ("+%d income" if UI.text_k < 1.3 else "+%d") % roundi(Sim.mineGain(s))   # the word only where the tag stays narrow enough to touch the mine
+	if tags.mine.plus.visible: tags.mine.plus.text = ("+%d" if short_mine() else "+%d income") % roundi(Sim.mineGain(s))
 	tags.tower.lv.text = ("Your Lv %d" if hud.ctl.players() > 1 else "Lv %d") % s.towerLvl   # the team's tower, everyone's own level
 
 	_ways(cmds)
