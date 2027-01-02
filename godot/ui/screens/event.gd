@@ -239,7 +239,9 @@ func _vat(col: VBoxContainer, leave_btn: Button) -> void:
 		Kit.sfx("chime")
 		main.run_act("eventChoose", [{"key": "yes", "keys": _sworn}]), "main")
 	_ok.custom_minimum_size = Vector2(300, 76)
-	col.add_child(_says([["−", "%s%% health" % Kit.CT.whole(GD.RUN.VAT.health)], ["+", "A random trait"]], {"icon": Icons.relic("vat", 256)}))
+	var board := _says([["−", "%s%% health" % Kit.CT.whole(GD.RUN.VAT.health)], ["+", "A random trait"]], {"icon": Icons.relic("vat", 256)})
+	board.custom_minimum_size.x = 640   # the vat itself stands to the right of it
+	col.add_child(centered(board))
 	col.add_child(Kit.spacer(0, 0, true))
 	_keys = Run.vatCan(run).map(func(p): return p.key)
 	var items := []
