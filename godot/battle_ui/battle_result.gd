@@ -172,7 +172,7 @@ func _rest_rows(s) -> Array:
 	return [_count_row(s.restCount)] + s.tagCount.keys().map(func(tag): return _count_row(s.tagCount[tag]).merged({"name": bonus_name(tag), "icon": bonus_icon(tag)}))
 
 # a bonus that strikes by itself, in a list of what did the damage
-static func bonus_name(tag: String) -> String: return GD.BONUS_INFO[tag][0] if tag == "Tidefolk" else str(GD.BONUS_INFO[tag][3]).get_slice(":", 0)
+static func bonus_name(tag: String) -> String: return str(GD.BONUS_INFO[tag][3]).get_slice(":", 0)
 static func bonus_icon(tag: String) -> Texture2D: return Icons.element(tag, 96) if GD.ELEMENTS.has(tag) else Icons.faction(tag, 96)
 
 static func _count_row(count) -> Dictionary:

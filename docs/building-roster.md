@@ -27,7 +27,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Beastkin, Open Range. At 2: Beastkin units deal +6% damage per empty tile adjacent to their building (max +36%). At 4: All your units deal +12% damage per empty tile adjacent to their building (max +72%). At 6, Stampede: every 3rd round, your units move and attack twice as fast for the first 12s.
 - Automata, Assembly Line. At 2: Copies count. Automata units get +12% health and damage per copy. At 4: All your units get +18% health and damage per copy of their building. At 6, Overclock: every 2nd round, your best building spawns twice.
 - Dragonkin, Dragon's Wrath. At 2: Dragonkin units deal more damage as their health drops (max +50%). At 4: All your units deal more damage as their health drops (max +75%). At 6, Dragon form: each round, your strongest unit becomes a Dragon with ×2 health and damage.
-- Tidefolk, Rising Tide. At 2: Tidefolk units heal 6% health every 5s. At 4: All your units heal 10% health every 5s. At 6, High tide: the wave also hits every enemy for 6% of its health.
+- Tidefolk, Crushing Depths. At 2: Each hit by Tidefolk units makes the enemy take +15% damage (max +45%). At 4: Each hit by any of your units makes the enemy take +25% damage (max +75%). At 6, Abyss: enemies at the max are stunned for 3s.
 - Fire, Wildfire. At 2: Fire units also hit 2 enemies beside the target for 50% damage. At 4: All your units also hit 2 enemies beside the target for 90% damage. At 6, Conflagration: enemies killed by those side hits explode.
 - Frost, Chill. At 2: Frost units slow enemies by 50%. At 4: All your units slow enemies by 75%. At 6, Shatter: an enemy slowed 5 times freezes and takes ×2 damage.
 - Storm, Chain Lightning. At 2: Storm units have a 40% chance to hit 2 more enemies for 50% damage. At 4: All your units have a 65% chance to hit 2 more enemies for 50% damage. At 6, Thunderhead: every 3s, lightning hits the enemy with the most health.
@@ -599,7 +599,7 @@ A run finds one at most (an Endless run one in each loop). They have no roll.
 - Path B, Molten breath: Attacks burn up to 3 enemies for 3s. Grows 25% of 3 per level after 4.
 
 **The Whirlpool** (Tidefolk Storm, aura, Unique, 3 tiles, 500 gold)
-- Ability: Endless tide: Your Rising Tide wave comes every 2s and hits every enemy for 4% of its health.
+- Ability: Bottomless: Hits count ×2 for Crushing Depths, and it has no max.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Flood: The wave also slows all enemies by 40% for 2s. Does not grow.
 - Path B, Riptide: Waves hit for 8% of health. Grows 25% of 0.08 per level after 4.

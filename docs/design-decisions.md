@@ -151,7 +151,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Every building has two tags: a faction and an element, like origins and classes in autobattlers.
 - Factions (10): Humans, Elves, Dwarves, Orcs, Undead, Demons, since 2026-12-22 Beastkin and Automata (Evan: "Both now", to building the rules for both drafts at once), and since 2026-12-31 Dragonkin and Tidefolk (Evan, 2026-12-30: "I want 2 new factions, including commander, unique building and hero building"; 2026-12-31: "Dragonkin and tide folk"). Names, colours, abilities and paths are Claude's; every number is a placeholder.
 - Dragonkin want to be hurt. Dragon's Wrath (Evan's pick, 2026-12-31): the more health a unit has lost, the more damage it deals; at 6, Dragon form: each round your strongest unit becomes a Dragon.
-- Tidefolk want time. Rising Tide (Evan's pick, 2026-12-31): every few seconds a wave heals your units; at 6, High tide: the wave also hits every enemy. Both sets' rules are in `godot/sim/dragon_tide.gd`.
+- Tidefolk wear an enemy down. Crushing Depths (Evan, 2027-01-01: "I don't like the tidefolk wave, let's change it", then picked from three): each hit makes that enemy take more damage for good, up to a maximum; at 6, Abyss: enemies at the maximum are stunned, once each. The strengths are Claude's, placeholders. Both sets' rules are in `godot/sim/dragon_tide.gd`.
 - Beastkin want open space. Open Range: each empty tile next to a spawner gives its units more damage; at 6, Stampede: every third round the army starts fast.
 - Automata want copies. Assembly Line: each copy of a building strengthens all its copies, and Automata copies count toward the Automata bonus, up to six of one building (Evan, 2026-12-29: "Yes, count copies"; until then four copies of one gave no bonus); at 6, Overclock: every second round your best building spawns twice (see "Even set bonuses"). Enemies place each building once, Automata enemies included (balance pass 4 took out the second copy Claude had given them: it made no difference to how often they lost).
   - What the bonus is worth in whole battles, the same deck on both sides and one side without it (32 to 48 battles each, within 10): four copies of one Automata building 40% more health and damage (2% before), six 51%; as before, four different ones 11%, with a pair among them 19%, with two pairs 22%. Four different buildings of other factions: Humans 34%, Orcs 34%, Earth 39%, Fire 24%. Two other ideas were weaker: an upgrade that also raises a copy (7 to 10% with copies) and copies at half price (2 to 14%).
@@ -241,7 +241,7 @@ Level-6 faction perks (adopted):
 - Demons, Hellgate: every few rounds a portal opens at your front line and one greater demon steps out.
 - Beastkin, Stampede, and Automata, Overclock: see Base and buildings.
 - Dragonkin, Dragon form: as each round begins, your strongest unit that isn't one yet becomes a Dragon with twice the health and damage, for good.
-- Tidefolk, High tide: the wave also hits every enemy for a share of its health.
+- Tidefolk, Abyss: enemies at the maximum of Crushing Depths are stunned.
 
 Level-6 element perks (adopted):
 - Fire, Conflagration: an enemy killed by splash damage explodes, splashing its neighbours again.
@@ -275,7 +275,7 @@ Each grows at 2, 4 and 6 different buildings of the faction: at 2 it is for that
 - Beastkin, Open Range: units deal more damage for each empty tile adjacent to their building. Stampede: every 3rd round your units move and attack twice as fast for a while.
 - Automata, Assembly Line: units have more health and damage for each copy of their building. Overclock: every 2nd round your best building spawns twice.
 - Dragonkin, Dragon's Wrath: units deal more damage the more health they have lost. Dragon form: each round your strongest unit becomes a Dragon with twice the health and damage.
-- Tidefolk, Rising Tide: every 5 seconds of combat a wave heals units for a share of their health. High tide: it also hits every enemy.
+- Tidefolk, Crushing Depths: each hit makes that enemy take more damage for good. Abyss: enemies at the maximum are stunned.
 
 ## Element count bonuses
 Each grows at 2, 4 and 6 different buildings of the element, the same way.

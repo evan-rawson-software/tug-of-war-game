@@ -65,10 +65,10 @@ his model has one; bodies marked * play their `ability` move):
 - 'tentacle'  each hit of Nereza's. pos/lat = target, r. t 0.4
 - 'grasp'*    her arms drag enemies in. pos/lat = she, ids = whom. t 0.9; they reach out for CFG.hookAir seconds, then `dragOn` as on a Chain hook
 - 'kraken'*   pos/lat = she, ids = whom it strikes. t 1.0
-Two waves are no unit's, and have a kind of their own in st.fx (s = the side, o = the player whose it is, strip = the lane, -1 for all):
-- { k: 'tide', high } Rising Tide, every 5 seconds or 3. high: at 6 Tidefolk, when it strikes enemies too. t 1.2
+- 'abyss'*    Crushing Depths at 6: this enemy reached the maximum and is stunned. pos/lat = it. t 1.0
+One wave is no unit's, and has a kind of its own in st.fx (s = the side, o = the player whose it is, strip = the lane, -1 for all):
 - { k: 'wave' } Oren's. t 1.6. Whom it throws back is there at once in the rules; on the screen each goes as the water reaches it (battle_units.gd `sweep`)
-What lasts: Dragon's Wrath glows on hurt units of a side that has it, hotter the more health is gone; whoever is hastened (`quickT`) has strokes running behind it.
+What lasts: Dragon's Wrath glows on hurt units of a side that has it, hotter the more health is gone; whoever is hastened (`quickT`) has strokes running behind it; a crushed enemy (`depth`) stands in dark water, wider the more damage it takes, with a blue light over its head.
 Pictures: `godot/battle/tools/dragon_tide_shots.gd`; the test is `godot/tests/dragon_tide_fx_test.gd`.
 Beastkin and Automata (Evan, 2026-12-22: "Both now"; bodies marked * play their `ability` move):
 - 'embertrail' a Cinderfox's burning ground (or a dead one's Last spark). pos/lat = the fire, r = its reach, t = how long it burns
@@ -130,8 +130,8 @@ The Dragonkin's and the Tidefolk's (Evan, 2026-12-31: "Dragonkin and tide folk")
 - 'grasp'      Nereza pulls enemies out of their back line. pos/lat = her, ids = the enemies (each has u.dragT, and u.dragTo = where it ends). t 0.9
 - 'kraken'     Nereza's Kraken. pos/lat = her, ids = the enemies struck. t 1
 - 'surge'      a Wavebreaker as Oren's wave passes. pos/lat = it. t 0.6
-Two are no 'ab' but kinds of their own, for a whole side: `{k: 'tide', s, o, t: 1.2, high, strip}`, Rising Tide's wave (high = it also hits enemies), and
-`{k: 'wave', s, o, t: 1.6, strip}`, Oren's. s = the team, o = the player, strip = the half of a split lane it runs on (-1: all of it).
+- 'abyss'      an enemy at Crushing Depths' maximum, with 6 Tidefolk. pos/lat = it. t 1
+One is no 'ab' but a kind of its own, for a whole side: `{k: 'wave', s, o, t: 1.6, strip}`, Oren's. s = the team, o = the player, strip = the half of a split lane it runs on (-1: all of it).
 Rage and Fire dance (u.trPace) change how long a unit waits between attacks: its swing is timed by the wait the rules last gave it (battle_units.gd `beat`), not by u.ivl.
 Pictures of all of these: `godot/battle/tools/hero_fx_shots.gd`.
 A hero's 'zap' has hero = true: it leaps over the heads between them, in a stronger bolt.
