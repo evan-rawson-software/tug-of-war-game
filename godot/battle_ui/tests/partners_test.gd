@@ -154,7 +154,7 @@ func _team(n: int, at: String) -> void:
 	# one leaves
 	net.away[n - 1] = true; ctl.changed.emit(); await frames()
 	ok(shown(row(n - 1), "Gold") == null and shown(row(n - 1), "Ready") == null, at + ": of a player who left only the face stays")
-	ok(still(Rect2(was.position, P.get_global_rect().size), was), at + ": and the row's place")
+	ok(still(Rect2(was.position, P.get_global_rect().size), was), at + ": and the row's place (%s, %s)" % [was, P.get_global_rect()])
 	# the fight: faces side by side
 	ctl.apply_round(net.away); await frames(4)
 	ok(P.visible and range(1, n - 1).all(func(p): return shown(row(p), "Gold") != null and shown(row(p), "Name").size.x >= UI.px(40)), at + ": name and gold stay in a fight")

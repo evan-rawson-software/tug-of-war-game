@@ -53,7 +53,7 @@ func _small_name(nm: Label, w: float) -> void:
 	nm.add_theme_font_override("font", f)
 	nm.add_theme_font_size_override("font_size", px)
 
-# o: {def | name+icon+rarity_col | relic (its id: name, icon and frame are its own), height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it) or to_level (the level it starts battles at then), change (UpgradeView.of: in place of both, exactly what an upgrade makes of it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count)}
+# o: {whose (a teammate's building: their number in player_colors.gd), def | name+icon+rarity_col | relic (its id: name, icon and frame are its own), height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it) or to_level (the level it starts battles at then), change (UpgradeView.of: in place of both, exactly what an upgrade makes of it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
@@ -95,7 +95,7 @@ func setup(o: Dictionary) -> Button:
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if def:
 		var pics: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Main/Pictures")
-		if pics: _pic.texture = pics.picture(def)
+		if pics: _pic.texture = pics.picture(def, false, int(o.get("whose", -1)))
 		CardPaint.ground(_pic, def.element, {"zoom": w / 170.0})
 		var line := ColorRect.new()   # a dark foot under the rarity's edge, or bronze is lost on a brown card
 		line.color = Color(0.09, 0.05, 0.03, 0.75); line.mouse_filter = Control.MOUSE_FILTER_IGNORE

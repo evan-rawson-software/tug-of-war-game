@@ -42,10 +42,9 @@ func build(o := {}) -> void:
 	var v := Kit.vbox(14)
 	frame.add_child(v)
 	var top := Kit.hbox(24)
-	var t := Kit.label("Deck" if take.is_empty() else "Swap one out", "Heading")
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(t)
+	_heading(top)
 	var cl := Kit.btn("Close", "", close, "back")
+	cl.name = "Close"
 	cl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(cl)
 	v.add_child(top)
@@ -78,6 +77,11 @@ func build(o := {}) -> void:
 	if not Kit.calm():
 		frame.modulate.a = 0
 		create_tween().tween_property(frame, "modulate:a", 1.0, 0.15)
+
+func _heading(top: HBoxContainer) -> void:
+	var t := Kit.label("Deck" if take.is_empty() else "Swap one out", "Heading")
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(t)
 
 # the cards and the counts as the run has them now
 func _fill(sel := "") -> void:
