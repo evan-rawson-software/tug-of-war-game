@@ -1453,7 +1453,11 @@ func bonus_info(s, tag: String) -> Array:
 		var at: float = Sim.pathVal(lamp) if lamp.path == "A" else Sim.C("lanternHp")
 		for k in [1, 2]: i[k] = i[k].replace("revive as a Skeleton with %s of their health and damage" % CT.pct(Sim.C("skeletonPct")), "revive as themselves at %s health" % ("full" if at >= 1 else CT.pct(at)))
 	if tag == "Tidefolk" and s.uniq.has("q_whirlpool"):
-		for k in [1, 2]: i[k] = i[k].replace("every %ss" % CT.num(Sim.C("tideEvery")), "every %ss" % CT.num(Sim.C("tideFast")))
+		var pool = s.uniq.q_whirlpool
+		for k in [1, 2]:
+			var one := Sim.C("depth" if k == 1 else "depth4")
+			i[k] = i[k].get_slice(" (max", 0).replace("+%s" % CT.pct(one), "+%s" % CT.pct(one * (Sim.pathVal(pool) if pool.path == "B" else Sim.C("whirl"))))
+		i[3] = i[3].replace("at the max", "at +%s" % CT.pct(Sim.C("depthMax4")))
 	return i
 
 func bonus_lines(s) -> Array:
@@ -1470,9 +1474,6 @@ func bonus_lines(s) -> Array:
 		var parley: bool = s.uniq.has("q_parley") and GD.FACTIONS.has(tag)
 		for x in [[2, i[1]]] if parley else [[at[0], i[1]], [at[1], i[2]], [at[2], i[3]]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
-		if tag == "Tidefolk" and lvl and s.uniq.has("q_whirlpool"):
-			var pool = s.uniq.q_whirlpool
-			tip += "\n%s: the wave also hits every enemy for %s of its health." % [pool.def.name, CT.pct1(Sim.pathVal(pool) if pool.path == "B" else Sim.C("whirl"))]
 		if tag == GD.AETHER and lvl: tip += "\nRound %d: +%s." % [s.now, CT.pct1(Sim.starlight(s, tag) - 1)]
 		if (s.towerEl == tag and Sim.towerCounts(s)) or s.towerFa == tag: tip += "\nYour tower counts as 1."
 		if foes: tip = tip.replace("your ", "their ").replace("Your ", "Their ")
@@ -1747,6 +1748,7 @@ func statuses(u) -> Array:
 	for x in STATUS:
 		var t := float(u.get(x[0]))
 		if t > 0: out.append({"name": x[1], "t": t, "col": x[2], "text": x[3]})
+	if u.depth > 0: out.append({"name": "Crushed +%d%%" % roundi(u.depth * 100), "t": 0.0, "col": "#5fb8e0", "text": "Takes this much more damage."})
 	if u.quickT > 0: out.append({"name": "Haste +%d%%" % roundi(u.quickP * 100), "t": u.quickT, "col": "#ffd76a", "text": "Bonus attack speed."})
 	if u.riteT > 0: out.append({"name": "Might +%d%%" % roundi(u.riteP * 100), "t": u.riteT, "col": "#ff9a7a", "text": "Bonus damage."})
 	if u.dragon: out.append({"name": "Dragon", "t": 0.0, "col": "#ffcf3f", "text": "×%s health and damage." % _n(u.dragonK)})

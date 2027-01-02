@@ -220,13 +220,13 @@
   "rubbleTime": 6,
   "relayR": 6,
   "wrath": 0.5, "wrath4": 0.75, "dragonK": 2,
-  "tide": 0.06, "tide4": 0.1, "tideEvery": 5, "tideFast": 2, "whirl": 0.04, "tideDmg": 0.06, "tideLord": 500,
+  "depth": 0.15, "depth4": 0.25, "depthMax": 0.45, "depthMax4": 0.75, "abyss": 3, "whirl": 2, "whirlR": 6,
   "furyTime": 3, "kindleR": 3, "kindleDps": 0.5, "searDps": 0.25, "boilR": 3, "scaldDps": 0.25, "hoardGold": 12, "hatchEvery": 2, "broodMax": 6, "breakR": 4,
   "meltAt": 0.3,
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 1, "foeStats": [0, 0.15, 0.08, 0.03], "bossStats": [0, 0, -0.05, -0.16], "chasmHalf": 1.2, "sunderFoe": 0.08},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 1, "foeTowerShots": 1, "foeStats": [0, 0.15, 0.08, 0.03], "bossStats": [0, 0, -0.05, -0.16], "chasmHalf": 1.2, "sunderFoe": 0.08},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
@@ -246,7 +246,7 @@
   "Beastkin": ["Open Range", "Beastkin units deal +6% damage per empty tile adjacent to their building (max +36%)", "All your units deal +12% damage per empty tile adjacent to their building (max +72%)", "Stampede: every 3rd round, your units move and attack twice as fast for the first 12s"],
   "Automata": ["Assembly Line", "Copies count. Automata units get +12% health and damage per copy", "All your units get +18% health and damage per copy of their building", "Overclock: every 2nd round, your best building spawns twice"],
   "Dragonkin": ["Dragon's Wrath", "Dragonkin units deal more damage as their health drops (max +50%)", "All your units deal more damage as their health drops (max +75%)", "Dragon form: each round, your strongest unit becomes a Dragon with ×2 health and damage"],
-  "Tidefolk": ["Rising Tide", "Tidefolk units heal 6% health every 5s", "All your units heal 10% health every 5s", "High tide: the wave also hits every enemy for 6% of its health"],
+  "Tidefolk": ["Crushing Depths", "Each hit by Tidefolk units makes the enemy take +15% damage (max +45%)", "Each hit by any of your units makes the enemy take +25% damage (max +75%)", "Abyss: enemies at the max are stunned for 3s"],
   "Fire": ["Wildfire", "Fire units also hit 2 enemies beside the target for 50% damage", "All your units also hit 2 enemies beside the target for 90% damage", "Conflagration: enemies killed by those side hits explode"],
   "Frost": ["Chill", "Frost units slow enemies by 50%", "All your units slow enemies by 75%", "Shatter: an enemy slowed 5 times freezes and takes ×2 damage"],
   "Storm": ["Chain Lightning", "Storm units have a 40% chance to hit 2 more enemies for 50% damage", "All your units have a 65% chance to hit 2 more enemies for 50% damage", "Thunderhead: every 3s, lightning hits the enemy with the most health"],
@@ -1181,7 +1181,7 @@
    "aura": {"traits": {"dread": 1}},
    "card": {"name": "Dread", "text": "The first hit each round by units from adjacent buildings stuns for 1s."},
    "paths": {
-    "A": {"name": "Crushing depths", "text": "Stunned enemies take +25% damage for 3s.", "v": 3, "fit": {"base": 1}, "grow": true},
+    "A": {"name": "Drowning grip", "text": "Stunned enemies take +25% damage for 3s.", "v": 3, "fit": {"base": 1}, "grow": true},
     "B": {"name": "Darkness", "text": "Stunned enemies also miss 30% of attacks for 3s.", "v": 0.3, "fit": {"base": 1}, "grow": true}
    }
   },
@@ -1353,10 +1353,10 @@
    "id": "q_whirlpool", "name": "The Whirlpool", "faction": "Tidefolk", "element": "Storm", "kind": "aura", "rarity": "Unique", "cost": 500, "unique": true, "look": "b_fire",
    "shape": ["##", "#."],
    "aura": {"traits": {}},
-   "card": {"name": "Endless tide", "text": "Your Rising Tide wave comes every 2s and hits every enemy for 4% of its health."},
+   "card": {"name": "Bottomless", "text": "Hits count ×2 for Crushing Depths, and it has no max."},
    "paths": {
-    "A": {"name": "Flood", "text": "The wave also slows all enemies by 40% for 2s.", "v": 0.4, "fit": {"base": 1.1}, "grow": false},
-    "B": {"name": "Riptide", "text": "Waves hit for 8% of health.", "card": [["4%", "8%"]], "v": 0.08, "fit": {"base": 1}, "grow": true}
+    "A": {"name": "Flood", "text": "Hits also count for 2 enemies nearby.", "v": 2, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Riptide", "text": "Hits count ×3.", "card": [["×2", "×3"]], "v": 3, "fit": {"base": 1}, "grow": false}
    }
   }
  ],

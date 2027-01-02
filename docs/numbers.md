@@ -79,7 +79,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `openStep`, `openCap`, `openStep4`, `openCap4`, `stampedeEvery`, `stampedeTime`, `stampedeMult` | Beastkin: damage for each empty tile next to the spawner, and the most it gives; Stampede's rounds, seconds and speed. |
 | `assembly`, `assembly4`, `assemblyMost`, `overclockEvery`, `enemyTwins` | Automata: health and damage for each copy in the base; how many copies of one building count toward their bonus; with six, every how many rounds the best building spawns twice; an Automata enemy brings a second copy of this many of its cheapest Automata spawners. |
 | `wrath`, `wrath4`, `dragonK` | Dragonkin: the most damage lost health adds, at 2 and at 4; what a Dragon's health and damage are multiplied by (6). |
-| `tide`, `tide4`, `tideEvery`, `tideFast`, `tideDmg`, `whirl`, `tideLord` | Tidefolk: the share of its health a wave heals a unit for, at 2 and at 4; seconds between waves, and with The Whirlpool; the share of an enemy's health a High tide takes (6), and a wave with The Whirlpool; a boss or the Sleeping Giant counts as this much health at most (more in later loops of an Endless run). |
+| `depth`, `depth4`, `depthMax`, `depthMax4`, `abyss`, `whirl`, `whirlR` | Tidefolk, Crushing Depths: how much more damage each hit makes its target take for good, at 2 and at 4; the most it can come to, at 2 and at 4; how many seconds the Abyss (6) stuns whoever reaches that, once each; how often a hit counts with The Whirlpool, and how near its path Flood looks for two more. |
 | `furyTime`, `kindleR`, `kindleDps`, `searDps`, `boilR`, `scaldDps` | Dragonkin's and Tidefolk's units: seconds Pack fury and Moonrise last; how far Kindle and Molten breath reach, and what each burns for a second, as a share of the hit; how far Scald reaches, and what Burning steam burns. |
 | `hoardGold`, `broodMax`, `hatchEvery`, `breakR` | how many times its share a Coinwyrm's Hoard adds at most; how many other Dragonkin buildings the Golden Egg counts, and every how many rounds its Dragon comes after the first; how far from the target Oren's tower finds two more. |
 | `wildfirePct`, `wildfirePct4`, `wildfireR`, `conflagPct` | Fire: the splash's share of the damage, and its reach; with six, the explosion's damage as a share of the fallen enemy's health. |
@@ -139,6 +139,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `laneLengthen` | How much longer the lane is, as a share of its solo length, for 1, 2, 3 and 4 players. |
 | `towerGrow` | For each extra player the team's tower begins with this many more plain towers' life (`towerHp`). Evan: "multiplied by the number of players", so 1. |
 | `foeTowerGrow` | The same for the enemy's one tower. Evan: "In coop the enemy tower needs to scale per player", so 1. |
+| `foeTowerShots` | For each extra player the enemy's tower shoots this many times as often more, each shot a whole one. Evan: "Add the shots", so 1: once for every player, like the team's. |
 | `foeStats` | How much more health and damage the enemy's units have, as a share, for 1, 2, 3 and 4 players. |
 | `bossStats` | The same at the last boss, instead of `foeStats`: below 0, less than alone. |
 | `chasmHalf` | Half the width of the chasm between two players' strips on a Sundered Field, in metres. |
