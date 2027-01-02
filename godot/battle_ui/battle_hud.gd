@@ -1077,7 +1077,7 @@ func tag_cards() -> void:
 			var me := Match.of_def(ctl, c.def)
 			for f in foes:
 				var v := Match.verdict(me, Match.of_seen(f), Match.ring_on(ctl))
-				if v != "": by[v].append(f.name)
+				if v != "" and not f.name in by[v]: by[v].append(f.name)   # one that comes in two elements is one face
 		var sig := str([by, box._card.x, tags_h, UI.colorblind, UI.text_k])
 		if not against.has(id) or against[id].sig != sig:
 			_untag(id)
