@@ -385,6 +385,7 @@ class Building:
 	var both: bool = false   # the relic Master's Blueprint: no pick, it gets both paths at level pathLevel
 	var loneRound: int = -1
 	var drumRound: int = -1
+	var surgeRound: int = -1
 	var hallRound: int = -1
 	var phoenixRound: int = -1
 	var shellRound: int = -1

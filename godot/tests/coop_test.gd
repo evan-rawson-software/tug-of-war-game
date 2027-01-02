@@ -470,6 +470,9 @@ func _sizes() -> void:
 		ok(range(st.sides.size()).all(func(i): return st.sides[i].edge == (more if i % 2 else 1.0)), "%d players: only the enemy's units are %s times as strong" % [n, more])
 		var last := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": extra, "enemy": {"rules": {"warlord": true}}})
 		ok(range(last.sides.size()).all(func(i): return is_equal_approx(last.sides[i].edge, 1.0 + (GD.COOP_CFG.bossStats[n - 1] if i % 2 else 0.0))), "%d players: the last boss has his own share" % n)
+		var later := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": extra, "late": true})
+		ok(range(later.sides.size()).all(func(i): return is_equal_approx(later.sides[i].edge, 1.0 + (GD.COOP_CFG.foeLate[n - 1] if i % 2 else 0.0))), "%d players: the enemy's units are %s stronger after the mid-run boss" % [n, GD.COOP_CFG.foeLate[n - 1]])
+		_big_rounds(n, extra)
 		var other := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": extra})   # its own battle: these units would be in the way below
 		for i in 2:
 			var one = Sim.summon(solo, i, "skeleton", 50.0)
@@ -490,6 +493,39 @@ func _sizes() -> void:
 		for i in 380: Sim.tick(st, 0.05)
 		ok(st.sides[1].towerHp < hp and u.pos > st.laneLen - 3.0, "%d players: the tower is hit at the end of the lane" % n)
 		was = st
+
+# after the mid-run boss each of the enemy's buildings spawns one more unit every so many rounds: never yours, never before him, never alone
+func _big_rounds(n: int, extra: Array) -> void:
+	var every := int(GD.COOP_CFG.foeSurge[n - 1])
+	ok(every > 1, "%d players: some rounds are bigger, not all" % n)
+	for late in [true, false]:
+		var st := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": extra, "late": late})
+		for s in st.sides:
+			for b in s.placed.duplicate(): Sim.sell(st, s.idx, b.uid)
+			Sim.place(st, s.idx, s.loadout.filter(func(d): return d.kind == "spawner")[0].id if s.idx % 2 else "h_fire" if s.idx == 0 else "o_fire", 2, 2, 0)
+		var sent := func(r: int) -> Array:
+			st.round = r
+			return st.sides.map(func(s):
+				st.units.clear()
+				for b in s.placed: Sim.spawnBuilding(st, s.idx, b); Sim.spawnBuilding(st, s.idx, b)   # a second time the same round, as a Moonwell makes it
+				return st.units.size())
+		var usual: Array = sent.call(1)
+		ok(usual.all(func(x): return x > 0), "%d players: every side spawns" % n)
+		for r in range(1, 2 * every + 1):
+			var more := int(late and r % every == 0)
+			ok(Sim.surging(st) == (late and st.round % every == 0), "%d players: whether round %d is a big one" % [n, st.round])
+			var now: Array = sent.call(r)
+			ok(range(now.size()).all(func(i): return now[i] == usual[i] + (more if i % 2 else 0)), "%d players, %s: round %d sends %s, usually %s" % [n, "late" if late else "early", r, now, usual])
+	var coop := Coop.newCoop(77, range(n).map(func(i): return "P%d" % i))
+	for row in coop.map.floors:
+		for nd in row:
+			if not Run.isFight(nd): continue
+			coop.at = int(nd.id); coop.phase = "battle"
+			for p in n: coop.ready[p] = coop.runs[p].pool.map(func(e): return e.key)
+			Coop.link(coop)
+			var setup = Coop.battleSetup(coop)
+			if setup == null: continue
+			ok(setup.opts.late == (int(nd.floor) > Run.planOf(coop.runs[0]).find("midboss")), "%d players: floor %d is %s the mid-run boss" % [n, int(nd.floor), "past" if setup.opts.late else "up to"])
 
 # ---- a guest with other rules or numbers can't join: the two copies would fight different battles ----
 class Wire:

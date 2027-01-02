@@ -129,8 +129,13 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				th.name = "Types"
 				v.add_child(th)
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
-			var more := int(round(100 * (Sim.teamFoe(1 + n.extra.size(), n.type == "boss") + (float(GD.COOP_CFG.sunderFoe) if dare != null and dare.id == "sundered" else 0.0))))
+			var late := Run.pastMid(main.run, n)
+			var more := int(round(100 * (Sim.teamFoe(1 + n.extra.size(), n.type == "boss", late) + (float(GD.COOP_CFG.sunderFoe) if dare != null and dare.id == "sundered" else 0.0))))
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()) + (", units [b]+%d%%[/b] health and damage" % more if more > 0 else ""))
+			var every := int(GD.COOP_CFG.foeSurge[n.extra.size()]) if late else 0
+			if every:
+				_line(v, "Every [b]%d%s[/b] round, enemy buildings spawn [b]+1[/b]\u00a0unit" % [every, {2: "nd", 3: "rd"}.get(every, "th")])
+				v.get_child(-1).name = "Surge"
 	elif n.has("dare"):   # the Challenge says what it dares you to
 		var e: Dictionary = Run.EVENT(n.dare)
 		var h := Kit.hbox(12, [Kit.icon(Icons.dare(n.dare, 96), 44)])
