@@ -191,7 +191,7 @@ func _sheet(box: Container, id: String) -> void:
 	var tag := ""
 	if id.begins_with("boon "):
 		var b := id.trim_prefix("boon ")
-		body = Kit.rule_sheet(Icons.boon(b, 192), Run.BOON(b).name, BoonUI.text(b, BoonUI.have(their, b)), true)
+		body = Kit.rule_sheet(Icons.boon(b, 192), Run.BOON(b).name, BoonUI.text(b, BoonUI.have(their, b)), true, BoonUI.niche(b), BoonUI.WareFrame.head("boon_"))
 	else:
 		body = main.relic_sheet(id)
 		var r = Run.RELIC(id)

@@ -1,4 +1,4 @@
-# What a relic or a boon does stands once, in large writing in the panel beside the cards, not on its card (Evan, 2026-12-26: "Yes, move it"),
+# What a relic, a boon or a ware does stands once, in large writing in the panel beside the cards, not on its card (Evan, 2026-12-26: "Yes, move it"),
 # wherever you choose one: after an elite or a boss, in the market and in co-op. Every one's rule is there, whole and without scrolling, in
 # all windows and with the largest writing; the panel follows mouse, keyboard and controller at once, and its button takes the card it shows.
 # Run: godot --headless --path . -s godot/ui/tests/relic_cards_test.gd -- --instant
@@ -50,10 +50,13 @@ func market(ids: Array, full: bool) -> void:
 func words(n: Node) -> String:
 	return "\n".join(n.find_children("*", "Label", true, false).map(func(l): return l.text) + n.find_children("*", "RichTextLabel", true, false).map(func(l): return l.get_parsed_text()))
 
-func name_of(id: String) -> String: return Run.RELIC(id).name if Run.RELIC(id) != null else Run.BOON(id).name
-func rule_of(id: String) -> String: return Run.relicRule(id) if Run.RELIC(id) != null else BoonUI.text(id)
+func name_of(id: String) -> String: return id if WARES.has(id) else Run.RELIC(id).name if Run.RELIC(id) != null else Run.BOON(id).name
+func rule_of(id: String) -> String: return WARES[id] if WARES.has(id) else Run.relicRule(id) if Run.RELIC(id) != null else BoonUI.text(id)
 
-# the cards of these relics or boons on the shelf, and the panel's sheet of each
+# Land, Bigger deck and New element, on their stalls (ware_frame.gd): as the relics' cards, and what each does is in the panel as a relic's is
+const WARES := {"Land": "Adds 4 tiles to your base for the whole run.", "Bigger deck": "Your deck can hold 1 more building.", "New element": "Changes 1 building's element."}
+
+# the cards of these relics, boons or wares on the shelf, and the panel's sheet of each
 func cards(where: String, shelf: Control, box: Control, ids: Array) -> void:
 	for id in ids:
 		var at: int = shelf.items.find_custom(func(x): return x.get("name") == name_of(id))
@@ -65,9 +68,9 @@ func cards(where: String, shelf: Control, box: Control, ids: Array) -> void:
 		ok(t._face.get_combined_minimum_size().y <= t.size.y + 0.5 and t._face.get_combined_minimum_size().x <= t.size.x + 0.5, "%s: all of it fits the card (%s in %s)" % [says, t._face.get_combined_minimum_size(), t.size])
 		ok(t._pic.size.y >= t.size.x * 0.38, "%s: its picture is large (%d on a card %d wide)" % [says, t._pic.size.y, t.size.x])
 		ok(root.get_visible_rect().encloses(t.get_global_rect()), says + ": the card is on the screen")
-		if Run.RELIC(id) != null: _framed(says, t, name_of(id), RelicFrame.tag_of(id))
+		_framed(says, t, name_of(id), RelicFrame.tag_of(id) if Run.RELIC(id) != null else "")
 		shelf.select(at, false); await frames()
-		ok((Run.RELIC(id) != null) == (box.find_children("Niche", "", true, false).any(func(c): return not c.is_queued_for_deletion())), says + ": a relic, and no boon, stands in its niche on the sheet")
+		ok(box.find_children("Niche", "", true, false).any(func(c): return not c.is_queued_for_deletion()), says + ": it stands in its niche on the sheet")
 		var sheet := words(box)
 		var rule: Label = box.find_children("Rule", "Label", true, false).filter(func(l): return not l.is_queued_for_deletion())[0]
 		ok(name_of(id) in sheet and rule.text == rule_of(id) and sheet.count(rule_of(id)) == 1, says + ": the panel has its name, and its rule once: " + sheet)
@@ -261,7 +264,7 @@ func _go() -> void:
 			await offer(all.slice(i, i + 3)); await cards(where + ", after an elite", main.screen.shelf, main.screen._box, all.slice(i, i + 3))
 		for i in range(0, all.size(), 2):
 			await market(all.slice(i, i + 2), i % 4 == 0)
-			await cards(where + ", the market", main.screen._shelf, main.screen._shelf.inspector, all.slice(i, i + 2))
+			await cards(where + ", the market", main.screen._shelf, main.screen._shelf.inspector, all.slice(i, i + 2) + (WARES.keys() if i == 0 else []))
 			var deck: Control = main.screen.find_child("Deck", true, false)
 			ok(main.screen._shelf.get_global_rect().end.y <= deck.global_position.y and deck.get_global_rect().end.y <= root.get_visible_rect().end.y, "%s: the wares stand over your deck, and both are on the screen" % where)
 		await others(where, win[2])

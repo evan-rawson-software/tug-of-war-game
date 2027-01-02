@@ -319,21 +319,20 @@ static func footprint(def, cell := 17, turned := false) -> TextureRect:
 
 # the sheet of a relic or a boon on a shelf: its picture, its name and, in large writing, what it does (docs/ui-wording.md). The larger the writing
 # is set, the smaller the picture, and in co-op, where the team's strip takes room
-# relic: its id, for the niche it stands in (relic_frame.gd)
-static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := false, relic := "") -> VBoxContainer:
+# niche: draws what it stands in at a size (niche() of relic_frame.gd or ware_frame.gd); head: how much of that is over the picture
+static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := false, niche := Callable(), head := 0.1) -> VBoxContainer:
 	var l := label(rule, "InkRule", true, HORIZONTAL_ALIGNMENT_CENTER)
 	l.name = "Rule"
 	var px := int((150 if coop else 220) / pow(_gs().text_scale(), 2))
 	var pic := icon(tex, px)
-	if relic != "":
-		var RF = load("res://godot/ui/core/relic_frame.gd")
+	if niche.is_valid():
 		var on := icon(tex, 0)
 		pic.stretch_mode = TextureRect.STRETCH_SCALE
 		pic.name = "Niche"
 		pic.add_child(full(on))
 		var in_ := px * 0.1
-		on.offset_top = in_; on.offset_bottom = -in_
-		pic.resized.connect(func(): if pic.size.x > 1: pic.texture = RF.niche(relic, pic.size))
+		on.offset_top = px * head; on.offset_bottom = -in_
+		pic.resized.connect(func(): if pic.size.x > 1: pic.texture = niche.call(pic.size))
 	return vbox(12, [pic, label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
 
 # the diagram under a relic's rule (Evan, 2027-01-02, on Lattice Compass: "Add a diagram"), or null: most need none

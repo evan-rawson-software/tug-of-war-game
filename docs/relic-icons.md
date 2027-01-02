@@ -26,14 +26,16 @@ Light comes from the upper left. `field` is the `col` colour (cloth that doesn't
 Evan, 2027-01-02: "Make the relic tiles/cards look better. They are too plain compared to the building tiles/cards", and "The art of the relic icons is fine, its the surrounding that needs work". So every relic stands in a gilt shrine,
 drawn in ink by `godot/ui/core/relic_frame.gd` (SVG, at the size it shows at: no files).
 
-- **The outline says relic.** An arched top with a crest, where a building's card is square. Nothing else has it, boons and the market's other wares neither.
+- **The outline says relic.** An arched top with a crest, where a building's card is square. Nothing else has it.
 - **The colour says what it goes with.** A relic of a faction or an element stands on that one's colour (`ELEMENTS` has the elements' deeper than their badges, so the picture stands out), with its badge on the crest. One with a rule
   of its own stands on plum, which no faction or element has, with a gem. A new faction's relic takes its colour from `palette.gd` by itself.
 - **Where:** `shrine()` and `ribbon()` on cards (`tile.gd` `_enshrine`, for a tile given `relic`), `glow()` when chosen, `niche()` on the sheet beside them, `token()` for a small one in a row: the top bar, the end of a run,
   Run history, the map's pop-up.
+- **Boons and the other wares have frames of their own** (`ware_frame.gd`, the same functions, for a tile given `ware`; Evan, 2027-01-02: "Yes, do those too"). A boon is a cut gem in its plate's colour under a gold star,
+  its name on a gold plate. Land, Bigger deck and New element lie on a market stall: a striped awning (green, blue, violet), hills, a card's back or a night sky behind them, and a wooden sign. On the sheet they stand in the same, wide.
 - A count, or three lozenges where there is none, and the price stand under the ribbon, light on dark.
 
-Pictures: `godot/ui/tools/relic_shots.gd` (`--only sheet` has every relic's card). Test: `godot/ui/tests/relic_cards_test.gd`.
+Pictures: `godot/ui/tools/relic_shots.gd` (`--only sheet` has every relic's card, `--only wares` the others). Test: `godot/ui/tests/relic_cards_test.gd`.
 
 ## How they were tried
 2026-12-25, when there were 31 relics: three readers who had never seen the game got them at 24, 36 and 130 pixels, unnamed. Given the names, one matched all 31. The eight that they found hardest were redrawn, and a fourth reader named 28 of the 31 objects unprompted: Ember Heart and Infernal Brand looked alike,

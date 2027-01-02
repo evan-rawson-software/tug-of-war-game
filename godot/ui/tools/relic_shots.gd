@@ -1,7 +1,8 @@
 # Pictures of every place that shows relics, beside the buildings' cards (not a test). Needs a display, like shots.gd:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/relic_shots.gd -- --instant --out /some/dir [--deck] [--text xlarge] [--only offer,market,sheet]
-# The words of --only: offer, buildings, market, row, end, history, carries, sheet.
+# The words of --only: offer, buildings, market, wares, row, end, history, carries, sheet.
+# wares: a market with a boon, Land, Bigger deck and New element, each chosen in turn, and one that is sold.
 # sheet is every relic's card, and a building's, on one picture.
 extends "res://godot/ui/tools/shot_tool.gd"
 
@@ -55,6 +56,16 @@ func take() -> void:
 		for i in main.screen._shelf.items.size(): if main.screen._shelf.items[i].get("name") == "Ember Heart": main.screen._shelf.select(i, false)
 		await settle(); await shot("market")
 		await market(["r_twin", "r_automata"], true); await shot("market_full")
+	if want("wares"):
+		main.run.offer = null; main.run.crowns = 200.0; main.run.shop = Run.makeShop(main.run)
+		var items: Array = main.run.shop.items.filter(func(x): return x.kind in ["building", "land", "slot"])
+		for x in [["retune", "retune"], ["boon", "chest"], ["relic", "r_fire"]]: items.append({"kind": x[0], "id": x[1], "price": 50.0, "sold": false})
+		main.run.boons = {"chest": 2}; main.run.shop.items = items; main.run.phase = "shop"; main.go(); await settle()
+		for called in ["Land", "Bigger deck", "New element", "%s" % Run.BOON("chest").name]:
+			main.screen._shelf.select(main.screen._shelf.items.find_custom(func(x): return x.get("name") == called), false)
+			await settle(0.2); await shot("wares_" + called.to_snake_case().replace(" ", "_"))
+		for x in items: x.sold = x.kind in ["land", "slot"]
+		main.go(); await settle(); await shot("wares_sold")
 	main.run.relics = ["r_lattice", "r_humans", "r_lone", "r_skyhook", "r_storm", "r_egg", "r_undead"]
 	if want("row"):
 		main.run.phase = "map"; main.go(); await settle()

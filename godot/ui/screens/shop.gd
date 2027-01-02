@@ -11,6 +11,7 @@ const BoonUI := preload("res://godot/ui/core/boon_ui.gd")
 const TeamCounts := preload("res://godot/ui/core/team_counts.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Land := preload("res://godot/sim/land.gd")
+const WareFrame := preload("res://godot/ui/core/ware_frame.gd")
 
 const WARE_W := 178   # the widest a card gets
 
@@ -124,19 +125,18 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 	elif it.kind == "boon":
 		w.merge(BoonUI.card(main.run, it.id))
 	elif it.kind == "land":
-		var pic := Icons.plot(Sim.tilesAt(Land.defs()[2], 0, 0, 0), 48)
-		w.name = "Land"
-		w.icon = pic; w.rarity_col = Color("#5f9a3c")
-		w.detail = func(): return Kit.vbox(12, [Kit.hbox(14, [Kit.icon(pic, 100), Kit.label("Land", "InkHeading")])] + ([] if it.sold else [Kit.rich("Adds 4 tiles to your base for the whole run.", "InkRich")]))
-	elif it.kind == "retune":
-		w.name = "New element"
-		w.icon = Icons.elements_ring(160); w.rarity_col = Pal.BRASS
-		w.detail = func(): return Kit.vbox(12, [Kit.hbox(14, [Kit.icon(Icons.elements_ring(160), 100), Kit.label("New element", "InkHeading")])] + ([] if it.sold else [Kit.rich("Changes 1 building's element.", "InkRich")]))
-	else:
-		w.name = "Bigger deck"
-		w.icon = Icons.glyph("deck", Color("#5a3a0c"), 160, 1.8); w.rarity_col = Pal.BRASS
-		w.detail = func(): return _slot_detail(it)
+		_lay(w, it, "Land", Icons.plot(Sim.tilesAt(Land.defs()[2], 0, 0, 0), 48), "Adds 4 tiles to your base for the whole run.")
+	elif it.kind == "retune": _lay(w, it, "New element", Icons.elements_ring(256), "Changes 1 building's element.")
+	else: _lay(w, it, "Bigger deck", Icons.glyph("deck", Color("#5a3a0c"), 256, 1.8), "Your deck can hold 1 more building.")
 	return w
+
+# a ware that is no building, relic or boon, on a stall of its own (ware_frame.gd)
+func _lay(w: Dictionary, it: Dictionary, called: String, pic: Texture2D, does: String) -> void:
+	w.name = called; w.icon = pic; w.ware = it.kind
+	w.detail = func():
+		var v := Kit.rule_sheet(pic, called, does, main.run.get("coop") != null, func(px): return WareFrame.niche(it.kind, px), WareFrame.head(it.kind))
+		v.get_node("Rule").visible = not it.sold
+		return v
 
 # the wares for the market scene: each building with its definition
 func _scene_items(items: Array) -> Array:
@@ -157,10 +157,6 @@ func _relic_detail(it: Dictionary) -> Control:
 	var dl := _deal_line(it)
 	if dl != "": v.add_child(Kit.rich("[center]%s[/center]" % dl, "InkRich"))
 	return v
-
-func _slot_detail(it: Dictionary) -> Control:
-	var top := Kit.hbox(14, [Kit.icon(Icons.glyph("deck", Color("#5a3a0c"), 160, 1.8), 100), Kit.label("Bigger deck", "InkHeading")])
-	return Kit.vbox(12, [top, Kit.rich("Your deck can hold 1 more building.", "InkRich")] if not it.sold else [top])
 
 func _buy_btn(i: int) -> Button:
 	var it: Dictionary = main.run.shop.items[i]

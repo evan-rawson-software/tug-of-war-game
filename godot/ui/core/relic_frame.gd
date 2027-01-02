@@ -14,6 +14,8 @@ const OWN := Color("#8c2f78")     # a relic with a rule of its own: a plum that 
 const ELEMENTS := {"Fire": Color("#d04c1c"), "Frost": Color("#3f97cc"), "Storm": Color("#7a64d8"), "Earth": Color("#94703a"), "Shadow": Color("#43307c"), "Light": Color("#d8a326")}
 const OVER := 0.09                # how far the shrine reaches past its card on every side, in card widths
 
+static func top(_id: String) -> float: return 0.07   # how much room its top needs over the picture, in card widths
+
 static func tag_of(id: String) -> String:
 	var r = Run.RELIC(id)
 	return str(r.tag) if r != null and r.get("tag") != null else ""
@@ -58,6 +60,13 @@ static func _spark(x: float, y: float, r: float, k: float) -> String:
 	var q := r * 0.24
 	return "<path d=\"M%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1fZ\" fill=\"#fff3c4\" stroke=\"%s\" stroke-width=\"%.1f\" stroke-linejoin=\"round\"/>" % [x, y - r, x + q, y - q, x + r, y, x + q, y + q, x, y + r, x - q, y + q, x - r, y, x - q, y - q, INK_, 1.4 * k]
 
+static func _lozenges(mid: float, y: float, k: float) -> String:
+	var s := ""
+	for j in [-1, 0, 1]:
+		var z: float = (7.0 if j == 0 else 4.5) * k; var x: float = mid + j * 20 * k
+		s += "<path d=\"M%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1fZ\" fill=\"#e3ad3c\"/>" % [x, y - z, x + z, y, x, y + z, x - z, y]
+	return s
+
 static func _stud(x: float, y: float, r: float, k: float) -> String:
 	return "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"#ffe08a\" stroke=\"%s\" stroke-width=\"%.1f\"/>" % [x, y, r, INK_, 1.8 * k]
 
@@ -94,11 +103,7 @@ static func shrine(id: String, size: Vector2, eye: Vector2, r: float, base: floa
 	# the dark foot under the ribbon
 	var b := m + base
 	s += "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\"/>" % [m, b, w, h, _tone(c, 1.0, 0.3)]
-	if lozenges > 0.0:
-		var y := m + lozenges
-		for j in [-1, 0, 1]:
-			var z: float = (7.0 if j == 0 else 4.5) * k; var x: float = m + w / 2 + j * 20 * k
-			s += "<path d=\"M%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1fZ\" fill=\"#e3ad3c\"/>" % [x, y - z, x + z, y, x, y + z, x - z, y]
+	if lozenges > 0.0: s += _lozenges(m + w / 2, m + lozenges, k)
 	s += "</g>"
 	s += "<path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"%.1f\" stroke-linejoin=\"round\"/>" % [inner, INK_, 3.6 * k]
 	for p in [Vector2(m + t * 0.9, m + h - t * 0.9), Vector2(m + w - t * 0.9, m + h - t * 0.9), Vector2(m + t * 0.5, m + rise + t * 0.9), Vector2(m + w - t * 0.5, m + rise + t * 0.9)]:
@@ -113,7 +118,7 @@ static func _crest(id: String, x: float, y: float, k: float) -> String:
 	return s + "<g transform=\"translate(%.1f %.1f) scale(%.2f)\" stroke-linejoin=\"round\"><path d=\"M0 -19L15 -4L0 17L-15 -4Z\" fill=\"#d23fb0\" stroke=\"%s\" stroke-width=\"3.4\"/><path d=\"M0 -19L-15 -4L-5 -4Z\" fill=\"#ffc8f2\"/><path d=\"M-15 -4L-5 -4L0 17Z\" fill=\"#ec74cf\"/><path d=\"M15 -4L5 -4L0 17Z\" fill=\"#861f74\"/></g>" % [x, y, k, INK_]
 
 # the ribbon a relic's name is on: as wide as it is given, its tails folded behind it
-static func ribbon(size: Vector2, k: float) -> Texture2D:
+static func ribbon(size: Vector2, k: float, _id := "") -> Texture2D:
 	var w := size.x; var h := size.y
 	var f := 11.0 * k          # how much of each end is tail
 	var d := 6.0 * k           # how much lower the tails hang
@@ -127,13 +132,16 @@ static func ribbon(size: Vector2, k: float) -> Texture2D:
 	return _svg("relicname/%d/%d/%.2f" % [w, h, k], w, h, s)
 
 # the chosen card's light, round the shrine's own outline
-static func glow(size: Vector2) -> Texture2D:
+static func glow(size: Vector2, _id := "") -> Texture2D:
 	var k := size.x / 240.0
 	var m := size.x * OVER
-	var o := _arch(m, m, size.x, size.y, size.x * 0.13, 12 * k)
+	return _halo("relicglow/%d/%d" % [size.x, size.y], size, _arch(m, m, size.x, size.y, size.x * 0.13, 12 * k))
+
+static func _halo(key: String, size: Vector2, outline: String) -> Texture2D:
+	var m := size.x * OVER
 	var s := ""
-	for i in 6: s += "<path d=\"%s\" fill=\"none\" stroke=\"#ffd25a\" stroke-opacity=\"%.2f\" stroke-width=\"%.1f\" stroke-linejoin=\"round\"/>" % [o, 0.16 + i * 0.05, (2 * m - 4) * (1.0 - i * 0.14)]
-	return _svg("relicglow/%d/%d" % [size.x, size.y], size.x + 2 * m, size.y + 2 * m, s)
+	for i in 6: s += "<path d=\"%s\" fill=\"none\" stroke=\"#ffd25a\" stroke-opacity=\"%.2f\" stroke-width=\"%.1f\" stroke-linejoin=\"round\"/>" % [outline, 0.16 + i * 0.05, (2 * m - 4) * (1.0 - i * 0.14)]
+	return _svg(key, size.x + 2 * m, size.y + 2 * m, s)
 
 # the same niche, wide, behind the relic on its sheet: no crest and no ribbon, since its name stands under it
 static func niche(id: String, size: Vector2) -> Texture2D:
