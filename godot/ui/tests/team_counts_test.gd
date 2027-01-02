@@ -9,6 +9,7 @@ const Run := preload("res://godot/run/run.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Shots := preload("res://godot/ui/tools/team_shots.gd")
+const StopCard := preload("res://godot/ui/core/stop_card.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 const Small := preload("res://godot/ui/tools/small_text.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
@@ -97,6 +98,7 @@ func _go() -> void:
 			for n in [2, 4]: await _team(n, "%dx%d, %s text, %d players" % [size.x, size.y, text, n])
 	gs.access.text = "normal"; main.apply_theme()
 	await _change()
+	for n in [2, 3, 4]: await _foes(n)
 	# a run of your own has none
 	main.run = Run.newRun(424242); main.go(); await frames()
 	ok(main.screen_name == "start_shop" and table() == null and main.screen.find_children("*", "HFlowContainer", true, false).size() > 0, "a solo run keeps its own counts alone")
@@ -146,6 +148,23 @@ func _team(n: int, at: String) -> void:
 	await see(c, me); await screen_ok(c, me, at + ", relics")
 	r.offer = {"kind": "win", "dare": "duel", "prize": r.pool.slice(0, 7).map(func(e): return e.duplicate(true)), "relics": null, "gained": {"crowns": 55, "relic": null}, "buildings": [], "rolls": []}
 	await see(c, me); await screen_ok(c, me, at + ", prizes")
+	main.coop_leave(); await frames()
+
+# the map's pop-up says how many bases the enemy has and how much tougher he is for this team, before, at and past the mid-run boss
+func _foes(n: int) -> void:
+	var c := room(n)
+	var mid := Run.planOf(c.runs[0]).find("midboss")
+	for row in c.map.floors:
+		var nd: Dictionary = row[0]
+		if not Run.isFight(nd): continue
+		await see(c)
+		var P := StopCard.build(main, nd, false, func(): pass)
+		var said := " ".join(P.find_children("*", "RichTextLabel", true, false).map(func(l): return l.get_parsed_text()))
+		var late: bool = int(nd.floor) > mid
+		var more := roundi(100 * float((GD.COOP_CFG.bossStats if nd.type == "boss" else GD.COOP_CFG.foeLate if late else GD.COOP_CFG.foeStats)[n - 1]))
+		ok("%d enemy bases" % n in said and ("units +%d%% health and damage" % more in said) == (more > 0), "%d players, floor %d: %s" % [n, int(nd.floor), said])
+		ok(("Every %s round, enemy buildings spawn +1\u00a0unit" % ["5th", "4th", "3rd"][n - 2] in said) == late, "%d players, floor %d: its big rounds (%s)" % [n, int(nd.floor), said])
+		P.free()
 	main.coop_leave(); await frames()
 
 # a partner buys, sells and leaves while you look at your market; and the lit columns follow the card

@@ -133,7 +133,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()) + (", units [b]+%d%%[/b] health and damage" % more if more > 0 else ""))
 			var every := int(GD.COOP_CFG.foeSurge[n.extra.size()]) if late else 0
 			if every:
-				_line(v, "Every [b]%d%s[/b] round, enemy buildings spawn [b]1[/b] more unit" % [every, {2: "nd", 3: "rd"}.get(every, "th")])
+				_line(v, "Every [b]%d%s[/b] round, enemy buildings spawn [b]+1[/b]\u00a0unit" % [every, {2: "nd", 3: "rd"}.get(every, "th")])
 				v.get_child(-1).name = "Surge"
 	elif n.has("dare"):   # the Challenge says what it dares you to
 		var e: Dictionary = Run.EVENT(n.dare)
