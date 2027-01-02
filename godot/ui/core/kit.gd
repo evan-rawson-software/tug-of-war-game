@@ -310,10 +310,22 @@ static func footprint(def, cell := 17, turned := false) -> TextureRect:
 
 # the sheet of a relic or a boon on a shelf: its picture, its name and, in large writing, what it does (docs/ui-wording.md). The larger the writing
 # is set, the smaller the picture, and in co-op, where the team's strip takes room
-static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := false) -> VBoxContainer:
+# relic: its id, for the niche it stands in (relic_frame.gd)
+static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := false, relic := "") -> VBoxContainer:
 	var l := label(rule, "InkRule", true, HORIZONTAL_ALIGNMENT_CENTER)
 	l.name = "Rule"
-	return vbox(12, [icon(tex, int((150 if coop else 220) / pow(_gs().text_scale(), 2))), label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
+	var px := int((150 if coop else 220) / pow(_gs().text_scale(), 2))
+	var pic := icon(tex, px)
+	if relic != "":
+		var RF = load("res://godot/ui/core/relic_frame.gd")
+		var on := icon(tex, 0)
+		pic.stretch_mode = TextureRect.STRETCH_SCALE
+		pic.name = "Niche"
+		pic.add_child(full(on))
+		var in_ := px * 0.1
+		on.offset_top = in_; on.offset_bottom = -in_
+		pic.resized.connect(func(): if pic.size.x > 1: pic.texture = RF.niche(relic, pic.size))
+	return vbox(12, [pic, label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
 
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
 # o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), mine (the run, for a building you own or are offered: its numbers count your relics and boons, UpgradeView.sent), still (true: the unit

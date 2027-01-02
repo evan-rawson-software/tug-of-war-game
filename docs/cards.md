@@ -36,7 +36,7 @@ the fullest sheets whole, the moving unit is smaller and the lines closer when t
 the team's strip takes room (`tight` in `Kit.sheet`). `godot/ui/tests/bonus_card_test.gd` checks every building.
 
 A relic for a faction or element shows the same count: `3 → 4` under its name on the tile, `Storm 3 → 4` under its rule on the sheet
-(Evan, 2026-12-22: "Yes, show it there too"). Relics with a rule of their own show none. Where an event changes a building's faction or
+(Evan, 2026-12-22: "Yes, show it there too"). Relics with a rule of their own show none. What a relic's card looks like: `docs/relic-icons.md`, Round the picture. Where an event changes a building's faction or
 element, each choice shows what that building would bring it to, and the tag it has now shows its count, then what it falls to (`4 → 3`)
 once another is chosen. `TagCounts.relic_brings` and `retag_brings` work them out.
 

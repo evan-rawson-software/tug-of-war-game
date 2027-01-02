@@ -4,6 +4,7 @@
 # An unreachable stop has no button. build(main, node, reachable, on_go) returns the panel; the map screen places it.
 extends RefCounted
 
+const RelicFrame := preload("res://godot/ui/core/relic_frame.gd")
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
@@ -105,7 +106,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				_rule(v, br.name, br.text.replace("its tower is", "the boss is") if n.type == "boss" else br.text)   # the last boss comes out with what his tower had left
 			if n.enemy.get("relic") != null:   # the difficulty tier Spoils of War
 				var nm: String = Run.RELIC(n.enemy.relic).name
-				var h := Kit.hbox(12, [Kit.icon(Icons.relic(n.enemy.relic, 96), 44)])
+				var h := Kit.hbox(12, [RelicFrame.token(n.enemy.relic, 50)])
 				h.name = "Carries"
 				v.add_child(h)
 				_rule(h, "On offer: " + nm, Run.describeRelic(n.enemy.relic).trim_prefix(nm + ": ").replace("your", "its").replace("you have", "it has"))
