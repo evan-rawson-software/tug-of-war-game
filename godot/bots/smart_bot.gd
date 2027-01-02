@@ -39,6 +39,7 @@ const DEFAULTS := {
 	"tower_from": 1,    # from this round on
 	"tower_per": 1,     # at most this many levels a round
 	"tower_hurt": 1.0,  # only while the tower's life is at or below this share
+	"tower_more": 0.0,  # goes on past "tower" to the top level, tower_per a round, while the tower's life is at or below this share
 	"tower_el": "",     # the element it picks with the first level: a name, "none" to leave it unpicked, else the one that helps its bonuses most
 	"tower_fa": "",     # the faction it picks at level 3, the same way
 	"tower_fit": 0,     # goes past the first level only while picking a faction would switch on a bonus of this many buildings (2, 4 or 6) or more
@@ -203,6 +204,7 @@ func tower(st: Dictionary) -> void:
 	var life: Sim.SideState = st.sides[side.team]   # a co-op team's one tower: each player's levels and picks are their own
 	var upto := int(o.tower)
 	if Sim.truthy(side.rules.get("keystone")) and upto > 0: upto = mini(int(GD.CFG.towerMax), maxi(upto, 1 + st.round / 3))   # Keystone: a level every 3 rounds
+	if life.towerHp <= life.towerMaxHp * float(o.tower_more): upto = int(GD.CFG.towerMax)
 	for i in int(o.tower_per):
 		if int(o.tower_fit) and side.towerLvl >= 1 and side.towerLvl < int(GD.CFG.towerFactionAt) and EnemyAi.towerFaction(side)[1] < int(o.tower_fit): break
 		if side.towerLvl >= upto or st.round < int(o.tower_from) or life.towerHp > life.towerMaxHp * float(o.tower_hurt) or not Sim.upgradeTower(st, me): break

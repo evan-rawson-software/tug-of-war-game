@@ -1574,7 +1574,7 @@
    {"id": "oath", "name": "The Oath of Three", "gain": "Win: reroll those 3 for better stats", "cost": "Only 3 of your buildings can fight", "text": "Only the 3 you picked can fight. Win: reroll those 3 for better stats."},
    {"id": "duel", "name": "The Glass Duel", "gain": "Win: copy a building you choose", "cost": "The enemy has your deck and relics", "text": "The enemy has your deck and relics. Win: copy a building you choose."},
    {"id": "headsman", "name": "The Headsman's Purse", "gain": "Win: a Gold-rarity building", "cost": "A giant joins the enemy in round 3", "text": "A giant joins the enemy in round 3. Win: a Gold-rarity building."},
-   {"id": "hourglass", "name": "The Burning Hourglass", "gain": "Win: 120 crowns", "cost": "Your tower burns down in 12 rounds", "text": "Your tower burns down in 12 rounds. Win: 120 crowns."},
+   {"id": "hourglass", "name": "The Burning Hourglass", "gain": "Win: 120 crowns", "cost": "Your tower burns down in 12 rounds", "text": "Your tower burns down in 12 rounds, later if you upgrade it. Win: 120 crowns."},
    {"id": "sundered", "name": "The Sundered Field", "gain": "Win: a relic for each player", "cost": "Each player fights alone, vs enemies with +8% health and damage", "text": "Each player fights alone. Win: a relic for each player.", "team": true}
   ],
   "BOSS_RULES": [

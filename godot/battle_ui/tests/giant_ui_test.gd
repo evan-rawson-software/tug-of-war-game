@@ -50,11 +50,16 @@ func _battle(side: int) -> void:
 	hud.hide_banner()
 	while g.asleep and st.t < 4.0: Sim.tick(st, 0.05)
 	await frames()
+	var heard := []; var hear := func(kind: String, _at: Vector3): if kind == "giant_up": heard.append(kind)
+	scr.view.fx.heard.connect(hear)
+	ok(heard.is_empty(), "no roar while he sleeps")
 	g.dealt = [g.max * 0.6, g.max * 0.4] if side == 0 else [g.max * 0.3, g.max * 0.7]; g.hp = 0.0
 	Sim.tick(st, 0.05); await frames()
 	ok(g.side == side and not g.asleep, "he joins side %d" % side)
 	ok(hud.news.find_children("*", "Label", true, false).any(func(l): return l.text == ["The giant joins you", "The giant joins the enemy"][side]), "it says so")
 	ok(scr.view.sleeper._node == null and scr.view.units.recs.has(g.unit.id), "he gets up")
+	await frames(); scr.view.fx.heard.disconnect(hear)
+	ok(heard.size() == 1, "he roars once as he wakes (%d)" % heard.size())
 	ctl.sel_unit = g.unit.id; hud.refresh(); await frames()
 	ok(hud.unit_card.visible, "his card opens")
 	ctl.sel_unit = -1

@@ -1,5 +1,5 @@
 # The co-op team strip under the run's top bar: each player's colour ring, name and where
-# they are (at their stop, on the map, voted, getting ready, ready, in battle, left), and one line on what the team waits for.
+# they are (in the market, at an event, on the map, voted, getting ready, ready, in battle, left), and one line on what the team waits for.
 # Shown on the run screens while this copy is in a co-op run (main.coop).
 extends PanelContainer
 
@@ -50,12 +50,16 @@ func _init() -> void:
 	_line.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 	v.add_child(_line)
 
+# what a player does while the others may be done already: their own run's phase (Evan, 2027-01-01, on "at their stop": "this is useless
+# information. What stop? What even is a stop?")
+const DOING := {"shop": "in the market", "start-shop": "shopping", "event": "at an event", "upgrade": "at the Forge", "reward": "picking a reward"}
+
 static func state_of(c: Dictionary, i: int, one_path := false) -> String:
 	if c.away[i]: return "AI"
 	if c.phase == "prep" and c.done[i] and c.pact[i]: return "accepted"   # the team's dare, still waiting for the others
 	if c.phase == "prep" or c.phase == "vote":
 		# in the vote everyone is on the map
-		return ("ready" if one_path else "voted") if c.votes[i] != null else ("on the map" if c.done[i] or c.phase == "vote" else "at their stop")
+		return ("ready" if one_path else "voted") if c.votes[i] != null else ("on the map" if c.done[i] or c.phase == "vote" else DOING.get(c.get("doing", [])[i] if i < c.get("doing", []).size() else "", "choosing"))
 	if c.phase == "loadout": return "ready" if c.ready[i] else "getting ready"
 	if c.phase == "battle": return "in battle"
 	return ""
@@ -65,7 +69,7 @@ static func wait_line(run: Dictionary) -> String:
 	var c: Dictionary = run.coop
 	if c.phase == "prep" or c.phase == "vote":
 		if run.phase != "map" or Run.onePath(run): return ""
-		return "Vote for the next stop." if c.votes[c.me] == null else "Votes are drawn at random: more votes, better odds."
+		return "Vote where to go next." if c.votes[c.me] == null else "Votes are drawn at random: more votes, better odds."
 	return ""
 
 func show_for(main: Node) -> void:

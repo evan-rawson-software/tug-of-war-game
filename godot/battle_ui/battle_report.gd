@@ -120,7 +120,7 @@ func _fill(again_ := false) -> void:
 			continue
 		side.add_child(h)
 		var says := "As it was when the battle ended."
-		if team: says += "\nThe base you faced. Your teammates faced others."
+		if team: says += "\nThe enemy on your lane." if ctl.sundered() else "\nOne of %d enemy bases." % ctl.players()
 		_tell(h, _title(["Your base", who][i]) + "\n" + says)
 		side.add_child(_base_board(i, ["Your base", who][i]))
 		side.add_child(_table([mine, theirs][i], top, shown_cols, wide, _bonuses([r.bonus, r.enemy_bonus][i])))

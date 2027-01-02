@@ -50,7 +50,8 @@ func _a_tower_falls(solo: Callable) -> void:
 	Sim.tick(st, Sim.C("dt"))
 	ok(st.phase == "over" and st.winner == 1 and not st.timeUp, "your tower fell in the last round")
 
-# a level raises the most the tower can have, not what it has: an unhurt tower stays at 100%, and buying one never costs the battle
+# a level adds to what the tower has left and to the most it can have: an unhurt tower stays at 100%, a hurt one's share grows, and the last
+# round goes by the share its bar shows
 func _levels(solo: Callable) -> void:
 	for lv in [0, 1, 5]:
 		var st: Dictionary = solo.call()
@@ -60,6 +61,14 @@ func _levels(solo: Callable) -> void:
 		ok(is_equal_approx(Sim.towerShare(st.sides[0]), 1.0), "level %d, unhurt: %.3f" % [lv, Sim.towerShare(st.sides[0])])
 		play(st)
 		ok(st.winner == 0 and st.timeUp, "level %d: a tie is yours" % lv)
+	for lv in [0, 1]:   # 50 against 53%: a level in round 30 turns it
+		var st: Dictionary = solo.call()
+		at(st, LAST, 0.5, 0.53)
+		var s: Sim.SideState = st.sides[0]
+		s.gold = 99990.0
+		for i in lv: ok(Sim.upgradeTower(st, 0) and is_equal_approx(Sim.towerShare(s), s.towerHp / s.towerMaxHp) and Sim.towerShare(s) > 0.55, "a hurt tower's share grows: %.3f" % Sim.towerShare(s))
+		play(st)
+		ok(st.winner == (0 if lv else 1) and st.timeUp, "level %d at the end of round 30" % lv)
 
 func _boss() -> void:
 	for you in [0.6, 0.4]:

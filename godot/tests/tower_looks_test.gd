@@ -132,8 +132,8 @@ func _a_battle(side: int) -> void:
 	for n in 6:
 		st.sides[side].gold = 1e6
 		Sim.upgradeTower(st, side); draw()
-	ok(tw.level == 6 and s.towerHp < s.towerMaxHp * 0.7, "six upgrades" + who)
-	ok(tw.stage == 0 and tw._stones.is_empty(), "upgrades alone break nothing" + who)
+	ok(tw.level == 6 and s.towerHp == s.towerMaxHp, "six upgrades" + who)
+	ok(tw.stage == 0 and tw._stones.is_empty(), "upgrades break nothing" + who)
 	ok(tw._studs.visible and tw._studs.multimesh.visible_instance_count == 6 and tw.bar.y > bar0.y, "six studs, and the life bar above the taller tower" + who)
 	s.towerHp -= 1.0; draw()
 	ok(tw.stage == Tower.stage_at(s.towerHp / s.towerMaxHp), "the first blow shows what its bar says" + who)
@@ -148,6 +148,10 @@ func _a_battle(side: int) -> void:
 	ok(tw.crystal.visible and tw._studs.visible and tw.top.y < bar1.y, "nearly down: the crystal and the studs still show" + who)
 	s.towerHp = s.towerMaxHp * 0.5; draw(3.0)
 	ok(tw.stage == 2, "life back, walls back" + who)
+	s.towerHp = s.towerMaxHp * 0.58; draw(3.0)
+	s.towerHp += 1000.0; s.towerMaxHp += 1000.0; draw()   # as a level bought now
+	ok(tw.stage == 1 and tw._stones.is_empty(), "an upgrade's health mends it quietly" + who)
+	s.towerHp -= 1000.0; s.towerMaxHp -= 1000.0; draw(3.0)
 	fx.calm = true
 	s.towerHp = s.towerMaxHp * 0.1; draw()
 	ok(tw.stage == 4 and tw._stones.size() > 0 and tw._stones.size() < 10 and tw.keep.position == Vector3.ZERO, "Calm effects: fewer stones and no shake" + who)

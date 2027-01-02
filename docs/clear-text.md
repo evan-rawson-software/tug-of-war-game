@@ -310,7 +310,7 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | 3 | Each level makes a building's units stronger. At level 4 you pick one of two upgrade paths. | At Lv 4, you pick 1 of 2 paths for a building. The path gets stronger every level. |
 | 4 | A camp or anvil upgrade makes a building start every battle a level higher. | Upgrades from camps and anvils last for the whole run. |
 | 5 | From round {ot}, overtime makes every unit on both sides hit harder each round. | From round {ot}, all units deal more damage every round. |
-| 6 | A tower upgrade raises its maximum life and damage, but does not heal it. | Upgrading your tower doesn't heal it. |
+| 6 | A tower upgrade raises its maximum life and damage, but does not heal it. | Upgrading your tower adds health right away. (Since 2027-01-01; "doesn't heal it" before.) |
 | 7 | The tower's first upgrade gives it an element: it counts toward that bonus, and its shots carry it. | Your tower's first upgrade lets you pick its element. It counts as 1 building of that element. |
 | 8 | Click a stop on the map to see who you would fight there. | At Lv 3 your tower also gives +1 to a faction you pick. |
 | 9 | The starting shop has one free reroll. | Click any battle on the map to see the enemy. |

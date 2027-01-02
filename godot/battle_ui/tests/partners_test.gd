@@ -172,10 +172,25 @@ func _team(n: int, at: String) -> void:
 	hud.pad_mode = false; hud.refresh(); await frames()
 	await _tower(n, at)
 
-# the scouting list in co-op: the enemy base you face, and under a line the units of those your partners face, since they share your lane
+# the scouting list in co-op: one list of every enemy base's units, each once, since they all share your lane
 func _enemies(n: int, at: String) -> void:
 	var L = hud.scouting
-	ok(L.find_child("Far", true, false) == null, at + ": nobody met yet, nothing under the line")
+	var words := func() -> Array: return L.find_children("*", "Label", true, false).filter(func(l): return not l.is_queued_for_deletion()).map(func(l): return l.text)
+	var tip_of := func(row: Control) -> String:
+		row.mouse_entered.emit(); await frames()
+		var t: String = hud.tip_txt.text
+		row.mouse_exited.emit(); await frames()
+		return t
+	ok(words.call() == ["Enemy mines", "Lv 0"], at + ": nobody met yet, only the mines: %s" % [words.call()])
+	for p in n: ctl.st.sides[2 * p + 1].mine = p
+	ctl.changed.emit(); await frames()
+	ok(words.call() == ["Enemy mines", "Lv 0-%d" % (n - 1)], at + ": the lowest and the highest mine: %s" % [words.call()])
+	var t: String = await tip_of.call(L._box.get_child(0))
+	ok(t.contains("Lv " + ", ".join(range(n - 1, -1, -1))) and t.contains("in total"), at + ": the tooltip has them all: " + t)
+	for p in n: ctl.st.sides[2 * p + 1].mine = 2
+	ctl.changed.emit(); await frames()
+	ok(words.call()[1] == "Lv 2", at + ": all alike, one number")
+	for p in n: ctl.st.sides[2 * p + 1].mine = 0
 	var names: Array = GD.BUILDINGS.filter(func(d): return d.get("unit") != null and d.unit.kind == "melee").map(func(d): return d.unit.name)
 	var crow := {"n": 3, "kind": "flying", "dt": "Piercing", "at": "Light", "el": null}
 	var one := {"n": 1, "kind": "melee", "dt": "Slashing", "at": "Heavy", "el": "Frost"}
@@ -189,16 +204,31 @@ func _enemies(n: int, at: String) -> void:
 		var rows: Array = L._foes().map(func(r): return r.get_meta("foe"))
 		ok(rows.size() <= L.MAX_ROWS and rows.size() >= mini(2, many), "%s: %d each, %d rows" % [at, many, rows.size()])
 		ok(rows.any(func(f): return f.fly), "%s: %d each, a flyer only a partner's enemy sends is on the list" % [at, many])
-		var head: Label = L.find_child("Far", true, false)
-		ok(head != null and head.text == ("Facing Sam" if n == 2 else "Facing your team"), at + ": it says whose they are")
+		var seen: Array = L._foes().map(func(r): return r.find_children("*", "Label", true, false)[0].text)
+		ok(seen.all(func(x): return seen.count(x) == 1), "%s: %d each, each unit once: %s" % [at, many, seen])
+		ok(L._box.get_children().filter(func(r): return not r.is_queued_for_deletion()).size() == 1 + rows.size(), at + ": no line and no heads between them")
+		ok(not words.call().any(func(w): return w.contains("Facing")) and not (await tip_of.call(L._foes()[0])).contains("facing"), at + ": nor whose they are")
 		apart([hud.gold_panel, hud.partners, L, hud.cmd_panel, hud.tower_foe, hud.foe_gold], "%s, %d enemies each" % [at, many])
 	# the tags on the cards know them too
 	var ids: Array = ctl.loadout_ids().filter(func(id): return GD.DEF[id].get("unit") != null and Match.verdict(Match.of_def(ctl, GD.DEF[id]), Match._unit("Piercing", "Light", null, "flying", {})) == "cant")
 	for id in ids: ok(hud.against[id].tag != null and hud.against[id].tag.get_child(0).get_children().any(func(c): return "how" in c and c.how == "cant"), "%s: %s says it can't hit the flyer" % [at, id])
+	# the same unit from two bases: one row with both counted, or two when it differs, each with what sets it apart
+	for p in n: ctl.st.sides[2 * p + 1].spawnLog = {names[0]: one.merged({"n": 2 + p}, true)} if p < 2 else {}
+	ctl.changed.emit(); await frames(4)
+	ok(words.call().slice(2) == [names[0], "×5"], at + ": counted together: %s" % [words.call()])
+	ctl.st.sides[3].spawnLog[names[0]].el = "Fire"; ctl.changed.emit(); await frames(4)
+	ok(words.call().slice(2) == [names[0], "×3", names[0], "×2"], at + ": of two elements, a row each: %s" % [words.call()])
+	ok(L._foes().map(func(r): return r.get_child(1).texture) == [UI.icon_tex("e_Fire"), UI.icon_tex("e_Frost")], at + ": with its element")
+	ok(ctl.foe().spawnLog[names[0]].n == 2, at + ": and the battle's own counts stay")
 	# where each fights alone, only yours
 	ctl.st.strips = n; ctl.changed.emit(); await frames()
-	ok(ctl.sundered() and L.find_child("Far", true, false) == null, at + ": alone on a strip, only your own enemy")
+	ok(ctl.sundered() and words.call().slice(2) == [names[0], "×2"] and words.call()[0] == "Enemy mine", at + ": alone on a strip, only your own enemy: %s" % [words.call()])
 	ctl.st.strips = 0
+	# the Split Lane boss: every player's units are on both lanes
+	ctl.st.strips = 2; ctl.st.twists["riven"] = true; ctl.changed.emit(); await frames()
+	if ctl.riven(): ok(ctl.lane_foes().size() == n, at + ": all of them in a split lane fight")
+	else: ok(false, at + ": the split lane stands in the test")
+	ctl.st.twists.erase("riven"); ctl.st.strips = 0
 	for p in n: ctl.st.sides[2 * p + 1].spawnLog = {}
 	ctl.changed.emit(); await frames()
 
