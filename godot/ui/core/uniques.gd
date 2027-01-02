@@ -35,8 +35,8 @@ static func line(run: Dictionary, def: Dictionary, offered := false, brings := {
 		"q_stag":
 			var n := empty(run, def, offered)
 			return "Empty places in your deck: [b]%d (+%s)[/b]" % [n, CT.pct(grow(def, n) - 1)]
-		"q_lantern":   # why units revive at all, also before the bonus is on
-			return _bonus_of("Undead", run, brings)
+		"q_lantern":   # units revive by the Undead's bonus
+			return _kin("Undead", run, brings)
 		"q_beggar":
 			var bronze: int = run.pool.filter(func(e): return Run.BASE(e.id).rarity == "Bronze").size()
 			return "Bronze buildings in your deck: [b]%d[/b]" % bronze
@@ -46,16 +46,15 @@ static func line(run: Dictionary, def: Dictionary, offered := false, brings := {
 		"q_egg":
 			var kin: int = run.pool.filter(func(e): return e.id != "q_egg" and Run.defFor(e).faction == "Dragonkin").size()
 			return "Other Dragonkin buildings in your deck: [b]%d (+%s)[/b]" % [kin, CT.pct(float(def.unit.traits.brood) * mini(int(Sim.C("broodMax")), kin))]
-		"q_whirlpool":   # what it makes stronger, also before the bonus is on
-			return _bonus_of("Tidefolk", run, brings)
+		"q_whirlpool":   # it makes the Tidefolk's bonus stronger
+			return _kin("Tidefolk", run, brings)
 	return ""
 
-# what the bonus a unique works with gives now
-static func _bonus_of(tag: String, run: Dictionary, brings: Dictionary) -> String:
-	var TC = load("res://godot/ui/core/tag_counts.gd")
-	var have: int = brings[tag][1] if brings.has(tag) else int(TC.count(run).get("f" + tag, 0))
-	if brings.has(tag) and [2, 4].any(func(m): return brings[tag][0] < m and have >= m): return ""   # the sheet says it already
-	return TC.bonus_now(tag, mini(have, 4))   # (at 6 the name and the line are of the big one)
+# how far along the faction is whose bonus a unique works with; nothing where the sheet shows that count anyway ("Undead 1 → 2")
+static func _kin(tag: String, run: Dictionary, brings: Dictionary) -> String:
+	if brings.has(tag) and (brings[tag][0] > 0 or GD.reached(tag, brings[tag][1]) > 0): return ""
+	var n: int = brings[tag][1] if brings.has(tag) else int(load("res://godot/ui/core/tag_counts.gd").tags(run).get(tag, 0))
+	return "%s buildings in your deck: [b]%d[/b]" % [tag, n]
 
 # a faction's bonus at 2, as it reads under The Parley Stone
 static func stretched(text: String) -> String:
