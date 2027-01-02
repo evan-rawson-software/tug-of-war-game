@@ -22,7 +22,7 @@ def act_idle(u):
 
 def act_walk(u):
     # a top-heavy scurry: quick short steps, never quite under the load; at every step the drum swings out to that side and slaps him down and on, the gun jabbing at the sky and the ground
-    n = 14; S = 1.875 * n / 24
+    n = 14; S = 2.5 * n / 24
     def at(f):
         ph = f / n + .16; t = TAU * ph; up = cyc(2 * ph, (.0, -.03), (.22, -.15), (.55, .02), (.80, .08)); land = cyc(2 * ph, (.0, .0), (.22, 1), (.60, .0), (.8, -.35)); s = math.sin(t - .5); c = math.cos(t)
         P = st(drop=.10 - up, x=-.10 * s, hips=(.12 + .05 * land, -.20 * s, -.14 + .24 * c), spine=(.20 + .12 * land, .14 * s, -.15 - .16 * c), chest=(.10 + .14 * land, .06 * s, -.22 - .16 * c), head=(-.32 - .26 * land, .05 * s, .46 + .08 * c),

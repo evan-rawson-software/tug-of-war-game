@@ -21,7 +21,7 @@ def act_idle(u):
 
 def act_walk(u):
     # the surf: hind paws one after the other and up goes the front of him, then he comes down on one forepaw and the other with all that mane behind it and the rump swings over; the banner cracks
-    n = 18; S_ = 3.75 * n / 24
+    n = 21; S_ = 2.5 * n / 24
     def at(f):
         p = (f / n + .04) % 1; t = TAU * p; rock = cyc(p, (.02, -.35), (.20, -1.), (.44, .1), (.62, 1.), (.84, .45)); z = cyc(p, (.05, -.07), (.20, -.13), (.36, .03), (.56, -.14), (.72, -.10), (.90, .07)); lead = math.sin(t + .6)
         hf = dict(duty=.30, lift=.24, toe=.7, heel=.1, tuck=.12, ahead=.10); ff = dict(duty=.30, lift=.34, toe=.8, heel=.1, tuck=.18, ahead=.06)

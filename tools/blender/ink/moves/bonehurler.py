@@ -42,13 +42,13 @@ def act_walk(u):
         t = TAU * f / n; h = math.sin(2 * t); dn = max(0, -math.cos(2 * t)); j = sum(shake(f + m * n, f0, 4.5, 5.) * k for m in (0, 1, 2) for f0, k in ((3, .09), (17, -.08), (30, .10), (41, -.07)))
         P = cart(go=v * f, y=-.10 * h, nose=.05 * max(0, j * 8), sway=(0, .03 * math.cos(2 * t), -.4 * abs(j)), tilt=(-.035 * math.cos(2 * t) + j, .05 * math.sin(t) + .4 * j, 0), arm=COCK + .20 * math.sin(2 * t - .6) + .5 * j, elbow=.24 * math.sin(2 * t - 1.5), jaw=-.10 - .3 * max(0, math.sin(2 * t - 2.)), wave=-.32 + .16 * math.sin(2 * t))
         for p, ph, sg in (('w_', 0., 1), ('p_', .3, -1)):
-            q = 3 * f / n + ph; a = TAU * q; r = step(q, v * n / 3, .56, .20, .7, .3); l = step(q + .5, v * n / 3, .56, .20, .7, .3); b = .04 * math.cos(2 * a - .5)
+            q = 2 * f / n + ph; a = TAU * q; r = step(q, v * n / 2, .56, .20, .7, .3); l = step(q + .5, v * n / 2, .56, .20, .7, .3); b = .04 * math.cos(2 * a - .5)
             if p == 'w_': P.update(man(p, at=(.15, .46 - .10 * h), hips=(.03 * math.sin(a), -.22 - .06 * dn, -.16 - .10 * dn + b), lean=(.78 + .14 * dn, 0, .12 * math.sin(a)), chest=(.12, 0, -.2 * math.sin(a)), head=(-.55 + .5 * dn, 0, .15 * math.sin(a)), R_=('e', -.22, 1.12, 1.12), L_=('e', .22, 1.12, 1.12), eR=(1, .3, -.3), eL=(1, .3, -.3), fR=(-.02, *r), fL=(.02, *l)))
             else:
                 r, l = [(-y, z, -.6 * w) for y, z, w in (r, l)]
                 P.update(man(p, at=(-1.30, -2.46 - .10 * h), yaw=PI, hips=(.03 * math.sin(a), .08 + .08 * dn, -.20 - .10 * dn + b), lean=(-.34 - .20 * dn, 0, .10 * math.sin(a)), chest=(.12, 0, -.15 * math.sin(a)), head=(.10 - .3 * dn, .12 * math.sin(a), .5 * math.sin(t)), R_=('e', .13, -1.80, .84), L_=('e', -.13, -1.80, .84), eR=(.8, .3, -.8), eL=(.8, .3, -.8), fR=(-.03, *r), fL=(.03, *l)))
         return P
-    shoot(u, n, at, True, (), cloth)
+    shoot(u, 29, lambda f: at(f * n / 29), True, (), cloth)
 
 HIT = 14
 LIMP = dict(arm=.42, elbow=1.25)

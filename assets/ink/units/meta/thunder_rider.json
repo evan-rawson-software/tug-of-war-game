@@ -4,7 +4,7 @@
  "abilityHit": 22,
  "actions": {
   "idle": 72,
-  "walk": 14,
+  "walk": 17,
   "attack": 26,
   "attack2": 26,
   "ability": 38,
@@ -76,5 +76,5 @@
   ]
  },
  "hit2": 10,
- "stride": 2.187
+ "stride": 1.771
 }

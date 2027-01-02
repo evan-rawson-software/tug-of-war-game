@@ -38,7 +38,7 @@ def act_idle(u):
 
 def act_walk(u):
     # the hunt: long springing bounds, bent so far over that the muzzle goes first; the back arches and stretches with every one, axe and shield thrown past each other
-    n = 14; S = 3.125 * n / 24
+    n = 16; S = 2.5 * n / 24
     def at(f):
         ph = f / n + .12; t = TAU * ph; up = cyc(2 * ph, (.0, -.16), (.20, -.27), (.50, -.06), (.78, .02)); land = cyc(2 * ph, (.0, .2), (.2, 1), (.55, 0), (.8, -.5)); c = math.cos(t); s = math.sin(t - .4)
         P = st(drop=-up, x=-.05 * s, y=.02, hips=(.30 + .05 * land, .08 * s, .24 * c), spine=(.30 + .12 * land, .04 * s, -.24 * c), chest=(.20 + .14 * land, .05 * s, -.30 * c), head=(-.70 - .22 * land, 0, .28 * c), jaw=.16 + .18 * max(0, land),

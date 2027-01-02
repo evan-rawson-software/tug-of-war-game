@@ -79,7 +79,7 @@ def act_idle(u):
 
 def act_walk(u):
     # a haystack going for a walk: the belly swings out over the leg that stands, the head nods after every step as if to agree with it, and the arms are along for the ride
-    n = 44; S = .606 * n / 24
+    n = 38; S = .909 * n / 24
     def at(f):
         ph = f / n + .06; t = TAU * ph; c = lambda d=0.: math.cos(t - d); s = lambda d=0.: math.sin(t - d); up = cyc(2 * ph, (.0, -.05), (.14, -.13), (.50, -.01), (.80, .03)); land = lambda d: cyc(2 * ph - d, (0, 0), (.12, 1), (.42, .1), (.72, -.2))
         P = st(drop=.10 - up, x=-.20 * s(.1), y=-.03, hips=(.07 + .03 * land(0), -.07 * s(.1), .13 * c()), spine=(.10 + .04 * land(.05), .04 * s(.3), -.07 * c(.4)), chest=(.10 + .05 * land(.10), .09 * s(.6), -.13 * c(.7)),

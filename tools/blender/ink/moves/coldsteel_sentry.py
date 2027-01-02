@@ -27,7 +27,7 @@ def goose(ph, S_, duty=.42, high=.44, reach=.60):
 
 def act_walk(u):
     # on parade at the double: rifle upright at the shoulder, legs thrown out straight, the free arm swung to the belt; hat, plume and rifle jump at every slap of the boot
-    n = 18; S_ = 2.083 * n / 24
+    n = 18; S_ = 2.5 * n / 24
     def at(f):
         ph = f / n; t = TAU * ph; c = notch(f, (3, 1), (3 + n / 2, -1), d=4., z=1.2, n=n); hop = cyc(2 * ph, (.0, -.03), (.16, -.085), (.42, .03), (.72, .075), (.9, .03)); jolt = cyc(2 * ph, (0, 0), (.14, 1), (.45, 0))
         P = pose(-hop, gun=((SH[0][0], SH[0][1], SH[0][2] - .07 * jolt + .03), (SH[1][0] + .10 * jolt - .06 * c, 0, 0)), x=.035 * math.sin(t - .4), turn=(-.03 + .05 * jolt, .05 * math.sin(t - .4), .13 * c), chest=(-.05 + .08 * jolt, 0, -.24 * c), head=(.02 + .10 * jolt, 0, .11 * c),

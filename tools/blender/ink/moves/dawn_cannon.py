@@ -41,14 +41,14 @@ def act_walk(u):
     n = N; J = 96; k = 10                      # the stone at frame J: its front wheels are in the air for k frames, and don't turn there
     v = S_ / n; short = S_ - 3 * TAU * .46      # what the front wheels must not roll, to close the loop: they do it in the air
     def at(f):
-        ph = f / 17.; t = TAU * ph; air = bump(f, J, J + k); rut = lambda f0, a: a * shake(f, f0, 4.5, 5.) - a * shake(f - n, f0 - 0, 4.5, 5.) * 0
+        ph = 6 * f / n; t = TAU * ph; air = bump(f, J, J + k); rut = lambda f0, a: a * shake(f, f0, 4.5, 5.) - a * shake(f - n, f0 - 0, 4.5, 5.) * 0
         stop = bump(f, J - 12, J + 2); jolt = sum(rut(f0, a) for f0, a in ((8, .09), (27, -.08), (44, .10), (63, .08), (80, -.09), (J + k, .20), (124, .10), (140, -.07)))
         side = .035 * math.sin(TAU * 4 * f / n) + .02 * math.sin(TAU * 9 * f / n + 1); surge = .02 * math.sin(2 * t)
         P = gun(nose=.26 * air ** .8, go=v * f, dip=.05 * math.sin(2 * t - .8) - .5 * jolt - .10 * stop, sway=(0, surge, abs(jolt) * .35 + .012 * math.sin(2 * t)), tilt=(jolt * .7 + .012 * math.sin(2 * t), side + .4 * rut(44, .05) - .4 * rut(80, .05), 0), keg=jolt * 1.5, pole=(-jolt * .8, side, 0), wave=-.12 + .10 * math.sin(TAU * 9 * f / n), y=.0)
         lag = short * smooth(J, J + k, f); P['wheel_FR'] = P['wheel_FL'] = {'r': (-lag / .46, 0, 0)}
         P['wheel_BR'] = P['wheel_BL'] = {'l': (0, 0, 0)}
         for p, o_, sg in (('g_', 0, 1), ('l_', .25, -1)):
-            q = ph + o_; a = TAU * q; r = step(q, v * 17, .60, .13, .6, .3); l = step(q + .5, v * 17, .60, .13, .6, .3); dn = .035 * math.cos(2 * a - .5); hv = stop
+            q = ph + o_; a = TAU * q; r = step(q, S_ / 6, .60, .13, .6, .3); l = step(q + .5, S_ / 6, .60, .13, .6, .3); dn = .035 * math.cos(2 * a - .5); hv = stop
             if p == 'g_':
                 P.update(man(p, at=(-.44, 1.62 + .10 * hv), hips=(.02 * math.sin(a), -.16 - .08 * hv, -.10 - .06 * hv + dn), lean=(.62 + .22 * hv, 0, .10 * math.sin(a)), chest=(.12 + .15 * hv, 0, -.16 * math.sin(a)), head=(-.45 + .5 * hv, 0, .1 * math.sin(a)),
                              L_=('e', .54, 1.32, .92), R_=('e', .24, 1.32, 1.00), tool=(-.35, .25, 1), eR=(1, .2, -.2), eL=(1, .2, -.2), fR=r + (0,) if False else (.02, *r), fL=(-.02, *l)))
@@ -56,7 +56,7 @@ def act_walk(u):
                 P.update(man(p, at=(.12, -.46), hips=(.03 * math.sin(a), -.16 - .10 * hv, -.10 - .07 * hv + dn), lean=(.50 + .28 * hv, 0, .22 + .12 * math.sin(a)), chest=(.16 + .16 * hv, 0, .30 - .16 * math.sin(a)), head=(-.40 + .3 * hv, 0, -.35),
                              L_=('e', -.42, -1.52, .84), R_=('c', -.26, -.24, .02), tool=(-.12, .80, .75), eL=(.3, 1, .2), eR=(.8, -.2, -.6), fR=(-.02, *r), fL=(.02, *l)))
         return P
-    shoot(u, n, at, True, (), cloth)
+    shoot(u, 89, lambda f: at(f * n / 89), True, (), cloth)
 
 # ------------------------------------------------------------------ the shot
 HIT = 14

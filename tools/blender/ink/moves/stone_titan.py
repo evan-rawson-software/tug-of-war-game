@@ -31,7 +31,7 @@ def act_idle(u):
 
 def act_walk(u):
     # a landslip on two legs: the hips set out, the belly comes after, then the breast, then the shoulders, and the head is a whole beat late; every foot goes down like a gatepost and the blocks on him hop
-    n = 30; S = 2.0833 * n / 24
+    n = 28; S = 2.778 * n / 24
     def at(f):
         ph = f / n + .08; t = TAU * ph; c = lambda d=0.: math.cos(t - d); s = lambda d=0.: math.sin(t - d); up = cyc(2 * ph, (.0, -.16), (.15, -.40), (.48, -.10), (.80, .02)); land = lambda d: cyc(2 * ph - d, (0, 0), (.15, 1), (.45, .1), (.75, -.2))
         hy, cy, ky = .20 * c(), -.26 * c(.6), .12 * c(1.4); hr, cr = -.05 * s(.1), -.15 * s(.6)

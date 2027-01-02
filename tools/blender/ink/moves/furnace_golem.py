@@ -20,7 +20,7 @@ def act_idle(u):
 
 def act_walk(u):
     # a stamping run: the whole boiler thrown from one boot onto the other, squashed onto it with a clang, the hammers flung past each other, the grate chattering
-    n = 22; S_ = 1.875 * n / 24
+    n = 22; S_ = 2.5 * n / 24
     def at(f):
         p = (f / n + .08) % 1; t = TAU * p; up = cyc(2 * p, (.0, -.06), (.20, -.21), (.55, .01), (.80, .07)); land = cyc(2 * p, (0, .2), (.18, 1), (.55, 0)); c = math.cos(t - .15)
         P = merge(STAND, {'body': {'l': (-.13 * math.sin(t - .1), -.05, up), 'r': (.13 + .04 * land, -.20 * math.sin(t - .2), -.22 * c)}, 'chest': {'r': (.08 + .10 * land, .08 * math.sin(t - .5), .50 * c), 's': (1 + .03 * land, 1 + .03 * land, 1 - .04 * land)}, 'head': R(-.18 + .10 * land, 0, -.24 * c), 'door': R(.05 + .5 * land)}, heat(.35 * land, .45 * land),
