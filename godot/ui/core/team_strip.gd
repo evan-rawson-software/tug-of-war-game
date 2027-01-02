@@ -126,5 +126,7 @@ func show_for(main: Node) -> void:
 		b.name = "Mate%d" % i
 		b.pressed.connect(main.show_team.bind(i))
 		_rows.add_child(b)
-		b.custom_minimum_size = Vector2(h.get_combined_minimum_size().x + PAD.x + PAD.z, 34)
+		var fit := func(): b.custom_minimum_size = Vector2(h.get_combined_minimum_size().x + PAD.x + PAD.z, 34)
+		h.minimum_size_changed.connect(fit)   # the size of the writing can change under it
+		fit.call()
 		if held == b.name: b.grab_focus()

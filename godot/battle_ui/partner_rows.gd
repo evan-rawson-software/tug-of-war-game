@@ -71,25 +71,28 @@ func refresh(ctl, pad: bool) -> void:
 	for c in get_children():
 		remove_child(c); c.queue_free()
 	add_theme_constant_override("separation", UI.px(3))
-	custom_minimum_size.x = 0
+	custom_minimum_size.x = width
 	var small: bool = not build and ls.size() > 1   # one low line each
 	for l in ls:
 		var on: bool = ctl.at == l.p
 		var key: String = ("R3" if pad else Keys.label("Partner")) if l.p == next else ""
-		var r := _button(l, build, small, on, key)
-		r.name = "Partner%d" % l.p
-		r.custom_minimum_size.x = width
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", UI.px(3))
-		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var d := _deck_button(small)
 		d.name = "Deck%d" % l.p
+		# the two together are as wide as the gold plate; a low line has no room for that, so there the small button hangs out to the left
+		var room := width if small else width - d.get_combined_minimum_size().x - UI.px(GAP)
+		var r := _button(l, build, small, on, key, room)
+		r.name = "Partner%d" % l.p
+		if small: r.custom_minimum_size.x = width
+		else: r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", UI.px(GAP))
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(d)
 		h.add_child(r)
 		add_child(h)
 		Lists.tipped(self, d, "[b][color=%s]%s's[/color][/b] deck and relics" % [Coop.text_hex(l.p), l.name.replace("[", "[lb]")]
 			+ ("" if pad or l.p != deck_of(ctl) else "  [color=#ffe08a](%s)[/color]" % Keys.label("TeamDeck")), pad)
-		_pressed(d, false, deck_wanted.emit.bind(l.p))
+		_pressed(d, false, deck_wanted.emit.bind(l.p), DECK_PAD)
 		if pad and held_deck == l.p: d.grab_focus()
 		Lists.tipped(self, r, _named(l) + ("\nThe AI plays for them." if l.away else "\n" + l.income) + _tower_line(l)
 			+ "\n" + ("Back" if on else "Go to their base") + ("" if pad or key == "" else "  [color=#ffe08a](%s)[/color]" % key), pad)
@@ -111,14 +114,15 @@ static func next_up(ctl) -> int:
 static func deck_of(ctl) -> int:
 	return ctl.at if ctl.at >= 0 and 2 * ctl.at != ctl.me else (1 if ctl.me == 0 else 0)
 
+const DECK_PAD := Vector4(4, 4, 4, 5)
 func _deck_button(small: bool) -> PanelContainer:
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", UI.box("btn", "", PAD))
+	box.add_theme_stylebox_override("panel", UI.box("btn", "", DECK_PAD))
 	var t := TextureRect.new()
 	t.texture = Icons.glyph("deck", Color(P.TEXT), 64)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	t.custom_minimum_size = Vector2.ONE * UI.px(22 if small else 26)
+	t.custom_minimum_size = Vector2.ONE * UI.px(20)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(t)
 	return box
@@ -127,11 +131,11 @@ static func _named(l: Dictionary) -> String:
 	return "[b][color=%s]%s[/color][/b]" % [Coop.text_hex(l.p), l.name.replace("[", "[lb]")]
 
 # it is pressed with the mouse, a finger, or a controller's A while it has the focus
-func _pressed(c: PanelContainer, on: bool, act: Callable) -> void:
+func _pressed(c: PanelContainer, on: bool, act: Callable, pad := PAD) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	c.mouse_entered.connect(func(): c.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "hover", PAD)))
-	c.mouse_exited.connect(func(): c.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "", PAD)))
+	c.mouse_entered.connect(func(): c.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "hover", pad)))
+	c.mouse_exited.connect(func(): c.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "", pad)))
 	c.gui_input.connect(func(e: InputEvent):
 		if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed) or e.is_action_pressed("ui_accept"):
 			c.accept_event()
@@ -163,19 +167,21 @@ static func name_plate(p: PanelContainer, ctl) -> void:
 	p.add_child(h)
 
 const PAD := Vector4(6, 4, 8, 5)
+const GAP := 3
 
 # the room a label's words take: it doesn't know itself before it is on the screen
 static func _text(l: Label) -> Vector2:
 	return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).ceil() + Vector2(1, 0)
 
-func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> PanelContainer:
+func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String, wide: float) -> PanelContainer:
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "", PAD))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", UI.px(7))
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(h)
-	h.add_child(_face(l, 28.0 if small else 40.0))
+	var face := _face(l, 28.0 if small else 40.0)
+	h.add_child(face)
 	if small:
 		var who := _name_label(l)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -207,7 +213,7 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	var tag: Control = UI.label(key, 14, Color("#ffe08a"), "bold", 3) if key != "" else Control.new()
 	tag.name = "Key"
 	top.add_child(tag)
-	var room := width - UI.px(PAD.x + PAD.z + 40 + 7) - _text(of).x - (_text(tag).x + UI.px(7) if key != "" else 0.0) - took
+	var room := wide - UI.px(PAD.x + PAD.z + 40 + 7) - _text(of).x - (_text(tag).x + UI.px(7) if key != "" else 0.0) - took
 	nm.custom_minimum_size.x = minf(_text(nm).x, floorf(room))
 	var low := HBoxContainer.new()
 	low.add_theme_constant_override("separation", UI.px(6))
@@ -226,8 +232,9 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	low.add_child(left)
 	var t := Mark.new("tick", 21)
 	t.name = "Ready"
-	t.modulate.a = 1.0 if l.ready else 0.0   # its place is kept
-	low.add_child(t)
+	t.modulate.a = 1.0 if l.ready else 0.0
+	face.add_child(t)   # on the corner of their face: the line under it has no room to spare
+	t.position = face.custom_minimum_size - t.custom_minimum_size + Vector2.ONE * UI.px(3)
 	return box
 
 # what they picked for the tower, as beside your own tower's level. Returns the room it takes

@@ -574,6 +574,11 @@ func _layout() -> void:
 		partners.refresh(ctl, pad_mode)
 	partners.reset_size()
 	partners.position = Vector2(vs.x - partners.size.x - m, gold_panel.position.y + gold_panel.size.y + UI.px(5))
+	# the small deck buttons of a fight reach out to the enemy's gold: it gives way to the left, or the buttons go under it
+	if partners.visible and Rect2(partners.position, partners.size).grow(UI.px(3)).intersects(Rect2(foe_gold.position, foe_gold.size)):
+		var left: float = partners.position.x - foe_gold.size.x - UI.px(4)
+		if left >= rp.position.x + rp.size.x + UI.px(4): foe_gold.position.x = left
+		else: partners.position.y = foe_gold.position.y + foe_gold.size.y + UI.px(5)
 	scouting.custom_minimum_size.x = UI.px(190)
 	scouting.reset_size()
 	for c in [twist_chips, last_chip, overtime_chip]: c.reset_size()
