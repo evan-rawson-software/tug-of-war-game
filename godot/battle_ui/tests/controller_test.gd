@@ -270,18 +270,6 @@ func beaten_line() -> int:
 		var c = lost(["h_fire"], {}, "o_light")
 		c.side().spawnLog = {"A": {"n": x[0], "at": "Heavy"}, "B": {"n": x[1], "at": "Light"}}
 		if not c.report().beat.ends_with(x[2]): print("FAIL: what beat you, %d of 10 in Heavy armor: " % x[0], c.report().beat); bad += 1
-	# Veyra's buildings always sell for all they cost, so nothing says "this round"
-	for who in ["", "veyra"]:
-		var v = Ctl.new()
-		var vs: Dictionary = Ctl.sample_setup(3).duplicate(true)
-		if who != "": vs.opts.player.rules = {"commander": who}
-		v.start(vs, {})
-		v.side().gold = 10000.0
-		v.select_card(v.loadout_ids()[0])
-		var to: Vector2i = v.ok_cells().keys()[0]
-		v.cell_tap(to.x, to.y)
-		v.select_building(v.side().placed[0].uid)
-		if v.strip().full_refund != (who == "") or v.strip().sell != v.side().placed[0].spent: print("FAIL: full refund this round, led by '%s'" % who); bad += 1
 	# the line for a building without room: the base never grows, so it promises nothing
 	var h = Ctl.new()
 	h.start(Ctl.sample_setup(3), {})

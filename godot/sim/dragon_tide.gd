@@ -19,23 +19,26 @@ static func fury(st: Dictionary, side: Sim.SideState, u: Sim.Unit) -> float:
 	if u.formRound == st.round and u.formRound: m *= float(u.traits.dragonForm.mult)
 	return m
 
-# Dragon form (6 Dragonkin): as a round begins, the side's strongest unit that isn't one yet becomes a Dragon, for good
-static func crown(st: Dictionary, side: Sim.SideState) -> void:
-	if side.lv("Dragonkin") < 6: return
+# As a round begins, the side's strongest unit that isn't one yet becomes a Dragon, for good: with 6 Dragonkin, and once more for Veyra
+static func crowns(st: Dictionary, side: Sim.SideState) -> void:
+	if side.lv("Dragonkin") >= 6 and crown(st, side, Sim.C("dragonK")): side.did("Dragonkin", 1)
+	if Sim.cmdV(side, "dragon"): crown(st, side, 1 + Sim.cmdV(side, "dragon"))
+
+static func crown(st: Dictionary, side: Sim.SideState, k: float) -> bool:
 	var best: Sim.Unit = null
 	var most := 0.0
 	for u: Sim.Unit in st.units:
 		if u.owner != side.idx or u.dead or u.dragon or u.lord or u.giant: continue
 		var s := (u.hp + u.shield) * u.dmg / u.ivl
 		if s > most: most = s; best = u
-	if best == null: return
-	var k := Sim.C("dragonK")
+	if best == null: return false
 	best.dragon = true
+	best.dragonK = k
 	best.maxHp *= k; best.hp *= k; best.shield *= k; best.dmg *= k
 	best.vet *= k   # a hero stays one as he is renewed
 	best.rad = maxf(best.rad, 1.5)
-	side.did("Dragonkin", 1)
 	Sim.ab(st, "dragon", best, best, 1.2)
+	return true
 
 # a unit was hurt and lives, below half its health: Hoardguard's shield and Kaelith's Dragon form, each once a round
 static func cornered(st: Dictionary, u: Sim.Unit) -> void:
@@ -62,7 +65,7 @@ static func packFury(st: Dictionary, u: Sim.Unit) -> void:
 	var T: Dictionary = u.traits
 	var ids := []
 	Sim.near(st, u.side, u, Sim.C("pathR"), func(a):
-		if a != u and a.name == u.name:
+		if a != u and a.traits.has("packFury"):
 			hasten(a, float(T.packFury), Sim.C("furyTime"))
 			if Sim.truthy(T.get("bloodFury")):
 				a.riteP = maxf(a.riteP if a.riteT > 0 else 0.0, float(T.bloodFury))

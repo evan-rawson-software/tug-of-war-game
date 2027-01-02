@@ -407,7 +407,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Abyssal Shrine** (Shadow, aura, Silver, 2 tiles, 600 gold)
 - Ability: Dread: The first hit each round by units from adjacent buildings stuns for 1s.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Path A, Crushing depths: Stunned enemies take +25% damage for 3s. Grows 25% of 3 per level after 4.
+- Path A, Drowning grip: Stunned enemies take +25% damage for 3s. Grows 25% of 3 per level after 4.
 - Path B, Darkness: Stunned enemies also miss 30% of attacks for 3s. Grows 25% of 0.3 per level after 4.
 
 **Moonray Lagoon** (Light, spawner, Gold, 6 tiles, 1100 gold)
@@ -458,9 +458,9 @@ Each comes with its commander and is never on offer.
 
 **Chimera Pit** (Demons Fire, Ozrith Manyskin, spawner, Silver, 4 tiles, 750 gold)
 - Unit: 1 x Chimera, melee, Slashing damage, Medium armor. Health 256, damage 17.6 every 1.2s, range 2.5. Bounty 70 gold.
-- Ability: Chimera: Has every trait in your base.
-- Path A, Many skins: +8% health and damage per trait it has. Grows 25% of 0.08 per level after 4.
-- Path B, Raw power: Its traits are twice as strong. Does not grow.
+- Ability: Chimera: +5% health and damage per different building in your base.
+- Path A, Many skins: +8% health and damage per different building. Grows 25% of 0.08 per level after 4.
+- Path B, Raw power: +4% attack speed per different building. Grows 25% of 0.04 per level after 4.
 
 **Whistler's Pen** (Beastkin Frost, Fenja Wildwhistle, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 2 x Trapper, ranged, Piercing damage, Light armor. Health 30, damage 4.8 every 1.1s, range 13. Bounty 18 gold.
@@ -471,7 +471,7 @@ Each comes with its commander and is never on offer.
 **Coinwyrm Nest** (Dragonkin Earth, Veyra Coinkeeper, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 1 x Coinwyrm, flying, Slashing damage, Medium armor. Health 170, damage 20 every 1.1s, range 4, speed 8. Bounty 70 gold.
 - Ability: Hoard: +5% health and damage per 1,000 gold spent on your base (max +60%).
-- Path A, Greed: +8% health and damage per 1,000 gold (max +96%). Does not grow.
+- Path A, Greed: +8% health and damage per 1,000 gold (max +96%). Grows 25% of 0.08 per level after 4.
 - Path B, Plunder: +30 gold per kill. Does not grow.
 
 **Wavebreaker Pier** (Tidefolk Frost, Oren Highwater, spawner, Bronze, 4 tiles, 500 gold)
@@ -601,8 +601,8 @@ A run finds one at most (an Endless run one in each loop). They have no roll.
 **The Whirlpool** (Tidefolk Storm, aura, Unique, 3 tiles, 500 gold)
 - Ability: Bottomless: Hits count ×2 for Crushing Depths, and it has no max.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Path A, Flood: The wave also slows all enemies by 40% for 2s. Does not grow.
-- Path B, Riptide: Waves hit for 8% of health. Grows 25% of 0.08 per level after 4.
+- Path A, Flood: Hits also count for 2 enemies nearby. Does not grow.
+- Path B, Riptide: Hits count ×3. Does not grow.
 
 ## Summoned units
 - The Headsman: melee, Slashing damage, Heavy armor. Health 560, damage 44 every 1.6s.

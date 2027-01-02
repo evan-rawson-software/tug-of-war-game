@@ -216,11 +216,11 @@ func _run() -> void:
 		ctl.deselect(); hud.refresh()
 		return ctl.side().placed[-1]
 	led.call("magra", ["c_muster", "h_fire", "e_earth"]); await frames()
-	var full: float = GD.DEF.h_fire.cost
-	ok(ctl.price(GD.DEF.h_fire) == Sim.priced(full * 0.75) and tip_of.call("Card_h_fire").contains("−25%"), "Magra: the first building's price is the lower one, and says so (%s)" % ctl.price(GD.DEF.h_fire))
 	ok(tip_of.call("TowerUpgrade").contains("[b]30[/b] damage a shot"), "her tower starts weak (%s)" % tip_of.call("TowerUpgrade"))
 	put.call("c_muster")
-	ok(ctl.price(GD.DEF.h_fire) == full and not tip_of.call("Card_h_fire").contains("first building this round"), "the second costs the full price")
+	ctl.pick_card("h_fire")
+	ok(ctl.info().stats.contains(CT.hp(GD.DEF.h_fire.unit.hp * 1.06)), "Magra: a card shows its units with the 3%% of both buildings (%s)" % ctl.info().stats)
+	ctl.deselect(); hud.refresh()
 	ok(tip_of.call("TowerUpgrade").contains("[b]33[/b] damage a shot"), "and her tower has grown")
 	led.call("odrane", ["c_dais", "h_fire"]); await frames()
 	ok(tip_of.call("Card_h_fire").contains("Lv 2") and tip_of.call("TowerUpgrade").contains("two at once"), "Odrane: cards arrive at level 2, the tower shoots two")
@@ -275,18 +275,16 @@ func _run() -> void:
 	ctl.deselect(); hud.refresh()
 	ok(ctl.price(GD.DEF[second]) == float(GD.DEF.h_fire.cost) and not tip_of.call("Card_" + second).contains("costs more"), "a copy costs no more")
 	var found := func(id: String, t: String) -> String: return load("res://godot/run/run.gd").defFor({"id": id, "faction": GD.DEF[id].faction, "element": GD.DEF[id].element, "trait": t}).id
-	var four: Array = [found.call("h_earth", "thorns"), found.call("de_fire", "vampiric"), found.call("h_earth", "freezing"), found.call("c_chimera", "shielded")]
-	led.call("ozrith", four); ctl.side().gold = 9000.0; await frames()
+	var four: Array = [found.call("h_earth", "thorns"), found.call("de_fire", "vampiric"), found.call("h_earth", "freezing"), found.call("h_earth", "splitting")]
+	led.call("nobody", four); ctl.side().rules = {"thread": true}; ctl.side().gold = 9000.0; await frames()
 	for y in 8: for x in 8: ctl.side().unlocked[Vector2i(x, y)] = true   # room for all four in a row
 	Sim.place(ctl.st, 0, four[0], 1, 2, 0); Sim.place(ctl.st, 0, four[1], 2, 6, 0); ctl.deselect(); s.board.sync()
 	var over := func(fresh: bool) -> Array: return s.board._shared.get_children().filter(func(m): return m.get_meta("new") == fresh).map(func(m): return m.get_meta("trait"))
-	ok(s.board._shared.get_child_count() == 0, "Ozrith: no traits over the base while nothing is picked")
+	ok(s.board._shared.get_child_count() == 0, "Weaver's Spindle: no traits over the base while nothing is picked")
 	ctl.select_card(four[2]); s.board.set_cursor(Vector2i(2, 3))
 	ok(s.board.ghost_fits and over.call(true) == ["thorns", "freezing"] and over.call(false) == ["freezing", "thorns", "vampiric"], "placing one shows whose traits are whose, and what it and those beside it get: %s, %s" % [over.call(true), over.call(false)])
 	s.board.set_cursor(Vector2i(5, 4))
 	ok(over.call(true).is_empty(), "apart from the others it shares nothing: %s" % [over.call(true)])
-	ctl.select_card(four[3]); s.board.set_cursor(Vector2i(5, 4))
-	ok(over.call(true) == ["thorns", "vampiric"], "but the Chimera gets every trait in the base: %s" % [over.call(true)])
 	s.board.set_cursor(Vector2i(-1, -1))
 	Sim.place(ctl.st, 0, four[2], 1, 3, 0); ctl.deselect(); ctl.select_building(ctl.side().placed[0].uid); await frames(1)
 	ok(over.call(false).size() == 4 and hud.details_ability.text.contains("Thorns") and hud.details_ability.text.contains("Freezing"), "the picked one's panel has its neighbour's trait too: %s" % hud.details_ability.text)
@@ -295,6 +293,15 @@ func _run() -> void:
 	ctl.side().placed[0].def = GD.DEF[found.call("h_earth", "splitting")]; ctl.deselect(); ctl.select_building(ctl.side().placed[2].uid); await frames(1)
 	ok(hud.details_ability.text.contains("Freezing") and hud.details_ability.text.contains("Splitting"), "Splitting is shared like the others: %s" % hud.details_ability.text)
 	ok(Sim.effectiveSpec(ctl.side(), ctl.side().placed[2]).traits.has("splitting"), "and its units have it")
+
+	led.call("ozrith", ["h_earth", "h_storm", "o_frost"]); ctl.side().gold = 9000.0; await frames()
+	for y in 8: for x in 8: ctl.side().unlocked[Vector2i(x, y)] = true
+	var pikes = put.call("h_earth")
+	ctl.select_building(pikes.uid); hud.refresh()
+	ok(not ctl.info().chips.any(func(c): return c.tip == GD.DEF.h_storm.card.text), "Ozrith: alone it has only its own ability")
+	ctl.deselect(); put.call("h_storm"); put.call("o_frost"); ctl.select_building(pikes.uid); hud.refresh(); await frames(1)
+	for id in ["h_storm", "o_frost"]:
+		ok(ctl.info().chips.filter(func(c): return c.t.contains(GD.DEF[id].card.name) and c.tip == GD.DEF[id].card.text).size() == 1 and all_text(hud.details_chips).contains(GD.DEF[id].card.name), "with others, their abilities stand below its own, once: %s" % [ctl.info().chips.map(func(c): return c.t)])
 
 	led.call("fenja", ["c_pen", "h_fire"]); ctl.side().gold = 9000.0; await frames()
 	ok(hud.command("Tame") == null, "Fenja: nobody to tame before the first fight")

@@ -134,7 +134,7 @@ func show_unit(u, units) -> void:
 		_ap.play("idle")
 	_abil_len = kd.ability_len if kd.ability_len > 0 else kd.attack_len
 	n.rotation.y = deg_to_rad(28.0)
-	var f := unit_frame(n, kd, u.kind == "flying")
+	var f := unit_frame(n, kd, u.kind == "flying" and not u.dragon)   # a Dragon's head is far in front too
 	_frame(f[0], f[1], deg_to_rad(8.0))
 
 # a unit's model in its side's colours (battle_units.gd whose()), for a picture (here, and model_shots.gd's for the damage list)

@@ -190,6 +190,7 @@ class Unit:
 	var guardRound: int = 0
 	var formRound: int = 0
 	var dragon: bool = false
+	var dragonK: float = 1.0      # what its health and damage were multiplied by as it became one
 	var dragTo: float = -1.0
 	var trStruck: bool = false       # DragonTide.STRUCK
 	var trCornered: bool = false     # DragonTide.CORNERED
@@ -353,7 +354,6 @@ class Building:
 	var ahead: int = 0       # the Outpost: its units come from there while its team holds it (0: no; else which pick it was, the latest the highest)
 	var held: bool = false   # picked up (lift): in its side's `stored`, not in the base; x, y and rot say where it stood
 	var level: int = 1
-	var deal: bool = false   # Magra: bought as its round's first, for less
 	var placedRound: int = 1
 	var stood: int = 1       # the round it came to stand where it is (the relic Deeproot Acorn)
 	var liftRound: int = 0   # the round it was last picked up in
@@ -549,7 +549,6 @@ class SideState:
 	var stored: Array = []   # its buildings back in the inventory (lift): paid for, but not in the base
 	var uniq = {}        # its unique buildings in the base: id -> the Building
 	var cmd = null       # the commander who leads this side (GD.RUN.COMMANDERS), or null
-	var dealUsed: bool = false   # Magra: this round's first building is placed
 	var dealt: Dictionary
 	var taken: Dictionary
 	var towerDmgTotal: float = 0.0

@@ -66,7 +66,7 @@ Repo: https://github.com/evan-rawson-software/tug-of-war-game. The README lists 
 
 A whole run plays, and all of this is on `main`:
 
-- Eight commanders (Magra, Ser Odrane, Ilvane, Hadrum, Ysolt, Pell, Ozrith, Fenja), each with their own building, tower, base shape and climb through the difficulty tiers. Fenja, the eighth and last, is being built.
+- Ten commanders (Magra, Ser Odrane, Ilvane, Hadrum, Ysolt, Pell, Ozrith, Fenja, Veyra, Oren), each with their own building, tower, base shape and climb through the difficulty tiers.
 - Ink Legend models, and battlefields put together from sections, another one every battle.
 - Every copy you own can be placed once per battle, the whole deck comes along, and each copy has its own rolled health and damage with a colour for how good the roll is.
 - Your deck is a plain set of buildings with a size limit; all of it comes to every battle, and a full one means selling or skipping (`docs/deck.md`).

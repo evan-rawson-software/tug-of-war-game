@@ -38,7 +38,7 @@ static func power(def: Dictionary, level: int) -> float:
 	if u.traits.has("song"): return 2.1 * u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # with the tower shots they call, about as much for its gold as an ordinary building
 	if u.traits.has("graves"): return 1.6 * u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # as many as after a middling round
 	if u.traits.has("tamer"): return pen_k * u.n * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)
-	if u.traits.has("chimera"): return 1.5 * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # with about three traits
+	if u.traits.has("chimera"): return 1.56 * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # with five different buildings
 	if u.traits.has("hoard"): return 1.35 * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # with a middling base's gold
 	if u.traits.has("brood"): return 0.7 * Sim.levelMult(level) * might(u.hp, u.dmg, u.ivl)   # a Dragon every second round from the fourth on, with two or three others of its kind
 	if Sim.isHero(def): return 155.0 * Sim.heroMult(level) * hero_k[mini(level, 5) - 1]   # as much for each: half of what they are is what they learn
