@@ -99,8 +99,8 @@ Evan, 2026-12-22: "I want the tower to look more visible damaged at 20% breakpoi
 | 0 | the walls go down in dust; a stump in its own rubble |
 
 - Each step throws off a short burst of stone and dust.
-- An upgrade raises the most life a tower can have without healing it, so its bar drops. That alone never breaks anything: the look gets worse only
-  when the tower loses life. If its life ever goes up, the look follows quietly.
+- An upgrade adds as much to the life a tower has left as to the most it can have, so it never breaks anything. The look gets worse only
+  when the tower loses life; when its life goes up, as with an upgrade, the look follows quietly.
 - The Ashen Warlord: when his gate bursts his tower shows at least the 40% look, stands empty while he fights, and falls with him.
 - Calm effects: no shake, no pop, fewer stones and embers.
 
