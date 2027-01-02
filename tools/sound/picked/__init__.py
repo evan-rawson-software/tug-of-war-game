@@ -1,11 +1,11 @@
 # The clips Evan picked on the sounds pages (2027-01-01), and the last step that each of them goes through.
 import crisp
 from crisp import *
-from . import a,b,c,d,e,f,h,i,k,l
+from . import a,b,c,d,e,f,h,i,k,l,m,n
 # sound -> its clips, in the order of the game's files. TODAY is the sound the game had before (make.py). Any other clip: its number on the page he picked from
 # (it seeds the takes), its maker, how much its hits are let ring on (crisp.A_, found once by measuring, so that nothing is searched for here), and its takes:
 # a number is missing where a take came out much longer or shorter than the ones he heard, the first two. Clips 6 to 10 are from the second set (h.py and
-# i.py) and 11 to 15 from the third (k.py and l.py): made full from the start, so nothing is added to them: FULL in place of the ring
+# i.py), 11 to 15 from the third (k.py and l.py) and 16 to 20 from the fourth (m.py and n.py): made full from the start, so nothing is added to them: FULL in place of the ring
 FULL=None
 TODAY=None
 PICKED={
@@ -43,6 +43,8 @@ PICKED={
  'breath':[(12,k.breath2,FULL,[0,1,2]), (15,k.breath5,FULL,[0,1,2])],
  'hellgate':[(11,l.gate1,FULL,[0,1,2])],
  'bounty':[(14,l.gold4,FULL,[0,1,2])],
+ 'shield':[(16,m.shield1,FULL,[0,1,2]), (17,m.shield2,FULL,[0,1,2]), (18,m.shield3,FULL,[0,1,2]), (19,m.shield4,FULL,[0,1,2]), (20,m.shield5,FULL,[0,1,3])],
+ 'giant':[(19,n.giant4,FULL,[0,1,2])],
 }
 WEIGHT={'thunder':3,'hammer':2,'heavy':4,'bolt':2,'spear':1,'snap':1}   # how much of the low weight (under 150 Hz) is given back; 1.5 for the rest
 def render(name,clip,take):

@@ -917,7 +917,7 @@ Evan: "Consider what each sound effect is trying to represent", study similar re
   - Silent by his choice: "No sound for thorns", and a Pounce.
   - A second set of five for the 19 he picked none for: settled and in the game are "Rear up" for a charge, "Undertow" for Nereza's Grasp, three for her Kraken (its clips start 0.21 seconds in, so that the slam falls as the arms strike), two for Oren's wave, and "Horn and flag" as the Outpost changes hands, new, and quieter when the enemy takes it. A big landing stays at today's.
   - A third set for 13 of them: settled and in the game are "Zwit" and "Gone" for a Shadowstep, "Forge" and "Blaze" for fire breath, "Hell bursts" for the Greater Demon's arrival (his fire bursts as he stands there), and "Pure gold" for the gold each quarter of the enemy tower's health brings you, new. A wave's arrival stays at today's.
-  - 8 wait for a fourth set: a stone landing, aether, execute, howl, taunt, rage, Dragon form and a Giant waking. Until then they keep the sound they had, borrowed or none; rage and the Dragons had the Greater Demon's old one, now `roar`.
+  - A fourth set for the last 8, which settled all 69: in the game are all five taunts ("Hrah", "Hruh", "Snarl", "Huh" and "Ogre") in place of the old one, and "Clear air" as the Sleeping Giant wakes, new. A stone landing, aether, a howl, rage and Dragon form stay at today's (rage and the Dragons have the Greater Demon's old sound, `roar`). Execute stays silent, by his choice.
   - The old sounds he kept stay as they are, not even made crisper: "No, keep the old ones".
 
 ## Wireframes
