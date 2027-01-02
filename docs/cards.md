@@ -30,13 +30,19 @@ It is on gold when it reaches or passes 2, 4 or 6 (Aether's 1, 2 or 3). A copy t
 room the tile leaves rarity to its top edge, and the aura mark to the sheet when both counts show. `TagCounts.brings(run, def)` counts as
 the battle does, relics and copies included.
 
-Where the count goes on gold, the sheet also says what that bonus does, in one line under its head, like "Chill: Frost units slow enemies by 50%."
-(Evan, 2026-12-24: "Add the bonus line"). A card that switches on two bonuses has both lines. A count that only climbs has none. To keep
-the fullest sheets whole, the moving unit is smaller and the lines closer when two bonuses switch on, and on every sheet in co-op, where
-the team's strip takes room (`tight` in `Kit.sheet`). `godot/ui/tests/bonus_card_test.gd` checks every building.
+**A building's sheet never says what a bonus does** (Evan, 2027-01-02: "only the buildings effects should be mentioned in the description. There
+should be a way to see what all the faction bonuses are somewhere else"). Until then a line said it where the card switched a bonus on ("Add the
+bonus line", 2026-12-24). Now the count's tooltip, the faction icon's and the chips' under your deck hold the whole bonus, all three steps
+(`godot/ui/core/bonus_tip.gd`), and the **Bonuses** window has every one (below). Relics for a faction or element keep their line, and so does The Turncoat's
+Oath, where the faction or element is what you pick. `godot/ui/tests/bonus_card_test.gd` checks every building.
+
+**The Bonuses window** (`godot/ui/core/bonus_window.gd`). A button in the top bar of every run screen, before Deck so it never moves; in a battle it is in the menu. All
+ten factions, six elements and Aether stand in it with your count and the steps it has reached; the one you point at, press or reach with a controller shows
+its bonus beside them. It opens on the one you have most of. On the run's screens the counts are your whole deck's, in a battle what stands in your
+base, with the words as Widow's Lantern, The Whirlpool or The Parley Stone change them. Test: `bonus_window_test.gd`. Pictures: `godot/ui/tools/bonus_shots.gd`.
 
 A relic for a faction or element shows the same count: `3 → 4` under its name on the tile, `Storm 3 → 4` under its rule on the sheet
-(Evan, 2026-12-22: "Yes, show it there too"). Relics with a rule of their own show none. Where an event changes a building's faction or
+(Evan, 2026-12-22: "Yes, show it there too"). Relics with a rule of their own show none. What a relic's card looks like: `docs/relic-icons.md`, Round the picture. Where an event changes a building's faction or
 element, each choice shows what that building would bring it to, and the tag it has now shows its count, then what it falls to (`4 → 3`)
 once another is chosen. `TagCounts.relic_brings` and `retag_brings` work them out.
 
@@ -53,6 +59,20 @@ the mouse stopped on (0.15 s) or clicked is back. Elsewhere a hovered card only 
 
 Your deck is a shelf too, with an empty place for each one it could still
 hold (`docs/deck.md`).
+
+**Painted cards** (`godot/ui/core/card_paint.gd`; Evan, 2027-01-02: "better indicate faction at a glance", "Maybe also indicate the element", then his
+pick of three looks: "Painted cards"). Every card of a building says both by its looks:
+
+- **Faction:** the card is the faction's colour (`Pal.FCOL`, as dark as light writing needs) with its crest large behind the name, so colour is never the only sign.
+- **Element:** the picture stands on a ground in the element's colour (`CardPaint.GROUND`) with its glyph on both sides. Aether's is its night sky.
+- **What stays:** the top edge is the rarity, the frame round the picture the roll, the badges carry the counts and the tooltips. Relics have their shrine (`docs/relic-icons.md`), land and wares stay parchment.
+- **Writing** is light with a dark edge (`CardPaint.ink`). What was red or green on parchment stands on the tags' dark: a price you can't pay, the numbers of an
+  upgrade (`UpgradeView.bright`), a count that falls.
+- **Battle:** the cards of your hand are painted the same way (`CardPaint.hand`): the ground behind the picture, the faction round it and behind the name and the price,
+  as they are in that battle (`as_here`).
+- **Sheets** and the run's end show the building on its element's ground (`Kit.deck_pic`).
+
+A new faction needs its colour and glyph (`Pal.FCOL`, `Icons.GLY`), a new element its `GROUND` too. Test: `godot/ui/tests/card_paint_test.gd`. Pictures: `godot/ui/tools/paint_shots.gd`.
 
 **The roll mark** (`godot/ui/core/roll_mark.gd`; Evan, 2026-12-22: "a rarity indicator that tells you at a glance how close to the
 maximum rolls each building is"). Every copy you own or are offered wears a frame in its roll's colour round its picture, and seven
@@ -95,8 +115,7 @@ shape says "trait", and the glyph tells them apart without colour. The colours k
 
 - **Cards:** the badge always, and the trait's word on a dark tag beside the roll's word. In a small window the tags close in, and a card with
   no room for both words keeps the badge alone.
-- **Sheets:** the word beside the roll's, and one line, "Thorns: Melee attackers take 50% of their damage back.". A card that switches on two
-  bonuses leaves the word to that line, so the sheet still fits without scrolling.
+- **Sheets:** the word beside the roll's, and one line, "Thorns: Melee attackers take 50% of their damage back.".
 - **Upgrades** keep the trait, so the upgrade shelf and the run's end show it too.
 - **Battle:** the badge on the right of the picture on your card, under the faction and element; the line in the tooltip, the details and the unit's
   panel. A unit's trait is never a chip as well.
@@ -105,7 +124,7 @@ shape says "trait", and the glyph tells them apart without colour. The colours k
 A new trait needs a colour and a glyph in `trait_mark.gd`, a word in `battle_controller.gd` `TRAIT` and its numbers in `cards_test.gd`; the tests
 fail without them. Pictures: `godot/ui/tools/trait_shots.gd`, and `screen_shots.gd --traits` for the battle.
 
-**Unique buildings** (`"unique": true`, `GD.UNIQUE_BUILDINGS`; `godot/ui/core/uniques.gd`). A dark card with a gold frame, a crown on its corner and
+**Unique buildings** (`"unique": true`, `GD.UNIQUE_BUILDINGS`; `godot/ui/core/uniques.gd`). Its card has a gold frame, a crown on its corner and
 the word "Unique" where the roll's word goes; no pips, no rarity gem. On the sheet one more line says what it depends on as your deck is now
 ("Empty places in your deck: 3 (+60%)"), and the numbers under it, and on its card in battle, already count it. A new unique adds its case to `line()`, and
 to `grow()` if its unit's numbers move. The first time one is on a shelf it is shown for about 2 seconds (`unique_reveal.gd`; any press skips it, shorter and
@@ -191,14 +210,13 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
 `godot/ui/tools/aether_shots.gd`; tests: `godot/tests/aether_ui_test.gd`.
 
 - **The find** (`godot/ui/core/aether_sky.gd`). A night sky with slow stars behind the building's picture and a soft sea-green light round
-  the card. The roll's frame stays over it, holographic too. In the battle's build menu the sky fills the button. Nothing flashes, and with Calm effects it stands still.
+  the card. The roll's frame stays over it, holographic too. In the battle's build menu the sky is behind the picture. Nothing flashes, and with Calm effects it stands still.
 - **What it does.** The tooltip (`element_tip.gd`, the one place) says `Strong against all elements +10% damage`; the sheet says it in one line.
-- **Its count** is one like any other (`TagCounts.brings`): `1 → 2`. Its bonus switches on at 1, 2 and 3 (`GD.steps`), so the first one says `0 → 1` on gold,
-  and the sheet says what Starlight does.
+- **Its count** is one like any other (`TagCounts.brings`): `1 → 2`. Its bonus switches on at 1, 2 and 3 (`GD.steps`), so the first one says `0 → 1` on gold.
 - **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with its count. Only the Hollow Star makes it.
 - **The Hollow Star.** The chosen building's sheet opens with it before and after: two pictures, an arrow, and the element icon beside each. Under them
   stand the price and the gain side by side, as big as each other: "Health 73 → 40" in red, "+10% damage against all" in green (Evan,
-  2026-12-24: "Yes, show the gain"; an aura hits nobody, so it has no gain there). Then comes the sheet of what it becomes, with every count that moves and the bonus that switches on. With a controller A on a card goes to the Transform button,
+  2026-12-24: "Yes, show the gain"; an aura hits nobody, so it has no gain there). Then comes the sheet of what it becomes, with every count that moves. With a controller A on a card goes to the Transform button,
   since it can't be taken back.
 - **The Alchemist's Vat.** Your deck as at the Oath of Three, the two you press get a green tick. Every card and the sheet show the health it would lose, "96 → 81" in red
   (`UpgradeView.dipped`). Then the two stand side by side with the trait's badge and its line, until Continue.
@@ -226,7 +244,7 @@ Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawin
 
 | Badge | Look | Glyphs |
 |---|---|---|
-| Faction | Filled in the faction colour, white glyph | Humans, Dwarves, Elves, Orcs, Undead, Demons, Beastkin (a paw), Automata (a hex nut), Dragonkin (a horned dragon's head), Tidefolk (two waves) |
+| Faction | Filled in the faction colour, white glyph; the tooltip says its bonus (`godot/ui/core/bonus_tip.gd`) | Humans, Dwarves, Elves, Orcs, Undead, Demons, Beastkin (a paw), Automata (a hex nut), Dragonkin (a horned dragon's head), Tidefolk (two waves) |
 | Element | Dark disc, glyph in the element colour; the tooltip says what it is strong against and weak to (`godot/ui/core/element_tip.gd`) | Fire, Frost, Storm, Earth, Shadow, Light |
 | Aether | Night-sky disc, a filled star | A four-point star with an orbit ring |
 | Aura | Brass disc, a radiating ring; only on buildings that send no units | |
@@ -245,7 +263,7 @@ The damage and armor icons are the files `godot/battle_ui/icons/k_*.svg`, drawn 
 (`Icons.type("Heavy")`, `UI.img("k_Heavy")`). Factions, elements and the aura mark are the round ones. A unit's role is a white mark on a
 dark banner with a gold edge (`role_*.svg`, `Icons.role("Tank")`, `docs/roles.md`).
 
-Tooltips are written like this: `Humans faction`, `Aura: affects units from adjacent buildings`,
+Tooltips are written like this: `Aura: affects units from adjacent buildings`,
 `Piercing damage: strong vs Light, weak vs Medium`, `Takes 3 tiles`.
 
 ## Pictures

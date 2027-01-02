@@ -95,7 +95,8 @@ func cards() -> void:
 			main.screen.add_child(t); await frames(2)
 			var at := "%s, %d wide" % [d.name, w]
 			ok(t.find_child("Crown", false, false) != null, at + ": a crown")
-			ok((t._face.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.get_luminance() < 0.15, at + ": a dark card")
+			var face := t._face.get_theme_stylebox("panel") as StyleBoxFlat
+			ok(face.border_color.is_equal_approx(load("res://godot/ui/theme/palette.gd").RCOL.Unique) and load("res://godot/ui/core/card_paint.gd").contrast(t._ink, face.bg_color) >= 4.5, at + ": a gold frame on its faction's colour")
 			ok(t.find_child("RollMark", true, false).rank == Mark.UNIQUE, at + ": no roll")
 			var word = t.find_child("RollWord", true, false)
 			ok((word.get_child(0).get_parsed_text() if word != null else "") == ("Unique" if Tile.has_word(w) else ""), at + ": its word")
@@ -126,10 +127,8 @@ func lines() -> void:
 		var sh: Control = Kit.sheet(GD.DEF.q_lantern, {"gold": true, "brings": brings})
 		var s := line(sh); sh.free()
 		return s
-	var B: Array = GD.BONUS_INFO.Undead
-	ok(tell.call(0) == "At 2: %s: %s." % [B[0], B[1]], "the Lantern with no Undead says when units revive: " + tell.call(0))
-	ok(tell.call(3) == "%s: %s." % [B[0], B[1]] and tell.call(4) == "%s: %s." % [B[0], B[2]] and tell.call(6) == tell.call(4), "and with some, what they do now")
-	ok(tell.call(1, {"Undead": [1, 2]}) == "" and tell.call(3, {"Undead": [3, 4]}) == "" and tell.call(2, {"Undead": [2, 3]}) != "", "once, where the card switches that bonus on")
+	for n in [0, 3, 6]: ok(tell.call(n) == "Undead buildings in your deck: %d" % n, "the Lantern counts the Undead: " + tell.call(n))
+	ok(tell.call(0, {"Undead": [0, 1]}) == "Undead buildings in your deck: 1" and tell.call(1, {"Undead": [1, 2]}) == "" and tell.call(2, {"Undead": [2, 3]}) == "", "but not beside \"Undead 1 → 2\", which says it")
 	run.pool.clear()
 	for id in ["h_fire", "h_earth", "o_fire", "o_earth", "u_fire"]: Run.addToPool(run, id)
 	var sheet := func(id):
@@ -152,7 +151,7 @@ func screens() -> void:
 	run.shop = Run.makeShop(run)
 	run.shop.items[1].merge({"id": "q_lantern", "price": Run.priceOf("q_lantern"), "roll": null}, true); run.shop.unique = 1
 	main.go(); await up("shop")
-	ok(line(inspector()).begins_with("At 2: "), "a market opens on it: " + line(inspector()))
+	ok(line(inspector()).begins_with("Undead buildings in your deck: "), "a market opens on it: " + line(inspector()))
 	ok("%d crowns" % Run.priceOf("q_lantern") in main.screen._shelf.tile(main.screen._shelf.sel)._foot.text, "with its price")
 	run.shop.items[1].sold = true; main.go(); await up("shop")
 	fill(size - 5, ["q_stag", "q_lantern"])

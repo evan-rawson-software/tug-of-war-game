@@ -9,6 +9,7 @@ const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Small := preload("res://godot/ui/tools/small_text.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
+const RelicFrame := preload("res://godot/ui/core/relic_frame.gd")
 const BoonUI := preload("res://godot/ui/core/boon_ui.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const Team := preload("res://godot/ui/tools/team_shots.gd")
@@ -64,7 +65,9 @@ func cards(where: String, shelf: Control, box: Control, ids: Array) -> void:
 		ok(t._face.get_combined_minimum_size().y <= t.size.y + 0.5 and t._face.get_combined_minimum_size().x <= t.size.x + 0.5, "%s: all of it fits the card (%s in %s)" % [says, t._face.get_combined_minimum_size(), t.size])
 		ok(t._pic.size.y >= t.size.x * 0.38, "%s: its picture is large (%d on a card %d wide)" % [says, t._pic.size.y, t.size.x])
 		ok(root.get_visible_rect().encloses(t.get_global_rect()), says + ": the card is on the screen")
+		if Run.RELIC(id) != null: _framed(says, t, name_of(id), RelicFrame.tag_of(id))
 		shelf.select(at, false); await frames()
+		ok((Run.RELIC(id) != null) == (box.find_children("Niche", "", true, false).any(func(c): return not c.is_queued_for_deletion())), says + ": a relic, and no boon, stands in its niche on the sheet")
 		var sheet := words(box)
 		var rule: Label = box.find_children("Rule", "Label", true, false).filter(func(l): return not l.is_queued_for_deletion())[0]
 		ok(name_of(id) in sheet and rule.text == rule_of(id) and sheet.count(rule_of(id)) == 1, says + ": the panel has its name, and its rule once: " + sheet)
@@ -74,6 +77,18 @@ func cards(where: String, shelf: Control, box: Control, ids: Array) -> void:
 		var sc: ScrollContainer = box.find_children("*", "ScrollContainer", true, false).filter(func(c): return not c.is_queued_for_deletion())[0]
 		ok(sc.get_child(0).size.y <= sc.size.y + 0.5, "%s: the whole sheet shows without scrolling (%d of %d)" % [says, sc.get_child(0).size.y, sc.size.y])
 		for x in Small.walk(t) + Small.walk(box): ok(UITheme.shrink == 0.0 or x.caps >= UITheme.LEAST - 0.01, "%s: \"%s\" is %.1f pixels tall" % [says, x.text, x.caps])
+
+# the shrine round a relic (relic_frame.gd): behind its picture, its name on the ribbon, a faction's or an element's badge on the crest
+func _framed(says: String, t: Control, called: String, tag: String) -> void:
+	var shrine: TextureRect = t.get_node_or_null("Shrine")
+	var ribbon: TextureRect = t.get_node_or_null("Ribbon")
+	ok(shrine != null and shrine.texture != null and ribbon != null and ribbon.texture != null, says + ": a shrine and a ribbon are drawn")
+	if shrine == null or ribbon == null: return
+	ok(shrine.get_global_rect().encloses(t.get_global_rect()), says + ": the shrine is round the whole card")
+	var nm: Label = t.find_children("*", "Label", true, false).filter(func(l): return l.text == called)[0]
+	ok(ribbon.get_global_rect().encloses(nm.get_global_rect()), "%s: the name is on its ribbon (%s in %s)" % [says, nm.get_global_rect(), ribbon.get_global_rect()])
+	ok(ribbon.get_global_rect().position.y >= t._pic.get_global_rect().end.y - 1, says + ": the ribbon leaves the picture free")
+	ok(t.has_node("Crest") == (tag != ""), says + ": its faction's or element's badge is on the crest, if it has one")
 
 func press(action: String) -> void:
 	for down in [true, false]:

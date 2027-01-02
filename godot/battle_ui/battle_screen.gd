@@ -117,6 +117,7 @@ func _ready() -> void:
 	hud.usual_view_pressed.connect(_usual_view)
 	hud.bonus_struck.connect(_on_bonus)
 	hud.base_pressed.connect(func(p): visit(p if p != ctl.at else -1))
+	hud.deck_pressed.connect(show_deck)
 	# Settings > Debug switched the art set: the board and the towers remake themselves; the cards' pictures here
 	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": hud.refresh_pictures())
 	hud.quit_router = _ask_quit
@@ -452,6 +453,10 @@ func visit(p: int) -> void:
 			_cursor_on(boards[p], Vector2i(board.gw / 2, board.gh / 2))
 	_frame_wait = -1.0
 	hud.refresh()
+
+# a teammate's deck and relics, over the battle, which goes on (main.gd show_team)
+func show_deck(p: int) -> void:
+	if shell != null and is_instance_valid(shell) and ctl.players() > 1 and ctl.st.phase != "over": shell.show_team(p)
 
 # P, or a press of the right stick: the next teammate's, and after the last one back
 func _next_base() -> void:
@@ -794,6 +799,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		ctl.flip_road(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_speed") and build and ctl.can_ahead() and not e is InputEventKey:
 		ctl.flip_ahead(); get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("tow_inspect") and not e is InputEventKey and ctl.players() > 1 and ctl.at >= 0 and 2 * ctl.at != ctl.me:   # close to a teammate's base
+		show_deck(ctl.at); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_inspect") and (ctl.st.phase == "combat" or build and e is InputEventKey):
 		ctl.next_unit(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_inspect") and build and not e is InputEventKey:
@@ -859,6 +866,9 @@ func _key(k: int, build: bool) -> bool:
 			return true
 		KEY_HOME: _usual_view(); return true
 		KEY_F10: _ask_quit(); return true
+		Keys.KEY.TeamDeck:
+			if ctl.players() > 1: show_deck(hud.partners.deck_of(ctl))
+			return true
 		KEY_SPACE:
 			if on_board.cursor.x >= 0: return false     # places at the tile cursor, as Enter does
 			_look_at_fight(); return true

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1qwa3rbimcvf"
-path="res://.godot/imported/boss.png-97acdd6b7354b3dfadd4d0138fc573c5.ctex"
+uid="uid://b2b0burouwlv8"
+path="res://.godot/imported/camp.png-2b8fbc2613c35064f5c3d35cd2a5cb47.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://godot/ui/map/boss.png"
-dest_files=["res://.godot/imported/boss.png-97acdd6b7354b3dfadd4d0138fc573c5.ctex"]
+source_file="res://godot/ui/map/camp.png"
+dest_files=["res://.godot/imported/camp.png-2b8fbc2613c35064f5c3d35cd2a5cb47.ctex"]
 
 [params]
 

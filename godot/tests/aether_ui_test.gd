@@ -61,18 +61,17 @@ func _cards() -> void:
 	for id in ["o_earth", "e_light"]:   # one that sends units, one aura
 		var d := def(id, A)
 		var f: String = d.faction
-		for x in [   # brings, what a card says, what the sheet says, the name of the bonus it switches on
-				[{f: [0, 1], A: [0, 1]}, ["0 → 1"], ["Aether 0 → 1"], "Starlight"],
-				[{f: [1, 2], A: [1, 2]}, ["1 → 2", "1 → 2"], [f + " 1 → 2", "Aether 1 → 2"], "Starlight"],
-				[{f: [0, 1], A: [2, 3]}, ["2 → 3"], ["Aether 2 → 3"], "Supernova"],
-				[{f: [1, 1], A: [1, 1]}, ["1", "1"], [f + " 1", "Aether 1"], ""]]:
+		for x in [   # brings, what a card says, what the sheet says
+				[{f: [0, 1], A: [0, 1]}, ["0 → 1"], ["Aether 0 → 1"]],
+				[{f: [1, 2], A: [1, 2]}, ["1 → 2", "1 → 2"], [f + " 1 → 2", "Aether 1 → 2"]],
+				[{f: [0, 1], A: [2, 3]}, ["2 → 3"], ["Aether 2 → 3"]],
+				[{f: [1, 1], A: [1, 1]}, ["1", "1"], [f + " 1", "Aether 1"]]]:
 			var wide: Control = Tile.new().setup({"def": d, "width": 196, "brings": x[0]})
 			var tight: Control = Tile.new().setup({"def": d, "width": 138, "brings": x[0]})
 			for c in [wide, tight]: ok(said(c) == x[1], "%s: the card for %s says %s" % [id, x[0], said(c)])
 			var sheet: Control = Kit.sheet(d, {"brings": x[0], "picture": Icons.element(A)})
 			ok(said(sheet) == x[2], "%s: the sheet for %s says %s" % [id, x[0], said(sheet)])
-			var told := nodes(sheet).filter(func(n): return n is RichTextLabel).any(func(n): return "[b]%s:[/b]" % x[3] in n.text)
-			ok(told == (x[3] != ""), "%s: the sheet for %s says what the bonus does" % [id, x[0]])
+			ok(not nodes(sheet).any(func(n): return n is RichTextLabel and GD.BONUS_INFO.Aether.slice(0, 3).any(func(t): return t in n.text)), "%s: the sheet for %s leaves the bonus to the count's tooltip" % [id, x[0]])
 			for c in [wide, tight, sheet]:
 				ok(tips(c)[0] == Tip.line(A), "%s: the tooltip for %s says %s" % [id, x[0], tips(c)[0]])
 				ok(nodes(c).any(func(n): return n.name == "AetherSky"), id + ": no night sky")
@@ -152,7 +151,7 @@ func _screens() -> void:
 	ok(tip.size() == 2 and "Earth" in tip[0] and "Aether" in tip[1] and not "counts as" in tip[1], "Earth before, Aether after: %s" % [tip])
 	ok(nodes(both).filter(func(n): return n.name == "AetherSky").size() == 1, "one of the two pictures has the sky")
 	ok(said(box) == ["Aether 1 → 2", "Earth 1 → 0"], "the counts that move: %s" % [said(box)])
-	ok(nodes(box).any(func(n): return n is RichTextLabel and n.text.contains("All your units")), "and the bonus at 2")
+	ok(not nodes(box).any(func(n): return n is RichTextLabel and n.text.contains("All your units")) and nodes(box).any(func(n): return n.name == "BringsAether" and "All your units" in n.tooltip_text), "the bonus at 2 is in the count's tooltip, not on the sheet")
 	var hp: float = GD.DEF.o_earth.unit.hp
 	var deal := func() -> Array: return nodes(main.screen._shelf.inspector).filter(func(n): return n.name == "Deal")[0].get_children()
 	var terms: Array = deal.call()

@@ -17,7 +17,7 @@ const GLY := {
 	"aura": "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4",
 	"relic": "M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z", "walls": "M3 21V8h4v3h3V8h4v3h3V8h4v13z", "arrows": "M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2",
 	"back": "M15 5l-7 7 7 7", "next": "M9 5l7 7-7 7", "close": "M6 6l12 12M18 6L6 18", "reroll": "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
-	"grid": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "deck": "M8 3h12v14H8zM4 7v14h12", "menu": "M4 7h16M4 12h16M4 17h16", "banner": "M6 21V3M6 4h13l-4 4.500 4 4.500H6",
+	"grid": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "deck": "M8 3h12v14H8zM4 7v14h12", "menu": "M4 7h16M4 12h16M4 17h16", "bonuses": "M5 11l7-6 7 6M5 19l7-6 7 6", "banner": "M6 21V3M6 4h13l-4 4.500 4 4.500H6",
 	"tower": "M7.500 21V10.500L5.500 9V4h2.800v2.200h2.300V4h2.800v2.200h2.300V4h2.800v5l-2 1.500V21zM10.500 21v-4a1.500 1.500 0 0 1 3 0v4", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
 }
 
@@ -74,7 +74,7 @@ const BADGE := {
 	"event": ["#4b3c7a", "M8.8 8.8a3.3 3.3 0 1 1 4.8 2.9c-1 .6-1.6 1.2-1.6 2.6M12 17.6v.4"],
 	"proving": ["#1f2430", "M12 3.500v11.500M8.500 14.500h7M12 15v4.500M6.200 5c-3.600 4-3.600 10 0 14M17.800 5c3.600 4 3.600 10 0 14"],
 	"upgrade": ["#a24a1c", "M3.5 8h11c.4 2.6 2.4 4 6 4v1.2h-6.3l.9 3.3h2v2.2H6.9v-2.2h2l.9-3.3H8.5C5 13.2 3.5 11.2 3.5 8z"],
-	# the mid-run boss's keep (Evan, 2026-12-19: "Both")
+	# the mid-run boss (Evan, 2026-12-19: "Both"); on the map both bosses have marks of their own (SEAL)
 	"midboss": ["#7A2836", "M5 20V8h3v2.5h2.5V8h3v2.5H16V8h3v12zM10.5 20v-4.5a1.5 1.5 0 0 1 3 0V20"],
 }
 
@@ -286,6 +286,34 @@ static func badge(type: String, px := 128, lit := false) -> Texture2D:
 static func map_glyph(type: String, px := 128) -> Texture2D:
 	var d: String = BADGE.get(type, BADGE.battle)[1]
 	return from_svg("mapg/" + type, "<svg viewBox=\"0 0 24 24\"><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\" stroke=\"#1a0d06\" stroke-opacity=\".5\" stroke-width=\"3.6\"/><path d=\"%s\" stroke=\"#fff6dc\" stroke-width=\"2.3\"/></g></svg>" % [d, d], px)
+
+# the two bosses' seals on the War Map: the same inked badge as every other stop, bigger, in a ring of iron teeth or of flames. Each reaches the picture's edge;
+# its face is as wide as 0.63 of it. past: beaten, faded like the other stops you have passed
+const SEAL := {
+	"midboss": {"face": "#6d1c2e", "rim": ["#c4c0b6", "#8b8a8c"], "glyph": "M7.5 11.500L5 4l5.800 3.800L16 2l5.200 5.800L27 4l-2.500 7.500zM8 15h16v6.500c0 4.200-3.800 6.800-8 8.500-4.200-1.700-8-4.300-8-8.500zM16 18v7.500M11 19.500h1.800M19.200 19.500h1.800"},
+	"boss": {"face": "#1d1218", "rim": ["#f0702a", "#ffc04a"], "glyph": "M8.500 13.500C4.800 10 7 6.500 6 2.500c3.300 1.300 5 3.200 5.600 5.500C12.300 5.200 13.800 3 16 .8c2.200 2.200 3.700 4.400 4.400 7.200.6-2.300 2.300-4.200 5.600-5.500-1 4 1.200 7.500-2.500 11M8 13.500h16c1.200 4.300.6 7.600-2.500 9.700V29h-11v-5.800C7.400 21.100 6.800 17.800 8 13.500zM11.300 17.300l3 1.700M20.700 17.300l-3 1.700M14 25.500V29M18 25.500V29"}}
+
+static func boss_seal(type: String, past := false, px := 384) -> Texture2D:
+	var S: Dictionary = SEAL[type]
+	var fade := func(c: String) -> String: return "#" + (Color(c).lerp(Color("#8d7a5c"), 0.45).to_html(false) if past else Color(c).to_html(false))
+	# the ring round it: n teeth from a to b wide, each a straight spike or a flame that bends
+	var ring := func(a: float, b: float, grow: float) -> String:
+		var n := 12 if type == "midboss" else 14
+		var d := ""
+		for i in n:
+			var at := func(k: float, r: float) -> String: return "%.2f %.2f" % [64 + sin((i + k) / n * TAU) * r, 64 - cos((i + k) / n * TAU) * r]
+			var tip: float = b - (0.0 if i % 2 == 0 else (5.0 if type == "midboss" else 8.0))
+			if type == "midboss": d += "M%sL%sL%sL%sz" % [at.call(-0.42 - grow, a), at.call(-0.13 - grow * 0.6, tip - 5), at.call(0.0, tip), at.call(0.42 + grow, a)]
+			else: d += "M%sQ%s %sQ%s %sz" % [at.call(-0.55 - grow, a), at.call(-0.34 - grow, lerpf(a, tip, 0.75)), at.call(0.30, tip), at.call(0.20 + grow, lerpf(a, tip, 0.45)), at.call(0.62 + grow, a)]
+		return d
+	var svg := "<svg viewBox=\"0 0 128 128\"><circle cx=\"64\" cy=\"67\" r=\"50\" fill=\"#0d0705\" opacity=\".35\"/>"
+	svg += "<path d=\"%s\" fill=\"#1f130b\" stroke=\"#1f130b\" stroke-width=\"4.500\" stroke-linejoin=\"round\"/>" % ring.call(40.0, 60.0, 0.0)
+	svg += "<path d=\"%s\" fill=\"%s\"/>" % [ring.call(40.0, 60.0, 0.0), fade.call(S.rim[0])]
+	svg += "<path d=\"%s\" fill=\"%s\"/>" % [ring.call(40.0, 53.0, -0.16), fade.call(S.rim[1])]
+	svg += "<circle cx=\"64\" cy=\"64\" r=\"47\" fill=\"#3a2414\"/><circle cx=\"64\" cy=\"64\" r=\"44.500\" fill=\"#f3e3b8\"/><circle cx=\"64\" cy=\"64\" r=\"41\" fill=\"%s\"/>" % fade.call(S.face)
+	svg += "<circle cx=\"64\" cy=\"64\" r=\"37.500\" fill=\"none\" stroke=\"#f3e3b8\" stroke-opacity=\".35\" stroke-width=\"1.200\"/>"
+	svg += "<g transform=\"translate(35.200 34) scale(1.800)\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\" stroke=\"#1a0d06\" stroke-opacity=\".5\" stroke-width=\"3.600\"/><path d=\"%s\" stroke=\"#fff6dc\" stroke-width=\"2.100\"/></g></svg>" % [S.glyph, S.glyph]
+	return from_svg("seal/%s/%s" % [type, past], svg, px)
 
 # a controller button glyph (Xbox and Steam Deck letters; docs/controls.md)
 static func pad_glyph(action: String, px := 34) -> Texture2D:

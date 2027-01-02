@@ -1,9 +1,10 @@
-# The run's top bar: lives as hearts, crowns, your deck and how full it is, and the menu on the right, which holds Settings.
+# The run's top bar: lives as hearts, crowns, the bonuses (bonus_window.gd), your deck and how full it is, and the menu on the right, which holds Settings.
 # A dark stone shelf in a brass rim. Relics taken stand as icons in a row under its left end, each with its name and
 # effect on hover, on controller focus, and on a tap; there is no row while you have none (Evan, 2026-12-22).
 # In an Endless run the bar also holds its boons, each with how many you have, and the floor you are on.
 extends Control
 
+const RelicFrame := preload("res://godot/ui/core/relic_frame.gd")
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
@@ -21,6 +22,7 @@ var _lead_room: Control
 var _hearts: HBoxContainer
 var _crowns: Label
 var _deck: Button
+var _bonuses: Button             # every faction and element bonus (bonus_window.gd)
 var _row: HBoxContainer          # the relic icons
 var _tier: HBoxContainer         # the difficulty tier's rules, on a run that has one
 var _boons: HBoxContainer        # an Endless run's boons, one icon for each kind
@@ -61,6 +63,10 @@ func build() -> void:
 	c.set_meta("tut", "crowns")
 	h.add_child(c)
 	h.add_child(_sep())
+	# before the deck, which the shops leave out, so it stands in the same place on every screen
+	_bonuses = Kit.btn("Bonuses", "icon", func(): if main: main.show_bonuses())
+	_bonuses.icon = Icons.glyph("bonuses", Color("#f4e4c1"), 48)
+	h.add_child(_bonuses)
 	_deck = Kit.btn("Deck", "icon", func(): if main: main.show_pool())
 	_deck.icon = Icons.glyph("deck", Color("#f4e4c1"), 48)
 	_deck.tooltip_text = "Your buildings"
@@ -200,38 +206,23 @@ func _show_relics(ids: Array) -> void:
 		var b := Kit.btn("", "clear")
 		b.custom_minimum_size = Vector2(RELIC, RELIC)
 		b.name = str(id)
-		var back := Panel.new()
-		back.add_theme_stylebox_override("panel", _slot())
-		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(Kit.full(back))
-		var ic := Kit.icon(Icons.relic(id, 96), RELIC - 8)
-		b.add_child(Kit.full(ic))
-		ic.offset_left = 4; ic.offset_top = 4; ic.offset_right = -4; ic.offset_bottom = -4
+		b.add_child(Kit.full(RelicFrame.token(id, RELIC)))
 		b.mouse_entered.connect(_show_tip.bind(id, b))
 		b.focus_entered.connect(_show_tip.bind(id, b))
 		b.pressed.connect(_show_tip.bind(id, b))
 		b.mouse_exited.connect(func(): if not b.has_focus(): _hide_tip())
 		b.focus_exited.connect(_hide_tip)
 		_row.add_child(b)
-		b.focus_neighbor_top = _deck.get_path()
+		b.focus_neighbor_top = _bonuses.get_path()
 		if id in fresh and not Kit.calm():
 			b.modulate.a = 0.0
 			var tw := b.create_tween()
 			tw.tween_property(b, "modulate", Color(1.6, 1.5, 1.2, 1.0), 0.25)
 			tw.tween_property(b, "modulate", Color.WHITE, 0.5)
 	if _row.get_child_count():
-		_deck.focus_neighbor_bottom = _row.get_child(0).get_path()
+		for b in [_bonuses, _deck]: b.focus_neighbor_bottom = _row.get_child(0).get_path()
 	else:
-		_deck.focus_neighbor_bottom = NodePath("")
-
-static func _slot() -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.09, 0.07, 0.1, 0.88)
-	s.border_color = Color("#b8913f")
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(10)
-	s.shadow_color = Color(0, 0, 0, 0.45); s.shadow_size = 4; s.shadow_offset = Vector2(0, 2)
-	return s
+		for b in [_bonuses, _deck]: b.focus_neighbor_bottom = NodePath("")
 
 # the relic's name and what it does, on a parchment slip under its icon
 func _show_tip(id: String, at: Control) -> void:
