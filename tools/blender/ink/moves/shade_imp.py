@@ -30,7 +30,7 @@ def act_idle(u):
 
 def act_walk(u):
     # the skip: down on one hoof, off the other, a clap of the wings, and he sails along with his arms out and the knife behind him before he patters down again
-    n = 18; S = 3.542 * n / 24
+    n = 21; S = 2.5 * n / 24
     def at(f):
         p = (f / n + .06) % 1; t = TAU * p; h = cyc(p, (0, -.10), (.12, -.13), (.32, -.05), (.48, .12), (.68, .24), (.86, .08)); air = smooth(.36, .52, p) * (1 - smooth(.86, 1., p)); push = bump(p, .1, .5)
         wing = cyc(p, (.0, .55), (.16, 1.05), (.30, .9), (.46, -.55), (.62, -.05), (.82, .30)); tw = cyc(p, (0, .5), (.28, -.5), (.6, -.15), (.85, .35))

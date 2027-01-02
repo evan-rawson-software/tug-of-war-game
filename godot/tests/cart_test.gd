@@ -78,14 +78,14 @@ func _ram() -> void:
 		var foe = st.sides[1 - team]
 		var before := [st.sides[0].towerHp, st.sides[1].towerHp]
 		var share: float = Cart.blow(st, 1 - team)
-		foe.towerHp -= 100.0; foe.towerMaxHp += 600.0; foe.raised += 600.0   # a level bought in the battle makes no difference
+		foe.towerHp += 500.0; foe.towerMaxHp += 600.0; foe.raised += 600.0   # a level bought in the battle makes no difference to the blow
 		ok(Cart.blow(st, 1 - team) == share and share == roundf(before[1 - team] * float(st.twists.cart.hit)), "a share of what the tower began with: %s" % share)
 		st.cart.pos = 5.0 if team == 1 else st.laneLen - 5.0
 		var one = man(st, team, st.cart.pos, 5.0); var two = man(st, 1 - team, st.cart.pos + (30.0 if team == 1 else -30.0))
 		var n: int = st.sides[1 - team].placed.size()
 		ticks(st, 30)
 		ok(not st.cart.up and st.cart.hits[team] == 1 and st.cart.hits[1 - team] == 0, "team %d's cart hits the tower and breaks" % team)
-		ok(is_equal_approx(foe.towerHp, before[1 - team] - 100.0 - share) and st.sides[team].towerHp == before[team], "it takes that share, once, from that tower only: %s" % foe.towerHp)
+		ok(is_equal_approx(foe.towerHp, before[1 - team] + 500.0 - share) and st.sides[team].towerHp == before[team], "it takes that share, once, from that tower only: %s" % foe.towerHp)
 		ok(one.hp == one.maxHp and two.hp == two.maxHp and st.sides[1 - team].placed.size() == n, "and hurts nobody else")
 		ticks(st, 40)
 		ok(st.cart.hits[team] == 1, "no second one this round")

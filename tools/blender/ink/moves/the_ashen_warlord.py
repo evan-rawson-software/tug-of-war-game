@@ -29,7 +29,7 @@ def act_idle(u):
 
 def act_walk(u):
     # he wades: falls onto each boot so that the plates jump, and on every second one the shoulder heaves round and the blade comes after with a jerk, its point bouncing in the furrow
-    n = 34; S_ = 1.379 * n / 24
+    n = 32; S_ = 1.838 * n / 24
     def at(f):
         p = (f / n + .06) % 1; t = TAU * p; c = math.cos(t); s = math.sin(t); up = cyc(2 * p, (.02, -.04), (.18, -.20), (.60, .04), (.84, .03)); land = cyc(2 * p, (0, 0), (.15, 1), (.55, .05)); q = (p - .5) % 1.; heave = cyc(q, (.0, 0), (.16, 1), (.42, .35), (.75, -.35)); d = land * (.35 + .65 * (p < .5))
         P = merge({'body': {'l': (-.13 * math.sin(t - .25), -.06 + .05 * math.cos(2 * t - .6), -.13 + up), 'r': (.15 + .05 * land, -.075 * math.sin(t - .3), -.20 * c)}, 'chest': R(.15 + .09 * land + .05 * heave, .10 * math.sin(t - .5), .13 * c + .30 * heave), 'head': R(-.24 - .08 * land, -.05 * s, .06 * c - .22 * heave),

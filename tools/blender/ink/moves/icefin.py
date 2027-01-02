@@ -43,10 +43,10 @@ def act_idle(u):
             o=.74 + .05 * b + .38 * up, wave=.07 + .06 * up, ph=2 * t, side=.05 * s, rip=.05 * k, t=(.10 + .15 * up, .16, .06 * b, -.10 * s), gill=.12 * b + .5 * up + .15 * k)
     go(u, n, at, True)
 
-STRIDE = 3.75 * 15 / 24
+STRIDE = 2.5 * 18 / 24
 def act_walk(u):
     # flat out: the body almost level behind the bill, porpoising from stride to stride, the sail laid back and beating, both blades trailed low behind like fins
-    n = 15; S = STRIDE
+    n = 18; S = STRIDE
     def at(f):
         ph = f / n; t = TAU * ph; up = cyc(2 * ph, (.0, -.02), (.22, -.12), (.55, .03), (.80, .055)); push = cyc(2 * ph, (.0, -.6), (.25, .5), (.55, 1.), (.85, -.4)); yaw = math.cos(t)
         P = pose(.12 - up, -.05, .025 * math.sin(t), bow=.62 + .20 * push, tw=.42 * yaw, roll=.07 * math.sin(t), head=-.16 - .12 * push, jaw=.12 + .06 * push, R_=(-.46, .02 - .20 * yaw, .84 + up + .05 * push), L_=(.46, .02 + .20 * yaw, .86 + up + .05 * push),

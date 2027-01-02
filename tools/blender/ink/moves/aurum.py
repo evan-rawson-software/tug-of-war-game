@@ -47,7 +47,7 @@ def act_idle(u):
 
 def act_walk(u):
     # a procession of one. The gate goes first, like a staff: lifted, set down ahead, and the great body walks up to it and past it. Every foot is held a moment before it comes down flat, and then the ground answers: plates hop, the halo hums, the doors jump and let out a blink of light. The head never moves
-    n = 30; S = 1.3333 * n / 24
+    n = 26; S = 2.0 * n / 24
     def foot_(ph):
         y, z, p = step(ph, S, .60, .20, .20, .10); return y, z, p
     def at(f):

@@ -18,7 +18,7 @@ def act_idle(u):
 
 def act_walk(u):
     # a gallop close to the ground: hind paws land together far under her, the back opens, she hangs stretched; the forepaws catch her and the back coils
-    n = 15; S = 3.542 * n / 24
+    n = 18; S = 2.5 * n / 24
     def at(f):
         ph = f / n; t = TAU * ph; coil = cyc(ph, (.02, 1.), (.22, .45), (.42, -.75), (.60, -.45), (.80, .35)); up = cyc(ph, (.0, -.10), (.16, -.17), (.42, .05), (.62, -.16), (.80, -.11), (.92, -.05))
         P = merge(STAND, loopwisp(f, n), {'body': {'l': (0, .05 * coil, up), 'r': (-.24 * coil - .02, 0, .03 * math.sin(t))}, 'chest': R(.40 * coil + .02, 0, -.05 * math.sin(t)), 'neck': R(.22 - .20 * coil), 'head': R(-.18 - .06 * coil), 'jaw': R(.12 + .12 * max(0, -coil)),

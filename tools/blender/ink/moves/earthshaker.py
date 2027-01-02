@@ -29,7 +29,7 @@ def act_idle(u):
 
 def act_walk(u):
     # a silverback's charge: both fists into the ground, one just before the other, the whole hill swung through between them on to the feet, the chest thrown up, and down again
-    n = 22; S = 1.875 * n / 24
+    n = 21; S = 2.5 * n / 24
     def at(f):
         ph = f / n + .06; pit = cyc(ph, (.0, .42), (.14, .68), (.38, .56), (.62, .10), (.82, .0)); up = cyc(ph, (.03, -.20), (.18, -.36), (.40, .0), (.58, -.30), (.72, -.38), (.92, -.02)); s = math.sin(TAU * ph)
         P = st(drop=-up, x=.06 * s, y=cyc(ph, (.1, -.10), (.45, .06), (.8, -.02)), hips=(pit * .55, .05 * s, .10 * math.cos(TAU * ph)), spine=(.10 + pit * .45, 0, -.06 * math.cos(TAU * ph)), chest=(.04 + pit * .40, .05 * s, -.10 * math.cos(TAU * ph)), head=(-.22 - pit * .62, 0, .05 * s), core=1 + .25 * bump(ph % 1, 0, .3))
