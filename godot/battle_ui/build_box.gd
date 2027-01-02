@@ -123,6 +123,8 @@ func dress(b: Button, style: String, inset := 0) -> void:
 			var top := UI.px(15)
 			_put(pic, Rect2(UI.px(8), top, cw - UI.px(16), word.position.y - top + UI.px(4)))
 			_put(g, Rect2(UI.px(8), top, cw - UI.px(16), size.y - foot - top - UI.px(14)))
+			var paint := b.get_node_or_null("Paint") as Control
+			if paint: paint.place(UI.px(5) + inset, word.position.y)
 			var kin := b.get_node_or_null("Kin") as Control
 			if kin: kin.reset_size(); kin.position = Vector2(cw - kin.get_combined_minimum_size().x - UI.px(9), UI.px(10) + inset)
 			var found := b.get_node_or_null("TraitBadge") as Control   # under them, in the picture's corner

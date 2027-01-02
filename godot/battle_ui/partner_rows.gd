@@ -6,6 +6,8 @@
 # Every base is on the field already, behind the team's tower (Evan, 2026-12-26); a press takes the view close to that one, and back
 # (battle_screen.gd visit). plate() is the name over the console while you read a building of theirs.
 # After the name, but not on the low lines of a fight: the element and the faction they picked for the tower (Evan, 2026-12-28: every player has their own).
+# Left of it is a small button of its own, a deck of cards: their deck and relics (Evan, 2027-01-02: "In coop I should be able to see my allies
+# deck and relics").
 # Everything here comes from the battle every copy runs (st.sides) and the room's own list of who is ready and who left.
 extends VBoxContainer
 
@@ -16,9 +18,11 @@ const Coop := preload("res://godot/run/coop.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
 const Lists := preload("res://godot/battle_ui/hud_lists.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
 const GoldLine := preload("res://godot/battle_ui/gold_line.gd")
 
 signal picked(p: int)
+signal deck_wanted(p: int)   # the button beside it: their deck and relics (team_deck.gd)
 signal tip_wanted(row: Control, text: String)
 signal tip_over(row: Control)
 
@@ -59,8 +63,11 @@ func refresh(ctl, pad: bool) -> void:
 	_sig = sig
 	_money.clear()
 	var held := -1   # the button a controller is on keeps the focus
+	var held_deck := -1
 	for c in find_children("Partner*", "Control", true, false):
 		if c.has_focus(): held = int(str(c.name).trim_prefix("Partner"))
+	for c in find_children("Deck*", "Control", true, false):
+		if c.has_focus(): held_deck = int(str(c.name).trim_prefix("Deck"))
 	for c in get_children():
 		remove_child(c); c.queue_free()
 	add_theme_constant_override("separation", UI.px(3))
@@ -69,13 +76,27 @@ func refresh(ctl, pad: bool) -> void:
 	for l in ls:
 		var on: bool = ctl.at == l.p
 		var key: String = ("R3" if pad else Keys.label("Partner")) if l.p == next else ""
-		var r := _button(l, build, small, on, key)
+		var d := _deck_button(small)
+		d.name = "Deck%d" % l.p
+		# the two together are as wide as the gold plate; a low line has no room for that, so there the small button hangs out to the left
+		var room := width if small else width - d.get_combined_minimum_size().x - UI.px(GAP)
+		var r := _button(l, build, small, on, key, room)
 		r.name = "Partner%d" % l.p
-		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		add_child(r)
+		if small: r.custom_minimum_size.x = width
+		else: r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", UI.px(GAP))
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(d)
+		h.add_child(r)
+		add_child(h)
+		Lists.tipped(self, d, "[b][color=%s]%s's[/color][/b] deck and relics" % [Coop.text_hex(l.p), l.name.replace("[", "[lb]")]
+			+ ("" if pad or l.p != deck_of(ctl) else "  [color=#ffe08a](%s)[/color]" % Keys.label("TeamDeck")), pad)
+		_pressed(d, false, deck_wanted.emit.bind(l.p), DECK_PAD)
+		if pad and held_deck == l.p: d.grab_focus()
 		Lists.tipped(self, r, _named(l) + ("\nThe AI plays for them." if l.away else "\n" + l.income) + _tower_line(l)
 			+ "\n" + ("Back" if on else "Go to their base") + ("" if pad or key == "" else "  [color=#ffe08a](%s)[/color]" % key), pad)
-		_pressed(r, l.p, on)
+		_pressed(r, on, picked.emit.bind(l.p))
 		if pad and held == l.p: r.grab_focus()
 	update(ctl)
 	if not pad and is_inside_tree(): UI.mouse_again(self)
@@ -89,20 +110,37 @@ static func next_up(ctl) -> int:
 	var all := range(ctl.players()).filter(func(p): return 2 * p != ctl.me)
 	return all[mini(all.find(ctl.at) + 1, all.size() - 1)]
 
+# whose deck the key opens: the teammate's whose base the view is at, else the first one's
+static func deck_of(ctl) -> int:
+	return ctl.at if ctl.at >= 0 and 2 * ctl.at != ctl.me else (1 if ctl.me == 0 else 0)
+
+const DECK_PAD := Vector4(4, 4, 4, 5)
+func _deck_button(small: bool) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UI.box("btn", "", DECK_PAD))
+	var t := TextureRect.new()
+	t.texture = Icons.glyph("deck", Color(P.TEXT), 64)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.custom_minimum_size = Vector2.ONE * UI.px(20)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(t)
+	return box
+
 static func _named(l: Dictionary) -> String:
 	return "[b][color=%s]%s[/color][/b]" % [Coop.text_hex(l.p), l.name.replace("[", "[lb]")]
 
 # it is pressed with the mouse, a finger, or a controller's A while it has the focus
-func _pressed(c: PanelContainer, p: int, on: bool) -> void:
+func _pressed(c: PanelContainer, on: bool, act: Callable, pad := PAD) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	c.mouse_entered.connect(func(): c.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "hover", PAD)))
-	c.mouse_exited.connect(func(): c.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "", PAD)))
+	c.mouse_entered.connect(func(): c.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "hover", pad)))
+	c.mouse_exited.connect(func(): c.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "", pad)))
 	c.gui_input.connect(func(e: InputEvent):
 		if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed) or e.is_action_pressed("ui_accept"):
 			c.accept_event()
 			UI.sfx("click")
-			picked.emit(p))
+			act.call())
 
 # whose base is on show, over the console: their face, and the name in their colour
 static func plate() -> PanelContainer:
@@ -129,19 +167,21 @@ static func name_plate(p: PanelContainer, ctl) -> void:
 	p.add_child(h)
 
 const PAD := Vector4(6, 4, 8, 5)
+const GAP := 3
 
 # the room a label's words take: it doesn't know itself before it is on the screen
 static func _text(l: Label) -> Vector2:
 	return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).ceil() + Vector2(1, 0)
 
-func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> PanelContainer:
+func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String, wide: float) -> PanelContainer:
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "", PAD))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", UI.px(7))
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(h)
-	h.add_child(_face(l, 28.0 if small else 40.0))
+	var face := _face(l, 28.0 if small else 40.0)
+	h.add_child(face)
 	if small:
 		var who := _name_label(l)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -173,7 +213,7 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	var tag: Control = UI.label(key, 14, Color("#ffe08a"), "bold", 3) if key != "" else Control.new()
 	tag.name = "Key"
 	top.add_child(tag)
-	var room := width - UI.px(PAD.x + PAD.z + 40 + 7) - _text(of).x - (_text(tag).x + UI.px(7) if key != "" else 0.0) - took
+	var room := wide - UI.px(PAD.x + PAD.z + 40 + 7) - _text(of).x - (_text(tag).x + UI.px(7) if key != "" else 0.0) - took
 	nm.custom_minimum_size.x = minf(_text(nm).x, floorf(room))
 	var low := HBoxContainer.new()
 	low.add_theme_constant_override("separation", UI.px(6))
@@ -190,10 +230,11 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if l.left: left.add_child(Mark.new("house", 15)); left.add_child(UI.label(str(l.left), 16, P.TEXT, "bold", 3))
 	low.add_child(left)
-	var t := Mark.new("tick", 21)
+	var t := Mark.new("ready", 21)
 	t.name = "Ready"
-	t.modulate.a = 1.0 if l.ready else 0.0   # its place is kept
-	low.add_child(t)
+	t.modulate.a = 1.0 if l.ready else 0.0
+	face.add_child(t)   # on the corner of their face: the line under it has no room to spare
+	t.position = face.custom_minimum_size - t.custom_minimum_size + Vector2.ONE * UI.px(3)
 	return box
 
 # what they picked for the tower, as beside your own tower's level. Returns the room it takes
@@ -279,8 +320,9 @@ class Mark extends Control:
 				draw_polyline(o, INK, 3.0, true)
 				draw_colored_polygon(pts, Color("#f4ead2"))
 			"sel": draw_rect(Rect2(Vector2.ZERO, size).grow(2.5), Color(P.GOLD_LIGHT), false, 3.0)
-			"tick":
-				_line(PackedVector2Array([c + Vector2(-8, 0) * u, c + Vector2(-2.5, 6.5) * u, c + Vector2(8.5, -7) * u]), 3.6 * u, P.GOOD)
+			"ready":   # the tick on a dark disc, clear on a frame of any colour
+				draw_circle(c, 12 * u, INK)
+				draw_polyline(PackedVector2Array([c + Vector2(-6, 0) * u, c + Vector2(-1.5, 5) * u, c + Vector2(6.5, -5) * u]), P.GOOD, 3.6 * u, true)
 			"gone":
 				var at := c + Vector2(0, 6) * u
 				for i in 3:

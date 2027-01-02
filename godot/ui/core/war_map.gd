@@ -3,8 +3,9 @@
 # scrolls it (Evan, 2026-12-23: "The map looks too squished horizontally, make it wider and have it scroll from left to
 # right"). A floor takes about 170 of its width; it got a fifth shorter with the run (Evan, 2026-12-24: "The map is too large"). Nothing on it moves by itself. It is painted by godot/ui/tools/paint_map.py: meadows up to the mountain pass where the mid-run boss sits, autumn woods, then the final
 # boss's burnt land. Everything that depends on the run is drawn here: the roads (red where you walked, gold where you can
-# go, dashed ink ahead, faint where you can't get any more), a badge for every stop, the two bosses' keeps, your banner, and
-# trees and rocks wherever no road or stop is. It is drawn once and again only when something changes.
+# go, dashed ink ahead, faint where you can't get any more), a badge for every stop, bigger ones in a ring of iron teeth and of flames for the two bosses
+# (Evan, 2027-01-02: they were "completely different art style to the other map destinations"), your banner, a river with a bridge where a road crosses it, and
+# villages, camps, ruins, hills and woods wherever no road or stop is: every run has its own. It is drawn once and again only when something changes.
 # The map screen (screens/map.gd) lays a button over every stop at stop_pos(id), stop_radius(id) wide.
 extends Control
 
@@ -21,6 +22,10 @@ const RIGHT := 2526.0         # the last boss
 const ASH := 1935.0           # where the woods end and the burnt land starts
 # how far apart the floors stand, in steps: the two bosses take more room
 const STEP := {"midboss": 1.5, "boss": 1.5}
+# the places among the woods, for each land, how many of them a map has, and its trees
+const SITES := [["village", "mill", "lookout", "camp", "hamlet", "ring"], ["columns", "chapel", "ricks", "thrower", "ruin", "camp"], ["burnt", "foe_camp", "bones", "gate", "pyre"]]
+const TREES := [["pine0", "oak0", "oak1", "pine0"], ["autumn0", "autumn1", "autumn2", "autumn0", "pine0"], ["dead0", "dead1", "dead0", "rocks1"]]
+const CELL := 8.0             # one dot of where.png
 const SNUG := 0.92           # the narrowest the sheet is drawn to fit a wide window
 const INK := Color("#3a2414")
 const PAPER := Color("#f3e3b8")
@@ -35,6 +40,9 @@ var _pos := {}                # id -> place on the sheet
 var _roads := {}              # Vector2i(from, to) -> PackedVector2Array
 var _state := {}              # id -> here | done | next | ahead | past | lost
 var _props: Array = []        # [foot, texture name, size]
+var _river: Array = []        # [PackedVector2Array down its middle, its half widths]
+var _bridges: Array = []      # [where, which way the road goes, how long]
+static var _where: Image      # what may stand where (paint_map.py where.png)
 var _art := {}                # the pictures, kept while the map is up
 var _walk = null              # your banner on its way: [road, how far]
 var _xf := Transform2D.IDENTITY
@@ -78,7 +86,9 @@ func setup(d: Dictionary) -> void:
 			var pts := PackedVector2Array()
 			for i in 25: pts.append(a.bezier_interpolate(a + Vector2(dx, bend), b - Vector2(dx, bend), b, i / 24.0))
 			_roads[Vector2i(id, int(m))] = pts
-	_scatter()
+	_river = []; _bridges = []
+	if path: _flow(xs, bend_)     # the branching map's many roads would need a row of bridges
+	_scatter(bend_)
 	refresh(d)
 	_fit()
 
@@ -124,50 +134,109 @@ func refresh(d: Dictionary) -> void:
 		_state[id] = "here" if id == here else ("done" if id in visited else ("next" if id in reach else ("ahead" if open.has(id) else "lost")))
 	queue_redraw()
 
-# hills, trees and rocks, by land, where no road or stop is
-func _scatter() -> void:
-	_props.clear()
-	var taken := {}            # squares (12 wide) a tree's foot can't stand on, because it would cover a road
+# ---------- the land ----------
+# 0: nothing may stand there (the sea, the shore, the painted mountains), 128: low things only (a field), 255: anything
+static func _ground(p: Vector2) -> int:
+	if _where == null: _where = (load(DIR + "where.png") as Texture2D).get_image()
+	var c := Vector2i((p / CELL).floor())
+	return 0 if c.x < 0 or c.y < 0 or c.x >= _where.get_width() or c.y >= _where.get_height() else int(_where.get_pixelv(c).r8)
+
+static func _land(x: float) -> int: return 0 if x < PASS else (1 if x < ASH else 2)
+
+# a river through the meadows from sea to sea, always between two stops, and a bridge wherever a road crosses it
+func _flow(xs: Array, bend_: int) -> void:
+	var best := INF
+	var x := 0.0
+	for f in range(1, xs.size()):     # where it runs over the fewest fields
+		var m: float = (xs[f] + xs[f - 1]) / 2.0
+		if m < LEFT + 60 or m > PASS - 260: continue
+		var cost := _rnd(f + bend_, 5) * 6.0
+		for k in 90: if _ground(Vector2(m, 180 + k * 9)) == 128: cost += 1.0
+		if cost < best: best = cost; x = m
+	if best == INF: return
+	var north := 150.0
+	while north < CY and _ground(Vector2(x, north)) == 0: north += 4
+	var south := 1030.0
+	while south > CY and _ground(Vector2(x, south)) == 0: south -= 4
+	north -= 24; south += 41          # the shore is 20 from where things may stand, and the south one has a cliff
+	var pts := PackedVector2Array(); var ws := PackedFloat32Array()
+	for i in 61:
+		var u := i / 60.0
+		var y := lerpf(north, south, u)
+		var free := clampf((absf(y - CY) - 200) / 160.0, 0.0, 1.0)    # it may wander where no stops are
+		pts.append(Vector2(x + sin(y * 0.021 + bend_) * lerpf(8, 30, free) + sin(y * 0.055 + bend_ * 2) * 4.0, y)); ws.append(lerpf(6, 13, u) + 2.2 * sin(y * 0.047 + bend_ * 3) + (10.0 * (u - 0.93) / 0.07 if u > 0.93 else 0.0))
+	_river = [pts, ws]
 	for k in _roads:
-		for q in _roads[k]:
+		var road: PackedVector2Array = _roads[k]
+		for i in range(1, road.size()):
+			for j in range(1, pts.size()):
+				var hit = Geometry2D.segment_intersects_segment(road[i - 1], road[i], pts[j - 1], pts[j])
+				if hit != null:
+					var way := (road[i] - road[i - 1]).normalized()
+					_bridges.append([hit, way, minf(ws[j] / maxf(0.3, absf(way.cross((pts[j] - pts[j - 1]).normalized()))) + 12.0, 42.0)])
+
+# the places, hills, woods and rocks, by land, where no road or stop is
+func _scatter(bend_: int) -> void:
+	_props.clear()
+	var taken := {}            # squares (12 wide) that a road or the river crosses
+	for line in _roads.values() + ([] if _river.is_empty() else [_river[0]]):
+		for q in line:
 			for x in range(-2, 3):
-				for y in range(-1, 5): taken[Vector2i(int(q.x / 12) + x, int(q.y / 12) + y)] = true
+				for y in range(-2, 3): taken[Vector2i(int(q.x / 12) + x, int(q.y / 12) + y)] = true
 	var r := RandomNumberGenerator.new()
-	r.seed = 11 + int(_node.size())
-	var hills := []
-	for i in 260:
-		var p := Vector2(r.randf_range(150, SHEET.x - 480), r.randf_range(250, 975))
-		if not _open(p) or hills.any(func(o): return absf(o.x - p.x) < 210 and absf(o.y - p.y) < 90): continue
-		if _pos.values().any(func(o): return absf(o.x - p.x) < 112 and o.y - p.y < 52 and p.y - o.y < 100): continue
-		var clear := true
-		for x in range(-5, 6):
-			for y in range(-2, 1):
-				if taken.has(Vector2i(int(p.x / 12) + x, int(p.y / 12) + y)): clear = false
-		if not clear: continue
-		hills.append(p)
-		_props.append([p, ("hill%d" if p.x < PASS else ("dune%d" if p.x < ASH else "crag%d")) % (r.randi() % 2), 1.0])
-		if hills.size() >= 18: break
-	var feet := {}             # squares (24 wide) with a tree in them
-	for i in 2700:
-		var p := Vector2(r.randf_range(120, SHEET.x - 330), r.randf_range(215, 985))
-		if not _open(p) or taken.has(Vector2i(int(p.x / 12), int(p.y / 12))): continue
-		var sq := Vector2i(int(p.x / 24), int(p.y / 24))
-		var crowded := false
+	r.seed = 11 + int(_node.size()) + bend_ * 7919
+	var boxes: Array = []      # what stands already: a tree may not hide it
+	# room for a thing w wide and h tall with its foot at p
+	var fits := func(p: Vector2, w: float, h: float, apart: float) -> bool:
+		for c in [Vector2.ZERO, Vector2(-w / 2, 0), Vector2(w / 2, 0), Vector2(0, -h * 0.5), Vector2(-w / 2, -h * 0.5), Vector2(w / 2, -h * 0.5)]: if _ground(p + c) != 255: return false
+		var box := Rect2(p - Vector2(w / 2, h), Vector2(w, h + 5))
+		for o in _pos: if box.grow(stop_radius_of(id_type(o)) + 15).has_point(_pos[o]): return false
+		for o in boxes: if box.grow(apart).intersects(o): return false
+		for x in range(int(box.position.x / 12), int(box.end.x / 12) + 1):
+			for y in range(int(box.position.y / 12), int(box.end.y / 12) + 1): if taken.has(Vector2i(x, y)): return false
+		return true
+	var ends := [[120.0, PASS], [PASS, ASH], [ASH, SHEET.x - 150]]
+	for l in 3:
+		var left: Array = SITES[l].duplicate()
+		for i in 420:
+			if left.is_empty(): break
+			var z := _tex(left[0] + ".png").get_size() * ART * Vector2(0.62, 1)     # its shadow's room at both sides left out
+			var p := Vector2(r.randf_range(ends[l][0], ends[l][1]), r.randf_range(250, 965))
+			if not fits.call(p, z.x, z.y, 46.0): continue
+			boxes.append(Rect2(p - Vector2(z.x / 2, z.y), z)); _props.append([p, left.pop_front(), 1.0])
+	for i in 200:
+		var p := Vector2(r.randf_range(130, SHEET.x - 150), r.randf_range(250, 970))
+		if not fits.call(p, 112, 50, 30.0): continue
+		boxes.append(Rect2(p - Vector2(56, 50), Vector2(112, 50)))
+		_props.append([p, ["hill%d", "dune%d", "crag%d"][_land(p.x)] % (r.randi() % 2), 1.0])
+		if boxes.size() >= 30: break
+	# woods: each a patch of trees standing close, thinner at its rim; then a few on their own
+	var feet := {}             # squares (24 wide) with trees in them
+	var plant := func(p: Vector2, near: float) -> void:
+		if _ground(p) != 255 or _ground(p + Vector2(0, -14)) == 0 or _ground(p + Vector2(0, -34)) == 128 or _props.size() > 470: return
+		for y in range(0, 4): if taken.has(Vector2i(int(p.x / 12), int(p.y / 12) - y)): return
+		for y in range(0, 2): for x in [-1, 1]: if taken.has(Vector2i(int(p.x / 12) + x, int(p.y / 12) - y)): return
+		for o in _pos: if (_pos[o] as Vector2).distance_to(p + Vector2(0, -18)) < stop_radius_of(id_type(o)) + 30: return
+		for o in boxes: if p.x > o.position.x - 14 and p.x < o.end.x + 14 and p.y > o.position.y + 6 and p.y < o.end.y + 46: return
+		var sq := Vector2i(p / 24)
 		for x in range(-1, 2):
 			for y in range(-1, 2):
-				if feet.has(sq + Vector2i(x, y)) and feet[sq + Vector2i(x, y)].distance_to(p) < 24: crowded = true
-		if crowded or hills.any(func(o): return absf(o.x - p.x) < 66 and p.y > o.y - 62 and p.y < o.y + 8): continue
-		if _pos.values().any(func(o): return o.distance_to(p + Vector2(0, -16)) < 68): continue
-		feet[sq] = p
-		var kinds := ["pine0", "pine0", "oak0", "oak1"] if p.x < PASS else (["autumn0", "autumn1", "autumn2", "pine0"] if p.x < ASH else ["dead0", "dead1", "dead0", "rocks1"])
-		_props.append([p, kinds[r.randi() % 4] if r.randf() > 0.06 else "rocks0", r.randf_range(0.85, 1.12)])
-		if _props.size() >= 265: break
+				for o in feet.get(sq + Vector2i(x, y), []): if ((o - p) * Vector2(1, 1.5)).length() < near: return
+		if not feet.has(sq): feet[sq] = []
+		feet[sq].append(p)
+		var kinds: Array = TREES[_land(p.x)]
+		_props.append([p, kinds[r.randi() % kinds.size()] if r.randf() > 0.04 else "rocks0", r.randf_range(0.82, 1.1)])
+	for i in 40:
+		var c := Vector2(r.randf_range(110, SHEET.x - 130), r.randf_range(225, 975))
+		var big := Vector2(r.randf_range(45, 120), r.randf_range(28, 62)) * (0.8 if c.x > ASH else 1.0)
+		for k in int(big.x * big.y / 140.0):
+			var a := r.randf() * TAU
+			plant.call(c + Vector2(cos(a), sin(a)) * big * sqrt(r.randf()), 23.0 if c.x < ASH else 34.0)
+	for i in 420: plant.call(Vector2(r.randf_range(100, SHEET.x - 120), r.randf_range(215, 985)), 62.0)
 	_props.sort_custom(func(a, b): return a[0].y < b[0].y)
 
-# clear of the sheet's painted mountains
-func _open(p: Vector2) -> bool:
-	if absf(p.y - CY) < 130: return absf(p.x - PASS) > 130
-	return p.x < SHEET.x - 510 and (p.x < PASS - 225 or p.x > PASS + 125)
+func id_type(id: int) -> String: return str(_node[id].type)
+static func stop_radius_of(type: String) -> float: return {"boss": 84.0, "midboss": 74.0}.get(type, 47.0)
 
 # the sheet is as tall as the window under the top bar; on a much taller or wider window it is centred on the dark table
 func _fit() -> void:
@@ -179,15 +248,11 @@ func _fit() -> void:
 func stop_pos(id: int) -> Vector2: return _xf * _pos[id]
 func stop_ids() -> Array: return _pos.keys()
 func stop_radius(id: int) -> float:
-	match str(_node[id].type):
-		"boss": return 84.0
-		"midboss": return 74.0
+	if _node[id].type in ["boss", "midboss"]: return stop_radius_of(id_type(id))
 	return 47.0 if _state[id] in ["next", "here"] else 37.0
 
-# what a stop takes up on the screen; a boss's keep stands taller than its button
-func stop_rect(id: int) -> Rect2:
-	var r := Rect2(stop_pos(id), Vector2.ZERO).grow(stop_radius(id) + 4)
-	return r.grow_side(SIDE_TOP, 58 if _node[id].type == "boss" else 24) if _node[id].type in ["boss", "midboss"] else r
+# what a stop takes up on the screen
+func stop_rect(id: int) -> Rect2: return Rect2(stop_pos(id), Vector2.ZERO).grow(stop_radius(id) + 4)
 
 # ---------- where a pop-up of this size hides the least ----------
 # It must leave the stop itself and the stops you can go to clear, then the stops and roads that lead to it and on from it, the
@@ -259,8 +324,9 @@ func _tex(n: String) -> Texture2D:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#1b1310"))
 	draw_texture_rect(_tex("sheet.webp"), _xf * Rect2(Vector2.ZERO, SHEET), false)
-	for o in _props:
-		_sprite(o[1] + ".png", _xf * (o[0] as Vector2), float(o[2]), Color(1, 1, 1, 0.92))
+	_water()
+	for o in _props: _sprite(o[1] + ".png", _xf * (o[0] as Vector2), float(o[2]))
+	for b in _bridges: _bridge(b)
 	for pass_ in ["lost", "ahead", "walked", "next"]:
 		for k in _roads:
 			if _road_state(k) == pass_: _road(k, pass_)
@@ -277,6 +343,38 @@ func _sprite(n: String, foot: Vector2, s := 1.0, col := Color.WHITE) -> void:
 	var z := t.get_size() * ART * s
 	draw_texture_rect(t, Rect2(foot - Vector2(z.x / 2, z.y), z), false, col)
 
+# the river: ink banks pressed hard and let go, flat water, a deeper run that leans from one bank to the other, and ripples
+func _water() -> void:
+	if _river.is_empty(): return
+	var pts: PackedVector2Array = _river[0]; var ws: PackedFloat32Array = _river[1]; var n := pts.size()
+	var side := func(i: int, k: float) -> Vector2: return _xf * (pts[i] + (pts[maxi(i - 1, 0)] - pts[mini(i + 1, n - 1)]).normalized().orthogonal() * k)     # k to the right of its middle
+	for q in [[INK, 0], [Color("#86c6bf"), 1], [Color("#4f9aa6"), 2]]:
+		var left := PackedVector2Array(); var right := PackedVector2Array()
+		for i in range([2, 0, 3][q[1]], n - [3, 0, 2][q[1]]):
+			var lean := sin(i * 0.45) * ws[i] * 0.34
+			left.append(side.call(i, [-ws[i] - 3.0 - 1.4 * sin(i * 0.7), -ws[i], lean - ws[i] * 0.5][q[1]])); right.append(side.call(i, [ws[i] + 3.0 + 1.4 * sin(i * 0.9 + 2), ws[i], lean + ws[i] * 0.5][q[1]]))
+		var tint := PackedColorArray()      # it runs out into the sea at both ends
+		for i in left.size(): tint.append(Color(q[0], minf(1.0, minf(i, left.size() - 1 - i) / (2.0 if q[1] == 0 else 4.0))))
+		var back := tint.duplicate(); back.reverse(); right.reverse()
+		for edge in [left, right]: draw_polyline_colors(edge, tint if edge == left else back, 1.2, true)      # soft edges
+		left.append_array(right); tint.append_array(back)
+		draw_polygon(left, tint)
+	for i in range(4, n - 5, 3):      # a ripple here and there: a short bow across the stream
+		if _rnd(i, 7) < 0.45: continue
+		var k := (_rnd(i, 8) - 0.5) * ws[i]; var w := ws[i] * lerpf(0.25, 0.42, _rnd(i, 9))
+		draw_polyline(PackedVector2Array([side.call(i, k - w), side.call(i, k) + Vector2(0, 3), side.call(i, k + w)]), Color("#eef5e6", 0.9), 1.8, true)
+
+# planks laid across the river where a road crosses it, with a rail on both sides
+func _bridge(b: Array) -> void:
+	var c: Vector2 = _xf * (b[0] as Vector2); var d: Vector2 = b[1]; var o := d.orthogonal(); var l: float = b[2]
+	draw_line(c - d * (l + 3), c + d * (l + 3), INK, 34, true)
+	draw_line(c - d * l, c + d * l, Color("#b98d55"), 27, true)
+	var n := int(l / 4)
+	for i in range(-n, n + 1): draw_line(c + d * i * 4.0 - o * 13, c + d * i * 4.0 + o * 13, Color(INK, 0.75 if i % 2 == 0 else 0.3), 1.6, true)
+	for s in [-1, 1]:
+		draw_line(c - d * (l + 5) + o * 15 * s, c + d * (l + 5) + o * 15 * s, INK, 7, true); draw_line(c - d * (l + 3) + o * 15 * s, c + d * (l + 3) + o * 15 * s, Color("#8a6238"), 3, true)
+		for e in [-1, 1]: draw_circle(c + d * (l + 4) * e + o * 15 * s, 5.5, INK, true, -1, true); draw_circle(c + d * (l + 4) * e + o * 15 * s, 3.2, Color("#d9b071"), true, -1, true)
+
 func _road_state(k: Vector2i) -> String:
 	if _state[k.x] in ["done", "here"] and _state[k.y] in ["done", "here"]:
 		var v: Array = _d.visited.map(func(x): return int(x))
@@ -285,14 +383,19 @@ func _road_state(k: Vector2i) -> String:
 	if _state[k.x] == "here": return "next"
 	return "ahead" if _state[k.x] in ["next", "ahead"] else "lost"
 
+# how far from a stop's middle its road begins: a boss's ring is open between its teeth
+func _edge(id: int) -> float: return stop_radius(id) * 0.84 if _node[id].type in ["boss", "midboss"] and not _state[id] in ["next", "here"] else stop_radius(id) + 5
+
 func _road(k: Vector2i, st: String) -> void:
 	var pts := PackedVector2Array()
 	for p in _roads[k]: pts.append(_xf * p)
-	pts = _cut(pts, stop_radius(k.x) + 5, stop_radius(k.y) + 5)
+	pts = _cut(pts, _edge(k.x), _edge(k.y))
 	if pts.size() < 2: return
 	match st:
 		"lost": _dashes(pts, 7, 8, Color(INK, 0.24), 3)
-		"ahead": _dashes(pts, 10, 8, Color(INK, 0.85), 4)
+		"ahead":   # a pale track under the dashes, so that they read on any ground
+			draw_polyline(pts, Color(PAPER, 0.5), 11, true)
+			_dashes(pts, 11, 8, Color(INK, 0.95), 4.6)
 		"walked":
 			draw_polyline(pts, Color(INK, 0.9), 11, true)
 			draw_polyline(pts, WALKED, 6, true)
@@ -308,14 +411,14 @@ func _stop(id: int) -> void:
 	var sel: bool = _d.get("sel") != null and int(_d.sel) == id
 	var lit: bool = s == "next" or sel or hover == id
 	if t in ["boss", "midboss"]:
-		if lit:   # a ring of light on the ground round the keep
-			draw_set_transform(p + Vector2(0, 58 if t == "boss" else 34), 0, Vector2(1, 0.46))
-			draw_circle(Vector2.ZERO, 124.0 if t == "boss" else 112.0, Color(GOLD, 0.45), true, -1, true)
-			draw_arc(Vector2.ZERO, 124.0 if t == "boss" else 112.0, 0, TAU, 72, Color("#fffbe8") if sel else GOLD, 8, true)
-			draw_set_transform(Vector2.ZERO)
-		_sprite(t + ".png", p + Vector2(0, 98 if t == "boss" else 64), 1.0, Color(1, 1, 1, 0.75) if s in ["done", "lost"] else Color.WHITE)
-		if s == "done": _tick(p + Vector2(46, 42), 17, _node[id].get("lost", false))
-		elif t == "boss": _twists(id, [p + Vector2(66, -46), p + Vector2(82, 14)], 62.0)   # the last boss of an Endless run's later loops has one too
+		var R := stop_radius(id)
+		if lit:
+			draw_circle(p, R + 12, Color("#ffe08a", 0.35), true, -1, true)
+			draw_circle(p, R + 5, GOLD, true, -1, true)
+			if sel: draw_arc(p, R + 9, 0, TAU, 80, Color("#fffbe8"), 6, true)
+		draw_texture_rect(Icons.boss_seal(t, s == "done"), Rect2(p - Vector2(R, R), Vector2(R, R) * 2), false, Color(1, 1, 1, 0.42 if s == "lost" else 1.0))
+		if s == "done": _tick(p + Vector2(0.64, 0.64) * R, 17, _node[id].get("lost", false))
+		elif t == "boss": _twists(id, [p + Vector2(0.66, -0.66) * R, p + Vector2(0.94, 0.02) * R], 62.0)   # the last boss of an Endless run's later loops has one too
 		return
 	var r := stop_radius(id)
 	var a := 0.42 if s == "lost" else 1.0
