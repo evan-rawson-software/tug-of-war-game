@@ -298,6 +298,11 @@ func _second() -> void:
 		for rule in [[], ["egg"]]:
 			battle(rule, [id]); put(id, 0, 0); start(); Sim.triggerSide(st, 0)
 			n.append(st.units.filter(func(u): return u.owner == 0))
+		ok(n[1].size() == n[0].size(), "%s: no more in round 1" % id)
+		n.clear()
+		for rule in [[], ["egg"]]:
+			battle(rule, [id]); put(id, 0, 0); start(); st.round = int(C.eggEvery); st.units.clear(); Sim.triggerSide(st, 0)
+			n.append(st.units.filter(func(u): return u.owner == 0))
 		var more: int = int(C.eggN) if n[0].size() >= C.eggMin else 0
 		ok(n[1].size() == n[0].size() + more and near(n[1][0].maxHp, n[0][0].maxHp), "%s: %d, then %d" % [id, n[0].size(), n[1].size()])
 

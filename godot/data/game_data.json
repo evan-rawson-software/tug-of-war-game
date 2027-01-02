@@ -143,7 +143,7 @@
   "keystone": 0.02,
   "hornAt": 0.5,
   "hornHp": 0.5,
-  "drill": 0.35, "scales": 0.25, "motley": 0.1, "gem": 0.25, "gemRank": 2, "nest": 0.1, "nestPer": 2, "acorn": 0.02, "acornMax": 0.2, "eggN": 1, "eggMin": 2,
+  "drill": 0.35, "scales": 0.25, "motley": 0.1, "gem": 0.25, "gemRank": 2, "nest": 0.1, "nestPer": 2, "acorn": 0.02, "acornMax": 0.2, "eggN": 1, "eggMin": 3, "eggEvery": 2,
   "swarmN": 2,
   "swarmHp": 0.5,
   "lastStandAt": 0.4,
@@ -1537,7 +1537,7 @@
    {"id": "r_gem", "rule": "gem", "name": "Rough Diamond", "short": "Average or worse rolls: +25% health and damage", "text": "units from buildings with an Average or worse roll get +25% health and damage."},
    {"id": "r_nest", "rule": "nest", "name": "Magpie's Nest", "short": "+10% damage per 2 relics you own", "more": "This one counts too.", "text": "your units deal +10% damage for every 2 relics you own, this one too."},
    {"id": "r_acorn", "rule": "acorn", "name": "Deeproot Acorn", "short": "+2% health and damage per round a building stays", "more": "Max +20%.", "text": "your units get +2% health and damage for each round their building stands in one place (max +20%)."},
-   {"id": "r_egg", "rule": "egg", "name": "Broodmother's Egg", "short": "Buildings that spawn 2 or more units spawn 1 more", "text": "buildings that spawn 2 or more units spawn 1 more."}
+   {"id": "r_egg", "rule": "egg", "name": "Broodmother's Egg", "short": "Every 2nd round: +1 unit from buildings that spawn 3 or more", "text": "every 2nd round, buildings that spawn 3 or more units spawn 1 more."}
   ],
   "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at 50% tower health, all units vanish and the boss comes out to fight. Kill him to win."},
   "STAR": {"name": "The Hollow Star", "weight": 2, "health": 55},

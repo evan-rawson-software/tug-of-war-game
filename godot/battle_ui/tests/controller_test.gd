@@ -27,9 +27,12 @@ func as_spawned() -> int:
 	var CT = load("res://godot/ui/core/card_text.gd")
 	for rule in ["", "egg", "nest", "gem", "mason", "motley"]:
 		var s: Dictionary = Ctl.sample_setup(5)
-		s.playerIds = ["h_fire"]
+		var id := "o_earth" if rule == "egg" else "h_fire"
+		s.playerIds = [id]
 		s.opts.player = {"rules": {} if rule == "" else {rule: 3 if rule == "nest" else true}}
-		var c = Ctl.new(); c.start(s); c.pick_card("h_fire")
+		var c = Ctl.new(); c.start(s)
+		if rule == "egg": c.st.round = int(Run.GD.CFG.eggEvery)
+		c.pick_card(id)
 		var card: String = c.info().stats
 		c.cell_tap(3, 3); c.select_building(c.side().placed[0].uid)
 		var placed: String = c.info().stats

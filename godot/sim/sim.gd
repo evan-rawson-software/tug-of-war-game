@@ -1092,9 +1092,11 @@ static func arrivalUnit(def: Dictionary, L: int) -> Dictionary:
 	var k := heroMult(L) if isHero(def) else levelMult(L)
 	return def.unit if L <= 1 else def.unit.merged({"hp": def.unit.hp * k, "dmg": def.unit.dmg * k}, true)
 
-# the relic Broodmother's Egg: how many more a building sends each time, when it sends eggMin or more by itself. Never a hero's
-static func hatched(rules: Dictionary, def: Dictionary, u: Dictionary) -> float:
-	return C("eggN") if truthy(rules.get("egg")) and not isHero(def) and float(u.n) >= C("eggMin") else 0.0
+# the relic Broodmother's Egg: how many more a building that sends eggMin or more by itself sends in this round. Never a hero's
+static func hatched(rules: Dictionary, def: Dictionary, u: Dictionary, nth: int) -> float:
+	return C("eggN") if nth % int(C("eggEvery")) == 0 and brooding(rules, def, u) else 0.0
+static func brooding(rules: Dictionary, def: Dictionary, u: Dictionary) -> bool:
+	return truthy(rules.get("egg")) and not isHero(def) and float(u.n) >= C("eggMin")
 
 static func _apply(s: Dictionary, m: Dictionary) -> void:
 	if m.has("traits"):
@@ -1668,7 +1670,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		spec.hp *= hpMult
 	var own := 0.0 if free else float(spec.n)      # how many it sends by itself: the rest are extra
 	var paid := 0.0 if free else float(spec.n)   # how many of its units carry a bounty: not those a bonus or a relic adds
-	spec.n += hatched(side.rules, b.def, spec)
+	spec.n += hatched(side.rules, b.def, spec, st.round)
 	if side.uniq.has("q_beggar") and b.def.rarity == "Bronze" and st.round % int(C("beggarEvery")) == 0 and b.hallRound != st.round:
 		spec.n += C("beggarN")
 		side.did("q_beggar", C("beggarN"))

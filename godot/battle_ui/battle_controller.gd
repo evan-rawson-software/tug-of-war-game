@@ -1260,7 +1260,7 @@ func _grown(u: Dictionary) -> Dictionary:
 	var k: float = 1 + Sim.num(u.traits.get("titan")) * ((int(st.round) + Sim.TITAN_EVERY - 1) / Sim.TITAN_EVERY - 1)
 	return u if k == 1.0 else u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
 func _hatch(s, def: Dictionary, u: Dictionary) -> Dictionary:
-	var more := Sim.hatched(s.rules, def, u)
+	var more := Sim.hatched(s.rules, def, u, st.round)
 	return u.merged({"n": float(u.n) + more}, true) if more else u
 
 # the paths a placed building has: one, both with Master's Blueprint, or none yet
@@ -1396,7 +1396,7 @@ func relic_marks(s) -> Dictionary:
 		if r.get("skyhook") and sp and b.def.get("unit") != null and Sim.madeAs(s, b).unit.kind == "melee": add.call(b, "r_skyhook")
 		if r.get("lone") and sp and owned_in(s, b.def) > 1: add.call(b, "r_lone")
 		if r.get("mason") and Sim.large(b.def): add.call(b, "r_mason")
-		if Sim.hatched(s.rules, b.def, Sim.madeAs(s, b).get("unit", {"n": 0})): add.call(b, "r_egg")
+		if Sim.brooding(s.rules, b.def, Sim.madeAs(s, b).get("unit", {"n": 0})): add.call(b, "r_egg")
 		if Sim.hermit(s, b): add.call(b, "r_hermit")
 		if Sim.hasBoth(b, b.level): add.call(b, "r_both")
 		if r.get("gem") and sp and Sim.rough(b.def): add.call(b, "r_gem")

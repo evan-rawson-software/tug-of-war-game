@@ -40,7 +40,7 @@ static func sent(run: Dictionary, def: Dictionary, level: int) -> Dictionary:
 	var rules := Run.relicRules(run)
 	var up := Run.boonSum(run)
 	var k := relics(rules, def)
-	return u.merged({"n": float(u.n) + Sim.hatched(rules, def, u), "hp": u.hp * k * (1 + up.get("hp", 0.0)), "dmg": u.dmg * k * (1 + Sim.hoarded(rules)) * Sim.levelled(rules, def) * (1 + up.get("dmg", 0.0)), "ivl": u.ivl / (1 + up.get("haste", 0.0))}, true)
+	return u.merged({"hp": u.hp * k * (1 + up.get("hp", 0.0)), "dmg": u.dmg * k * (1 + Sim.hoarded(rules)) * Sim.levelled(rules, def) * (1 + up.get("dmg", 0.0)), "ivl": u.ivl / (1 + up.get("haste", 0.0))}, true)
 
 # health and damage from the relics that add to every building they count, wherever it stands (as Sim.relicStats)
 static func relics(rules: Dictionary, def: Dictionary) -> float:

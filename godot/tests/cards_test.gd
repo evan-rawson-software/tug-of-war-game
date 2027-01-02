@@ -177,7 +177,7 @@ func _numbers() -> void:
 		"r_vulture": [pc(G.vulture), pc(G.vultureAt)], "r_keystone": [pc(G.keystone)], "r_horn": [pc(G.hornAt), pc(G.hornHp), pc(G.heroMore)],
 		"r_drill": [pc(G.drill)], "r_hammer": [G.hammerFrom, pc(1 - G.hammerCost)],
 		"r_scales": [pc(G.scales)], "r_motley": [pc(G.motley)], "r_gem": [pc(G.gem)], "r_nest": [pc(G.nest), G.nestPer], "r_acorn": [pc(G.acorn), pc(G.acornMax)],
-		"r_egg": [G.eggMin, G.eggN]}
+		"r_egg": [G.eggEvery, G.eggMin, G.eggN]}
 	for r in GD.RUN.RELICS.filter(func(x): return x.has("rule")):
 		agree(r.name, r.text, RELICS.get(r.id, []))
 	for r in GD.RUN.RELICS:   # its rule, in large writing beside its card (docs/ui-wording.md)

@@ -85,6 +85,7 @@ func _wave() -> void:
 func _extra() -> void:
 	battle(["o_earth"])
 	st.sides[0].rules["egg"] = true
+	st.round = 2   # Broodmother's Egg works every 2nd
 	var b := put("o_earth")
 	v.show_battle(st); v.draw(0.0)
 	var n := int(Sim.effectiveSpec(st.sides[0], b).n)
