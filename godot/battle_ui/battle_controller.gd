@@ -27,7 +27,7 @@ const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 signal changed                       # the base or the selection changed: redraw the build HUD and the board
 signal phase_changed(from: String, to: String)
 signal unit_stepped(id: int)         # Next unit went to this one: the screen brings it into view
-signal acted(what: String, uid: int) # place, lift, upgrade, path, sell, mine, tower, element, wave, refused: for the screen's sounds and sparkle
+signal acted(what: String, uid: int) # place, lift, upgrade, path, sell, mine, tower, element, refused: for the screen's sounds and sparkle
 
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
 const DMG := ["Slashing", "Piercing", "Magic", "Siege"]
@@ -78,7 +78,6 @@ var look := -1                       # co-op: whose it is, by player number, whe
 var _tower_open := ""                # the pick asked for: the tower's "element" or "faction", or Fenja's "tame" (picking_element, picking_faction and picking_tame say whether it shows)
 var sel_tower := false               # in a fight: your tower is selected, and picking an enemy has it shoot at that one
 var _aim_sent := -1                  # co-op: the pick on its way to the host (-1: none, 0: back to the nearest)
-var _wave_sent := false              # co-op: Oren's wave is on its way to the host: a second press asks for nothing more
 var rot := 0                         # the card's quarter turns clockwise
 var hint := ""
 var just_placed := 0
@@ -90,7 +89,7 @@ var access_speed := 1.0              # Accessibility: Battle speed (×1, ×0.75,
 var battle_n := 0
 var _last_phase := ""
 var fought := []           # each side's buildings as this round of combat began, or the last one while building: the sold ones too (damage_list.gd)
-# co-op over the network (godot/net/coop_session.gd): every building action, the round start, and in a fight the tower's target and Oren's wave go through `net`,
+# co-op over the network (godot/net/coop_session.gd): every building action, the round start, and in a fight the tower's target go through `net`,
 # whose host puts them in one order and sends them back to every copy (lockstep: each copy runs the same battle from
 # the same setup and the same ordered actions). null in a solo battle and in the local test battle.
 #   net.battle_request(name, args) -> void   a building action of this player (or "ready" for the round)
@@ -135,7 +134,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	battle_n += 1
 	sel_card = ""   # the player picks the first building too (Evan, 2026-12-27)
 	lane = Sim.laneFor(side())
-	sel_tower = false; _aim_sent = -1; _wave_sent = false; _tame_sent = false
+	sel_tower = false; _aim_sent = -1; _tame_sent = false
 	sel_uid = 0; _tower_open = ""; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
 	fought = []
 	_last_phase = st.phase; at = -1
@@ -231,7 +230,7 @@ func _check_phase() -> void:
 		_tower_open = "tame" if can_tame() else ""; _tame_sent = false
 	if sel_unit >= 0 and _unit(sel_unit) == null: sel_unit = -1
 	if looking(): sel_uid = 0
-	if st.phase != "combat": sel_tower = false; _aim_sent = -1; _wave_sent = false
+	if st.phase != "combat": sel_tower = false; _aim_sent = -1
 	phase_changed.emit(from, st.phase)
 	changed.emit()
 
@@ -895,7 +894,7 @@ static func net_args_ok(a: String, args) -> bool:
 		"put": return args.size() == 4 and args.all(isint) and args[3] >= 0 and args[3] <= 3
 		"upgrade": return args.size() == 2 and isint.call(args[0]) and (args[1] == null or args[1] in ["A", "B"])
 		"choosePath": return args.size() == 2 and isint.call(args[0]) and args[1] in ["A", "B"]
-		"upgradeMine", "upgradeTower", "wave": return args.is_empty()
+		"upgradeMine", "upgradeTower": return args.is_empty()
 		"chooseElement": return args.size() == 1 and typeof(args[0]) == TYPE_STRING and args[0] in GD.ELEMENTS
 		"ahead": return args.size() == 2 and isint.call(args[0]) and _is_lane(args[1])
 		"lane": return args.size() == 2 and isint.call(args[0]) and _is_lane(args[1])
@@ -968,11 +967,6 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 			if mine and args[0] == _aim_sent: _aim_sent = -1
 			changed.emit()
 			return ok   # an enemy that fell meanwhile is no mistake of the player's
-		"wave":
-			ok = Sim.DragonTide.wave(st, si)
-			if mine: _wave_sent = false
-			changed.emit()
-			return ok   # nor a round that ended first
 	if mine and not ok: _sent = 0; acted.emit("refused", 0)
 	if si == 2 * look and sel_uid:   # they sold or picked up the building you were reading
 		var it = building(sel_uid)
@@ -1000,7 +994,7 @@ func _stand_in(si: int) -> void:
 # the host refused one of this player's actions (it came too late)
 func net_refused(a: String) -> void:
 	if a == "aim": _aim_sent = -1; changed.emit(); return
-	if a == "wave": _wave_sent = false; changed.emit(); return
+	if a == "wave": changed.emit(); return
 	_sent = 0; _tame_sent = false
 	hint = "The round has already started." if a == "late" else "That didn't go through: the host's battle had changed."
 	acted.emit("refused", 0)
@@ -1637,24 +1631,6 @@ func step_aim(d: int) -> int:
 	aim_at(to)
 	return to
 
-# ---------- Oren's wave (Sim.DragonTide.wave): once a round, in the middle of the fight ----------
-# whether you lead with him, so that there is a wave to send at all
-func has_wave() -> bool:
-	return not st.is_empty() and Sim.cmdV(side(), "wave") > 0
-
-func can_wave() -> bool:
-	return has_wave() and not _wave_sent and Sim.DragonTide.canWave(st, me)
-
-func wave() -> bool:
-	if not can_wave(): return false
-	if net != null:
-		_wave_sent = true
-		net.battle_request("wave", [])
-	elif not Sim.DragonTide.wave(st, me): return false
-	acted.emit("wave", 0)
-	changed.emit()
-	return true
-
 # the unit the console is about: the one selected, or your tower's target while the tower is
 func read_id() -> int:
 	return aim_id() if sel_tower and aim_id() else sel_unit
@@ -1749,6 +1725,8 @@ func statuses(u) -> Array:
 		var t := float(u.get(x[0]))
 		if t > 0: out.append({"name": x[1], "t": t, "col": x[2], "text": x[3]})
 	if u.depth > 0: out.append({"name": "Crushed +%d%%" % roundi(u.depth * 100), "t": 0.0, "col": "#5fb8e0", "text": "Takes this much more damage."})
+	var tide: float = Sim.quickened(st, u) - 1 if st.phase == "combat" else 0.0
+	if tide >= 0.005: out.append({"name": "Attack speed +%d%%" % roundi(tide * 100), "t": 0.0, "col": "#5fd0e0", "text": "Grows every second of combat."})
 	if u.quickT > 0: out.append({"name": "Haste +%d%%" % roundi(u.quickP * 100), "t": u.quickT, "col": "#ffd76a", "text": "Bonus attack speed."})
 	if u.riteT > 0: out.append({"name": "Might +%d%%" % roundi(u.riteP * 100), "t": u.riteT, "col": "#ff9a7a", "text": "Bonus damage."})
 	if u.dragon: out.append({"name": "Dragon", "t": 0.0, "col": "#ffcf3f", "text": "×%s health and damage." % _n(u.dragonK)})

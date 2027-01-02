@@ -560,7 +560,6 @@ class SideState:
 	var bounty: float = 0.0       # gold from bounties in the whole battle (pay)
 	var bountyRound: float = 0.0  # and since this round of combat began
 	var thunderT: float = 0.0
-	var waveRound: int = 0        # Oren: the round he last sent his wave in
 	var shotN: int = 0            # Oren: how often his tower has shot
 	var thunderDmg: float = 0.0
 	# Only for the screen (battle_ui/bonus_signs.gd), nothing here reads it: what its big bonuses did since this round of combat began. A faction's

@@ -152,7 +152,7 @@ func _numbers() -> void:
 	for id in HEROES: for i in 5: agree("%s ability %d" % [id, i + 1], GD.DEF[id].abilities[i].text, HEROES[id][i])
 	var led := func(id): return GD.commander(id).v
 	for x in [["veyra", [pc(led.call("veyra").dragon)], [-led.call("veyra").towerDmg, led.call("veyra").towerWrath]], ["magra", [pc(led.call("magra").army), pc(led.call("magra").upgrades - 1)], [-led.call("magra").towerDmg, led.call("magra").towerEach]],
-			["hadrum", [pc(1 - led.call("hadrum").mineCost)], [led.call("hadrum").towerHp, -led.call("hadrum").towerDmg]], ["ozrith", [pc(led.call("ozrith").less)], [-led.call("ozrith").towerDmg, led.call("ozrith").towerKind]], ["oren", [led.call("oren").waveStun, pc(led.call("oren").waveHeal)], [led.call("oren").towerBreak, cap - 1]]]:
+			["hadrum", [pc(1 - led.call("hadrum").mineCost)], [led.call("hadrum").towerHp, -led.call("hadrum").towerDmg]], ["ozrith", [pc(led.call("ozrith").less)], [-led.call("ozrith").towerDmg, led.call("ozrith").towerKind]], ["oren", [pc(led.call("oren").quicken)], [led.call("oren").towerBreak, cap - 1]]]:
 		agree(x[0], GD.commander(x[0]).text, x[1]); agree(x[0] + "'s tower", GD.commander(x[0]).towerText, x[2])
 	# ---- the faction and element bonuses (at 2, at 4 and at 6), the relics and the boss rules ----
 	var BONUS := {

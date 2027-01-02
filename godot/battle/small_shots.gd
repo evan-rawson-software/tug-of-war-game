@@ -183,20 +183,6 @@ static func joint() -> Array:
 		f.append([Vector3(0, -0.12, 0), at.call(0, i), at.call(0, i + 1)]); f.append([Vector3(0, 1.08, 0), at.call(3, i), at.call(3, i + 1)])
 	return [[Big.OWN, _solid_by(f)]]
 
-# a wave rolling towards +x: 1 high, across the lane from z -1 to 1, its foam at the top and at its foot. Its edge runs in bows, so it never looks like a wall
-static func swell() -> Array:
-	var cut := [[-1.5, 0.0], [-0.75, 0.34], [-0.25, 0.80], [0.10, 1.0], [0.42, 0.86], [0.52, 0.64], [0.24, 0.60], [0.14, 0.30], [0.36, 0.0]]
-	var n := 16; var body := PackedVector3Array(); var back := PackedVector3Array(); var foam := PackedVector3Array(); var foot := PackedVector3Array()
-	var at := func(j: int, i: int) -> Vector3:
-		var z := 2.0 * j / n - 1.0; var up := (0.80 + 0.20 * sin(j * 0.9)) * pow(maxf(0.0, 1.0 - z * z), 0.45)
-		return Vector3(float(cut[i][0]) + 0.16 * sin(j * 1.3 + 0.6) - 0.8 * z * z, float(cut[i][1]) * up, z)
-	for j in n:
-		for i in cut.size() - 1:
-			var a: Vector3 = at.call(j, i); var b: Vector3 = at.call(j, i + 1); var c: Vector3 = at.call(j + 1, i + 1); var d: Vector3 = at.call(j + 1, i)
-			var to := foam if i in [2, 3, 4] else foot if i == 7 else back if i == 0 else body
-			to.append_array([a, c, b, a, d, c])
-	return [[Big.OWN, back, -1.4], [Big.OWN, body, -0.75], [PALE, foam, -0.4], [PALE, foot]]      # (below 0: a step lighter, so its back isn't a dark wall)
-
 # a flat shape facing +z, this thick to either side: its corners in a row round `mid`, from where all of them can be seen
 static func _flat(p: Array, mid: Vector2, thick: float) -> PackedVector3Array:
 	var f := []; var m := Vector3(mid.x, mid.y, 0); var w := Vector3(0, 0, thick)

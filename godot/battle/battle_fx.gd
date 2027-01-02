@@ -97,7 +97,7 @@ var hooks: Batch
 var hammers: Batch    # a hero's hammer on its way (Hammer throw), the bolts of her Thunderclap, and the gold rings under heroes
 var shocks: Batch
 var crests: Batch
-var bits := {}        # small things by name (small_shots.gd): the other heroes' leaf, ice, flake, lance, cog, cut; the Dragonkin's and Tidefolk's flame, coin, drop, joint, swell
+var bits := {}        # small things by name (small_shots.gd): the other heroes' leaf, ice, flake, lance, cog, cut; the Dragonkin's and Tidefolk's flame, coin, drop, joint
 var pops: Batch       # the burst of a unit that splits
 var streaks: Batch    # what a unit that leaps out of its building draws behind it (entrances.gd)
 var _glows: Array = []
@@ -152,7 +152,7 @@ func _ready() -> void:
 	hammers = Batch.new(self, Big.mesh(Small.hammer()), ink, 2, false); shocks = Batch.new(self, Big.mesh(Small.shock()), ink, 2, false); crests = Batch.new(self, Big.mesh(Small.crest()), ink, 4, true)
 	pops = Batch.new(self, Big.mesh(Small.pop()), ink, 8, false)
 	var small := {"leaf": Small.leaf(), "ice": Small.ice(), "flake": Small.flake(), "lance": Small.lance(), "cog": Small.cog(), "cut": Small.cut(),
-		"flame": Small.flame(), "drop": Small.drop(), "coin": Small.coin(), "joint": Small.joint(), "swell": Small.swell()}
+		"flame": Small.flame(), "drop": Small.drop(), "coin": Small.coin(), "joint": Small.joint()}
 	for b in small: bits[b] = Batch.new(self, Big.mesh(small[b]), ink, 8, false)
 	bits.spear = Batch.new(self, Big.mesh(Small.spear()), ink, 32, false); bits.harpoon = Batch.new(self, Big.mesh(Small.harpoon()), ink, 8, false)
 	var tm := StandardMaterial3D.new(); tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; tm.vertex_color_use_as_albedo = true; tm.vertex_color_is_srgb = true
@@ -566,7 +566,6 @@ func _beam(a: Vector3, b: Vector3, thick: float, c: Color, into := beam) -> void
 
 # ---------- reading the battle's effects ----------
 func _on_fx(f: Dictionary, units, towers: Array) -> void:
-	if f.k == "wave": abilities.sea.start(f, units); return
 	if f.k in ["zap", "bolt", "horn", "ram"]: heard.emit(f.k, way.at(f.pos if f.has("pos") else f.b.pos, f.lat if f.has("lat") else f.b.lat, 1.0))
 	match f.k:
 		"ab":

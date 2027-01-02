@@ -3,7 +3,6 @@
 extends "res://godot/tests/test.gd"
 
 const PT := preload("res://godot/tests/scripted.gd")
-const DragonTide := preload("res://godot/sim/dragon_tide.gd")
 
 static func all_of(s) -> Array:
 	return Sim.owned(s) + s.sold + s.others()
@@ -60,7 +59,7 @@ func whole_battles() -> void:
 			ok(absf(by - all) < 0.001 * maxf(1.0, all), "seed %d side %d: every blow is counted once (%.0f of %.0f)" % [sd, i, by, all])
 			ok(sum(s, 1) > 0.0 and sum(s, 3) > 0, "seed %d side %d: damage taken and kills are counted" % [sd, i])
 
-# a building sold while its unit lives: what the unit does next still counts for it, and for nothing else. A wave counts for no building
+# a building sold while its unit lives: what the unit does next still counts for it, and for nothing else.
 func sold() -> void:
 	var st := Sim.newBattle(["h_earth"], Sim.rollEnemy(1))
 	var s = st.sides[0]
@@ -76,9 +75,6 @@ func sold() -> void:
 	ok(b.counts()[0] > 0.0 and s.restCount.counts()[0] == 0.0, "its unit's blows still count for it")
 	for at in s.unlocked.keys(): if Sim.place(st, 0, "h_earth", at.x, at.y) != null: break
 	ok(Sim.sell(st, 0, s.placed[0].uid) and s.sold.size() == 1, "one sold before it fought leaves nothing")
-	DragonTide.washed(st, s, 0.1, true, s.restCount)
-	u.hp = u.maxHp * 0.5; DragonTide.washed(st, s, 0.1, true, s.restCount)
-	ok(s.restCount.healed > 0.0 and b.healed == 0.0, "what Oren's wave heals is no building's")
 
 func run() -> bool:
 	one_blow()

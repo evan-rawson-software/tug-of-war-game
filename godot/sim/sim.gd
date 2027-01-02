@@ -110,6 +110,10 @@ static func C(key: String) -> float:
 static func cmdV(side: SideState, key: String, dflt: float = 0.0) -> float:
 	return dflt if side.cmd == null else num(side.cmd.v.get(key), dflt)
 
+# Oren: how many times as fast unit u attacks at this moment of the round, whoever it is he leads
+static func quickened(st: Dictionary, u: Unit) -> float:
+	return 1 + cmdV(st.sides[u.owner], "quicken") * st.t
+
 # a count bonus's number: four different buildings of the tag make it stronger ("evasion4" beside "evasion")
 static func bonusC(side: SideState, tag: String, key: String) -> float:
 	return GD.CFG[key + "4"] if side.lv(tag) >= 4 else GD.CFG[key]
@@ -2470,6 +2474,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				for a in st.bySide[att.side]:
 					if a != att and not a.dead and a.owner == att.owner and truthy(a.traits.get("growOnKill")): a.growth = minf(1.5, a.growth + float(T.frenzy))
 		if att.trHeroic: HeroAbilities.killed(st, att, b)
+		if truthy(T.get("surge")): DragonTide.surge(st, att)
 		if truthy(T.get("harvest")) and b != null:
 			b.harvest += 1
 			ab(st, "harvest", att, tgt, 0.6)
@@ -3413,7 +3418,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		if q > 0:
 			if q > 1:
 				attack(st, u, u.tg if q == 2 else null)
-				u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
+				u.cd = (u.ivl if not u.trPace else HeroAbilities.pace(u)) / quickened(st, u)
 			if u.pos < 0 or u.pos > L:   # flung or summoned past the end of the lane: back in, also when it only stands there
 				u.pos = clampf(u.pos, 0, L)
 				px.moved(u)
@@ -3487,7 +3492,7 @@ static func step(st: Dictionary, dt: float) -> void:
 			var hits: bool = dist(tgt, u) <= u.reachOf(tgt)
 			if u.cd <= 0 and (hits or there):   # at the tower's edge it strikes the tower while the small ones keep out of its reach
 				attack(st, u, tgt if hits else null)
-				u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
+				u.cd = (u.ivl if not u.trPace else HeroAbilities.pace(u)) / quickened(st, u)
 			if not there:
 				u.walks = true
 				u.pos += dir * u.spd * f * C("trampleSpd") * dt
@@ -3502,7 +3507,7 @@ static func step(st: Dictionary, dt: float) -> void:
 			if d <= u.reachOf(tgt):
 				if u.cd <= 0:
 					attack(st, u, tgt)
-					u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
+					u.cd = (u.ivl if not u.trPace else HeroAbilities.pace(u)) / quickened(st, u)
 			elif (u.flying or u.cloaked) and u.letsGo(tgt):
 				u.tg = null
 				u.onward(u.spd * f * dt)
@@ -3514,7 +3519,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		elif absf(tp - u.pos) <= u.rng:
 			if u.cd <= 0:
 				attack(st, u, null)
-				u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
+				u.cd = (u.ivl if not u.trPace else HeroAbilities.pace(u)) / quickened(st, u)
 		else:
 			u.onward(u.spd * f * dt)
 		if u.pos < 0: u.pos = 0
