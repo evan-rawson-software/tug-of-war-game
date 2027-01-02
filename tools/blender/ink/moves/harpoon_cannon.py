@@ -27,16 +27,16 @@ def act_idle(u):
 
 STRIDE = TAU * Q['WR']
 def act_walk(u):
-    # he has the shafts and his belly behind them, five quick waddles to a turn of the wheels; once a turn she jumps a stone and lifts him clean off the ground
+    # he has the shafts and his belly behind them, three waddles to a turn of the wheels; once a turn she jumps a stone and lifts him clean off the ground
     n = 72; v = STRIDE / n; J = 41
     def at(f):
-        t = TAU * f / n; ph = 5 * f / n; a = TAU * ph; bob = math.cos(2 * a - .5); air = bump(f, J + 1, J + 10); jolt = sum(k * shake(f + m * n, f0, 4.2, 4.5) for m in (0, 1) for f0, k in ((J, .16), (12, .05), (60, -.045))); w = math.sin(a)
+        t = TAU * f / n; ph = 3 * f / n; a = TAU * ph; bob = math.cos(2 * a - .5); air = bump(f, J + 1, J + 10); jolt = sum(k * shake(f + m * n, f0, 4.2, 4.5) for m in (0, 1) for f0, k in ((J, .16), (12, .05), (60, -.045))); w = math.sin(a)
         NO = -.075 - .012 * bob - .16 * air
         P = gun(go=v * f, nose=NO, z=.05 * bump(f, J, J + 6), y=.018 * math.sin(2 * a), sway=(0, 0, .010 * bob + .10 * abs(jolt)), tilt=(.3 * jolt, .022 * math.sin(a) + .02 * math.sin(2 * t), 0), dip=.035 * math.sin(2 * t) - .5 * jolt, jaw=.05 + .05 * math.sin(3 * t) + .16 * air, spin=.04 * math.sin(2 * a))
-        s = v * n / 5; r = step(ph, s, .56, .13, .5, .3); l = step(ph + .5, s, .56, .13, .5, .3)
+        s = v * n / 3; r = step(ph, s, .56, .13, .5, .3); l = step(ph + .5, s, .56, .13, .5, .3)
         P.update(man('g_', at=(0, .13), up=.20 * air, air=.95 * air, aR=(-.04, .24, .14, .7), aL=(.04, .12, .08, .4), hips=(.045 * w, -.05, -.055 + .03 * bob), lean=(.30, .11 * w, .10 * math.cos(a)), chest=(.10, -.06 * w, -.14 * math.cos(a)), head=(-.36 - .25 * air, -.05 * w, .05 * math.cos(a)), R_=HANDLE(-1), L_=HANDLE(1), eR=(.7, .9, -.1), eL=(.7, .9, -.1), fR=(-.03, *r, -.25), fL=(.03, *l, .25)))
         return P
-    shoot(u, n, at, True, (), cloth)
+    shoot(u, 42, lambda f: at(f * n / 42), True, (), cloth)
 
 def reload_(f0, Y, turns, L=4.3, S0=0.):
     """From f0 on: he winds the rope in (12 frames), takes the next one from her side and rams it home in two shoves, the second one rolls her back to her place: 34 frames."""

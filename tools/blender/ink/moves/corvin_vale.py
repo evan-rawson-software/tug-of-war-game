@@ -57,7 +57,7 @@ def act_idle(u):
 
 def act_walk(u):
     # a fencer's run: he hardly leans, the point stays on the foe as if it ran on a rail, one hand behind his back; long light bounds under a still head, and everything he wears lies on the wind behind him
-    n = 18; S = 3.40 * n / 24
+    n = 22; S = 2.0 * n / 24
     def at(f):
         ph = f / n; t = TAU * ph; up = cyc(2 * ph, (.0, -.07), (.18, -.115), (.55, .015), (.80, .03)); y = .16 * math.cos(t)
         P = pose(.05 - up, (1.45 - .03 * math.cos(2 * t), 0, .03), tw=.80, hy=-.05, lean=.30, side=-.05 * math.sin(t), air=.82 + .10 * math.sin(2 * t + 1), hips=R(0, .05 * math.sin(t), y), spine=R(0, 0, -.6 * y), chest=R(0, 0, -.4 * y))

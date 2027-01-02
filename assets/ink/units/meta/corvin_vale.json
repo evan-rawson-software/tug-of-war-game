@@ -4,7 +4,7 @@
  "abilityHit": null,
  "actions": {
   "idle": 108,
-  "walk": 18,
+  "walk": 22,
   "attack": 18,
   "attack2": 18,
   "blink": 30,
@@ -93,6 +93,7 @@
   ]
  },
  "hit2": 6,
+ "stride": 1.833,
  "moves": {
   "blink": [
    13,
@@ -106,6 +107,5 @@
    8,
    0.04
   ]
- },
- "stride": 2.55
+ }
 }

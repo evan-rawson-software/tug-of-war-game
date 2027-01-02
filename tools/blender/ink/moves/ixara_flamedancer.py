@@ -153,8 +153,8 @@ def act_idle(u):
                     fr=foot(.03, .17, 0, .02, -.55, .2), fl=foot(-.05, -.245, .090 * tap, .46 + .25 * tap, .12, .1 + .1 * tap), spin=(.25 * a, 3 * TAU * w), tail=(.10 * b, .12 * a, .3 + .35 * math.sin(t + .8)), tail2=(.15 * a, 0, .3 * a), hair=(0, 0, .15 * a))
     bake(u, n, at, True)
 
-SPEED = 2.6          # metres a second: between her pace at a usual unit's size (2.92) and at a hero's (2.33)
-STRIDE = SPEED * 18 / 24
+SPEED = 2.0          # metres a second: everybody on foot walks at 6, and she is drawn at a hero's size
+STRIDE = SPEED * 20 / 24
 def trip(ph, S, duty=.34, x=0., kick=.20, reach=.10):
     """The ball of one foot in a run on the toes: it stands a moment, the heel flies up behind, and it comes down pointed."""
     ph %= 1.; A = S * duty / 2
@@ -163,7 +163,7 @@ def trip(ph, S, duty=.34, x=0., kick=.20, reach=.10):
     return foot(x, y, .40 * math.sin(PI * s ** .72) ** 1.25, line(s, (0, .85), (.28, 1.55), (.74, .25), (1, .30)))
 def act_walk(u):
     # a light run on her toes, the rings held out behind her like wings and beating a little, everything she wears lying on the wind
-    n = 18
+    n = 20
     def at(f):
         ph = f / n; t = TAU * ph; c, s = math.cos(t), math.sin(t); up = cyc(2 * ph, (.0, -.020), (.30, -.085), (.60, .015), (.84, .055)); wing = cyc(2 * ph, (.05, .02), (.36, -.05), (.80, .06))
         w = lambda q, k: hand(q * (.60 - .02 * k), .12 + .17 * k, 1.33 + wing + .7 * up, d=(q * .42, .80 - .25 * k, .42 + 2.5 * wing), n=(-q * .16, .12, .95), e=(q * .7, .5, -.5))

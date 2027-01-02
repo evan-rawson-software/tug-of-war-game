@@ -10,6 +10,8 @@ A figure is about 80 pixels tall, seen from its side and from 42 degrees above. 
 
 1. **The feet stand still while they stand.** One loop of the walk carries the unit exactly as far as it goes in that time (`step(ph, stride, ...)`, `plant()`); the check says how far that is.
    Most units are fast: they run, with both feet off the ground for a moment. Only the heavy ones walk.
+   Since 2027-01-01 everybody on foot goes at one speed (6, `CFG.walk`): 2.5 of the model's metres a second, 2.0 for a hero, less for who is drawn bigger (`SIZE`). So a fast unit's look is in quick, light,
+   short steps, a heavy one's in few long ones. `moves.py --check` counts with that speed; a clip made for another one plays too slow or too fast.
 2. **It moves in its own way.** Weight first (a brute drops into each step and the ground takes it; an imp never seems to touch it), then character: a limp, a stalk, a drill step, a scuttle.
    No two units share a walk with other numbers in it.
 3. **A blow has four beats:** a wind-up that changes the outline (weapon up over the head, body turned away, 6 to 8 frames), the strike in 2 or 3 frames that starts from the hips and carries the body

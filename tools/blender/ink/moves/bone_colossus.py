@@ -23,7 +23,7 @@ def act_idle(u):
 
 def act_walk(u):
     # he heaves himself up over one leg till he towers, and falls onto the other; the shock runs up through hump, skull and club, one after the other
-    n = 28; S = 1.875 * n / 24
+    n = 26; S = 2.5 * n / 24
     def at(f):
         ph = f / n + .1; t = TAU * ph; q = 2 * ph; up = cyc(q, (0, -.21), (.17, -.4), (.42, -.22), (.74, -.05), (.92, -.1)); land = lambda d: cyc(q - d, (0, 0), (.17, 1), (.5, .1), (.75, -.2)); yaw = .2 * math.cos(t); sway = math.sin(t - .25)
         P = plant(u, {'hips': {'l': (-.2 * sway, -.05, up), 'r': (.04, .09 * sway, yaw)}, 'spine': R(.14 + .19 * land(.05), -.13 * sway, -yaw), 'chest': R(.08 + .18 * land(.12), -.12 * sway, -yaw * 1.2), 'head': R(-.34 + .3 * land(.24), .12 * sway, yaw * 1.1 + .12 * math.sin(t - 1)),
