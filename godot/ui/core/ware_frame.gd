@@ -167,7 +167,7 @@ static func _view(id: String, b: Rect2, eye: Vector2, r: float, foot: float, k: 
 		return s
 	s = box.call(_tone(c, 1.1, 0.5))
 	for i in 3: s += "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"%s\"/>" % [eye.x, eye.y, r * [1.34, 1.1, 0.5][i], _tone(c, [1.05, 0.9, 0.6][i], [0.68, 0.95, 1.4][i])]
-	for p in [Vector2(-1.1, -0.85), Vector2(1.08, -0.6), Vector2(-1.12, 0.62), Vector2(1.1, 0.8), Vector2(-1.9, 0.1), Vector2(1.95, 0.25), Vector2(-2.5, -0.5), Vector2(2.6, -0.4)]:
+	for p in [Vector2(-0.88, -0.72), Vector2(0.9, -0.66), Vector2(-0.9, 0.7), Vector2(0.88, 0.76), Vector2(-1.9, 0.1), Vector2(1.95, 0.25), Vector2(-2.5, -0.5), Vector2(2.6, -0.4)]:
 		s += RelicFrame._spark(eye.x + p.x * r, eye.y + p.y * r, (8.0 if p.y > 0 else 6.0) * k, k)
 	return s
 
