@@ -1603,7 +1603,7 @@
    {"id": "wild", "name": "Wild Lands", "text": "Battles have 2 twists instead of 1."},
    {"id": "twin", "name": "Twin Crowns", "text": "The last boss has two special rules instead of one."}
   ],
-  "LAND": {"gold": 200, "goldStep": 100, "crowns": 40, "crownStep": 10, "choices": 3, "stakes": 2,
+  "LAND": {"gold": 100, "goldStep": 50, "crowns": 30, "crownStep": 5, "choices": 3, "stakes": 2,
    "base": ["........", "........", ".00000..", ".00000..", ".00000..", ".00000..", "........", "........"]},
   "COMMANDERS": [
    {"id": "magra", "name": "Magra Thousand-Tents", "motto": "A new building every round", "building": "c_muster", "crowns": 180,

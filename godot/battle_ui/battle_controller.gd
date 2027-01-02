@@ -1054,14 +1054,14 @@ func strip() -> Dictionary:
 		if mv != null:
 			if fits_anywhere(d, rot): pass
 			elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
-			else: t = "[b]No room for %s.[/b]" % d.name
+			else: t = "[b]No room for %s.[/b]%s" % [d.name, " Buy land." if Sim.Land.sells(side()) else ""]
 			return {"mode": "picked", "text": t, "turnable": turnable, "foot": foot(d), "uid": mv.uid,
 				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round and not Sim.cmdV(s, "fullSale")}
 		if Sim.Land.is_one(d): pass
 		elif fits_anywhere(d, rot): t = big_room_line(d)
 		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
 		else:
-			t = "[b]No room for %s.[/b]" % d.name
+			t = "[b]No room for %s.[/b]%s" % [d.name, " Buy land." if Sim.Land.sells(side()) else ""]
 		return {"mode": "placing", "text": t.strip_edges(), "turnable": turnable, "foot": foot(d)}
 	return {"mode": "idle", "text": ""}
 

@@ -266,6 +266,7 @@ func _run() -> void:
 	ok(ctl.info().stats.contains("5× Pauper"), "and the Grave says how many come next round (%s)" % ctl.info().stats)
 	var second: String = load("res://godot/run/run.gd").defFor({"id": "h_fire", "faction": GD.DEF.h_fire.faction, "element": GD.DEF.h_fire.element}, 2).id
 	led.call("pell", ["c_casting", "h_fire", second]); await frames()
+	for c in 64: ctl.side().unlocked[Vector2i(c % 8, c / 8)] = true   # his own base is too narrow for the two side by side
 	Sim.place(ctl.st, 0, "c_casting", 2, 3, 0); ctl.deselect(); ctl.select_building(ctl.side().placed[-1].uid)
 	ok(ctl.info().stats.contains("2× Blank"), "Pell: alone the Casting Floor spawns Blanks")
 	Sim.place(ctl.st, 0, "h_fire", 4, 3, 0); ctl.deselect(); ctl.select_building(ctl.side().placed[0].uid); await frames(1)

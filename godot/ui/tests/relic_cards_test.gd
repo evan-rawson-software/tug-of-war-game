@@ -176,7 +176,7 @@ func hands() -> void:
 	main.run.relics = []; await away()
 	await market(["r_vulture", "r_mason"], true); s = main.screen; await frames(6)
 	var n: int = s._shelf.tiles.size()
-	ok(n == 7, "a full market (%d wares)" % n)
+	ok(n == 8, "a full market (%d wares)" % n)
 	ok(s._shelf.tiles.has(root.gui_get_focus_owner()), "the market starts on a ware")
 	s._shelf.tile(0).grab_focus(); await frames(2)
 	var seen := []
@@ -193,7 +193,7 @@ func hands() -> void:
 	await market(["r_vulture", "r_mason"], false); s = main.screen
 	for i in s._shelf.items.size():
 		await over(i)
-		ok(s._shelf.sel == i and act() != null and act().text == "Buy: %d crowns" % int(main.run.shop.items[s._order[i]].price), "ware %d's own button (%s)" % [i, act().text if act() else "none"])
+		ok(s._shelf.sel == i and act() != null and act().text == ("Choose: %d crowns" if main.run.shop.items[s._order[i]].kind == "land" else "Buy: %d crowns") % int(main.run.shop.items[s._order[i]].price), "ware %d's own button (%s)" % [i, act().text if act() else "none"])
 	var at: int = s._shelf.items.find_custom(func(x): return x.get("name") == Run.RELIC("r_vulture").name)
 	await over(at, 0.2)
 	await point(s.deck.tile(0).get_global_rect().get_center()); ok(not shows("r_vulture") and act() == null, "a building of yours shows as the mouse is over it")

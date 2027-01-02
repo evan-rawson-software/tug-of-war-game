@@ -48,9 +48,9 @@ const LONG := ["coop_net_test", "coop_ui_test", "ui_run_test", "echoes_test", "c
 # the tests of each area. `quick` runs those of every area with a change in it, and ALWAYS
 const ALWAYS := ["cards_test", "controller_test", "first_frame_test", "coop_save_test"]
 const AREAS := {
-	"godot/sim/": ["heroes_test", "says_test", "roles_test", "battles_test", "factions_test", "dragon_tide_test", "elements_test", "relics_test", "traits_test", "twists_test", "elite_fights_test", "outpost_test", "cart_test", "giant_test", "targets_test", "holds_test", "counts_test", "empty_lane_test", "tower_aim_test", "wave_test", "pick_up_test", "echoes_test"],
+	"godot/sim/": ["heroes_test", "says_test", "roles_test", "battles_test", "factions_test", "dragon_tide_test", "elements_test", "relics_test", "traits_test", "twists_test", "elite_fights_test", "outpost_test", "cart_test", "giant_test", "targets_test", "holds_test", "counts_test", "empty_lane_test", "tower_aim_test", "wave_test", "pick_up_test", "land_test", "echoes_test"],
 	"godot/data/": ["heroes_test", "roles_test", "battles_test", "factions_test", "run_test", "events_test", "commanders_test", "copies_test", "tiers_test", "echoes_test", "stage_test"],
-	"godot/run/": ["heroes_test", "run_test", "events_test", "deck_test", "tiers_test", "elite_fights_test", "copies_test", "uniques_test", "endless_test", "go_on_test", "commanders_test", "coop_test"],
+	"godot/run/": ["heroes_test", "run_test", "land_test", "events_test", "deck_test", "tiers_test", "elite_fights_test", "copies_test", "uniques_test", "endless_test", "go_on_test", "commanders_test", "coop_test"],
 	"godot/net/": ["coop_net_test", "coop_resume_test", "coop_missing_test", "tower_aim_net_test", "tower_picks_net_test", "tame_net_test", "wave_net_test", "speed_vote_test", "steam_invite_test", "go_on_ui_test"],
 	"godot/steam/": ["steam_offline_test", "echo_proof_test", "echoes_test", "steam_invite_test", "wave_test"],
 	"godot/bots/": ["battles_test", "run_test"],

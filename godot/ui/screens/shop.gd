@@ -101,7 +101,8 @@ func _stock(items: Array, o: Dictionary) -> void:
 		if items[_order[j]].kind == "building" and Run.isUnique(items[_order[j]].id) and not items[_order[j]].sold: first_buy = j
 	if not o.has("sel"): o.sel = maxi(0, first_buy)
 	_shelf = Shelf.new()
-	_shelf.setup(_order.map(func(i): return _ware(i, items[i])), o.merged({"hover": true}))
+	var tall := maxf(200, float(o.get("width", 196)) * 1.52)   # with ten wares a card is narrow, and its writing needs this much
+	_shelf.setup(_order.map(func(i): return _ware(i, items[i]).merged({"height": tall})), o.merged({"hover": true}))
 	_shelf.activated.connect(func(j): _buy(_order[j]))
 
 func _ware(i: int, it: Dictionary) -> Dictionary:

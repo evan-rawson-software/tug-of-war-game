@@ -29,6 +29,8 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | damage, attack speed, range, speed | stats | strength, stronger (say "+20% health and damage") |
 | spawn | a building makes units each round | send, trigger, arrive, produce, bring |
 | building | everything you place. If it matters that it makes units: "building that spawns units" | spawner |
+| land | a piece of four tiles that your base grows by: bought at a market for the run, or in a build phase for the battle | plot, territory, expansion |
+| tiles | how big a base, a building or a piece of land is | squares, cells, slots |
 | adjacent | tiles that share a side | touching, next to, beside |
 | units from adjacent buildings | who an aura helps | touching spawners' units |
 | upgrade, level (`Lv 3`) | in battle | temper, strengthen, head start |

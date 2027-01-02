@@ -426,6 +426,7 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 		next.append(b)
 		for c in tiles(def, rt):
 			side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
+			side.unlocked[Vector2i(x + c.x, y + c.y)] = true   # an Echo's land, which its record doesn't name
 	side.placed = next
 	side.stored = old.filter(func(o): return snap.get("out", []).has(o.def.id) and not has_same(next, o))
 	for b in side.stored: b.held = true
