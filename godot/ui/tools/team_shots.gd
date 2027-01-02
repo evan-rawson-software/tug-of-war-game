@@ -85,6 +85,8 @@ func battle(c: Dictionary) -> void:
 	main.battle_node.hud.partners.find_child("Deck1", true, false).get_parent().get_child(0).mouse_entered.emit()
 	await shot("fight_tip")
 	main.battle_node.hud.deck_pressed.emit(1); await shot("fight_deck"); main.overlays_close_all()
+	main.run.phase = "loadout"   # as in a battle: nothing is for sale
+	main.show_pool(); main.deck_window()._choose(main.run.relics[0]); await shot("fight_mine"); main.overlays_close_all()   # your own, from the battle's menu
 	main.battle_node.ctl.apply_round(range(c.n).map(func(_p): return false)); await settle(2.0)
 	main.battle_node.hud.hide_banner()
 	await shot("fight_round")
