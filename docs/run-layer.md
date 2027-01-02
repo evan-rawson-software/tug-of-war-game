@@ -382,7 +382,9 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | `COOP_CFG.towerGrow` | 1 | The shared tower begins with one more plain tower's life (`CFG.towerHp`) for each extra player (Evan, 2026-12-23: "its base health multiplied by the number of players") |
 | `COOP_CFG.foeTowerGrow` | 1 (0 until 2027-01-01) | The same for the enemy's one tower (Evan, 2027-01-01: "In coop the enemy tower needs to scale per player"): 8,000, 12,000 and 16,000 plus what its floor adds, which stays solo's |
 | `COOP_CFG.foeTowerShots` | 1 (none until 2027-01-01) | The enemy's tower shoots once for every player too, each shot with a solo tower's full damage (Evan, 2027-01-01: "Add the shots"). Claude's choices: all at the nearest, evenly spaced |
-| `COOP_CFG.bossStats` | 0%, −5%, −16% (10% for two until 2026-12-30) | The same at the last boss, instead of `foeStats` and on top of his own 12% (`boss.units`), so that teams find him about as hard as one player does (since battles got longer, 2026-12-28; `Sim.teamFoe`) |
+| `COOP_CFG.foeSurge` | 4, 4, 3 (none until 2027-01-02) | After the mid-run boss, every 4th round with 2 and 3 players and every 3rd with 4, each enemy building spawns one unit more (`Sim.surging`), for which nobody is paid. In every fight past him, the last boss's too, and in all later loops of an Endless run (`Run.pastMid`). The map's pop-up says it, and the round's banner does when it comes |
+| `COOP_CFG.foeLate` | 15%, 8%, 3% | `foeStats` for the fights after the mid-run boss, so that they can move alone. The same numbers for now |
+| `COOP_CFG.bossStats` | 8%, 5%, −5% (0%, −5%, −16% until 2027-01-02; 10% for two until 2026-12-30) | The same at the last boss, instead of `foeStats` and on top of his own 12% (`boss.units`), so that teams find him about as hard as one player does (since battles got longer, 2026-12-28; `Sim.teamFoe`) |
 | `COOP_CFG.foeStats` | 15%, 8%, 3% (16%, 8%, 6% until the retune of 2026-12-30; 20%, 20%, 12% until battles got longer on 2026-12-28; 15% for three before the stronger upgrades of 2026-12-28; 12% for two and 8% for four before the unit roles of 2026-12-27, 18% until that day; 7%, 6%, 5% until 2026-12-26, before every player's tower shot did full damage; 3%, 4%, 4% until 2026-12-25; 6%, 10%, 13% until the map got shorter; 2% for two until round 30 became the last) | More health and damage for the enemy's units with 2, 3 and 4 players, summoned ones too, but not the last boss himself (`SideState.edge`). The map's pop-up says it beside the number of enemy bases |
 | `COOP_CFG.sunderFoe` | 8% | How much stronger still the enemy's units are on a Sundered Field; the map's pop-up adds it to `foeStats` |
 | `COOP_CFG.chasmHalf` | 1.2 | Half the width of the chasm between two strips, in metres, where nobody walks |
@@ -415,7 +417,15 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | The vote | "on the map" | On the single path there is nothing to vote on: the pop-up's button says I'm ready (Not ready takes it back), the team strip says ready, and the team goes on once everyone is. A player who hasn't voted yet reads as on the map during the vote |
 | Player colours in battle | The decided ones | Yellow, Teal, Violet, Pink (`godot/run/player_colors.gd`) on each player's units, buildings, base, cards and numbers; blue is what the team shares |
 
-Last measured 2026-12-30, on bases that never grow and with the three elite fights (rules version 77), nobody leading: two players won 27.7% of 260 runs (within 5; 14.4 rounds a battle), three 23.3% of 210 (within 6; 16.0 rounds), four 26.4% of 140 (within 7; 16.7 rounds).
+Last measured 2027-01-02, with bigger enemy rounds after the mid-run boss and a stronger last boss (`docs/design-decisions.md`, "Co-op gets harder after the mid-run boss"), a random commander or none for each player. The aim is no longer 25% for the usual test player: a good team should lose some fights.
+
+| Players | Good teams (`good=true best=2`): runs won, before | now | Usual test players: runs won, before | now | Rounds in a battle, usual |
+|---|---|---|---|---|---|
+| 2 | 10 of 12 | 10 of 12 | 7 of 20 | 3 of 20 | 14.4 |
+| 3 | 8 of 12 | 6 of 12 | 5 of 20 | 5 of 20 | 15.6 |
+| 4 | 11 of 12 | 9 of 12 | 5 of 20 | 2 of 20 | 18.4 |
+
+Before that, 2026-12-30, on bases that never grow and with the three elite fights (rules version 77), nobody leading: two players won 27.7% of 260 runs (within 5; 14.4 rounds a battle), three 23.3% of 210 (within 6; 16.0 rounds), four 26.4% of 140 (within 7; 16.7 rounds).
 
 Before that, the same day, with the hero buildings, nobody leading (`docs/design-decisions.md`, "Retune with the heroes in"). Each row is a set of maps of its own unless it says so; the bold rows are the game's numbers:
 

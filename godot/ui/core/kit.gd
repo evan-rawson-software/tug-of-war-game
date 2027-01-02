@@ -16,6 +16,7 @@ const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const Uniques := preload("res://godot/ui/core/uniques.gd")
 const Heroes := preload("res://godot/ui/core/heroes.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
+const BonusTip := preload("res://godot/ui/core/bonus_tip.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 
@@ -239,7 +240,7 @@ static func changed(row: Dictionary) -> HBoxContainer:
 static func badges(def: Dictionary, px := 34, foot := false, brings := {}) -> HBoxContainer:
 	var h := hbox(4)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
-	h.add_child(icon(Icons.faction(def.faction, px * 2), px, def.faction + " faction"))
+	h.add_child(BonusTip.put(icon(Icons.faction(def.faction, px * 2), px), def.faction))
 	if brings.has(def.faction): _brought(h, def.faction, brings[def.faction], px)
 	h.add_child(element(def.element, px))
 	if brings.has(def.element): _brought(h, def.element, brings[def.element], px)
@@ -287,6 +288,7 @@ static func switches_on(tag: String, n: Array) -> bool:
 static func brought(tag: String, n: Array, size: int, named := false) -> Label:
 	if n[0] < 1 and not switches_on(tag, n): return null
 	var l := label(("%s " % tag if named else "") + ("%d → %d" % n if n[1] != n[0] else str(n[0])), "InkBold")
+	if named: BonusTip.put(l, tag, n[1])
 	l.name = "Brings" + tag
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	l.add_theme_font_size_override("font_size", Theme_.least(size))
@@ -310,10 +312,22 @@ static func footprint(def, cell := 17, turned := false) -> TextureRect:
 
 # the sheet of a relic or a boon on a shelf: its picture, its name and, in large writing, what it does (docs/ui-wording.md). The larger the writing
 # is set, the smaller the picture, and in co-op, where the team's strip takes room
-static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := false) -> VBoxContainer:
+# relic: its id, for the niche it stands in (relic_frame.gd)
+static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := false, relic := "") -> VBoxContainer:
 	var l := label(rule, "InkRule", true, HORIZONTAL_ALIGNMENT_CENTER)
 	l.name = "Rule"
-	return vbox(12, [icon(tex, int((150 if coop else 220) / pow(_gs().text_scale(), 2))), label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
+	var px := int((150 if coop else 220) / pow(_gs().text_scale(), 2))
+	var pic := icon(tex, px)
+	if relic != "":
+		var RF = load("res://godot/ui/core/relic_frame.gd")
+		var on := icon(tex, 0)
+		pic.stretch_mode = TextureRect.STRETCH_SCALE
+		pic.name = "Niche"
+		pic.add_child(full(on))
+		var in_ := px * 0.1
+		on.offset_top = in_; on.offset_bottom = -in_
+		pic.resized.connect(func(): if pic.size.x > 1: pic.texture = RF.niche(relic, pic.size))
+	return vbox(12, [pic, label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
 
 # the diagram under a relic's rule (Evan, 2027-01-02, on Lattice Compass: "Add a diagram"), or null: most need none
 static func relic_diagram(rule, cell := 24) -> TextureRect:
@@ -361,12 +375,10 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	bd.add_child(rw); bd.move_child(rw, 0)
 	bd.add_child(spacer(4)); bd.move_child(bd.get_child(-1), 1)
 	var trait_id := TraitMark.of(def)
-	var gets: Dictionary = o.get("brings", {})
-	var full_up: bool = gets.keys().filter(func(t): return switches_on(t, gets[t])).size() > 1   # two bonuses take the room: the trait has its line, but not its word up here too
 	var hero := Heroes.is_one(def)
 	var words := []   # "Hero" and its trait in a word beside the roll's; where that leaves no room for the badges, they stand under the words
 	if hero: words.append(Heroes.tag(Theme_.least(22)))
-	if trait_id != "" and not full_up: words.append(TraitMark.tag(trait_id, Theme_.least(22)))
+	if trait_id != "": words.append(TraitMark.tag(trait_id, Theme_.least(22)))
 	if words.is_empty(): tv.add_child(bd)
 	else:
 		bd.remove_child(rw)
@@ -388,22 +400,12 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	tv.add_child(ring)
 	top.add_child(tv)
 	v.add_child(top)
-	# what each bonus it switches on does, as on a relic (Evan, 2026-12-24: "Add the bonus line"); a count that only climbs gets no words
-	var TC = load("res://godot/ui/core/tag_counts.gd")
-	var on: Array = o.get("brings", {}).keys().filter(func(t): return switches_on(t, o.brings[t]))
-	if not on.is_empty():
-		var lines := vbox(4)
-		lines.name = "Bonuses"
-		lines.mouse_filter = Control.MOUSE_FILTER_PASS
-		for tag in on:
-			var line := rich(TC.bonus_line(tag, o.brings[tag]), "InkRich")
-			line.name = "Bonus" + tag
-			lines.add_child(line)
-		v.add_child(lines)
+	# what a bonus does is never on a building's sheet, only its count (Evan, 2027-01-02: "only the buildings effects should be mentioned in
+	# the description"): the count's tooltip and the Bonuses window say it
 	if trait_id != "": v.add_child(TraitMark.line(trait_id))
 	var titled: bool = str(o.get("title", "")) != ""
-	var tight: bool = o.get("tight", false) or on.size() > (0 if titled else 1)   # the fullest cards, and co-op under the team's strip (o.tight): the rest stands closer, so the sheet shows without scrolling
-	var tighter: bool = trait_id != "" and (tight or on.size() > 0 or titled)   # and the trait's line is one more
+	var tight: bool = o.get("tight", false)   # co-op, under the team's strip: the rest stands closer, so the sheet shows without scrolling
+	var tighter: bool = trait_id != "" and (tight or titled)   # and the trait's line is one more
 	tight = tight or tighter or trait_id != "" and str(o.get("extra", "")) != ""
 	var tightest: bool = tighter and o.get("tight", false)
 	if tight: v.add_theme_constant_override("separation", 1 if tightest else 3 if tighter else 6)
@@ -424,10 +426,9 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
-		if tight: stage.custom_minimum_size *= 0.5 if (o.get("tight", false) or trait_id != "") and on.size() > 1 or tightest else 0.55 if tighter else 0.6
+		if tight: stage.custom_minimum_size *= 0.5 if tightest else 0.55 if tighter else 0.6
 		elif trait_id != "": stage.custom_minimum_size *= 0.75   # the trait's line takes its room
-		elif on.size() == 1: stage.custom_minimum_size *= 0.8 if str(o.get("extra", "")) == "" else 0.58   # a bonus's line, and a deal's under it
-		elif titled or v.has_node("Depends") or hero: stage.custom_minimum_size *= 0.85   # and so does the title's, what a unique depends on, or a hero's list
+		elif titled or v.has_node("Depends") or hero or str(o.get("extra", "")) != "": stage.custom_minimum_size *= 0.85   # and so does the title's, what a unique depends on, a hero's list, or a deal's
 		row.add_child(stage)
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -487,7 +488,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var g := hbox(6, [icon(load("res://godot/battle_ui/icons/coin.svg"), 22), label("Costs %s gold in battle" % CT.whole(def.cost), "InkSmall")])
 		g.name = "GoldCost"
 		v.add_child(g)
-	if hero and o.get("gold", false) and not tight and on.is_empty() and trait_id == "":
+	if hero and o.get("gold", false) and not tight and trait_id == "":
 		var what := label(Heroes.WHAT, "InkSmall", true)
 		what.name = "HeroIs"
 		v.add_child(what)

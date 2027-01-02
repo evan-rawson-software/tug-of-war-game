@@ -118,7 +118,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "mine": main.run, "tight": under_strip() > 0, "extra": _deal_line(it), "brings": w.brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true})
 	elif it.kind == "relic":
 		var r = Run.RELIC(it.id)
-		w.name = r.name; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
+		w.name = r.name; w.icon = Icons.relic(it.id, 192); w.relic = it.id
 		w.brings = TagCounts.relic_brings(main.run, it.id) if not it.sold else {}
 		w.detail = func(): return _relic_detail(it)
 	elif it.kind == "boon":

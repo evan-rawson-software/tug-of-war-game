@@ -224,7 +224,7 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 1, "foeTowerShots": 1, "foeStats": [0, 0.15, 0.08, 0.03], "bossStats": [0, 0, -0.05, -0.16], "chasmHalf": 1.2, "sunderFoe": 0.08},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 1, "foeTowerShots": 1, "foeStats": [0, 0.15, 0.08, 0.03], "foeLate": [0, 0.15, 0.08, 0.03], "foeSurge": [0, 4, 4, 3], "bossStats": [0, 0.08, 0.05, -0.05], "chasmHalf": 1.2, "sunderFoe": 0.08},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
@@ -238,11 +238,11 @@
   "Humans": ["Discipline", "Human units take 25% less damage", "All your units take 35% less damage", "Veterans: your units get +30% health and damage for each round they survive"],
   "Elves": ["Swiftness", "Elf units attack 55% faster", "All your units attack 55% faster", "Double Strike: every 2nd attack hits twice"],
   "Dwarves": ["Master Craft", "Dwarf buildings cost 20% less to upgrade", "All your buildings cost 25% less to upgrade", "Masterwork: your first upgrade each round is free, up to Lv 3"],
-  "Orcs": ["Warband", "Orc units get +30% health and damage", "All your units get +40% health and damage", "War Drums: every 3rd round, your buildings spawn 1 more unit"],
+  "Orcs": ["Warband", "Orc units get +30% health and damage", "All your units get +40% health and damage", "War Drums: every 3rd round, your buildings spawn 1 more unit (Heroes: +50% health and damage)"],
   "Undead": ["Reanimation", "Undead units have a 50% chance to revive as a Skeleton with 70% of their health and damage", "All your units have an 85% chance to revive as a Skeleton with 70% of their health and damage", "Bone Colossus: every 30 deaths on either side, a giant joins your army"],
   "Demons": ["Terror", "Enemies near your Demon units deal 35% less damage", "Enemies near any of your units deal 55% less damage", "Hellgate: every 3rd round, a Greater Demon joins your army"],
   "Beastkin": ["Open Range", "Beastkin units deal +6% damage per empty tile adjacent to their building (max +36%)", "All your units deal +12% damage per empty tile adjacent to their building (max +72%)", "Stampede: every 3rd round, your units move and attack twice as fast for the first 12s"],
-  "Automata": ["Assembly Line", "Copies count. Automata units get +12% health and damage per copy", "All your units get +18% health and damage per copy of their building", "Overclock: every 2nd round, your best building spawns twice"],
+  "Automata": ["Assembly Line", "Copies count. Automata units get +12% health and damage per copy", "All your units get +18% health and damage per copy of their building", "Overclock: every 2nd round, your best building spawns twice (Heroes: +50% health and damage)"],
   "Dragonkin": ["Dragon's Wrath", "Dragonkin units deal more damage as their health drops (max +50%)", "All your units deal more damage as their health drops (max +75%)", "Dragon form: each round, your strongest unit becomes a Dragon with ×2 health and damage"],
   "Tidefolk": ["Crushing Depths", "Each hit by Tidefolk units makes the enemy take +15% damage (max +45%)", "Each hit by any of your units makes the enemy take +25% damage (max +75%)", "Abyss: enemies at the max are stunned for 3s"],
   "Fire": ["Wildfire", "Fire units also hit 2 enemies beside the target for 50% damage", "All your units also hit 2 enemies beside the target for 90% damage", "Conflagration: enemies killed by those side hits explode"],
@@ -550,7 +550,7 @@
    "cost": 1600,
    "shape": [".#.", "###", "###"],
    "aura": {"retrigger": true},
-   "card": {"name": "Moonrise", "text": "The strongest adjacent building spawns twice each round."},
+   "card": {"name": "Moonrise", "text": "The strongest adjacent building spawns twice each round (Heroes: +50% health and damage)."},
    "paths": {
     "A": {"name": "Full moon", "text": "The extra units have +20% health.", "v": 0.2, "fit": {"base": 0.9}, "grow": true},
     "B": {"name": "Twin wells", "text": "The 2nd strongest adjacent building spawns twice too.", "v": null, "fit": {"base": 1.3}, "grow": false}
@@ -1249,7 +1249,7 @@
    "id": "c_casting", "name": "Casting Floor", "faction": "Automata", "element": "Storm", "kind": "spawner", "rarity": "Silver", "cost": 750, "bounty": 14, "role": "Fighter", "commander": "pell", "look": "a_light",
    "shape": ["##", "#."],
    "unit": {"name": "Blank", "look": "a_frost", "n": 2, "hp": 76, "dmg": 8, "ivl": 1.2, "rng": 2.5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"recast": true}},
-   "card": {"name": "Recast", "text": "Spawns the same units as the strongest adjacent building."},
+   "card": {"name": "Recast", "text": "Spawns the same units as the strongest adjacent building (no Heroes)."},
    "paths": {
     "A": {"name": "Finer mold", "text": "+15% health and damage.", "v": 0.15, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Plating", "text": "Its units spawn with a 30% health shield.", "v": 0.3, "fit": {"base": 1}, "grow": true}
@@ -1523,13 +1523,13 @@
    {"id": "r_lone", "rule": "lone", "name": "Brotherhood Banner", "short": "Buildings with a copy: +25% health and damage", "text": "units from buildings with a copy in your base get +25% health and damage."},
    {"id": "r_both", "rule": "both", "name": "Master's Blueprint", "short": "Lv 6: both upgrade paths", "more": "For buildings that spawn units.", "text": "buildings that spawn units get their other upgrade path at Lv 6."},
    {"id": "r_hermit", "rule": "hermit", "name": "Hermit's Lantern", "short": "No adjacent buildings: +25% health and damage", "text": "units from buildings with no adjacent building get +25% health and damage."},
-   {"id": "r_bell", "rule": "bell", "name": "Homecoming Bell", "short": "New buildings spawn twice", "more": "In the round you place them.", "text": "buildings spawn twice in the round you place them."},
+   {"id": "r_bell", "rule": "bell", "name": "Homecoming Bell", "short": "New buildings spawn twice", "more": "In the round you place them. Heroes: +50% health and damage.", "text": "buildings spawn twice in the round you place them (Heroes: +50% health and damage)."},
    {"id": "r_mason", "rule": "mason", "name": "Mason's Level", "short": "Buildings of 5 or more tiles: +25% health and damage", "text": "units from buildings of 5 or more tiles get +25% health and damage."},
    {"id": "r_hammer", "rule": "hammer", "name": "Old Smith's Hammer", "short": "Upgrades past Lv 3 cost 15% less", "text": "building upgrades past Lv 3 cost 15% less."},
    {"id": "r_twin", "rule": "twin", "name": "Twin Seal", "short": "Copies cost 50% less", "more": "If the building is already in your base.", "text": "copies of buildings in your base cost 50% less gold."},
    {"id": "r_vulture", "rule": "vulture", "name": "Vulture's Eye", "short": "+50% damage to enemies below 50% health", "text": "your units deal +50% damage to enemies below 50% health."},
    {"id": "r_keystone", "rule": "keystone", "name": "Keystone", "short": "+2% health and damage per tower upgrade", "text": "each tower upgrade also gives your units +2% health and damage."},
-   {"id": "r_horn", "rule": "horn", "name": "Last Horn", "short": "At 50% tower health, all buildings spawn again", "more": "Once a battle. These units have 50% health.", "text": "once a battle, when your tower falls to 50% health, all your buildings spawn again with 50% health."},
+   {"id": "r_horn", "rule": "horn", "name": "Last Horn", "short": "At 50% tower health, all buildings spawn again", "more": "Once a battle. These units have 50% health. Living Heroes: +50% health and damage.", "text": "once, at 50% tower health, your buildings spawn again with 50% health (living Heroes: +50% health and damage)."},
    {"id": "r_satchel", "rule": "satchel", "name": "Surgeon's Satchel", "short": "Your units heal 50% each round", "more": "At the end of the round.", "text": "your units heal 50% of their health at the end of each round."},
    {"id": "r_drill", "rule": "drill", "name": "Drillmaster's Whistle", "short": "Only one unit type: +35% attack speed", "more": "Types: melee, ranged, caster, siege, flying.", "text": "while all your units are one type (melee, ranged, caster, siege or flying), they attack 35% faster."},
    {"id": "r_scales", "rule": "scales", "name": "Balanced Scales", "short": "+25% damage while your tower has less health than the enemy's", "text": "while your tower has less health than the enemy's, your units deal +25% damage."},

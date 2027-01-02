@@ -141,10 +141,12 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `towerGrow` | For each extra player the team's tower begins with this many more plain towers' life (`towerHp`). Evan: "multiplied by the number of players", so 1. |
 | `foeTowerGrow` | The same for the enemy's one tower. Evan: "In coop the enemy tower needs to scale per player", so 1. |
 | `foeTowerShots` | For each extra player the enemy's tower shoots this many times as often more, each shot a whole one. Evan: "Add the shots", so 1: once for every player, like the team's. |
-| `foeStats` | How much more health and damage the enemy's units have, as a share, for 1, 2, 3 and 4 players. |
-| `bossStats` | The same at the last boss, instead of `foeStats`: below 0, less than alone. |
+| `foeStats` | How much more health and damage the enemy's units have, as a share, for 1, 2, 3 and 4 players, up to and with the mid-run boss. |
+| `foeLate` | The same in every fight after him (elites too) but the last boss's. The same as `foeStats` for now. |
+| `foeSurge` | After the mid-run boss, the last boss's fight included, each enemy building spawns one unit more every so many rounds, for 1, 2, 3 and 4 players; 0: never. |
+| `bossStats` | The same as `foeStats` at the last boss, instead of it: below 0, less than alone. |
 | `chasmHalf` | Half the width of the chasm between two players' strips on a Sundered Field, in metres. |
-| `sunderFoe` | How much stronger still the enemy's units are there, as a share on top of `foeStats`. |
+| `sunderFoe` | How much stronger still the enemy's units are there, as a share on top of `foeStats` or `foeLate`. |
 
 ## Runs (`RUN.RUN_CFG`)
 

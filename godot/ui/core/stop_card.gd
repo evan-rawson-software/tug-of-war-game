@@ -4,6 +4,7 @@
 # An unreachable stop has no button. build(main, node, reachable, on_go) returns the panel; the map screen places it.
 extends RefCounted
 
+const RelicFrame := preload("res://godot/ui/core/relic_frame.gd")
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
@@ -105,7 +106,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				_rule(v, br.name, br.text.replace("its tower is", "the boss is") if n.type == "boss" else br.text)   # the last boss comes out with what his tower had left
 			if n.enemy.get("relic") != null:   # the difficulty tier Spoils of War
 				var nm: String = Run.RELIC(n.enemy.relic).name
-				var h := Kit.hbox(12, [Kit.icon(Icons.relic(n.enemy.relic, 96), 44)])
+				var h := Kit.hbox(12, [RelicFrame.token(n.enemy.relic, 50)])
 				h.name = "Carries"
 				v.add_child(h)
 				_rule(h, "On offer: " + nm, Run.describeRelic(n.enemy.relic).trim_prefix(nm + ": ").replace("your", "its").replace("you have", "it has"))
@@ -128,8 +129,13 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				th.name = "Types"
 				v.add_child(th)
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
-			var more := int(round(100 * (Sim.teamFoe(1 + n.extra.size(), n.type == "boss") + (float(GD.COOP_CFG.sunderFoe) if dare != null and dare.id == "sundered" else 0.0))))
+			var late := Run.pastMid(main.run, n)
+			var more := int(round(100 * (Sim.teamFoe(1 + n.extra.size(), n.type == "boss", late) + (float(GD.COOP_CFG.sunderFoe) if dare != null and dare.id == "sundered" else 0.0))))
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()) + (", units [b]+%d%%[/b] health and damage" % more if more > 0 else ""))
+			var every := int(GD.COOP_CFG.foeSurge[n.extra.size()]) if late else 0
+			if every:
+				_line(v, "Every [b]%d%s[/b] round, enemy buildings spawn [b]+1[/b]\u00a0unit" % [every, {2: "nd", 3: "rd"}.get(every, "th")])
+				v.get_child(-1).name = "Surge"
 	elif n.has("dare"):   # the Challenge says what it dares you to
 		var e: Dictionary = Run.EVENT(n.dare)
 		var h := Kit.hbox(12, [Kit.icon(Icons.dare(n.dare, 96), 44)])
