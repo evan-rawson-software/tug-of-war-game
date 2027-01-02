@@ -17,6 +17,7 @@ const Entrances := preload("res://godot/battle/entrances.gd")
 const Sleeper := preload("res://godot/battle/sleeper.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
 const OutpostView := preload("res://godot/battle/outpost_view.gd")
+const BladeView := preload("res://godot/battle/blade_view.gd")
 const Bounty := preload("res://godot/battle/bounty_text.gd")
 const Ink := preload("res://godot/ink/ink.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
@@ -35,6 +36,7 @@ var sleeper                   # sleeper.gd: the giant asleep in the middle of th
 var camera: Camera3D
 var overlay: Control
 var outpost: Node3D = null    # outpost_view.gd, in a battle with The Outpost
+var blade: Node3D = null      # blade_view.gd, in one with The Golden Blade
 var bounty: Control           # bounty_text.gd: the gold your team earns; off until a screen turns it on
 var way := L.Way.new()        # where the lane, or a Split Lane battle's two, lies on the ground
 var power                     # unit_power.gd: what the units' levels show round them
@@ -178,6 +180,11 @@ func _lay(st: Dictionary) -> void:
 		outpost = OutpostView.new(); outpost.name = "Outpost"; add_child(outpost)
 		outpost.lay(st, field)
 		outpost.taken.connect(func(team: int, at: Vector3): fx.heard.emit("captured" if team == 0 else "captured_foe", at))
+	if blade != null: blade.queue_free(); blade = null
+	if st.has("blade"):
+		blade = BladeView.new(); blade.name = "Blade"; add_child(blade)
+		blade.setup(fx, units); blade.way = way
+		blade.taken.connect(func(team: int, at: Vector3): fx.heard.emit("captured" if team == 0 else "captured_foe", at))
 
 # a unit's ability move: its model's `ability` clip once (Warband), else its attack; for the rules' ability signal
 func play_ability(unit_id: int) -> bool:
@@ -222,6 +229,7 @@ func draw(rdt: float) -> void:
 		fx.update(st, sdt, rdt, _t, units, field.towers)
 		bounty.step(st, rdt)
 		if outpost != null: outpost.tick(st, rdt)
+		if blade != null: blade.tick(st, sdt, rdt)
 		camera.h_offset = fx.jolt * 0.7 * sin(_t * 47.0); camera.v_offset = fx.jolt * sin(_t * 39.0 + 1.0)
 	fx.end_frame()
 	cpu_usec = Time.get_ticks_usec() - t0

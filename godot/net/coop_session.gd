@@ -1042,6 +1042,7 @@ static func battle_hash(st: Dictionary) -> String:
 	for u in st.units:
 		parts.append("%d:%s:%s:%s" % [u.id, _hx(u.pos), _hx(u.lat), _hx(u.hp)])
 	parts.append("%s %s" % [st.rng.a, st.gunRng.a])
+	if st.has("blade"): parts.append("blade %d,%d,%d" % [st.blade.own, st.blade.uid, st.blade.by.id if st.blade.by != null else 0])
 	return "%08x" % hash("|".join(parts))
 
 static func _hx(v) -> String:

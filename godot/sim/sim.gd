@@ -21,6 +21,7 @@ const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Twists := preload("res://godot/sim/twists.gd")
 const Cart := preload("res://godot/sim/cart.gd")
 const Outpost := preload("res://godot/sim/outpost.gd")
+const Blade := preload("res://godot/sim/blade.gd")
 const Land := preload("res://godot/sim/land.gd")
 const DragonTide := preload("res://godot/sim/dragon_tide.gd")
 
@@ -325,7 +326,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		if n > 1 and truthy(opts.get("sunder")):
 			s.strip = s.idx >> 1
 			if s.idx % 2: s.edge += float(GD.COOP_CFG.sunderFoe)
-		for id in ["outpost", "cart", "giant"]:   # an elite's own twist; late: whose strongest building comes a level higher (after the mid-run boss)
+		for id in ["outpost", "cart", "giant", "blade"]:   # an elite's own twist; late: whose strongest building comes a level higher (after the mid-run boss)
 			if s.idx % 2 and st.twists.has(id): s.edge += float(st.twists[id]["foe" if s.peak == null else "foeLate"]) * s.grow
 		# he has two roads to fill, so what he earns less is made up for; never more than that (Evan, 2026-12-17: no extra enemy gold or income)
 		if s.idx % 2 and s.twists.has("riven") and s.bonusIncome < 0: s.bonusIncome = minf(0.0, s.bonusIncome + float(s.twists.riven.income))
@@ -348,6 +349,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 	if Outpost.on(st):
 		st.laneLen *= float(st.twists.outpost.lane)
 		st.outpost = Outpost.begin()
+	if st.twists.has("blade") and not st.strips: st.blade = Blade.begin(st)
 	st.rec = opts.get("record")
 	if st.rec != null:
 		st.rec.acts = []
@@ -1065,6 +1067,7 @@ static func renew(st: Dictionary, u: Unit, spec: Dictionary, L: int, more := 0.0
 	u.hp *= u.maxHp / had
 	u.hp += (u.maxHp - u.hp) * C("heroHeal")
 	u.dmg = float(spec.dmg) * u.vet
+	if u.blade: u.maxHp *= float(st.twists.blade.hp); u.hp *= float(st.twists.blade.hp); u.dmg *= float(st.twists.blade.dmg)
 	u.star = starlight(st.sides[u.owner], u.se)
 	u.ivl = float(spec.ivl)
 	u.spd = float(spec.spd)
@@ -1985,6 +1988,7 @@ static func startRound(st: Dictionary) -> bool:
 	st.t = 0.0
 	indexUnits(st)
 	st.posIndex.load(st)
+	var new_from: int = st.nextUnit
 	for side in st.sides:
 		var si: int = side.idx
 		var tm: int = side.team
@@ -2031,6 +2035,7 @@ static func startRound(st: Dictionary) -> bool:
 				h.maxHp = float(side.rules.headsman)
 				h.hp = h.maxHp
 				st["headsman"] = h   # for the battle report: no building sent him
+	if st.has("blade"): Blade.bring(st, new_from)
 	palRefresh(st)
 	openingVolley(st)
 	return true
@@ -2434,6 +2439,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			return
 	if HeroAbilities.upAgain(st, tgt): return
 	tgt.dead = true
+	if tgt.blade: Blade.fell(st, tgt, att)   # first of all: what is left of him, gets up or is tamed is no giant
 	if tgt.bounty:
 		for s in st.sides:
 			if s.team != ts.team and cmdV(s, "tame") and (not _partners(st, s, fl) if att == null else att.owner == s.idx):
@@ -3539,6 +3545,7 @@ static func step(st: Dictionary, dt: float) -> void:
 	var living := pushApart(st, px, units)
 	if st.snares.size(): Abilities.springSnares(st, px.lo, px.hi)
 	if st.twists.has("outpost"): Outpost.step(st, dt)
+	if st.has("blade"): Blade.step(st, dt)
 	fireTowers(st, dt, px, lord)
 	if st.cart != null: Cart.step(st, dt)
 	if st.t >= px.roundTime and st.shots.size(): flyShots(st, dt, true)
@@ -4063,6 +4070,7 @@ static func endRound(st: Dictionary) -> void:
 	st.round += 1
 	st.phase = "build"
 	if st.cart != null: Cart.round_over(st)
+	if st.has("blade"): Blade.round_over(st)
 	if st.has("giant") and not st.giant.asleep and st.giant.unit.dead: sleepGiant(st)
 	st.fx.clear()
 	st.zones.clear()

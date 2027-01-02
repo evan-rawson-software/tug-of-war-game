@@ -796,6 +796,7 @@ func _build_commands() -> Array:
 				"tip": "[b][color=#f0cf85]Upgrade to Lv %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s%s" % [b.level + 1, ctl.next_level(), "" if learns.is_empty() else "\n[b]%s:[/b] %s" % [learns.name, learns.text]], "act": func(): ctl.upgrade()})
 		if ctl.can_road(): out.append(_road_cmd())
 		if ctl.can_ahead(): out.append(_ahead_cmd())
+		if ctl.can_blade(): out.append(_blade_cmd())
 		out.append({"btn": _named_cmd("PickUp"), "at": "box", "key": Keys.label("PickUp"), "glyph": "move", "cap": "Pick up", "enabled": true,
 			"tip": "[b][color=#f0cf85]Pick up %s[/color][/b]  [color=#ffe08a](%s)[/color]\nPlace it again for free, at the same level." % [def.name, Keys.label("PickUp")], "act": func(): ctl.pick_up()})
 		out.append(_sell_cmd(sp, def))
@@ -931,6 +932,13 @@ func _ahead_cmd() -> Dictionary:
 	return {"btn": _named_cmd("Road"), "at": "box", "key": Keys.label("Road"), "pic": "outpost_%d" % int(on), "cap": "Outpost", "enabled": true, "sel": on,
 		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\nUp to %d buildings, while you hold it." % ["Back to your base" if on else "Spawn at the outpost", Keys.label("Road"), int(ctl.st.twists.outpost.n)],
 		"act": func(): ctl.flip_ahead()}
+
+# The Golden Blade: whether this building's first unit brings it; a press gives it the blade
+func _blade_cmd() -> Dictionary:
+	var on: bool = ctl.shown() == ctl.bringer()
+	return {"btn": _named_cmd("Road"), "at": "box", "key": Keys.label("Road"), "pic": "blade_%d" % int(on), "cap": "Blade", "enabled": true, "sel": on,
+		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\nThe first unit it spawns starts the round with it." % ["Has the blade" if on else "Give it the blade", Keys.label("Road")],
+		"act": func(): ctl.give_blade()}
 
 func _price(c: float) -> String: return "[color=#9fe0a0]Free[/color]" if c <= 0 else UI.coin(c, 16)
 
@@ -1381,7 +1389,7 @@ func start_battle() -> void:
 
 func _fill_twists() -> void:
 	for c in twist_chips.get_children(): twist_chips.remove_child(c); c.queue_free()
-	roads = null; strips = null; track = null; lane_bars.clear(); post = null; giant_bar = null
+	roads = null; strips = null; track = null; lane_bars.clear(); post = null; blade_chip = null; giant_bar = null
 	var dare = ctl.dare()
 	var line: HBoxContainer = null   # two side by side: one over the other they hid the back row of the base
 	for t in ctl.twists() + ([dare] if dare != null else []):
@@ -1396,6 +1404,7 @@ func _fill_twists() -> void:
 		if t.id == "cart":
 			track = Widgets.CartTrack.new(); track.name = "Track"; h.add_child(track)
 		if t.id == "outpost": _make_post(p, h, ic)
+		if t.id == "blade" and ctl.st.has("blade"): _make_blade(p, h, ic)
 		if t.id == "riven": _make_roads(p); continue
 		if line == null or line.get_child_count() == 2:
 			line = HBoxContainer.new(); line.add_theme_constant_override("separation", UI.px(5)); line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1527,6 +1536,32 @@ func _post_step() -> void:
 	var tw := chip.create_tween()
 	tw.tween_property(chip, "scale", Vector2.ONE * 1.3, 0.12)
 	tw.tween_property(chip, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+# The Golden Blade: the sword on the chip has the colour of the side that has it, gold while nobody does, and jumps as it changes hands
+var blade_chip: Control
+var _blade_sword: TextureRect
+var _blade_text := ""
+var _blade_team := -2
+func _make_blade(chip: Control, row: HBoxContainer, icon: Control) -> void:
+	row.remove_child(icon); icon.queue_free()
+	_blade_sword = _pic_rect("blade_flag", 26); row.add_child(_blade_sword); row.move_child(_blade_sword, 0)
+	blade_chip = chip; _blade_text = chip.tooltip_text; _blade_team = -2
+	_blade_step()
+
+func _blade_step() -> void:
+	if blade_chip == null or not is_instance_valid(blade_chip) or not ctl.st.has("blade"): return
+	var b: Dictionary = ctl.st.blade
+	var now: int = b.by.side if b.by != null else (ctl.st.sides[b.own].team if b.own >= 0 else -1)
+	if now == _blade_team: return
+	var was := _blade_team
+	_blade_team = now
+	_blade_sword.self_modulate = Color("#ffd34f") if now < 0 else UI.side_col(now).lightened(0.3)
+	blade_chip.tooltip_text = "%s\n%s" % [_blade_text, ["Nobody has it", "You have it" if ctl.players() == 1 else "Your team has it", "The enemy has it"][now + 1]]
+	if calm or was == -2 or now < 0 or ctl.st.phase != "combat": return
+	blade_chip.pivot_offset = blade_chip.size / 2.0
+	var tw := blade_chip.create_tween()
+	tw.tween_property(blade_chip, "scale", Vector2.ONE * 1.2, 0.1)
+	tw.tween_property(blade_chip, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _pic_rect(pic: String, px: float) -> TextureRect:
 	var t := TextureRect.new(); t.name = "Flag"; t.texture = UI.icon_tex(pic); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1690,6 +1725,7 @@ func frame(dt: float) -> void:
 		pl.modulate = Color(1, 1 - j * 0.02, 1 - j * 0.02)
 	_turn_road_icons()
 	_post_step()
+	_blade_step()
 	names.follow()
 	box.follow()
 	signs.step(dt)

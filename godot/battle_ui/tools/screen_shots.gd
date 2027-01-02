@@ -9,6 +9,7 @@
 # colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --traits buildings found with a trait: their cards, a tooltip, the details, the paths, a unit; --text 1.3 the same with the Extra large text; --match how a building fares against
 # the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads (and in co-op with --coop); --wave Oren's button, ready and used (also with --text and --coop);
+# --blade The Golden Blade, from the first round to both sides having it (with --coop);
 # --last the warnings before the last round, and a battle it decides (with --coop, --players 4, --twist fog, --lose).
 extends Node
 
@@ -58,6 +59,34 @@ func _outpost_shots(pre: String) -> void:
 		await _shot(pre + "outpost%d_leap" % (5 + team * 2))
 		await _wait(5.0); scr.hud.hide_banner()
 		await _shot(pre + "outpost%d_held" % (6 + team * 2))
+
+# The Golden Blade: the sword in the lane, somebody taking it, on its way to who killed him, and the build phase after each side has it
+func _blade_shots(pre: String) -> void:
+	var setup: Dictionary = ctl.setup.duplicate(true)
+	setup.opts.twists = ["blade"]
+	if "--coop" in OS.get_cmdline_user_args(): setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+	scr.start(setup, {"record": {}})
+	await _wait(2.0)
+	scr.hud.hide_banner()
+	await _shot(pre + "blade1_build")
+	_bot(); ctl.start_round()
+	var b: Dictionary = ctl.st.blade
+	var got := {}
+	for i in 1200:
+		if ctl.st.phase == "over" or got.size() == 5: break
+		if ctl.st.phase == "build":
+			if b.own >= 0 and not got.has("own%d" % b.own):
+				got["own%d" % b.own] = true
+				await _wait(1.2); scr.hud.hide_banner()
+				if b.own == 0: ctl.select_building(ctl.bringer().uid)
+				await _wait(0.4)
+				await _shot(pre + "blade%d_mine" % (4 + b.own)); ctl.deselect()
+			_bot(); ctl.start_round(); await _wait(0.5); await _grab(pre + "blade6_comes"); scr.hud.hide_banner()
+		var was: int = b.hands
+		await _wait(0.1)
+		if b.hands > was and b.hands > 1 and not got.has("fly"): await _wait(0.1); got.fly = true; await _grab(pre + "blade3_flies")
+		elif b.by != null and not got.has("by%d" % b.by.side) and ctl.st.t > 3.0:
+			got["by%d" % b.by.side] = true; await _wait(0.7); await _grab(pre + "blade2_held%d" % (b.by.side if b.by != null else 9))
 
 # Split Lane: a card in hand, a building selected, the base with both roads, and the view turned
 func _riven_shots(pre: String) -> void:
@@ -209,6 +238,9 @@ func run(s, out_dir: String, args: Array) -> void:
 		return
 	if "--outpost" in args:
 		await _outpost_shots(pre)
+		return
+	if "--blade" in args:
+		await _blade_shots(pre)
 		return
 	if "--riven" in args:
 		await _riven_shots(pre)

@@ -150,6 +150,8 @@ class Unit:
 	var dragged: int = 0
 	var tamed: bool = false    # Fenja: an enemy she paid for (comeTamed)
 	var kin = null             # tamed: the building it came from, for its look and its card: {"def", "level", "path"}, or null
+	var blade: bool = false    # it holds the Golden Blade (blade.gd), and how big it was before
+	var bladeRad: float = 0.0
 	var giant: bool = false    # the Sleeping Giant, awake (Sim.wakeGiant): of no faction or element
 	var riseT: float = 0.0     # he is getting up: he neither acts nor can be hurt
 	var wall: float = -1.0     # while the giant sleeps ahead of it: how far it can walk, and where it strikes him (Sim.walled). -1: the way is free

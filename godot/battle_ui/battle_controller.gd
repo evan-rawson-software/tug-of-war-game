@@ -506,6 +506,30 @@ func flip_ahead() -> bool:
 	changed.emit()
 	return ok
 
+# ---------- The Golden Blade (sim/blade.gd): whose first unit brings it, while you have it ----------
+func has_blade() -> bool:
+	return not st.is_empty() and Sim.Blade.on(st) and is_build() and st.blade.own == me
+
+# the building that brings it, or null (the strongest until you pick one)
+func bringer() -> Sim.Building:
+	return Sim.Blade.bringer(st) if has_blade() else null
+
+func can_blade() -> bool:
+	if not has_blade() or looking() or sel_card != "": return false
+	var b = shown()
+	return b != null and Sim.Blade.fits(st, side(), b)
+
+func give_blade() -> bool:
+	if not can_blade() or shown() == bringer(): return false
+	var b = shown()
+	if net != null:
+		net.battle_request("blade", [b.uid])
+		return false
+	var ok := Sim.Blade.pick(st, me, b.uid)
+	if ok: acted.emit("blade", b.uid)
+	changed.emit()
+	return ok
+
 # how many spawners each team sends down each road: [[yours, theirs] on the top lane, the same on the bottom lane]
 func road_counts() -> Array:
 	var out := [[0, 0], [0, 0]]
@@ -905,7 +929,7 @@ static func net_args_ok(a: String, args) -> bool:
 	var isint := func(v): return typeof(v) == TYPE_INT
 	match a:
 		"place": return args.size() in [4, 5] and (args.size() == 4 or _is_lane(args[4])) and typeof(args[0]) == TYPE_STRING and isint.call(args[1]) and isint.call(args[2]) and (typeof(args[3]) == TYPE_BOOL or (isint.call(args[3]) and args[3] >= 0 and args[3] <= 3))
-		"sell", "lift", "aim", "tame": return args.size() == 1 and isint.call(args[0])
+		"sell", "lift", "aim", "tame", "blade": return args.size() == 1 and isint.call(args[0])
 		"put": return args.size() == 4 and args.all(isint) and args[3] >= 0 and args[3] <= 3
 		"upgrade": return args.size() == 2 and isint.call(args[0]) and (args[1] == null or args[1] in ["A", "B"])
 		"choosePath": return args.size() == 2 and isint.call(args[0]) and args[1] in ["A", "B"]
@@ -971,6 +995,9 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 		"ahead":
 			ok = Sim.Outpost.on(st) and Sim.Outpost.setAhead(st, si, args[0], args[1] == 1)
 			if mine and ok: acted.emit("ahead", args[0])
+		"blade":
+			ok = Sim.Blade.pick(st, si, args[0])
+			if mine and ok: acted.emit("blade", args[0])
 		"chooseFaction":
 			ok = Sim.chooseFaction(st, si, args[0])
 			if mine and ok: acted.emit("faction", 0)

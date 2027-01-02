@@ -53,6 +53,10 @@ const HIT := {
 const CHAMPION := 1.55
 const CHAMP_COL := Color("#ffd36a")
 const TALL := 4.6
+# who holds the Golden Blade: this much bigger, but no taller than GIANT_TALL. He grows and shrinks in GROWS seconds
+const GIANT := 1.9
+const GIANT_TALL := 5.8
+const GROWS := 0.45
 # a hero (a hero building's one unit) is drawn this much bigger, on a gold ring with four points
 const HERO := 1.25
 # the Cradle's Titans: each is drawn this much bigger than the one before, up to TITAN_MOST
@@ -177,6 +181,8 @@ class Rec:
 	var chip_t := 0.0
 	var size := 1.0               # how wide it stands: its shadow and rings
 	var big := 1.0                # a champion's body, against its own kind's
+	var own_big := 1.0            # the same without the Golden Blade
+	var giant := 0.0              # how far it has grown with that, 0 to 1
 	var tall := 1.0               # a later Titan's, against the first one's
 	var abil_t := -1.0            # seconds into a play_ability, -1 when none
 	var abil_clip := ""
@@ -541,6 +547,7 @@ func _acquire(u) -> Rec:
 	r.yaw = PI / 2 if u.side == 0 else -PI / 2
 	r.size = pow(maxf(0.8, u.rad) / 0.8, 0.8) * (1.15 if u.reborn else 1.0)
 	r.big = grown(r.kind) if u.champion else 1.0
+	r.own_big = r.big; r.giant = 0.0
 	r.tall = clampf(1.0 + TITAN_STEP * (u.nth - 1), 1.0, TITAN_MOST)
 	r.size *= r.tall
 	if u.giant: r.tall = Sleeper.awake(_st)
@@ -736,6 +743,8 @@ func model_of(u) -> String:
 static func grown_by(r: Rec) -> float:
 	return lerpf(TURN_FROM[r.kind.slug], 1.0, smoothstep(0.0, 1.0, r.form)) if r.turned and r.form < 1.0 else 1.0
 
+static func _giant_wide(r: Rec) -> float: return lerpf(1.0, 1.7, smoothstep(0.0, 1.0, r.giant))
+
 # Kaelith rears up and swells first (his clip `dragonform`), and the Dragon takes his place in the pose it ends in
 func _rears(r: Rec) -> bool:
 	if not is_dragon(r.u, _st): return false
@@ -750,6 +759,11 @@ func _turned(r: Rec, u, dt: float) -> Rec:
 		var was := grown_by(r)
 		r.form = minf(1.0, r.form + dt / TURNS)
 		r.size *= grown_by(r) / was
+	if r.giant != (1.0 if u.blade else 0.0):   # it takes the Golden Blade, or has to give it up
+		var wide := _giant_wide(r)
+		r.giant = move_toward(r.giant, 1.0 if u.blade else 0.0, dt / GROWS)
+		r.big = lerpf(r.own_big, maxf(r.own_big * 1.15, clampf(GIANT_TALL / (r.kind.crown * r.kind.scale * r.tall), 1.25, GIANT)), smoothstep(0.0, 1.0, r.giant))
+		r.size *= _giant_wide(r) / wide
 	var want := 1.0 if u.kind == "flying" and u.downT > 0.0 and not u.flying else 0.0
 	if r.down != want:
 		r.down = move_toward(r.down, want, dt / (FALLS if want else CLIMBS))

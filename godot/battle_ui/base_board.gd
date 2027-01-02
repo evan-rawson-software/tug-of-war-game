@@ -449,6 +449,10 @@ func _sync_roads(s) -> void:
 			if b.ahead <= 0: continue
 			seen[b.uid] = true
 			_road_mark(b.uid, -1, _road_spot(Sim.tilesOf(b)))
+	var blade: Sim.Building = Sim.Blade.bringer(ctl.st) if ctl.st.has("blade") and ctl.st.phase == "build" else null   # The Golden Blade: on the one that brings it
+	if blade != null and Sim.has_same(s.placed, blade):
+		seen[blade.uid] = true
+		_road_mark(blade.uid, -2, _road_spot(Sim.tilesOf(blade)))
 	for uid in _roads.keys():
 		if not seen.has(uid): _roads[uid].queue_free(); _roads.erase(uid)
 
@@ -465,8 +469,8 @@ func _road_mark(uid: int, lane: int, at: Vector3) -> void:
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(m); _roads[uid] = m
-	m.texture = load("res://godot/battle_ui/icons/%s.svg" % ("outpost_1" if lane < 0 else "road_%d" % lane))
-	m.pixel_size = 0.46 / maxf(1.0, m.texture.get_height())
+	m.texture = load("res://godot/battle_ui/icons/%s.svg" % ("blade_1" if lane == -2 else "outpost_1" if lane < 0 else "road_%d" % lane))
+	m.pixel_size = (0.46 if lane != -2 else 0.62) / maxf(1.0, m.texture.get_height())
 	m.position = at
 	m.set_meta("lane", lane)
 

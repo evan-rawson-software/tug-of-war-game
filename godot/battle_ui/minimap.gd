@@ -281,6 +281,7 @@ func _draw_marks() -> void:
 			var part: float = clampf(st.giant.dealt[i] / st.giant.max, 0.0, 1.0)
 			if part > 0.0: _marks.draw_arc(p, rr * 0.8, PI / 2, PI / 2 + (TAU if i == 0 else -TAU) * part, 24, cols[i], rr * 0.4)
 	if st.get("cart") != null and st.cart.up: _draw_cart(st, cols, e)
+	if st.has("blade") and st.blade.by == null: _draw_blade(st, e)
 	# The Outpost: a flag at the middle of the lane, in its holder's colour
 	if st.has("outpost"):
 		var at := to_map(L.wx(st.laneLen / 2.0), 0); var k := 1.25 * e
@@ -297,7 +298,7 @@ func _draw_marks() -> void:
 	var headsman = st.get("headsman")
 	for u in st.units:
 		if u.dead: continue
-		if u.lord or u.champion and not u.piece or is_same(u, headsman): crowned.append(u); continue
+		if u.lord or u.blade or u.champion and not u.piece or is_same(u, headsman): crowned.append(u); continue
 		if u.flying: air.append(u); continue
 		_put(int(u.side), _at(u), dot * _bulk(u) * AS_BIG[int(u.side)], col.call(u))
 	for u in air:
@@ -306,7 +307,7 @@ func _draw_marks() -> void:
 		_put(MARK.wing + int(u.side), p - Vector2(0, 3) * e, dot * 1.62 * _bulk(u), col.call(u))
 	for u in crowned:
 		var p := _at(u)
-		var s := dot * (2.5 if u.lord else (1.5 if u.champion else 1.9))
+		var s := dot * (2.5 if u.lord else (1.5 if u.champion and not u.blade else 1.9))
 		var body := (MARK.wing if u.flying else MARK.foot) + int(u.side)
 		if u.lord: _put(MARK.glow, p, s * 2.2, Color(1.0, 0.45, 0.12, 0.8))
 		_put(body, p, s * (1.4 if u.flying else 1.0), col.call(u))
@@ -321,6 +322,15 @@ func _draw_marks() -> void:
 		if f.get("k") == "ab" and f.get("pos") != null:
 			var a := clampf(float(f.t) * 3.0, 0, 0.9)
 			_put(MARK.glow, _at(f), dot * 2.6, Color(1, 0.9, 0.55, a * 0.7))
+
+# the Golden Blade while nobody holds it: in the lane, or while you build before the tower of whose unit brings it
+func _draw_blade(st: Dictionary, e: float) -> void:
+	var b: Dictionary = st.blade
+	var p: float = b.pos if b.own < 0 else (5.0 if st.sides[b.own].team == 0 else st.laneLen - 5.0)
+	var at := to_map(L.wx(p), b.lat if b.own < 0 else 0.0); var k := 1.35 * e
+	for q in [[3.4 * e, Color("#140c10")], [0.0, Color("#ffd34f")]]:
+		for w in [[Vector2(0, 7), Vector2(0, -12), 2.8], [Vector2(-4.5, 2.5), Vector2(4.5, 2.5), 2.2]]:   # its point up and a little over, a guard low down
+			_marks.draw_line(at + w[0].rotated(0.7) * k, at + w[1].rotated(0.7) * k, q[1], w[2] * k + q[0], true)
 
 # the Siege Cart, in the colour of who pushes it, with a point the way it goes
 func _draw_cart(st: Dictionary, cols: Array, e: float) -> void:
