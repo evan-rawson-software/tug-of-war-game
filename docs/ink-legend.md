@@ -119,8 +119,11 @@ The scenes behind the menus and at a run's stops (Evan, 2026-12-26: "do a pass o
 
 ## The run map, and the small things in a fight
 
-- The run map (`godot/ui/map/`) is made of the battlefield's own pines and rock: `godot/ui/tools/map_sprites.gd` renders them, `godot/ui/tools/paint_map.py` paints the
-  land, the sea and the mountains and scales the pieces to the sizes `war_map.gd` has always had. Leaves are lighter than in battle, so that the stops and roads stand out.
+- The run map (`godot/ui/map/`) is made of the battlefield's own pines and rock, and of places built with its kit (`godot/ui/tools/map_sites.gd`: villages, camps, ruins,
+  ships, a volcano). `godot/ui/tools/map_sprites.gd` renders them all into a folder, then `godot/ui/tools/paint_map.py` paints the land, the sea and the mountains and scales the
+  pieces; run them one after the other. `where.png` tells `war_map.gd` where something may stand. Leaves are lighter than in battle, and a pale track lies under the
+  dashes of a road, so that stops and roads stand out. Painted anew on 2027-01-02 (Evan: "The background is too plain"). `godot/ui/tools/map_shots.gd` takes pictures of it.
+- The bosses' marks on it are drawn by `Icons.boss_seal()`: the same inked badge as every other stop's, bigger, in a ring of iron teeth (mid-run boss) or flames (last boss).
 - `godot/battle/small_shots.gd` has the shapes of the archers' arrow, a siege engine's stone, the Chain hook's links and hook and the parts of a snare, in the towers'
   arrow's flat colours and pen line. Smoke and dust are `puff_ink.png` (`godot/battle/tools/paint_ink_fx.py`). The marks big attacks leave are the painted sheets
   drawn in three flat tones by `scar_ink.gdshader`. Warband and Classic keep the older ones (`battle_fx.gd`, `drawn`).
@@ -168,5 +171,5 @@ graphics card or a Steam Deck.**
   Never call `set_instance_shader_parameter` on an ink model outside `ink.gd`. `places_test` checks it.
 
 ## Pictures kept as files
-The title picture (`godot/ui/theme/textures/splash_art.jpg`) and the two bosses' keeps on the run map (`godot/ui/map/boss.png`, `midboss.png`) are taken of
+The title picture (`godot/ui/theme/textures/splash_art.jpg`) is taken of
 the ink models by `godot/ink/tools/ink_art.tscn`; `tools/blender/ink/splash.py` draws the title's sky and land behind them.
