@@ -476,9 +476,9 @@ Each comes with its commander and is never on offer.
 
 **Wavebreaker Pier** (Tidefolk Frost, Oren Highwater, spawner, Bronze, 4 tiles, 500 gold)
 - Unit: 3 x Wavebreaker, melee, Slashing damage, Medium armor. Health 64, damage 6.6 every 1s, range 2.5. Bounty 14 gold.
-- Ability: Surge: Attacks twice as fast for 5s after Oren's wave.
+- Ability: Surge: Attacks twice as fast for 5s after a kill.
 - Path A, Long swell: Surge lasts 8s. Grows 25% of 8 per level after 4.
-- Path B, Surf: The wave also gives them a 30% health shield. Grows 25% of 0.3 per level after 4.
+- Path B, Surf: Each kill also gives a 30% health shield. Grows 25% of 0.3 per level after 4.
 
 ## Hero buildings
 

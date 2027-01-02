@@ -6,8 +6,8 @@
 # Battles are lockstep, not mirrored (the host streams no unit positions): every copy runs the same battle
 # on its own battle screen from the same setup, and every building action and round start goes through the host,
 # which puts them in one order (seq) and sends them to everyone, so every copy applies the same actions in the same
-# order between the same rounds. In a fight there are two more (IN_FIGHT): each player says what their shots of the tower go for ("aim", Evan, 2026-12-25:
-# "Each player controls their own tower target"), and Oren sends his wave ("wave"). The host applies one between two of its own ticks and sends it with the tick it stands at (n, Sim's tickN),
+# order between the same rounds. In a fight there is one more (IN_FIGHT): each player says what their shots of the tower go for ("aim", Evan, 2026-12-25:
+# "Each player controls their own tower target"). The host applies one between two of its own ticks and sends it with the tick it stands at (n, Sim's tickN),
 # and every copy applies it before that same tick. So that no copy can be past it already, a guest never runs further than the host has
 # come: "bclear" says how far that is, and how many orders belong to it. A guest keeps LAG behind that, so that the messages' uneven way
 # doesn't show, by running a little slower or faster (_guest_pace). The team votes on how fast it plays (Evan, 2026-12-24: "You
@@ -75,8 +75,9 @@ var me := -1
 var _seat := -1                    # guest: the player number the room gave last; the one of a run (me) stays until its end screen closes
 var names: Array = []
 var lobby_ready: Array = []
-var lobby_leaders: Array = []      # the commander each player leads with, by player number
+var lobby_leaders: Array = []      # the commander each player leads with, or Run.RANDOM, by player number
 var my_leader := ""                # the one picked on this copy; sent as soon as the room is open
+var draw_seen := false             # Random was picked, and this run has shown who it became (main.gd _show_drawn)
 var code := ""
 var kind := ""                     # "enet" or "steam"
 var coop: Dictionary = {}          # host only: the co-op state
@@ -258,7 +259,7 @@ func set_lobby_ready(on: bool) -> void:
 
 # until someone picks, and for a name this version doesn't know: the first of them
 static func leader_id(who) -> String:
-	return str(who) if Run.GD.commander(who) != null else str(Run.COMMANDERS()[0].id)
+	return str(who) if str(who) == Run.RANDOM or Run.GD.commander(who) != null else str(Run.COMMANDERS()[0].id)
 
 func lead(who: String) -> void:
 	my_leader = who
@@ -285,7 +286,7 @@ func start_run() -> bool:
 	started = true
 	_seats = room.players.map(func(x): return {"name": x.name, "steam": x.steam, "key": x.key})
 	if _resumed.is_empty():
-		coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names, room.leaders().map(leader_id), room.endless)
+		coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names, room.leaders().map(func(l): return Run.drawn(leader_id(l))), room.endless)   # a Random pick becomes somebody here, and every copy gets that one
 		_new_save()
 	else:
 		coop = _resumed.coop
@@ -321,10 +322,11 @@ func go_on(on: bool) -> void:
 # Play again: this player goes back to the room, where nothing is left of the run
 func play_again() -> void:
 	if not run_over(): return
-	if view.commander != null: my_leader = view.commander   # still picked, also after a resumed run
+	if view.commander != null and my_leader != Run.RANDOM: my_leader = view.commander   # still picked, also after a resumed run
 	if is_host: _end_save()
 	started = false
 	_back_in_room = true
+	draw_seen = false
 	coop = {}; view = {}; battle = {}
 	pv = 0; _pend = 0; _key = ""
 	speed_votes = []; team_speed = 1; _my_speed = 0
@@ -915,9 +917,9 @@ func _guest_op(m: Dictionary) -> void:
 	if battle.ops.size() > 1 and int(battle.ops[-2].seq) > int(m.seq): battle.ops.sort_custom(func(x, y): return int(x.seq) < int(y.seq))
 	_pump()
 
-# host: a target picked in the fight, or Oren's wave. It counts from the tick the host stands at; one that comes too late (the round is over, that
+# host: a target picked in the fight. It counts from the tick the host stands at; one that comes too late (the round is over, that
 # enemy has fallen) is let go without a word on the screen
-const IN_FIGHT := ["aim", "wave"]
+const IN_FIGHT := ["aim"]
 func _host_fight(q: Dictionary) -> void:
 	var st: Dictionary = battle.ctl.st
 	if st.phase == "combat" and battle.ctl.apply_net(2 * int(q.p), q.a, q.args):

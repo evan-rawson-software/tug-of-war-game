@@ -39,7 +39,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | income | the gold a player gets every round, without bounties. `+650` beside the gold is enough | per round, salary |
 | bounty | the gold a unit is worth to the other side when it dies, and a tower at 75%, 50% and 25% health. A tower's kill pays half. On screen the coin and the number do | reward, loot, kill gold |
 | crowns | earned and spent on the map | |
-| round, build phase, combat, battle, run | round = one build phase and one combat | fight (only as a button) |
+| round, build phase, combat, battle, run | round = one build phase and one combat | fight (only as a button), wave (enemies come in rounds) |
 | saved run, resume | a co-op run on the host's computer, and going on with it (Evan's word) | load |
 | rejoin | going back into a co-op run that is being played | reconnect |
 | disconnected, left | a player's connection is lost; a player went on purpose | timed out, dropped |
@@ -47,6 +47,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | battle, market, event, Forge, reward | a place on the map, by what it is: "in the market", "before this event". For any of them: "the glowing icon", "where to go next" | stop, node, encounter |
 | deck, copy, reroll, relic, elite, boss, event, market | as in other games | pool, dare, shop (except the starting shop) |
 | challenge | an event with a harder battle and a prize | dare, bargain, oath |
+| Random | the pick that gives you any commander as the run starts | surprise, mystery |
 | Forge, Challenge | the places on the map where you upgrade a building and where a named challenge waits | Tempering Anvil, Proving Ground |
 | Bad, Poor, Average, Good, Great, Superb, Perfect | a roll, worst to best | Cracked, Dull, Fair, Fine, Choice, Masterful, Flawless |
 | Unique | a building there is only one of in a run, without a roll | legendary, relic building |
@@ -64,7 +65,6 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | teammate | the other players in co-op | partner, ally (allies are units) |
 | allies, enemies | units | friends, foes |
 | Fighter, Tank, Assassin, Glass cannon, Splash, Siege, Swarm, Support, Control, Anti-air, Scaling | what a unit is good for: one word beside its name (`docs/roles.md`) | bruiser, bulwark, nuker, AoE |
-| wave | what Oren sends ("Oren's wave"), only. Enemies come in rounds, never in waves | tide |
 | crushed | an enemy that takes more damage from Crushing Depths, in a unit's panel: "Crushed +50%" | pressured, soaked |
 | front line, back line | back line = ranged, caster and siege units | |
 

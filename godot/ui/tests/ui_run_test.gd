@@ -599,7 +599,7 @@ func _cards_fit(where: String) -> void:
 	var view := Rect2(Vector2.ZERO, main.screen.size)
 	var boxes: Array = [main.screen.find_child("Tiers", true, false).get_global_rect(), main.screen.find_child("Inspector", true, false).get_global_rect()]
 	var tops := {}
-	for c in Run.COMMANDERS():
+	for c in Run.COMMANDERS() + [CUI.RANDOM]:
 		var card: Control = main.screen._cards[c.id][0]
 		var box := card.get_global_rect()
 		tops[box.position.y] = true
@@ -610,7 +610,7 @@ func _cards_fit(where: String) -> void:
 		var wide: float = names[0].get_theme_font("font").get_string_size(names[0].text, HORIZONTAL_ALIGNMENT_LEFT, -1, names[0].get_theme_font_size("font_size")).x
 		ok(box.encloses(names[0].get_global_rect()) and wide <= names[0].size.x, "%s's name fits the card %s (%d of %d)" % [c.id, where, wide, names[0].size.x])
 		var bust: Control = card.find_child("Bust", true, false)
-		ok(CUI.has_art(c.id) and absf(bust.size.x / bust.size.y - 0.8) < 0.01, "%s's portrait isn't stretched %s (%s)" % [c.id, where, bust.size])
+		ok(CUI.is_random(c) or CUI.has_art(c.id) and absf(bust.size.x / bust.size.y - 0.8) < 0.01, "%s's portrait isn't stretched %s (%s)" % [c.id, where, bust.size])
 	ok(tops.size() == 2, "the cards stand in two rows")
 
 # the commanders: the choice fits every window and text size, they show in the top bar, their buildings and levels show
@@ -624,17 +624,18 @@ func commander_checks() -> void:
 			root.size = sz
 			main.show_screen("title"); main.start_new(true)
 			await create_timer(0.5).timeout   # the sheet has slid in
-			for c in Run.COMMANDERS():
+			for c in Run.COMMANDERS() + [CUI.RANDOM]:
 				main.screen.lead(c.id); await frames(4)
 				var view := Rect2(Vector2.ZERO, main.screen.size)
 				for n in ["Inspector", "Tiers", "Begin", c.id.capitalize()]:
 					var box: Rect2 = main.screen.find_child(n, true, false).get_global_rect()
 					ok(view.encloses(box), "%s stays on the screen at %s, %s text (%s in %s)" % [n, sz, size_, box, view])
 				var sc: ScrollContainer = main.screen.find_child("Inspector", true, false).find_children("*", "ScrollContainer", true, false)[-1]
-				if c.id == Run.COMMANDERS()[-1].id: _cards_fit("at %s, %s text" % [sz, size_])
+				if c.id == Run.RANDOM: _cards_fit("at %s, %s text" % [sz, size_])
 				ok(sc.get_child(0).size.y <= sc.size.y + 1, "%s's sheet needs no scrolling at %s, %s text (%d in %d)" % [c.id, sz, size_, sc.get_child(0).size.y, sc.size.y])
 	root.size = was; gs.access.text = "normal"; main.apply_theme()
 	ok(main.guide._present("commanders"), "the Guide finds the cards")
+	main.screen.lead("ysolt"); await frames(2)
 	main.screen.find_child("Brings", true, false).pressed.emit(); await frames(3)
 	ok(main.overlays.get_child_count() == 1, "their building's whole sheet opens")
 	main.overlays_close_all()
@@ -1022,7 +1023,7 @@ func pad_smoke() -> void:
 	await press("tow_tab_next")
 	ok(d.id == "ilvane", "pad: RB too")
 	var rows: Array = d._rows()
-	ok(rows.size() == 2 and rows[0].size() + rows[1].size() == Run.COMMANDERS().size(), "pad: the cards are in two rows")
+	ok(rows.size() == 2 and rows[0].size() + rows[1].size() == Run.COMMANDERS().size() + 1, "pad: the cards are in two rows")
 	var on_mark := func(): return d._marks.any(func(m): return m[0] == root.gui_get_focus_owner())
 	for i in rows[1].size():   # every column: down to the second row, to the difficulty, back to the same card, and up to the first row
 		rows[0][i].grab_focus(); await frames(1)
@@ -1042,12 +1043,15 @@ func pad_smoke() -> void:
 			await press("ui_right")
 			ok(root.gui_get_focus_owner() == row[i], "pad: right to %s" % row[i].name)
 		await press("ui_right")
+		if row[-1] == d._cards.random[0]:
+			ok(root.gui_get_focus_owner() == d._go, "pad: right of Random, who brings none, is New run")
+			continue
 		ok(root.gui_get_focus_owner().name == "Brings", "pad: right of the last is their building")
 		await press("ui_left")
 		ok(root.gui_get_focus_owner() == row[-1], "pad: and left of it the chosen one")
 	d._cards.magra[0].grab_focus(); await frames(1)
 	await press("tow_tab_prev")
-	ok(d.id == Run.COMMANDERS()[-1].id, "pad: LB steps from the first to the last")
+	ok(d.id == Run.RANDOM, "pad: LB steps from the first to the last")
 	d._cards.hadrum[0].grab_focus(); await frames(1)
 	await press("tow_main"); await frames(2)
 	ok(main.run.commander == "hadrum", "pad: Menu begins the run")

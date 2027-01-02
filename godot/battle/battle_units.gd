@@ -84,10 +84,6 @@ const TURN_FROM := {"dragon": 0.45, "kaelith_dragon": 1.15}      # from this sha
 const FALLS := 0.28          # a flyer brought down is on the ground in this many seconds,
 const CLIMBS := 0.6          # and up again in these
 const LEAP := 0.42           # Kaelith's leap to the back line
-const WAVE_T := 1.6          # how long the event of Oren's wave lives (dragon_tide.gd)
-const SWEPT := 8.0           # how fast those whom Oren's wave throws back slide, against SLIDE,
-const TOSS := 0.45           # how long they are off their feet,
-const FLUNG := 0.85          # and until they are where the rules have them: those walk back at once, long before the water comes, so here they are thrown further
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip", "loop"]
 # flyers that shoot: the bone each of their two blows shoots from, whose far end the shot leaves (`spit`)
 const SPITS := {"wyvern_rider": ["jaw", "tip"], "spark_drone": ["tip", "tip"], "wraith": ["hand_R", "hand_R"], "saela_sunfeather": ["tip", "tip"], "dragon": ["tip", "tip"], "thunderdrake": ["tip", "tip"], "coinwyrm": ["tip", "tip"], "moonray": ["load", "tip"], "kaelith_dragon": ["tip", "tip"], "kaelith_embermaw": ["jaw", "jaw"]}
@@ -208,12 +204,6 @@ class Rec:
 	var drop := 0.0               # and that in world units
 	var leap := -1.0              # Kaelith in the air: seconds, -1 when he isn't
 	var jump := Vector2.ZERO      # and how far off he was when he left
-	var swept := 0.0              # seconds until Oren's wave reaches it: it stays where it stood till then
-	var washed := false           # and it slides with the water
-	var wave = null               # the last wave that threw it,
-	var stood := Vector2.ZERO     # where it stood then,
-	var toss := -1.0              # seconds since the water threw it up, -1 when that is over,
-	var flung := 0.0              # and how far the rules threw it
 	var hop := -1.0               # a small copy's way out of the one it was: seconds since that fell, -1 when it has landed
 	var away := 0.0               # and how far up or down the lane it comes down first
 	var out := Vector3.ZERO       # from its own place back to where that one fell
@@ -664,7 +654,6 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 		_slid(r, slide, sdt)
 		r = _turned(r, u, fall)
 		var nx := lerpf(r.px, r.cx, alpha) + r.ox; var nz := lerpf(r.pz, r.cz, alpha) + r.oz
-		if r.toss >= 0.0: nx += r.flung * 0.6 * sin(PI * r.toss / FLUNG)
 		if r.hop >= 0.0:
 			r.hop += fall
 			var left := 1.0 - _hopped(r)
@@ -716,16 +705,12 @@ func _moved(r: Rec, u, n: int) -> void:
 	r.hauled = u.dragOn
 	if far > own + 1e-6 and not (u.dragOn or hauled):
 		var k := 1.0 - own / far
-		for f in _st.fx:
-			if f.k == "wave" and f.s != u.side and f.t > WAVE_T - (n + 1.5) * L.DT and not is_same(f, r.wave):
-				r.wave = f; r.washed = true; r.stood = Vector2(r.x, r.z); r.flung = dp * k * L.SX
-				r.swept = _reach.call(r.x) if is_same(f, _wave) else INF      # (sweep() says for how long, this very frame)
 		r.ox -= dp * k * L.SX; r.oz -= way.z(u.pos, u.lat) - way.z(u.pos - dp * k, u.lat - dl * k)
 		dp -= dp * k; dl -= dl * k
 	r.cx = L.wx(u.pos); r.cz = way.z(u.pos, u.lat)
 	r.px = r.cx - dp * L.SX / n; r.pz = way.z(u.pos - dp / n, u.lat - dl / n)
 
-# what is left of a jump slides off; Kaelith's leap runs its own course, and whom Oren's wave throws back waits for the water
+# what is left of a jump slides off; Kaelith's leap runs its own course
 func _slid(r: Rec, slide: float, sdt: float) -> void:
 	if r.leap >= 0.0:
 		r.leap += sdt
@@ -733,28 +718,11 @@ func _slid(r: Rec, slide: float, sdt: float) -> void:
 		r.ox = r.jump.x * (1.0 - k); r.oz = r.jump.y * (1.0 - k)
 		if k >= 1.0: r.leap = -1.0
 		return
-	if r.swept > 0.0:      # in the rules it is on its way back already: here it stands where it stood
-		r.swept -= sdt
-		r.ox = r.stood.x - lerpf(r.px, r.cx, _last_alpha); r.oz = r.stood.y - lerpf(r.pz, r.cz, _last_alpha)
-		if r.swept <= 0.0: r.toss = 0.0
-		return
-	if r.toss >= 0.0: r.toss += sdt; if r.toss >= FLUNG: r.toss = -1.0
-	if r.washed:
-		slide = exp(-sdt * SWEPT)
-		if absf(r.ox) < 0.1: r.washed = false
 	r.ox *= slide; r.oz *= slide
 
 # he leaves for the enemy back line: the rules have him there at once, here he flies over (dragon_tide_fx.gd)
 func leap(r: Rec) -> void:
 	r.leap = 0.0; r.jump = Vector2(r.ox, r.oz)
-
-# Oren's wave f throws everybody back: each goes as the water reaches it. reach: (world x) -> seconds from now. He may send it between
-# two ticks, so whoever it throws is seen to move (_moved) in this frame or a few later
-var _wave = null                  # the last one of his that has been seen
-var _reach := Callable()
-func sweep(f: Dictionary, reach: Callable) -> void:
-	_wave = f; _reach = reach
-	for r: Rec in recs.values(): if r.swept == INF: r.swept = reach.call(r.x)
 
 # ---------- a Dragon, and a flyer brought down ----------
 static func is_dragon(u, st: Dictionary) -> bool:
@@ -792,7 +760,7 @@ func _turned(r: Rec, u, dt: float) -> Rec:
 # the same unit in the model it has now, where it is and as it goes
 func _swap(old: Rec, u) -> Rec:
 	var r := _acquire(u)
-	for p in ["px", "pz", "cx", "cz", "x", "z", "pos", "lat", "ox", "oz", "yaw", "age", "t", "spd", "walk", "atk_t", "cd", "beat", "hit_prev", "hit_t", "swings", "seen", "hp_f", "chip", "chip_t", "tg_pos", "down", "drop", "leap", "jump", "swept", "washed", "wave", "stood", "toss", "flung", "hauled", "raised"]: r.set(p, old.get(p))
+	for p in ["px", "pz", "cx", "cz", "x", "z", "pos", "lat", "ox", "oz", "yaw", "age", "t", "spd", "walk", "atk_t", "cd", "beat", "hit_prev", "hit_t", "swings", "seen", "hp_f", "chip", "chip_t", "tg_pos", "down", "drop", "leap", "jump", "hauled", "raised"]: r.set(p, old.get(p))
 	if r.turned: r.form = 0.0; r.size *= grown_by(r)
 	if power:
 		power.drop(old)
@@ -925,7 +893,7 @@ func _attack_time(k: Kind, cd: float, atk_t: float, ivl: float, in_r: bool, whic
 # where unit r's swing is (_attack_time), choosing at the start of each one whether it is a flourish: with power
 # (level 4 and up) every few blows are, and the blow lands at the same moment either way
 func _swing(r: Rec, u) -> float:
-	var ivl: float = r.beat if u.trPace and r.beat > 0.0 else u.ivl      # (Rage, Fire dance)
+	var ivl: float = r.beat if (u.trPace or Sim.quickened(_st, u) > 1.0) and r.beat > 0.0 else u.ivl      # (Rage, Fire dance, Oren)
 	var ca := _attack_time(r.kind, u.cd, r.atk_t, ivl, r.in_r, _which(r))
 	if ca < 0.0 or ca < r.ca_prev - 1e-4:
 		var n: int = EVERY[r.look.stage]
@@ -1052,14 +1020,12 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		elif q < 1.3: wide = 1.0 + 0.28 * sin(PI * (q - 1.0) / 0.3)      # it lands
 	y += r.lift - r.drop
 	if r.leap >= 0.0: y += 2.6 * 4.0 * (r.leap / LEAP) * (1.0 - r.leap / LEAP)
-	if r.toss >= 0.0 and r.toss < TOSS and not dying: y += (0.5 if power != null and power.calm else 1.3) / maxf(1.0, r.size) * 4.0 * (r.toss / TOSS) * (1.0 - r.toss / TOSS)
 	if r.come:
 		var sh := entrances.shape(r)
 		s *= sh.x; wide /= sh.y
 		entrances.along(r)
 	var fl := Vector4.ZERO if dying or not r.grand or r.abil_t >= 0 or r.come else _flourish(r)
 	if r.come: fl.z = entrances.roll(r)
-	if r.toss >= 0.0 and r.toss < TOSS and not dying: fl.z -= (0.25 if power != null and power.calm else 0.7) * sin(PI * r.toss / TOSS)      # on its back in the water
 	if r.down > 0.0 and not dying and not (power and power.calm): fl.w += 0.13 * r.down * sin(r.t * 7.0)      # it struggles to get up
 	y += fl.x * s
 	var fxx := sin(r.yaw); var fzz := cos(r.yaw)
@@ -1077,7 +1043,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		f.x = clampf(u.hit / 0.15, 0.0, 1.0) * (0.45 if r.boss or u.giant else 1.0)   # these two are always being struck
 		if r.come: f.x = -entrances.flat(r)      # new: still a cutout in its side's colour
 		f.y = 1.0 if u.frozenT > 0 else 0.0
-		f.z = 1.0 if u.cloaked or u.vanishT > 0 and r.leap < 0.0 or absf(r.ox) > BLINK and r.leap < 0.0 and not r.washed else 0.0   # a blink across the lane is a shadow while it slides
+		f.z = 1.0 if u.cloaked or u.vanishT > 0 and r.leap < 0.0 or absf(r.ox) > BLINK and r.leap < 0.0 else 0.0   # a blink across the lane is a shadow while it slides
 		if r.aw > 0 and r.anim in SWINGS:
 			f.w = maxf(0.0, 1.0 - absf(ap.current_animation_position - r.aw_hit) / 0.3) * r.aw
 	if not f.is_equal_approx(r.fx):

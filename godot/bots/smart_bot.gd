@@ -35,7 +35,6 @@ const DEFAULTS := {
 	                    # rates is set, "danger" the one in reach that deals the most damage, "worst" the one that deals the least
 	"toll": 0.8,        # Ysolt: how much of the gold that a building's units will bring as they die it takes off the price in its head
 	"one": 0.6,         # Ilvane: a new building of her tower's element counts this much more
-	"wave": true,       # Oren: sends his wave (Sim.DragonTide.wave) as soon as it does much, looked at twice a second
 	"army": 1.0,        # Magra: one more building counts this much of what it adds to all the others
 	"pooled": 0.15,     # Ozrith: what one more different building is worth for what its units can do, as a share of the whole army
 	"tower": 0,         # upgrades the tower to this level (0: never, as the aim for win rates is set)
@@ -396,18 +395,6 @@ func aim(st: Dictionary) -> void:
 		if worth > most: most = worth; best = e.id
 	Sim.aimTower(st, me, best)
 
-# Oren's wave: when many enemies press on his army or his tower, or his army is hurt
-func wave(st: Dictionary) -> void:
-	if not o.wave or st.tickN % 10 != 0 or not Sim.DragonTide.canWave(st, me): return
-	var near := 0
-	var hurt := 0.0
-	var full := 1.0
-	for e: Sim.Unit in st.bySide[1]: if not e.dead and e.pos < Sim.C("towerRng"): near += 1
-	for u: Sim.Unit in st.bySide[0]:
-		if u.dead: continue
-		full += u.maxHp; hurt += u.maxHp - u.hp
-	if near >= 3 or hurt > 0.3 * full or st.t > Sim.C("roundTime") - 6: Sim.DragonTide.wave(st, me)
-
 # plays a battle to its end (or max_rounds); true when side 0 won
 func fight(st: Dictionary, ids: Array, want := "", max_rounds := 60) -> bool:
 	var dt := float(GD.CFG.dt)
@@ -416,6 +403,5 @@ func fight(st: Dictionary, ids: Array, want := "", max_rounds := 60) -> bool:
 		Sim.startRound(st)
 		while st.phase == "combat":
 			aim(st)
-			wave(st)
 			Sim.tick(st, dt)
 	return Value.won(st)

@@ -249,6 +249,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	_show_rerolled.call_deferred()
 	_show_loop.call_deferred()
 	_show_unique.call_deferred()
+	_show_drawn.call_deferred()
 	_show_invite.call_deferred()
 	if again:
 		if _acted: _refreshed_at = Time.get_ticks_msec()   # a partner's purchase redraws a market too, and must not swallow your click
@@ -536,6 +537,20 @@ func _unique_shelf():
 	var o = run.get(screen_name)
 	if o == null or o.get("unique") == null or o.get("unique_seen", false) or o.get("prize") != null or o.get("boons") != null or o.get("relics") != null and not o.relics.is_empty(): return null
 	return o
+# Random was picked: who it became, as the starting shop opens (in co-op on the copy of whoever picked it)
+var _drew := false
+func _show_drawn() -> void:
+	var drew := func() -> bool: return screen_name == "start_shop" and not run.is_empty() and (coop.my_leader == Run.RANDOM and not coop.draw_seen if coop != null else _drew)
+	if not drew.call(): return
+	while guide.active() and is_instance_valid(screen) and drew.call(): await get_tree().process_frame
+	if not drew.call(): return
+	if coop != null: coop.draw_seen = true
+	_drew = false
+	if instant: return
+	var w := UniqueReveal.new(); w.main = self
+	overlays.add_child(w)
+	w.build_commander(Run.commander(run))
+	focus_default()
 func _run_key() -> String:
 	return "%s/%s" % [str(run.get("seed")), str(run.get("unique"))]
 
@@ -597,7 +612,8 @@ func start_new(sure := false) -> void:
 
 func begin(leader: String, tier: int, without_end := false) -> void:
 	progress.choose(leader, tier, without_end)
-	new_run(tier, leader, without_end)
+	_drew = leader == Run.RANDOM
+	new_run(tier, Run.drawn(leader, progress.can_lead(0 if without_end else tier)), without_end)
 
 func new_run(tier := 0, leader = null, without_end := false) -> void:
 	var seed_v := randi() % 1000000000

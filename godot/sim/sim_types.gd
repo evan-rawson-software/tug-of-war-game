@@ -280,8 +280,8 @@ class Unit:
 		return tauntT <= 0 and (e.pos < pos if side == 0 else e.pos > pos) and safeFrom(e) and not (trBackline and e.kind != "melee") and not (flying and (alone or (line >= 0 and absf(e.pos - line) <= 5)))
 
 	# a step with nobody to fight: up to an enemy that is out of sight for a moment, till it could strike it, and there it stands (Evan,
-	# 2026-12-28: "the units were attacking each other but also moving towards the enemy tower"). Else on to the enemy tower, or to where
-	# a flyer waits
+	# 2026-12-28: "the units were attacking each other but also moving towards the enemy tower"). Else on to the enemy tower, or
+	# back to whoever is past the last flyers of an army
 	func onward(step: float) -> void:
 		walks = true
 		if wait != null and not wait.dead:
@@ -529,7 +529,6 @@ class SideState:
 	var towerCd: float = 0.0   # co-op: each player's own shots of the shared tower wait on their side's
 	var gunRest: bool = true   # co-op: nobody was in reach, so the first shot at the next one comes a moment later (towerFires)
 	var aim: int = 0           # the enemy (Unit.id) this player has the tower shoot at; 0: the nearest (aimTower)
-	var siegeT: Array[float] = [-1.0, -1.0, -1.0, -1.0]   # for each lane it can have units in (strip k of a split lane, 0 a whole one), until when (st.time) a unit of its on the ground there has just struck the enemy tower
 	var cells = {}       # Vector2i -> uid
 	var unlocked = {}    # Vector2i -> true
 	var placed: Array = []   # of Building
@@ -562,7 +561,6 @@ class SideState:
 	var bounty: float = 0.0       # gold from bounties in the whole battle (pay)
 	var bountyRound: float = 0.0  # and since this round of combat began
 	var thunderT: float = 0.0
-	var waveRound: int = 0        # Oren: the round he last sent his wave in
 	var shotN: int = 0            # Oren: how often his tower has shot
 	var thunderDmg: float = 0.0
 	# Only for the screen (battle_ui/bonus_signs.gd), nothing here reads it: what its big bonuses did since this round of combat began. A faction's

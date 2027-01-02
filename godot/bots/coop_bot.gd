@@ -116,7 +116,6 @@ func _fight(setup: Dictionary, hands: Array) -> Array:
 			early.append(snappedf(army[0] / maxf(1.0, army.reduce(func(a, x): return a + x, 0.0)), 0.001))
 		while st.phase == "combat":
 			for p in team.size(): if not coop.away[p]: hands[p].aim(st)
-			for p in team.size(): if not coop.away[p]: hands[p].wave(st)
 			Sim.tick(st, dt)
 			if met < 0:
 				var px: Sim.PosIndex = st.posIndex

@@ -26,7 +26,6 @@ const PLAYS := {
 	"tentacle": ["tentacle", [0.05, 0.14, 0.25, 0.34], [["n_nereza", 0, -4, 0, 3, {"splash": {"r": 3.0, "pct": 0.5}, "tentacle": true}], ["t_earth", 0, 3, 0, 9]] + FOES],
 	"depths": ["", [0.3, 1.2, 2.2, 3.2], [["t_earth", 0, 3, 0, 9], ["c_pier", 0, 3, 2, 9], ["c_pier", 0, 3, -2, 9]] + FOES],
 	"abyss": ["abyss", [0.08, 0.25, 0.5, 0.8], [["t_earth", 0, 3, 0, 9], ["c_pier", 0, 3, 2, 9], ["c_pier", 0, 3, -2, 9]] + FOES],
-	"wave": ["wave", [0.25, 0.45, 0.6, 0.8, 1.2], [["t_earth", 0, 3, 0, 5], ["c_pier", 0, 3, 2, 5, {}], ["c_pier", 0, 3, -2, 5, {}]] + FOES],
 }
 
 var Sim; var GD; var L
@@ -61,7 +60,6 @@ func _play(id: String) -> void:
 	if id in ["dragon"]: side.levels["Dragonkin"] = 6
 	elif id == "wrath": side.levels["Dragonkin"] = 4
 	elif id in ["depths", "abyss"]: side.levels["Tidefolk"] = 6 if id == "abyss" else 4
-	elif id == "wave": side.cmd = GD.RUN.COMMANDERS.filter(func(c): return c.id == "oren")[0]
 	for c in row[2]:
 		var def: Dictionary = GD.DEF[c[0]]; var spec: Dictionary = def.unit.duplicate(true); spec.hp = float(spec.hp) * c[4]
 		if c.size() > 5: spec.traits.merge(c[5], true)
@@ -76,8 +74,7 @@ func _play(id: String) -> void:
 	var hit = null
 	for f in 24 * 12:
 		if row[0] == "": break
-		if id == "wave" and f == 24: Sim.DragonTide.wave(st, 0)
-		else: _step()
+		_step()
 		for e in st.fx: if (e.a if e.k == "ab" else e.k) == row[0]: hit = e
 		if hit != null: break
 	if hit == null and row[0] != "": print(id, " never came"); return

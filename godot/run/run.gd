@@ -353,6 +353,13 @@ static func defFor(e, copy: int = 0):
 
 # ---- commanders (RUN.COMMANDERS) ----
 # run.commander is the id of the one who leads the run; runs from before there were any, and training runs, have none.
+# the pick that is nobody yet (Evan, 2027-01-01: "Random starting class option"): whoever starts the run draws one with drawn(), so a run
+# itself, its save and Run history only ever know the real one
+const RANDOM := "random"
+static func drawn(who: String, from: Array = []) -> String:
+	if who != RANDOM: return who
+	return (COMMANDERS().map(func(c): return c.id) if from.is_empty() else from).pick_random()
+
 static func COMMANDERS() -> Array:
 	return GD.RUN.COMMANDERS
 
