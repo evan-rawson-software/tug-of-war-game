@@ -74,7 +74,7 @@ const BADGE := {
 	"event": ["#4b3c7a", "M8.8 8.8a3.3 3.3 0 1 1 4.8 2.9c-1 .6-1.6 1.2-1.6 2.6M12 17.6v.4"],
 	"proving": ["#1f2430", "M12 3.500v11.500M8.500 14.500h7M12 15v4.500M6.200 5c-3.600 4-3.600 10 0 14M17.800 5c3.600 4 3.600 10 0 14"],
 	"upgrade": ["#a24a1c", "M3.5 8h11c.4 2.6 2.4 4 6 4v1.2h-6.3l.9 3.3h2v2.2H6.9v-2.2h2l.9-3.3H8.5C5 13.2 3.5 11.2 3.5 8z"],
-	# the mid-run boss's keep (Evan, 2026-12-19: "Both")
+	# the mid-run boss (Evan, 2026-12-19: "Both"); on the map both bosses have marks of their own (SEAL)
 	"midboss": ["#7A2836", "M5 20V8h3v2.5h2.5V8h3v2.5H16V8h3v12zM10.5 20v-4.5a1.5 1.5 0 0 1 3 0V20"],
 }
 
@@ -162,6 +162,22 @@ static func footprint(cells: Array, cell := 16) -> Texture2D:
 		if Vector2i(c.x, c.y + 1) in cells: grid += "<path d=\"M%s %dh7.6\" stroke=\"#6e4a16\"/>" % [x + 1.2, y + 10]
 	var svg := "<svg viewBox=\"0 0 %d %d\"><g fill=\"#2a1806\">%s</g><g fill=\"#e2b45a\">%s</g><g fill=\"none\" stroke=\"#fff0c0\" stroke-width=\"1.1\" stroke-linecap=\"round\">%s</g></svg>" % [sz.x, sz.y, edge, face, grid]
 	return from_svg("foot/" + str(cells), svg, int(maxf(sz.x, sz.y) * cell / 10.0 * 2.0))
+
+# an aura's reach before Lattice Compass and with it: the building in the middle and the tiles it reaches, in green
+static func reach(n: int, cell := 24) -> Texture2D:
+	var side := (2 * n + 1) * 10
+	var svg := ""
+	for far in [false, true]:
+		var left := side + 14 if far else 0
+		svg += "<rect x=\"%d\" width=\"%d\" height=\"%d\" rx=\"3\" fill=\"#2a1806\"/>" % [left, side + 4, side + 4]
+		for y in 2 * n + 1:
+			for x in 2 * n + 1:
+				var away := absi(x - n) + absi(y - n)
+				svg += "<rect x=\"%s\" y=\"%s\" width=\"9\" height=\"9\" rx=\"1.4\" fill=\"%s\"/>" % [left + x * 10 + 2.5, y * 10 + 2.5, "#f2c14e" if away == 0 else "#7fc24a" if far or away == 1 else "#8b7a5e"]
+	var m := side / 2 + 2
+	svg += "<path d=\"M%d %dh3.5v-3l5 5-5 5v-3h-3.5z\" fill=\"#2a1806\"/>" % [side + 5, m - 2]
+	var w := side * 2 + 18
+	return from_svg("reach/%d" % n, "<svg viewBox=\"0 0 %d %d\">%s</svg>" % [w, side + 4, svg], int(w * cell / 10.0 * 2.0))
 
 # a piece of land: the same tiles as green turf
 static func plot(cells: Array, cell := 16) -> Texture2D:
@@ -287,6 +303,34 @@ static func badge(type: String, px := 128, lit := false) -> Texture2D:
 static func map_glyph(type: String, px := 128) -> Texture2D:
 	var d: String = BADGE.get(type, BADGE.battle)[1]
 	return from_svg("mapg/" + type, "<svg viewBox=\"0 0 24 24\"><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\" stroke=\"#1a0d06\" stroke-opacity=\".5\" stroke-width=\"3.6\"/><path d=\"%s\" stroke=\"#fff6dc\" stroke-width=\"2.3\"/></g></svg>" % [d, d], px)
+
+# the two bosses' seals on the War Map: the same inked badge as every other stop, bigger, in a ring of iron teeth or of flames. Each reaches the picture's edge;
+# its face is as wide as 0.63 of it. past: beaten, faded like the other stops you have passed
+const SEAL := {
+	"midboss": {"face": "#6d1c2e", "rim": ["#c4c0b6", "#8b8a8c"], "glyph": "M7.5 11.500L5 4l5.800 3.800L16 2l5.200 5.800L27 4l-2.500 7.500zM8 15h16v6.500c0 4.200-3.800 6.800-8 8.500-4.200-1.700-8-4.300-8-8.500zM16 18v7.500M11 19.500h1.800M19.200 19.500h1.800"},
+	"boss": {"face": "#1d1218", "rim": ["#f0702a", "#ffc04a"], "glyph": "M8.500 13.500C4.800 10 7 6.500 6 2.500c3.300 1.300 5 3.200 5.600 5.500C12.300 5.200 13.800 3 16 .8c2.200 2.200 3.700 4.400 4.400 7.200.6-2.300 2.300-4.200 5.600-5.500-1 4 1.200 7.500-2.500 11M8 13.500h16c1.200 4.300.6 7.600-2.500 9.700V29h-11v-5.800C7.400 21.100 6.800 17.800 8 13.500zM11.300 17.300l3 1.700M20.700 17.300l-3 1.700M14 25.500V29M18 25.500V29"}}
+
+static func boss_seal(type: String, past := false, px := 384) -> Texture2D:
+	var S: Dictionary = SEAL[type]
+	var fade := func(c: String) -> String: return "#" + (Color(c).lerp(Color("#8d7a5c"), 0.45).to_html(false) if past else Color(c).to_html(false))
+	# the ring round it: n teeth from a to b wide, each a straight spike or a flame that bends
+	var ring := func(a: float, b: float, grow: float) -> String:
+		var n := 12 if type == "midboss" else 14
+		var d := ""
+		for i in n:
+			var at := func(k: float, r: float) -> String: return "%.2f %.2f" % [64 + sin((i + k) / n * TAU) * r, 64 - cos((i + k) / n * TAU) * r]
+			var tip: float = b - (0.0 if i % 2 == 0 else (5.0 if type == "midboss" else 8.0))
+			if type == "midboss": d += "M%sL%sL%sL%sz" % [at.call(-0.42 - grow, a), at.call(-0.13 - grow * 0.6, tip - 5), at.call(0.0, tip), at.call(0.42 + grow, a)]
+			else: d += "M%sQ%s %sQ%s %sz" % [at.call(-0.55 - grow, a), at.call(-0.34 - grow, lerpf(a, tip, 0.75)), at.call(0.30, tip), at.call(0.20 + grow, lerpf(a, tip, 0.45)), at.call(0.62 + grow, a)]
+		return d
+	var svg := "<svg viewBox=\"0 0 128 128\"><circle cx=\"64\" cy=\"67\" r=\"50\" fill=\"#0d0705\" opacity=\".35\"/>"
+	svg += "<path d=\"%s\" fill=\"#1f130b\" stroke=\"#1f130b\" stroke-width=\"4.500\" stroke-linejoin=\"round\"/>" % ring.call(40.0, 60.0, 0.0)
+	svg += "<path d=\"%s\" fill=\"%s\"/>" % [ring.call(40.0, 60.0, 0.0), fade.call(S.rim[0])]
+	svg += "<path d=\"%s\" fill=\"%s\"/>" % [ring.call(40.0, 53.0, -0.16), fade.call(S.rim[1])]
+	svg += "<circle cx=\"64\" cy=\"64\" r=\"47\" fill=\"#3a2414\"/><circle cx=\"64\" cy=\"64\" r=\"44.500\" fill=\"#f3e3b8\"/><circle cx=\"64\" cy=\"64\" r=\"41\" fill=\"%s\"/>" % fade.call(S.face)
+	svg += "<circle cx=\"64\" cy=\"64\" r=\"37.500\" fill=\"none\" stroke=\"#f3e3b8\" stroke-opacity=\".35\" stroke-width=\"1.200\"/>"
+	svg += "<g transform=\"translate(35.200 34) scale(1.800)\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\" stroke=\"#1a0d06\" stroke-opacity=\".5\" stroke-width=\"3.600\"/><path d=\"%s\" stroke=\"#fff6dc\" stroke-width=\"2.100\"/></g></svg>" % [S.glyph, S.glyph]
+	return from_svg("seal/%s/%s" % [type, past], svg, px)
 
 # a controller button glyph (Xbox and Steam Deck letters; docs/controls.md)
 static func pad_glyph(action: String, px := 34) -> Texture2D:

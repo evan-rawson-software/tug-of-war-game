@@ -17,6 +17,7 @@ const GD := preload("res://godot/sim/game_data.gd")
 const Rng := preload("res://godot/sim/rng.gd")
 const Abilities := preload("res://godot/sim/abilities.gd")
 const HeroAbilities := preload("res://godot/sim/hero_abilities.gd")
+const HeroXp := preload("res://godot/sim/hero_xp.gd")
 const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Twists := preload("res://godot/sim/twists.gd")
 const Cart := preload("res://godot/sim/cart.gd")
@@ -305,7 +306,6 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		s.head = (x.get("head") if x.get("head") != null else {}).duplicate()
 		s.rules = (x.get("rules") if x.get("rules") != null else {}).duplicate()
 		s.dare = x.get("dare")
-		if truthy(s.rules.get("loan")): s.gold += C("loanGold")
 		if x.has("land"):   # a run's battle: its base is small and grows with land
 			s.land = x.land.map(func(k): return Vector2i(int(k) % 8, int(k) / 8))
 			s.landSeed = int(orf(enemy.get("seed"), 1.0))
@@ -337,7 +337,6 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		if s.twists.has("crumble") and s.idx < 2: s.towerHp = jround(s.towerHp * float(s.twists.crumble.life))
 		setUnlocked(s, 1)
 		recount(s)
-	if n > 1: _allied(sides)
 	if st.has("giant"):
 		st.giant.max = jround(float(st.twists.giant.hp) * n * giantK(st))
 		st.giant.hp = st.giant.max
@@ -358,25 +357,6 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		EnemyAi.aiBuild(st)
 	return st
 
-# the faction most of these buildings are of, copies once (most: up to this many, Pell's); of equals, the first in the list
-static func topFaction(defs: Array, most := 1) -> String:
-	var c := tagCounts(defs, {COPIES: most})
-	return GD.FACTIONS.reduce(func(m, k): return k if c.get(k, 0) > c.get(m, 0) else m) if defs.size() else ""
-
-# the relic Allied Standard (teams only): the faction its owner brought most of counts 1 higher for the whole team
-static func _allied(sides: Array) -> void:
-	var more := {}   # team -> {faction or element: how much}
-	for s: SideState in sides:
-		if not truthy(s.rules.get("allied")): continue
-		var t: Dictionary = more.get_or_add(s.team, {})
-		var top := topFaction(s.loadout, int(cmdV(s, "copies", 1.0)))
-		if top != "": t[top] = t.get(top, 0) + int(C("allied"))
-	for s: SideState in sides:
-		if not more.has(s.team): continue
-		s.tagBonus = s.tagBonus.duplicate() if s.tagBonus != null else {}
-		for tag in more[s.team]: s.tagBonus[tag] = s.tagBonus.get(tag, 0) + more[s.team][tag]
-		recount(s)
-
 static func logAct(st: Dictionary, si: int, a: Array) -> void:
 	if si == 0 and st.rec != null:
 		st.rec.acts.append([st.round] + a)
@@ -388,6 +368,7 @@ static func snapshot(side: SideState) -> Dictionary:
 		var e = [b.def.id, b.x, b.y, b.rot, b.level, b.harvest]
 		if b.path != null:
 			e.append(b.path)
+		elif isHero(b.def): e.append(HeroXp.of(side, b.def))
 		bl.append(e)
 	var out := {"b": bl, "mine": side.mine, "towerLvl": side.towerLvl}
 	if side.stored.size(): out.out = side.stored.map(func(b): return b.def.id)
@@ -428,7 +409,8 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 			b.both = truthy(side.rules.get("both")) and def.kind == "spawner"
 		b.level = level
 		b.harvest = int(orf(harvest, 0.0))
-		b.path = path if (path == "A" or path == "B") else null
+		b.path = path if path is String and (path == "A" or path == "B") else null
+		if isHero(def): HeroXp.recorded(side, b, 0 if path == null else int(path))
 		next.append(b)
 		for c in tiles(def, rt):
 			side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
@@ -665,6 +647,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	if truthy(side.head.get(def.id)):
 		b.level += int(side.head[def.id])
 	b.level += int(cmdV(side, "levels"))
+	if isHero(def): HeroXp.placed(side, b)
 	logAct(st, si, ["place", defId, x, y, rt] + ([b.strip] if riven(st) else []))
 	return b
 
@@ -896,10 +879,11 @@ static func auraTouch(side: SideState, b) -> Array:
 static func freeUpgrade(side: SideState, b: Building) -> bool:
 	return side.masterwork and side.lv("Dwarves") >= 6 and b.level < int(C("masterworkTo"))
 
+# (a hero's level isn't for sale: he earns it, see hero_xp.gd)
 static func upgradeCost(side: SideState, b: Building) -> float:
+	if isHero(b.def): return INF
 	if freeUpgrade(side, b): return 0.0
 	var c = float(b.def.cost) * (C("upBase") + C("upStep") * (b.level - 1))
-	if isHero(b.def): c *= C("heroUp")
 	var lv = side.lv("Dwarves")
 	c *= beggar(side, b.def)
 	if wide(side, "Dwarves") or (lv >= 2 and b.def.faction == "Dwarves"):
@@ -909,14 +893,14 @@ static func upgradeCost(side: SideState, b: Building) -> float:
 	return priced(c * cmdV(side, "upgrades", 1.0))
 
 static func needsPath(b: Building, L: int) -> bool:
-	return not isHero(b.def) and L >= int(C("pathLevel")) and b.path == null and not b.both
+	return not isHero(b.def) and L >= int(C("pathLevel")) and b.path == null
 
 static func upgrade(st: Dictionary, si: int, uid: int, path = null) -> bool:
 	var side: SideState = st.sides[si]
 	var b = byUid(side, uid)
 	if st.phase != "build" or b == null:
 		return false
-	if b.held: return false   # not from the inventory
+	if b.held or isHero(b.def): return false   # not from the inventory
 	var need = needsPath(b, b.level + 1)
 	if need and path != "A" and path != "B":
 		return false
@@ -957,7 +941,18 @@ static func pathVal(b, L: int = 0) -> float:
 	return float(p.v) * pathK(L if L else b.level) if truthy(p.get("grow")) else float(p.v)
 
 static func mineCost(side: SideState):
-	return null if side.mine >= int(C("mineMax")) or side.twists.has("veins") else priced((C("mineBaseCost") + C("mineStepCost") * side.mine) * cmdV(side, "mineCost", 1.0))   # Hadrum: half of it
+	var step := C("foeMineStepCost") if side.team == 1 else C("mineStepCost")
+	return null if side.mine >= int(C("mineMax")) or side.twists.has("veins") else priced((C("mineBaseCost") + step * side.mine) * cmdV(side, "mineCost", 1.0))   # Hadrum: half of it
+
+# what the gold mine brings a round at a level (its own, when none is given). Each level of a player's brings mineIncomeStep more than the one before
+# (Evan, 2027-01-02: later ones were "not worth it"); the enemy's stays as it was, as it gets no extra gold
+static func mineIncome(side: SideState, level := -1) -> float:
+	var n: int = side.mine if level < 0 else level
+	return C("mineIncome") * n + (0.0 if side.team == 1 else C("mineIncomeStep") * n * (n - 1) / 2.0)
+
+# what the next level adds to it, and in how many rounds that has paid for the level
+static func mineGain(side: SideState) -> float: return mineIncome(side, side.mine + 1) - mineIncome(side)
+static func minePays(side: SideState) -> int: return ceili(float(mineCost(side)) / mineGain(side))
 
 static func towerCost(side: SideState):
 	return null if side.towerLvl >= int(C("towerMax")) else C("towerUpCost") + C("towerUpStep") * side.towerLvl
@@ -1044,16 +1039,13 @@ static func baseIncome(round_n: int, side: SideState = null) -> float:
 	return C("baseIncome") + C("incomeGrowth") * (round_n - 1) + own
 
 static func incomePreview(side: SideState, round_n: int = 1) -> float:
-	return baseIncome(round_n if round_n else 1, side) + C("mineIncome") * side.mine + side.bonusIncome - owed(side)
+	return baseIncome(round_n if round_n else 1, side) + mineIncome(side) + side.bonusIncome
 
-# the relic Debtor's Purse: what it takes back each round
-static func owed(side: SideState) -> float:
-	return C("loanBack") if truthy(side.rules.get("loan")) else 0.0
 
 # ---------- heroes ----------
 # A hero building has one unit and never more: a hero who learns an ability at each level up to the 5th (Evan, 2026-12-29: "These buildings
 # only spawn a single unit and that unit has abilities that unlock each level up to level 5"). `abilities` in the data holds them, each with
-# the traits it gives; it has no upgrade paths
+# the traits it gives; it has no upgrade paths, and its level is the hero's own, which he earns in battle (hero_xp.gd)
 static func isHero(def: Dictionary) -> bool: return def.get("hero", false)
 
 # what a hero knows at this level
@@ -1119,11 +1111,11 @@ static func arrivalUnit(def: Dictionary, L: int) -> Dictionary:
 	var k := heroMult(L) if isHero(def) else levelMult(L)
 	return def.unit if L <= 1 else def.unit.merged({"hp": def.unit.hp * k, "dmg": def.unit.dmg * k}, true)
 
-# those numbers u with the relic Broodmother's Egg: one more of them and each weaker; a hero is weaker too, and stronger in place of a second one (for cards)
-static func hatched(def: Dictionary, u: Dictionary) -> Dictionary:
-	var one := isHero(def)
-	var k := C("egg") * (1 + C("heroMore") * C("eggN") if one else 1.0)
-	return u.merged({"n": float(u.n) + (0.0 if one else C("eggN")), "hp": u.hp * k, "dmg": u.dmg * k}, true)
+# the relic Broodmother's Egg: how many more a building that sends eggMin or more by itself sends in this round. Never a hero's
+static func hatched(rules: Dictionary, def: Dictionary, u: Dictionary, nth: int) -> float:
+	return C("eggN") if nth % int(C("eggEvery")) == 0 and brooding(rules, def, u) else 0.0
+static func brooding(rules: Dictionary, def: Dictionary, u: Dictionary) -> bool:
+	return truthy(rules.get("egg")) and not isHero(def) and float(u.n) >= C("eggMin")
 
 static func _apply(s: Dictionary, m: Dictionary) -> void:
 	if m.has("traits"):
@@ -1149,7 +1141,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "rad": u.get("rad", 0), "traits": u.traits.duplicate(), "sup": []}
 	if isHero(b.def):
 		for a in known(b.def, L): s.traits.merge(a.gives, true)
-	if shares(side) or not is_same(made, b.def): _spread(side, b, s.traits)   # a Casting Floor's own trait too
+	if not is_same(made, b.def): _spread(side, b, s.traits)   # a Casting Floor's own trait too
 	if cmdV(side, "pooled"): _pool(side, b, s.traits)   # Ozrith
 	if truthy(s.traits.get("volatile")): s.traits.volatile = s.traits.volatile.merged({"dmg": float(s.traits.volatile.dmg) * lvl}, true)   # it grows with the level, as health and damage do
 	if truthy(s.traits.get("shielded")): s.traits.shielded = float(s.traits.shielded) * lvl   # so does this
@@ -1177,10 +1169,10 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 				if ak == "b_lightB": s.ivl /= 1 + av * kinds.size()
 	selfPath(s, b, L)
 	if hasBoth(b, L):
-		for p in ["A", "B"]:
-			b.path = p
-			selfPath(s, b, L)
-		b.path = null
+		var own = b.path
+		b.path = "B" if own == "A" else "A"
+		selfPath(s, b, L)
+		b.path = own
 	if truthy(s.traits.get("lonely")):   # The White Stag: stronger for each empty place in the deck
 		var lone := 1 + minf(C("lonelyMax"), float(s.traits.lonely) * num(side.rules.get("empty")))
 		s.hp *= lone
@@ -1253,21 +1245,31 @@ static func relicStats(side: SideState, b: Building, s: Dictionary) -> void:
 	var k := 1.0    # health and damage
 	if hermit(side, b): k += C("hermit")
 	if truthy(r.get("keystone")): k += C("keystone") * side.towerLvl
-	if truthy(r.get("scales")) and evenLevels(side): k += C("scales")
-	if truthy(r.get("motley")): k += C("motley") * activeBonuses(side)
+	if truthy(r.get("lone")) and b.def.kind == "spawner" and copiesPlaced(side, b.def) > 1: k += C("lone")
 	if truthy(r.get("gem")) and rough(b.def): k += C("gem")
-	if truthy(r.get("nest")): k += C("nest") * num(r.nest)
 	if truthy(r.get("acorn")): k += rooted(side.now, b)
 	s.hp *= k
 	s.dmg *= k
-	if truthy(r.get("mason")): s.dmg *= 1 + C("mason") * fullRows(side).size()
+	if truthy(r.get("motley")): s.hp *= 1 + patched(side)
+	s.dmg *= (1 + hoarded(r)) * levelled(r, b.def)
 	if truthy(r.get("drill")) and pennantKinds(side) == 1: s.ivl /= 1 + C("drill")
 
-# Balanced Scales: at least scalesMin buildings in the base, all of the same level
-static func evenLevels(side: SideState) -> bool:
-	return side.placed.size() >= int(C("scalesMin")) and side.placed.all(func(b): return b.level == side.placed[0].level)
+# Mason's Level: a building of masonMin tiles or more that spawns units
+static func large(def: Dictionary) -> bool:
+	return def.kind == "spawner" and def.cells.size() >= int(C("masonMin"))
 
-# Patchwork Cloak: how many factions and elements have a bonus on
+static func levelled(rules: Dictionary, def: Dictionary) -> float:
+	return 1 + (C("mason") if truthy(rules.get("mason")) and large(def) else 0.0)
+
+# Magpie's Nest: what every nestPer relics give (rules.nest: how many its owner has, this one too)
+static func hoarded(rules: Dictionary) -> float:
+	return C("nest") * floorf(num(rules.get("nest")) / C("nestPer"))
+
+# Patchwork Cloak: what every motleyPer active bonuses give
+static func patched(side: SideState) -> float:
+	return C("motley") * floorf(activeBonuses(side) / C("motleyPer"))
+
+# how many factions and elements have a bonus on
 static func activeBonuses(side: SideState) -> int:
 	return side.levels.values().filter(func(v): return v > 0).size()
 
@@ -1309,24 +1311,12 @@ static func _pool(side: SideState, b: Building, t: Dictionary) -> void:
 	if b.def.kind != "spawner" or b.held: return
 	for x in pool(side): t.merge(x[1])
 
-# Weaver's Spindle: whether buildings share the trait they were found with. An aura has nothing of its own to use one for: it only passes it on
-static func shares(side: SideState) -> bool:
-	return truthy(side.rules.get("thread"))
-
-# the ids of the traits a building has with these beside it, in the order of RUN.TRAITS: its own, theirs if buildings share
-# them; none that this building may never have
-static func traitsWith(side: SideState, def: Dictionary, near: Array) -> Array:
-	var has := {str(def.get("trait", "")): true}
-	if def.kind == "spawner":
-		if shares(side): for n in near: has[str(n.def.get("trait", ""))] = true
-	return GD.RUN.TRAITS.filter(func(x): return has.has(x.id) and (x.id == str(def.get("trait", "")) or not x.never.has(base_id(def)))).map(func(x): return x.id)
-
+# the ids of the traits a building's units have, in the order of RUN.TRAITS: its own. A Casting Floor's also have the trait of the
+# building they are copied from, and none that one may never have
 static func traitsOn(side: SideState, b: Building) -> Array:
-	var on := traitsWith(side, b.def, neighbors(side, b))
 	var made := madeAs(side, b)
-	if is_same(made, b.def): return on
-	# a Casting Floor's units: with the trait of the building they are copied from, and none that one may never have
-	return GD.RUN.TRAITS.filter(func(x): return x.id == made.get("trait", "") or on.has(x.id) and not x.never.has(base_id(made))).map(func(x): return x.id)
+	var own := str(b.def.get("trait", ""))
+	return GD.RUN.TRAITS.filter(func(x): return x.id == made.get("trait", "") or x.id == own and not x.never.has(base_id(made))).map(func(x): return x.id)
 
 static func _spread(side: SideState, b: Building, t: Dictionary) -> void:
 	if b.def.kind != "spawner": return
@@ -1334,24 +1324,13 @@ static func _spread(side: SideState, b: Building, t: Dictionary) -> void:
 	for x in GD.RUN.TRAITS:
 		if on.has(x.id): t.merge(x.gives)
 
-# Master's Blueprint: whether a building that spawns units has both of its paths
+# Master's Blueprint: whether a building that spawns units has its other path too, from bothLevel on
 static func hasBoth(b: Building, L: int) -> bool:
-	return b.both and not isHero(b.def) and L >= int(C("pathLevel"))
+	return b.both and b.path != null and not isHero(b.def) and L >= int(C("bothLevel"))
 
 # Hermit's Lantern: a building that spawns units, with no building on any tile beside it
 static func hermit(side: SideState, b: Building) -> bool:
 	return truthy(side.rules.get("hermit")) and b.def.kind == "spawner" and not b.held and neighbors(side, b).is_empty()
-
-# Mason's Level: the rows of the base with rowMin open tiles or more, and a building on every one of them
-static func fullRows(side: SideState) -> Array:
-	var open := {}
-	var full := {}
-	for c in side.unlocked:
-		open[c.y] = open.get(c.y, 0) + 1
-		if side.cells.has(c): full[c.y] = full.get(c.y, 0) + 1
-	var out := open.keys().filter(func(y): return open[y] >= int(C("rowMin")) and full.get(y, 0) == open[y])
-	out.sort()
-	return out
 
 # a unit's numbers under Thick Fog and Rust Moon
 static func twisted(side: SideState, s: Dictionary) -> Dictionary:
@@ -1658,12 +1637,13 @@ static func summon(st: Dictionary, si: int, key: String, pos: float, parent = nu
 	shine(st.sides[si], u)
 	return u
 
-# Champion's Dais: the strongest spawners it touches (Second champion: two), each sending one champion -> the shield it comes with
+# Champion's Dais: the strongest spawners it touches (Second champion: two), each sending one champion -> the shield it comes with. Never a
+# hero's, who is one already (Evan, 2027-01-02: "Yes, skip heroes")
 static func champions(side: SideState) -> Dictionary:
 	var out = {}
 	for a in side.placed:
 		if a.def.get("aura") == null or not truthy(a.def.aura.get("champion")): continue
-		var sp = ssort(auraTouch(side, a).filter(func(n): return n.def.kind == "spawner"), func(p, q): return float(q.def.cost) * q.level - float(p.def.cost) * p.level)
+		var sp = ssort(auraTouch(side, a).filter(func(n): return n.def.kind == "spawner" and not isHero(n.def)), func(p, q): return float(q.def.cost) * q.level - float(p.def.cost) * p.level)
 		for b in sp.slice(0, 2 if a.path == "A" else 1): out[b] = maxf(out.get(b, 0.0), pathVal(a) if a.path == "B" else 0.0)
 	return out
 
@@ -1697,8 +1677,8 @@ static func arrivesAt(st: Dictionary, side: SideState, tank: bool) -> float:
 	var at: float = 2 + st.rng.next() * 4 + (C("tankAhead") if tank else 0.0)
 	return at if side.team == 0 else st.laneLen - at
 
-# free: one more time than its building was paid for (a relic, an aura, Overclock): its units carry no bounty. wave: the relic Tidecaller's Conch. woken: a sleeping Titan comes too (Last Horn)
-static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0, free := false, wave := false, woken := false) -> void:
+# free: one more time than its building was paid for (a relic, an aura, Overclock): its units carry no bounty. woken: a sleeping Titan comes too (Last Horn)
+static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0, free := false, woken := false) -> void:
 	var side: SideState = st.sides[si]
 	var hero: Unit = heroOf(st, si, b) if isHero(b.def) else null
 	if hero != null and free: return hearten(hero, 1.0, hpMult)
@@ -1714,13 +1694,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		spec.hp *= hpMult
 	var own := 0.0 if free else float(spec.n)      # how many it sends by itself: the rest are extra
 	var paid := 0.0 if free else float(spec.n)   # how many of its units carry a bounty: not those a bonus or a relic adds
-	if truthy(side.rules.get("egg")):   # the relic Broodmother's Egg
-		spec.n += C("eggN")
-		spec.hp *= C("egg")
-		spec.dmg *= C("egg")
-	if lonely(st, side, b) and b.loneRound != st.round:
-		spec.n += C("loneN")
-		b.loneRound = st.round
+	spec.n += hatched(side.rules, b.def, spec, st.round)
 	if side.uniq.has("q_beggar") and b.def.rarity == "Bronze" and st.round % int(C("beggarEvery")) == 0 and b.hallRound != st.round:
 		spec.n += C("beggarN")
 		side.did("q_beggar", C("beggarN"))
@@ -1733,21 +1707,18 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		spec.n += 1
 		b.surgeRound = st.round
 	if truthy(side.rules.get("swarm")) and b.def.kind == "spawner":
-		spec.n += C("swarmN")
+		spec.n *= C("swarmN")
 		spec.hp *= C("swarmHp")
+		spec.dmg *= C("swarmHp")
 	# Charged shells: the first unit it sends each round (Spare shells: the first 2) gets a shield
 	var shells = orf(spec.traits.get("chargedN"), 1.0) if truthy(spec.traits.get("charged")) and b.shellRound != st.round else 0.0
 	if shells: b.shellRound = st.round
-	if wave:   # the relic Tidecaller's Conch: the round it waited is paid for too
-		spec.n *= 2
-		paid *= 2
-		own *= 2
 	var champ = champions(side)
 	var giant: bool = champ.has(b)
 	var made := madeAs(side, b)
 	var worth := bountyOf(b, made)
 	var more := 0.0
-	if isHero(b.def):   # never a second one: what more would come makes him stronger, also as the Dais's champion
+	if isHero(b.def):   # never a second one: what more would come makes him stronger
 		more = spec.n - 1
 		spec.n = 1.0
 		paid = minf(paid, 1.0)
@@ -1763,7 +1734,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 				hero.summon = false
 				hero.bounty = worth if paid else 0
 			hero.hero = true; hero.src = b.uid
-			renew(st, hero, spec, b.level, (float(spec.traits.charged) if shells else 0.0) + champ.get(b, 0.0))
+			renew(st, hero, spec, b.level, float(spec.traits.charged) if shells else 0.0)
 			if shells: ab(st, "charged", hero, hero, 0.5)
 			if more > 0: hearten(hero, more)
 			return
@@ -1796,16 +1767,17 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 			ab(st, "charged", u, u, 0.5)
 		i += 1
 
+# what the towers' health gives the damage of a side's units: the boss rule Last Stand, and the relic Balanced Scales
 static func lastStand(st: Dictionary, as_: SideState) -> float:
 	var t: SideState = st.sides[as_.team]
-	if truthy(as_.rules.get("laststand")) and t.towerHp < t.towerMaxHp * C("lastStandAt"):
-		return C("lastStandDmg")
-	return 1.0
+	var k := 1.0
+	if truthy(as_.rules.get("laststand")) and t.towerHp < t.towerMaxHp * C("lastStandAt"): k *= C("lastStandDmg")
+	if truthy(as_.rules.get("scales")) and behind(st, as_): k *= 1 + C("scales")
+	return k
 
-static func lonely(st: Dictionary, side: SideState, b: Building) -> bool:
-	if not (truthy(side.rules.get("lone")) and b.def.kind == "spawner" and st.round % int(C("loneEvery")) == 0):
-		return false
-	return copiesPlaced(side, b.def) == 1
+# Balanced Scales: whether a side's tower has less health left than the other's
+static func behind(st: Dictionary, side: SideState) -> bool:
+	return st.sides[side.team].towerHp < st.sides[1 - side.team].towerHp
 
 static func retrigList(side: SideState) -> Array:
 	var out = []
@@ -1832,7 +1804,7 @@ static func overclocked(st: Dictionary, side: SideState) -> Building:
 	if side.lv("Automata") < 6 or st.round % int(C("overclockEvery")) != 0: return null
 	var best: Building = null
 	for b in side.placed:
-		if b.def.kind != "spawner" or sleeps(st, b) or ebb(st, side, b): continue
+		if b.def.kind != "spawner" or sleeps(st, b): continue
 		if best == null or float(b.def.cost) * b.level > float(best.def.cost) * best.level: best = b
 	return best
 
@@ -1923,26 +1895,16 @@ static func triggerSide(st: Dictionary, si: int) -> void:
 	var side: SideState = st.sides[si]
 	for b in side.placed.duplicate():
 		if b.def.kind == "spawner":
-			if ebb(st, side, b): continue
-			spawnBuilding(st, si, b, 0.0, false, waves(side, b))
+			spawnBuilding(st, si, b)
 			if st.t == 0.0 and rings(st, side, b) and not sleeps(st, b):   # a Titan or an egg still asleep keeps its ring
 				side.rung[b.def.id] = true
-				spawnBuilding(st, si, b, 0.0, true, waves(side, b))
-	for x in retrigList(side):
-		if not ebb(st, side, x[0]): spawnBuilding(st, si, x[0], x[1], true, waves(side, x[0]))
+				spawnBuilding(st, si, b, 0.0, true)
+	for x in retrigList(side): spawnBuilding(st, si, x[0], x[1], true)
 	var over := overclocked(st, side)
 	if over != null:
 		var n: int = st.units.size()
-		spawnBuilding(st, si, over, 0.0, true, waves(side, over))
+		spawnBuilding(st, si, over, 0.0, true)
 		side.did("Automata", st.units.size() - n if not isHero(over.def) else 1)   # a hero is stronger for it, and no more of him come
-
-# Tidecaller's Conch: whether a building's units come in waves, twice as many each time it spawns, whatever makes it spawn
-static func waves(side: SideState, b: Building) -> bool:
-	return truthy(side.rules.get("conch")) and not own_time(b)
-
-# Tidecaller's Conch: whether a building waits this round, for a Moonwell and Overclock too. A Titan and The Golden Egg keep their own time. The waves begin again as the last boss comes out (gateBreaks): nobody faces him with an empty lane
-static func ebb(st: Dictionary, side: SideState, b: Building) -> bool:
-	return truthy(side.rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 and b.def.kind == "spawner" and not own_time(b)
 
 # whether a building has rounds of its own to send units in: the Titan's Cradle and The Golden Egg
 static func own_time(b: Building) -> bool:
@@ -2346,7 +2308,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		m *= 1 - tgt.consP
 	if tgt.lord: m *= 1 + overtimePush(st.round)   # his life is the tower's, so overtime counts
 	if att != null:
-		if (tgt.slowT > 0 or tgt.stunT > 0 or tgt.frozenT > 0 or tgt.burnT > 0) and not fl.get("tick", false) and st.sides[att.owner].rules.has("vulture"): m *= 1 + C("vulture")   # each enemy hit for itself
+		if tgt.hp < tgt.maxHp * C("vultureAt") and not fl.get("tick", false) and st.sides[att.owner].rules.has("vulture"): m *= 1 + C("vulture")   # Vulture's Eye: each enemy hit for itself
 		if att.weakT > 0: m *= 0.75
 		m *= terror(st, att)
 		if truthy(T.get("shieldWall")) and (att.kind == "ranged" or att.kind == "caster"): m *= 1 - float(T.shieldWall)
@@ -2441,12 +2403,13 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	tgt.dead = true
 	if tgt.blade: Blade.fell(st, tgt, att)   # first of all: what is left of him, gets up or is tamed is no giant
 	if tgt.bounty:
-		for s in st.sides:
+		for s in [] if tgt.hero else st.sides:   # there is only one of a hero, so nobody tames one (your own, in the Glass Duel)
 			if s.team != ts.team and cmdV(s, "tame") and (not _partners(st, s, fl) if att == null else att.owner == s.idx):
 				var b = byUid(ts, tgt.src)
 				if b != null: tgt.kin = {"def": madeAs(ts, b), "level": tgt.level if tgt.level else b.level, "path": b.path}
 				s.catches.append(tgt)
 		payKill(st, tgt, att == null and fl != null and fl.has("count") and is_same(fl.count, st.sides[1 - tgt.side].towerCount))
+	HeroXp.died(st, tgt, att)
 	if not tgt.piece:
 		ts.deathsRound += 1
 		ts.deathsAll += 1
@@ -3750,7 +3713,7 @@ static func blowHorns(st: Dictionary, L: float) -> void:
 		if side.hornAt == 0 and side.rules.has("horn") and T.towerHp > 0 and T.towerHp <= T.towerMaxHp * C("hornAt"):
 			side.hornAt = st.round
 			for b in side.placed.duplicate():
-				if b.def.kind == "spawner": spawnBuilding(st, side.idx, b, C("hornHp"), true, false, true)
+				if b.def.kind == "spawner": spawnBuilding(st, side.idx, b, C("hornHp"), true, true)
 			st.fx.append({"k": "horn", "s": side.team, "pos": 0.0 if side.team == 0 else L, "lat": 0.0, "t": 0.8})
 
 # whether the battle or the round is over
@@ -3925,7 +3888,6 @@ static func gateBreaks(st: Dictionary) -> void:
 	u.shield = 0.0
 	st["lord"] = u
 	endRound(st)
-	st["wave0"] = st.round
 
 # whether two units on the same layer walk through each other: one is underground or dragged along by a chain, or a Rimehorn tramples a small enemy
 static func passes(a: Unit, b: Unit) -> bool:
@@ -4030,9 +3992,8 @@ static func endRound(st: Dictionary) -> void:
 	for side in st.sides:
 		var si: int = side.idx
 		var lines = [["Base income", baseIncome(st.round, side)]]
-		if side.mine: lines.append(["Gold mine", C("mineIncome") * side.mine])
+		if side.mine: lines.append(["Gold mine", mineIncome(side)])
 		if side.bonusIncome: lines.append(["Bonus income", side.bonusIncome])
-		if owed(side): lines.append(["Debtor's Purse", -owed(side)])
 		side.lastIncome = lines
 		var sum = 0.0
 		for l in lines: sum += l[1]

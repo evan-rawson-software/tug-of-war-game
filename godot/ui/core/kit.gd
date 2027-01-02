@@ -120,6 +120,13 @@ static func panel(variation := "", child: Control = null) -> PanelContainer:
 	if child: p.add_child(child)
 	return p
 
+# for a panel that stands free, outside any container: it stays as small as what is in it. Wrapping text only knows its height once it is as
+# wide as it will be, and until then asks for one line a word. Nothing shrinks a free panel again by itself, and how many frames that takes
+# differs with the screen's speed, so waiting for a frame or two isn't enough (Evan, 2027-01-02: "a big empty panel opens")
+static func hug(p: PanelContainer) -> PanelContainer:
+	p.minimum_size_changed.connect(p.reset_size)
+	return p
+
 static func vbox(sep := -1, kids := []) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	if sep >= 0: v.add_theme_constant_override("separation", sep)
@@ -212,7 +219,7 @@ static func ribbon(title: String, sub := "", colour := "red", beside: Control = 
 # a picture of one of your buildings with its roll's colour round it (roll_mark.gd)
 static func deck_pic(def: Dictionary, tex: Texture2D, px := 48) -> TextureRect:
 	var t := icon(tex, px, RollMark.title(def))
-	if def.element == GD.AETHER: AetherSky.behind(t, {"radius": minf(8.0, px * 0.12), "zoom": clampf(px / 150.0, 0.45, 1.0)})
+	load("res://godot/ui/core/card_paint.gd").ground(t, def.element, {"radius": minf(8.0, px * 0.12), "zoom": clampf(px / 150.0, 0.45, 1.0)})
 	t.add_child(RollMark.new().setup(def, {"pip": clampf(px / 13.0, 4.0, 8.0), "line": clampf(px / 18.0, 2.0, 4.0)}))
 	TraitMark.on(t, def, int(clampf(px * 0.32, 24, 56)))
 	return t
@@ -312,10 +319,32 @@ static func footprint(def, cell := 17, turned := false) -> TextureRect:
 
 # the sheet of a relic or a boon on a shelf: its picture, its name and, in large writing, what it does (docs/ui-wording.md). The larger the writing
 # is set, the smaller the picture, and in co-op, where the team's strip takes room
-static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := false) -> VBoxContainer:
+# relic: its id, for the niche it stands in (relic_frame.gd)
+static func rule_sheet(tex: Texture2D, title: String, rule: String, coop := false, relic := "") -> VBoxContainer:
 	var l := label(rule, "InkRule", true, HORIZONTAL_ALIGNMENT_CENTER)
 	l.name = "Rule"
-	return vbox(12, [icon(tex, int((150 if coop else 220) / pow(_gs().text_scale(), 2))), label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
+	var px := int((150 if coop else 220) / pow(_gs().text_scale(), 2))
+	var pic := icon(tex, px)
+	if relic != "":
+		var RF = load("res://godot/ui/core/relic_frame.gd")
+		var on := icon(tex, 0)
+		pic.stretch_mode = TextureRect.STRETCH_SCALE
+		pic.name = "Niche"
+		pic.add_child(full(on))
+		var in_ := px * 0.1
+		on.offset_top = in_; on.offset_bottom = -in_
+		pic.resized.connect(func(): if pic.size.x > 1: pic.texture = RF.niche(relic, pic.size))
+	return vbox(12, [pic, label(title, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER), l])
+
+# the diagram under a relic's rule (Evan, 2027-01-02, on Lattice Compass: "Add a diagram"), or null: most need none
+static func relic_diagram(rule, cell := 24) -> TextureRect:
+	if rule != "lattice": return null
+	var n := int(GD.CFG.latticeReach)
+	var t := icon(Icons.reach(n, cell))
+	t.custom_minimum_size = Vector2((4 * n + 3.8) * cell, (2 * n + 1.4) * cell)
+	t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	t.name = "Diagram"
+	return t
 
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
 # o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), mine (the run, for a building you own or are offered: its numbers count your relics and boons, UpgradeView.sent), still (true: the unit

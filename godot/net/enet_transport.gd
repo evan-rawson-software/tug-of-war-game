@@ -13,6 +13,8 @@ signal failed(text: String)
 const DEFAULT_PORT := 24642          # "Tug" on a phone keypad is 884; this one is just free and easy to type
 const HOST := 1                      # ENet's peer id for the host
 const CONNECT_TIMEOUT := 8.0
+const PATIENCE := 20000              # ms without an answer before ENet gives up by itself. By default that is about 5 seconds, which a copy that is loading
+                                     # a battle on a slow computer can take: the room decides who is gone (net_room.gd SILENT, 15 seconds), so this is longer
 
 var kind := "enet"
 var is_host := false
@@ -32,7 +34,7 @@ func host(port: int = DEFAULT_PORT, max_guests: int = 3) -> void:
 		peer = null
 		_fail.call_deferred("Couldn't open port %d for the room (%s). Another copy of the game may be using it." % [port, error_string(err)])
 		return
-	peer.peer_connected.connect(func(id): _there[id] = true; peer_joined.emit(id))
+	peer.peer_connected.connect(func(id): _there[id] = true; _patient(id); peer_joined.emit(id))
 	peer.peer_disconnected.connect(func(id): _there.erase(id); peer_left.emit(id))
 	code = "%s:%d" % [local_address(), port]
 	_up = true
@@ -53,6 +55,10 @@ func join(address: String) -> void:
 	peer.peer_disconnected.connect(func(id): if id == HOST: peer_left.emit(HOST))
 	_connecting = true
 	_t = 0.0
+
+func _patient(id: int) -> void:
+	var who: ENetPacketPeer = peer.get_peer(id)
+	if who != null: who.set_timeout(32, PATIENCE, PATIENCE)   # 32: ENet's own number of tries
 
 func _fail(text: String) -> void:
 	failed.emit(text)
@@ -82,6 +88,7 @@ func poll(dt: float) -> void:
 		if s == MultiplayerPeer.CONNECTION_CONNECTED:
 			_connecting = false
 			_up = true
+			_patient(HOST)
 			connected.emit()
 		elif s == MultiplayerPeer.CONNECTION_DISCONNECTED or _t > CONNECT_TIMEOUT:
 			_connecting = false

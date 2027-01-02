@@ -39,13 +39,12 @@ static func sent(run: Dictionary, def: Dictionary, level: int) -> Dictionary:
 	var u := Sim.arrivalUnit(def, level)
 	var rules := Run.relicRules(run)
 	var up := Run.boonSum(run)
-	if rules.has("egg"): u = Sim.hatched(def, u)
 	var k := relics(rules, def)
-	return u.merged({"hp": u.hp * k * (1 + up.get("hp", 0.0)), "dmg": u.dmg * k * (1 + up.get("dmg", 0.0)), "ivl": u.ivl / (1 + up.get("haste", 0.0))}, true)
+	return u.merged({"hp": u.hp * k * (1 + up.get("hp", 0.0)), "dmg": u.dmg * k * (1 + Sim.hoarded(rules)) * Sim.levelled(rules, def) * (1 + up.get("dmg", 0.0)), "ivl": u.ivl / (1 + up.get("haste", 0.0))}, true)
 
 # health and damage from the relics that add to every building they count, wherever it stands (as Sim.relicStats)
 static func relics(rules: Dictionary, def: Dictionary) -> float:
-	return 1.0 + Sim.C("nest") * Sim.num(rules.get("nest")) + (Sim.C("gem") if rules.get("gem") and Sim.rough(def) else 0.0)
+	return 1.0 + (Sim.C("gem") if rules.get("gem") and Sim.rough(def) else 0.0)
 
 # before the Alchemist's Vat and after it. No "from" and "to": its roll stays
 static func dipped(run: Dictionary, e: Dictionary) -> Dictionary:
@@ -59,3 +58,5 @@ static func _row(icon: Texture2D, was: float, now: float, write: Callable, tip: 
 
 # on parchment
 static func ink(way: int) -> Color: return RollMark.INK[[0, 2, 3][way + 1]]
+# the same on the dark plate of a painted card
+static func bright(way: int) -> Color: return [Color("#ff9a86"), Color("#fff8e6"), Color("#8fe07f")][way + 1]

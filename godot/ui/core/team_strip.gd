@@ -7,10 +7,13 @@ const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const Run := preload("res://godot/run/run.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
+const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 
 var _rows: GridContainer
 var _line: Label
+var _sig := ""
 
 # the strip's height for n players (two players to a row), so the screens' right-hand panels can start below it
 static func height_for(n: int) -> int:
@@ -54,6 +57,20 @@ func _init() -> void:
 # information. What stop? What even is a stop?")
 const DOING := {"shop": "in the market", "start-shop": "shopping", "event": "at an event", "upgrade": "at the Forge", "reward": "picking a reward"}
 
+# a teammate's line is a button: their deck and relics (Evan, 2027-01-02: "In coop I should be able to see my allies deck and relics")
+const PAD := Vector4(8, 0, 10, 0)
+func _button(h: HBoxContainer, who: String) -> Button:
+	var ic := Kit.icon(Icons.glyph("deck", Color("#f4e4c1"), 64), 24)
+	ic.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	h.add_child(ic)
+	for x in h.find_children("*", "Control", true, false) + [h]: x.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b := Kit.btn("", "icon")
+	for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, Theme_.sbt("btn_wood_%s.png" % st, 14, PAD))
+	b.tooltip_text = "%s's deck and relics" % who
+	b.add_child(Kit.full(h))
+	h.offset_left = PAD.x; h.offset_right = -PAD.z
+	return b
+
 static func state_of(c: Dictionary, i: int, one_path := false) -> String:
 	if c.away[i]: return "AI"
 	if c.phase == "prep" and c.done[i] and c.pact[i]: return "accepted"   # the team's dare, still waiting for the others
@@ -79,7 +96,17 @@ func show_for(main: Node) -> void:
 	if not on: return
 	var c: Dictionary = main.run.coop
 	custom_minimum_size = Vector2(560, height_for(c.names.size()) - 14)
-	for ch in _rows.get_children(): ch.queue_free()
+	# only when something in it changed, so a click isn't lost and a controller keeps its place
+	var led_ = c.get("leaders", [])
+	var sig := str([c.names, led_, c.away, c.done, c.me, range(c.n).map(func(i): return state_of(c, i, Run.onePath(main.run))), Theme_.shrink, GameSettings.text_scale()])
+	_line.text = wait_line(main.run)
+	_line.visible = _line.text != ""
+	if sig == _sig: return
+	_sig = sig
+	var held := ""
+	for ch in _rows.get_children():
+		if ch.has_focus(): held = ch.name
+		_rows.remove_child(ch); ch.queue_free()
 	for i in c.names.size():
 		var h := Kit.hbox(8)
 		h.add_child(Ring.new(Coop.color(i), 26, bool(c.done[i]) and not c.away[i]))
@@ -94,6 +121,12 @@ func show_for(main: Node) -> void:
 		st.add_theme_color_override("font_color", Pal.GOOD if c.done[i] and not c.away[i] else Pal.MUTE)
 		h.add_child(st)
 		if c.away[i]: h.modulate.a = 0.55
-		_rows.add_child(h)
-	_line.text = wait_line(main.run)
-	_line.visible = _line.text != ""
+		if i == c.me: _rows.add_child(Kit.margin(h, int(PAD.x), 0, int(PAD.z), 0)); continue
+		var b := _button(h, str(c.names[i]))
+		b.name = "Mate%d" % i
+		b.pressed.connect(main.show_team.bind(i))
+		_rows.add_child(b)
+		var fit := func(): b.custom_minimum_size = Vector2(h.get_combined_minimum_size().x + PAD.x + PAD.z, 34)
+		h.minimum_size_changed.connect(fit)   # the size of the writing can change under it
+		fit.call()
+		if held == b.name: b.grab_focus()

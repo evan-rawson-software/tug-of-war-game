@@ -3,6 +3,7 @@
 # have every relic. The 3D scene puts what is offered on stone pedestals.
 extends "res://godot/ui/core/screen.gd"
 
+const RelicFrame := preload("res://godot/ui/core/relic_frame.gd")
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
@@ -54,7 +55,7 @@ func enter(_d := {}) -> void:
 		for i in o.relics.size():
 			var id: String = o.relics[i]
 			var r = Run.RELIC(id)
-			_items.append({"name": r.name, "height": PRIZE_H, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id), "whose": r.has("rule"),
+			_items.append({"name": r.name, "height": PRIZE_H, "icon": Icons.relic(id, 192), "relic": id, "brings": TagCounts.relic_brings(run, id),
 				"detail": _relic_detail.bind(id), "actions": func(): return [_take_btn("Take", func(): _pick("relic", i))]})
 		_first(col, "Take 2 relics" if int(Sim.orf(o.get("relicPicks"), 1.0)) > 1 else "Take 1 relic", {"defs": [], "relics": o.relics}, "relics%d@%s/%d" % [int(run.seed), str(run.at), o.relics.size()])
 		return
@@ -188,7 +189,7 @@ func _gained(o: Dictionary) -> Control:
 			(c.get_child(0) as Control).custom_minimum_size = Vector2(34, 34)
 			(c.get_child(1) as Label).add_theme_font_size_override("font_size", UITheme.least(28))
 	if g.get("relic") != null:
-		h.add_child(Kit.icon(Icons.relic(g.relic, 96), 40, Run.describeRelic(g.relic)))
+		h.add_child(RelicFrame.token(g.relic, 46, Run.describeRelic(g.relic)))
 	return Kit.panel("Shade", h) if h.get_child_count() else null
 
 func _crown(b: Button) -> Button:

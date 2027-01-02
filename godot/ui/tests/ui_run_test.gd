@@ -472,7 +472,7 @@ func reroll_checks() -> void:
 			if r.way >= 0: continue
 			fell += 1
 			for x in [main.screen._shelf.tile(i), ins]:
-				ok(x.find_children("*", "Label", true, false).any(func(l): return l.text.trim_suffix("s").begins_with(r.now) and l.get_theme_color("font_color") == RollMark.INK[0]), "%s: %s → %s is red on %s" % [main.screen._keys[i], r.was, r.now, x.name])
+				ok(x.find_children("*", "Label", true, false).any(func(l): return l.text.trim_suffix("s").begins_with(r.now) and l.get_theme_color("font_color") == (RollMark.INK[0] if x == ins else UpgradeView.bright(-1))), "%s: %s → %s is red on %s" % [main.screen._keys[i], r.was, r.now, x.name])
 	ok(fell > 0, "some number falls")
 	main.run.relics = had
 	main.run.pool = pool
@@ -663,6 +663,7 @@ func commander_checks() -> void:
 	main.begin("ilvane", 0); await frames(3)
 	await begin_or_buy()
 	main.run.slots = 4
+	main.run.pool = main.run.pool.filter(func(e): return e.id != "h_fire")   # a copy bought in the first shop would keep Fire's count up
 	for id in ["h_fire", "h_storm"]: Run.addToPool(main.run, id)
 	main.run.crowns = 100.0
 	main.run.phase = "shop"; main.run.shop = Run.makeShop(main.run)
@@ -747,7 +748,7 @@ func deck_checks() -> void:
 			deck.select(i, true); await frames(2)
 			var st: Node = deck.inspector.find_child("Stats", true, false)
 			ok(st != null and find_text(st, forge.rows[0].was) and st.get_child(3).get_child(1).text == forge.rows[1].was, "%s: %s has the Forge's numbers, %s" % [at, main.run.pool[i].id, forge.rows.map(func(r): return r.was)])
-			ok(find_text(deck.inspector, "%d× " % (int(Run.defFor(main.run.pool[i]).unit.n) + int(GD.CFG.eggN))), "and the Egg's unit more")
+			ok(find_text(deck.inspector, "%d× " % int(UpgradeView.sent(main.run, Run.defFor(main.run.pool[i]), 1).n)), "and how many of them come")
 	# so does one on offer, in a market, a reward and a dare's prize: what it would have once it's yours (Evan, 2026-12-27: "Yes, show that")
 	var says := func(d: Dictionary, at: String) -> void:
 		var u: Dictionary = UpgradeView.sent(main.run, d, main.starts_at())

@@ -5,7 +5,7 @@
 #   Buttons: (default) wood plank, GoldButton (the main action), RedButton (danger), TitleButton (title menu),
 #            IconButton (small square), TabButton, ChoiceButton (Accessibility rows; toggle).
 #   Panels:  (default) oak in a brass frame, Parchment, Stone, Card, DarkCard, Clear.
-#   Labels:  Title, Heading, Subhead, Sub, Ink, InkHeading, InkRule, InkSmall, Small, Value, Glyph.
+#   Labels:  Title, Heading, Subhead, Sub, Ink, InkHeading, InkRule, InkSmall, Small, Value, Glyph, EventText.
 extends RefCounted
 
 const Pal := preload("res://godot/ui/theme/palette.gd")
@@ -186,6 +186,7 @@ static func build(s := 1.0) -> Theme:
 	_label(t, "InkHeading", "display", z.call(30), Color("#4a2a0c"))
 	_label(t, "InkSmall", "body", z.call(20), Pal.INK_MUTE)
 	_label(t, "InkRule", "body_medium", int(24 * (1.0 + s)), Pal.INK)   # what a relic or a boon does, beside its card: the largest there is already, so it grows half as much
+	_label(t, "EventText", "body_bold", int(23 * (1.0 + s)), Color("#fff6e0"), 7, Color("#140a04"))   # what an event does: the largest lines there are, so they grow half as much
 	_label(t, "Glyph", "display", z.call(20), Color("#fff6dc"), 4, Color("#1a0e04"))
 	_label(t, "CardName", "display", z.call(21), Color("#3a2208"))
 	t.set_type_variation("InkRich", "RichTextLabel")

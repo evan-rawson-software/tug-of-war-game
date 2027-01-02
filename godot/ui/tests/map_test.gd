@@ -3,7 +3,7 @@
 #   godot --headless --path . -s godot/ui/tests/map_test.gd
 # Checks: it opens on the stops you can go to, all of them on screen; a drag, a flick, the wheel, the bar and the right
 # stick scroll it, and none of them picks a stop or runs past its ends (a window nearly as wide as the map shows all of it); picking or moving to a stop brings it into view;
-# the pop-up is on screen and covers no stop you can go to, and an elite's says what it gives; runs of other lengths and the Guide's boss note still fit.
+# the pop-up is on screen and covers no stop you can go to, and an elite's says what it gives; the places on the map stand clear of stops and roads; runs of other lengths and the Guide's boss note still fit.
 # Saves go to user://map_test/.
 extends SceneTree
 
@@ -109,6 +109,8 @@ func _go() -> void:
 			await opening()
 			await scrolling()
 			await picking()
+	where = "dressing"
+	await dressing()
 	where = "other runs"
 	await other_runs()
 	await guide()
@@ -219,7 +221,7 @@ func proving() -> void:
 # an elite's pop-up says what it is and the relics a win gives (Evan, 2026-12-24: "Yes, add it"), as many as the win then offers, and
 # still fits with a relic of its own, a twist and a challenge
 func elites() -> void:
-	var all: Array = GD.RUN.RELICS.filter(func(r): return not r.get("team", false)).map(func(r): return r.id)   # those a run alone can be offered
+	var all: Array = GD.RUN.RELICS.map(func(r): return r.id)
 	var n := 0
 	for sd in [root.size.x % 7]:   # another map at each window
 		for x in [["pick 1 of 3 relics", 0, "", 0], ["pick 1 of 3 relics", 1, "", 0], ["pick 1 of 3 relics", 5, "hourglass", 0], ["pick 2 of 3 relics", 0, "gauntlet", 0], ["pick 2 of 3 relics", 5, "gauntlet", 0], ["pick 2 of 3 relics", 1, "sundered", 0],
@@ -254,6 +256,23 @@ func elites() -> void:
 		if row[0].type in ["battle", "midboss", "boss"]:
 			s._scout(row[0].id); await frames(1)
 			ok(s._sheet.find_child("Elite", true, false) == null, "no such line on a " + row[0].type)
+
+# what a run's map is dressed with (war_map.gd _scatter, _flow): every land's places, one river with its bridge, and nothing in the way of a stop or a road
+func dressing() -> void:
+	Run.CFG().branching = false
+	for seed_ in [3, 41, 77, 205, 512, 999]:
+		await open(a_run(seed_, 0))
+		var m = s._map; var had := {}
+		for o in m._props: had[o[1]] = true
+		for l in 3: ok(m.SITES[l].filter(func(x): return had.has(x)).size() >= 4, "seed %d: land %d has its places" % [seed_, l])
+		ok(m._bridges.size() >= 1, "seed %d: a bridge where the road meets the river" % seed_)
+		for o in m._props:
+			if had.size() and not (o[1] in m.SITES[0] + m.SITES[1] + m.SITES[2]): continue
+			var z: Vector2 = m._tex(o[1] + ".png").get_size() * m.ART * Vector2(0.62, 1)
+			var box := Rect2(o[0] - Vector2(z.x / 2, z.y), z)
+			ok(m._pos.values().all(func(p): return not box.grow(36).has_point(p)), "seed %d: %s stands clear of every stop" % [seed_, o[1]])
+			ok(m._roads.values().all(func(r): return Array(r).all(func(p): return not box.has_point(p))), "seed %d: and of the road" % seed_)
+	Run.CFG().branching = true
 
 func other_runs() -> void:
 	# a run saved before a floor stood between the battles and the mid-run boss: that one taken out

@@ -1,5 +1,5 @@
-# The hero buildings (GD.HERO_BUILDINGS): one hero each, who learns an ability a level and never gets weaker, comes back each round and is
-# never two; what each ability does, from both ends of the lane; and how they are offered: one of each a run, never to an enemy.
+# The hero buildings (GD.HERO_BUILDINGS): one hero each, who learns an ability a level and never gets weaker, earns his levels as enemies die near
+# him (hero_xp.gd) and keeps them, comes back each round and is never two; what each ability does, from both ends of the lane; and how they are offered: one of each a run, never to an enemy.
 #   godot --headless --path . -s godot/tests/heroes_test.gd
 extends "res://godot/tests/test.gd"
 
@@ -14,6 +14,7 @@ func run() -> bool:
 	C = GD.CFG
 	_data()
 	_building()
+	_levels()
 	for side in 2:
 		S = side
 		_corvin(); _brunna(); _linnea(); _drogath(); _morthen(); _ixara(); _saela(); _aurum()
@@ -48,15 +49,15 @@ func _building() -> void:
 	var at = _spot("n_brunna")
 	var b: Sim.Building = Sim.place(st, 0, "n_brunna", at[0], at[1], at[2])
 	ok(b != null, "placed")
-	ok(C.heroUp < 0.8 and Sim.upgradeCost(st.sides[0], b) == Sim.priced(b.def.cost * C.upBase * C.heroUp), "his levels cost less than another building's of his price")
+	ok(not Sim.upgrade(st, 0, b.uid) and b.level == 1 and st.sides[0].gold > 9e5, "no gold buys him a level")
 	Sim.startRound(st)
 	var mine := func(): return st.units.filter(func(u): return u.hero and not u.dead)
 	ok(mine.call().size() == 1 and mine.call()[0].bounty > 0, "one hero, who pays a bounty")
 	var u: Sim.Unit = mine.call()[0]
 	u.hp *= 0.3; var most := u.maxHp
 	st.phase = "build"; st.round += 1
-	Sim.upgrade(st, 0, b.uid)
-	ok(b.level == 2 and not Sim.needsPath(b, 4), "upgraded, with no path to pick")
+	b.level = 2; Sim.HeroXp.recorded(st.sides[0], b, 0)
+	ok(not Sim.needsPath(b, 4), "no path to pick")
 	Sim.startRound(st)
 	ok(mine.call() == [u] and near(u.hp, u.maxHp) and u.maxHp > most and u.traits.has("chainN"), "whoever still stands isn't joined by another: he is healed, and knows what his building has learnt")
 	Sim.spawnBuilding(st, 0, b, 0.0, true)
@@ -78,21 +79,64 @@ func _building() -> void:
 	Sim.startRound(st)
 	ok(mine.call() == [u] and u.src == b.uid and Sim.heroOf(st, 0, b) == u, "his building sold and placed again sends no second one")
 
-	# nor as the champion of the Champion's Dais: whatever would send one more of him makes him half as strong again, no more
-	var war := func(ids: Array, rules: Dictionary) -> Sim.Unit:
+	# whatever would send one more of him makes him half as strong again, no more
+	var war := func(ids: Array, rules: Dictionary, round_n := 1, levels := {}) -> Sim.Unit:
 		for id in ids: Run.defForId(id)
 		st = Sim.newBattle(ids, Sim.rollEnemy(3), {"player": {"rules": rules}})
 		Sim.setBase(st, 1, {"b": []})
 		st.sides[0].gold = 1e6
 		for id in ids:
 			var to = EnemyAi.aiSpot(st, GD.DEF[id], 0)
-			Sim.place(st, 0, id, to.x, to.y, to.z)
+			var got: Sim.Building = Sim.place(st, 0, id, to.x, to.y, to.z)
+			if round_n > 1: got.placedRound = 1
+		st.round = round_n; st.sides[0].levels.merge(levels, true)
 		Sim.startRound(st)
 		ok(mine.call().size() == 1, "one hero: %s %s" % [ids, rules])
 		return mine.call()[0]
-	var plain: Sim.Unit = war.call(["n_brunna", "c_dais"], {})
-	var twice: Sim.Unit = war.call(["n_brunna", "c_dais"], {"conch": 1})
-	ok(plain.champion and near(twice.maxHp, plain.maxHp * 1.5) and near(twice.dmg, plain.dmg * 1.5) and twice.bounty == plain.bounty, "the Dais's champion with the Conch: ×%.2f" % (twice.maxHp / plain.maxHp))
+	# and the Champion's Dais passes him by, for the strongest other building beside it, if there is one
+	var alone: Sim.Unit = war.call(["n_brunna", "c_dais"], {})
+	ok(not alone.champion and Sim.auraTouch(st.sides[0], st.sides[0].placed[1]).size() == 1 and Sim.champions(st.sides[0]).is_empty(), "a hero is no champion")
+	st = Sim.newBattle(["n_brunna", "c_dais", "h_earth"], Sim.rollEnemy(3), {})
+	st.sides[0].gold = 1e6
+	var met := 0
+	for x in int(C.gridW): for y in int(C.gridH): for t in 4:   # both beside one Dais
+		if met or not Sim.canPlace(st.sides[0], GD.DEF.c_dais, x, y, t): continue
+		var dais: Sim.Building = Sim.place(st, 0, "c_dais", x, y, t)
+		for id in ["n_brunna", "h_earth"]: for p in int(C.gridW): for q in int(C.gridH): for r in 4:
+			if st.sides[0].placed.any(func(o): return o.def.id == id) or not Sim.canPlace(st.sides[0], GD.DEF[id], p, q, r): continue
+			var beside: Sim.Building = Sim.place(st, 0, id, p, q, r)
+			if not beside in Sim.auraTouch(st.sides[0], dais): Sim.sell(st, 0, beside.uid)
+		if st.sides[0].placed.size() == 3:
+			met += 1
+			ok(Sim.champions(st.sides[0]).keys().map(func(o): return o.def.id) == ["h_earth"], "the Dais takes the cheaper building beside the hero")
+		else: for o in st.sides[0].placed.duplicate(): Sim.sell(st, 0, o.uid)
+	ok(met == 1 and "(no Heroes)" in GD.DEF.c_dais.card.text, "a Dais beside both, and its text says so")
+
+	# what the texts say of Heroes where an effect sends more units or copies some, played out: War Drums, Overclock, a Moonwell and the relics
+	var half := "Heroes: +%d%% health and damage" % roundi(C.heroMore * 100)
+	for x in [["War Drums", GD.BONUS_INFO.Orcs[3], {}, [], int(C.warDrumsEvery), {"Orcs": 6}], ["Overclock", GD.BONUS_INFO.Automata[3], {}, [], int(C.overclockEvery), {"Automata": 6}], ["a Moonwell", GD.DEF.e_light.card.text, {}, ["e_light"], 1, {}],
+			["r_bell", "", {"bell": 1}, [], 1, {}]]:
+		var said: String = x[1] if x[1] != "" else Run.RELIC(x[0]).text
+		var base: Sim.Unit = war.call(["n_brunna"], {}, x[4] + 1, x[5])   # with what else the bonus gives, in a round without the extra unit
+		u = war.call(["n_brunna"] + x[3], x[2], x[4], x[5])
+		var more: float = base.dmg * (1 + C.supportDmg if x[3].size() else 1.0)   # a Moonwell is an aura
+		var plus: float = 1 + C.heroMore
+		ok(near(u.maxHp, base.maxHp * plus) and near(u.dmg, more * plus), "%s: a hero has ×%.3f health, ×%.3f damage" % [x[0], u.maxHp / base.maxHp, u.dmg / more])
+		ok(half in said, "%s says so: %s" % [x[0], said])
+		if x[1] == "": ok("Heroes: " in Run.RELIC(x[0]).more, x[0] + ": in battle too")
+	ok("living " + half in Run.RELIC("r_horn").text and "Living " + half in Run.RELIC("r_horn").more, "Last Horn: only he who still stands is stronger")
+	# and a Casting Floor beside him spawns its own
+	war.call(["n_brunna", "c_casting"], {})
+	ok(Sim.neighbors(st.sides[0], st.sides[0].placed[0]).size() == 1 and Sim.recast(st.sides[0], st.sides[0].placed[1]) == null and "(no Heroes)" in GD.DEF.c_casting.card.text, "a Casting Floor doesn't copy him, and says so")
+	# nobody tames one: Fenja, in the Glass Duel against her own deck
+	for hero_ in [false, true]:
+		st = Sim.newBattle(["h_earth"], Sim.rollEnemy(3), {"player": {"rules": {"commander": "fenja"}}})
+		for s in st.sides: Sim.setBase(st, s.idx, {"b": []})
+		Sim.startRound(st)
+		var foe := Sim.makeUnit(st, 1, GD.DEF.n_brunna.unit, 50.0, 0, "Dwarves", "Storm", false)
+		foe.hero = hero_; foe.bounty = 50
+		Sim.kill(st, foe, Sim.makeUnit(st, 0, GD.DEF.h_earth.unit, 49.0, 0, "Humans", "Earth", false), {})
+		ok(st.sides[0].catches.size() == (0 if hero_ else 1), "Fenja can tame %s" % ("no hero" if hero_ else "another unit"))
 
 	# the shields one who arrives has come back each round for one who still stands, and don't pile up
 	for x in [[["n_brunna", "a_light"], 0.4], [["n_brunna#-#Dwarves#Storm###shielded"], -1.0]]:
@@ -104,6 +148,57 @@ func _building() -> void:
 			st.phase = "build"; st.round += 1
 			Sim.startRound(st)
 			ok(near(u.shield, first), "%s: again %s in the next round, with %s left: %s" % [x[0], first, left, u.shield])
+
+# ---------- his levels ----------
+func _levels() -> void:
+	var X := Sim.HeroXp
+	ok(range(1, 12).all(func(L): return X.level(X.needs(L)) == L and X.level(X.needs(L + 1) - 1) == L and X.needs(L + 1) - X.needs(L) >= X.needs(L) - X.needs(maxi(1, L - 1))), "each level takes as much experience as the last one or more")
+	for side in 2:
+		S = side
+		for id in ["n_brunna", "n_linnea"]:
+			battle()
+			var s: Sim.SideState = st.sides[S]
+			var b := _stub(GD.DEF[id]); s.placed.append(b); X.placed(s, b)
+			var u := hero(id, 1); u.level = 1; u.src = b.uid; u.spd = 0.0001
+			u.hp = u.maxHp * 0.5
+			var hp := u.hp; var most := u.maxHp; var dmg := u.dmg
+			var near_ := foe("melee", 46 + C.heroXpR - 1); near_.bounty = X.needs(2) - 1
+			var far := foe("melee", 46 + C.heroXpR + 4); far.bounty = 500
+			hurt(far, ally("melee", 46 + C.heroXpR + 2), 1e6)
+			ok(X.of(s, b.def) == 0, "an enemy that dies far from him teaches him nothing")
+			hurt(near_, null, 1e6)
+			ok(X.of(s, b.def) == X.needs(2) - 1 and u.level == 1, "one near him its bounty, whoever killed it")
+			hurt(foe("melee", 46 + C.heroXpR + 6), u, 1e6)
+			ok(u.level == 2 and b.level == 2 and X.of(s, b.def) == X.needs(2) - 1 + C.heroXpLeast, "and his own kill counts from afar, a little even without a bounty")
+			ok(u.maxHp > most and near(u.hp, hp + u.maxHp - most) and u.dmg > dmg, "a level gives the health it adds to what he has left, and damage")
+			ok(GD.DEF[id].abilities[1].gives.keys().all(func(k): return u.traits.has(k)) and not GD.DEF[id].abilities[2].gives.keys().any(func(k): return u.traits.has(k)), "and the ability it teaches, at once")
+			var spec = Sim.effectiveSpec(s, b); var one = Sim.effectiveSpec(s, b, 1)
+			ok(near(u.maxHp / most, spec.hp / one.hp) and near(u.dmg / dmg, spec.dmg / one.dmg), "as strong as if he had come with it")
+			var rich := foe("melee", 48); rich.bounty = X.needs(5) - X.of(s, b.def)
+			hurt(rich, null, 1e6)
+			ok(u.level == 5 and b.level == 5 and GD.DEF[id].abilities[4].gives.keys().all(func(k): return u.traits.has(k)), "several at once")
+			hurt(u, null, 1e7)
+			ok(u.dead, "he falls")
+			hurt(foe("melee", 47), null, 1e6)
+			ok(X.of(s, b.def) == X.needs(5), "and learns nothing while he is gone")
+			Sim.spawnBuilding(st, S, b)
+			var again: Sim.Unit = st.units.filter(func(x): return x.hero and not x.dead)[0]
+			ok(again != u and again.level == 5 and again.traits.has(GD.DEF[id].abilities[4].gives.keys()[0]) and near(again.maxHp, Sim.effectiveSpec(s, b, 5).hp), "he comes back at the level he fell at")
+	# what becomes of his building doesn't touch it: picked up, or sold and placed again; a head start counts as if he had earned it
+	for lead in ["", "odrane"]:
+		st = Sim.newBattle(["n_brunna"], Sim.rollEnemy(3), {"player": {"rules": {"commander": lead}}} if lead else {})
+		var s: Sim.SideState = st.sides[0]
+		s.gold = 1e6; Sim.setUnlocked(s, 12)
+		var to = _spot("n_brunna"); var first := 1 + int(Sim.cmdV(s, "levels"))
+		var b: Sim.Building = Sim.place(st, 0, "n_brunna", to[0], to[1], to[2])
+		ok(b.level == first and X.of(s, b.def) == X.needs(first), "placed at level %d" % first)
+		s.heroXp[Sim.base_id(b.def)] += X.needs(first + 2) - X.needs(first) + 5; b.level = first + 2
+		Sim.lift(st, 0, b.uid); Sim.put(st, 0, b.uid, to[0], to[1], to[2])
+		ok(b.level == first + 2, "picked up and put down at the same level")
+		Sim.sell(st, 0, b.uid)
+		b = Sim.place(st, 0, "n_brunna", to[0], to[1], to[2])
+		ok(b.level == first + 2 and X.toward(s, b.def)[0] == 5, "sold and placed again: the hero he was")
+		ok(Sim.newBattle(["n_brunna"], Sim.rollEnemy(3), {}).sides[0].heroXp.is_empty(), "every battle starts over")
 
 func _spot(id: String):
 	for y in int(C.gridH):

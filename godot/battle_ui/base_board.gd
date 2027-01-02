@@ -28,7 +28,6 @@ const TILE_SHADER := preload("res://godot/battle_ui/shaders/tile_glow.gdshader")
 const TILE_TOP_SHADER := preload("res://godot/battle_ui/shaders/tile_glow_top.gdshader")
 const LINK_SHADER := preload("res://godot/battle_ui/shaders/link_glow.gdshader")
 const LEY_SHADER := preload("res://godot/battle_ui/shaders/ley_line.gdshader")
-const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const HOLO_SHADER := preload("res://godot/battle_ui/shaders/ghost_holo.gdshader")
 const DEPTH_SHADER := preload("res://godot/battle_ui/shaders/ghost_depth.gdshader")
@@ -97,7 +96,6 @@ var _struck_mat: StandardMaterial3D
 var _levels := {}                 # uid -> its level's badge on a building
 var _waits := {}                  # uid -> Label3D over a building waiting for its path pick
 var _roads := {}                  # uid -> Sprite3D: Split Lane's marker, which road its units take (0: the ghost's)
-var _shared: Node3D               # shared traits (Ozrith, Weaver's Spindle, the Chimera Pit): whose units have which, while you place or pick a building
 var _marks: Node3D                # the rule relics' markers (gold gems over the buildings they affect, the pennant)
 var _art := ""                    # the art set the models were made in (building_models.gd art())
 
@@ -131,7 +129,6 @@ func _ready() -> void:
 	if _coin.texture: _coin.pixel_size = 0.3 / maxf(1.0, _coin.texture.get_height())
 	add_child(_coin)
 	_marks = Node3D.new(); _marks.name = "RelicMarks"; add_child(_marks)
-	_shared = Node3D.new(); _shared.name = "SharedTraits"; add_child(_shared)
 	# Settings > Debug switches the art set: the buildings are made again in the other set at once
 	var gs := get_node_or_null("/root/GameSettings")
 	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": sync())
@@ -386,7 +383,7 @@ func sync() -> void:
 		_level_badge(b)
 		# the path pick waiting: a bobbing gold mark over it
 		var waits: bool = Sim.needsPath(b, b.level) and ctl.is_build() and _yours()
-		var sleeps: bool = not waits and ctl.is_build() and _live() and (Sim.sleeps(ctl.st, b) or Sim.ebb(ctl.st, s, b))   # a Titan's Cradle, or any building under Tidecaller's Conch, quiet this round
+		var sleeps: bool = not waits and ctl.is_build() and _live() and Sim.sleeps(ctl.st, b)   # a Titan's Cradle, quiet this round
 		var says := "Zzz" if sleeps else "!"
 		waits = waits or sleeps
 		if waits and _waits.has(b.uid) and _waits[b.uid].text != says: _waits[b.uid].queue_free(); _waits.erase(b.uid)
@@ -523,7 +520,7 @@ func _soon(s) -> Dictionary:
 
 # the rule relics' markers: one bobbing gold gem per relic over each building it affects (its name on hover in the
 # details panel), and the Mixed Ranks Pennant's flag on the board's back corner with its bonus
-const RELIC_COL := {"r_skyhook": "#9fd8ff", "r_lone": "#ffd86a", "r_lattice": "#c8f07a", "r_hermit": "#ffb45a", "r_both": "#7fb2ff", "r_bell": "#fff0b8", "r_gem": "#6fe6f5", "r_acorn": "#a6e05a", "r_thread": "#c77bff"}
+const RELIC_COL := {"r_skyhook": "#9fd8ff", "r_lone": "#ffd86a", "r_lattice": "#c8f07a", "r_hermit": "#ffb45a", "r_both": "#7fb2ff", "r_bell": "#fff0b8", "r_gem": "#6fe6f5", "r_acorn": "#a6e05a", "r_mason": "#ff8a6a", "r_egg": "#5fe6c8"}
 func _sync_marks(s) -> void:
 	for c in _marks.get_children(): c.queue_free()
 	var rm: Dictionary = ctl.relic_marks(s)
@@ -552,53 +549,6 @@ func _sync_marks(s) -> void:
 		_marks.add_child(m)
 		var l := _label3d("+%d%%" % rm.pennant.pct, 0.3); l.position = Vector3(cx, 1.95, cz); _marks.add_child(l)
 
-# The traits each building's units have where buildings share them, as a row of badges over it. While one is being placed they are over
-# every building, as they would be with it standing at `at`, and those it would bring are bigger; else over the picked one and those beside it
-const TRAIT_PX := 0.34
-var _ghost_row := false       # the ghost has such a row, so its price goes over it
-func _show_traits(s, picked, gdef, at: Vector2i) -> void:
-	for c in _shared.get_children(): c.free()
-	_ghost_row = false
-	if gdef == null and picked == null: return
-	if not Sim.shares(s): return
-	if gdef == null:
-		for b in [picked] + Sim.neighbors(s, picked): _trait_row(b.def, heart(b.def, b.rot, b.x, b.y, 0.0), Sim.traitsOn(s, b), [])
-		return
-	var g = null   # the one being placed, as if it stood there
-	var near := []
-	if ghost_at.x > -99 and ghost_fits:
-		g = Sim.Building.new(); g.def = gdef; g.x = at.x; g.y = at.y; g.rot = ctl.rot
-		near = Sim.neighbors(s, g)
-		var own: Array = [gdef.trait] if gdef.has("trait") else []
-		var will := Sim.traitsWith(s, gdef, near)
-		_ghost_row = will.size() > 0
-		_trait_row(gdef, heart(gdef, ctl.rot, at.x, at.y, 0.32), will, will.filter(func(t): return not own.has(t)))
-	for b in s.placed:
-		var now := Sim.traitsOn(s, b)
-		var then := now if g == null else Sim.traitsWith(s, b.def, Sim.neighbors(s, b) + ([g] if Sim.has_same(near, b) else []))
-		_trait_row(b.def, heart(b.def, b.rot, b.x, b.y, 0.0), then, then.filter(func(t): return not now.has(t)))
-
-# a row of badges over a building, facing the camera; news: those that are new to it
-func _trait_row(def: Dictionary, at: Vector3, ids: Array, news: Array) -> void:
-	var wide := 0.0
-	var size := func(id: String) -> float: return TRAIT_PX * (1.45 if news.has(id) else 1.0)
-	for id in ids: wide += size.call(id) + 0.03
-	var x := -wide / 2.0
-	for id in ids:
-		var w: float = size.call(id)
-		var m := Sprite3D.new()
-		m.texture = TraitMark.icon(id, 128)
-		m.set_meta("trait", id); m.set_meta("new", news.has(id))
-		m.pixel_size = w / maxf(1.0, m.texture.get_width())
-		m.offset = Vector2((x + w / 2.0 + 0.015) / m.pixel_size, 0)   # along the screen, so the row is level however the view is turned
-		m.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		m.no_depth_test = true; m.shaded = false; m.render_priority = 15
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.position = at + Vector3(0, TOP + clampf(BM.top_of(def), 0.6, 2.4) + 0.1, 0)
-		_shared.add_child(m)
-		x += w + 0.03
-
 # the middle of a building as a point over one of its own tiles: its box's middle, or the tile nearest it when that is a
 # notch or a hole
 func heart(def: Dictionary, rot: int, x: int, y: int, h: float) -> Vector3:
@@ -618,7 +568,6 @@ func _refresh_marks() -> void:
 		if _glows.has(cursor): _glow(cursor, 5)
 		_outline(picked)
 		_draw_links(side(), picked, null, Vector2i.ZERO, Vector2i.ONE)
-		_show_traits(side(), picked, null, Vector2i.ZERO)
 		return
 	var s = ctl.side()
 	var build: bool = ctl.is_build()
@@ -655,7 +604,6 @@ func _refresh_marks() -> void:
 	var b = _picked()
 	_outline(b)
 	_draw_links(s, b, def if ghost_at.x > -99 and ghost_fits and not Sim.Land.is_one(def) else null, at, f)
-	_show_traits(s, b, def if build and not Sim.Land.is_one(def) else null, at)
 
 # a tile's glow, by the modes above (0: none)
 func _glow(c: Vector2i, mode: int) -> void:
@@ -1080,7 +1028,7 @@ func _process(dt: float) -> void:
 			(hm as ShaderMaterial).set_shader_parameter("base_y", gy)
 			(hm as ShaderMaterial).set_shader_parameter("height", _ghost_h * BASE_S)
 		BM.animate(_ghost, _t, calm)
-		var top := _ghost.position + Vector3(0, _ghost_h + (0.95 if _ghost_row else 0.42), 0)
+		var top := _ghost.position + Vector3(0, _ghost_h + 0.42, 0)
 		_cost.position = top; _coin.position = top
 	_turn_roads()
 	_fit_badges()

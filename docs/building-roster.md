@@ -4,7 +4,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 ## Numbers for every battle
 - Round length 26 seconds. Starting gold 1500. Base income 400 in round 1, growing by 50 every round.
-- Gold mine: +150 gold a round per level, up to level 8; upgrade costs 600 then +300 per level.
+- Gold mine, up to level 8: +150 gold a round for the first level, each later one brings 50 more than the one before; the first costs 600, each later one 300 more. The enemy's levels all bring 150 and cost 300 more each.
 - Tower: 4000 life, 45 damage every 0.7 seconds, range 28. Upgrade: +600 life and +15 damage for the first level, each later level giving 70% of the one before; costs 400 a level, up to level 6.
 - The tower's element, picked at level 1: it counts as one building of that element, and its shots carry the effect. Fire: Shots also hit up to 2 enemies beside the target for 30% damage. Frost: Shots slow the target by 30%. Storm: Shots have a 25% chance to hit 2 more enemies for 50% damage. Earth: Shots shield the ally nearest the target. Shadow: Shots make the target miss 50% of its attacks. Light: Shots heal the most hurt ally near the tower.
 - The tower's faction, picked at level 3 out of those you brought: it counts as one building of that faction.
@@ -21,11 +21,11 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Humans, Discipline. At 2: Human units take 25% less damage. At 4: All your units take 35% less damage. At 6, Veterans: your units get +30% health and damage for each round they survive.
 - Elves, Swiftness. At 2: Elf units attack 55% faster. At 4: All your units attack 55% faster. At 6, Double Strike: every 2nd attack hits twice.
 - Dwarves, Master Craft. At 2: Dwarf buildings cost 20% less to upgrade. At 4: All your buildings cost 25% less to upgrade. At 6, Masterwork: your first upgrade each round is free, up to Lv 3.
-- Orcs, Warband. At 2: Orc units get +30% health and damage. At 4: All your units get +40% health and damage. At 6, War Drums: every 3rd round, your buildings spawn 1 more unit.
+- Orcs, Warband. At 2: Orc units get +30% health and damage. At 4: All your units get +40% health and damage. At 6, War Drums: every 3rd round, your buildings spawn 1 more unit (Heroes: +50% health and damage).
 - Undead, Reanimation. At 2: Undead units have a 50% chance to revive as a Skeleton with 70% of their health and damage. At 4: All your units have an 85% chance to revive as a Skeleton with 70% of their health and damage. At 6, Bone Colossus: every 30 deaths on either side, a giant joins your army.
 - Demons, Terror. At 2: Enemies near your Demon units deal 35% less damage. At 4: Enemies near any of your units deal 55% less damage. At 6, Hellgate: every 3rd round, a Greater Demon joins your army.
 - Beastkin, Open Range. At 2: Beastkin units deal +6% damage per empty tile adjacent to their building (max +36%). At 4: All your units deal +12% damage per empty tile adjacent to their building (max +72%). At 6, Stampede: every 3rd round, your units move and attack twice as fast for the first 12s.
-- Automata, Assembly Line. At 2: Copies count. Automata units get +12% health and damage per copy. At 4: All your units get +18% health and damage per copy of their building. At 6, Overclock: every 2nd round, your best building spawns twice.
+- Automata, Assembly Line. At 2: Copies count. Automata units get +12% health and damage per copy. At 4: All your units get +18% health and damage per copy of their building. At 6, Overclock: every 2nd round, your best building spawns twice (Heroes: +50% health and damage).
 - Dragonkin, Dragon's Wrath. At 2: Dragonkin units deal more damage as their health drops (max +50%). At 4: All your units deal more damage as their health drops (max +75%). At 6, Dragon form: each round, your strongest unit becomes a Dragon with ×2 health and damage.
 - Tidefolk, Crushing Depths. At 2: Each hit by Tidefolk units makes the enemy take +15% damage (max +45%). At 4: Each hit by any of your units makes the enemy take +25% damage (max +75%). At 6, Abyss: enemies at the max are stunned for 3s.
 - Fire, Wildfire. At 2: Fire units also hit 2 enemies beside the target for 50% damage. At 4: All your units also hit 2 enemies beside the target for 90% damage. At 6, Conflagration: enemies killed by those side hits explode.
@@ -145,7 +145,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Bleed: Hits deal another 20% damage over 3s. Grows 25% of 0.2 per level after 4.
 
 **Moonwell** (Light, aura, Gold, 7 tiles, 1600 gold)
-- Ability: Moonrise: The strongest adjacent building spawns twice each round.
+- Ability: Moonrise: The strongest adjacent building spawns twice each round (Heroes: +50% health and damage).
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Full moon: The extra units have +20% health. Grows 25% of 0.2 per level after 4.
 - Path B, Twin wells: The 2nd strongest adjacent building spawns twice too. Does not grow.
@@ -421,7 +421,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 Each comes with its commander and is never on offer.
 
 **Champion's Dais** (Humans Light, Ser Odrane, aura, Silver, 4 tiles, 600 gold)
-- Ability: Champion: The strongest adjacent building merges its units into 1 giant, just as strong.
+- Ability: Champion: The strongest adjacent building (no Heroes) merges its units into 1 giant, just as strong.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Second champion: The 2nd strongest adjacent building does too. Does not grow.
 - Path B, Unbroken: Giants spawn with a 30% health shield. Grows 25% of 0.3 per level after 4.
@@ -452,7 +452,7 @@ Each comes with its commander and is never on offer.
 
 **Casting Floor** (Automata Storm, Pell Patternmaker, spawner, Silver, 3 tiles, 750 gold)
 - Unit: 2 x Blank, melee, Slashing damage, Medium armor. Health 76, damage 8 every 1.2s, range 2.5. Bounty 14 gold.
-- Ability: Recast: Spawns the same units as the strongest adjacent building.
+- Ability: Recast: Spawns the same units as the strongest adjacent building (no Heroes).
 - Path A, Finer mold: +15% health and damage. Grows 25% of 0.15 per level after 4.
 - Path B, Plating: Its units spawn with a 30% health shield. Grows 25% of 0.3 per level after 4.
 
@@ -482,10 +482,10 @@ Each comes with its commander and is never on offer.
 
 ## Hero buildings
 
-Gold, one a faction, one of each a run. Each sends one hero, who learns an ability a level up to level 5 (docs/heroes.md).
+Gold, one a faction, one of each a run. Each sends one hero, who levels up as enemies die near him and learns an ability a level up to level 5 (docs/heroes.md).
 
 **The Masked House** (Humans Shadow, spawner, Gold, 4 tiles, 1100 gold)
-- Unit: 1 x Corvin Vale, melee, Piercing damage, Medium armor. Health 185, damage 38 every 0.8s, range 2.5. Bounty 100 gold.
+- Unit: 1 x Corvin Vale, melee, Piercing damage, Medium armor. Health 135, damage 27 every 0.8s, range 2.5. Bounty 100 gold.
 - Lv 1, Shadowstep: Teleports to the enemy back line. Dodges a hit every 5s.
 - Lv 2, Riposte: After a dodge, his next hit deals ×3 damage.
 - Lv 3, Execute: ×2 damage to enemies below 30% health.
@@ -493,7 +493,7 @@ Gold, one a faction, one of each a run. Each sends one hero, who learns an abili
 - Lv 5, Kill chain: After a kill, teleports to the next back line enemy.
 
 **The Storm Anvil** (Dwarves Storm, spawner, Gold, 5 tiles, 1100 gold)
-- Unit: 1 x Brunna Thunderhand, melee, Siege damage, Heavy armor. Health 700, damage 43 every 1.6s, range 3. Bounty 100 gold.
+- Unit: 1 x Brunna Thunderhand, melee, Siege damage, Heavy armor. Health 520, damage 32 every 1.6s, range 3. Bounty 100 gold.
 - Lv 1, Thunderclap: Every 4th hit stuns up to 3 enemies for 1s.
 - Lv 2, Chain lightning: Hits jump to 2 more enemies for 25% damage.
 - Lv 3, Unshakable: Can't be stunned, frozen or slowed.
@@ -501,7 +501,7 @@ Gold, one a faction, one of each a run. Each sends one hero, who learns an abili
 - Lv 5, Thunderstorm: Thunderclap hits up to 5 enemies and also deals 50% damage.
 
 **The Elder Oak** (Elves Earth, spawner, Gold, 4 tiles, 1100 gold)
-- Unit: 1 x Linnea Greenbough, caster, Magic damage, Unarmored armor. Health 200, damage 66 every 1.4s, range 14. Bounty 100 gold.
+- Unit: 1 x Linnea Greenbough, caster, Magic damage, Unarmored armor. Health 140, damage 46 every 1.4s, range 14. Bounty 100 gold.
 - Lv 1, Mend: Attacks also heal the most hurt ally nearby.
 - Lv 2, Living armor: Every 6s, shields the front ally for 30% of its health.
 - Lv 3, Roots: Every 4th hit stuns for 1.5s.
@@ -509,7 +509,7 @@ Gold, one a faction, one of each a run. Each sends one hero, who learns an abili
 - Lv 5, Rebirth: The first 3 allies to die near her each round revive at 50% health.
 
 **Stonejaw Hall** (Orcs Earth, spawner, Gold, 4 tiles, 1100 gold)
-- Unit: 1 x Drogath Stonejaw, melee, Slashing damage, Medium armor. Health 550, damage 38 every 1.3s, range 3. Bounty 100 gold.
+- Unit: 1 x Drogath Stonejaw, melee, Slashing damage, Medium armor. Health 365, damage 25 every 1.3s, range 3. Bounty 100 gold.
 - Lv 1, Cleave: Hits up to 2 more enemies for 50% damage.
 - Lv 2, Blood feast: Heals for 25% of the damage he deals.
 - Lv 3, Rage: Attacks up to 60% faster as his health drops.
@@ -517,7 +517,7 @@ Gold, one a faction, one of each a run. Each sends one hero, who learns an abili
 - Lv 5, Too angry to die: Once a round, can't die for 4s.
 
 **The Rime Crypt** (Undead Frost, spawner, Gold, 4 tiles, 1100 gold)
-- Unit: 1 x Morthen Coldgrave, caster, Magic damage, Unarmored armor. Health 165, damage 70 every 2s, range 15. Bounty 100 gold.
+- Unit: 1 x Morthen Coldgrave, caster, Magic damage, Unarmored armor. Health 105, damage 44 every 2s, range 15. Bounty 100 gold.
 - Lv 1, Ice burst: Hits also deal 60% damage to 2 enemies nearby.
 - Lv 2, Bitter cold: Hits slow enemies by 30%.
 - Lv 3, Raise dead: Enemies he kills rise as Skeletons.
@@ -525,7 +525,7 @@ Gold, one a faction, one of each a run. Each sends one hero, who learns an abili
 - Lv 5, Deep freeze: Blizzard starts by freezing enemies for 2s.
 
 **The Pyre Stage** (Demons Fire, spawner, Gold, 5 tiles, 1100 gold)
-- Unit: 1 x Ixara Flamedancer, ranged, Slashing damage, Light armor. Health 135, damage 52 every 1.1s, range 14. Bounty 100 gold.
+- Unit: 1 x Ixara Flamedancer, ranged, Slashing damage, Light armor. Health 100, damage 38 every 1.1s, range 14. Bounty 100 gold.
 - Lv 1, Burning glaives: Hits burn enemies for 3s.
 - Lv 2, Piercing throw: Also hits 2 enemies behind the target for 60% damage.
 - Lv 3, Fire dance: +8% attack speed per attack (max +80%). Resets each round.
@@ -533,7 +533,7 @@ Gold, one a faction, one of each a run. Each sends one hero, who learns an abili
 - Lv 5, Inferno: Every 8s, throws a glaive at up to 6 enemies at once.
 
 **Sunfeather Eyrie** (Beastkin Light, spawner, Gold, 5 tiles, 1100 gold)
-- Unit: 1 x Saela Sunfeather, flying, Piercing damage, Light armor. Health 185, damage 34 every 1.1s, range 10, speed 9. Bounty 100 gold.
+- Unit: 1 x Saela Sunfeather, flying, Piercing damage, Light armor. Health 125, damage 23 every 1.1s, range 10, speed 9. Bounty 100 gold.
 - Lv 1, Sky hunter: ×2 damage to flyers.
 - Lv 2, Blinding light: Hits make enemies miss 30% of attacks for 3s.
 - Lv 3, Lead the flock: All your flyers deal +20% damage.
@@ -541,7 +541,7 @@ Gold, one a faction, one of each a run. Each sends one hero, who learns an abili
 - Lv 5, Sunburst: Every 8s, blinds and damages 5 enemies and heals 5 allies.
 
 **The Gilded Vault** (Automata Light, spawner, Gold, 6 tiles, 1100 gold)
-- Unit: 1 x Aurum, melee, Siege damage, Heavy armor. Health 1100, damage 18 every 1.6s, range 3. Bounty 100 gold.
+- Unit: 1 x Aurum, melee, Siege damage, Heavy armor. Health 530, damage 8.6 every 1.6s, range 3. Bounty 100 gold.
 - Lv 1, Taunt: Every 6s, up to 3 enemies must attack Aurum for 3s.
 - Lv 2, Mirror plating: Ranged attackers take 40% of their damage back.
 - Lv 3, Self-repair: Heals 2% of its health per second.
@@ -549,7 +549,7 @@ Gold, one a faction, one of each a run. Each sends one hero, who learns an abili
 - Lv 5, Rebuild: Once a round, revives at 50% health.
 
 **The Ember Throne** (Dragonkin Fire, spawner, Gold, 5 tiles, 1100 gold)
-- Unit: 1 x Kaelith Embermaw, melee, Magic damage, Heavy armor. Health 520, damage 38 every 1.4s, range 3. Bounty 100 gold.
+- Unit: 1 x Kaelith Embermaw, melee, Magic damage, Heavy armor. Health 370, damage 27 every 1.4s, range 3. Bounty 100 gold.
 - Lv 1, Fire breath: Every 3rd hit burns up to 3 enemies for 3s.
 - Lv 2, King's wrath: Deals up to +50% damage as his health drops.
 - Lv 3, Burning scales: Melee attackers burn for 3s.
@@ -557,7 +557,7 @@ Gold, one a faction, one of each a run. Each sends one hero, who learns an abili
 - Lv 5, Dragon form: Once a round, below half health, heals 50% and deals ×1.5 damage.
 
 **The Drowned Gate** (Tidefolk Shadow, spawner, Gold, 4 tiles, 1100 gold)
-- Unit: 1 x Nereza Deepcaller, caster, Magic damage, Medium armor. Health 205, damage 48 every 1.4s, range 14. Bounty 100 gold.
+- Unit: 1 x Nereza Deepcaller, caster, Magic damage, Medium armor. Health 125, damage 29 every 1.4s, range 14. Bounty 100 gold.
 - Lv 1, Tentacles: Attacks also hit 2 enemies near the target for 50% damage.
 - Lv 2, Drag under: Every 4th hit stuns for 1s.
 - Lv 3, Ink cloud: Hits make enemies miss 25% of attacks for 3s.

@@ -344,12 +344,6 @@ func _pell() -> bool:
 	for i in 3: Run.addToPool(r, "o_earth")
 	ok(TagCounts.count(r).fOrcs == 7 and Run.relicWeight(r, Run.RELIC("r_orcs")) == 0, "and none once the last bonus is on")
 	r.pool = r.pool.slice(0, 7)
-	ok(TagCounts.relic_brings(r, "r_allied") == {"Orcs": [4, 5]}, "the Allied Standard strengthens the faction the deck shows most of: %s" % TagCounts.relic_brings(r, "r_allied"))
-	var four := ["o_fire", "o_fire#-#Orcs#Fire##2", "o_fire#-#Orcs#Fire##3", "d_light", "d_earth"]
-	for d in four: Run.defForId(d)
-	for who in ["pell", "magra"]:
-		st = Sim.newBattle(four, Sim.rollEnemy(5), {"player": {"rules": {"commander": who, "allied": 1}}, "coop": [{"ids": ["h_fire"], "enemy": Sim.rollEnemy(6)}]})
-		ok(st.sides[2].counts == ({"Orcs": 1} if who == "pell" else {"Dwarves": 1}), "%s: and so for the whole team: %s" % [who, st.sides[2].counts])
 	r.pool = r.pool.slice(0, 5); r.slots = 0
 	var ids := Run.battleDefs(r.pool).map(func(d): return d.id)
 	battle("pell", ids)
@@ -362,6 +356,8 @@ func _pell() -> bool:
 		ok(at != null and Sim.place(st, 0, d.id, at[0], at[1], at[2]) != null, "and stands")
 		n += 1
 	ok(n == 3 and you.counts.get("Orcs") == 3 and you.counts.get("Fire") == 3 and you.lv("Fire") == 2, "copies count in the base: %s" % you.counts)
+	var four := ["o_fire", "o_fire#-#Orcs#Fire##2", "o_fire#-#Orcs#Fire##3", "d_light", "d_earth"]
+	for d in four: Run.defForId(d)
 	# Twin Seal: a copy costs half, his and everybody else's (until 2026-12-29 copies cost others more, and with the relic less than his)
 	st = Sim.newBattle(four, Sim.rollEnemy(5), {"player": {"rules": {"commander": "pell", "twin": 1}}, "coop": [{"ids": four, "enemy": Sim.rollEnemy(6), "player": {"rules": {"commander": "odrane", "twin": 1}}}]})
 	for si in [0, 2]:
@@ -472,11 +468,11 @@ func _casting() -> bool:
 	ok(near(Sim.effectiveSpec(you, bs[0]).hp, hp * 1.2), "its Wraiths harvest too")
 	Sim.sell(st, 0, bs[1].uid)
 	ok(near(Sim.effectiveSpec(you, bs[0]).hp, Sim.effectiveSpec(you, bs[2], 1).hp), "but no Grunt has a share in that")
-	# traits: its units' own, which its card shows (battle_hud.gd), and with the Weaver's Spindle never one they may not have
+	# traits: its units' own, which its card shows (battle_hud.gd), and the Casting Floor's own unless they may not have it
 	bs = _patch([["c_casting", ""], ["de_frost", "thorns"], ["o_fire", "freezing"]], "pell")
 	to_level(bs[1], 9)
 	ok(is_same(Sim.recast(you, bs[0]), bs[1]) and Sim.traitsOn(you, bs[0]) == ["thorns"], "a Rimefiend's trait comes with it: %s" % [Sim.traitsOn(you, bs[0])])
-	you.rules.thread = 1
+	bs[0].def = bs[0].def.merged({"trait": "freezing"}, true)
 	ok(Sim.traitsOn(you, bs[0]) == ["thorns"] and not Sim.effectiveSpec(you, bs[0]).traits.has("freezing"), "Rimefiends never get Freezing: %s" % [Sim.traitsOn(you, bs[0])])
 	# rolls: the neighbour's units as they rolled there, with its own roll on top
 	bs = _cast(["o_earth"])
@@ -551,22 +547,15 @@ func _ozrith() -> bool:
 	battle("magra", ["h_fire", "h_storm"]); open_all(you)
 	var plain := put("h_fire"); put("h_storm")
 	ok(Sim.pool(you).is_empty() and not Sim.effectiveSpec(you, plain).traits.has("charge"), "nobody else's are shared")
-	# what he finds is like everyone's: a trait now and then, and the Weaver's Spindle, which shares those with the buildings beside
+	# what he finds is like everyone's: a trait now and then
 	var r := Run.newRun(11, 0, "ozrith")
 	var traited := 0
 	for i in 200:
 		if Run.traitOf(Run.rollFor(r, "o_fire")) != "": traited += 1
 		Run.ri(r, 7)
 	ok(traited > 10 and traited < 80, "a trait now and then: %d of 200" % traited)
-	ok(Run.freeRelics(r).any(func(x): return x.id == "r_thread"), "he can find the Spindle")
-	var bs := _patch([["o_earth", "thorns"], ["d_fire", "freezing"], ["h_fire", ""]], "magra", {"thread": true})
-	ok(Sim.traitsOn(you, bs[0]) == ["thorns", "freezing"] and Sim.traitsOn(you, bs[2]).has("thorns"), "the Spindle: both ways: %s" % [Sim.traitsOn(you, bs[0])])
-	var got: Dictionary = Sim.effectiveSpec(you, bs[0]).traits
-	ok(got.thorns == 0.5 and got.freezing == 3, "and so do its units")
-	bs = _patch([["o_light", ""], ["o_earth", "thorns"]], "magra", {"thread": true})
-	ok(Sim.traitsOn(you, bs[0]).is_empty() and not Sim.effectiveSpec(you, bs[0]).traits.has("thorns"), "never one a building may not have")
-	bs = _patch([["o_earth", "thorns"], ["d_fire", "freezing"]], "magra")
-	ok(Sim.traitsOn(you, bs[0]) == ["thorns"], "without it nothing is shared")
+	var bs := _patch([["o_earth", "thorns"], ["d_fire", "freezing"]], "magra")
+	ok(Sim.traitsOn(you, bs[0]) == ["thorns"], "a trait is its own building's")
 	return true
 
 func _chimera() -> bool:

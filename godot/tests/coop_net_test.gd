@@ -43,7 +43,7 @@ func _conduct() -> void:
 		{"name": "3 players, instant, one leaves", "n": 3, "seed": 303, "mode": "instant", "leave": 2},
 		{"name": "4 players, instant, one killed", "n": 4, "seed": 202, "mode": "instant", "kill": 3},
 		{"name": "4 players, instant, one leaves, then play again", "n": 4, "seed": 909, "mode": "instant", "leave": 1, "again": true},
-		{"name": "2 players, lockstep battles, then play again", "n": 2, "seed": 111, "mode": "real", "again": true, "lives": 2},
+		{"name": "2 players, lockstep battles, then play again", "n": 2, "seed": 111, "mode": "real", "again": true, "lives": 2, "freeze": 1},
 		{"name": "3 players, lockstep battles, one leaves", "n": 3, "seed": 606, "mode": "real", "leave": 1},
 		{"name": "3 players, lockstep battles, stopped in a battle and resumed", "n": 3, "seed": 909, "mode": "real", "stop": 2, "lives": 3},   # lives enough to reach the second battle however the first goes, and a few more after it
 		{"name": "2 players, lockstep battles, one drops out and comes back", "n": 2, "seed": 515, "mode": "real", "back": 1, "lives": 3},
@@ -70,6 +70,8 @@ func _spawn(role: String, p: int, sc: Dictionary, port: int, out: String) -> int
 	if sc.has("lives"): a.append_array(["--lives", str(sc.lives)])
 	if sc.get("leave", -1) == p: a.append_array(["--leave-after", "12"])
 	if sc.get("drop", -1) == p: a.append("--drop")
+	if sc.has("freeze"): a.append("--patient")   # with the game's own patience (coop_session.gd room_silent)
+	if sc.get("freeze", -1) == p: a.append("--freeze")
 	if p in [sc.get("back", -1), sc.get("back2", -1)]: a.append("--back")
 	if sc.get("again", false): a.append_array(["--again", str(sc.n - (1 if sc.has("leave") else 0))])
 	if sc.has("clock"): a.append_array(["--clock", str(sc.clock)])
@@ -211,6 +213,7 @@ var firsts := []                    # what must hold as the second run starts
 var leave_after := -1
 var hang_after := -1
 var hanging := false
+var frozen := false
 var ctl = null
 var bot_round := -1
 var bot_moves := 0
@@ -313,7 +316,7 @@ var tries := 0
 func _new_session() -> void:
 	session = Session.new()
 	root.add_child(session)
-	session.room_silent = 4.0
+	if not "--patient" in args: session.room_silent = 8.0   # a battle opens with about 2 s without a word, and twice that on a busy computer
 	session.identity = {"key": "player %d" % p, "steam": 0}
 	session.view_changed.connect(_on_view)
 	session.view_changed.connect(func(_v): begun = true)
@@ -322,7 +325,7 @@ func _new_session() -> void:
 	session.failed.connect(func(text):
 		if returns or p > 0 and tries < 5: tries += 1; _come_back.call_deferred(); return   # not let in yet, or the host is still loading: again
 		errors.append("failed: " + text); _finish("failed"))
-	session.hold_changed.connect(func():   # whoever is asked agrees after a while, sometimes only once the missing one is back
+	if not "--patient" in args: session.hold_changed.connect(func():   # whoever is asked agrees after a while, sometimes only once the missing one is back. With --patient they wait
 		if session.held() and not session.i_agree(): create_timer(rng.randf() * 1.5).timeout.connect(func(): if is_instance_valid(session) and session.held(): session.agree(true)))
 
 # --back: drops out without a word or with one, at a moment of its own, and comes back a little later as a game that has just been started
@@ -515,6 +518,8 @@ func _on_the_clock() -> void:
 
 func _process_battle() -> void:
 	if ctl == null or hanging or session.over: return   # over: the host has finished the run and gone
+	if "--freeze" in args and not frozen and ctl.st.round >= 2:   # a slow computer: longer without a word than ENet itself waits, but not than the room does (enet_transport.gd PATIENCE)
+		frozen = true; OS.delay_msec(11000)
 	if clock: _on_the_clock()
 	else:
 		if ctl.st.phase == "combat" and eyes.randf() < 0.1:   # votes at any moment, by key or button and by going round

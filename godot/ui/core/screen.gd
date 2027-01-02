@@ -212,7 +212,8 @@ func section(title: String, buttons := []) -> Control:
 
 # "Upgrade one building": a heading, the deck buildings that can get a better roll with what each would become, the chosen one's sheet in the
 # inspector and one Upgrade button (the anvil, the smith's event). It scrolls when the deck outgrows the screen.
-func upgrade_shelf(col: VBoxContainer, keys: Array, take: Callable) -> GridContainer:
+# headed: the screen has said it already, in a place of its own (an event)
+func upgrade_shelf(col: VBoxContainer, keys: Array, take: Callable, headed := false) -> GridContainer:
 	var S := preload("res://godot/ui/core/shelf.gd")
 	if keys.is_empty():
 		col.add_child(centered(Kit.label("All buildings have perfect stats.", "Sub")))
@@ -229,12 +230,13 @@ func upgrade_shelf(col: VBoxContainer, keys: Array, take: Callable) -> GridConta
 				var b := Kit.btn("Upgrade", "gold", func(): pick.call(k), "main")
 				b.custom_minimum_size = Vector2(360, 72)
 				return [b]})
-	col.add_child(section("Upgrade one building"))
+	if not headed: col.add_child(section(UPGRADE_ONE))
 	var shelf: GridContainer = S.new()
 	shelf.setup(items, {"inspector": make_inspector(), "sel": 0, "columns": mini(7, items.size()), "width": 150, "gap": 18})
 	shelf.activated.connect(func(i): pick.call(keys[i]))
 	col.add_child(deck_scroll(shelf, items.size(), 7, 150, 18, UPGRADE_H))
 	return shelf
+const UPGRADE_ONE := "Upgrade one building"
 const UPGRADE_H := 276   # a card of the upgrade shelf: its new roll and two numbers under the rest
 
 # what winning the Oath of Three makes of this one, for its card (tile.gd): a better roll, or in an Endless run a higher starting level once its roll is Perfect

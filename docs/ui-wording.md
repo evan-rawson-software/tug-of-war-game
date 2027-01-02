@@ -46,7 +46,7 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 | Lane banner at end | Enemy tower destroyed | Victory / Defeat |
 | HUD | Your tower / Enemy tower | You / Enemy |
 | Gold panel | +45 this round, plus economy buildings | Income +45 (economy buildings removed 2026-12-19) |
-| Mine button | Gold mine L2, +15 gold a round, 90 gold | Gold mine Lv 2, +150 income, Upgrade 900 |
+| Mine button | Gold mine L2, +15 gold a round, 90 gold | Gold mine Lv 2, +250 income, 1,200. Pointed at: "Pays back in 5 rounds." |
 | Tower button | +600 life, +10 damage / At maximum | +600 HP, +15 DMG / Max level |
 | Upgrade | Upgrade: 60 gold | Upgrade 600 |
 | Sell | Sell: 50 gold (full) / (half) | Sell +500 (full refund) / Sell +250 |

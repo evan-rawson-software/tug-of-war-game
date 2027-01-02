@@ -85,6 +85,7 @@ func _wave() -> void:
 func _extra() -> void:
 	battle(["o_earth"])
 	st.sides[0].rules["egg"] = true
+	st.round = 2   # Broodmother's Egg works every 2nd
 	var b := put("o_earth")
 	v.show_battle(st); v.draw(0.0)
 	var n := int(Sim.effectiveSpec(st.sides[0], b).n)
@@ -95,7 +96,7 @@ func _extra() -> void:
 	ok(mine.size() > n and more.size() == mine.size() - n, "%d of %d are extra" % [more.size(), mine.size()])
 	ok(more.map(func(r): return r.come.wait).min() > mine.filter(func(r): return not r.come.extra).map(func(r): return r.come.wait).max(), "and they come last")
 	# a whole building's units a second time
-	Sim.spawnBuilding(st, 0, b, 0.5, true, false, true)
+	Sim.spawnBuilding(st, 0, b, 0.5, true, true)
 	ok(st.units.slice(-n).all(func(u): return u.extra), "units sent again are all extra")
 
 func arrive(call: Callable, how: String, sound := "") -> void:

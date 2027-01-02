@@ -31,7 +31,7 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | View (⧉) | Share / Create | `tow_settings` | Open or close Settings. |
 | Right stick | same | `tow_look_x`, `tow_look_y` | Scroll the screen; in a battle, pan the camera. |
 | LT held + right stick | L2 | `tow_view` | Battle: turn the camera, left or right. |
-| R3 (press the right stick) | same | `tow_partner` | Co-op battle: close to the next teammate's base, then back. B goes back too. |
+| R3 (press the right stick) | same | `tow_partner` | Co-op battle: close to the next teammate's base, then back. B goes back too. At their base, X opens their deck and relics. |
 | L3 (press the left stick) | same | `tow_view_reset` | Battle: back to the usual view. |
 | Back grips | | | Unused, free for later. |
 
@@ -80,6 +80,7 @@ and the buttons show the letter printed there.
 | Q, E (fight) | Your tower's previous, next target, by how near they are | |
 | 1, 2, 4, T (fight) | Speed, next speed; in co-op, your vote for it | |
 | P (co-op) | Close to the next teammate's base, then back; so does a click on a teammate's button under your gold, which shows the key. Esc, right-click or Home go back, H goes close to your own | |
+| I (co-op) | A teammate's deck and relics: theirs whose base the view is at, else the first one's; again, or Esc, closes it. So does a click on the button with a deck of cards beside theirs. Q and E go to the next teammate's | |
 | Shift+arrows, Enter | By keyboard alone: move the board's tile cursor, place or select there | |
 | Tab, Shift+Tab | By keyboard alone: go through the HUD's buttons; Enter or Space presses | |
 
@@ -120,6 +121,7 @@ and the buttons show the letter printed there.
 | Battle report, run end | Focus starts on the main button; A or Menu continues. On the battle report the D-pad also goes over everything above it, the rows of both lists, the column pictures, the bonuses, both bases, the towers and the bounties, and each opens its tooltip. |
 | Market, events, Forge | D-pad over the items, A shows or picks one; in the market A on its Buy button buys the one shown and Y rerolls the buildings (Ilvane's New element opens a pick of a building, then an element); Menu leaves the market, and at the others presses the gold button (Upgrade, Accept, Change, Transform). Leaving those, which gives the prize up, is a button without a shortcut. |
 | An upgrade's new roll, a unique building found | The new roll: A, B or Menu closes it. The unique: any button skips it. |
+| A teammate's deck (co-op) | Between battles the D-pad goes up to the names on the team's strip, and A opens one; in a battle R3 to their base, then X. The D-pad goes over their buildings and up to their relics, and each shows as it is reached; LB/RB go to the next teammate; B closes it. |
 | Online Co-op | Menu hosts, then in the room it is Ready or Start; Y invites friends; B goes back or leaves the room. The stick goes over the commanders, the teammates' too, and what each one does shows beside them; A picks yours. X is your starting building. |
 | Settings | D-pad between sliders and buttons; left and right move a slider; LB/RB switch tabs; B or View closes it. |
 | Run history | LB/RB switch Runs and Totals; A opens a run's details; B or Menu goes back to the title. |

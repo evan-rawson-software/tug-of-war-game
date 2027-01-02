@@ -710,7 +710,7 @@ func lonely_aura(b, s = shown_side()) -> bool:
 
 func upgrade(path = null) -> bool:
 	var b = building(sel_uid)
-	if b == null or looking(): return false
+	if b == null or looking() or Sim.isHero(b.def): return false
 	if net != null:
 		net.battle_request("upgrade", [b.uid, path])
 		return false
@@ -1100,7 +1100,7 @@ func hint_line(keys := true) -> String:
 	if st.round > 1:
 		var any := false
 		for b in s.placed:
-			if b.def.kind == "spawner" and not Sim.sleeps(st, b) and not Sim.ebb(st, s, b): any = true
+			if b.def.kind == "spawner" and not Sim.sleeps(st, b): any = true
 		for u in st.units:
 			if u.side == 0 and u.owner == me: any = true
 		if not any: return "You have no units to defend your tower."
@@ -1275,10 +1275,8 @@ func _pool_chips(s, def: Dictionary, has: Dictionary, chips: Array) -> Array:
 # why a building sends its units more than once this round, one reason for each time more
 func _again(s, b) -> Array:
 	var out := []
-	if Sim.ebb(st, s, b): return out
 	for x in Sim.retriggered(s): if is_same(x, b): out.append("From the Moonwell.")
 	if is_same(Sim.overclocked(st, s), b): out.append("Overclock, this round.")
-	if b.def.kind == "spawner" and Sim.waves(s, b): for i in (out.size() + 1 if not Sim.isHero(b.def) else 1): out.append("%s, this round." % relic("r_conch").name)   # twice as many each time
 	return out
 
 # a placed building's units as they come out: Broodmother's Egg counts as they do (Sim.spawnBuilding)
@@ -1289,17 +1287,18 @@ func _grown(u: Dictionary) -> Dictionary:
 	var k: float = 1 + Sim.num(u.traits.get("titan")) * ((int(st.round) + Sim.TITAN_EVERY - 1) / Sim.TITAN_EVERY - 1)
 	return u if k == 1.0 else u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
 func _hatch(s, def: Dictionary, u: Dictionary) -> Dictionary:
-	return Sim.hatched(def, u) if Sim.truthy(s.rules.get("egg")) else u
+	var more := Sim.hatched(s.rules, def, u, st.round)
+	return u.merged({"n": float(u.n) + more}, true) if more else u
 
 # the paths a placed building has: one, both with Master's Blueprint, or none yet
 func _paths_of(b) -> Array: return ["A", "B"] if Sim.hasBoth(b, b.level) else [b.path] if b.path != null else []
 
-# the round a sleeping building wakes in (the Titan's Cradle, The Golden Egg, or any with Tidecaller's Conch), 0 for one that sends its units now
+# the round a sleeping building wakes in (the Titan's Cradle, The Golden Egg), 0 for one that sends its units now
 func wakes(def: Dictionary) -> int:
 	if def.get("unit") == null: return 0
 	var hatch := Sim.hatches(def, st.round)
 	if hatch: return hatch if hatch > st.round else 0
-	if not Sim.truthy(def.unit.traits.get("titan")): return st.round + 1 if Sim.truthy(shown_side().rules.get("conch")) and (st.round - st.get("wave0", 1)) % 2 != 0 else 0   # as Sim.ebb
+	if not Sim.truthy(def.unit.traits.get("titan")): return 0
 	if st.round % Sim.TITAN_EVERY == 0: return 0
 	return (int(st.round) / Sim.TITAN_EVERY + 1) * Sim.TITAN_EVERY
 
@@ -1319,8 +1318,8 @@ func card_unit(def: Dictionary) -> Dictionary:
 	var s = side()
 	# the relics that work wherever it stands (Sim.relicStats)
 	var k: float = UpgradeView.relics(s.rules, def) + (Sim.C("keystone") * s.towerLvl if s.rules.get("keystone") else 0.0)
-	if s.rules.get("scales") and s.placed.size() + 1 >= int(Sim.C("scalesMin")) and s.placed.all(func(b): return b.level == 1 + head_start(def.id)): k += Sim.C("scales")   # as Sim.evenLevels once it stands
-	if k != 1.0: u = u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
+	if s.rules.get("lone") and def.kind == "spawner" and owned_in(s, def) > 0: k += Sim.C("lone")   # it will have a copy there
+	u = u.merged({"hp": u.hp * k * (1 + (Sim.patched(s) if s.rules.get("motley") else 0.0)), "dmg": u.dmg * k * (1 + Sim.hoarded(s.rules)) * Sim.levelled(s.rules, def)}, true)
 	# and what its commander makes of the base it would stand in (Sim.effectiveSpec)
 	var army: float = 1 + Sim.cmdV(s, "army") * (s.placed.size() + 1) - Sim.cmdV(s, "less")
 	if u.traits.has("chimera"): army *= 1 + float(u.traits.chimera) * (Sim.kinds(s) + int(not s.placed.any(func(b): return Sim.base_id(b.def) == Sim.base_id(def))))
@@ -1354,7 +1353,7 @@ func next_ability() -> Dictionary:
 	var b = building(sel_uid)
 	return Heroes.at(b.def, b.level + 1) if b != null else {}
 
-# what the next level changes, for the Upgrade button
+# what the next level changes, for the Upgrade button, and a hero's next
 func next_level() -> String:
 	var b = building(sel_uid)
 	if b == null: return ""
@@ -1411,8 +1410,8 @@ func found_traits(t) -> Array:
 	return Run.TRAITS().map(func(x): return x.id).filter(func(k): return t is Dictionary and Sim.truthy(t.get(k)))
 
 # ---------- rule relics' markers ----------
-# {by: {uid: [relic ids]}, pennant: {kinds, pct} or null, rows: [[relic id, what it gives now, whether that is anything]]}. Skyhook: melee spawners. Lone Banner: spawners with no
-# copies. Lattice: an aura and a building touching only on a diagonal corner.
+# {by: {uid: [relic ids]}, pennant: {kinds, pct} or null, rows: [[relic id, what it gives now, whether that is anything]]}. Skyhook: melee spawners. Brotherhood Banner: spawners with a
+# copy. Lattice: an aura and a building touching only on a diagonal corner.
 func relic_marks(s) -> Dictionary:
 	var r: Dictionary = s.rules if s.rules is Dictionary else {}
 	var by := {}
@@ -1422,13 +1421,13 @@ func relic_marks(s) -> Dictionary:
 	for b in s.placed:
 		var sp: bool = b.def.kind == "spawner"
 		if r.get("skyhook") and sp and b.def.get("unit") != null and Sim.madeAs(s, b).unit.kind == "melee": add.call(b, "r_skyhook")
-		if r.get("lone") and sp and owned_in(s, b.def) == 1: add.call(b, "r_lone")
+		if r.get("lone") and sp and owned_in(s, b.def) > 1: add.call(b, "r_lone")
+		if r.get("mason") and Sim.large(b.def): add.call(b, "r_mason")
+		if Sim.brooding(s.rules, b.def, Sim.madeAs(s, b).get("unit", {"n": 0})): add.call(b, "r_egg")
 		if Sim.hermit(s, b): add.call(b, "r_hermit")
 		if Sim.hasBoth(b, b.level): add.call(b, "r_both")
 		if r.get("gem") and sp and Sim.rough(b.def): add.call(b, "r_gem")
 		if r.get("acorn") and sp and st.round > b.stood: add.call(b, "r_acorn")
-		if r.get("thread") and b.def.has("trait"):
-			for n in Sim.neighbors(s, b): if n.def.kind == "spawner": add.call(n, "r_thread")
 		if sp and st.phase == "build" and Sim.rings(st, s, b): add.call(b, "r_bell")
 		if r.get("lattice") and b.def.kind == "aura":
 			var ns := Sim.neighbors(s, b)
@@ -1442,12 +1441,11 @@ func relic_marks(s) -> Dictionary:
 	var rows := []
 	var pct := func(id: String, x: float): rows.append([id, "+%d%%" % roundi(100 * x), x > 0])
 	if pen != null: pct.call("r_pennant", pen.pct / 100.0)
-	if r.get("mason"): pct.call("r_mason", Sim.C("mason") * Sim.fullRows(s).size())
 	if r.get("keystone"): pct.call("r_keystone", Sim.C("keystone") * s.towerLvl)
 	if r.get("drill"): pct.call("r_drill", Sim.C("drill") if Sim.pennantKinds(s) == 1 else 0.0)
-	if r.get("scales"): pct.call("r_scales", Sim.C("scales") if Sim.evenLevels(s) else 0.0)
-	if r.get("motley"): pct.call("r_motley", Sim.C("motley") * Sim.activeBonuses(s))
-	if r.get("nest"): pct.call("r_nest", Sim.C("nest") * float(r.nest))
+	if r.get("scales"): pct.call("r_scales", Sim.C("scales") if Sim.behind(st, s) else 0.0)
+	if r.get("motley"): pct.call("r_motley", Sim.patched(s))
+	if r.get("nest"): pct.call("r_nest", Sim.hoarded(r))
 	return {"by": by, "pennant": pen, "rows": rows}
 
 # the battle's twists, as the data has them: {id, name, text, ...}
@@ -1562,7 +1560,7 @@ func enemy_info() -> Dictionary:
 	var e: Dictionary = st.enemy
 	var mines := lane_foes().map(func(k): return int(st.sides[k].mine))
 	mines.sort(); mines.reverse()
-	return {"mines": mines, "mine_income": mines.reduce(func(t, m): return t + m, 0) * roundi(Sim.C("mineIncome")), "name": e.get("name", "Enemy"), "factions": e.get("factions", []), "elements": e.get("elements", []), "kinds": (e.get("pool", []) as Array).size(),
+	return {"mines": mines, "mine_income": roundi(lane_foes().reduce(func(t, k): return t + Sim.mineIncome(st.sides[k]), 0.0)), "name": e.get("name", "Enemy"), "factions": e.get("factions", []), "elements": e.get("elements", []), "kinds": (e.get("pool", []) as Array).size(),
 		"echo": st.echo.name if st.echo != null else ""}
 
 func dmg_hint(dt) -> String:
@@ -1692,7 +1690,7 @@ func unit_info() -> Dictionary:
 	var chips := []
 	if u.tamed: chips.append({"t": "Tamed", "tip": "", "warn": false})
 	var level: int = u.level if u.hero else _came_at.get(u.id, src.level) if src != null else 0   # a hero who stays learns with his building
-	if src != null: chips.append({"t": lv(level), "tip": "From %s" % src.def.name, "warn": false})
+	if src != null: chips.append({"t": lv(level) + (xp(st.sides[u.owner], src.def) if u.hero else ""), "tip": "From %s" % src.def.name + ("\n" + Heroes.WHAT if u.hero else ""), "warn": false})
 	if u.star > 1: chips.append({"t": "%s +%s" % [GD.BONUS_INFO[GD.AETHER][0], CT.pct1(u.star - 1)], "tip": "Health and damage, this round", "warn": false})
 	var pathed: bool = src != null and level >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name
 	var sh := card_text(def, _paths_of(src) if pathed else []) if not def.is_empty() else {"a": "", "d": ""}
@@ -1815,6 +1813,11 @@ static func cap(s: String) -> String:
 
 static func lv(n: int) -> String:
 	return "[color=%s]Lv %d[/color]" % [GOLD_T, n]
+
+# a hero's experience: "  120/180 XP"
+static func xp(s, def: Dictionary) -> String:
+	var x := Sim.HeroXp.toward(s, def)
+	return "  %s/%s XP" % [CT.whole(x[0]), CT.whole(x[1])]
 
 static func _pct(m: float) -> String:
 	return "%d%%" % roundi((m - 1) * 100)

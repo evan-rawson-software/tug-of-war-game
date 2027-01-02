@@ -47,6 +47,7 @@ const ViewScene := preload("res://godot/battle/battle_view.tscn")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Heroes := preload("res://godot/ui/core/heroes.gd")
 const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const REPORT_DELAY := 1.8
 const LORD_DELAY := 3.4           # the last boss takes longer to fall
@@ -99,6 +100,7 @@ func _ready() -> void:
 	view.units.arrived.connect(func(how, at): if Sounds.ARRIVAL.has(how): _sound_at(Sounds.ARRIVAL[how][0], at, Sounds.ARRIVAL[how][1]))
 	view.units.home_of = func(u): return boards[u.owner >> 1].door(u.src) if u.side == 0 and u.owner >> 1 < boards.size() else null
 	view.fx.heard.connect(_on_heard)
+	view.fx.levelled.connect(_on_levelled)
 	view.fx.ability_used.connect(func(id): hud.unit_ability(id))
 	shots = Shots.new(); shots.name = "ModelShots"; shots.units = view.units; add_child(shots)
 	hud = Hud.new(); hud.name = "BattleHUD"; hud.ctl = ctl; hud.shots = shots; hud.view = view; hud.board = board
@@ -115,6 +117,7 @@ func _ready() -> void:
 	hud.usual_view_pressed.connect(_usual_view)
 	hud.bonus_struck.connect(_on_bonus)
 	hud.base_pressed.connect(func(p): visit(p if p != ctl.at else -1))
+	hud.deck_pressed.connect(show_deck)
 	# Settings > Debug switched the art set: the board and the towers remake themselves; the cards' pictures here
 	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": hud.refresh_pictures())
 	hud.quit_router = _ask_quit
@@ -243,6 +246,14 @@ func _on_heard(kind: String, at: Vector3) -> void:
 	var s = Sounds.ABILITY.get(kind, Sounds.EFFECT.get(kind))
 	if s != null: _sound_at(s[0], at, s[1], s[2] if s.size() > 2 else 0.0)
 	elif kind == "tower_hit": _sound_at(kind, at)
+
+# a hero of your team levelled up: over him his new level and what it taught him, and his building grows with it
+func _on_levelled(id: int, at: Vector3) -> void:
+	for b in boards: b.sync()
+	var r = view.units.recs.get(id)
+	if r == null or r.side != 0 or ctl.st.phase != "combat": return
+	var learns: Dictionary = Heroes.at(ctl.def_of_unit(r.u.name), r.u.level)
+	view.overlay.say(id, ["Level %d" % r.u.level] + ([learns.name] if learns.size() else []), at)
 
 func _on_attack(type: String, element, from: Vector3, to: Vector3, name: String) -> void:
 	if ctl.st.is_empty() or ctl.st.phase != "combat": return
@@ -443,6 +454,10 @@ func visit(p: int) -> void:
 	_frame_wait = -1.0
 	hud.refresh()
 
+# a teammate's deck and relics, over the battle, which goes on (main.gd show_team)
+func show_deck(p: int) -> void:
+	if shell != null and is_instance_valid(shell) and ctl.players() > 1 and ctl.st.phase != "over": shell.show_team(p)
+
 # P, or a press of the right stick: the next teammate's, and after the last one back
 func _next_base() -> void:
 	var all := range(ctl.players()).filter(func(p): return 2 * p != ctl.me)
@@ -609,7 +624,7 @@ func _on_acted(what: String, uid: int) -> void:
 		"sell":
 			hud.float_text(hud.gold_pos() + Vector2(UI.px(60), 0), "Sold", Color("#ffe08a"))
 		"mine":
-			hud.float_text(board.mine_screen(cam), "+%d income" % roundi(Sim.C("mineIncome")), Color("#ffe08a"))
+			hud.float_text(board.mine_screen(cam), "+%d income" % roundi(Sim.mineIncome(ctl.side()) - Sim.mineIncome(ctl.side(), ctl.side().mine - 1)), Color("#ffe08a"))
 		"tower":
 			hud.float_text(hud.under_tower(), "Tower Lv %d" % ctl.side().towerLvl, Color("#ffe08a"))
 		"element":
@@ -786,6 +801,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		ctl.flip_ahead(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_speed") and build and ctl.can_blade() and not e is InputEventKey:
 		ctl.give_blade(); get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("tow_inspect") and not e is InputEventKey and ctl.players() > 1 and ctl.at >= 0 and 2 * ctl.at != ctl.me:   # close to a teammate's base
+		show_deck(ctl.at); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_inspect") and (ctl.st.phase == "combat" or build and e is InputEventKey):
 		ctl.next_unit(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_inspect") and build and not e is InputEventKey:
@@ -851,6 +868,9 @@ func _key(k: int, build: bool) -> bool:
 			return true
 		KEY_HOME: _usual_view(); return true
 		KEY_F10: _ask_quit(); return true
+		Keys.KEY.TeamDeck:
+			if ctl.players() > 1: show_deck(hud.partners.deck_of(ctl))
+			return true
 		KEY_SPACE:
 			if on_board.cursor.x >= 0: return false     # places at the tile cursor, as Enter does
 			_look_at_fight(); return true

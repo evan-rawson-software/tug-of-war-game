@@ -10,7 +10,9 @@ Evan decides the design; numbers he hasn't settled are placeholders. What is dec
 
 ## Play it
 
-Open the folder in Godot 4.7 and press Play, or run `godot --path .`. The main scene is `godot/ui/main.tscn`. `export_presets.cfg` builds it for Windows and Linux (into `build/`).
+Open the folder in Godot 4.7 and press Play, or run `godot --path .`. The main scene is `godot/ui/main.tscn`. `export_presets.cfg` builds it for Windows (`build/windows/NotAnotherStep.exe`) and Linux (`build/linux/NotAnotherStep.x86_64`); a zipped build is called `NotAnotherStep-windows-<commit>.zip` or `NotAnotherStep-linux-<commit>.zip`.
+
+If an export still comes out as TugOfWar, that computer's copy of `export_presets.cfg` is the old one: close Godot before pulling (an open editor can write its old settings back), then check **Export Path** under **Project > Export**.
 
 A run: pick a commander and a difficulty, spend your crowns in the starting shop, travel the run map, build your base between 26-second rounds, and spend crowns in markets, up to a mid-run boss and the last boss. The Guide walks a new player through it and can be replayed from Settings.
 

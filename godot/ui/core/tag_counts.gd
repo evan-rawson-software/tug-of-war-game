@@ -10,13 +10,8 @@ const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 
-# what your relics add; the Allied Standard's to the faction you have most of (Sim._allied does it in the battle, for the whole team)
-static func _bonus(run: Dictionary) -> Dictionary:
-	var more := Run.tagBonus(run)
-	if run.relics.has("r_allied") and run.pool.size():
-		var top := Sim.topFaction(_defs(run), Run.copiesCount(run))
-		more[top] = more.get(top, 0) + 1
-	return more
+# what your relics add
+static func _bonus(run: Dictionary) -> Dictionary: return Run.tagBonus(run)
 
 # whether copies count too (Pell)
 static func copies_count(run: Dictionary) -> bool: return Run.tagBonus(run).has(Sim.COPIES)
@@ -59,12 +54,10 @@ static func _moved(now: Dictionary, then: Dictionary, always: Array) -> Dictiona
 # what a relic brings its faction or element to, the same way; nothing for one with a rule of its own
 static func relic_brings(run: Dictionary, id: String) -> Dictionary:
 	var r = Run.RELIC(id)
-	if r == null: return {}
-	var up: Array = [r.tag] if r.get("tag") else [Sim.topFaction(_defs(run), Run.copiesCount(run))] if r.rule == "allied" and run.pool.size() else []   # Allied Standard: your top faction
-	if up.is_empty(): return {}
+	if r == null or not r.get("tag"): return {}
 	var more := _bonus(run)
-	for tag in up: more[tag] = more.get(tag, 0) + 1
-	return _moved(tags(run), _sum(_defs(run), more), up)
+	more[r.tag] = more.get(r.tag, 0) + 1
+	return _moved(tags(run), _sum(_defs(run), more), [r.tag])
 
 # what giving the building with this key a new faction or element (axis) brings that tag to: [now, then]. For the tag it has now: what it
 # falls to once it becomes `to` instead
@@ -87,7 +80,7 @@ static func star_brings(run: Dictionary, key) -> Dictionary:
 static func bonus_at(tag: String, step: int) -> String:
 	var i: Array = GD.BONUS_INFO[tag]
 	var k: int = GD.steps(tag).find(step) + 1
-	return i[3].get_slice(": ", 1) if k == 3 else i[k]
+	return i[3].substr(i[3].find(": ") + 2) if k == 3 else i[k]
 static func bonus_name(tag: String, step: int) -> String:
 	return GD.BONUS_INFO[tag][3].get_slice(":", 0) if step == GD.steps(tag)[2] else GD.BONUS_INFO[tag][0]
 

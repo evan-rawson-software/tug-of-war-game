@@ -1,5 +1,5 @@
 # The relics that change how you play (Evan, 2026-12-25: "More relics", new kinds): what each one does in a battle, for either side, and
-# what an offer holds: never more than one relic that counts as one more building, and a team's own only in a team.
+# what an offer holds: never more than one relic that counts as one more building.
 #   godot --headless --path . -s godot/tests/relics_test.gd
 extends "res://godot/tests/test.gd"
 
@@ -15,7 +15,6 @@ func run() -> bool:
 	_rounds()
 	_offers()
 	_second()
-	_team()
 	return true
 
 # a battle with these relics on your side, and gold and room for everything
@@ -54,11 +53,13 @@ func _stats() -> void:
 	var s := battle(["both"], ["h_fire"])
 	var b := put("h_fire", 0, 0)
 	level(b, int(C.pathLevel) - 1)
+	ok(Sim.needsPath(b, b.level + 1) and not Sim.upgrade(st, 0, b.uid), "the first path is a pick, as without it")
+	level(b, int(C.bothLevel) - 1, "B")
 	var t: Dictionary = Sim.effectiveSpec(s, b).traits
-	ok(not t.has("volley") and not t.has("markBurn"), "no path below the level")
-	ok(not Sim.needsPath(b, b.level + 1) and Sim.upgrade(st, 0, b.uid), "nothing to pick")
+	ok(not t.has("volley") and t.has("markBurn"), "one path below the level")
+	level(b, int(C.bothLevel))
 	t = Sim.effectiveSpec(s, b).traits
-	ok(t.has("volley") and t.has("markBurn"), "both paths from it on")
+	ok(t.has("volley") and t.has("markBurn") and b.path == "B", "both paths from it on")
 
 	s = battle(["hermit"], ["h_fire", "h_storm"])
 	b = put("h_fire", 0, 0)
@@ -86,15 +87,25 @@ func _stats() -> void:
 	Sim.setBase(st, 1, Sim.snapshot(s))
 	ok(near(Sim.effectiveSpec(e, e.placed[0]).hp, hp * (1 + 2 * C.keystone)), "an Echo's too")
 
-	s = battle(["mason"], ["h_fire"])
-	b = put("h_fire", 0, 0)
-	var dmg: float = Sim.effectiveSpec(s, b).dmg
-	s.unlocked = {}
-	for x in int(C.rowMin): s.unlocked[Vector2i(x, 0)] = true
-	for x in int(C.rowMin): s.cells[Vector2i(x, 0)] = b.uid
-	ok(Sim.fullRows(s) == [0] and near(Sim.effectiveSpec(s, b).dmg, dmg * (1 + C.mason)), "a full row")
-	s.cells.erase(Vector2i(1, 0))
-	ok(Sim.fullRows(s).is_empty(), "a gap in it")
+	# Brotherhood Banner
+	s = battle(["lone"], ["h_fire", twin_of("h_fire"), "h_storm"])
+	b = put("h_fire", 0, 0); hp = Sim.effectiveSpec(s, b).hp
+	put("h_storm", 3, 0); ok(near(Sim.effectiveSpec(s, b).hp, hp), "one of each: nothing")
+	var c := put("h_fire#test", 3, 3)
+	for x in [b, c]: ok(near(Sim.effectiveSpec(s, x).hp, hp * (1 + C.lone)), "two of it: both are stronger")
+
+	# Mason's Level
+	for id in GD.DEF:
+		var d: Dictionary = GD.DEF[id]
+		if d.get("unit") == null: continue
+		ok(Sim.large(d) == (d.cells.size() >= C.masonMin), "%s: %d tiles" % [id, d.cells.size()])
+	var small: String = GD.DEF.keys().filter(func(id): return GD.DEF[id].kind == "spawner" and GD.DEF[id].rarity == "Bronze" and not Sim.large(GD.DEF[id]))[0]
+	var big: String = GD.DEF.keys().filter(func(id): return GD.DEF[id].rarity == "Bronze" and Sim.large(GD.DEF[id]))[0]
+	for id in [small, big]:
+		s = battle(["mason"], [id]); b = put(id, 0, 0)
+		var got: Dictionary = Sim.effectiveSpec(s, b)
+		s.rules.erase("mason")
+		ok(near(got.dmg / Sim.effectiveSpec(s, b).dmg, 1 + C.mason if id == big else 1.0) and near(got.hp, Sim.effectiveSpec(s, b).hp), "%s: %s" % [id, got.dmg])
 
 func _gold() -> void:
 	var s := battle(["twin"], ["h_fire", "h_fire#2"] if GD.DEF.has("h_fire#2") else ["h_fire", twin_of("h_fire")])
@@ -138,8 +149,6 @@ func _gold() -> void:
 	level(q, int(C.hammerFrom))
 	ok(absf(price.call(s.rules) - price.call({}) * C.hammerCost) <= C.priceStep / 2, "the later ones less")
 
-	s = Sim.newBattle(["h_fire"], Sim.rollEnemy(3), {"player": {"rules": {"loan": 1}}}).sides[0]
-	ok(near(s.gold, C.startGold + C.loanGold) and near(Sim.incomePreview(s, 1), C.baseIncome - C.loanBack), "a loan: more now, less each round")
 
 static func twin_of(id: String) -> String:
 	var d: Dictionary = GD.DEF[id].duplicate()
@@ -149,6 +158,7 @@ static func twin_of(id: String) -> String:
 
 func _spawns() -> void:
 	var s := battle(["bell"], ["h_fire"])
+	var open := s.unlocked.duplicate()
 	put("h_fire", 0, 0)
 	Sim.startRound(st)
 	var n: int = GD.DEF.h_fire.unit.n
@@ -156,6 +166,12 @@ func _spawns() -> void:
 	Sim.endRound(st)
 	Sim.startRound(st)
 	ok(s.sent == 3 * n, "and once from then on")
+	# no way to ring twice for one building: not by selling it and placing it again, in that round or a later one, nor by picking it up
+	Sim.endRound(st); s.unlocked = open.duplicate(); Sim.sell(st, 0, s.placed[0].uid); put("h_fire", 0, 0); Sim.startRound(st)
+	ok(s.sent == 4 * n, "sold and placed again it spawns once: %d" % s.sent)
+	Sim.endRound(st); Sim.lift(st, 0, s.placed[0].uid); Sim.startRound(st); Sim.endRound(st)
+	s.unlocked = open.duplicate(); ok(Sim.put(st, 0, s.stored[0].uid, 3, 3), "set down"); Sim.startRound(st)
+	ok(s.sent == 5 * n, "picked up, and set down in a later round, too: %d" % s.sent)
 
 	s = battle(["horn"], ["h_fire"])
 	put("h_fire", 0, 0)
@@ -173,19 +189,28 @@ func _blows() -> void:
 	start()
 	var a := unit(0, 50.0); var b := unit(1, 51.0)
 	var plain := blow(a, b)
-	for k in ["slowT", "stunT", "burnT"]:
-		b.set(k, 1.0)
-		ok(near(blow(a, b), plain * (1 + C.vulture)), "more to one with " + k)
-		b.set(k, 0.0)
+	b.hp = b.maxHp * C.vultureAt
+	ok(near(blow(a, b), plain), "nothing more at the mark itself")
+	ok(near(blow(a, b), plain * (1 + C.vulture)), "more below it")
+	b.hp = b.maxHp
 	var c := unit(1, 51.0)
 	a.traits = {"splash": {"r": 3.0, "pct": 0.5}}
-	c.slowT = 1.0
+	c.hp = c.maxHp * 0.3
 	var hp := c.hp
-	ok(near(blow(a, b), plain), "none for a slowed neighbour")
+	ok(near(blow(a, b), plain), "none for a hurt neighbour")
 	ok(near(hp - c.hp, plain * 0.5 * (1 + C.vulture)), "which takes more of the splash itself: %s" % (hp - c.hp))
 	a.traits = {}
-	a.slowT = 1.0
+	a.hp = a.maxHp * 0.3
 	ok(near(blow(b, a), 100 * float(GD.TYPE_TABLE.Slashing.Medium)), "the enemy hasn't the relic")
+
+	# Balanced Scales
+	var s := battle(["scales"], ["h_fire"])
+	start()
+	a = unit(0, 50.0); b = unit(1, 51.0)
+	s.towerHp = 1000.0; st.sides[1].towerHp = 1000.0
+	plain = blow(a, b)
+	st.sides[1].towerHp = 1001.0; ok(near(blow(a, b), plain * (1 + C.scales)), "behind: more damage")
+	st.sides[1].towerHp = 999.0; ok(near(blow(a, b), plain), "ahead: not")
 
 func _rounds() -> void:
 	battle(["satchel"], ["h_fire"])
@@ -217,22 +242,14 @@ func _second() -> void:
 		return [a.hp / c.hp, a.dmg / c.dmg]
 	var both := func(got: Array, k: float, why: String) -> void: ok(near(got[0], k) and near(got[1], k), "%s: %s" % [why, got])
 
-	# Balanced Scales
-	var s := battle(["scales"], ["h_fire", "h_storm", "h_earth", "d_storm"])
-	var b := put("h_fire", 0, 0)
-	put("h_storm", 3, 0)
-	both.call(with.call(s, b, "scales"), 1.0, "two buildings are too few")
-	var c := put("d_storm", 6, 6)
-	both.call(with.call(s, b, "scales"), 1 + C.scales, "three of one level, an aura too")
-	level(c, 2); both.call(with.call(s, b, "scales"), 1.0, "one level apart")
-
 	# Patchwork Cloak
-	s = battle(["motley"], ["h_fire", "h_storm", "d_fire"])
-	b = put("h_fire", 0, 0)
+	var s := battle(["motley"], ["h_fire", "h_storm", "d_fire"])
+	var b := put("h_fire", 0, 0)
 	both.call(with.call(s, b, "motley"), 1.0, "no bonus yet")
 	put("h_storm", 3, 0); put("d_fire", 3, 3)
 	ok(Sim.activeBonuses(s) == 2, "Humans and Fire")
-	both.call(with.call(s, b, "motley"), 1 + 2 * C.motley, "two bonuses")
+	var got: Array = with.call(s, b, "motley")
+	ok(near(got[0], 1 + C.motley) and near(got[1], 1.0), "two bonuses: health alone: %s" % [got])
 
 	# Rough Diamond
 	for x in [[[0, 0], true], [[-25, -25], true], [[25, 25], false], [null, true]]:
@@ -249,8 +266,11 @@ func _second() -> void:
 	var r := Run.newRun(3)
 	r.relics = ["r_nest", "r_fire", "r_bell"]
 	ok(Run.relicRules(r).nest == 3, "counts every relic, itself too")
-	s = battle(["nest"], ["h_fire"]); s.rules.nest = 3
-	both.call(with.call(s, put("h_fire", 0, 0), "nest"), 1 + 3 * C.nest, "three relics")
+	s = battle(["nest"], ["h_fire"]); b = put("h_fire", 0, 0)
+	for n in 8:
+		s.rules.nest = n
+		got = with.call(s, b, "nest")
+		ok(near(got[0], 1.0) and near(got[1], 1 + (n / int(C.nestPer)) * C.nest), "%d relics: %s" % [n, got])
 
 	# Deeproot Acorn
 	s = battle(["acorn"], ["h_fire"])
@@ -272,37 +292,19 @@ func _second() -> void:
 	Sim.setUnlocked(s, 30)
 	both.call(with.call(s, b, "acorn"), 1 + C.acornMax, "no more than the most")
 
-	var got: Array
-	# Broodmother's Egg, Tidecaller's Conch
-	var sent := func(rule: String, round_n: int) -> Array:   # [units, health of one]
-		var q := battle([rule] if rule != "" else [], ["h_fire"])
-		put("h_fire", 0, 0); st.round = round_n; start()
-		Sim.triggerSide(st, 0)
-		var l: Array = st.units.filter(func(u): return u.owner == 0)
-		return [l.size(), l[0].maxHp if l.size() else 0.0]
-	var plain: Array = sent.call("", 1)
-	got = sent.call("egg", 1); ok(got[0] == plain[0] + C.eggN and near(got[1], plain[1] * C.egg), "one more, weaker: %s" % [got])
-	got = sent.call("conch", 1); ok(got[0] == 2 * plain[0] and near(got[1], plain[1]), "twice as many: %s" % [got])
-	ok(sent.call("conch", 2)[0] == 0 and sent.call("conch", 3)[0] == 2 * plain[0], "and none in the next round")
-	# a Moonwell and Overclock keep to the waves too: their extra units come only in them, and twice as many
-	for how in ["Moonwell", "Overclock"]:
+	# Broodmother's Egg
+	for id in ["h_fire", "h_storm", "o_earth", "n_brunna"]:
 		var n := []
-		for round_n in [1, 2, 3, 4]:
-			s = battle(["conch"], ["h_fire", "e_light"]); b = put("h_fire", 0, 0)
-			if how == "Overclock": s.levels = {"Automata": 6}; st["wave0"] = 2   # its even rounds are the waves
-			else: for at in s.unlocked: if Sim.retriggered(s).is_empty():
-				var m = Sim.place(st, 0, "e_light", at.x, at.y)
-				if m != null and Sim.retriggered(s).is_empty(): Sim.sell(st, 0, m.uid)
-			st.round = round_n
-			var ctl = load("res://godot/battle_ui/battle_controller.gd").new(); ctl.st = st
-			start(); Sim.triggerSide(st, 0)
-			n.append(st.units.filter(func(u): return u.src == b.uid).size())
-			ok(plain[0] * (ctl._again(s, b).size() + 1) == n[-1] or n[-1] == 0 and ctl._again(s, b).is_empty(), "%s: the box says so in round %d: %s" % [how, round_n, ctl._again(s, b)])
-		ok(n == ([4, 0, 4, 0] if how == "Moonwell" else [0, 4, 0, 4]).map(func(k): return k * plain[0]), "%s with the Conch, rounds 1 to 4: %s units, usually %s" % [how, n, plain[0]])
-	battle(["conch"], ["h_fire"]); b = put("h_fire", 0, 0)
-	st.sides[1].rules.warlord = true; st.round = 5; start(); Sim.gateBreaks(st)
-	ok(st.round == 6 and not Sim.ebb(st, st.sides[0], b), "a wave as the last boss comes out")
-	st.round = 7; ok(Sim.ebb(st, st.sides[0], b), "and every 2nd round from there")
+		for rule in [[], ["egg"]]:
+			battle(rule, [id]); put(id, 0, 0); start(); Sim.triggerSide(st, 0)
+			n.append(st.units.filter(func(u): return u.owner == 0))
+		ok(n[1].size() == n[0].size(), "%s: no more in round 1" % id)
+		n.clear()
+		for rule in [[], ["egg"]]:
+			battle(rule, [id]); put(id, 0, 0); start(); st.round = int(C.eggEvery); st.units.clear(); Sim.triggerSide(st, 0)
+			n.append(st.units.filter(func(u): return u.owner == 0))
+		var more: int = int(C.eggN) if n[0].size() >= C.eggMin else 0
+		ok(n[1].size() == n[0].size() + more and near(n[1][0].maxHp, n[0][0].maxHp), "%s: %d, then %d" % [id, n[0].size(), n[1].size()])
 
 	# Last Horn: a Titan that sleeps this round comes too, as strong as the last one that woke
 	for x in [[1, 1.0], [2, 1.0], [4, 1.0], [7, 1.3]]:
@@ -314,20 +316,3 @@ func _second() -> void:
 		ok(l.size() == 1 and near(l[0].maxHp, one.hp * C.hornHp * x[1]) and l[0].nth >= 1, "round %d: the Titan wakes: %s" % [x[0], l.map(func(u): return [u.maxHp, u.nth])])
 		ok(st.units.filter(func(u): return u.owner == 0).size() > 1, "with the others")
 
-	# Weaver's Spindle
-	var thorny: Dictionary = Run.defFor({"id": "h_storm", "faction": "Humans", "element": "Storm", "roll": [0, 0], "trait": "thorns"})
-	s = battle(["thread"], ["h_fire", thorny.id]); b = put("h_fire", 0, 0)
-	ok(not Sim.effectiveSpec(s, b).traits.has("thorns"), "nothing beside it")
-	put(thorny.id, 1, 0)
-	ok(near(Sim.effectiveSpec(s, b).traits.get("thorns", 0.0), 0.5) and not GD.DEF.h_fire.unit.traits.has("thorns"), "the neighbour's trait, and only in the battle")
-
-func _team() -> void:
-	var r := Run.newRun(4)
-	ok(not Run.freeRelics(r).any(func(x): return x.get("team", false)), "a team's relic isn't offered alone")
-	r.team = 2
-	ok(Run.freeRelics(r).any(func(x): return x.id == "r_allied"), "a team is offered it")
-	st = Sim.newBattle(["h_fire", "h_storm", "d_fire"], {"pool": ["h_fire"], "opening": [], "seed": 5}, {"player": {"rules": {"allied": 1}},
-		"coop": [{"ids": ["e_frost"], "enemy": {"pool": ["h_fire"], "opening": [], "seed": 6}, "player": {}}]})
-	ok(st.sides.size() == 4, "two players")
-	for i in [0, 2]: ok(st.sides[i].counts.get("Humans", 0) == 1 and st.sides[i].counts.size() == 1, "both count one more Human: %s" % [st.sides[i].counts])
-	ok(st.sides[1].counts.get("Humans", 0) <= 1 and st.sides[3].tagBonus == null, "the enemy doesn't")
