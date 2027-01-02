@@ -103,10 +103,11 @@ func setup(o: Dictionary) -> Button:
 	v.add_child(_pic)
 	if int(o.get("count", 0)) > 0: load("res://godot/ui/core/boon_ui.gd").count(_pic, int(o.count), 22, true)
 	var nm := Kit.label(def.name if def else str(o.get("name", "")), "CardName", true, HORIZONTAL_ALIGNMENT_CENTER)
-	nm.custom_minimum_size = Vector2(w - 28, 0)
+	var room := w - (maxf(20.0, w * 0.1) if o.has("relic") else 28.0)   # a relic's ribbon is as wide as its card
+	nm.custom_minimum_size = Vector2(room, 0)
 	nm.max_lines_visible = 2
 	var px_name := Theme_.least(int(clampf(w / 9.2, 14, 22)), "display")
-	var too_wide := func(px: int) -> bool: return Array(nm.text.split(" ")).any(func(t): return Theme_.font("display").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w - 28)
+	var too_wide := func(px: int) -> bool: return Array(nm.text.split(" ")).any(func(t): return Theme_.font("display").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room)
 	var small: bool = w < 130.0 or Theme_.shrink > 0.0 and w < 180.0 or def == null and too_wide.call(px_name)
 	if small: _small_name(nm, w)
 	else:
