@@ -57,7 +57,12 @@ after this for Drogath and Kaelith (up), Nereza and Ixara (down).
 
 | Hero | Before | Now | Hero | Before | Now |
 |---|---|---|---|---|---|
-@@TABLE@@
+| Corvin Vale | 48% | 45% | Ixara Flamedancer | 35% | 52% |
+| Brunna Thunderhand | 52% | 48% | Saela Sunfeather | 30% | 42% |
+| Linnea Greenbough | 15% | 45% | Aurum | 38% | 48% |
+| Drogath Stonejaw | 48% | 30% | Kaelith Embermaw | 75% | 38% |
+| Morthen Coldgrave | 52% | 48% | Nereza Deepcaller | 50% | 55% |
+| **All ten** | 44% | 45% | | | |
 
 - A hero reaches level 2 in round 4 or 5, level 3 in round 6, level 4 in round 7 or 8 and level 5 in round 9, in the fights that last so long: 72% of them get to
   level 5, a third to level 7. A battle lasts 11 rounds.
