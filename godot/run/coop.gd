@@ -231,6 +231,7 @@ static func battleSetup(coop: Dictionary):
 	if node.enemy.adv.has("grow"):   # the shared tower and the one they face grow with the loops, also when the first player fights the Glass Duel
 		for k in ["player", "enemy"]: s0.opts[k].grow = node.enemy.adv.grow
 	s0.opts.coop = extra
+	s0.opts.late = Run.pastMid(coop.runs[0], node)
 	s0.battle = coop.battle
 	return s0
 

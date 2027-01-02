@@ -13,6 +13,8 @@
 #   fit=FILE     also works out each building's rating from these runs and saves it (use with random_picks=true, 400 runs or more);
 #                copy it into godot/data/building_ratings.json under "ordinary" or "strong"
 #   players=N    co-op runs of 2 to 4 players (coop_bot.gd), summed up as the host saw them; 1: alone under co-op's rules, to compare
+#                commander=magra,ilvane names each player's ("hadrum," the second led by nobody, one name for all, "mix" at random);
+#                good=true best=2 plays as a good team does: by types and bonuses, and the best of four plans in every battle
 #   echoes=true  puts training Echoes on the battle stops (left out: as the game has it, ON in echo_store.gd)
 # and anything in DEFAULTS of run_bot.gd and smart_bot.gd, such as strong=true, force=h_fire, ban=h_fire, upgrade_to=h_fire, relics=["r_lone"].
 extends SceneTree
