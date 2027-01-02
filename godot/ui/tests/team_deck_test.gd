@@ -2,7 +2,8 @@
 # buildings, relics, colour and numbers and has no button that changes anything; it opens from their name on the team strip, with a mouse and
 # by a controller's way, and in a battle from the button beside theirs, I, and X at their base; it stays on the screen at two
 # window sizes and two text sizes; it changes in place as they buy, sell, upgrade and win relics, keeps what was chosen, dims a player who
-# left, and steps from one teammate to the next. What goes over the wire holds no more than it needs.
+# left, and steps from one teammate to the next. What goes over the wire holds no more than it needs. Your own Deck window shows your
+# relics the same way, alone, in co-op and in a battle, and still sells.
 # Run: godot --headless --path . -s godot/ui/tests/team_deck_test.gd -- --instant
 extends SceneTree
 
@@ -82,14 +83,13 @@ func right(c: Dictionary, p: int, at: String) -> void:
 		ok(b.name == "Close" or b is Tile or b.get_parent().name in ["Faces", "Relics"], "%s: no button for %s" % [at, b.name])
 	ok(not ("Sell" in words(w) or "Swap" in words(w)), at + ": nothing to sell")
 
-func fits(at: String) -> void:
-	var w := win()
+func fits(at: String, w := win()) -> void:
 	var screen := Rect2(Vector2.ZERO, main.root.size)
 	var f: Rect2 = w.get_child(1).get_child(0).get_global_rect()
 	ok(screen.encloses(f), "%s: on the screen (%s in %s)" % [at, f, screen])
-	for x in [w._title, w._relics, w.deck, w._counts, w._side]: ok(f.encloses(x.get_global_rect()), "%s: the frame holds %s (%s, %s)" % [at, x.name, x.get_global_rect(), f])
-	var rows := [w._relics, w.deck, w._counts]
-	for i in 2: ok(rows[i].get_global_rect().end.y <= rows[i + 1].get_global_rect().position.y + 1, "%s: %s stays over %s" % [at, rows[i].name, rows[i + 1].name])
+	for x in [w.get("_title"), w._relics, w.deck, w._counts, w._side]: if x != null: ok(f.encloses(x.get_global_rect()), "%s: the frame holds %s (%s, %s)" % [at, x.name, x.get_global_rect(), f])
+	var rows := [w._relics, w.deck, w._counts].filter(func(x): return x != null)
+	for i in rows.size() - 1: ok(rows[i].get_global_rect().end.y <= rows[i + 1].get_global_rect().position.y + 1, "%s: %s stays over %s" % [at, rows[i].name, rows[i + 1].name])
 	for x in Small.walk(w): ok(UITheme.shrink == 0.0 or x.caps >= UITheme.LEAST - 0.01, "%s: \"%s\" is %.1f pixels tall" % [at, x.text, x.caps])
 
 func _go() -> void:
@@ -107,11 +107,13 @@ func _go() -> void:
 		for text in ["normal", "xlarge"]:
 			root.size = size; await frames(2)
 			gs.access.text = text; main.apply_theme()
+			await _mine("%dx%d, %s text" % [size.x, size.y, text])
 			for n in [2, 3, 4]: await _team(n, "%dx%d, %s text, %d players" % [size.x, size.y, text, n])
 	gs.access.text = "normal"; main.apply_theme()
 	root.size = Vector2i(1920, 1080); await frames(2)
 	await _change()
 	await _pad()
+	await _mine_pad()
 	await _battle()
 	for e in catch.errors: ok(false, e)
 	print("team_deck_test: %d checks, %d failed" % [checks, fails])
@@ -277,6 +279,70 @@ func _pad() -> void:
 	main.coop_leave(); await frames()
 	gs.pad_mode = false; gs.input_mode_changed.emit(false)
 
+# your own Deck window has your relics too (Evan, 2027-01-02: "Yes, show mine too"), alone and in co-op, in a battle as well
+func own_run(relics_: Array, more := 0) -> Dictionary:
+	var r := Run.newRun(424242)
+	for id in ["h_storm", "d_frost", "e_shadow", "u_fire"]: Run.addToPool(r, id)
+	r.slots = more
+	while more and Run.addToPool(r, "o_fire") != null: pass
+	r.relics = relics_; r.phase = "map"; r.shop = null
+	return r
+
+func yours(r: Dictionary, at: String) -> Control:
+	var w: Control = main.deck_window()
+	ok(w != null and win() == null, at + ": your window")
+	if w == null: return null
+	ok((w._relics == null) if r.relics.is_empty() and r.get("boons", {}).is_empty() else relics(w).filter(func(x): return not x.begins_with("boon")) == r.relics, at + ": your relics, and no row without any")
+	ok(cards(w) == r.pool.map(func(e): return Run.defFor(e).name) and w.deck.whose == -1, at + ": your buildings")
+	return w
+
+func _mine(at: String) -> void:
+	var all: Array = GD.RUN.RELICS.map(func(r): return r.id)
+	for many in [0, 1, 5, 30]:
+		main.run = own_run(all.slice(0, many), 0 if many < 5 else 4)
+		if many == 30: main.run.boons = {"vigor": 3, "haste": 12}
+		main.go(); await frames(4)
+		main.show_pool(); await frames(4)
+		var here := "%s, %d of yours" % [at, many]
+		var w := yours(main.run, here)
+		fits(here, w)
+		ok(w._on == "" and w.deck.sel == 0 and w.find_child("Sell", true, false) != null, here + ": it opens on your first building, which can be sold")
+		for id in main.run.relics.slice(0, 7):
+			w._relics.find_child(id, false, false).pressed.emit(); await frames(2)
+			ok(Run.RELIC(id).name in words(w._side) and not "Sell" in words(w._side) and w._on == id, "%s: %s shows its rule" % [here, id])
+		if many:   # another is read under the mouse, and the chosen one comes back
+			var on: String = w._on
+			w._relics.get_child(0).mouse_entered.emit(); await frames(2)
+			w._relics.get_child(0).mouse_exited.emit(); await frames(2)
+			ok(Run.RELIC(on).name in words(w._side), here + ": the chosen relic again once the mouse has left")
+		w.deck.select(1, true); await frames(2)
+		ok(w._on == "" and w.find_child("Sell", true, false) != null, here + ": a building again")
+		# selling keeps the window and the relics
+		main.instant = true
+		main.run_act("shopSell", [w.deck.key()]); await frames(4)
+		yours(main.run, here + ", sold one")
+		main.deck_window().close(); await frames(2)
+	# the swap window is the offer's: no relics there
+	main.run = own_run(["r_lone"], 2)
+	main.run.offer = Run.makeOffer(main.run, "battle"); main.run.offer.gained = {"crowns": 5, "relic": null}; main.run.phase = "reward"
+	main.go(); await frames(4)
+	main.screen._take_building(1); await frames(4)
+	ok(main.deck_window() != null and not main.deck_window().take.is_empty() and main.deck_window()._relics == null, at + ": no relics beside an offer to swap")
+	main.deck_window().close(); await frames(2)
+
+func _mine_pad() -> void:
+	gs.pad_mode = true; gs.input_mode_changed.emit(true)
+	main.run = own_run(["r_lone", "r_fire"]); main.go(); await frames(4)
+	main.show_pool(); await frames(4)
+	var w := yours(main.run, "a controller")
+	ok(root.gui_get_focus_owner() == w.deck.tile(0), "a controller starts on your first building")
+	for i in 3: if not w._relics.is_ancestor_of(root.gui_get_focus_owner()): await press("ui_up")
+	ok(w._relics.is_ancestor_of(root.gui_get_focus_owner()) and w._on != "", "the D-pad gets up to your relics, which show as they are reached")
+	for i in 3: if w._relics.is_ancestor_of(root.gui_get_focus_owner()): await press("ui_down")
+	ok(root.gui_get_focus_owner() in w.deck.tiles and w._on == "", "and down to your buildings")
+	await press("ui_cancel"); ok(main.deck_window() == null, "B closes it")
+	gs.pad_mode = false; gs.input_mode_changed.emit(false)
+
 # in a battle, from the button beside theirs under your gold
 func _battle() -> void:
 	for n in [2, 4]:
@@ -305,6 +371,9 @@ func _battle() -> void:
 			ok(win() == null and scr.ctl.at == n - 1, at + ": back at their base")
 			scr.visit(-1); await frames()
 			await press("tow_inspect"); ok(win() == null, at + ": X elsewhere does what it did")
+			main.show_pool(); await frames()   # the menu's Deck button
+			yours(c.runs[0], at + ", your own"); fits(at + ", your own", main.deck_window())
+			main.deck_window().close(); await frames()
 		scr.show_deck(1); await frames()
 		main._shut_battle(); await frames()
 		ok(main.deck_window() == null, "the battle's end closes it")

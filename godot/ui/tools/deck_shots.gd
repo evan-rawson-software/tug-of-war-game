@@ -28,10 +28,13 @@ func take() -> void:
 	main.run.shop = null
 	main.run.phase = "map"
 	own(five, {"u_fire": 1})
+	main.run.relics = ["r_undead", "r_lone", "r_fire", "r_skyhook"].filter(func(id): return Run.RELIC(id) != null)
 	main.go(); await settle()
 	await shot("0_map")
 	main.show_pool(); await settle()
 	await shot("1_deck")
+	main.deck_window()._choose(main.run.relics[0]); await settle()
+	await shot("1_deck_relic")
 	main.deck_window().close(); await settle()
 	# full, one place bought, on a tier with Dead Weight
 	main.run.slots = 1
