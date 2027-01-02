@@ -11,10 +11,15 @@ var main: Node
 var keys: Array = []        # the pool key of each card
 var places: Array = []      # the empty places, and the ones the tier Dead Weight fills
 
-# o: {inspector, width (the widest a card gets), room (the width there is), sell (selling is open), sel (a pool key), quiet (shelf.gd)}
+# the deck it shows: yours, or a teammate's (coop.gd seen), which is only to look at
+var run: Dictionary
+var whose := -1
+
+# o: {run and whose (a teammate's, and their number in player_colors.gd), inspector, width (the widest a card gets), room (the width there is), sell (selling is open), sel (a pool key), quiet (shelf.gd)}
 func build(m: Node, o := {}) -> GridContainer:
 	main = m
-	var run: Dictionary = main.run
+	run = o.get("run", main.run)
+	whose = int(o.get("whose", -1))
 	var heavy = Run.tierRule(run, "weight")
 	var stones := int(heavy.slots) if heavy != null else 0
 	var n := maxi(Run.deckSize(run), run.pool.size()) + stones
@@ -38,9 +43,9 @@ func _even() -> void:
 
 func _card(e: Dictionary, sell: bool) -> Dictionary:
 	var d: Dictionary = Run.defFor(e)
-	var lv: int = main.starts_at(e)
-	var it := {"def": d, "foot": "Lv %d" % lv if lv > 1 else "",
-		"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(e), "level": lv, "mine": main.run})}
+	var lv: int = main.starts_at(e, run)
+	var it := {"def": d, "whose": whose, "foot": "Lv %d" % lv if lv > 1 else "",
+		"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d, false, whose), "title": main.pool_title(e, run), "level": lv, "mine": run})}
 	if sell and Run.canSell(main.run, e.key): it.actions = func(): return [_sell_btn(e.key)]
 	return it
 
@@ -71,7 +76,7 @@ func _place(w: float, stones: bool) -> void:
 		ic.modulate = Color(1, 1, 1, 0.75)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.add_child(ic)
-		p.tooltip_text = Run.tierRule(main.run, "weight").name
+		p.tooltip_text = Run.tierRule(run, "weight").name
 	add_child(p)
 	places.append(p)
 

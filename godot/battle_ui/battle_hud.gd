@@ -64,6 +64,7 @@ signal start_round_pressed
 signal card_pressed(id: String)
 signal place_pressed
 signal usual_view_pressed
+signal deck_pressed(p: int)      # co-op: the button beside it: their deck and relics
 signal base_pressed(p: int)      # co-op: a teammate's button: the view goes close to their base
 signal bonus_struck(sign: Dictionary)   # a big bonus went off (bonus_signs.gd)
 
@@ -257,6 +258,7 @@ func _build_lists() -> void:
 	root.add_child(scouting)
 	partners = Partners.new(); root.add_child(partners)
 	partners.picked.connect(func(p): base_pressed.emit(p))
+	partners.deck_wanted.connect(func(p): deck_pressed.emit(p))
 	foe_gold = FoeGold.new(); root.add_child(foe_gold)
 	names = Names.new(); names.name = "BaseNames"; names.hud = self; root.add_child(names); root.move_child(names, 0)
 	whose = Partners.plate(); root.add_child(whose)
@@ -1639,7 +1641,7 @@ func _prompts_refresh() -> void:
 	var mates: String = "" if ctl.players() < 2 else "   [b]R3[/b] teammate's base"
 	var go := "fight" if ctl.net == null else "ready"   # as its button says
 	if ctl.at >= 0 and 2 * ctl.at != ctl.me and st.phase != "over":   # the view is at a teammate's base
-		prompt_lbl.text = "[b]D-pad[/b] tile   [b]A[/b] select   [b]B[/b] %s" % ("close" if ctl.has_selection() else "back") + ("   [b]R3[/b] " + ("next base" if ctl.players() > 2 else "back"))
+		prompt_lbl.text = "[b]D-pad[/b] tile   [b]A[/b] select   [b]B[/b] %s" % ("close" if ctl.has_selection() else "back") + "   [b]X[/b] deck" + ("   [b]R3[/b] " + ("next base" if ctl.players() > 2 else "back"))
 	elif ctl.picking():
 		prompt_lbl.text = "[b]A[/b] pick   [b]B[/b] %s   [b]☰[/b] %s" % ["close" if ctl.picking_tame() else ("keep" if ctl.can_retune() and ctl.picking_element() else "later"), go]
 	elif st.phase == "build":

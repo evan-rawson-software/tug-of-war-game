@@ -59,6 +59,7 @@ const Ask := preload("res://godot/ui/core/ask.gd")
 const Modal := preload("res://godot/ui/core/modal.gd")
 const HoldPanel := preload("res://godot/ui/core/hold_panel.gd")
 const DeckWindow := preload("res://godot/ui/core/deck_window.gd")
+const TeamDeck := preload("res://godot/ui/core/team_deck.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 const RerollWindow := preload("res://godot/ui/core/reroll_window.gd")
 const LoopBanner := preload("res://godot/ui/core/loop_banner.gd")
@@ -462,6 +463,14 @@ func show_pool(take := {}) -> void:
 	v.build(take)
 	focus_default()
 
+# co-op: a teammate's deck and relics, to look at (team_deck.gd). From their name on the team strip, and in a battle from the button beside theirs
+func show_team(p: int) -> void:
+	if run.get("coop") == null or p == run.coop.me or p < 0 or p >= run.coop.n or deck_window() != null: return
+	var v := TeamDeck.new(); v.main = self
+	overlays.add_child(v)
+	v.show_player(p)
+	focus_default()
+
 func deck_window() -> Control:
 	for c in overlays.get_children():
 		if c is DeckWindow and not c.is_queued_for_deletion(): return c
@@ -564,11 +573,11 @@ func _run_key() -> String:
 
 # the level one of your buildings, or one on offer (null), arrives at in battle: what your commander adds, and its upgrades in a
 # run from when those were levels
-func starts_at(p = null) -> int:
-	return 1 + Run.headOf(p) + Run.arriveUp(run)
+func starts_at(p = null, of = null) -> int:   # of: a teammate's run (coop.gd seen), yours if left out
+	return 1 + Run.headOf(p) + Run.arriveUp(run if of == null else of)
 
-func pool_title(p = null) -> String:
-	return "[color=#8a5a14][b]Starts at level %d[/b][/color]" % starts_at(p) if starts_at(p) > 1 else ""
+func pool_title(p = null, of = null) -> String:
+	return "[color=#8a5a14][b]Starts at level %d[/b][/color]" % starts_at(p, of) if starts_at(p, of) > 1 else ""
 
 # ---------- the run: saving ----------
 func save_run() -> void:
@@ -1136,6 +1145,7 @@ func _coop_view(v: Dictionary) -> void:
 		_play_roll(c); return
 	team_strip.show_for(self)
 	get_tree().call_group(TeamCounts.GROUP, "refresh", run)   # a partner bought or sold: their counts change where they stand
+	if deck_window() is TeamDeck: deck_window().refresh()   # and so does their deck
 	if battle_node != null or not _coop_battle_info.is_empty():
 		return   # a battle or its report is up: the next screen comes after Continue
 	if screen_name == "end" and not first and c.phase == "over" and is_instance_valid(screen): screen.refresh_team()

@@ -42,6 +42,7 @@ const GROUPS := [
 	]],
 	["Co-op", [
 		["A teammate's base", "{Partner}", "R3"],
+		["A teammate's deck", "{TeamDeck}", "R3, then X"],
 	]],
 	["Menus", [
 		["Back, menu", "{Cancel}", "B"],

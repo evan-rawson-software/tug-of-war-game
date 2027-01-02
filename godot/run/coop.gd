@@ -496,6 +496,14 @@ static func _done(coop: Dictionary, q: int) -> bool:
 static func counts_of(r: Dictionary) -> Dictionary:
 	return Sim.tagCounts(r.pool.map(func(e): return Run.defFor(e)), Run.tagBonus(r))
 
+# what everyone may look at of a player's run: their deck and relics, and what those screens need to show them with that player's own numbers
+# (Evan, 2027-01-02: "In coop I should be able to see my allies deck and relics"; godot/ui/core/team_deck.gd). Nothing changes hands
+const SEEN := ["pool", "slots", "relics", "boons", "commander", "team", "tier", "endless", "loop"]
+static func seen(r: Dictionary) -> Dictionary:
+	var out := {}
+	for k in SEEN: if r.has(k): out[k] = r[k]
+	return out
+
 # what player p sees: their own run, with the shared map, lives and tower, and the team's state under .coop
 static func view(coop: Dictionary, p: int) -> Dictionary:
 	var r: Dictionary = coop.runs[p]
@@ -516,7 +524,7 @@ static func view(coop: Dictionary, p: int) -> Dictionary:
 		for e in node.extra:
 			extra.append(e.name)
 	v.coop = {
-		"counts": coop.runs.map(counts_of),
+		"counts": coop.runs.map(counts_of), "decks": coop.runs.map(seen),
 		"me": p, "n": coop.n, "seed": coop.seed, "names": coop.names.duplicate(), "colours": cols, "colourNames": cnames,
 		"phase": coop.phase, "votes": coop.votes.duplicate(), "roll": coop.roll, "ready": coop.ready.map(func(x): return x != null), "away": coop.away.duplicate(), "done": done, "pact": coop.runs.map(_pact),
 		"doing": coop.runs.map(func(x): return x.phase),   # what each of them is at while the team isn't done here (team_strip.gd)

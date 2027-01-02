@@ -197,16 +197,7 @@ func _show_relics(ids: Array) -> void:
 	var step := minf(RELIC + 6, 1180.0 / maxf(1.0, ids.size()))
 	_row.add_theme_constant_override("separation", int(step) - RELIC)
 	for id in ids:
-		var b := Kit.btn("", "clear")
-		b.custom_minimum_size = Vector2(RELIC, RELIC)
-		b.name = str(id)
-		var back := Panel.new()
-		back.add_theme_stylebox_override("panel", _slot())
-		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(Kit.full(back))
-		var ic := Kit.icon(Icons.relic(id, 96), RELIC - 8)
-		b.add_child(Kit.full(ic))
-		ic.offset_left = 4; ic.offset_top = 4; ic.offset_right = -4; ic.offset_bottom = -4
+		var b := slot(str(id), Icons.relic(id, 96), RELIC)
 		b.mouse_entered.connect(_show_tip.bind(id, b))
 		b.focus_entered.connect(_show_tip.bind(id, b))
 		b.pressed.connect(_show_tip.bind(id, b))
@@ -223,6 +214,22 @@ func _show_relics(ids: Array) -> void:
 		_deck.focus_neighbor_bottom = _row.get_child(0).get_path()
 	else:
 		_deck.focus_neighbor_bottom = NodePath("")
+
+# one of them: a button in a dark slot with a gold edge. A teammate's relics look the same (team_deck.gd)
+static func slot(named: String, tex: Texture2D, px: int) -> Button:
+	var b := Kit.btn("", "clear")
+	b.custom_minimum_size = Vector2(px, px)
+	b.name = named
+	var back := Panel.new()
+	back.name = "Slot"
+	back.add_theme_stylebox_override("panel", _slot())
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(Kit.full(back))
+	var ic := Kit.icon(tex, px - 8)
+	ic.name = "Icon"
+	b.add_child(Kit.full(ic))
+	ic.offset_left = 4; ic.offset_top = 4; ic.offset_right = -4; ic.offset_bottom = -4
+	return b
 
 static func _slot() -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
