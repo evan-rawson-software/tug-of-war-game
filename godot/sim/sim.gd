@@ -428,7 +428,6 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 	side.towerFa = str(snap.get("towerFa", ""))
 	recount(side)
 	while side.towerLvl < int(orf(snap.get("towerLvl"), 0.0)): raiseTower(side, side)
-	st.gates[side.team] = maxi(st.gates[side.team], gatesPassed(side))   # as upgradeTower
 	side.mine = int(orf(snap.get("mine"), 0.0))
 	side.pet = mini(int(snap.get("pet", -1)), side.cages.size() - 1)   # Fenja's Echo tames one of your units, of those it killed
 
@@ -994,12 +993,12 @@ static func upgradeTower(st: Dictionary, si: int) -> bool:
 		return false
 	s.gold -= c
 	raiseTower(T, s)
-	st.gates[T.idx] = maxi(st.gates[T.idx], gatesPassed(T))   # a level raises the most it can have: a mark passed that way is nobody's bounty
 	if s.towerEl != "": recount(s)   # Ilvane's counts for its element from level towerElementAt on
 	logAct(st, si, ["tower"])
 	return true
 
-# one more level for side s on the tower of side T, its team's first
+# one more level for side s on the tower of side T, its team's first. Its life is real: what the tower has left grows by as much as the most it can have
+# (Evan, 2027-01-01: "Upgrading your tower mid battle gives max health but no actual health. This is useless"), so the share it has left never drops
 static func raiseTower(T: SideState, s: SideState) -> void:
 	var g = towerGain(s)
 	s.towerLvl += 1
@@ -1007,6 +1006,7 @@ static func raiseTower(T: SideState, s: SideState) -> void:
 	T.built += 1
 	T.raised += g.hp
 	T.towerMaxHp += g.hp
+	T.towerHp += g.hp
 
 # From level towerElementAt on the tower takes an element (Evan, 2026-12-22, with the first upgrade since 2026-12-23): it counts toward that element's bonus and its shots
 # carry the element's effect (towerShot). Picked once a battle, for good. In co-op each player picks their own, for their own bonuses and shots.
@@ -1940,14 +1940,13 @@ static func supportTotal(sup) -> float:
 			a += x[1]
 	return minf(C("supportCap"), a)
 
-# The last round (Evan, 2026-12-24): a battle still going when it ends goes to the tower with the larger share of its health left,
-# counted against what it began the battle with: a level raises the most a tower can have without healing it, so an unhurt tower is at 100%
-# whatever its level. A tie is yours, as when both towers fall at once
+# The last round (Evan, 2026-12-24): a battle still going when it ends goes to the tower with the larger share of its health left, as its bar
+# shows it. A tie is yours, as when both towers fall at once
 static func roundsLeft(st: Dictionary) -> int:   # the round under way counts
 	return maxi(0, int(C("lastRound")) - st.round + 1)
 
 static func towerShare(side: SideState) -> float:
-	return clampf(side.towerHp / (side.towerMaxHp - side.raised), 0.0, 1.0)
+	return clampf(side.towerHp / side.towerMaxHp, 0.0, 1.0)
 
 static func timeIsUp(st: Dictionary) -> bool:
 	if st.round < int(C("lastRound")): return false
@@ -4028,7 +4027,7 @@ static func endRound(st: Dictionary) -> void:
 	# the event The Burning Hourglass: your tower burns down, and can fall to it
 	var hot: SideState = st.sides[0]
 	if truthy(hot.rules.get("hourglass")):
-		hot.towerHp = maxf(0.0, hot.towerHp - (hot.towerMaxHp - hot.raised) * float(hot.rules.hourglass))   # of the life it began with: a level bought later never makes it burn faster
+		hot.towerHp = maxf(0.0, hot.towerHp - (hot.towerMaxHp - hot.raised) * float(hot.rules.hourglass))   # of the life it began with, so a level's life lasts it longer
 		if hot.towerHp < 1.0:   # the last share, whatever the sums before it rounded to
 			hot.towerHp = 0.0
 			st.burned = true
@@ -4051,7 +4050,7 @@ static func endRound(st: Dictionary) -> void:
 		if side.tollRound: lines.append(["Fallen units", side.tollRound])   # and these (kill)
 		side.deathsLast = side.deathsRound
 		if cmdV(side, "mend") and st.players == 1:   # Pell. What the Burning Hourglass has burned stays burned, or it would never burn down
-			var whole: float = side.towerMaxHp if not truthy(side.rules.get("hourglass")) else (side.towerMaxHp - side.raised) * (1 - float(side.rules.hourglass) * st.round)
+			var whole: float = side.towerMaxHp if not truthy(side.rules.get("hourglass")) else side.towerMaxHp - (side.towerMaxHp - side.raised) * float(side.rules.hourglass) * st.round
 			side.towerHp = maxf(side.towerHp, minf(whole, side.towerHp + cmdV(side, "mend") * side.grow))
 		if side.rules.has("satchel"):   # Surgeon's Satchel
 			for u in st.units:
