@@ -276,6 +276,7 @@ func summary() -> Dictionary:
 		b.kills += int(pl.kills)
 		if r.damage > top_d: top_d = r.damage; top = id
 	b.best_building = top if top_d > 0 else ""
+	b.merge(Chronicle.facts(st, ctl.me))
 	return b
 
 func _leave(action: String) -> void:

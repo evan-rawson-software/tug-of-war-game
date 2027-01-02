@@ -56,6 +56,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | Hero | a building that spawns one unit with an ability more at each level up to 5, and that unit | champion (the Dais's) |
 | Endless, Loop 2, Floor 17 | the run without an end: which of its maps, and how far along, counted over all of them | cycle, act, stage |
 | Continue in Endless | the button that takes a won run on | Keep going, Infinite |
+| achievement | what Steam calls one. "Unlocked" on its note, and a hidden one is "Hidden" until then | trophy, feat |
 | boon | an Endless run's prize that adds up: Vigor, Might, Haste, War Chest, Tribute. How many: `×3` on its picture | blessing, buff |
 | 12.3k, 1.23m | a unit's health and damage from 10,000 up; a total from 1,000,000 up | |
 | damage dealt, damage taken, healing, kills | the battle report's four numbers. A tower's "damage taken" is "health lost" | healed, life healed |

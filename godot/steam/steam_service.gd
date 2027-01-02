@@ -18,12 +18,10 @@ signal player_named(id: int)   # Steam has told us the name of a player name_of(
 const APP_ID := 480
 # With the real app ID set this to true: a copy started outside Steam then restarts through Steam and quits.
 const RESTART_THROUGH_STEAM := false
-# Achievement API names as defined on the Steamworks site. Empty until the owner defines them there.
-const ACHIEVEMENTS: Array[String] = []
 # Stat API names and their types ("int" or "float"), as defined on the Steamworks site. Empty for now.
 const STATS: Dictionary = {}
 # The cloud-saved files: slot -> file name (same name in Steam Cloud and in user://save/).
-const CLOUD_FILES := {"run": "run_save.json", "settings": "settings.json", "progress": "progress.json"}
+const CLOUD_FILES := {"run": "run_save.json", "settings": "settings.json", "progress": "progress.json", "achievements": "achievements.json"}
 const REQUEST_TIMEOUT_S := 20.0
 
 # Steamworks enum values (k_ELeaderboard...), written out so this file parses without the extension
@@ -199,8 +197,9 @@ func set_achievement(api_name: String) -> bool:
 	var ok := true
 	if _online:
 		ok = bool(_steam.setAchievement(api_name))
-	_progress.achievements[api_name] = true
-	_save_json(_progress_path(), _progress)
+	if not _progress.achievements.has(api_name):
+		_progress.achievements[api_name] = true
+		_save_json(_progress_path(), _progress)
 	return ok
 
 func is_achieved(api_name: String) -> bool:
@@ -209,6 +208,25 @@ func is_achieved(api_name: String) -> bool:
 		if typeof(r) == TYPE_DICTIONARY and r.get("ret", false):
 			return bool(r.get("achieved", false))
 	return bool(_progress.achievements.get(api_name, false))
+
+# Steam itself says this player has it. is_achieved() also believes the local file, which every account on this computer shares
+func has_achievement(api_name: String) -> bool:
+	if not _online: return false
+	var r = _steam.getAchievement(api_name)
+	return typeof(r) == TYPE_DICTIONARY and r.get("ret", false) and r.get("achieved", false)
+
+# gives Steam all of these that it doesn't have yet. One it doesn't know (not defined on the Steamworks site, as none is on the test app) it refuses,
+# and it is offered again the next time
+func give_achievements(names: Array) -> void:
+	var new := false
+	for n in names:
+		if has_achievement(n) or not set_achievement(n): continue
+		new = true
+	if new: store_stats()
+
+# Steam shows its own pop-up for this one: it took it, and its overlay is there to show it
+func shows_achievement(api_name: String) -> bool:
+	return has_achievement(api_name) and is_overlay_available()
 
 func clear_achievement(api_name: String) -> bool:
 	var ok := true
@@ -256,7 +274,7 @@ func clear_rich_presence() -> void:
 	if _online:
 		_steam.clearRichPresence()
 
-# ---------- cloud save (three small files) ----------
+# ---------- cloud save (small files) ----------
 # Always writes the local copy in user://save/ too; reading prefers Steam Cloud when online and falls back to the
 # local copy. Steam syncs the cloud files itself before the game starts and after it quits.
 func save_file(slot: String, text: String) -> bool:

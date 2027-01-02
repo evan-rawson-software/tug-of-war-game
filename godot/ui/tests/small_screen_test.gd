@@ -321,6 +321,9 @@ func menus() -> void:
 	main.run = {}
 	main.show_screen("history", {}, true); await look("run history")
 	main.screen.on_tab(1); await look("run history's totals")
+	main.screen.on_tab(1); await look("the achievements")
+	main._earned(["COMEBACK", "FACTIONS_5"]); await frames(3); await look("an achievement's note")
+	for n in main.achievement_note.get_children(): n.free()
 	main.show_screen("coop", {}, true); await look("co-op")
 	await room()
 	# with saved runs: four long names, all of it on the screen

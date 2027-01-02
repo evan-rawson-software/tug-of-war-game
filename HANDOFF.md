@@ -48,6 +48,7 @@ Repo: https://github.com/evan-rawson-software/tug-of-war-game. The README lists 
 - `docs/word-list.md`: the words players read, one for each thing.
 - `docs/building-roster.md`: every building, written by `godot/bots/make_roster.gd`.
 - `docs/numbers.md`: every number in the game, and what to run after changing one.
+- `docs/achievements.md`: the Steam achievements, and the table to enter on Steamworks.
 - `docs/playtests.md`: the critic playtests, the scores, and what was done after each.
 - **The game** is the Godot 4.7 project (`godot/`, main scene `godot/ui/main.tscn`). It is the only version.
 - **The browser demo and its code are gone** (Evan, 2026-12-22: "Get rid of the browser demo and it's code"). The rules, the numbers, the tests and the practice battles are all Godot's. Don't write game code in JavaScript.

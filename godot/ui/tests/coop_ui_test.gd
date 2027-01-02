@@ -406,6 +406,9 @@ func _play() -> void:
 				var lb := find_button(main.screen, "Close the room" if p == 0 else "Leave the room")
 				_ok(lb != null, "the end screen offers the way out")
 				_ok((main.screen.find_child("Line", true, false) != null) == (run.result != "won" and main.beaten != ""), "after a loss the end screen says what beat this player")
+				var got: Dictionary = main.achievements.got
+				_ok(run.result != "won" or got.has("COOP_RUN") and got.has("WIN_RUN"), "a co-op run that is won earns its achievements, for everyone: %s" % [got.keys()])
+				_ok(mode != "real" or int(c.battles.won) == 0 or got.has("COOP_BATTLE") and got.has("FIRST_STEP"), "and so does a battle: %s" % [got.keys()])
 				_finish()
 				if lb: lb.pressed.emit()
 				return
@@ -481,6 +484,14 @@ func _play() -> void:
 					if go == null: await frames(1); continue   # a teammate's answer is drawing the screen again: look once more
 					go.pressed.emit()
 					await _wait_for(func(): return main.run.get("phase") != "shop")
+			"land":   # the market's land: the piece lies on a place it fits
+				var size := Run.baseOf(run).size()
+				var buy = main.screen.find_child("BuyLand", true, false)
+				_ok(buy != null and not buy.disabled, "land I can pay for can be bought")
+				if buy == null or buy.disabled: find_button(main.screen, "Back").pressed.emit(); await frames(2); continue
+				buy.pressed.emit()
+				await _wait_for(func(): return Run.baseOf(main.run).size() > size)
+				_ok(Run.baseOf(main.run).size() == size + 4 and main.screen_name == "shop", "four tiles more, and back at the market (%d, had %d, %s)" % [Run.baseOf(main.run).size(), size, main.screen_name])
 			"retune":   # Ilvane's ware at the market
 				var s = main.screen
 				var e: Dictionary = Run.entry(run, s._keys[0])

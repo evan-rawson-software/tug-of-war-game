@@ -22,9 +22,9 @@ Anything else is **offline** (`offline_reason` says why), and every call still s
 |---|---|---|
 | Player | Steam name and 64-bit ID | OS user name, ID 0 |
 | Overlay | `open_overlay("Friends")` etc. | reports not available |
-| Achievements, stats | Steam (names must exist on the Steamworks site) | `user://steam_offline/progress.json` |
+| Achievements, stats | Steam (names must exist on the Steamworks site; it is offered what it lacks at every start) | `user://steam_offline/progress.json`, and the game's own list (`docs/achievements.md`) |
 | Rich presence | Steam | remembered in `presence` only |
-| Cloud save (`run`, `settings`, `progress`) | Steam Cloud, plus a local copy | `user://save/run_save.json`, `settings.json`, `progress.json` |
+| Cloud save (`run`, `settings`, `progress`, `achievements`) | Steam Cloud, plus a local copy | `user://save/run_save.json`, `settings.json`, `progress.json`, `achievements.json` |
 | Leaderboards, shared files | Steam | a local store in `user://steam_offline/` (only the player's own entries) |
 | Echoes | boards of nearby floors, then the local pool | own past Echoes (`user://echoes/own.json`) and the training Echoes |
 
@@ -127,10 +127,10 @@ belong to Spacewar, so expect them to be refused or shared with every other deve
 
 - Leaderboards: nothing. The game makes each Echo board itself (`findOrCreateLeaderboard`, high to low, plain
   numbers). Boards for a daily run or other scores work the same way.
-- Steam Cloud: turn it on and give a byte and file quota that covers the three save files plus one Echo file per floor
+- Steam Cloud: turn it on and give a byte and file quota that covers the four save files plus one Echo file per floor
   (each a few KB; 20 files and 1 MB per user is plenty). Shared Echo files count against this quota.
-- Achievements and stats: define them on the site, then list their API names in `ACHIEVEMENTS` and `STATS` in
-  `steam_service.gd`. Both lists are empty for now.
+- Achievements: enter the table in `docs/achievements.md` and publish. The game asks for them by the same API names already.
+- Stats: none yet. Define them on the site, then list their API names in `STATS` in `steam_service.gd`.
 - Rich presence: upload a localization file with the status tokens the game uses, for example
   `"#Status_Battle" "In battle, round %round%"`, `"#Status_Map" "Choosing a path"`, `"#Status_Menu" "In the menus"`.
   The game calls `SteamService.show_status("Battle", {"round": 3})` (the battle screen, each build and combat phase), "Map" and "Menu" (the run screens).
