@@ -97,16 +97,16 @@ const PLAYS := {
 	"c_nestB": {"secs": 3.8, "view": [{"x": 1.0, "z": 0.0, "y": 4.4}], "shows": ["gold"], "cast": [
 		{"who": "me", "x": -2.6, "z": 0.0}, {"who": "skeleton", "foe": true, "still": true, "x": 0.8, "z": -0.9, "dmg": 0.02, "life": 0.9, "set": {"bounty": 1.0}}, {"who": "skeleton", "foe": true, "still": true, "x": 1.4, "z": 1.0, "dmg": 0.02, "life": 0.9, "set": {"bounty": 1.0}},
 		{"who": "skeleton", "foe": true, "still": true, "x": 2.8, "z": 0.0, "dmg": 0.02, "life": 0.9, "set": {"bounty": 1.0}}]},
-	# Surge: the wave rolls through, and they strike twice as fast. (Dummies it can't throw back, so that the blows are seen)
-	"c_pier": {"view": [{"x": -1.4, "z": -2.0, "y": 4.6}], "secs": 4.2, "shows": ["wave", "surge", [0, "quickT"], [1, "quickT"], [2, "quickT"]], "do": [{"at": 1.1, "wave": true}], "cast": [
-		{"who": "me", "still": true, "x": -0.8, "z": 0.1}, {"who": "me", "still": true, "x": -0.9, "z": -1.7, "set": {"cd": 0.6}}, {"who": "me", "still": true, "x": -0.9, "z": 2.0, "set": {"cd": 0.8}},
-		{"who": "dummy", "x": 1.3, "z": 0.2, "life": 14.0, "spec": {"unstoppable": true}}, {"who": "dummy", "x": 1.2, "z": -1.6, "life": 14.0, "spec": {"unstoppable": true}}, {"who": "dummy", "x": 1.2, "z": 2.2, "life": 14.0, "spec": {"unstoppable": true}}]},
+	# Surge: what stood before him falls, and he strikes the next twice as fast
+	"c_pier": {"secs": 4.2, "shows": ["surge", [0, "quickT"]], "do": [{"at": 1.1, "who": 1, "kill": true, "by": 0}], "cast": [
+		{"who": "me", "still": true, "x": -0.8, "z": 0.0}, {"who": "dummy", "x": 1.2, "z": -0.9, "hp": 0.3}, {"who": "dummy", "x": 1.3, "z": 0.9, "life": 20.0}]},
 	# Long swell: fast from start to end
-	"c_pierA": {"view": [{"x": -1.4, "z": -1.4, "y": 4.4}], "secs": 4.6, "shows": ["wave", "surge", [0, "quickT"], [2, "dead"]], "do": [{"at": 0.4, "wave": true}], "cast": [
+	"c_pierA": {"secs": 4.6, "shows": ["surge", [0, "quickT"]], "do": [{"at": 0.4, "who": 2, "kill": true, "by": 0}, {"at": 0.6, "who": 3, "kill": true, "by": 1}], "cast": [
 		{"who": "me", "still": true, "x": -0.8, "z": -1.2}, {"who": "me", "still": true, "x": -0.8, "z": 1.5, "set": {"cd": 0.7}},
-		{"who": "dummy", "x": 1.3, "z": -1.0, "life": 6.6, "spec": {"unstoppable": true}}, {"who": "dummy", "x": 1.3, "z": 1.8, "life": 6.6, "spec": {"unstoppable": true}}]},
-	# Surf: the shields the wave brings take the arrows
-	"c_pierB": {"secs": 4.0, "shows": ["wave", "surge", [0, "shield"], [1, "shield"]], "do": [{"at": 0.8, "wave": true}], "cast": [
+		{"who": "dummy", "x": 1.0, "z": -2.0, "hp": 0.3}, {"who": "dummy", "x": 1.0, "z": 2.4, "hp": 0.3}, {"who": "dummy", "x": 1.3, "z": -0.6, "life": 20.0}, {"who": "dummy", "x": 1.3, "z": 1.0, "life": 20.0}]},
+	# Surf: the shields their kills give them take the arrows
+	"c_pierB": {"secs": 4.0, "shows": ["surge", [0, "shield"], [1, "shield"]], "do": [{"at": 0.7, "who": 4, "kill": true, "by": 0}, {"at": 0.9, "who": 5, "kill": true, "by": 1}], "cast": [
 		{"who": "me", "still": true, "x": -2.8, "z": -1.0}, {"who": "me", "still": true, "x": -2.8, "z": 1.4},
-		{"who": "archer", "foe": true, "still": true, "x": 3.4, "z": -0.8, "dmg": 0.08, "life": 9.0, "spec": {"unstoppable": true}, "set": {"cd": 0.3}}, {"who": "archer", "foe": true, "still": true, "x": 3.4, "z": 1.6, "dmg": 0.08, "life": 9.0, "spec": {"unstoppable": true}, "set": {"cd": 0.6}}]},
+		{"who": "archer", "foe": true, "still": true, "x": 3.4, "z": -0.8, "dmg": 0.08, "life": 9.0, "spec": {"unstoppable": true}, "set": {"cd": 0.3}}, {"who": "archer", "foe": true, "still": true, "x": 3.4, "z": 1.6, "dmg": 0.08, "life": 9.0, "spec": {"unstoppable": true}, "set": {"cd": 0.6}},
+		{"who": "dummy", "x": -0.9, "z": -1.8, "hp": 0.3}, {"who": "dummy", "x": -0.9, "z": 2.2, "hp": 0.3}]},
 }

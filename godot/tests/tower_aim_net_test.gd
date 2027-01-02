@@ -2,7 +2,7 @@
 # every copy gives every target at the same tick; a guest never runs past what the host has told it of; its fight still runs smoothly at
 # x1, x2 and x4 with uneven frames and an uneven connection; picks at enemies that have just fallen, as a round ends and while the game is paused;
 # a player who comes back in the middle of a fight; and one the game plays for, whose target goes back to the nearest.
-# Built on by tame_net_test.gd and wave_net_test.gd.
+# Built on by tame_net_test.gd.
 # The same between separate programs over the network, in whole runs, saved and resumed ones too: godot/tests/coop_net_test.gd.
 #   godot --headless --path . -s godot/tests/tower_aim_net_test.gd
 extends "res://godot/tests/test.gd"
@@ -16,14 +16,12 @@ const FRAME := 1 / 60.0
 class Ctl extends "res://godot/battle_ui/battle_controller.gd":
 	var aims := []      # [tick, side, enemy] as given on this copy
 	var tames := []     # Fenja's: [round, side, cage]
-	var waves := []     # Oren's: [round, tick, side]
 	var fell := 0       # picks at an enemy that was no longer there
 	func apply_net(si: int, a: String, args: Array) -> bool:
 		var done := super(si, a, args)
 		if a == "aim":
 			if done: aims.append([int(st.tickN), si, int(args[0])])
 			else: fell += 1
-		if a == "wave" and done: waves.append([int(st.round), int(st.tickN), si])
 		if a == "tame" and done: tames.append([int(st.round), si, int(args[0])])
 		return done
 
@@ -96,7 +94,7 @@ func _opens(setup: Dictionary, info: Dictionary, x) -> void:
 	var state: Dictionary = await x.catch_up(setup, c)
 	root.remove_child(x)
 	var d := Ctl.new(); d.me = c.me
-	d.start(setup); d.adopt(state); d.aims = c.aims; d.tames = c.tames; d.waves = c.waves
+	d.start(setup); d.adopt(state); d.aims = c.aims; d.tames = c.tames
 	x.attach(d)
 
 func ctl(p: int) -> Ctl: return l[p].battle.ctl
@@ -159,8 +157,6 @@ func _in_step(at: String) -> void:
 	ok(l[0].desyncs == 0 and l.all(func(x): return x.battle_hashes == l[0].battle_hashes), "%s: every copy fought the same fights: %d, %s" % [at, l[0].desyncs, l.map(func(x): return x.battle_hashes)])
 	ok(range(1, l.size()).all(func(p): return ctl(p).aims == ctl(0).aims), "%s: the same targets at the same ticks: %s" % [at, l.map(func(x): return x.battle.ctl.aims.size())])
 	ok(l.all(func(x): return x.battle.ctl.tames == ctl(0).tames), "%s: the same enemies tamed: %s" % [at, l.map(func(x): return x.battle.ctl.tames)])
-	ok(l.all(func(x): return x.battle.ctl.waves == ctl(0).waves), "%s: the same waves at the same ticks: %s" % [at, l.map(func(x): return x.battle.ctl.waves)])
-	ok(l.all(func(x): return not x.battle.ctl._wave_sent), "%s: every wave was answered" % at)
 	ok(past == 0, "%s: no guest ran past the host (%d)" % [at, past])
 	ok(l.all(func(x): return x.battle.ctl._aim_sent == -1), "%s: every pick was answered: %s" % [at, l.map(func(x): return x.battle.ctl._aim_sent)])
 

@@ -1,6 +1,6 @@
 # What the Dragonkin and the Tidefolk do, as it is seen (the rules and every event: godot/sim/dragon_tide.gd; the list: docs/unit-abilities.md).
 # battle_abilities.gd asks here first for each of its events: burst() as one starts, draw() every frame while it lives, state() for what lasts on
-# a unit. Oren's wave is no unit's and rolls on its own here. It draws with battle_abilities.gd's brushes and the
+# a unit. It draws with battle_abilities.gd's brushes and the
 # small shapes of small_shots.gd: fire is the Dragonkin's, water the Tidefolk's.
 extends RefCounted
 
@@ -18,13 +18,9 @@ const INKY := Color("#3b2a5c")
 const MOON := Color("#9db8ff")
 const MIST := Color("#f4f1ea")
 const HOARD := Color("#ffd23e")
-# his wave: seconds from tower to tower, how high, how long, its colour
-const OREN := [1.1, 2.9, 2.0, Color("#2f9fd0")]
-const WET := 24                       # the most units one wave splashes about
 
 var ab                                # battle_abilities.gd
 var fx                                # battle_fx.gd
-var _waves: Array = []                # [{f, k (OREN), side, t, x: where it is, wet: units it has splashed}]
 var _bits: Array = []                 # small shapes in the air: [shape, place, speed, fall, age, life, size, colour, turn]
 var _wrath: Array = []                # by side: whether it has Dragon's Wrath
 
@@ -32,7 +28,7 @@ func _init(a) -> void:
 	ab = a; fx = a.fx
 
 func clear() -> void:
-	_waves.clear(); _bits.clear()
+	_bits.clear()
 
 # ---------- brushes ----------
 # throws small shapes up from p, n of them: at up to `far` sideways and `up` metres a second
@@ -109,7 +105,7 @@ func burst(name: String, f: Dictionary, s: Dictionary, units) -> bool:
 					if e != null: _throw("drop", Vector3(e.x, 0.2, e.z), 5, 2.6, 5.5, 0.34, WATER); fx.puffs(Vector3(e.x, 0.15, e.z), FOAM, 3, 0.6, 0.5, 0.8, 0.6, 0.7)
 				fx.shake(0.14)
 		"tentacle": fx.puffs(low, INKY, 3, 0.4, 0.45, 0.5, 0.4, 0.6); _throw("drop", low, 3, 2.0, 3.5, 0.24, DEEP, 0.45)
-		# Wavebreakers, as Oren's wave carries them
+		# a Wavebreaker, as it kills
 		"surge": _throw("drop", low, 4, 1.8, 4.2, 0.26, WATER, 0.5)
 		# Crushing Depths at 6: the Abyss closes over it
 		"abyss": fx.flash(A, Color("#9fe4ff"), 2.6, 0.2); fx.puffs(low, FOAM, 5, 0.7, 0.6, 1.0, 0.8, 0.7); _throw("drop", low, 9, 2.8, 6.0, 0.32, WATER, 0.7)
@@ -316,30 +312,8 @@ func turned(r, fighting: bool, units) -> void:
 	_throw("flame", p, 12, 4.2, 4.5, 0.6, FIRE, 0.7, -6.0, 0.8)
 	if fighting: fx.flash(p, Color("#ffb15a"), 4.6, 0.3); fx.sparks(p, EMBER, 14, 7, 0.7, 0.14, -4, 1.2); fx.shake(0.14)
 
-# ---------- his wave ----------
-func start(f: Dictionary, units) -> void:
-	var W: Array = OREN
-	var w := {"f": f, "k": W, "side": int(f.s), "t": 0.0, "wet": 0}
-	w["col"] = W[3] if w.side == 0 else W[3].lerp(units.team_col(1).lightened(0.25), 0.85)   # the enemy's has their colour
-	w.x = _reach(w, 0.0); _waves.append(w)
-	fx.heard.emit("wave", Vector3(w.x, 1.0, 0.0))
-	var x0: float = _reach(w, 0.0); var x1: float = _reach(w, 1.0)
-	units.sweep(f, func(x: float) -> float: return clampf((x - x0) / (x1 - x0), 0.0, 1.0) * W[0])
-	fx.shake(0.2)
-
-# where on the lane it is at k of its way
-func _reach(w: Dictionary, k: float) -> float:
-	var a: float = fx.way.x0 + 2.4; var b: float = fx.way.x1 - 2.4
-	return lerpf(a, b, k) if w.side == 0 else lerpf(b, a, k)
-
 # dt: the battle's seconds, or real ones once a round is over
 func frame(st: Dictionary, units, dt: float) -> void:
-	for w in _waves:
-		var was: float = w.x; w.t += dt
-		var k: float = w.t / w.k[0]; w.x = _reach(w, minf(1.0, k))
-		if k < 1.0: _roll(w, k, dt)
-		if dt > 0: _wet(w, was, st, units)
-	_waves = _waves.filter(func(w): return w.t < w.k[0])
 	var n := 0; var eye: Basis = fx._eye()
 	for q in _bits:
 		q[4] += dt
@@ -349,36 +323,3 @@ func frame(st: Dictionary, units, dt: float) -> void:
 		fx.bits[q[0]].add_xf(Transform3D((eye * turn).scaled_local(Vector3.ONE * q[6] * minf(1.0, (1.0 - o) * 3.0)), q[1]), q[7])
 		_bits[n] = q; n += 1
 	_bits.resize(n)
-
-# the crest across its lane or lanes, a sheen of water behind it and lines of foam
-func _roll(w: Dictionary, k: float, dt: float) -> void:
-	var way = fx.way; var dir := 1.0 if w.side == 0 else -1.0; var strip := int(w.f.get("strip", -1)); var c: Color = w.col
-	var high: float = w.k[1] * smoothstep(0.0, 0.10, k) * (1.0 - smoothstep(0.90, 1.0, k)); var long: float = w.k[2]
-	if fx.calm: high *= 0.8
-	for i in way.lanes:
-		if strip >= 0 and i != strip: continue
-		var lat: float = ((2.0 * i + 1.0) / way.lanes - 1.0) * way.half; var wide: float = way.half * L.SZ / way.lanes * 0.97
-		var z: float = way.z(w.x / L.SX + 50.0, lat); var turn := Basis(Vector3.UP, atan2(-way.slope(w.x) * way.side(i), 1.0) + (0.0 if dir > 0 else PI))
-		fx.bits.swell.add_xf(Transform3D(turn.scaled_local(Vector3(long, maxf(0.02, high), wide)), Vector3(w.x, 0.0, z)), c)
-		for j in 3:      # foam left on the ground, in bows
-			var x: float = w.x - dir * long * (2.0 + 1.1 * j); var last := Vector3.ZERO
-			for q in 7:
-				var o := q / 3.0 - 1.0; var p := Vector3(x + 0.22 * sin(q * 2.1 + j * 1.7 + k * 9.0) - dir * 0.4 * o * o, 0.07, z + o * wide * 0.9)
-				if q > 0: fx._beam(last, p, (0.10 + 0.05 * long) * (1.0 - 0.2 * j), Color(FOAM if j != 1 else c, (0.8 - 0.22 * j) * minf(1.0, high * 2.4)), fx.streaks)
-				last = p
-		if dt > 0 and high > 0.9 and randf() < dt * 30 * high:
-			var o := Vector3(w.x + dir * 0.3, high * 0.9, z + (randf() * 2.0 - 1.0) * wide * 0.85)
-			ab._puff(o, Vector3(dir * 5.0, 1.2, 0), 0.5, 0.35, 0.9, FOAM, 0.8); _throw("drop", o, 1, 1.5, 2.5, 0.3, c, 0.5)
-
-# whoever it has just gone over: those it heals shine, and the enemies it strikes are splashed
-func _wet(w: Dictionary, was: float, st: Dictionary, units) -> void:
-	if w.x == was or w.wet >= WET: return
-	var lo := minf(was, w.x); var hi := maxf(was, w.x); var strip := int(w.f.get("strip", -1))
-	for r in units.recs.values():
-		if r.x < lo or r.x >= hi or r.dying >= 0 or strip >= 0 and r.u.strip != strip: continue
-		if r.side == w.side:
-			if r.u.owner != int(w.f.o): continue
-			fx.sparks(Vector3(r.x, 0.4, r.z), Color("#8ff0c8"), 4, 1.6, 0.6, 0.1 * r.size, 2.4, 1.4); ab._glow(Vector3(r.x, units.top_of(r) * 0.5, r.z), 1.8 * r.size, ab._c("heal"), 0.5)
-		else: _throw("drop", Vector3(r.x, 0.5, r.z), 3, 1.8, 3.6, 0.28, w.col, 0.45); fx.puffs(Vector3(r.x, 0.3, r.z), FOAM, 1, 0.5, 0.45, 0.4, 0.8, 0.6)
-		w.wet += 1
-		if w.wet >= WET: return

@@ -44,7 +44,6 @@ const ABILITY := {
 const ARRIVAL := {"leap": ["muster", 1.0], "tumble": ["land", 1.0], "giant": ["colossus", 1.0], "gate": ["hellgate", 1.0], "drop": ["land", 1.5]}
 # the battle's other effects: a tower's shot (its arrow, gun or spell: godot/battle/tower_shot.gd), lightning jumping between units, lightning from the sky
 const EFFECT := {"tshot": ["bolt", 1.0], "tgun": ["gun", 1.0], "tspell": ["zap", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0], "horn": ["horn", 1.0], "ram": ["crash", 1.0], "cartroll": ["cartroll", 0.8],
-	"wave": ["wave", 1.0],      # Oren's wave
 	"captured": ["capture", 1.0], "captured_foe": ["capture", 0.6],      # the Outpost changes hands: yours, or the enemy's
 	"gate_gold": ["bounty", 0.9],      # the gold you get for each quarter of the enemy tower's health (battle/bounty_text.gd)
 	"giant_up": ["giant", 1.0]}      # the Sleeping Giant wakes (battle/sleeper.gd)

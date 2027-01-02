@@ -488,10 +488,6 @@ func _unit_back(stay := false) -> void:
 func _banner_lets_clicks() -> void:
 	hud.banner.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
 
-# Menu starts the round and then sends Oren's wave: pressed twice in a row it doesn't waste the wave as the round begins
-const ONE_PRESS := 1000
-var _fight_from := 0
-
 func _on_phase(from: String, to: String) -> void:
 	_banner_lets_clicks()
 	_back = {}; _unit_from = {}; ctl.at = -1   # the camera goes where the new phase has it
@@ -499,7 +495,6 @@ func _on_phase(from: String, to: String) -> void:
 	if to in ["build", "combat"]: _status()
 	if to == "combat":
 		_audio("play", "horn")
-		_fight_from = Time.get_ticks_msec()
 		_guide("combat")
 		view.camera.set_build_view(false)
 		view.camera.settle_view()
@@ -589,7 +584,7 @@ func _exit_tree() -> void:
 func _on_acted(what: String, uid: int) -> void:
 	if what in ["upgrade", "path", "element", "faction", "tame"] and hud.pad_mode and not ctl.looking(): _refocus_card.call_deferred()
 	var cam: Camera3D = view.camera
-	_audio("ui", {"place": "place", "land": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "faction": "chime", "tame": "chime", "wave": "chime", "refused": "deny"}.get(what, "click"))
+	_audio("ui", {"place": "place", "land": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "faction": "chime", "tame": "chime", "refused": "deny"}.get(what, "click"))
 	if ctl.looking(): return   # it happened at your own base
 	match what:
 		"lift":
@@ -779,9 +774,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _key(k, build): get_viewport().set_input_as_handled(); return
 	if e.is_action_pressed("tow_main") and build:
 		ctl.start_round(); get_viewport().set_input_as_handled()
-	elif e.is_action_pressed("tow_main") and ctl.has_wave() and not e is InputEventKey:
-		if ctl.st.phase == "combat" and Time.get_ticks_msec() - _fight_from > ONE_PRESS: _press_cmd("Wave")
-		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_speed") and ctl.st.phase == "combat":
 		ctl.cycle_speed(); hud.refresh(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_speed") and build and ctl.can_road() and not e is InputEventKey:
@@ -858,7 +850,6 @@ func _key(k: int, build: bool) -> bool:
 			_look_at_fight(); return true
 	if not build:
 		if k == Keys.KEY.Target and ctl.st.phase == "combat": return _press_cmd("Target")
-		if k == Keys.KEY.Wave and ctl.st.phase == "combat": return _press_cmd("Wave")
 		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
 	var n := 9 if k == KEY_0 else k - KEY_1   # the number row: 0 is the tenth

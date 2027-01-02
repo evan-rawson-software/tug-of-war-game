@@ -1291,10 +1291,10 @@
    "id": "c_pier", "name": "Wavebreaker Pier", "faction": "Tidefolk", "element": "Frost", "kind": "spawner", "rarity": "Bronze", "cost": 500, "bounty": 14, "role": "Fighter", "commander": "oren", "look": "d_shadow",
    "shape": ["#..", "###"],
    "unit": {"name": "Wavebreaker", "look": "h_earth", "n": 3, "hp": 64, "dmg": 6.6, "ivl": 1, "rng": 2.5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"surge": 5}},
-   "card": {"name": "Surge", "text": "Attacks twice as fast for 5s after Oren's wave."},
+   "card": {"name": "Surge", "text": "Attacks twice as fast for 5s after a kill."},
    "paths": {
     "A": {"name": "Long swell", "text": "Surge lasts 8s.", "card": [["5s", "8s"]], "v": 8, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Surf", "text": "The wave also gives them a 30% health shield.", "v": 0.3, "fit": {"base": 1}, "grow": true}
+    "B": {"name": "Surf", "text": "Each kill also gives a 30% health shield.", "v": 0.3, "fit": {"base": 1}, "grow": true}
    }
   }
  ],
@@ -1657,7 +1657,7 @@
     "v": {"tame": 3, "tameN": 2, "tamePrice": 8, "tameAgain": 0.25, "tameSmall": 0.25, "towerDmg": -15, "towerTame": 5}, "per": 0,
     "base": ["........", "........", ".00..00.", ".000000.", ".000000.", "..0000..", "........", "........"]},
    {"id": "veyra", "name": "Veyra Coinkeeper", "motto": "Gold wakes the dragons", "building": "c_nest", "crowns": 160, "text": "Each round, your strongest unit becomes a Dragon with +30% health and damage.", "towerText": "−15 damage, but up to +45 as its health drops.", "baseText": "A coin. 20 tiles.", "v": {"dragon": 0.3, "towerDmg": -15, "towerWrath": 45}, "per": 0, "base": ["........", "........", "..0000..", ".000000.", ".000000.", "..0000..", "........", "........"]},
-   {"id": "oren", "name": "Oren Highwater", "motto": "Wait for the wave", "building": "c_pier", "crowns": 160, "text": "Once per combat, send a wave that pushes every enemy back, stuns them for 1s and heals your units for 20% health.", "towerText": "Every 4th shot also hits 2 more enemies.", "baseText": "A harbor. 20 tiles.", "v": {"wave": 8, "waveStun": 1, "waveHeal": 0.2, "towerBreak": 4}, "per": 0, "base": ["........", "........", ".000....", ".000.00.", ".000000.", ".000000.", "........", "........"]}
+   {"id": "oren", "name": "Oren Highwater", "motto": "Slow to start, hard to stop", "building": "c_pier", "crowns": 160, "text": "Your units attack 2% faster for each second of combat.", "towerText": "Every 4th shot also hits 2 more enemies.", "baseText": "A harbor. 20 tiles.", "v": {"quicken": 0.02, "towerBreak": 4}, "per": 0, "base": ["........", "........", ".000....", ".000.00.", ".000000.", ".000000.", "........", "........"]}
   ],
   "NAMES": {
    "currency": "Crowns",

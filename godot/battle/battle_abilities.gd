@@ -32,7 +32,7 @@ const QUIET := ["snap", "trophy", "starlight", "kindle", "dread", "scales", "ten
 var fx                     # battle_fx.gd
 var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
 var last_song := ""         # the element of the last Spiresinger who called the tower
-var sea: Sea               # and their two waves
+var sea: Sea
 var _flying: Array = []    # harpoons, breach shells and snipe streaks in the air
 
 func _init(f) -> void:
