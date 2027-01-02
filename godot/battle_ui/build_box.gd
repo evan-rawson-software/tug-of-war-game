@@ -9,6 +9,7 @@
 # Sizes are design pixels, scaled by UI.k; writing that has its least size in a small window gets the room it needs.
 extends RefCounted
 
+const Sim := preload("res://godot/sim/sim.gd")
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
 const P := preload("res://godot/ui/theme/palette.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
@@ -75,12 +76,13 @@ func _init(h, row: HBoxContainer) -> void:
 		var h2 := HBoxContainer.new(); h2.add_theme_constant_override("separation", UI.px(8)); h2.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(h2)
 		var n := UI.label("Gold mine" if k == "mine" else "Tower", 15.5, P.TEXT, "bold", 3); h2.add_child(n)
 		var lv := UI.label("", 15, Color("#f0cf85"), "bold", 3); h2.add_child(lv)
+		var plus := UI.label("", 15, P.TEXT, "bold", 3); plus.name = "Plus"; plus.visible = false; h2.add_child(plus)   # the income that the mine's next level adds
 		if k == "tower": for t in hud.pick_icons(): h2.add_child(t)
 		var host2 := HBoxContainer.new(); host2.add_theme_constant_override("separation", UI.px(5)); host2.mouse_filter = Control.MOUSE_FILTER_IGNORE; h2.add_child(host2)
 		hud.root.add_child(p); hud.root.move_child(p, 0)   # under the floating lists and the box
 		p.visible = false
 		p.minimum_size_changed.connect(hud._relayout)
-		tags[k] = {"panel": p, "lv": lv, "host": host2, "name": n}
+		tags[k] = {"panel": p, "lv": lv, "host": host2, "name": n, "plus": plus}
 	last_pop = UI.panel("slab", Vector4(20, 10, 20, 12)); last_pop.name = "LastRound"; last_pop.visible = false; last_pop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	last_list = DamageList.make(); last_list.custom_minimum_size = Vector2(UI.px(DamageList.LAST_W + (36.0 if UI.small() else 0.0)), UI.px(80)); last_pop.add_child(last_list)
 	hud.root.add_child(last_pop); hud.root.move_child(last_pop, 0)
@@ -200,6 +202,8 @@ func arrange(cmds: Array) -> void:
 	tags.mine.panel.visible = hud.ctl.at < 0 or 2 * hud.ctl.at == hud.ctl.me   # close to a teammate's base it would read as theirs
 	tags.mine.lv.text = "" if s.twists.has("veins") else "Lv %d" % s.mine
 	tags.mine.lv.visible = tags.mine.lv.text != ""
+	tags.mine.plus.visible = Sim.mineCost(s) != null
+	if tags.mine.plus.visible: tags.mine.plus.text = ("+%d income" if UI.text_k < 1.3 else "+%d") % roundi(Sim.mineGain(s))   # the word only where the tag stays narrow enough to touch the mine
 	tags.tower.lv.text = ("Your Lv %d" if hud.ctl.players() > 1 else "Lv %d") % s.towerLvl   # the team's tower, everyone's own level
 
 	_ways(cmds)

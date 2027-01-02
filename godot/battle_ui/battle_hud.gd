@@ -811,7 +811,7 @@ func _build_commands() -> Array:
 	# on the gold mine and the tower
 	var mc = ctl.mine_cost()
 	var mine := {"at": "mine", "btn": mine_btn, "key": "G", "glyph": "upgrade" if mc != null else "", "cap": ("Closed" if s.twists.has("veins") else "Max") if mc == null else UI.coin(mc, 15), "kind": "gold" if mc != null and s.gold >= mc else "cmd", "enabled": mc != null and s.gold >= mc,
-		"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]%s[/color]" % ("No gold mines this battle" if s.twists.has("veins") else "Max level") if mc == null else "+%d income each round. Upgrade for %s." % [roundi(Sim.C("mineIncome")), UI.coin(mc, 14)])}
+		"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]%s[/color]" % ("No gold mines this battle" if s.twists.has("veins") else "Max level") if mc == null else "Pays back in %d rounds." % Sim.minePays(s))}
 	var tc = ctl.tower_cost()
 	var tg: Dictionary = ctl.tower_gain()
 	var tl: int = s.towerLvl
