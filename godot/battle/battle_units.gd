@@ -571,6 +571,11 @@ func _acquire(u) -> Rec:
 	r.boss = Warlord.new(r, r.kind.tip, power.fx if power else null, power) if r.kind.own else null
 	return r
 
+# its look again: a hero's goes with his level, which rises while he fights
+func relook(r: Rec) -> void:
+	r.look = look_of.call(r.u) if look_of.is_valid() else Looks.of(_st, r.u)
+	Looks.show(r.mi, r.dress, r.look, 0.0, r.faint)
+
 func _release(r: Rec) -> void:
 	if power: power.drop(r)
 	remove_child(r.node)

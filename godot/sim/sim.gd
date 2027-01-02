@@ -17,6 +17,7 @@ const GD := preload("res://godot/sim/game_data.gd")
 const Rng := preload("res://godot/sim/rng.gd")
 const Abilities := preload("res://godot/sim/abilities.gd")
 const HeroAbilities := preload("res://godot/sim/hero_abilities.gd")
+const HeroXp := preload("res://godot/sim/hero_xp.gd")
 const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Twists := preload("res://godot/sim/twists.gd")
 const Cart := preload("res://godot/sim/cart.gd")
@@ -386,6 +387,7 @@ static func snapshot(side: SideState) -> Dictionary:
 		var e = [b.def.id, b.x, b.y, b.rot, b.level, b.harvest]
 		if b.path != null:
 			e.append(b.path)
+		elif isHero(b.def): e.append(HeroXp.of(side, b.def))
 		bl.append(e)
 	var out := {"b": bl, "mine": side.mine, "towerLvl": side.towerLvl}
 	if side.stored.size(): out.out = side.stored.map(func(b): return b.def.id)
@@ -426,7 +428,8 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 			b.both = truthy(side.rules.get("both")) and def.kind == "spawner"
 		b.level = level
 		b.harvest = int(orf(harvest, 0.0))
-		b.path = path if (path == "A" or path == "B") else null
+		b.path = path if path is String and (path == "A" or path == "B") else null
+		if isHero(def): HeroXp.recorded(side, b, 0 if path == null else int(path))
 		next.append(b)
 		for c in tiles(def, rt):
 			side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
@@ -663,6 +666,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	if truthy(side.head.get(def.id)):
 		b.level += int(side.head[def.id])
 	b.level += int(cmdV(side, "levels"))
+	if isHero(def): HeroXp.placed(side, b)
 	logAct(st, si, ["place", defId, x, y, rt] + ([b.strip] if riven(st) else []))
 	return b
 
@@ -894,10 +898,11 @@ static func auraTouch(side: SideState, b) -> Array:
 static func freeUpgrade(side: SideState, b: Building) -> bool:
 	return side.masterwork and side.lv("Dwarves") >= 6 and b.level < int(C("masterworkTo"))
 
+# (a hero's level isn't for sale: he earns it, see hero_xp.gd)
 static func upgradeCost(side: SideState, b: Building) -> float:
+	if isHero(b.def): return INF
 	if freeUpgrade(side, b): return 0.0
 	var c = float(b.def.cost) * (C("upBase") + C("upStep") * (b.level - 1))
-	if isHero(b.def): c *= C("heroUp")
 	var lv = side.lv("Dwarves")
 	c *= beggar(side, b.def)
 	if wide(side, "Dwarves") or (lv >= 2 and b.def.faction == "Dwarves"):
@@ -914,7 +919,7 @@ static func upgrade(st: Dictionary, si: int, uid: int, path = null) -> bool:
 	var b = byUid(side, uid)
 	if st.phase != "build" or b == null:
 		return false
-	if b.held: return false   # not from the inventory
+	if b.held or isHero(b.def): return false   # not from the inventory
 	var need = needsPath(b, b.level + 1)
 	if need and path != "A" and path != "B":
 		return false
@@ -1062,7 +1067,7 @@ static func owed(side: SideState) -> float:
 # ---------- heroes ----------
 # A hero building has one unit and never more: a hero who learns an ability at each level up to the 5th (Evan, 2026-12-29: "These buildings
 # only spawn a single unit and that unit has abilities that unlock each level up to level 5"). `abilities` in the data holds them, each with
-# the traits it gives; it has no upgrade paths
+# the traits it gives; it has no upgrade paths, and its level is the hero's own, which he earns in battle (hero_xp.gd)
 static func isHero(def: Dictionary) -> bool: return def.get("hero", false)
 
 # what a hero knows at this level
@@ -1271,9 +1276,13 @@ static func relicStats(side: SideState, b: Building, s: Dictionary) -> void:
 	if truthy(r.get("mason")): s.dmg *= 1 + C("mason") * fullRows(side).size()
 	if truthy(r.get("drill")) and pennantKinds(side) == 1: s.ivl /= 1 + C("drill")
 
-# Balanced Scales: at least scalesMin buildings in the base, all of the same level
-static func evenLevels(side: SideState) -> bool:
-	return side.placed.size() >= int(C("scalesMin")) and side.placed.all(func(b): return b.level == side.placed[0].level)
+# Balanced Scales: at least scalesMin buildings in the base, all of the same level but for heroes', who level up by themselves
+# (def: with one more, this building at level L)
+static func evenLevels(side: SideState, def = null, L := 1) -> bool:
+	if side.placed.size() + int(def != null) < int(C("scalesMin")): return false
+	var l := side.placed.filter(func(b): return not isHero(b.def)).map(func(b): return b.level)
+	if def != null and not isHero(def): l.append(L)
+	return l.is_empty() or l.min() == l.max()
 
 # Patchwork Cloak: how many factions and elements have a bonus on
 static func activeBonuses(side: SideState) -> int:
@@ -2453,6 +2462,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				if b != null: tgt.kin = {"def": madeAs(ts, b), "level": tgt.level if tgt.level else b.level, "path": b.path}
 				s.catches.append(tgt)
 		payKill(st, tgt, att == null and fl != null and fl.has("count") and is_same(fl.count, st.sides[1 - tgt.side].towerCount))
+	HeroXp.died(st, tgt, att)
 	if not tgt.piece:
 		ts.deathsRound += 1
 		ts.deathsAll += 1
