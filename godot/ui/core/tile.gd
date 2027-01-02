@@ -1,5 +1,6 @@
 # A card on a shelf (docs/cards.md): rarity strip, the building's picture with its roll's colour round it, its name, its badges and a footer (price,
 # Deal, Sold, Added). Relics and a bigger deck use the same card with an icon instead of a picture.
+# A building's card is in its faction's colour, and its picture on its element's (card_paint.gd).
 # It is a Button, so mouse, touch, keyboard and controller all choose it the same way; `selected` draws the gold glow.
 extends Button
 
@@ -12,6 +13,7 @@ const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 const Uniques := preload("res://godot/ui/core/uniques.gd")
 const Heroes := preload("res://godot/ui/core/heroes.gd")
+const CardPaint := preload("res://godot/ui/core/card_paint.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 const RelicFrame := preload("res://godot/ui/core/relic_frame.gd")
 
@@ -23,7 +25,7 @@ var _pic: TextureRect
 var _foot: Label
 var _stamp: Label
 var _strip: ColorRect
-var _ink := Pal.INK        # what it is written in: light on a unique's dark card (_crown())
+var _ink := Pal.INK        # what it is written in: light on a building's painted card
 var _ink_poor := Pal.INK_RED
 
 # a card this wide has room for its roll's word under the longest name (in a small window the writing is larger); a smaller one leaves it
@@ -61,6 +63,7 @@ func setup(o: Dictionary) -> Button:
 	custom_minimum_size = Vector2(w, h)
 	clip_contents = false
 	def = o.get("def")
+	if def: _ink = CardPaint.INK; _ink_poor = CardPaint.INK_POOR
 	var aether: bool = def != null and def.element == Kit.GD.AETHER
 	if aether and not o.get("sold", false): AetherSky.around(self, clampf(w * 0.1, 12, 20), 10)
 	_glow = NinePatchRect.new()
@@ -93,7 +96,12 @@ func setup(o: Dictionary) -> Button:
 	if def:
 		var pics: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Main/Pictures")
 		if pics: _pic.texture = pics.picture(def)
-		if aether: AetherSky.behind(_pic, {"zoom": w / 170.0})
+		CardPaint.ground(_pic, def.element, {"zoom": w / 170.0})
+		var line := ColorRect.new()   # a dark foot under the rarity's edge, or bronze is lost on a brown card
+		line.color = Color(0.09, 0.05, 0.03, 0.75); line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_strip.add_child(line)
+		line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		line.offset_top = 0; line.offset_bottom = 2
 		_pic.add_child(RollMark.new().setup(def, {"pip": clampf(w / 22.0, 6.0, 10.0)}))
 		TraitMark.on(_pic, def, int(clampf(w * 0.27, 32, 54)))
 		_pic.add_child(_plan(w))
@@ -161,6 +169,9 @@ func setup(o: Dictionary) -> Button:
 	_foot.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
 	v.add_child(_foot)
 	if Uniques.is_one(def): _crown(v, w, small)
+	if def:
+		CardPaint.body(_face, def)
+		CardPaint.ink(v)
 	if o.has("relic"): _enshrine(str(o.relic), v, nm, v.get_child(v.get_child_count() - 2), w)
 	if Heroes.is_one(def):
 		var px_star := clampf(w * 0.26, 34, 60)
@@ -170,7 +181,7 @@ func setup(o: Dictionary) -> Button:
 	set_foot(str(o.get("foot", "")), bool(o.get("poor", false)))
 	if o.has("change"): v.add_child(_change(o.change, w))
 	elif o.has("to_rank"):
-		var to := Kit.hbox(5, [Kit.label("→", "InkBold"), RollMark.tag(int(o.to_rank), Theme_.least(int(clampf(w / 11.0, 14, 18)))) if has_word(w) else RollMark.pips(int(o.to_rank), clampf(w / 20.0, 6.0, 9.0)), Kit.label("+" if int(o.to_rank) < RollMark.HOLO else "", "InkBold")])
+		var to := Kit.hbox(5, [_written("→", 17, _ink), RollMark.tag(int(o.to_rank), Theme_.least(int(clampf(w / 11.0, 14, 18)))) if has_word(w) else RollMark.pips(int(o.to_rank), clampf(w / 20.0, 6.0, 9.0)), _written("+" if int(o.to_rank) < RollMark.HOLO else "", 17, _ink)])
 		for c in [to.get_child(0), to.get_child(2)]: c.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
 		to.name = "To"
 		to.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -246,7 +257,7 @@ func _change(c: Dictionary, w: float) -> Control:
 	var small_px := Theme_.least(int(clampf(w / 11.0, 14, 18)))
 	var arrow := func() -> Label: return _written("→", px, _ink)
 	if not c.has("to"): return _numbers(Kit.vbox(0), c.rows, w, px)   # its roll stays (the Alchemist's Vat)
-	var top := Kit.hbox(5, [_written("Lv %d" % c.level[0], px, _ink), arrow.call(), _written("Lv %d" % c.level[1], px, UpgradeView.ink(1))] if c.level != null
+	var top := Kit.hbox(5, [_written("Lv %d" % c.level[0], px, _ink), arrow.call(), _written("Lv %d" % c.level[1], px, UpgradeView.bright(1))] if c.level != null
 		else [arrow.call(), RollMark.tag(c.to, small_px) if has_word(w) else RollMark.pips(c.to, clampf(w / 20.0, 6.0, 9.0))])
 	top.name = "To"
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -254,22 +265,30 @@ func _change(c: Dictionary, w: float) -> Control:
 
 func _numbers(box: VBoxContainer, rows: Array, w: float, px: int) -> Control:
 	for r in rows:   # an aura's "+18% → +19%" is "+18 → 19%" here: a small card has no room for more
-		var h := Kit.hbox(4, [Kit.icon(r.icon, int(px * 1.05)), _written(r.was.trim_suffix("%"), px, Color(_ink, 0.7)), _written("→", px, _ink), _written(r.now.trim_prefix("+"), px, UpgradeView.ink(r.way))])
+		var h := Kit.hbox(4, [Kit.icon(r.icon, int(px * 1.05)), _written(r.was.trim_suffix("%"), px, Color(_ink, 0.7)), _written("→", px, _ink), _written(r.now.trim_prefix("+"), px, UpgradeView.bright(r.way))])
 		h.name = "Change"
 		var f: Font = Theme_.font("body_bold")
 		var words := h.get_children().slice(1)
 		var long: float = words.reduce(func(s, l): return s + f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, 0.0)
 		var free := w - 26.0 - int(px * 1.05) - 12
-		if long > free:   # large writing in a small window: set narrower, never smaller
+		if long > free:   # large writing in a small window: set closer and narrower, never smaller
+			h.add_theme_constant_override("separation", 1)
+			free += 9
 			var v: FontVariation = f.duplicate() if f is FontVariation else FontVariation.new()
 			if not f is FontVariation: v.base_font = f
-			v.variation_transform = Transform2D(Vector2(free / long, 0), Vector2(0, 1), Vector2.ZERO)
+			v.variation_transform = Transform2D(Vector2(minf(1.0, free / long), 0), Vector2(0, 1), Vector2.ZERO)
+			for k in 2:   # narrower letters can keep the room they had (_small_name()). No closer than this, or 13.6 loses its point
+				if words.reduce(func(s, l): return s + v.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, 0.0) <= free: break
+				v.spacing_glyph = -k - 1
 			for l in words: l.add_theme_font_override("font", v)
+		var on := PanelContainer.new()   # on the tags' dark, so green and red show on any faction's colour
+		on.add_theme_stylebox_override("panel", CardPaint.plate_box())
+		on.add_child(h)
 		var room := Control.new()   # it may run into the card's margins, as the badges do, and never makes the card wider
 		room.custom_minimum_size.y = Theme_.font("body_bold").get_height(px)
-		room.add_child(h)
-		h.set_anchors_preset(Control.PRESET_CENTER)
-		h.grow_horizontal = Control.GROW_DIRECTION_BOTH; h.grow_vertical = Control.GROW_DIRECTION_BOTH
+		room.add_child(on)
+		on.set_anchors_preset(Control.PRESET_CENTER)
+		on.grow_horizontal = Control.GROW_DIRECTION_BOTH; on.grow_vertical = Control.GROW_DIRECTION_BOTH
 		box.add_child(room)
 	for n in [box] + box.find_children("*", "Control", true, false): n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return box
@@ -278,15 +297,14 @@ func _written(text: String, px: int, col: Color) -> Label:
 	var l := Kit.label(text, "InkBold")
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", col)
+	if def: CardPaint.shade(l)
 	return l
 
-# a unique building's card: dark, with a crown on its corner (uniques.gd)
+# a unique building's card: a gold frame, with a crown on its corner (uniques.gd)
 func _crown(v: Control, w: float, small: bool) -> void:
-	_ink = Color("#ffe9b8"); _ink_poor = Color("#ff9a86")
 	_strip.color = Color.TRANSPARENT
+	_strip.get_child(0).visible = false
 	_face.add_theme_stylebox_override("panel", Uniques.face(6 if small else 12, 12))
-	for l in v.find_children("*", "Label", true, false):
-		if not l.has_theme_stylebox_override("normal"): l.add_theme_color_override("font_color", _ink)
 	var c := Kit.icon(Uniques.crown(128), int(clampf(w * 0.26, 34, 60)))
 	c.name = "Crown"
 	c.position = Vector2(-0.24, -0.3) * c.custom_minimum_size
@@ -367,6 +385,10 @@ func set_foot(text: String, poor := false) -> void:
 	_foot.text = text
 	if def == null: _foot.visible = text != ""
 	_foot.add_theme_color_override("font_color", _ink_poor if poor else _ink)
+	if def:
+		if poor: _foot.add_theme_stylebox_override("normal", CardPaint.plate_box())
+		else: _foot.remove_theme_stylebox_override("normal")
+		_foot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if poor else Control.SIZE_FILL
 
 func set_stamp(text: String) -> void:
 	_stamp.text = text

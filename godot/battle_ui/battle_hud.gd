@@ -55,7 +55,7 @@ const CT := preload("res://godot/ui/core/card_text.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 const TraitMark := preload("res://godot/ui/core/trait_mark.gd")
 const Heroes := preload("res://godot/ui/core/heroes.gd")
-const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
+const CardPaint := preload("res://godot/ui/core/card_paint.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 
@@ -649,18 +649,16 @@ func _build_shelf() -> void:
 		var b := _cmd_button("Card_" + id, "cmd")
 		var pic: TextureRect = b.get_node("Pic")
 		pic.texture = shots.get_tex(def) if shots else null
-		if def.element == GD.AETHER:   # in the button's dark middle, under the picture
-			var sky := AetherSky.behind(b, {"radius": UI.px(4), "zoom": 0.6 * UI.k, "strength": 0.8, "inset": UI.px(7.5)})
-			sky.show_behind_parent = false
-			b.move_child(sky, 0)
+		var here: Dictionary = ctl.as_here(def)   # its faction and element as they are in this battle
+		CardPaint.hand(b).show_tags(here.faction, here.element)   # build_box.gd puts it under the picture and the name
+		for corner in ["Key", "Badge"]: b.get_node(corner).add_theme_constant_override("outline_size", UI.px(4)); b.get_node(corner).add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.05, 0.9))   # the ground may be light
 		b.add_child(RollMark.new().setup(def, {"pip": UI.px(4.6), "line": UI.px(2.2), "radius": UI.px(6), "pips_top": true}))
 		_put_trait(b, def)
 		var strip := ColorRect.new(); strip.color = Color(RCOL.get(def.get("rarity", "Bronze"), "#D29A63")); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		strip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); strip.offset_top = -UI.px(4); strip.offset_bottom = -UI.px(1); strip.offset_left = UI.px(10); strip.offset_right = -UI.px(10)
 		b.add_child(strip)
 		b.get_node("Name").text = def.name
-		var kin := HBoxContainer.new(); kin.name = "Kin"; kin.mouse_filter = Control.MOUSE_FILTER_IGNORE; kin.add_theme_constant_override("separation", UI.px(1))
-		var here: Dictionary = ctl.as_here(def)   # its faction and element in the right corner
+		var kin := HBoxContainer.new(); kin.name = "Kin"; kin.mouse_filter = Control.MOUSE_FILTER_IGNORE; kin.add_theme_constant_override("separation", UI.px(1))   # both as icons in the right corner
 		for t in ["f_" + here.faction, "e_" + here.element]: kin.add_child(Lists._icon(UI.icon_tex(t), 19))
 		b.add_child(kin)
 		if def.get("unit") != null: # its units' damage type in the left corner beside the price, their armor in the right
@@ -990,6 +988,7 @@ func _cmd_refresh() -> void:
 		b.add_theme_stylebox_override("disabled", UI.box(kind, "disabled", pad))
 		b.disabled = not e.enabled
 		b.modulate = Color(0.68, 0.64, 0.62) if e.get("poor", false) and not sel else Color.WHITE
+		if b.has_node("Paint"): b.get_node("Paint").modulate = Color(0.5, 0.5, 0.5) if b.disabled else Color.WHITE   # as its button goes grey
 		var mark = b.get_node_or_null("RollMark")   # moves in a little, so the gold frame of the chosen card shows round it
 		var inset := UI.px(4) if sel and mark else 0
 		if mark: mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, inset)
