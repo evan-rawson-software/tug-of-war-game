@@ -33,7 +33,7 @@ class Unit:
 	var at: String
 	var traits: Dictionary
 	var src: int = 0
-	var level: int = 0         # the building's as it sent this one (it may have been upgraded since): for Fenja's cages
+	var level: int = 0         # the building's as it sent this one (it may have been upgraded since): for Fenja's cages. A hero's own
 	var sup = null
 	var sf = null
 	var se = null
@@ -580,6 +580,7 @@ class SideState:
 	var twists = {}      # the battle's twists (twists.gd): id -> its numbers
 	var head = {}
 	var dare = null       # the dare this player took on this battle (GD.RUN.EVENTS)
+	var heroXp := {}         # its heroes' experience in this battle: the id of his building -> how much (hero_xp.gd)
 	var flock: Unit = null   # Lead the flock: the hero who leads its flyers
 	var trophies: int = 0
 	var masterwork: bool = false   # 6 Dwarves: this round's free upgrade is there to take

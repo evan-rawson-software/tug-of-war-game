@@ -14,6 +14,7 @@ const UI := preload("res://godot/battle_ui/ui_skin.gd")
 const P := preload("res://godot/ui/theme/palette.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const DamageList := preload("res://godot/battle_ui/damage_list.gd")
+const Widgets := preload("res://godot/battle_ui/hud_widgets.gd")
 
 const MAP := Vector2(236, 168)
 const CARD := Vector2(136, 142)
@@ -33,6 +34,7 @@ var acts: HBoxContainer
 var gain: VBoxContainer
 var gain_txt: RichTextLabel
 var gain_lv: RichTextLabel
+var gain_xp: Control           # a hero's: his experience toward it
 var path_row: HBoxContainer
 var paths := []              # the two path boxes: {box, name, text, host}
 var tags := {}               # "mine", "tower" -> {panel, lv, host, name}
@@ -61,6 +63,7 @@ func _init(h, row: HBoxContainer) -> void:
 	row.add_child(path_row)
 	gain = VBoxContainer.new(); gain.name = "NextLevel"; gain.alignment = BoxContainer.ALIGNMENT_CENTER; gain.add_theme_constant_override("separation", UI.px(1)); gain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gain_lv = UI.rich(16.5, Color("#f0cf85"), 3); gain_lv.autowrap_mode = TextServer.AUTOWRAP_OFF; gain.add_child(gain_lv)
+	gain_xp = Widgets.XpBar.new(); gain_xp.name = "Experience"; gain.add_child(gain_xp)
 	gain_txt = UI.rich(16.5, P.TEXT, 3); gain_txt.autowrap_mode = TextServer.AUTOWRAP_OFF; gain.add_child(gain_txt)
 	row.add_child(gain)
 	acts = HBoxContainer.new(); acts.name = "Actions"; acts.add_theme_constant_override("separation", UI.px(8)); acts.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -251,6 +254,7 @@ func show_page(mode: String) -> void:
 	if _page == "": acts.visible = false
 	if gain.visible:
 		gain_lv.text = "[b]Lv %d[/b]" % (hud.ctl.building(hud.ctl.sel_uid).level + 1)
+		gain_xp.show_for(hud.ctl.side(), hud.ctl.building(hud.ctl.sel_uid).def)
 		var learns: Dictionary = hud.ctl.next_ability()
 		gain_txt.text = hud.ctl.next_level().replace("   ", "\n") + ("" if learns.is_empty() else "\n[b][color=#f0cf85]+ %s[/color][/b]" % learns.name)
 	if pick:

@@ -686,7 +686,7 @@ func lonely_aura(b, s = shown_side()) -> bool:
 
 func upgrade(path = null) -> bool:
 	var b = building(sel_uid)
-	if b == null or looking(): return false
+	if b == null or looking() or Sim.isHero(b.def): return false
 	if net != null:
 		net.battle_request("upgrade", [b.uid, path])
 		return false
@@ -1326,7 +1326,7 @@ func next_ability() -> Dictionary:
 	var b = building(sel_uid)
 	return Heroes.at(b.def, b.level + 1) if b != null else {}
 
-# what the next level changes, for the Upgrade button
+# what the next level changes, for the Upgrade button, and a hero's next
 func next_level() -> String:
 	var b = building(sel_uid)
 	if b == null: return ""
@@ -1663,7 +1663,7 @@ func unit_info() -> Dictionary:
 	var chips := []
 	if u.tamed: chips.append({"t": "Tamed", "tip": "", "warn": false})
 	var level: int = u.level if u.hero else _came_at.get(u.id, src.level) if src != null else 0   # a hero who stays learns with his building
-	if src != null: chips.append({"t": lv(level), "tip": "From %s" % src.def.name, "warn": false})
+	if src != null: chips.append({"t": lv(level) + (xp(st.sides[u.owner], src.def) if u.hero else ""), "tip": "From %s" % src.def.name + ("\n" + Heroes.WHAT if u.hero else ""), "warn": false})
 	if u.star > 1: chips.append({"t": "%s +%s" % [GD.BONUS_INFO[GD.AETHER][0], CT.pct1(u.star - 1)], "tip": "Health and damage, this round", "warn": false})
 	var pathed: bool = src != null and level >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name
 	var sh := card_text(def, _paths_of(src) if pathed else []) if not def.is_empty() else {"a": "", "d": ""}
@@ -1786,6 +1786,11 @@ static func cap(s: String) -> String:
 
 static func lv(n: int) -> String:
 	return "[color=%s]Lv %d[/color]" % [GOLD_T, n]
+
+# a hero's experience: "  120/180 XP"
+static func xp(s, def: Dictionary) -> String:
+	var x := Sim.HeroXp.toward(s, def)
+	return "  %s/%s XP" % [CT.whole(x[0]), CT.whole(x[1])]
 
 static func _pct(m: float) -> String:
 	return "%d%%" % roundi((m - 1) * 100)

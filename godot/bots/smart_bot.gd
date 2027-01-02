@@ -58,6 +58,7 @@ const BONUS := {2: 0.07, 4: 0.2, 6: 0.3}
 var o: Dictionary
 var rating: Dictionary
 var path_rand: Value.Rand   # for random_paths
+var heroes := {}            # id of a hero building -> the round its hero reached level 2, 3 and so on in, this battle
 var me := 0                 # the side it builds for: 0, or 2, 4 and 6 for the other players of a co-op battle
 
 func _init(options := {}) -> void:
@@ -380,10 +381,14 @@ func aim(st: Dictionary) -> void:
 # plays a battle to its end (or max_rounds); true when side 0 won
 func fight(st: Dictionary, ids: Array, want := "", max_rounds := 60) -> bool:
 	var dt := float(GD.CFG.dt)
+	if st.round == 1: heroes = {}
 	while st.phase != "over" and st.round < max_rounds:
 		build(st, ids, want)
 		Sim.startRound(st)
 		while st.phase == "combat":
 			aim(st)
 			Sim.tick(st, dt)
+		for id in st.sides[me].heroXp:   # the round each hero reached each level in, from the 2nd on
+			var at: Array = heroes.get_or_add(id, [])
+			while at.size() + 1 < Sim.HeroXp.level(st.sides[me].heroXp[id]): at.append(st.round)
 	return Value.won(st)
