@@ -35,7 +35,10 @@ var glyph: Callable        # makes a command glyph (battle_hud.gd Glyph): the go
 var pad := false
 var _box: VBoxContainer
 var _sig := ""
-var shots                  # model_shots.gd, for the faces
+var shots:                 # model_shots.gd, for the faces; your unit's is drawn here, so it is drawn again once its picture is ready
+	set(v):
+		if v != null and not is_same(v, shots): v.ready_one.connect(func(_id): queue_redraw())
+		shots = v
 var me := {}               # your building the enemies are compared with (matchups.gd), {} for none
 var my_def = null          # and what it is
 var pointed := {}          # the enemy whose row is pointed at, {} for none
