@@ -178,7 +178,7 @@ func _numbers() -> void:
 	ok(depths.call().contains("+30% damage") and not depths.call().contains("max ") and not depths.call().contains("+15%"), "Crushing Depths with The Whirlpool: " + depths.call())
 	pool.path = "B"; pool.level = 4; ctl.select_building(pool.uid)
 	ok(depths.call().contains("+45% damage") and ctl.info().ability.contains("×3") and not ctl.info().ability.contains("×2"), "and with Riptide, in its own line too: " + ctl.info().ability)
-	b.both = true; b.level = 4; b.path = null
+	b.both = true; b.level = int(GD.CFG.bothLevel); b.path = "A"
 	ok(b.def.paths.A.name in ctl.path_names(b) and b.def.paths.B.name in ctl.path_names(b), "both paths in the report with Master's Blueprint")
 
 func _pad() -> void:

@@ -1225,18 +1225,20 @@ static func relicStats(side: SideState, b: Building, s: Dictionary) -> void:
 	if hermit(side, b): k += C("hermit")
 	if truthy(r.get("keystone")): k += C("keystone") * side.towerLvl
 	if truthy(r.get("lone")) and b.def.kind == "spawner" and copiesPlaced(side, b.def) > 1: k += C("lone")
-	if truthy(r.get("mason")) and large(b.def): k += C("mason")
 	if truthy(r.get("gem")) and rough(b.def): k += C("gem")
 	if truthy(r.get("acorn")): k += rooted(side.now, b)
 	s.hp *= k
 	s.dmg *= k
 	if truthy(r.get("motley")): s.hp *= 1 + C("motley") * activeBonuses(side)
-	if truthy(r.get("nest")): s.dmg *= 1 + hoarded(r)
+	s.dmg *= (1 + hoarded(r)) * levelled(r, b.def)
 	if truthy(r.get("drill")) and pennantKinds(side) == 1: s.ivl /= 1 + C("drill")
 
 # Mason's Level: a building of masonMin tiles or more that spawns units
 static func large(def: Dictionary) -> bool:
 	return def.kind == "spawner" and def.cells.size() >= int(C("masonMin"))
+
+static func levelled(rules: Dictionary, def: Dictionary) -> float:
+	return 1 + (C("mason") if truthy(rules.get("mason")) and large(def) else 0.0)
 
 # Magpie's Nest: what every nestPer relics give (rules.nest: how many its owner has, this one too)
 static func hoarded(rules: Dictionary) -> float:

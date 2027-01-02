@@ -356,6 +356,8 @@ func _pell() -> bool:
 		ok(at != null and Sim.place(st, 0, d.id, at[0], at[1], at[2]) != null, "and stands")
 		n += 1
 	ok(n == 3 and you.counts.get("Orcs") == 3 and you.counts.get("Fire") == 3 and you.lv("Fire") == 2, "copies count in the base: %s" % you.counts)
+	var four := ["o_fire", "o_fire#-#Orcs#Fire##2", "o_fire#-#Orcs#Fire##3", "d_light", "d_earth"]
+	for d in four: Run.defForId(d)
 	# Twin Seal: a copy costs half, his and everybody else's (until 2026-12-29 copies cost others more, and with the relic less than his)
 	st = Sim.newBattle(four, Sim.rollEnemy(5), {"player": {"rules": {"commander": "pell", "twin": 1}}, "coop": [{"ids": four, "enemy": Sim.rollEnemy(6), "player": {"rules": {"commander": "odrane", "twin": 1}}}]})
 	for si in [0, 2]:

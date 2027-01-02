@@ -105,7 +105,7 @@ func _stats() -> void:
 		s = battle(["mason"], [id]); b = put(id, 0, 0)
 		var got: Dictionary = Sim.effectiveSpec(s, b)
 		s.rules.erase("mason")
-		ok(near(got.dmg / Sim.effectiveSpec(s, b).dmg, 1 + C.mason if id == big else 1.0), "%s: %s" % [id, got.dmg])
+		ok(near(got.dmg / Sim.effectiveSpec(s, b).dmg, 1 + C.mason if id == big else 1.0) and near(got.hp, Sim.effectiveSpec(s, b).hp), "%s: %s" % [id, got.dmg])
 
 func _gold() -> void:
 	var s := battle(["twin"], ["h_fire", "h_fire#2"] if GD.DEF.has("h_fire#2") else ["h_fire", twin_of("h_fire")])

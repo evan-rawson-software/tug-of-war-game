@@ -1524,7 +1524,7 @@
    {"id": "r_both", "rule": "both", "name": "Master's Blueprint", "short": "Lv 6: both upgrade paths", "more": "For buildings that spawn units.", "text": "buildings that spawn units get their other upgrade path at Lv 6."},
    {"id": "r_hermit", "rule": "hermit", "name": "Hermit's Lantern", "short": "No adjacent buildings: +25% health and damage", "text": "units from buildings with no adjacent building get +25% health and damage."},
    {"id": "r_bell", "rule": "bell", "name": "Homecoming Bell", "short": "New buildings spawn twice", "more": "In the round you place them. Heroes: +50% health and damage.", "text": "buildings spawn twice in the round you place them (Heroes: +50% health and damage)."},
-   {"id": "r_mason", "rule": "mason", "name": "Mason's Level", "short": "Buildings of 5 or more tiles: +25% health and damage", "text": "units from buildings of 5 or more tiles get +25% health and damage."},
+   {"id": "r_mason", "rule": "mason", "name": "Mason's Level", "short": "Buildings of 5 or more tiles: +25% damage", "text": "units from buildings of 5 or more tiles deal +25% damage."},
    {"id": "r_hammer", "rule": "hammer", "name": "Old Smith's Hammer", "short": "Upgrades past Lv 3 cost 15% less", "text": "building upgrades past Lv 3 cost 15% less."},
    {"id": "r_twin", "rule": "twin", "name": "Twin Seal", "short": "Copies cost 50% less", "more": "If the building is already in your base.", "text": "copies of buildings in your base cost 50% less gold."},
    {"id": "r_vulture", "rule": "vulture", "name": "Vulture's Eye", "short": "+50% damage to enemies below 50% health", "text": "your units deal +50% damage to enemies below 50% health."},

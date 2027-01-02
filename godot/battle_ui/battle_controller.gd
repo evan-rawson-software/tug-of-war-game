@@ -1292,7 +1292,7 @@ func card_unit(def: Dictionary) -> Dictionary:
 	# the relics that work wherever it stands (Sim.relicStats)
 	var k: float = UpgradeView.relics(s.rules, def) + (Sim.C("keystone") * s.towerLvl if s.rules.get("keystone") else 0.0)
 	if s.rules.get("lone") and def.kind == "spawner" and owned_in(s, def) > 0: k += Sim.C("lone")   # it will have a copy there
-	u = u.merged({"hp": u.hp * k * (1 + (Sim.C("motley") * Sim.activeBonuses(s) if s.rules.get("motley") else 0.0)), "dmg": u.dmg * k * (1 + Sim.hoarded(s.rules))}, true)
+	u = u.merged({"hp": u.hp * k * (1 + (Sim.C("motley") * Sim.activeBonuses(s) if s.rules.get("motley") else 0.0)), "dmg": u.dmg * k * (1 + Sim.hoarded(s.rules)) * Sim.levelled(s.rules, def)}, true)
 	# and what its commander makes of the base it would stand in (Sim.effectiveSpec)
 	var army: float = 1 + Sim.cmdV(s, "army") * (s.placed.size() + 1) - Sim.cmdV(s, "less")
 	if u.traits.has("chimera"): army *= 1 + float(u.traits.chimera) * (Sim.kinds(s) + int(not s.placed.any(func(b): return Sim.base_id(b.def) == Sim.base_id(def))))
