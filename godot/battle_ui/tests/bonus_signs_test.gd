@@ -53,7 +53,7 @@ func counted() -> void:
 	for t in ["Storm", "Fire", "Elves", "Shadow", "Frost", "Light", "Earth", "Humans", "Undead"]:
 		var st := battle([t], ["Undead" if t != "Undead" else "Humans"])
 		var got := 0.0
-		for r in 4:
+		for r in 8 if t == "Fire" else 4:   # (Fire's goes off when a unit falls to Wildfire, a few rounds in)
 			fight(st)
 			got += st.sides[0].big.get(t, 0.0)
 			var most: float = st.sides[1].taken.values().reduce(func(a, b): return a + b, 0.0)
