@@ -95,7 +95,8 @@ func cards() -> void:
 			main.screen.add_child(t); await frames(2)
 			var at := "%s, %d wide" % [d.name, w]
 			ok(t.find_child("Crown", false, false) != null, at + ": a crown")
-			ok((t._face.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.get_luminance() < 0.15, at + ": a dark card")
+			var face := t._face.get_theme_stylebox("panel") as StyleBoxFlat
+			ok(face.border_color.is_equal_approx(load("res://godot/ui/theme/palette.gd").RCOL.Unique) and load("res://godot/ui/core/card_paint.gd").contrast(t._ink, face.bg_color) >= 4.5, at + ": a gold frame on its faction's colour")
 			ok(t.find_child("RollMark", true, false).rank == Mark.UNIQUE, at + ": no roll")
 			var word = t.find_child("RollWord", true, false)
 			ok((word.get_child(0).get_parsed_text() if word != null else "") == ("Unique" if Tile.has_word(w) else ""), at + ": its word")

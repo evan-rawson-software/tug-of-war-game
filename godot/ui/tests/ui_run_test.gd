@@ -472,7 +472,7 @@ func reroll_checks() -> void:
 			if r.way >= 0: continue
 			fell += 1
 			for x in [main.screen._shelf.tile(i), ins]:
-				ok(x.find_children("*", "Label", true, false).any(func(l): return l.text.trim_suffix("s").begins_with(r.now) and l.get_theme_color("font_color") == RollMark.INK[0]), "%s: %s → %s is red on %s" % [main.screen._keys[i], r.was, r.now, x.name])
+				ok(x.find_children("*", "Label", true, false).any(func(l): return l.text.trim_suffix("s").begins_with(r.now) and l.get_theme_color("font_color") == (RollMark.INK[0] if x == ins else UpgradeView.bright(-1))), "%s: %s → %s is red on %s" % [main.screen._keys[i], r.was, r.now, x.name])
 	ok(fell > 0, "some number falls")
 	main.run.relics = had
 	main.run.pool = pool
