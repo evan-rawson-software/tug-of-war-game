@@ -4,6 +4,8 @@
 # between the cloud, this computer's copy and Run history, so playing offline or a lost file never takes one away.
 # Files from before there were commanders (v 1) hold one `open` and `last` for everyone. They open nothing for a commander, and stay
 # in the file as they were.
+# Random (Run.RANDOM) draws evenly from the commanders who have the chosen tier open (can_lead), so it offers every tier somebody has; a win counts
+# for whoever was drawn. It is remembered as the last choice like a commander.
 # An Endless run has no tier and opens none. Its best is kept too, by the floor reached and then the battles won: one for each commander, and
 # one for each team size in co-op on every player's own computer. It is noted as the run goes on, so a run given up counts.
 extends RefCounted
@@ -14,13 +16,14 @@ const SLOT := "progress"
 var leader := ""   # who led last; the first commander until someone has
 var by := {}       # commander id -> {open (0: only the normal game), last, endless: whether that was the last choice instead}
 var best := {}     # Endless: commander id, or a team's size as text -> {floor, won, seed: the run's}
+var dice := {"last": 0, "endless": false}   # the Random card's last choice; it has no climb of its own
 var old := {}      # the shared numbers of a v 1 file
 var _svc: Node
 
 func load_from(svc: Node, history: Dictionary) -> void:
 	_svc = svc
 	leader = Run.COMMANDERS()[0].id
-	by = {}; old = {}; best = {}
+	by = {}; old = {}; best = {}; dice = {"last": 0, "endless": false}
 	for c in Run.COMMANDERS(): by[c.id] = {"open": 0, "last": 0, "endless": false}
 	var from := [svc.load_file(SLOT), svc.load_local(SLOT)]
 	var led := false
@@ -31,8 +34,11 @@ func load_from(svc: Node, history: Dictionary) -> void:
 		var d: Dictionary = j.data
 		for k in ["open", "last"]:
 			if d.has(k): old[k] = maxi(_num(old.get(k)), _num(d[k]))
-		if not led and by.has(d.get("leader")):
+		if not led and (by.has(d.get("leader")) or str(d.get("leader")) == Run.RANDOM):
 			leader = d.leader; led = true
+		var r = d.get("random")
+		if not chose.has(Run.RANDOM) and typeof(r) == TYPE_DICTIONARY:
+			dice = {"last": _num(r.get("last")), "endless": r.get("endless") == true}; chose[Run.RANDOM] = true
 		_take(d.get("endless"))
 		var each = d.get("commanders")
 		if typeof(each) != TYPE_DICTIONARY: continue
@@ -50,23 +56,32 @@ func load_from(svc: Node, history: Dictionary) -> void:
 		by[id].open = clampi(by[id].open, 0, Run.TIERS().size())
 		by[id].last = clampi(by[id].last, 0, by[id].open)
 
+	dice.last = clampi(dice.last, 0, open_for(Run.RANDOM))
+
 static func _num(v) -> int:
 	return int(v) if typeof(v) in [TYPE_FLOAT, TYPE_INT] else 0
 
+# who can lead a run on this tier: all of them on Normal and in an Endless run (0)
+func can_lead(tier: int) -> Array:
+	return by.keys().filter(func(id): return by[id].open >= tier)
+
+func _of(id) -> Dictionary: return dice if str(id) == Run.RANDOM else by.get(id, {})
+
 func open_for(id) -> int:
+	if str(id) == Run.RANDOM: return by.values().map(func(x): return x.open).max()
 	return by[id].open if by.has(id) else 0
 
 func last_for(id) -> int:
-	return by[id].last if by.has(id) else 0
+	return _of(id).get("last", 0)
 
 func endless_for(id) -> bool:
-	return by.has(id) and by[id].get("endless", false)
+	return _of(id).get("endless", false)
 
 # an Endless run leaves the tier chosen before it as it was
 func choose(id: String, tier: int, without_end := false) -> void:
 	leader = id
-	by[id].endless = without_end
-	if not without_end: by[id].last = clampi(tier, 0, by[id].open)
+	_of(id).endless = without_end
+	if not without_end: _of(id).last = clampi(tier, 0, open_for(id))
 	save()
 
 # ---------- Endless ----------
@@ -115,6 +130,6 @@ func beat(run: Dictionary) -> int:
 
 func save() -> void:
 	if not _svc: return
-	var d := {"format": "tugofwar.progress", "v": 2, "leader": leader, "commanders": by, "endless": best}
+	var d := {"format": "tugofwar.progress", "v": 2, "leader": leader, "commanders": by, "random": dice, "endless": best}
 	d.merge(old)
 	_svc.save_file(SLOT, JSON.stringify(d))

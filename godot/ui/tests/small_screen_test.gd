@@ -119,7 +119,7 @@ func run_screens() -> void:
 	main.ask(main.screen, {"title": "Start a new run?", "text": "This will delete your saved run: 3 of 3 lives, 4 wins.", "yes": "Start new run", "do": Callable()}); await look("the box that asks")
 	main.overlays_close_all()
 	main.start_new(true); await look("the commanders")
-	for c in Run.COMMANDERS(): main.screen.lead(c.id); await look("the commanders, " + c.id)
+	for id in Run.COMMANDERS().map(func(c): return c.id) + [Run.RANDOM]: main.screen.lead(id); await look("the commanders, " + id)
 	main.run = Run.newRun(424242); main.chronicle.start_run(main.run)
 	main.go(); await look("the starting shop")
 	for i in main.run.shop.items.size():
@@ -177,14 +177,16 @@ func run_screens() -> void:
 func room() -> void:
 	main.coop_open().host_enet("Evan", 31000 + OS.get_process_id() % 500)
 	main.show_screen("coop", {}, true); await frames(20)
-	for c in Run.COMMANDERS():
-		main.coop.lead(c.id); await look("a room, " + c.id)
+	for id in Run.COMMANDERS().map(func(c): return c.id) + [Run.RANDOM]:
+		main.coop.lead(id); await look("a room, " + id)
+		await frames(4)
+		main.screen.find_child("Lead" + id.capitalize(), true, false).mouse_entered.emit(); await look("a room, %s's card" % id)
 		for n in ["Players", "Leaders", "StartRun"]:
 			var b: Control = main.screen.find_child(n, true, false)
-			ok(b != null and root.get_visible_rect().encloses(b.get_global_rect()), "a room led by %s, %s text: %s is all on the screen" % [c.id, size, n])
+			ok(b != null and root.get_visible_rect().encloses(b.get_global_rect()), "a room led by %s, %s text: %s is all on the screen" % [id, size, n])
 	var box: Rect2 = main.screen.find_child("Leaders", true, false).get_global_rect()
 	ok(not box.intersects(main.screen.find_child("StartRun", true, false).get_global_rect()), "the faces are clear of the buttons, %s text" % size)
-	var faces: Array = Run.COMMANDERS().map(func(c): return main.screen.find_child("Lead" + c.id.capitalize(), true, false))
+	var faces: Array = (Run.COMMANDERS().map(func(c): return c.id) + [Run.RANDOM]).map(func(id): return main.screen.find_child("Lead" + id.capitalize(), true, false))
 	var n := ceili(faces.size() / 2.0)
 	for i in faces.size():
 		ok(box.encloses(faces[i].get_global_rect()), "%s is on the panel" % faces[i].name)

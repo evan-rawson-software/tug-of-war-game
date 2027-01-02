@@ -1,12 +1,13 @@
 # The moment a unique building turns up in a reward or a market (Run.placeUnique): about two seconds of dark, a shaft of gold, its picture, its
 # name and its rule, over the screen that offers it. Any press skips it; with Calm effects nothing moves and it is shorter. main.gd
-# _show_unique() opens it, once for each unique found.
+# _show_unique() opens it, once for each unique found. Also the moment Random becomes somebody (build_commander, _show_drawn()).
 extends Control
 
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Uniques := preload("res://godot/ui/core/uniques.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const GOLD := Color("#ffd98a")
 const BELL := 0.5          # seconds until the bell in its sound (tools/sound ui_unique): the picture lands on it
@@ -25,6 +26,20 @@ func _init() -> void:
 	name = "UniqueReveal"
 
 func build(def: Dictionary) -> void:
+	var pic := TextureRect.new()
+	if main != null and main.get("pictures") != null: pic.texture = main.pictures.picture(def)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.size = Vector2(560, 400)
+	_build(pic, RollMark.tag(RollMark.UNIQUE, 30), def.name, CT.ability_bb(def))
+
+func build_commander(c: Dictionary) -> void:
+	name = "CommanderReveal"
+	var pic: Control = CUI.portrait(c, Vector2(400, 380))
+	pic.size = Vector2(400, 380)
+	_build(pic, null, c.name, c.text)
+
+func _build(pic: Control, tag: Control, named: String, says: String) -> void:
 	var calm := Kit.calm()
 	var dim := ColorRect.new(); dim.color = Color(0.03, 0.01, 0.05, 0.92)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -48,20 +63,16 @@ func build(def: Dictionary) -> void:
 	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	glow.offset_left = -190; glow.offset_right = 190; glow.offset_top = -170; glow.offset_bottom = 170
 	hold.add_child(glow)
-	var pic := TextureRect.new()
 	pic.name = "Pic"
-	if main != null and main.get("pictures") != null: pic.texture = main.pictures.picture(def)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.size = hold.custom_minimum_size; pic.pivot_offset = pic.size / 2
+	pic.pivot_offset = pic.size / 2; pic.position = (hold.custom_minimum_size - pic.size) / 2
 	hold.add_child(pic)
 	var said := Kit.vbox(12); said.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(said)
-	said.add_child(RollMark.tag(RollMark.UNIQUE, 30))
-	var nm := Kit.label(def.name, "Title", false, HORIZONTAL_ALIGNMENT_CENTER)
+	if tag != null: said.add_child(tag)
+	var nm := Kit.label(named, "Title", false, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.add_theme_color_override("font_color", GOLD)
 	said.add_child(nm)
-	var rule := Kit.rich("[center]%s[/center]" % CT.ability_bb(def), "")
+	var rule := Kit.rich("[center]%s[/center]" % says, "")
 	rule.name = "Rule"
 	rule.custom_minimum_size.x = 1000
 	for f in ["normal_font_size", "bold_font_size"]: rule.add_theme_font_size_override(f, Theme_.least(30))

@@ -75,8 +75,9 @@ var me := -1
 var _seat := -1                    # guest: the player number the room gave last; the one of a run (me) stays until its end screen closes
 var names: Array = []
 var lobby_ready: Array = []
-var lobby_leaders: Array = []      # the commander each player leads with, by player number
+var lobby_leaders: Array = []      # the commander each player leads with, or Run.RANDOM, by player number
 var my_leader := ""                # the one picked on this copy; sent as soon as the room is open
+var draw_seen := false             # Random was picked, and this run has shown who it became (main.gd _show_drawn)
 var code := ""
 var kind := ""                     # "enet" or "steam"
 var coop: Dictionary = {}          # host only: the co-op state
@@ -258,7 +259,7 @@ func set_lobby_ready(on: bool) -> void:
 
 # until someone picks, and for a name this version doesn't know: the first of them
 static func leader_id(who) -> String:
-	return str(who) if Run.GD.commander(who) != null else str(Run.COMMANDERS()[0].id)
+	return str(who) if str(who) == Run.RANDOM or Run.GD.commander(who) != null else str(Run.COMMANDERS()[0].id)
 
 func lead(who: String) -> void:
 	my_leader = who
@@ -285,7 +286,7 @@ func start_run() -> bool:
 	started = true
 	_seats = room.players.map(func(x): return {"name": x.name, "steam": x.steam, "key": x.key})
 	if _resumed.is_empty():
-		coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names, room.leaders().map(leader_id), room.endless)
+		coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names, room.leaders().map(func(l): return Run.drawn(leader_id(l))), room.endless)   # a Random pick becomes somebody here, and every copy gets that one
 		_new_save()
 	else:
 		coop = _resumed.coop
@@ -321,10 +322,11 @@ func go_on(on: bool) -> void:
 # Play again: this player goes back to the room, where nothing is left of the run
 func play_again() -> void:
 	if not run_over(): return
-	if view.commander != null: my_leader = view.commander   # still picked, also after a resumed run
+	if view.commander != null and my_leader != Run.RANDOM: my_leader = view.commander   # still picked, also after a resumed run
 	if is_host: _end_save()
 	started = false
 	_back_in_room = true
+	draw_seen = false
 	coop = {}; view = {}; battle = {}
 	pv = 0; _pend = 0; _key = ""
 	speed_votes = []; team_speed = 1; _my_speed = 0
