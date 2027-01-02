@@ -175,6 +175,9 @@ func _team(n: int) -> void:
 	var make := func() -> Dictionary:
 		return Sim.newBattle(IDS, Sim.rollEnemy(n), {"twists": ["blade"], "coop": range(1, n).map(func(k): return {"ids": IDS, "enemy": Sim.rollEnemy(n * 10 + k)})})
 	var l := [make.call(), make.call()]
+	var v: Dictionary = l[0].twists.blade
+	var plain := Sim.newBattle(IDS, Sim.rollEnemy(n), {"coop": range(1, n).map(func(k): return {"ids": IDS, "enemy": Sim.rollEnemy(n * 10 + k)})})
+	ok(is_equal_approx(l[0].sides[1].edge - plain.sides[1].edge, float(v.foe) + float(v.foeTeam)) and l[0].sides[0].edge == plain.sides[0].edge, "%d players: the enemy's units are weaker beside it, yours as ever" % n)
 	var g := Value.Rand.new(n)
 	var mine := 0
 	for r in 6:
