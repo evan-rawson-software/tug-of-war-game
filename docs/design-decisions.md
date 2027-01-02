@@ -121,6 +121,13 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Army size: no limit on units per side.
 - Gold: gained as rounds progress; each player has an upgradable gold mine that raises round income.
 - Gold sources: base income, the gold mine and, since 2026-12-26, bounties for enemy units that die and for bringing the enemy tower to 75, 50 and 25% health (Evan, 2026-12-25: "Make a bounty system"; the rules are under "Bounties" below). This replaces "round income only". No interest.
+- Each level of your gold mine brings more than the one before (Evan, 2027-01-02: "Gold mine upgrades past about level 2 are not worth it because their value stays the same but their cost increases so the time it takes to recoup the investment is too long"). He was right: every level brought 150 and the next cost 300 more, so levels 1 to 8 paid back in 4, 6, 8, 10, 12, 14, 16 and 18 rounds, in battles of about 11. Claude's pick:
+  - Prices stay (600, 900, 1,200, up to 2,700). Level 1 brings 150, each later one 50 more than the one before (200, 250, up to 500; `mineIncomeStep`), so they pay back in 4, 5, 5, 5, 6, 6, 6 and 6 rounds. Level 8 brings 2,600 a round in all, 1,200 before.
+  - The enemy's mine stays as it was, as it gets no extra gold. Hadrum still pays half.
+  - The tag at the mine says what the next level brings, and pointing at it in how many rounds that pays back.
+  - Measured on the same 453 solo battles, with the mine to a level against no mine at all (within 4 points): before, to level 4: 0. Now to level 2, 4 and 6: +3, +6 and +3. So it is worth it early, and too much of it costs the army it needs: to level 4 won 51 battles that no mine lost, and lost 23 that no mine won.
+  - Tried and left out: 25 more a level (no better than before), every level for 600 (digging on was always best, +9 at level 6), and 75 more a level or prices that climb by 200 (no different from the pick).
+  - Whole runs alone on Normal, the usual test player on the same 198 maps, nobody and the ten commanders evenly: 30% won before, 40% now (within 7). Hadrum gains the most, 3 to 9 of 18.
 - The gold mine and the tower are both off the grid; all grid tiles are for buildings.
 
 ## Base and buildings

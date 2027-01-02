@@ -955,7 +955,18 @@ static func pathVal(b, L: int = 0) -> float:
 	return float(p.v) * pathK(L if L else b.level) if truthy(p.get("grow")) else float(p.v)
 
 static func mineCost(side: SideState):
-	return null if side.mine >= int(C("mineMax")) or side.twists.has("veins") else priced((C("mineBaseCost") + C("mineStepCost") * side.mine) * cmdV(side, "mineCost", 1.0))   # Hadrum: half of it
+	var step := C("foeMineStepCost") if side.team == 1 else C("mineStepCost")
+	return null if side.mine >= int(C("mineMax")) or side.twists.has("veins") else priced((C("mineBaseCost") + step * side.mine) * cmdV(side, "mineCost", 1.0))   # Hadrum: half of it
+
+# what the gold mine brings a round at a level (its own, when none is given). Each level of a player's brings mineIncomeStep more than the one before
+# (Evan, 2027-01-02: later ones were "not worth it"); the enemy's stays as it was, as it gets no extra gold
+static func mineIncome(side: SideState, level := -1) -> float:
+	var n: int = side.mine if level < 0 else level
+	return C("mineIncome") * n + (0.0 if side.team == 1 else C("mineIncomeStep") * n * (n - 1) / 2.0)
+
+# what the next level adds to it, and in how many rounds that has paid for the level
+static func mineGain(side: SideState) -> float: return mineIncome(side, side.mine + 1) - mineIncome(side)
+static func minePays(side: SideState) -> int: return ceili(float(mineCost(side)) / mineGain(side))
 
 static func towerCost(side: SideState):
 	return null if side.towerLvl >= int(C("towerMax")) else C("towerUpCost") + C("towerUpStep") * side.towerLvl
@@ -1042,7 +1053,7 @@ static func baseIncome(round_n: int, side: SideState = null) -> float:
 	return C("baseIncome") + C("incomeGrowth") * (round_n - 1) + own
 
 static func incomePreview(side: SideState, round_n: int = 1) -> float:
-	return baseIncome(round_n if round_n else 1, side) + C("mineIncome") * side.mine + side.bonusIncome - owed(side)
+	return baseIncome(round_n if round_n else 1, side) + mineIncome(side) + side.bonusIncome - owed(side)
 
 # the relic Debtor's Purse: what it takes back each round
 static func owed(side: SideState) -> float:
@@ -4024,7 +4035,7 @@ static func endRound(st: Dictionary) -> void:
 	for side in st.sides:
 		var si: int = side.idx
 		var lines = [["Base income", baseIncome(st.round, side)]]
-		if side.mine: lines.append(["Gold mine", C("mineIncome") * side.mine])
+		if side.mine: lines.append(["Gold mine", mineIncome(side)])
 		if side.bonusIncome: lines.append(["Bonus income", side.bonusIncome])
 		if owed(side): lines.append(["Debtor's Purse", -owed(side)])
 		side.lastIncome = lines

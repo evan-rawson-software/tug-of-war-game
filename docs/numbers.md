@@ -48,7 +48,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `graveDeep` | Paupers' Grave, Deep grave: for how many fallen units it spawns 1 more. |
 | `lanternHp` | Widow's Lantern: the health a unit comes back with. |
 | `beggarEvery`, `beggarN`, `beggarCost` | The Beggar King's Hall: how often Bronze buildings spawn more units, how many, and what Silver and Gold ones cost to build and upgrade against the usual. |
-| `mineIncome`, `mineBaseCost`, `mineStepCost`, `mineMax` | The gold mine: income for each level, the first upgrade's price, what each later one adds, the top level. |
+| `mineIncome`, `mineIncomeStep`, `mineBaseCost`, `mineStepCost`, `mineMax` | The gold mine: the first level's income, how much more each later level brings than the one before (150, 200, 250 and so on), the first upgrade's price, what each later one costs more, the top level. |
+| `foeMineStepCost` | The same last step for the enemy's mine, so that changing your prices doesn't change its. Every level of its mine brings `mineIncome`: it gets no extra gold. |
 | `towerHp`, `towerDmg`, `towerIvl`, `towerRng` | The tower's life, damage, seconds between shots and range. |
 | `gunStagger`, `gunWobble` | Co-op, where the tower shoots once for every player: how long a player's first shot may wait after a rest, and how much each later one may come early or late, as shares of `towerIvl`. |
 | `rangeGap` | The tower outranges every unit (Evan, first playtest): whatever raises a unit's range, it stops this far short of the tower's. |
