@@ -13,6 +13,7 @@ const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 const Uniques := preload("res://godot/ui/core/uniques.gd")
 const Heroes := preload("res://godot/ui/core/heroes.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
+const RelicFrame := preload("res://godot/ui/core/relic_frame.gd")
 
 var def = null             # building definition, or null for a relic or tower card
 var selected := false: set = set_selected
@@ -50,7 +51,7 @@ func _small_name(nm: Label, w: float) -> void:
 	nm.add_theme_font_override("font", f)
 	nm.add_theme_font_size_override("font_size", px)
 
-# o: {def | name+icon+rarity_col, height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it) or to_level (the level it starts battles at then), change (UpgradeView.of: in place of both, exactly what an upgrade makes of it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count)}
+# o: {def | name+icon+rarity_col | relic (its id: name, icon and frame are its own), height (else by its width), foot (text), to_rank (in place of it: the least roll rank an upgrade gives it) or to_level (the level it starts battles at then), change (UpgradeView.of: in place of both, exactly what an upgrade makes of it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, count (how many of it you own, on its picture: a boon), brings (Kit.badges; on a relic just its count)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
@@ -102,10 +103,13 @@ func setup(o: Dictionary) -> Button:
 	v.add_child(_pic)
 	if int(o.get("count", 0)) > 0: load("res://godot/ui/core/boon_ui.gd").count(_pic, int(o.count), 22, true)
 	var nm := Kit.label(def.name if def else str(o.get("name", "")), "CardName", true, HORIZONTAL_ALIGNMENT_CENTER)
-	nm.custom_minimum_size = Vector2(w - 28, 0)
+	var room := w - (maxf(20.0, w * 0.1) if o.has("relic") else 28.0)   # a relic's ribbon is as wide as its card
+	nm.custom_minimum_size = Vector2(room, 0)
 	nm.max_lines_visible = 2
 	var px_name := Theme_.least(int(clampf(w / 9.2, 14, 22)), "display")
-	var too_wide := func(px: int) -> bool: return Array(nm.text.split(" ")).any(func(t): return Theme_.font("display").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w - 28)
+	var too_wide := func(px: int) -> bool: return Array(nm.text.split(" ")).any(func(t): return Theme_.font("display").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room)
+	if o.has("relic") and Theme_.shrink == 0.0:   # BROODMOTHER'S, a hair too wide
+		for i in 2: if too_wide.call(px_name): px_name -= 1
 	var small: bool = w < 130.0 or Theme_.shrink > 0.0 and w < 180.0 or def == null and too_wide.call(px_name)
 	if small: _small_name(nm, w)
 	else:
@@ -157,6 +161,7 @@ func setup(o: Dictionary) -> Button:
 	_foot.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
 	v.add_child(_foot)
 	if Uniques.is_one(def): _crown(v, w, small)
+	if o.has("relic"): _enshrine(str(o.relic), v, nm, v.get_child(v.get_child_count() - 2), w)
 	if Heroes.is_one(def):
 		var px_star := clampf(w * 0.26, 34, 60)
 		Heroes.on(self, int(px_star))
@@ -288,6 +293,53 @@ func _crown(v: Control, w: float, small: bool) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(c)
 
+# a relic's card (relic_frame.gd): an arched gilt shrine in place of the parchment, its name on a ribbon
+func _enshrine(id: String, v: VBoxContainer, nm: Label, count: Control, w: float) -> void:
+	_ink = Color("#ffe9b8"); _ink_poor = Color("#ffa08c")
+	var k := w / 240.0
+	var edge := maxf(7.0, 11.0 * k)
+	var room := StyleBoxEmpty.new()
+	room.content_margin_left = edge; room.content_margin_right = edge
+	room.content_margin_top = edge + w * 0.07; room.content_margin_bottom = edge + 3
+	_face.add_theme_stylebox_override("panel", room)
+	_face.clip_contents = false
+	_strip.visible = false
+	v.add_theme_constant_override("separation", int(6 * k) + 1)
+	for l in v.find_children("*", "Label", true, false):
+		if not l.has_theme_stylebox_override("normal"): l.add_theme_color_override("font_color", _ink)
+	nm.add_theme_color_override("font_color", Color("#2c1606"))
+	var back := TextureRect.new()
+	back.name = "Shrine"
+	var cloth := TextureRect.new()
+	cloth.name = "Ribbon"
+	for t in [back, cloth, _glow]:
+		if t is TextureRect: t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in [back, cloth]: add_child(c)
+	move_child(back, 1); move_child(cloth, 2)
+	var tag := RelicFrame.tag_of(id)
+	if tag != "":
+		var px := w * 0.2
+		var b := Kit.icon(Icons.faction(tag, 96), int(px)) if tag in Kit.GD.FACTIONS else Kit.element(tag, int(px))
+		b.name = "Crest"
+		b.size = Vector2(px, px)
+		b.position = Vector2((w - px) / 2, edge * 0.5 - px * 0.5)
+		add_child(b)
+	var fit := func():
+		if size.x < 1 or _pic.size.y < 1: return
+		var over := size.x * RelicFrame.OVER
+		var to := func(c: Control) -> Rect2: return Rect2(_face.position + v.position + c.position, c.size)
+		var eye: Rect2 = to.call(_pic); var plate: Rect2 = to.call(nm)
+		back.position = -Vector2.ONE * over; back.size = size + Vector2.ONE * over * 2
+		back.texture = RelicFrame.shrine(id, size, eye.get_center(), minf(eye.size.x, eye.size.y) * 0.56, plate.get_center().y, (to.call(count) as Rect2).get_center().y if count.get_child_count() == 0 else 0.0)
+		_glow.texture = RelicFrame.glow(size)
+		_glow.patch_margin_left = 0; _glow.patch_margin_right = 0; _glow.patch_margin_top = 0; _glow.patch_margin_bottom = 0
+		_glow.offset_left = -over; _glow.offset_top = -over; _glow.offset_right = over; _glow.offset_bottom = over
+		cloth.position = Vector2(-8 * k, plate.position.y - 4 * k); cloth.size = Vector2(size.x + 16 * k, plate.size.y + 13 * k)
+		cloth.texture = RelicFrame.ribbon(cloth.size, k)
+	v.sort_children.connect(func(): fit.call_deferred())
+
 # the roll's word and the trait's side by side; the row may run into the card's margins, as the badges' does. With no room for both the
 # trait is left to its badge
 func _words(roll: Control, trait_: Control, px: int, w: float) -> Control:
@@ -319,7 +371,8 @@ func set_foot(text: String, poor := false) -> void:
 func set_stamp(text: String) -> void:
 	_stamp.text = text
 	_stamp.visible = text != ""
-	_face.modulate = Color(0.65, 0.62, 0.6) if text != "" else Color.WHITE
+	for c in [_face, get_node_or_null("Shrine"), get_node_or_null("Ribbon"), get_node_or_null("Crest")]:
+		if c: c.modulate = Color(0.65, 0.62, 0.6) if text != "" else Color.WHITE
 
 # a card already chosen (on the loadout): a gold check in the corner
 func set_added(on: bool) -> void:

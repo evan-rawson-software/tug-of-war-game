@@ -22,6 +22,19 @@ relic needs its script and its two pictures (with `mipmaps/generate=true` in the
 
 Light comes from the upper left. `field` is the `col` colour (cloth that doesn't sway), `el` / `dark` / `glow` the element's. The vertex value `free` (paint_free, 1 heart to 0 edge) cuts `el` into its bands of colour.
 
+## Round the picture
+Evan, 2027-01-02: "Make the relic tiles/cards look better. They are too plain compared to the building tiles/cards", and "The art of the relic icons is fine, its the surrounding that needs work". So every relic stands in a gilt shrine,
+drawn in ink by `godot/ui/core/relic_frame.gd` (SVG, at the size it shows at: no files).
+
+- **The outline says relic.** An arched top with a crest, where a building's card is square. Nothing else has it, boons and the market's other wares neither.
+- **The colour says what it goes with.** A relic of a faction or an element stands on that one's colour (`ELEMENTS` has the elements' deeper than their badges, so the picture stands out), with its badge on the crest. One with a rule
+  of its own stands on plum, which no faction or element has, with a gem. A new faction's relic takes its colour from `palette.gd` by itself.
+- **Where:** `shrine()` and `ribbon()` on cards (`tile.gd` `_enshrine`, for a tile given `relic`), `glow()` when chosen, `niche()` on the sheet beside them, `token()` for a small one in a row: the top bar, the end of a run,
+  Run history, the map's pop-up.
+- A count, or three lozenges where there is none, and the price stand under the ribbon, light on dark.
+
+Pictures: `godot/ui/tools/relic_shots.gd` (`--only sheet` has every relic's card). Test: `godot/ui/tests/relic_cards_test.gd`.
+
 ## How they were tried
 2026-12-25, when there were 31 relics: three readers who had never seen the game got them at 24, 36 and 130 pixels, unnamed. Given the names, one matched all 31. The eight that they found hardest were redrawn, and a fourth reader named 28 of the 31 objects unprompted: Ember Heart and Infernal Brand looked alike,
 Thunder Horn was a swirl, Bloodtusk Totem too busy, Silverleaf Circlet a flower, Skyhook Charm an anchor, Old Smith's Hammer an axe or a brush, and nothing in Keystone said tower.

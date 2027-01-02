@@ -87,7 +87,7 @@ static func star_brings(run: Dictionary, key) -> Dictionary:
 static func bonus_at(tag: String, step: int) -> String:
 	var i: Array = GD.BONUS_INFO[tag]
 	var k: int = GD.steps(tag).find(step) + 1
-	return i[3].get_slice(": ", 1) if k == 3 else i[k]
+	return i[3].substr(i[3].find(": ") + 2) if k == 3 else i[k]
 static func bonus_name(tag: String, step: int) -> String:
 	return GD.BONUS_INFO[tag][3].get_slice(":", 0) if step == GD.steps(tag)[2] else GD.BONUS_INFO[tag][0]
 

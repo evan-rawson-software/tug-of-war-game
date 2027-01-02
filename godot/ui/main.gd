@@ -481,7 +481,7 @@ func deck_window() -> Control:
 # brings: what it takes your count of its faction or element to (TagCounts.relic_brings)
 func relic_sheet(id: String, brings := {}) -> Control:
 	var r = Run.RELIC(id)
-	var v := Kit.rule_sheet(Icons.relic(id, 192), r.name if r else id, Run.relicRule(id), run.get("coop") != null)
+	var v := Kit.rule_sheet(Icons.relic(id, 192), r.name if r else id, Run.relicRule(id), run.get("coop") != null, id)
 	for tag in brings:
 		var n := Kit.brought(tag, brings[tag], 30, true)
 		if n:
