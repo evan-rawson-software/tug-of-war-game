@@ -1483,30 +1483,34 @@ func seen_lines(k := me + 1) -> Array:
 	for n in names:
 		var i = log.get(n, alive.get(n))
 		var boss: bool = st.get("lord") != null and st.lord.name == n   # he came once and stays
-		out.append({"name": n, "kind": cap(str(i.kind)), "last": 1 if boss else (int(log[n].n) if log.has(n) else 0), "lane": int(alive[n].n) if alive.has(n) else 0,
+		out.append({"name": n, "kind": cap(str(i.kind)), "last": 1 if boss else (int(log[n].n) if log.has(n) else 0), "lane": int(alive[n].n) if alive.has(n) else 0, "boss": boss,
 			"hint": counter_hint(i.dt, i.at), "dt": i.dt, "at": i.at, "el": null if boss else i.el,
 			"air": [log, alive].any(func(x): return x.has(n) and x[n].get("air", false))})   # whether those you have seen can hit flyers
 	return out
 
-# co-op: the sides of the enemy bases your partners face, whose units come down your lane too (Evan, 2026-12-28: "Build it", to showing each
-# player both enemy bases). None where each fights alone
-func far_foes() -> Array:
-	if players() < 2 or sundered(): return []
-	return range(players()).filter(func(p): return 2 * p != me).map(func(p): return 2 * p + 1)
+# the sides of the enemy bases whose units come down your lane: in co-op all of them (Evan, 2027-01-01: "All units spawn in a single lane so
+# they are effectively all our enemies"), on The Sundered Field, where each player has a lane, only the one you face
+func lane_foes() -> Array:
+	return [me + 1] if players() < 2 or sundered() else range(1, 2 * players(), 2)
 
-# everyone met in your lane, or only those of some bases: a line for each unit, whichever sent it (sides). Your cards' tags are about them
-func met_lines(from := [me + 1] + far_foes()) -> Array:
+# everyone met in your lane, whichever base sent them: the enemy list and your cards' tags are about them. A line for each unit; one that
+# differs in what it hits with, its armor or its element has a line for each kind, since your units fare otherwise against it
+func met_lines() -> Array:
 	var by := {}
-	for k in from:
+	for k in lane_foes():
 		for l in seen_lines(k):
-			if not by.has(l.name): by[l.name] = l.merged({"sides": [k]}); continue
-			var x: Dictionary = by[l.name]
-			x.last += l.last; x.lane += l.lane; x.air = x.air or l.air; x.sides.append(k)
+			var id := [l.name, l.dt, l.at, l.el]
+			if not by.has(id): by[id] = l; continue
+			var x: Dictionary = by[id]
+			x.last = maxi(x.last, l.last) if l.boss else x.last + l.last
+			x.lane += l.lane; x.air = x.air or l.air
 	return by.values()
 
 func enemy_info() -> Dictionary:
 	var e: Dictionary = st.enemy
-	return {"mine": int(foe().mine), "mine_income": int(foe().mine) * roundi(Sim.C("mineIncome")), "name": e.get("name", "Enemy"), "factions": e.get("factions", []), "elements": e.get("elements", []), "kinds": (e.get("pool", []) as Array).size(),
+	var mines := lane_foes().map(func(k): return int(st.sides[k].mine))
+	mines.sort(); mines.reverse()
+	return {"mines": mines, "mine_income": mines.reduce(func(t, m): return t + m, 0) * roundi(Sim.C("mineIncome")), "name": e.get("name", "Enemy"), "factions": e.get("factions", []), "elements": e.get("elements", []), "kinds": (e.get("pool", []) as Array).size(),
 		"echo": st.echo.name if st.echo != null else ""}
 
 func dmg_hint(dt) -> String:
