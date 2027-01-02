@@ -1,10 +1,11 @@
 # Screenshots of the dares met at events, on the map, in battle and in rewards (not a test).
 # Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
-#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part events, map, prizes, battle, relics, oath, proving or vat]
+#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part events, map, prizes, battle, relics, oath, proving, vat or screens [--team 4] [--cards 7]]
 extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
+const Coop := preload("res://godot/run/coop.gd")
 
 func bargain(id: String) -> void:
 	var ev := {"kind": "bargain", "id": id, "title": Run.EVENT(id).name}
@@ -37,6 +38,10 @@ func take() -> void:
 			for k in 3: main.screen._shelf.select(k, true)
 			await settle(0.3)
 		await shot("event_" + e.id)
+	# every kind of event once, with two rows of cards where there is a deck, and in a team of four
+	if part == "screens":
+		await screens()
+		return
 	# the Alchemist's Vat with a small, a full and a large deck: before, with two chosen, and what came out
 	const DECK := ["u_shadow", "u_frost", "h_fire", "o_shadow", "u_storm", "h_storm", "b_frost", "d_earth", "e_fire", "de_frost", "a_storm", "o_fire", "d_fire", "e_storm"]
 	for n in [3, 8, 12] if part in ["", "vat"] else []:
@@ -112,6 +117,49 @@ func take() -> void:
 		await shot("battle_" + id)
 		main.battle_node.queue_free(); main.battle_node = null; main._battle_layers(false)
 		await settle(0.2)
+
+const ALL := ["u_shadow", "u_frost", "h_fire", "o_shadow", "u_storm", "h_storm", "b_frost", "d_earth", "e_fire", "de_frost", "a_storm", "o_fire", "d_fire", "e_storm"]
+
+static func kinds() -> Array:
+	return Run.GD.RUN.EVENTS.map(func(e): return {"kind": "bargain", "id": e.id, "title": e.name}) + [{"kind": "retag", "title": "Banner of Many Colours"},
+		{"kind": "upgrade", "title": "The Wandering Smith"}, {"kind": "star", "title": Run.GD.RUN.STAR.name}, {"kind": "vat", "title": Run.GD.RUN.VAT.name}]
+
+# opens the game at this event with n players, each with the first `cards` of ALL and these relics (event_text_test.gd meets them so too)
+static func meet(main: Node, ev: Dictionary, n := 1, cards := 14, relics := ["r_lone", "r_fire"]) -> void:
+	var r: Dictionary
+	var c := {}
+	if n > 1:
+		main.coop_open()
+		c = Coop.newCoop(77, ["Evan", "Sam", "Robin the Unusually Long Name", "Kit"].slice(0, n), ["magra", "ilvane", "odrane", "hadrum"].slice(0, n))
+		c.at = c.map.floors[0][0].id
+		r = c.runs[0]
+	else:
+		main.run = Run.newRun(77)
+		r = main.run
+	r.pool = []; r.slots = 8
+	for id in ALL.slice(0, cards): Run.addToPool(r, id, Run.rollFor(r))
+	if n == 1:
+		Run.leave(r)
+		r.at = r.map.floors[7][0].id; r.visited = [r.at]
+	else:
+		for x in c.runs: x.phase = "map"
+		Coop.link(c)
+	r.relics = relics.duplicate()
+	r.phase = "event"
+	r.event = Run.eventFor(r, ev)
+	if n > 1: main._coop_view(Coop.view(c, 0))
+	else: main.go()
+
+func screens() -> void:
+	var n := int(opt("--team", "1"))
+	var cards := int(opt("--cards", "14"))
+	for ev in kinds():
+		var what := "%s_%dp_%d" % [ev.get("id", ev.kind), n, cards]
+		if not want(what) or n == 1 and ev.get("id") == "sundered": continue
+		meet(main, ev, n, cards)
+		await settle()
+		await shot(what)
+		if n > 1: main.coop_leave(); await process_frame
 
 # plays the battle into its third round, with the Headsman well up the lane
 func fight() -> void:

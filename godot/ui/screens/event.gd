@@ -3,8 +3,9 @@
 # the left, then one of the factions or elements beside each other on the right. The Hollow Star turns one to Aether and
 # takes some of its health: the sheet shows it before and after. The Alchemist's Vat takes two buildings, each card with the health it would
 # lose, and then shows the trait each got until you go on. The dares (RUN.EVENTS) show a gain and
-# a cost to accept or leave. The 3D scene is a ring of standing
-# stones with the building in the middle.
+# a cost to accept or leave. What an event does stands right under its name, in the largest writing on the screen (_says): Evan, 2027-01-02:
+# "On the event screen, the text of the event is small and can be easy to miss". The 3D scene is a ring of standing stones with the building in
+# the middle.
 extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
@@ -33,7 +34,6 @@ func enter(d := {}) -> void:
 	var ev: Dictionary = run.event if run.get("event") != null else {}
 	var col := make_column(10)
 	col.add_child(Kit.ribbon(str(ev.get("title", "Event")), "", "teal"))
-	col.add_child(Kit.spacer(0, 0, true))
 	var leave_btn := Kit.btn("Leave", "", func(): main.run_act("leave"), "", "back")
 	if ev.get("kind") == "bargain":
 		_ok = Kit.btn("Accept", "gold", func(): main.run_act("eventChoose", [{"key": "yes", "keys": _sworn} if ev.id == "oath" else {"key": "yes"}]), "main")
@@ -41,12 +41,12 @@ func enter(d := {}) -> void:
 		if ev.get("yes", false):   # a team's dare: accepted, and it waits for the others
 			_ok.text = "Accepted"
 			_ok.disabled = true
-		_bargain(col, ev)
-		action_bar([leave_btn, _ok])
-		return
+		return _bargain(col, ev, [leave_btn, _ok])
 	if ev.get("kind") == "upgrade":
 		_keys = (ev.get("keys", []) as Array).filter(func(k): return k in Run.upgradable(run))
-		_shelf = upgrade_shelf(col, _keys, func(k): main.run_act("eventChoose", [{"key": k}]))
+		col.add_child(_says([["", UPGRADE_ONE]]))
+		col.add_child(Kit.spacer(0, 0, true))
+		_shelf = upgrade_shelf(col, _keys, func(k): main.run_act("eventChoose", [{"key": k}]), true)
 		main.stage.show_scene("anvil", {"defs": _keys.map(func(k): return Run.defFor(Run.entry(run, k)))}, "evup%d@%s" % [int(run.seed), str(run.at)])
 		action_bar([leave_btn])
 		return
@@ -59,7 +59,8 @@ func enter(d := {}) -> void:
 	var items := []
 	for k in _keys:
 		items.append({"def": Run.defFor(Run.entry(run, k))})
-	col.add_child(section("Change 1 building's faction or element"))
+	col.add_child(_says([["", "Change 1 building's faction or element"]]))
+	col.add_child(Kit.spacer(0, 0, true))
 	_shelf = Shelf.new()
 	_shelf.setup(items, {"sel": _keys.find(pick.key), "columns": mini(7, items.size()), "width": 150, "gap": 18})
 	_shelf.chosen.connect(func(i): _set_pick({"key": _keys[i], "axis": null, "tag": null}))
@@ -76,7 +77,8 @@ func _star(col: VBoxContainer, leave_btn: Button) -> void:
 	_keys = Run.starCan(run).map(func(p): return p.key)
 	var items := []
 	for k in _keys: items.append({"def": Run.defFor(Run.entry(run, k)), "detail": func(): return _turned_sheet(k)})
-	col.add_child(section("Transform a building into %s" % GD.AETHER))
+	col.add_child(_says([["", "Transform a building into %s" % GD.AETHER]]))
+	col.add_child(Kit.spacer(0, 0, true))
 	_ok = Kit.btn("Transform", "gold", func(): main.run_act("eventChoose", [{"key": _keys[_shelf.sel]}]), "main")
 	_ok.custom_minimum_size = Vector2(300, 76)
 	_ok.disabled = _keys.is_empty()
@@ -122,43 +124,78 @@ func _turned_sheet(k: String) -> Control:
 func _term(what: String, text: String, col: Color) -> Label:
 	var l := Kit.label(text, "InkBold")
 	l.name = what
-	l.add_theme_font_size_override("font_size", Kit.Theme_.least(26))
+	l.add_theme_font_size_override("font_size", Kit.Theme_.least(30))
 	l.add_theme_color_override("font_color", col)
 	return l
 
+# ---------- what the event does: a wide board right under its name ----------
+# sides: a line each, [sign, words]; the sign is "−" for what it costs, "+" for what you gain or "" for neither. o: icon, icon_size,
+# head (a line over them), foot (one under them) and size (of the writing, where there is room for larger)
+func _says(sides: Array, o := {}) -> Control:
+	var v := Kit.vbox(10)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var px: int = int(o.size * (1.0 + Kit._gs().text_scale()) / 2) if o.has("size") else main.root.theme.get_font_size("font_size", "EventText")
+	var when := func(text):   # smaller, in gold
+		var l := Kit.label(text, "EventText", true)
+		l.add_theme_font_size_override("font_size", int(px * 0.66))
+		l.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
+		v.add_child(l)
+	if o.has("head"): when.call(o.head)
+	for x in sides:
+		var l := Kit.label(x[1], "EventText", true, HORIZONTAL_ALIGNMENT_LEFT if x[0] != "" else HORIZONTAL_ALIGNMENT_CENTER)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		l.add_theme_font_size_override("font_size", px)
+		v.add_child(Kit.hbox(16, [Sign.new(x[0] == "+"), l]) if x[0] != "" else l)
+	if o.has("foot"): when.call(o.foot)
+	var P := Kit.panel("DarkFrame", v if not o.has("icon") else Kit.hbox(30, [Kit.icon(o.icon, o.get("icon_size", 110)), v]))
+	P.name = "EventText"
+	return P
+
+# a green plus or a red minus on a round stud
+class Sign extends Control:
+	var plus: bool
+	func _init(p: bool) -> void:
+		plus = p
+		custom_minimum_size = Vector2(44, 44)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var c := size / 2
+		draw_circle(c, 22, Color("#140a04"), true, -1, true)
+		draw_circle(c, 19, Color("#3f9a50") if plus else Color("#c8402c"), true, -1, true)
+		draw_rect(Rect2(c - Vector2(11, 3), Vector2(22, 6)), Color.WHITE)
+		if plus: draw_rect(Rect2(c - Vector2(3, 11), Vector2(6, 22)), Color.WHITE)
+
 # ---------- a bargain (RUN.EVENTS): what you gain, what it costs, and Accept or Leave ----------
-func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
+func _bargain(col: VBoxContainer, ev: Dictionary, buttons: Array) -> void:
 	var e: Dictionary = Run.EVENT(ev.id)
-	var v := _deal([["−", e.cost, Pal.BAD], ["+", e.gain, Pal.GOOD]])
-	v.add_child(Kit.label("Your next battle", "Sub"))
-	v.move_child(v.get_child(-1), 0)
-	if e.get("team", false):
-		v.add_child(Kit.spacer(0, 4))
-		v.add_child(Kit.label("Everyone must accept", "Sub"))
-	if ev.id == "oath": return _oath(col, ev, v)
-	col.offset_right = -40   # no inspector here: the terms stand in the middle
+	var o := {"icon": Icons.relic(ev.id, 256), "head": "Your next battle"}
+	if e.get("team", false): o.foot = "Everyone must accept"
+	var sides := [["−", e.cost], ["+", e.gain]]
+	if ev.id == "oath":
+		action_bar(buttons)
+		return _oath(col, ev, _says(sides, o))
+	# no cards here: its name, its terms and the two buttons stand together in the middle of the screen
+	col.add_theme_constant_override("separation", 0)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.offset_right = -40; col.offset_bottom = -36
 	col.offset_top = maxf(col.offset_top, under_strip())
-	var terms := Kit.panel("DarkFrame", Kit.hbox(30, [Kit.icon(Icons.relic(ev.id, 256), 130), v]))
+	o.merge({"icon_size": 180, "size": 54})
+	var terms := _says(sides, o)
+	terms.custom_minimum_size.x = 1200
 	terms.set_meta("tut", "eventTerms")
 	col.add_child(centered(terms))
-	col.add_child(Kit.spacer(0, 0, true))
+	col.add_child(Kit.spacer(0, 24))
+	col.add_child(centered(Kit.hbox(18, buttons)))
 	main.stage.show_scene("event", {}, "deal%s%d@%s" % [ev.id, int(main.run.seed), str(main.run.at)])
-
-# its two sides, a line each: [sign, words, colour]
-func _deal(sides: Array) -> VBoxContainer:
-	var v := Kit.vbox(12)
-	for x in sides:
-		var sign := Kit.label(x[0], "Heading")
-		sign.add_theme_font_size_override("font_size", 44)
-		sign.add_theme_color_override("font_color", x[2])
-		sign.custom_minimum_size.x = 34
-		v.add_child(Kit.hbox(12, [sign, Kit.label(x[1], "Subhead")]))
-	return v
 
 # the Oath of Three: the terms over your deck, where you press the three that fight
 func _oath(col: VBoxContainer, ev: Dictionary, terms: Control) -> void:
 	var run: Dictionary = main.run
-	col.add_child(centered(Kit.panel("DarkFrame", Kit.hbox(30, [Kit.icon(Icons.relic(ev.id, 256), 100), terms]))))
+	col.add_child(terms)
+	col.add_child(Kit.spacer(0, 0, true))
 	_keys = Run.oathCan(run).map(func(p): return p.key)
 	var items := []
 	for k in _keys:
@@ -202,8 +239,8 @@ func _vat(col: VBoxContainer, leave_btn: Button) -> void:
 		Kit.sfx("chime")
 		main.run_act("eventChoose", [{"key": "yes", "keys": _sworn}]), "main")
 	_ok.custom_minimum_size = Vector2(300, 76)
-	col.add_child(centered(Kit.panel("DarkFrame", Kit.hbox(30, [Kit.icon(Icons.relic("vat", 256), 100),
-		_deal([["−", "%s%% health" % Kit.CT.whole(GD.RUN.VAT.health), Pal.BAD], ["+", "A random trait", Pal.GOOD]]), Control.new()]))))   # the empty one keeps the words off the frame
+	col.add_child(_says([["−", "%s%% health" % Kit.CT.whole(GD.RUN.VAT.health)], ["+", "A random trait"]], {"icon": Icons.relic("vat", 256)}))
+	col.add_child(Kit.spacer(0, 0, true))
 	_keys = Run.vatCan(run).map(func(p): return p.key)
 	var items := []
 	for k in _keys:
@@ -230,6 +267,7 @@ func _came_out(col: VBoxContainer, ev: Dictionary) -> void:
 	var row := Kit.hbox(20)   # each under the building itself in the scene
 	row.name = "Got"
 	for e in got: row.add_child(_one_out(e))
+	col.add_child(Kit.spacer(0, 0, true))
 	col.add_child(centered(row))
 	var on := Kit.btn("Continue", "gold", func(): main.run_act("leave"), "main")
 	on.custom_minimum_size = Vector2(300, 76)
@@ -289,9 +327,10 @@ func _fill_side() -> void:
 	if p == null: return
 	var d: Dictionary = Run.defFor(p).duplicate()
 	if pick.tag != null: d[pick.axis] = pick.tag
+	var tight := under_strip() > 0   # below a team strip ten factions only fit with a smaller picture and lower buttons
 	var top := Kit.hbox(14)
-	top.add_child(Kit.icon(main.pictures.picture(Run.defFor(p)), 150))
-	Kit.TraitMark.on(top.get_child(0), d, 48)
+	top.add_child(Kit.icon(main.pictures.picture(Run.defFor(p)), 88 if tight else 150))
+	Kit.TraitMark.on(top.get_child(0), d, 32 if tight else 48)
 	var tv := Kit.vbox(6)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -311,7 +350,7 @@ func _fill_side() -> void:
 	two.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_side.add_child(two)
 	for axis in axes:
-		var v := Kit.vbox(5)   # ten factions, one under the other
+		var v := Kit.vbox(3 if tight else 5)   # ten factions, one under the other
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(Kit.label(axis.capitalize(), "InkHeading"))
 		# Aether is nothing this event can make (the Hollow Star does), so it only stands in the list as what the building is now
@@ -321,12 +360,12 @@ func _fill_side() -> void:
 			b.button_pressed = pick.axis == axis and pick.tag == t
 			b.icon = Icons.faction(t, 64) if axis == "faction" else Icons.element(t, 64)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.custom_minimum_size = Vector2(0, 46)
+			b.custom_minimum_size = Vector2(0, 40 if tight else 46)
 			b.add_theme_constant_override("icon_max_width", 34)
 			for s in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:   # lower than the other buttons, or ten don't fit over Change
 				if not _side.has_theme_stylebox(s, "ChoiceButton"): continue
 				var low := _side.get_theme_stylebox(s, "ChoiceButton").duplicate()
-				low.content_margin_top = 5; low.content_margin_bottom = 8
+				low.content_margin_top = 2 if tight else 5; low.content_margin_bottom = 4 if tight else 8
 				b.add_theme_stylebox_override(s, low)
 			var fixed: bool = axis == "element" and Sim.sings(d)
 			b.disabled = t == p[axis] or fixed     # what it already is
