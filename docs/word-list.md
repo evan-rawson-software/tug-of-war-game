@@ -66,7 +66,8 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | teammate | the other players in co-op | partner, ally (allies are units) |
 | allies, enemies | units | friends, foes |
 | Fighter, Tank, Assassin, Glass cannon, Splash, Siege, Swarm, Support, Control, Anti-air, Scaling | what a unit is good for: one word beside its name (`docs/roles.md`) | bruiser, bulwark, nuker, AoE |
-| wave | what Rising Tide sends every few seconds, and what Oren sends once per combat ("Oren's wave"). Enemies come in rounds, never in waves | tide |
+| wave | what Oren sends ("Oren's wave"), only. Enemies come in rounds, never in waves | tide |
+| crushed | an enemy that takes more damage from Crushing Depths, in a unit's panel: "Crushed +50%" | pressured, soaked |
 | front line, back line | back line = ranged, caster and siege units | |
 
 ## Keywords

@@ -180,17 +180,17 @@ func _numbers() -> void:
 		for at in ctl.side().unlocked:
 			if q == null: q = Sim.place(ctl.st, 0, id, at.x, at.y)
 		ok(q != null and not ctl.lonely_aura(q), id + " works on the whole base, wherever it stands")
-	# the tip of a bonus says what it does with them there: Vigil and The Whirlpool's wave
+	# the tip of a bonus says what it does with them there: Vigil and The Whirlpool
 	s.uniq = {"q_lantern": s.placed.filter(func(x): return Sim.base_id(x.def) == "q_lantern")[0]}
 	var deathless: String = ctl.bonus_info(s, "Undead")[1]
 	ok(deathless.contains("revive as themselves at 75% health") and not deathless.contains("Skeleton"), "Reanimation with Widow's Lantern: " + deathless)
 	s.uniq.q_lantern.path = "A"; ok(ctl.bonus_info(s, "Undead")[2].contains("at full health"), "and with Bright flame"); s.uniq.q_lantern.path = null
 	var pool = s.placed.filter(func(x): return Sim.base_id(x.def) == "q_whirlpool")[0]
 	s.uniq = {"q_whirlpool": pool}; s.counts["Tidefolk"] = 2; s.levels["Tidefolk"] = 2
-	var wave: Callable = func() -> String: return strip_.call(ctl.bonus_lines(s).filter(func(x): return x.tag == "Tidefolk")[0].tip)
-	ok(wave.call().contains("every 2s") and not wave.call().contains("every 5s") and wave.call().contains("every enemy for 4%"), "Rising Tide with The Whirlpool: " + wave.call())
+	var depths: Callable = func() -> String: return strip_.call(ctl.bonus_lines(s).filter(func(x): return x.tag == "Tidefolk")[0].tip)
+	ok(depths.call().contains("+30% damage") and not depths.call().contains("max ") and not depths.call().contains("+15%"), "Crushing Depths with The Whirlpool: " + depths.call())
 	pool.path = "B"; pool.level = 4; ctl.select_building(pool.uid)
-	ok(wave.call().contains("for 8%") and ctl.info().ability.contains("for 8%") and not ctl.info().ability.contains("4%"), "and with Riptide, in its own line too: " + ctl.info().ability)
+	ok(depths.call().contains("+45% damage") and ctl.info().ability.contains("×3") and not ctl.info().ability.contains("×2"), "and with Riptide, in its own line too: " + ctl.info().ability)
 	b.both = true; b.level = 4; b.path = null
 	ok(b.def.paths.A.name in ctl.path_names(b) and b.def.paths.B.name in ctl.path_names(b), "both paths in the report with Master's Blueprint")
 

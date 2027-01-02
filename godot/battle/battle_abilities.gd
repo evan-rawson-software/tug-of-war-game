@@ -939,6 +939,7 @@ func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 		if u.markT > 0: heads.append([Color("#ffb04a"), u.markT])
 		if u.weakT > 0: heads.append([Color("#b07cff"), u.weakT])
 		if u.blindT > 0: heads.append([Color("#8d8a9c"), u.blindT])
+		if u.depth > 0: heads.append([Color("#2f9fd8"), u.depth])   # Crushing Depths, for good
 		if heads.size():
 			var y := top + (0.95 if u.stunT > 0 else 0.75) + sin(t * 3 + ph) * 0.05
 			for i in heads.size():

@@ -3,7 +3,7 @@
 #   Army health         who is winning: the life left in the units on the lane, yours in blue against theirs in red
 #   Damage this round   who is doing the work: each side's top three units, with face, name and number. A cross once all of them are dead
 # The numbers are this round's (Building.round_counts() in godot/sim/sim.gd). Copies of a building share a row. Auras and towers have no
-# row here: the report has them. What a bonus did by itself has one, by its name (Rising Tide, Thunderhead), and a sold building keeps its own
+# row here: the report has them. What a bonus did by itself has one, by its name (Thunderhead), and a sold building keeps its own
 # while its units fight on. An enemy unit shows once you have met it.
 # In co-op (Evan, 2026-12-28: "In coop battles, I want to see the combat stats of my allies units too. Maybe color code them too") every player has a
 # column under their name, in their colour (player_colors.gd), yours first, then the enemy team's, each with what it adds up to; where the

@@ -2000,7 +2000,6 @@ static func startRound(st: Dictionary) -> bool:
 		triggerSide(st, si)
 		if cmdV(side, "tame"): comeTamed(st, side)
 		DragonTide.crowns(st, side)
-		side.tideT = 0.0
 		gleam(st, side)
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
 			var front: float = 2.0 if tm == 0 else st.laneLen - 2
@@ -2321,6 +2320,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	var m: float = float(GD.TYPE_TABLE[dtype][tgt.at]) if truthy(dtype) else 1.0
 	if not st.has("evenRing"): m *= matchup(fl.el if fl.has("el") else (elementOf(att) if att != null else null), elementOf(tgt))
 	if tgt.vulnT > 0: m *= 1.25
+	if tgt.depth > 0: m *= 1 + tgt.depth
 	if tgt.frozenT > 0: m *= 2
 	if has(ts, "Humans", tgt): m *= bonusC(ts, "Humans", "discipline")
 	if truthy(T.get("bark")) and phys: m *= 1 - float(T.bark)
@@ -2353,6 +2353,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		as_.raw += amount
 		if truthy(dtype) and float(GD.TYPE_TABLE[dtype][tgt.at]) < 1: as_.resisted[dtype] = as_.resisted.get(dtype, 0.0) + amount
 		credit(as_, att, total, over)
+		if truthy(dtype) and tgt.hp > 0 and not fl.get("tick", false) and has(as_, "Tidefolk", att): DragonTide.press(st, as_, tgt)
 	elif fl.has("count"):
 		fl.count.dmgDone += total
 		fl.count.over += over
@@ -2559,7 +2560,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				stoneskin(st.sides[w.owner], w)
 				ab(st, "rise", w, w, 0.9, {"up": w.id})
 
-# whether a kill without a unit to its name is a partner's: of their Rising Tide or Thunderhead
+# whether a kill without a unit to its name is a partner's: of their Thunderhead
 static func _partners(st: Dictionary, s: SideState, fl) -> bool:
 	return fl != null and fl.has("count") and st.sides.any(func(o): return o != s and o.tagCount.values().any(func(c): return is_same(fl.count, c)))
 
@@ -3401,8 +3402,6 @@ static func step(st: Dictionary, dt: float) -> void:
 	var lord = st.get("lord")   # the last boss, once he is out of his tower
 	wearOff(st.rubble, dt)
 	# Stampede: which sides run at double speed now (6 Beastkin, the first seconds of every third round)
-	for s: SideState in st.sides:
-		if s.lv("Tidefolk") >= 2: DragonTide.tide(st, s, dt)
 	var stampede: Array[bool] = []
 	var drums: bool = st.round % int(C("stampedeEvery")) == 0 and st.t < C("stampedeTime")
 	for s: SideState in st.sides:
@@ -3847,7 +3846,8 @@ static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 		side.towerCd = maxf(side.towerCd, -C("dt")) + ivl * (1 + C("gunWobble") * (2 * st.gunRng.next() - 1))
 		loose(st, null, side.team, tgt, "tower", side.idx, side.idx)
 		return
-	side.towerCd = ivl
+	# a team's enemy tower shoots once for every player too, at the nearest and evenly spaced (Evan, 2027-01-01: "Add the shots")
+	side.towerCd = ivl if st.players == 1 else maxf(side.towerCd, -C("dt")) + ivl / (1 + float(GD.COOP_CFG.foeTowerShots) * (st.players - 1))
 	loose(st, null, side.idx, tgt, "tower")
 	side.shotN += 1
 	if st.players == 1 and cmdV(side, "towerBreak") and side.shotN % int(cmdV(side, "towerBreak")) == 0:   # Oren: two more beside it

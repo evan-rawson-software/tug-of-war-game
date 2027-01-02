@@ -126,7 +126,7 @@ func _numbers() -> void:
 		"c_nest": [hoard.call(tr.call("c_nest").hoard), hoard.call(v.call("c_nest", "A")), [v.call("c_nest", "B")]],
 		"c_pier": [[tr.call("c_pier").surge], [v.call("c_pier", "A")], [pc(v.call("c_pier", "B"))]],
 		"q_egg": [[G.hatchEvery, tr.call("q_egg").hatch, pc(tr.call("q_egg").brood), pc(tr.call("q_egg").brood * G.broodMax)], [pc(v.call("q_egg", "A")), pc(v.call("q_egg", "A") * G.broodMax)], [cap, v.call("q_egg", "B")]],
-		"q_whirlpool": [[G.tideFast, pc(G.whirl)], [pc(v.call("q_whirlpool", "A")), S.flood], [pc(v.call("q_whirlpool", "B"))]],
+		"q_whirlpool": [[G.whirl], [v.call("q_whirlpool", "A")], [v.call("q_whirlpool", "B")]],
 	})
 	for b in GD.BUILDINGS + ["c_nest", "c_pier", "q_egg", "q_whirlpool"].map(func(id): return GD.DEF[id]):
 		ok(RULES.has(b.id), b.id + ": add its numbers to RULES")
@@ -141,7 +141,7 @@ func _numbers() -> void:
 				for n in _num.search_all(x[1]): ok(r[1 + int(k == "B")].any(func(w): return is_equal_approx(w, n.get_string().to_float())), "%s path %s: %s is the path's number" % [b.id, k, n.get_string()])
 	for b in GD.COMMANDER_BUILDINGS + GD.UNIQUE_BUILDINGS:
 		for k in b.paths: for x in b.paths[k].get("card", []): ok(b.card.text.count(x[0]) == 1, "%s path %s: \"%s\" stands once in \"%s\"" % [b.id, k, x[0], b.card.text])
-	ok(CT.short(GD.DEF.q_whirlpool, ["B"])[1].contains("for 8%") and CT.short(GD.DEF.d_light, ["B"])[1].find("flyers") < 0 and CT.short(GD.DEF.de_fire, ["A", "B"])[1].contains("+55% damage."), "a picked path's numbers stand in the building's own line")
+	ok(CT.short(GD.DEF.q_whirlpool, ["B"])[1].contains("×3") and CT.short(GD.DEF.d_light, ["B"])[1].find("flyers") < 0 and CT.short(GD.DEF.de_fire, ["A", "B"])[1].contains("+55% damage."), "a picked path's numbers stand in the building's own line")
 	# the new heroes, ability by ability, and the new commanders
 	var gives := func(id, k): return GD.DEF[id].abilities.filter(func(x): return x.gives.has(k))[0].gives[k]
 	var breath: Dictionary = gives.call("n_kaelith", "breath"); var grasp: Dictionary = gives.call("n_nereza", "grasp"); var kraken: Dictionary = gives.call("n_nereza", "kraken")
@@ -163,7 +163,7 @@ func _numbers() -> void:
 		"Storm": [[pc(G.chainChance), S.stormArcs, pc(G.chainPct)], [pc(G.chainChance4), S.stormArcs, pc(G.chainPct)], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], [pc(G.stoneskin4)], []],
 		"Shadow": [[pc(G.evasion)], [pc(G.evasion4)], [S.ambush]], "Light": [[G.divineTime], [G.divineTime4], []],
 		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [pc(G.openStep4), pc(G.openCap4)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], [pc(G.assembly4)], [G.overclockEvery]],
-		"Dragonkin": [[pc(G.wrath)], [pc(G.wrath4)], [G.dragonK]], "Tidefolk": [[G.tideEvery, pc(G.tide)], [G.tideEvery, pc(G.tide4)], [pc(G.tideDmg)]],
+		"Dragonkin": [[pc(G.wrath)], [pc(G.wrath4)], [G.dragonK]], "Tidefolk": [[pc(G.depth), pc(G.depthMax)], [pc(G.depth4), pc(G.depthMax4)], [G.abyss]],
 		"Aether": [[pc(G.starStep), pc(G.starMax)], [pc(G.starStep), pc(G.starMax)], [pc(2 * G.starStep), pc(2 * G.starMax)]],
 	}
 	for k in GD.BONUS_INFO:
@@ -311,19 +311,13 @@ func _measure() -> Dictionary:
 	S.arcs = others({"chain1": true})[0]
 	S.chainN = others(path_traits("d_stormA").merged({"chain1": true}))[0]
 	S.stormArcs = others({}, {"Storm": 6.0})[0]
-	# Dragonkin and Tidefolk: what a first throw is worth, how long blinding and the Whirlpool's slow last, and which hit of Crushing claws stuns
+	# Dragonkin and Tidefolk: what a first throw is worth, how long blinding lasts, and which hit of Crushing claws stuns
 	field()
 	var a := unit(0, path_traits("dr_lightA").merged({"firstThrow": 2.0})); var thrown := unit(1)
 	S.spear = hit(a, thrown)
 	ok(near(hit(a, thrown), 1.0), "only the first throw at an enemy is worth more")
 	S.blindT = after.call({"firstThrow": 2.0}.merged(path_traits("dr_lightB")))[1].blindT
 	S.crush = first({"shortCircuit": 1.0}, func(b): return b.stunT > 0)
-	field({"tagBonus": {"Tidefolk": 2.0}}, ["q_whirlpool"])
-	var pool: Sim.Building = Sim.place(st, 0, "q_whirlpool", 1, 1)
-	pool.level = 4; pool.path = "A"; st.sides[0].uniq = {"q_whirlpool": pool}
-	var wet := unit(1)
-	Sim.DragonTide.tide(st, st.sides[0], G.tideFast)
-	S.flood = wet.slowT
 	# kills: Bloodlust, Ash cloud on the killer's side, Soul harvest
 	field()
 	a = unit(0, {"growOnKill": true})

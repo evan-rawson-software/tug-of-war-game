@@ -4,7 +4,7 @@
 # Relics have their markers on the base instead (Evan, 2026-12-18: "Markers only").
 # The first sign of each in a battle has its name beside it; after that it is only the icon and the number.
 #   once in a while   War Drums, Hellgate, Supernova, Dragon form: a sign when it happens
-#   all the time      Thunderhead, Conflagration, High tide (SUM): one sign for all since the round began, now and then
+#   all the time      Thunderhead, Conflagration, Abyss (SUM): one sign for all since the round began, now and then
 # It stays calm however much goes off: PAUSE, SUM_PAUSE and AGAIN below hold back signs by the clock on the wall, so ×4 speed shows no more
 # of them a second than ×1, and the running ones by the battle's clock too.
 # Whose: yours in full, on your list. A teammate's only as a small icon and number at their button, with a fainter glow on their base; the
@@ -23,7 +23,7 @@ const SUM := 1             # it goes off all the time: its signs show the sum of
 # build, where the price says Free
 const SIGNS := {
 	"Orcs": ["+%s", "", 0], "Automata": ["+%s", "", 0], "Demons": ["+%s", "", 0], "Undead": ["+%s", "", 0],
-	"Beastkin": ["×2", "s_speed", 0], "Earth": ["%s", "s_guard", 0], "Humans": ["+%s%%", "", 0], "Dragonkin": ["×%s", "", 0], "Tidefolk": ["%s", "s_dmg", SUM],
+	"Beastkin": ["×2", "s_speed", 0], "Earth": ["%s", "s_guard", 0], "Humans": ["+%s%%", "", 0], "Dragonkin": ["×%s", "", 0], "Tidefolk": ["×%s", "", SUM],
 	"Storm": ["%s", "s_dmg", SUM], "Fire": ["%s", "s_dmg", SUM], "Elves": ["%s", "s_dmg", SUM], "Shadow": ["%s", "s_dmg", SUM],
 	"Frost": ["×%s", "", SUM], "Light": ["×%s", "", SUM], "Aether": ["+%s%%", "", 0],
 	"q_beggar": ["+%s", "", 0], "q_lantern": ["+%s", "", SUM], "c_cradle": ["+%s", "", 0],

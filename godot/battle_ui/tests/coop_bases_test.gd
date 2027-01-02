@@ -160,6 +160,7 @@ func _build(n: int, at: String) -> void:
 			await click(q)
 			ok(ctl.sel_card == card and not ctl.looking() and net.asked.is_empty() and s.board.ghost_at.x == -99, at + ": a click on another base while placing does nothing")
 	var spot := Vector2i(-1, -1)
+	for c in 64: ctl.side().unlocked[Vector2i(c % 8, c / 8)] = true   # a commander's own base is full by now
 	for id in ctl.page_ids():   # a building there is room for
 		if ctl.sel_card != id: ctl.pick_card(id); await frames(2)
 		for c in ctl.side().unlocked: if ctl.anchor_for(c.x, c.y).x > -99: spot = c
