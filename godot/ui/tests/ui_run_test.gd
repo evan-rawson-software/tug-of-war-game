@@ -106,6 +106,7 @@ func _go() -> void:
 		await pad_smoke()
 		await pad_overlays()
 		await pad_picks()
+		await pad_land()
 		await reroll_checks()
 		await pad_back()
 		await pad_held()
@@ -355,6 +356,18 @@ func play_run(r: int) -> void:
 							main.screen._set_pick({"key": e.key, "axis": "element", "tag": to})
 							find_button(main.screen, "Change").pressed.emit(); await frames(2)
 							ok(e.element == to and main.screen_name == "shop", "the building changes its element")
+						if items[i].kind == "land":   # which piece, and where it joins the base
+							ok(main.screen_name == "land" and float(main.run.crowns) == c0, "land is placed before it is paid")
+							var had: int = Run.baseOf(main.run).size()
+							var h: Control = main.screen
+							var open: Array = range(items[i].pieces.size()).filter(func(k): return int(items[i].pieces[k]) >= 0)
+							h.take(open[rng.randi() % open.size()])
+							var on: Array = h.Land.spots(h.Land.mask(h.base()), h.piece())
+							var q: Array = on[rng.randi() % on.size()]
+							while h._rot != q[3]: find_button(h, "Turn").pressed.emit()
+							h._put(Vector2i(q[1], q[2]))
+							find_button(h, "Buy").pressed.emit(); await frames(2)
+							ok(Run.baseOf(main.run).size() == had + 4 and main.screen_name == "shop", "the piece joins the base")
 						ok(float(main.run.crowns) == c0 - price, "buying takes the price")
 						bought = true
 						break
@@ -1288,14 +1301,36 @@ func pad_picks() -> void:
 	root.get_node("GameSettings").pad_mode = false
 	main.to_title(); await frames(3)
 
+# land: the D-pad moves the piece, LB and RB change it, Y turns it, Menu buys it where it lies
+func pad_land() -> void:
+	var s := await pad_screen("shop")
+	main.run.crowns = 200.0
+	s._buy(range(main.run.shop.items.size()).filter(func(i): return main.run.shop.items[i].kind == "land")[0]); await frames(3)
+	s = main.screen
+	ok(main.screen_name == "land" and focus() == s.board, "pad: land starts on the board")
+	s._put(Vector2i(2, 2)); var at: Vector2i = s._at
+	await pad(JOY_BUTTON_DPAD_DOWN); ok(s._at == at + Vector2i.DOWN and focus() == s.board, "pad: the D-pad moves the piece")
+	ok(s._ok.disabled, "on the base itself it can't be bought")
+	await pad(JOY_BUTTON_RIGHT_SHOULDER); ok(s._k == 1, "pad: RB takes the next piece")
+	await pad(JOY_BUTTON_LEFT_SHOULDER); ok(s._k == 0, "pad: LB the one before")
+	while s.Sim.turns(s.piece()) < 2: await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	var r: int = s._rot
+	await pad(JOY_BUTTON_Y); ok(s._rot != r, "pad: Y turns it")
+	s._nearest(Vector2(0, 0)); s._fill()
+	var had: int = Run.baseOf(main.run).size()
+	await pad(JOY_BUTTON_START); await frames(3)
+	ok(Run.baseOf(main.run).size() == had + 4 and main.screen_name == "shop", "pad: Menu buys it")
+	root.get_node("GameSettings").pad_mode = false
+	main.to_title(); await frames(3)
+
 # B goes back where a button wears its badge, and nowhere gives up what a stop offers
 func pad_back() -> void:
-	for name in ["title", "commander", "start_shop", "map", "offer", "prize", "shop", "anvil", "smith", "tag", "oath", "star", "vat", "vat_out", "history", "retune"]:
+	for name in ["title", "commander", "start_shop", "map", "offer", "prize", "shop", "anvil", "smith", "tag", "oath", "star", "vat", "vat_out", "history", "retune", "land"]:
 		var s: Control
-		if name in ["history", "retune"]:
+		if name in ["history", "retune", "land"]:
 			s = await pad_screen("title" if name == "history" else "shop")
 			if name == "history": main.show_screen("history")
-			else: s._buy(range(main.run.shop.items.size()).filter(func(i): return main.run.shop.items[i].kind == "retune")[0])
+			else: s._buy(range(main.run.shop.items.size()).filter(func(i): return main.run.shop.items[i].kind == name)[0])
 			await frames(3)
 			s = main.screen
 		else: s = await pad_screen(name)

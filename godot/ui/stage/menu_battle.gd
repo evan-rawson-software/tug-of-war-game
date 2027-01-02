@@ -158,7 +158,7 @@ func _pick() -> Dictionary:
 		var o: Dictionary = s.opts[k]
 		o.gold = WAR_CHEST
 		o.towerHp += TOWER_LIFE
-		o.rules = o.get("rules", {}).merged({"stakes": 1})
+		o.erase("land")   # both the whole base, which there is nobody to add land to
 	return s
 
 # your base gets its buildings, and the next round starts at once

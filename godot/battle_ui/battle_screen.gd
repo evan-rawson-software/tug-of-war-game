@@ -584,7 +584,7 @@ func _exit_tree() -> void:
 func _on_acted(what: String, uid: int) -> void:
 	if what in ["upgrade", "path", "element", "faction", "tame"] and hud.pad_mode and not ctl.looking(): _refocus_card.call_deferred()
 	var cam: Camera3D = view.camera
-	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "faction": "chime", "tame": "chime", "refused": "deny"}.get(what, "click"))
+	_audio("ui", {"place": "place", "land": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "faction": "chime", "tame": "chime", "refused": "deny"}.get(what, "click"))
 	if ctl.looking(): return   # it happened at your own base
 	match what:
 		"lift":

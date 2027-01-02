@@ -632,7 +632,8 @@ func _refresh_marks() -> void:
 		ghost_fits = Sim.canPlace(s, def, ghost_at.x, ghost_at.y, ctl.rot)
 		ghost_afford = s.gold >= ctl.price(def)
 		ghost_swap = not ghost_fits and not ctl.in_the_way(ghost_at).is_empty()
-		for c in Sim.tilesAt(def, ghost_at.x, ghost_at.y, ctl.rot): ghost_cells[c] = s.unlocked.has(c) and not s.cells.has(c)
+		var land := Sim.Land.is_one(def)
+		for c in Sim.tilesAt(def, ghost_at.x, ghost_at.y, ctl.rot): ghost_cells[c] = not s.unlocked.has(c) if land else s.unlocked.has(c) and not s.cells.has(c)
 	var at := ghost_at
 	# the next tiles to open: gold pins
 	var soon := _soon(s) if build else {}
@@ -649,8 +650,8 @@ func _refresh_marks() -> void:
 	_place_ghost(def, f, at, s)
 	var b = _picked()
 	_outline(b)
-	_draw_links(s, b, def if ghost_at.x > -99 and ghost_fits else null, at, f)
-	_show_traits(s, b, def if build else null, at)
+	_draw_links(s, b, def if ghost_at.x > -99 and ghost_fits and not Sim.Land.is_one(def) else null, at, f)
+	_show_traits(s, b, def if build and not Sim.Land.is_one(def) else null, at)
 
 # a tile's glow, by the modes above (0: none)
 func _glow(c: Vector2i, mode: int) -> void:
@@ -703,7 +704,7 @@ func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
 		if _ghost: _ghost.queue_free(); _ghost = null
 		_ghost_key = gkey
 		if gkey != "":
-			_ghost = BM.model(ctl.as_here(def), {"lv": ctl.card_level(ctl.sel_card), "path": ctl.card_path(ctl.sel_card), "team": team, "rot": ctl.rot, "no_guard": true})
+			_ghost = _plot(def) if Sim.Land.is_one(def) else BM.model(ctl.as_here(def), {"lv": ctl.card_level(ctl.sel_card), "path": ctl.card_path(ctl.sel_card), "team": team, "rot": ctl.rot, "no_guard": true})
 			_ghost.name = "Ghost"
 			for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
 				var m := mi as MeshInstance3D
@@ -711,7 +712,7 @@ func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
 				if _ghost.get_meta("art") == "ink": m.material_override = _holo_for(null)
 				else: for si in m.mesh.get_surface_count(): m.set_surface_override_material(si, _holo_for(m.mesh.surface_get_material(si)))
 			add_child(_ghost)
-			_ghost_h = clampf(BM.top_of(def), 0.6, 2.6)
+			_ghost_h = clampf(BM.top_of(def), 0.6, 2.6) if not Sim.Land.is_one(def) else 0.6
 			if same_card:
 				_ghost.position = was.position
 				_ghost_spin = PI / 2 if not calm else 0.0
@@ -744,6 +745,17 @@ func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
 	_cost.offset = Vector2((-W / 2 + cw + 0.06 + tw / 2) / _cost.pixel_size, 0)
 	if _coin.texture: _coin.offset = Vector2((-W / 2 + cw / 2) / _coin.pixel_size, 0)
 	_coin.modulate = Color(1, 0.55, 0.5) if not ghost_afford else Color.WHITE
+
+# the land in hand: its tiles as low slabs, on the board's own
+func _plot(def: Dictionary) -> Node3D:
+	var n := Node3D.new(); n.set_meta("art", "land")
+	var f := Sim.foot(def, ctl.rot)
+	for c in Sim.tiles(def, ctl.rot):
+		var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.94, 0.16, 0.94)
+		var mat := StandardMaterial3D.new(); mat.albedo_color = Color("#86b84e"); b.material = mat
+		m.mesh = b; m.position = Vector3(c.x - (f.x - 1) / 2.0, 0.08, c.y - (f.y - 1) / 2.0)
+		n.add_child(m)
+	return n
 
 func _ghost_target(at: Vector2i, f: Vector2i) -> Vector3:
 	return Vector3(tx(at.x) + (f.x - 1) / 2.0, TOP + 0.03, tz(at.y) + (f.y - 1) / 2.0)
