@@ -1,4 +1,4 @@
-# Water: the grasp, the Kraken and the wave, from the second set. Each clip with the helpers it needs. Helpers of the same name differ from file to file.
+# Water: the grasp and the Kraken, from the second set. Each clip with the helpers it needs. Helpers of the same name differ from file to file.
 from crisp import *
 from scipy.signal import fftconvolve as fc
 def Z(s): return np.zeros(n_(s))
@@ -51,12 +51,6 @@ def splat(r,f=800,d=.07,low=.8,lf=52):                   # a mass of water landi
     add(y,blobs(r,d*2,26,[(0,1),(d*2,.1)],[(0,f),(d*2,f*.8)],.7,.7),0,.5); add(y,whump(r,170,lf,d*2.6,.02),0,low); return nz(y)
 def glug(r,f,d=.07,rise=.8):                             # one big bubble shutting: round, hollow, its pitch climbing
     q=T(d*1.5); x=np.sin(2*np.pi*np.cumsum(f*(1+rise*(q/d)**1.5))/SR); x=x+.3*np.sin(2*np.pi*np.cumsum(2.3*f*(1+rise*(q/d)**1.5))/SR)*np.exp(-q/.012); return nz(x*np.exp(-6.91*q/(d*1.3))*np.clip(q/.0025,0,1)+.1*burst(r,len(q)/SR,f,f*5,.001,.02))
-def wave1(r):                                            # the swell lifts, breaks, and the foam runs up the sand
-    s=1.45; b=r.j(.34,.03); x=sea(r,s,[(0,240),(b,700),(b+.1,1000),(b+.5,1400),(s,2300)],[(0,1.2),(b,2.),(s,1.5)],[(0,.14),(b*.75,.5),(b,1),(b+.2,.75),(b+.5,.38),(s,0)],-.35,.36)
-    return M(mix(s,(x,0,1.),(whump(r,105,44,.45,.08,.03),b-.03,.6),(blobs(r,.4,90,[(0,1),(.4,0)],[(0,380),(.4,700)],.8),b,.3)),'big2',snap=.05,hold=.8,fall=1.)
-def wave2(r):                                           # one long roller: it comes on and on, deep and round, its voice sinking as it arrives
-    s=1.45; p=r.j(.56,.03); e=[(0,.12),(.25,.45),(p,1),(.85,.7),(1.15,.25),(s,0)]; x=sea(r,s,[(0,1700),(p,700),(1.,400),(s,330)],[(0,1.2),(p,1.7),(s,1.4)],e,-.4,.2,.35); lo=gust(r,s,[(0,95),(p,72),(s,60)],.7,e,.15,8)
-    return M(mix(s,(x,0,1.),(lo,0,.5)),'big2',hi=(.15,.5),snap=0,hold=1.02,fall=.8)
 B=.45
 def kr1(r):                                              # the sea swells up and up, then the whole mass comes down
     y=mix(1.45,(blobs(r,.44,90,[(0,.2),(.4,1),(.44,.2)],[(0,260),(.44,620)],.7,.7,1.5),0,.34),(gust(r,.45,[(0,160),(.45,520)],.9,[(0,.15),(.4,1),(.45,.1)],.3,24,-.3),0,.3),(splat(r,540,.15,1.5,38),B,1.5),(whump(r,120,36,.5,.06,.002),B,.8))

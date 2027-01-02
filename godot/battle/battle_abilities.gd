@@ -32,7 +32,7 @@ const QUIET := ["snap", "trophy", "starlight", "kindle", "dread", "scales", "ten
 var fx                     # battle_fx.gd
 var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
 var last_song := ""         # the element of the last Spiresinger who called the tower
-var sea: Sea               # and their two waves
+var sea: Sea
 var _flying: Array = []    # harpoons, breach shells and snipe streaks in the air
 
 func _init(f) -> void:
@@ -939,6 +939,7 @@ func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 		if u.markT > 0: heads.append([Color("#ffb04a"), u.markT])
 		if u.weakT > 0: heads.append([Color("#b07cff"), u.weakT])
 		if u.blindT > 0: heads.append([Color("#8d8a9c"), u.blindT])
+		if u.depth > 0: heads.append([Color("#2f9fd8"), u.depth])   # Crushing Depths, for good
 		if heads.size():
 			var y := top + (0.95 if u.stunT > 0 else 0.75) + sin(t * 3 + ph) * 0.05
 			for i in heads.size():

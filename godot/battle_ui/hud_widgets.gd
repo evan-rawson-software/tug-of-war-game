@@ -295,13 +295,6 @@ class Glyph extends Control:
 				_poly(PackedVector2Array([P.call(-10, 0), P.call(-2, -7), P.call(-2, 7)]), col, ink)
 			"more":
 				for i in 3: _poly(PackedVector2Array([P.call(-9 + i * 7, -6), P.call(-3 + i * 7, 0), P.call(-9 + i * 7, 6)]), col, ink)
-			"wave":   # a breaker about to fall, over the swell it comes from
-				var top := Curve2D.new()
-				for q in [[-10, 6, 0, 0, 5, 0], [0, -8, -5, 1, 5, -1], [9.5, -1, 0, -5, 0, 0], [4.5, -2.5, 2, -1.5, -4.5, -1], [3, 6, -3, -3, 0, 0]]: top.add_point(P.call(q[0], q[1]), Vector2(q[2], q[3]) * u, Vector2(q[4], q[5]) * u)
-				_poly(top.tessellate(4), col, ink)
-				var swell := PackedVector2Array()
-				for i in 17: swell.append(P.call(-10 + i * 1.25, 9.0 - 1.6 * sin(i * PI / 4)))
-				_line(swell, 2.2 * u, col, ink)
 			"auto":
 				for a in 2:
 					var arc := PackedVector2Array()
