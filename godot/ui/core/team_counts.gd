@@ -76,7 +76,7 @@ func _put(c: Control, at: Vector2, sz: Vector2) -> void:
 
 func _column(tag: String, at: Vector2) -> void:
 	var el: bool = not tag in GD.FACTIONS
-	var ic: TextureRect = Kit.element(tag, FACE) if el else Kit.icon(Icons.faction(tag, 64), FACE, tag)
+	var ic: TextureRect = Kit.element(tag, FACE) if el else Kit.BonusTip.put(Kit.icon(Icons.faction(tag, 64), FACE), tag)
 	ic.name = "Head" + tag
 	_put(ic, at + Vector2((_cw - FACE) / 2.0, 0), Vector2(FACE, FACE))
 	_heads[tag] = ic

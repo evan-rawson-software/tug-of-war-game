@@ -333,6 +333,7 @@ func _fill_side() -> void:
 			b.name = "Tag_" + t
 			if fixed: b.tooltip_text = "Always has your tower's element."
 			elif axis == "element": Kit.ElementTip.put(b, t)
+			else: Kit.BonusTip.put(b, t)
 			# what the change brings its count to, as on a card. Once you choose one, those that fall with it say so: the one it has now, and
 			# the one the Singing Spire leaves
 			var n: Array = TagCounts.retag_brings(main.run, pick.key, pick.axis, t, pick.tag) if pick.tag != null else [0, 0]
