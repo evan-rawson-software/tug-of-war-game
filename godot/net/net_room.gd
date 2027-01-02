@@ -3,7 +3,7 @@
 # steam_transport.gd (Steam lobbies and Steam networking messages). Host-authoritative: players 1-3 talk only to the
 # host (player 0). Messages are Dictionaries (net_codec.gd); the room's own ones are:
 #   hello {name, v, key, steam}, welcome {p}, lobby {names, code, ready, leaders, here, saved, endless}, refused {why, names}, closed, ping, pong, bye, lready {on},
-#   llead {who}: the commander this player leads with ("" until one is picked)
+#   llead {who}: the commander this player leads with ("" until one is picked, "random" for one the host draws as the run starts)
 # The host picks the kind of run, a normal or an Endless one (endless), and the lobby tells everyone.
 # After a run the room opens again (again): the lobby then also says who is back in it (back) and which player of that run each one
 # was (was, -1 for someone new).
@@ -34,7 +34,7 @@ const MAX := 4
 # turns another version away. Raise the first part when the messages change, or a rule of co-op battles alone; the rest follows the game's data and rules
 static var _version := ""
 static func version() -> String:
-	if _version == "": _version = "10.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
+	if _version == "": _version = "11.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
 	return _version
 const Saves := preload("res://godot/net/coop_saves.gd")
 const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ"

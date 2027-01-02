@@ -340,7 +340,7 @@ func _start() -> void:
 			if go != null and main.coop.my_leader != "hadrum":
 				main.screen.find_child("LeadHadrum", true, false).pressed.emit(); continue
 			if go != null and not go.disabled and main.coop.names.size() == n:
-				_ok(main.coop.lobby_leaders[0] == "hadrum" and main.coop.lobby_leaders.count("ilvane") == 1 and main.coop.lobby_leaders.count("magra") == n - 2, "the room shows who leads with whom: %s" % [main.coop.lobby_leaders])
+				_ok(main.coop.lobby_leaders[0] == "hadrum" and main.coop.lobby_leaders.count("ilvane") == 1 and main.coop.lobby_leaders.count("magra") == n - (2 if n == 2 else 3) and main.coop.lobby_leaders.count("random") == (0 if n == 2 else 1), "the room shows who leads with whom: %s" % [main.coop.lobby_leaders])
 				go.pressed.emit(); await frames(2)
 				return
 		errors.append("the guests never all joined and got ready (%d in)" % (main.coop.names.size() if main.coop else 0))
@@ -355,6 +355,8 @@ func _start() -> void:
 			var rb: Button = main.screen.find_child("ReadyButton", true, false) if main.screen_name == "coop" else null
 			if rb != null and p == 1 and main.coop.my_leader != "ilvane":
 				main.screen.find_child("LeadIlvane", true, false).pressed.emit(); continue
+			if rb != null and p == 2 and main.coop.my_leader != "random":
+				main.screen.find_child("LeadRandom", true, false).pressed.emit(); continue
 			if rb != null and rb.text == "I'm ready":
 				rb.pressed.emit(); await frames(2)
 				return
@@ -383,7 +385,7 @@ func _play() -> void:
 		var run: Dictionary = main.run
 		if run.is_empty(): continue
 		var c: Dictionary = run.coop
-		_ok(run.commander == ["hadrum", "ilvane", "magra", "magra"][p] and run.commander == c.leaders[c.me], "everyone leads with the one they picked (%s, %s)" % [c.leaders, run.get("commander")])
+		_ok((run.commander == ["hadrum", "ilvane", "", "magra"][p] or p == 2 and Run.commander(run) != null) and run.commander == c.leaders[c.me], "everyone leads with the one they picked (%s, %s)" % [c.leaders, run.get("commander")])
 		if name == "end":
 			if final_hash != "" and run_no < int(arg("--runs", "1")):   # once more, with the same team
 				var again: Button = main.screen.find_child("PlayAgain", true, false)
