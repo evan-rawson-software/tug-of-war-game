@@ -120,6 +120,13 @@ static func panel(variation := "", child: Control = null) -> PanelContainer:
 	if child: p.add_child(child)
 	return p
 
+# for a panel that stands free, outside any container: it stays as small as what is in it. Wrapping text only knows its height once it is as
+# wide as it will be, and until then asks for one line a word. Nothing shrinks a free panel again by itself, and how many frames that takes
+# differs with the screen's speed, so waiting for a frame or two isn't enough (Evan, 2027-01-02: "a big empty panel opens")
+static func hug(p: PanelContainer) -> PanelContainer:
+	p.minimum_size_changed.connect(p.reset_size)
+	return p
+
 static func vbox(sep := -1, kids := []) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	if sep >= 0: v.add_theme_constant_override("separation", sep)
