@@ -1,6 +1,6 @@
 # The pictures the game shows as files, taken of its own Ink Legend models: the title picture's armies and towers (tools/blender/ink/splash.py draws the sky
-# and the ground behind them) and the two bosses' keeps on the run map. Needs a display:
-#   godot --path . res://godot/ink/tools/ink_art.tscn -- --out <dir>        army.png, shade.png (where their shadows fall), boss.png, midboss.png
+# and the ground behind them). Needs a display:
+#   godot --path . res://godot/ink/tools/ink_art.tscn -- --out <dir>        army.png, shade.png (where their shadows fall)
 extends Node
 
 const Ink := preload("res://godot/ink/ink.gd")
@@ -22,7 +22,6 @@ func _ready() -> void:
 	cam = Camera3D.new(); vp.add_child(cam); Ink.grade(we.environment, cam); vp.add_child(we)
 	world = Node3D.new(); vp.add_child(world)
 	if not "--map" in a: await _title()
-	if not "--title" in a: await _keeps()
 	get_tree().quit()
 
 func _shot(name_: String) -> void:
@@ -78,14 +77,3 @@ func _tower(side: int, x: float, z: float, lv: int) -> void:
 	t._gem_moves(0.0, 0.9, {"calm": false}); t._studs.visible = false
 	for f in t._flames: f.visible = false
 	spots.append([x, z, 2.1])
-
-# ---------- the run map ----------
-func _keeps() -> void:
-	vp.size = Vector2i(1024, 1024); cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	for q in [["boss", "h_frost", "Fire", 2, 2], ["midboss", "o_light", "Shadow", 1, 1]]:
-		for c in world.get_children(): c.queue_free()
-		var S := Ink.source(Ink.building_path(q[1], true)); var mi := MeshInstance3D.new(); world.add_child(mi)
-		Ink.wear_building(mi, S, 1, q[2], q[3], q[4], 1.0, 0)
-		var box := S.box; var el := deg_to_rad(28.0); var az := deg_to_rad(-28.0)
-		cam.position = box.get_center() + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * 40.0; cam.look_at(box.get_center()); cam.size = box.size.length() * 1.05
-		await _shot(q[0] + ".png")

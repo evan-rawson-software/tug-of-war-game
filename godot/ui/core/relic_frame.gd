@@ -1,5 +1,5 @@
 # What stands round a relic's picture (docs/relic-icons.md, Round the picture): a gilt shrine with an arched top, rays behind the relic and its
-# name on a ribbon, all drawn in ink like the relics themselves. Buildings have square parchment cards, so the outline alone says which is which.
+# name on a ribbon, all drawn in ink like the relics themselves. Buildings have square cards in their faction's colour (card_paint.gd), so the outline alone says which is which.
 # A relic of a faction or an element stands on its colour, with that one's own badge on the crest; one with a rule of its own on plum, with a gem.
 # Drawn as SVG for the size it shows at, so it takes no room in the download.
 extends RefCounted

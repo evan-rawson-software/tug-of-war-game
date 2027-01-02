@@ -60,6 +60,20 @@ the mouse stopped on (0.15 s) or clicked is back. Elsewhere a hovered card only 
 Your deck is a shelf too, with an empty place for each one it could still
 hold (`docs/deck.md`).
 
+**Painted cards** (`godot/ui/core/card_paint.gd`; Evan, 2027-01-02: "better indicate faction at a glance", "Maybe also indicate the element", then his
+pick of three looks: "Painted cards"). Every card of a building says both by its looks:
+
+- **Faction:** the card is the faction's colour (`Pal.FCOL`, as dark as light writing needs) with its crest large behind the name, so colour is never the only sign.
+- **Element:** the picture stands on a ground in the element's colour (`CardPaint.GROUND`) with its glyph on both sides. Aether's is its night sky.
+- **What stays:** the top edge is the rarity, the frame round the picture the roll, the badges carry the counts and the tooltips. Relics have their shrine (`docs/relic-icons.md`), land and wares stay parchment.
+- **Writing** is light with a dark edge (`CardPaint.ink`). What was red or green on parchment stands on the tags' dark: a price you can't pay, the numbers of an
+  upgrade (`UpgradeView.bright`), a count that falls.
+- **Battle:** the cards of your hand are painted the same way (`CardPaint.hand`): the ground behind the picture, the faction round it and behind the name and the price,
+  as they are in that battle (`as_here`).
+- **Sheets** and the run's end show the building on its element's ground (`Kit.deck_pic`).
+
+A new faction needs its colour and glyph (`Pal.FCOL`, `Icons.GLY`), a new element its `GROUND` too. Test: `godot/ui/tests/card_paint_test.gd`. Pictures: `godot/ui/tools/paint_shots.gd`.
+
 **The roll mark** (`godot/ui/core/roll_mark.gd`; Evan, 2026-12-22: "a rarity indicator that tells you at a glance how close to the
 maximum rolls each building is"). Every copy you own or are offered wears a frame in its roll's colour round its picture, and seven
 pips, one lit for the worst rank up to all seven for the best, so colour is never the only sign. Enemy buildings show none. Each of the two
@@ -110,7 +124,7 @@ shape says "trait", and the glyph tells them apart without colour. The colours k
 A new trait needs a colour and a glyph in `trait_mark.gd`, a word in `battle_controller.gd` `TRAIT` and its numbers in `cards_test.gd`; the tests
 fail without them. Pictures: `godot/ui/tools/trait_shots.gd`, and `screen_shots.gd --traits` for the battle.
 
-**Unique buildings** (`"unique": true`, `GD.UNIQUE_BUILDINGS`; `godot/ui/core/uniques.gd`). A dark card with a gold frame, a crown on its corner and
+**Unique buildings** (`"unique": true`, `GD.UNIQUE_BUILDINGS`; `godot/ui/core/uniques.gd`). Its card has a gold frame, a crown on its corner and
 the word "Unique" where the roll's word goes; no pips, no rarity gem. On the sheet one more line says what it depends on as your deck is now
 ("Empty places in your deck: 3 (+60%)"), and the numbers under it, and on its card in battle, already count it. A new unique adds its case to `line()`, and
 to `grow()` if its unit's numbers move. The first time one is on a shelf it is shown for about 2 seconds (`unique_reveal.gd`; any press skips it, shorter and
@@ -196,7 +210,7 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
 `godot/ui/tools/aether_shots.gd`; tests: `godot/tests/aether_ui_test.gd`.
 
 - **The find** (`godot/ui/core/aether_sky.gd`). A night sky with slow stars behind the building's picture and a soft sea-green light round
-  the card. The roll's frame stays over it, holographic too. In the battle's build menu the sky fills the button. Nothing flashes, and with Calm effects it stands still.
+  the card. The roll's frame stays over it, holographic too. In the battle's build menu the sky is behind the picture. Nothing flashes, and with Calm effects it stands still.
 - **What it does.** The tooltip (`element_tip.gd`, the one place) says `Strong against all elements +10% damage`; the sheet says it in one line.
 - **Its count** is one like any other (`TagCounts.brings`): `1 → 2`. Its bonus switches on at 1, 2 and 3 (`GD.steps`), so the first one says `0 → 1` on gold.
 - **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with its count. Only the Hollow Star makes it.

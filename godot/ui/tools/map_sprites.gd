@@ -9,6 +9,7 @@ const Plants := preload("res://godot/battle/lands/ink/plants.gd")
 const Draw := preload("res://godot/battle/lands/ink/kit.gd")
 const Kit := preload("res://godot/battle/battle_kit.gd")
 const Ink := preload("res://godot/ink/ink.gd")
+const Sites := preload("res://godot/ui/tools/map_sites.gd")
 const PX := 768
 
 var out := "user://map_sprites"
@@ -44,6 +45,11 @@ func _go() -> void:
 	# the peaks of the mountain ranges, painted into the sheet
 	for i in 7: await snap("peak%d" % i, _rock(40 + i, func(K): _peak(K, 0, i)), 0.0036)
 	for i in 5: await snap("ash%d" % i, _rock(60 + i, func(K): _peak(K, 10, i + 1)), 0.0036)
+	# the places among them (map_sites.gd), with embers in the tone they have no moss for
+	var pal: PackedVector3Array = place._mat.get_shader_parameter("pal")
+	for j in 3: var c := Color(["#ffb03a", "#f0702a", "#a3260f"][j]).srgb_to_linear(); pal[Sites.GLOW * 3 + j] = Vector3(c.r, c.g, c.b)
+	place._mat.set_shader_parameter("pal", pal)
+	for id in Sites.ALL: await snap(id, _rock(90 + id.hash() % 50, func(K): Sites.build(id, K)), Sites.ALL[id])
 	Ink.grade(env, cam)
 	var b := Node3D.new(); Props.put(b, "common", "banner", Vector3.ZERO, 0.0, 1.0); await snap("banner", b, 0.0)
 	place.free()

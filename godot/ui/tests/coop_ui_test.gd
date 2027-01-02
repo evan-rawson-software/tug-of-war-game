@@ -436,6 +436,9 @@ func _play() -> void:
 				if c.votes[c.me] != null or run.phase != "map": continue
 				var reach: Array = Coop.reachable({"phase": c.phase, "at": run.at, "map": run.map, "runs": [run]})
 				if reach.is_empty(): continue
+				if peeked < 6:
+					await _peek(func(q): main.team_strip.find_child("Mate%d" % q, true, false).pressed.emit())
+					if main.screen_name != "map" or main.run.phase != "map": continue
 				var ms = main.screen
 				ms._scout(reach[rng.randi_range(0, reach.size() - 1)]); await frames(1)
 				if not is_instance_valid(ms) or ms != main.screen: continue   # a new view redrew the map meanwhile
@@ -584,6 +587,25 @@ func _settle() -> void:
 		await frames(1)
 	await frames(3)
 
+# a teammate's deck and relics, from their name on the strip or from the button beside theirs in a fight: what this copy is told is what it shows
+# (that it is right is _finish's word: the decks are part of the last view, which the host checks)
+var peeked := 0
+func _peek(open: Callable) -> void:
+	var c: Dictionary = main.run.coop
+	var q: int = (c.me + 1 + peeked % (c.n - 1)) % c.n
+	peeked += 1
+	open.call(q)
+	var w = main.deck_window()
+	_ok(w != null and w.who == q, "a teammate's deck opens")
+	if w == null: return
+	await frames(2)
+	if not is_instance_valid(w) or w.is_queued_for_deletion(): return   # the team moved on meanwhile
+	var d: Dictionary = main.run.coop.decks[q]
+	_ok(w.deck.keys == d.pool.map(func(e): return e.key) and w._relics.get_children().filter(func(b): return b is Button).size() == d.relics.size() + (d.get("boons") if d.get("boons") != null else {}).size(), "it shows their buildings and relics")
+	_ok(p != 0 or d.pool == main.coop.coop.runs[q].pool and d.relics == main.coop.coop.runs[q].relics, "as their own run has them")
+	w.close()
+	await frames(1)
+
 # a partner's base, behind the team's tower beside yours: what stands there is what their own copy built (the fingerprints say so). Their button takes the view to it
 var looked_in := -1
 func _look(scr, ctl) -> void:
@@ -594,6 +616,8 @@ func _look(scr, ctl) -> void:
 	scr.hud.partners.picked.emit(p)
 	await frames(2)
 	if ctl.st.phase == "over" or ctl.at < 0: return   # the round began or ended meanwhile
+	await _peek(scr.hud.deck_pressed.emit)
+	if ctl.st.phase == "over" or ctl.at < 0: return
 	_ok(ctl.at == p and scr.boards[p].models.size() == ctl.st.sides[2 * p].placed.size(), "the partner's base stands there")
 	r = scr.hud.partners.find_child("Partner%d" % p, true, false)
 	scr.hud.partners.picked.emit(p)

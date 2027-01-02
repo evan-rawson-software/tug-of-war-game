@@ -58,3 +58,5 @@ static func _row(icon: Texture2D, was: float, now: float, write: Callable, tip: 
 
 # on parchment
 static func ink(way: int) -> Color: return RollMark.INK[[0, 2, 3][way + 1]]
+# the same on the dark plate of a painted card
+static func bright(way: int) -> Color: return [Color("#ff9a86"), Color("#fff8e6"), Color("#8fe07f")][way + 1]

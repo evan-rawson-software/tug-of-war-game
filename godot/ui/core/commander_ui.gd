@@ -161,23 +161,13 @@ static func face(c: Dictionary, px: int) -> Control:
 # a parchment slip with all of it, for a portrait somewhere on a screen
 static func slip(c: Dictionary, team := false, w := 460) -> PanelContainer:
 	var v := Kit.vbox(8, [Kit.label(c.name, "InkHeading", true)])
-	for ln in lines(c, team):
-		var h := row(ln)
-		h.get_child(1).custom_minimum_size.x = w - 52
-		h.get_child(1).size.x = w - 52
-		v.add_child(h)
+	for ln in lines(c, team): v.add_child(row(ln))
+	v.add_child(row([building(c).faction, "Starts with: %s" % building(c).name]))
 	v.custom_minimum_size.x = w
-	var p := Kit.panel("Parchment", v)
+	var p := Kit.hug(Kit.panel("Parchment", v))
 	p.name = "CommanderTip"
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for x in [p] + p.find_children("*", "Control", true, false): x.mouse_filter = Control.MOUSE_FILTER_IGNORE   # the relics under it can still be pointed at
 	p.z_index = 20
-	# a label only knows its height once it is as wide as it will be: until then the slip is too tall
-	p.modulate.a = 0.0
-	p.ready.connect(func():
-		await p.get_tree().process_frame
-		if not is_instance_valid(p): return   # the pointer has moved on
-		p.reset_size()
-		p.modulate.a = 1.0)
 	return p
 
 # all a player needs to pick one, for the co-op room: what they change, their base and the building they start with. pic: that building's picture
