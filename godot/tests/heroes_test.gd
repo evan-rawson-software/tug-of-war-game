@@ -110,6 +110,11 @@ func _building() -> void:
 		ok(("Heroes: only %s%% less" % snappedf(100 * (1 - plus), 0.1) if x[0] == "r_egg" else half) in said, "%s says so: %s" % [x[0], said])
 		if x[1] == "": ok("Heroes: " in Run.RELIC(x[0]).more, x[0] + ": in battle too")
 	ok("living " + half in Run.RELIC("r_horn").text and "Living " + half in Run.RELIC("r_horn").more, "Last Horn: only he who still stands is stronger")
+	# Weaver's Spindle gives him any trait beside him but Splitting
+	for t in ["thorns", "splitting"]:
+		u = war.call(["n_brunna", "h_earth#-#Humans#Earth###" + t], {"thread": 1})
+		ok(Sim.neighbors(st.sides[0], st.sides[0].placed[0]).size() == 1 and u.traits.has(t) == (t == "thorns"), "the Spindle and %s: %s" % [t, u.traits.keys()])
+	ok("(Heroes can't have Splitting)" in Run.RELIC("r_thread").text, "and it says so")
 	# and a Casting Floor beside him spawns its own
 	war.call(["n_brunna", "c_casting"], {})
 	ok(Sim.neighbors(st.sides[0], st.sides[0].placed[0]).size() == 1 and Sim.recast(st.sides[0], st.sides[0].placed[1]) == null and "(no Heroes)" in GD.DEF.c_casting.card.text, "a Casting Floor doesn't copy him, and says so")

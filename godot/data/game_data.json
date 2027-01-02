@@ -1541,7 +1541,7 @@
    {"id": "r_acorn", "rule": "acorn", "name": "Deeproot Acorn", "short": "+2% health and damage per round a building stays", "more": "Max +20%.", "text": "your units get +2% health and damage for each round their building stands in one place (max +20%)."},
    {"id": "r_egg", "rule": "egg", "name": "Broodmother's Egg", "short": "+1 unit per spawn, −35% health and damage", "more": "Heroes: only −2.5%.", "text": "your buildings spawn 1 more unit, but your units have 35% less health and damage (Heroes: only 2.5% less)."},
    {"id": "r_conch", "rule": "conch", "name": "Tidecaller's Conch", "short": "Buildings spawn every 2nd round, but ×2 units", "more": "Rounds 1, 3, 5 and so on. Heroes: +50% health and damage.", "text": "your buildings spawn only in odd rounds, but ×2 units (Heroes: +50% health and damage)."},
-   {"id": "r_thread", "rule": "thread", "name": "Weaver's Spindle", "short": "Traits spread to adjacent buildings", "text": "buildings share their trait with adjacent buildings."},
+   {"id": "r_thread", "rule": "thread", "name": "Weaver's Spindle", "short": "Traits spread to adjacent buildings", "more": "Heroes can't have Splitting.", "text": "buildings share their trait with adjacent buildings (Heroes can't have Splitting)."},
    {"id": "r_allied", "rule": "allied", "team": true, "name": "Allied Standard", "short": "Whole team: +1 to your top faction", "more": "From the buildings you bring.", "text": "your deck's top faction counts 1 higher for the whole team."}
   ],
   "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at 50% tower health, all units vanish and the boss comes out to fight. Kill him to win."},
