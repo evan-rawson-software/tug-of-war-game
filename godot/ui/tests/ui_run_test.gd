@@ -663,6 +663,7 @@ func commander_checks() -> void:
 	main.begin("ilvane", 0); await frames(3)
 	await begin_or_buy()
 	main.run.slots = 4
+	main.run.pool = main.run.pool.filter(func(e): return e.id != "h_fire")   # a copy bought in the first shop would keep Fire's count up
 	for id in ["h_fire", "h_storm"]: Run.addToPool(main.run, id)
 	main.run.crowns = 100.0
 	main.run.phase = "shop"; main.run.shop = Run.makeShop(main.run)
