@@ -3855,7 +3855,8 @@ static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 		side.towerCd = maxf(side.towerCd, -C("dt")) + ivl * (1 + C("gunWobble") * (2 * st.gunRng.next() - 1))
 		loose(st, null, side.team, tgt, "tower", side.idx, side.idx)
 		return
-	side.towerCd = ivl
+	# a team's enemy tower shoots once for every player too, at the nearest and evenly spaced (Evan, 2027-01-01: "Add the shots")
+	side.towerCd = ivl if st.players == 1 else maxf(side.towerCd, -C("dt")) + ivl / (1 + float(GD.COOP_CFG.foeTowerShots) * (st.players - 1))
 	loose(st, null, side.idx, tgt, "tower")
 	side.shotN += 1
 	if st.players == 1 and cmdV(side, "towerBreak") and side.shotN % int(cmdV(side, "towerBreak")) == 0:   # Oren: two more beside it
