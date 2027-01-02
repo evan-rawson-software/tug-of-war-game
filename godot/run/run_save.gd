@@ -13,7 +13,7 @@ static func _wholeEnemy(en: Dictionary) -> void:
 
 # JSON gives every number back as a float: the run's ids and counters go back to whole numbers
 static func fromSave(r: Dictionary) -> Dictionary:
-	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen", "tier", "slots", "loop", "climbed", "boonsBought"]:
+	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen", "tier", "slots", "loop", "climbed", "boonsBought", "landN"]:
 		if r.get(k) != null and typeof(r[k]) == TYPE_FLOAT: r[k] = int(r[k])
 	r.visited = r.visited.map(func(x): return int(x))
 	for id in r.get("boons", {}): r.boons[id] = int(r.boons[id])
@@ -65,10 +65,17 @@ static func upgradeSave(run: Dictionary) -> bool:
 			o.rolls.append_array(Run.rollAll(run, ids))
 		for k in ["upgrades", "rerolls", "rerollCost", "counterArmor", "counterId"]: o.erase(k)
 	if run.get("slots") == null: _fromGrid(run)
+	if run.get("land") == null: _oldBase(run)
 	if run.get("shop") != null: run.shop.items = run.shop.items.filter(func(it): return it.kind != "tower")   # saved in a market, before 2026-12-25
 	_noCamps(run)
 	Run._spoils(run)   # a save from when a carried relic could be one you own
 	return old
+
+# a save from when a base never grew (until 2027-01-01) keeps about the room it had: the middle 6 by 6 as land
+static func _oldBase(run: Dictionary) -> void:
+	run.land = []; run.landN = 0
+	var has := Run.baseOf(run)
+	for y in range(1, 7): for x in range(1, 7): if not has.has(Vector2i(x, y)): run.land.append(x + 8 * y)
 
 # a save from when the map had Camps (until 2026-12-27): each is a Forge now, also the one the run stands at
 static func _noCamps(run: Dictionary) -> void:

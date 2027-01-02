@@ -162,6 +162,17 @@ static func footprint(cells: Array, cell := 16) -> Texture2D:
 	var svg := "<svg viewBox=\"0 0 %d %d\"><g fill=\"#2a1806\">%s</g><g fill=\"#e2b45a\">%s</g><g fill=\"none\" stroke=\"#fff0c0\" stroke-width=\"1.1\" stroke-linecap=\"round\">%s</g></svg>" % [sz.x, sz.y, edge, face, grid]
 	return from_svg("foot/" + str(cells), svg, int(maxf(sz.x, sz.y) * cell / 10.0 * 2.0))
 
+# a piece of land: the same tiles as green turf
+static func plot(cells: Array, cell := 16) -> Texture2D:
+	var sz := footprint_size(cells, 10)
+	var edge := ""; var face := ""; var grass := ""
+	for c in cells:
+		var x: int = c.x * 10 + 2; var y: int = c.y * 10 + 2
+		edge += "<rect x=\"%s\" y=\"%s\" width=\"13.4\" height=\"13.4\" rx=\"2.6\"/>" % [x - 1.7, y - 1.7]
+		face += "<rect x=\"%s\" y=\"%s\" width=\"9.2\" height=\"9.2\" rx=\"1\"/>" % [x + 0.4, y + 0.4]
+		grass += "<path d=\"M%s %sh6.4\"/>" % [x + 1.8, y + 1.8]
+	return from_svg("plot/" + str(cells), "<svg viewBox=\"0 0 %d %d\"><g fill=\"#16240f\">%s</g><g fill=\"#7fb04c\">%s</g><g fill=\"none\" stroke=\"#d3ee9a\" stroke-width=\"1.1\" stroke-linecap=\"round\">%s</g></svg>" % [sz.x, sz.y, edge, face, grass], int(maxf(sz.x, sz.y) * cell / 10.0 * 2.0))
+
 static func footprint_size(cells: Array, cell := 16) -> Vector2:
 	var hi := Vector2i.ZERO
 	for c in cells: hi = Vector2i(maxi(hi.x, c.x), maxi(hi.y, c.y))

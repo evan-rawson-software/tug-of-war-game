@@ -37,6 +37,8 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 
 Keyboard: arrow keys move the focus, Enter or Space presses, Escape is Back, Tab works as usual. In a
 battle the arrow keys pan the camera instead: see the next section.
+On the market's land screen the D-pad moves the piece over the board, LB and RB change it, Y turns it and Menu buys it where it lies; with a mouse
+a click puts it on a tile, a right-click or R turns it.
 Touch and mouse: a building goes down with one of its own tiles on the tile you point at, the one nearest its middle if that
 fits, else the next nearest; the ghost shows where. A click places it; a tap shows the ghost first.
 
@@ -70,6 +72,7 @@ and the buttons show the letter printed there.
 | L (The Outpost's battles) | Whether the building selected spawns at the outpost, like the Outpost button | |
 | 1 to 8 (tower at level 3 with no faction yet) | Pick the tower's faction, the same way | |
 | V (Ilvane, round 1) | Open or close the pick of her tower's element; 1 to 6 change it | |
+| Y | Pick the land for sale this round, like its card; then it is placed like a building | |
 | K (Fenja, after a round) | Open or close the row of enemies to tame; 1 to 3 pick one, again gives it back | |
 | X | The next unit on the lane, in a fight and in the build phase | |
 | Click your tower, or F (fight) | Select it, then click the enemy it should attack; again: Auto, back to the nearest | Selecting, then a target, as in StarCraft II and Warcraft III |

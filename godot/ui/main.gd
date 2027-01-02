@@ -45,6 +45,7 @@ const SCREENS := {
 	"start_shop": preload("res://godot/ui/screens/start_shop.gd"),
 	"event": preload("res://godot/ui/screens/event.gd"),
 	"retune": preload("res://godot/ui/screens/retune.gd"),
+	"land": preload("res://godot/ui/screens/land.gd"),
 	"anvil": preload("res://godot/ui/screens/anvil.gd"),
 	"end": preload("res://godot/ui/screens/end.gd"),
 	"history": preload("res://godot/ui/screens/history.gd"),

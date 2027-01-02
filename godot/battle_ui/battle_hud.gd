@@ -772,6 +772,8 @@ func _build_commands() -> Array:
 		var mo := _named_cmd("MoreCards")
 		out[ctl.PAGE] = {"btn": mo, "key": "0", "glyph": "more", "cap": "More", "at": "hand", "badge": "%d/%d" % [ctl.card_page + 1, ctl.pages()], "enabled": true,
 			"tip": "[b][color=#f0cf85]More buildings[/color][/b]  [color=#ffe08a](0)[/color]", "act": func(): ctl.next_page()}
+	var land: String = ctl.land_id()
+	if land != "": out.append(_land_cmd(GD.DEF[land], picking))
 	# the box's actions
 	if picking:
 		var keep: bool = ctl.picking_element() and ctl.can_retune()
@@ -902,6 +904,17 @@ func _last_cmd() -> Dictionary:
 	return {"btn": _named_cmd("LastRound"), "at": "last", "key": Keys.label("LastRound"), "pic": "s_dmg", "cap": "Last round", "enabled": true, "sel": ctl.last_open,
 		"act": func(): box.toggle_last()}
 
+# the land for sale this round, last in the hand: its shape and its price
+func _land_cmd(def: Dictionary, picking: bool) -> Dictionary:
+	var pr: float = ctl.price(def)
+	var s = ctl.side()
+	var b := _named_cmd("Land")
+	(b.get_node("Name") as Label).text = "Land"
+	(b.get_node("Pic") as TextureRect).texture = Icons.plot(CT.cells_of(def), UI.px(26))
+	return {"btn": b, "at": "hand", "key": "" if picking else Keys.label("Land"), "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else "%s") % UI.coin(pr, 16) if pr > 0 else "[color=#9fe0a0]Free[/color]", "enabled": true,
+		"sel": ctl.sel_card == def.id, "poor": s.gold < pr, "act": func(): ctl.select_card(def.id); card_pressed.emit(def.id),
+		"tip": "[b][color=#f0cf85]Land[/color][/b]  [color=#ffe08a](%s)[/color]\n+%d tiles for this battle. Place it against your base.\nA new piece each round." % [Keys.label("Land"), def.cells.size()]}
+
 func _turn_cmd() -> Dictionary:
 	return {"btn": _named_cmd("Turn"), "at": "box", "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
 		"tip": "[b][color=#f0cf85]Turn[/color][/b]  [color=#ffe08a](R)[/color]", "act": func(): ctl.turn()}
@@ -1000,6 +1013,8 @@ func _cmd_refresh() -> void:
 		b.tooltip_text = ""
 		if style != "slot": box.dress(b, style, inset)
 		elif b.get_meta("style", "slot") != "slot": _slot_dress(b)
+	var last: Button = _named.get("Land")   # kept from battle to battle, so the new cards come in after it: a controller starts on the first child
+	if build and is_instance_valid(last) and used.has(last) and last.get_index() < last.get_parent().get_child_count() - 1: last.get_parent().move_child(last, -1)
 	if build: box.arrange(cmds)
 	# buttons no longer on the card leave it (kept for later)
 	for id in cards:
@@ -1018,10 +1033,11 @@ var _foe := {}   # the enemy pointed at or picked
 # every frame: your building pointed at or picked is compared with the enemies met. pointed: the uid of the one under the pointer
 # in the base, 0 for none. Returns the enemy pointed at, for the base's own marks
 func match_up(uid: int) -> Dictionary:
+	if ctl.holds_land(): uid = 0
 	var c = cards.get(_tip_id.trim_prefix("Card_")) if tip.visible and _tip_id.begins_with("Card_") else null
 	var b = (ctl.building(uid) if uid else ctl.shown()) if c == null else null
 	var def = null
-	if ctl.is_build(): def = c.def if c != null else (b.def if b != null else GD.DEF.get(ctl.sel_card))
+	if ctl.is_build(): def = c.def if c != null else (b.def if b != null else (GD.DEF.get(ctl.sel_card) if not ctl.holds_land() else null))
 	scouting.compare(Match.of_def(ctl, def, b) if def != null else {}, Sim.madeAs(ctl.shown_side(), b) if b != null else def)   # a Casting Floor's units are its neighbour's
 	var foe: Dictionary = scouting.pointed if scouting.is_visible_in_tree() else {}
 	if foe.is_empty() and ctl.sel_unit >= 0:
@@ -1280,8 +1296,12 @@ func _details_refresh() -> void:
 	var def = ctl.info_def()
 	if def == null: return
 	var b = ctl.shown()
-	if not building(): portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm, b != null and Portrait.BM.hatched(ctl.st, b.def))
+	if not building() and not Sim.Land.is_one(def): portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm, b != null and Portrait.BM.hatched(ctl.st, b.def))
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.fs(20 / UI.boost), def.name]
+	if Sim.Land.is_one(def):
+		details_head.text = head; details_stats.text = ""; details_ability.text = ctl.info().ability; details_ability.visible = true
+		details_chips.visible = false
+		return
 	head += RollMark.word_bb(RollMark.of(def)) + "   " + Heroes.word_bb(def)
 	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level
 	head += "%s  %s" % [_tags(def, 19), Icons.footprint_bb(ctl.cells_of(def, b), UI.px(8))]

@@ -767,11 +767,8 @@ func _base_shots(pre: String, args: Array) -> void:
 	ctl.quit_battle(); s = ctl.side()
 	var setup: Dictionary = ctl.setup
 	scr.start(setup, {"record": {}})
-	s = ctl.side(); s.rules["stakes"] = true
-	for i in int(Sim.C("stakesTiles")): s.unlocked[GD.UNLOCK_ORDER[i]] = true
 	scr.board.sync(); scr.hud.hide_banner()
 	await _wait(1.2)
-	await _shot(pre + "base_06_stakes")
 
 # an ability going off on the lane (its burst and ring, the unit's move), close up with the unit picked; then a unit
 # with statuses on it, picked, so the console lists them

@@ -301,11 +301,21 @@ static func _pick(of: Array, count: Callable) -> Array:
 # ---------- a co-op player who isn't there ----------
 # builds their base with their buildings and their gold. A tower level only once its element switches on a bonus of 4 or 6; what
 # they had left to pick is picked
+static func _makeRoom(st: Dictionary, side: Sim.SideState) -> void:
+	for guard in 3:
+		if not Sim.Land.sells(side): return
+		var left := side.loadout.filter(func(d): return not Sim.usedUp(side, d))
+		if left.is_empty() or left.any(func(d): return aiSpot(st, d, side.idx) != null): return
+		var at: Array = Sim.Land.best_for(side, left)
+		if at.is_empty() or side.gold < Sim.Land.price(side) + left.map(func(d): return Sim.cost(side, d)).min(): return
+		Sim.place(st, side.idx, Sim.Land.offered(side).id, at[0], at[1], at[2])
+
 static func standIn(st: Dictionary, si: int) -> void:
 	var side: Sim.SideState = st.sides[si]
 	if side.towerLvl < int(GD.CFG.towerElementAt) and towerElement(side)[1] >= 4: Sim.upgradeTower(st, si)
 	if Sim.needsElement(side): Sim.chooseElement(st, si, towerElement(side)[0])
 	if Sim.needsFaction(side): Sim.chooseFaction(st, si, towerFaction(side)[0])
+	_makeRoom(st, side)
 	aiBuildOne(st, si)
 	if Sim.riven(st): pickRoads(st, si, "match")
 	if Sim.Outpost.on(st): Sim.Outpost.pickBest(st, si)

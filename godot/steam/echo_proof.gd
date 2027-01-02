@@ -27,7 +27,7 @@ const KEEP := ["seed", "tier", "leader", "steps", "v"]
 static func _shapes() -> Dictionary:
 	return {
 		"pick": [["relic", "building", "prize"], "i", "?k"], "skip": [], "shopBuy": ["i", "?k"], "shopSell": ["k"], "shopReroll": [],
-		"shopRetune": ["i", "k", GD.ELEMENTS], "eventChoose": ["choice"], "upgradeNode": ["k"],
+		"shopRetune": ["i", "k", GD.ELEMENTS], "shopLand": ["i", "i", "i", "i", "i"], "eventChoose": ["choice"], "upgradeNode": ["k"],
 		"leave": [], "go": ["i"], "fight": ["acts", "?id"], "met": ["bool"], "left": [],
 	}
 static func _act_shapes() -> Dictionary:

@@ -303,6 +303,7 @@ func _take(id: String) -> void:
 # steps the selected card through the copies still in hand (the bumpers)
 func step_card(d: int) -> void:
 	var ids := loadout_ids()
+	if land_id() != "": ids.append(land_id())
 	if ids.is_empty(): return
 	var i := ids.find(sel_card)
 	i = (i + d + ids.size()) % ids.size() if i >= 0 else (mini(card_page * PAGE, ids.size() - 1) if d > 0 else ids.size() - 1)
@@ -315,6 +316,13 @@ func loadout_ids() -> Array:
 	for d in side().loadout:
 		if not Sim.usedUp(side(), d): out.append(d.id)
 	return out
+
+# ---------- land (land.gd) ----------
+# the piece for sale now stands in the hand after the buildings, and goes down as one does: "" when none is, or none has a place
+func land_id() -> String:
+	return Sim.Land.offered(side()).id if is_build() and Sim.Land.room(side()) else ""
+
+func holds_land() -> bool: return sel_card != "" and Sim.Land.is_one(GD.DEF[sel_card])
 
 # the hand shows a whole deck of ten side by side; when places bought make it more, it comes in pages: 9 copies and a More button.
 # The page follows the selected card
@@ -619,8 +627,8 @@ func place_at(at: Vector2i) -> bool:
 	var d: Dictionary = GD.DEF[sel_card]   # placing the last copy clears the chosen card
 	var fits := Sim.canPlace(side(), d, at.x, at.y, rot)
 	_place(at if fits else Vector2i(-99, -99))
-	if net != null: return fits and side().gold >= Sim.cost(side(), d)   # sent: the host answers
-	return side().placed.size() > n0
+	if net != null: return fits and side().gold >= price(d)   # sent: the host answers
+	return side().placed.size() > n0 or Sim.Land.is_one(d) and sel_card == ""
 
 # stops placing after a placement (the RTS way, unless Shift is held), keeping the hint it left
 func stop_placing() -> void:
@@ -641,7 +649,14 @@ func _place(at: Vector2i) -> void:
 		net.battle_request("place", [sel_card, at.x, at.y, rot] + ([lane] if riven() else []))
 		return
 	if at.x > -99: nb = Sim.place(st, me, sel_card, at.x, at.y, rot, lane)
-	_after_place(nb, def)
+	if Sim.Land.is_one(def): _after_land(nb != null)
+	else: _after_place(nb, def)
+
+func _after_land(ok: bool) -> void:
+	just_placed = 0
+	if ok and holds_land(): sel_card = ""; rot = 0
+	acted.emit("land" if ok else "refused", 0)
+	changed.emit()
 
 func _after_place(nb, def: Dictionary) -> void:
 	just_placed = nb.uid if nb != null else 0
@@ -916,7 +931,8 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 			ok = nb != null
 			if mine:
 				var def = GD.DEF.get(args[0])
-				if def != null: _after_place(nb, def)
+				if Sim.Land.is_one(def): _after_land(ok)
+				elif def != null: _after_place(nb, def)
 				return ok
 		"lift":
 			ok = Sim.lift(st, si, args[0])
@@ -1032,15 +1048,14 @@ func strip() -> Dictionary:
 		if mv != null:
 			if fits_anywhere(d, rot): pass
 			elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
-			else: t = "[b]No room for %s.[/b]" % d.name
+			else: t = "[b]No room for %s.[/b]%s" % [d.name, " Buy land." if Sim.Land.sells(side()) else ""]
 			return {"mode": "picked", "text": t, "turnable": turnable, "foot": foot(d), "uid": mv.uid,
 				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round}
-		if fits_anywhere(d, rot): t = big_room_line(d)
+		if Sim.Land.is_one(d): pass
+		elif fits_anywhere(d, rot): t = big_room_line(d)
 		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
 		else:
-			t = "[b]No room for %s.[/b]" % d.name
-			var more := Sim.openedBy(s, st.round + 1) - Sim.openedBy(s, st.round)
-			if more > 0: t += " %d more tile%s next round." % [more, "s open" if more > 1 else " opens"]
+			t = "[b]No room for %s.[/b]%s" % [d.name, " Buy land." if Sim.Land.sells(side()) else ""]
 		return {"mode": "placing", "text": t.strip_edges(), "turnable": turnable, "foot": foot(d)}
 	return {"mode": "idle", "text": ""}
 
@@ -1158,6 +1173,7 @@ func info() -> Dictionary:
 	var b = shown()
 	var def = info_def()
 	if def == null: return {}
+	if Sim.Land.is_one(def): return {"stats": "", "ability": "+%d tiles for this battle. Place it against your base." % def.cells.size(), "chips": [], "picking": false}
 	var sh := card_text(def, _paths_of(b) if b != null else [])
 	var out := {"stats": "", "ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": [], "picking": false}
 	var L: int = b.level if b != null else 1 + head_start(def.id)
