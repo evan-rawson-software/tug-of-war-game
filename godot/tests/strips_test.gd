@@ -123,7 +123,7 @@ func put(st: Dictionary, id: String, team: int, lane: int, x: float, spd = null)
 func wait(st: Dictionary, secs: float) -> void:
 	for i in roundi(secs / 0.05): if st.phase == "combat": Sim.tick(st, 0.05)
 
-# Flyers wait for the living units on the ground of their own lane, never for those of another (Evan, 2026-12-27: "my frostwings spawned at the
+# Flyers go on in every lane, whoever is on the ground in it or in another (Evan, 2026-12-27: "my frostwings spawned at the
 # bottom lane in the first round are just sitting at my tower and not trying to progress", "Seems to happen with flying units in a lane with no ground units")
 func _flyers() -> void:
 	var flyers := GD.BUILDINGS.filter(func(b): return b.kind == "spawner" and b.unit.kind == "flying")
@@ -139,18 +139,11 @@ func _flyers() -> void:
 					var u := put(st, b.id, team, lane, 6.0)
 					wait(st, 18.0)
 					ok(u.struck is Vector3 and u.struck.z == 2, "%s, %s of side %d alone in lane %d goes for the tower: at %.0f of %.0f" % [where, u.name, team, lane, u.pos, st.laneLen])
-		# with its army in its own lane it still waits, out of the tower's reach, whatever the other lane does
-		var st := bare(sunder)
-		var front := put(st, "o_earth", 0, 0, 40.0, 0.0)
-		var u := put(st, "o_storm", 0, 0, 6.0)
-		wait(st, 8.0)
-		ok(absf(u.pos - front.pos) < 1.0, "%s: beside its front unit: %.0f" % [where, u.pos])
-		# the enemy at its own tower in the other lane is out of its reach: it stays where it waits
-		front.pos = 20.0
-		put(st, "h_earth", 1, 1, st.laneLen - 3.0, 0.0)
-		wait(st, 3.0)
-		ok(st.sides[1].siegeT.max() > 0 and absf(u.pos - 40.0) < 1.0, "%s: it doesn't go home for a fight in the other lane: %.0f" % [where, u.pos])
-		# its army falls: it goes on alone at once (2026-12-28: "when my opponents wave only had wyvern riders left they just stood still")
-		front.dead = true
-		wait(st, 3.0)
-		ok(st.round == 1 and u.pos > 50.0, "%s: its army fell, so it goes on: %.0f" % [where, u.pos])
+		# neither its army in its own lane nor the enemy at its own tower in either lane holds it back
+		for lane in 2:
+			var st := bare(sunder)
+			put(st, "o_earth", 0, 0, 20.0, 0.0)
+			put(st, "h_earth", 1, lane, 1.0 if lane else st.laneLen - 1.0, 0.0)
+			var u := put(st, "o_storm", 0, 0, 30.0)
+			wait(st, 4.0)
+			ok(absf(u.pos - 30.0 - 4.0 * u.spd) < 1.0, "%s: past its front unit and on: %.0f" % [where, u.pos])
