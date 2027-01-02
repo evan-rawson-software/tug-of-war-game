@@ -421,7 +421,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 Each comes with its commander and is never on offer.
 
 **Champion's Dais** (Humans Light, Ser Odrane, aura, Silver, 4 tiles, 600 gold)
-- Ability: Champion: The strongest adjacent building merges its units into 1 giant, just as strong.
+- Ability: Champion: The strongest adjacent building (no Heroes) merges its units into 1 giant, just as strong.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Second champion: The 2nd strongest adjacent building does too. Does not grow.
 - Path B, Unbroken: Giants spawn with a 30% health shield. Grows 25% of 0.3 per level after 4.

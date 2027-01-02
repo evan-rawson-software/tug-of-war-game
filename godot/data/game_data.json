@@ -1203,7 +1203,7 @@
    "id": "c_dais", "name": "Champion's Dais", "faction": "Humans", "element": "Light", "kind": "aura", "rarity": "Silver", "cost": 600, "commander": "odrane",
    "shape": [".#.", "###"],
    "aura": {"champion": 1},
-   "card": {"name": "Champion", "text": "The strongest adjacent building merges its units into 1 giant, just as strong."},
+   "card": {"name": "Champion", "text": "The strongest adjacent building (no Heroes) merges its units into 1 giant, just as strong."},
    "paths": {
     "A": {"name": "Second champion", "text": "The 2nd strongest adjacent building does too.", "v": null, "fit": {"base": 1.2}, "grow": false},
     "B": {"name": "Unbroken", "text": "Giants spawn with a 30% health shield.", "v": 0.3, "fit": {"base": 1}, "grow": true}
