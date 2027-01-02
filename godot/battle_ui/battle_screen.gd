@@ -250,9 +250,9 @@ func _on_heard(kind: String, at: Vector3) -> void:
 func _on_levelled(id: int, at: Vector3) -> void:
 	for b in boards: b.sync()
 	var r = view.units.recs.get(id)
-	if r == null or r.side != 0 or ctl.st.phase != "combat" or view.camera.is_position_behind(at): return
+	if r == null or r.side != 0 or ctl.st.phase != "combat": return
 	var learns: Dictionary = Heroes.at(ctl.def_of_unit(r.u.name), r.u.level)
-	hud.float_text(view.camera.unproject_position(Vector3(r.x, view.units.top_of(r) + 0.5, r.z)) - Vector2(0, UI.px(34)), "Level %d" % r.u.level + ("\n" + learns.name if learns.size() else ""), Color("#ffe08a"), 24, 1.8)
+	view.overlay.say(id, ["Level %d" % r.u.level] + ([learns.name] if learns.size() else []), at)
 
 func _on_attack(type: String, element, from: Vector3, to: Vector3, name: String) -> void:
 	if ctl.st.is_empty() or ctl.st.phase != "combat": return

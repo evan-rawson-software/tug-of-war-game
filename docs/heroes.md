@@ -49,19 +49,26 @@ His: Gold, one unit, an ability at each level up to 5, one a faction. The heroes
 A hero who isn't killed pays the enemy no bounty and keeps his place, so he snowballs: fixed battles say little about him. Tune heroes in whole runs
 (`godot/bots/sims.gd` with `force=ID upgrade_to=ID`), a new seed for every run.
 
-Kaelith and Nereza are not in these numbers yet.
+Since 2027-01-02, with levels from experience: solo Normal runs that start with the hero (`force=ID upgrade_to=ID tower=1 tower_from=2`, nobody leading), 40 for each
+hero and a seed of its own for every run (within 15 points for one hero, 5 for all). "Before" had levels bought with gold, on the same maps. The numbers moved a little
+after this for Drogath and Kaelith (up), Nereza and Ixara (down).
 
-Solo Normal runs won when a run starts with the building and has it upgraded between battles, 80 runs each, seeds 7500 to 7680 (2026-12-30; within 11 points either way).
-Ordinary runs on maps of the same kind: 32% of 120. Other Gold buildings forced the same way: Wraithspire 42%, Winterguard Keep 25%, Stonebreaker Gate 12%, Furnace Works 5%.
+| Hero | Before | Now | Hero | Before | Now |
+|---|---|---|---|---|---|
+@@TABLE@@
 
-| Hero | Won | Hero | Won |
-|---|---|---|---|
-| Corvin Vale | 35% | Morthen Coldgrave | 31% |
-| Brunna Thunderhand | 24%, then a little stronger | Ixara Flamedancer | 37% |
-| Linnea Greenbough | 40%, then a little weaker | Saela Sunfeather | 39% |
-| Drogath Stonejaw | 37% | Aurum | 32% |
+- A hero reaches level 2 in round 4 or 5, level 3 in round 6, level 4 in round 7 or 8 and level 5 in round 9, in the fights that last so long: 72% of them get to
+  level 5, a third to level 7. A battle lasts 11 rounds.
+- Before, gold took him to level 5 in about 80% of fights. That gold (most of an income for several rounds) now goes to other buildings, so with his old numbers 82% of
+  runs were won. He is weaker at first (between half and three quarters of his old health and damage, `HERO_BUILDINGS`) and a level adds a third of what it adds to other units: twice his first numbers at level 5, three times at level 7.
+- He matters: with hardly any health and damage of his own (60 and 1) Aurum wins 2 of 40.
+- Tried: `heroGrow` 0.35 with 0.75 of the old numbers 55% of 400, and 0.25 with the old numbers 62% of 100.
+- Drogath and Kaelith have less than `tankHp` health now, so they no longer come onto the lane ahead of the others. Aurum and Brunna do.
+@@MORE@@
 
-The test player rates every hero the same (`ValueBot.power`), since half of what they are is what they learn.
+Older: solo Normal runs won when a run started with the building and had it upgraded between battles, 80 runs each, seeds 7500 to 7680 (2026-12-30; within 11 points
+either way). Ordinary runs on maps of the same kind: 32% of 120. Other Gold buildings forced the same way: Wraithspire 42%, Winterguard Keep 25%, Stonebreaker Gate 12%, Furnace Works 5%.
+Corvin 35%, Brunna 24%, Linnea 40%, Drogath 37%, Morthen 31%, Ixara 37%, Saela 39%, Aurum 32%.
 
 With all eight on offer, solo Normal runs won 24% of 450 against 28% on the same maps without them: within chance. A hero was used in 15% of 900 runs, and those
 runs won as often (47%) as runs that used another Gold building.
