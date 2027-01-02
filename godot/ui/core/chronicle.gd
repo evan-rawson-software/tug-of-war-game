@@ -6,6 +6,8 @@
 extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+const Run := preload("res://godot/run/run.gd")
 const PATH := "user://chronicle.json"
 const VERSION := 1
 const KEEP_RUNS := 100
@@ -84,18 +86,34 @@ static func snapshot(rec: Dictionary, run: Dictionary) -> void:
 	rec.lives_left = int(run.lives)
 	rec.crowns_earned = int(run.get("stats", {}).get("crownsEarned", 0))
 	rec.relics = run.relics.duplicate()
-	rec.pool = run.pool.map(func(p): return {"building": p.id, "head_start": int(p.get("head", 0)), "faction": p.faction, "element": p.element})
+	rec.pool = run.pool.map(func(p): return {"building": p.id, "head_start": int(p.get("head", 0)), "faction": p.faction, "element": p.element, "rank": Run.rollRank(p.get("roll"))})
 	rec.build = {"faction": _most_of(run.pool, "faction"), "element": _most_of(run.pool, "element")}
 	var f := -1
 	for id in run.visited:
 		f = maxi(f, _floor_of(run, id))
 	rec.floor_reached = int(run.get("climbed", 0)) + f + 1   # an Endless run's floors count on from map to map
 
+# what a battle was like for the player of side `me`, which the achievements go by (achievements.gd); added 2027-01-02, so older records have none of it
+const NO_FACTS := {"base": 0, "used": 0, "bonus": 0, "mine": 0, "air": false, "unique": false, "full": false, "giant": false, "dare": "", "twists": []}
+static func facts(st: Dictionary, me: int) -> Dictionary:
+	var p: Sim.SideState = st.sides[me]
+	var tower: Sim.SideState = st.sides[0]
+	var fought: Array = Sim.owned(p) + p.sold   # sold ones had fought
+	var spawners := fought.filter(func(b): return b.def.kind == "spawner")
+	return {"base": p.placed.size(), "used": fought.size(), "mine": p.mine,
+		"bonus": (GD.FACTIONS + GD.ELEMENTS).reduce(func(m, tag): return maxi(m, p.lv(tag)), 0),
+		"air": not spawners.is_empty() and spawners.all(func(b): return b.def.unit.kind == "flying"),
+		"unique": p.placed.any(func(b): return b.def.get("unique", false)),
+		"full": tower.towerHp > 0 and tower.towerHp >= tower.towerMaxHp,
+		"giant": st.has("giant") and not st.giant.asleep and st.giant.side == 0,
+		"dare": str(p.dare) if p.dare != null else "", "twists": st.twists.keys()}
+
 # one battle: what the battle screen reported (record.summary), else what the run knows
 static func battle_summary(node: Dictionary, won: bool, how: String, loadout: Array, record) -> Dictionary:
 	var b := {"floor": int(node.floor) + 1, "type": node.type, "enemy": node.echo.name if node.get("echo") != null else (node.enemy.name if node.get("enemy") != null else ""),
 		"won": won, "quit": how == "quit", "reloaded": how == "reload", "rounds": 0, "kills": 0, "damage": 0, "tower_life_left": 0,
 		"tower_upgrades": 0, "overtime": false, "loadout": loadout.map(func(x): return base_of(x)), "best_building": "", "per_building": {}}
+	b.merge(NO_FACTS, true)
 	if typeof(record) == TYPE_DICTIONARY:
 		if typeof(record.get("rounds")) == TYPE_ARRAY:
 			b.rounds = record.rounds.size()

@@ -404,6 +404,9 @@ func _play() -> void:
 				var lb := find_button(main.screen, "Close the room" if p == 0 else "Leave the room")
 				_ok(lb != null, "the end screen offers the way out")
 				_ok((main.screen.find_child("Line", true, false) != null) == (run.result != "won" and main.beaten != ""), "after a loss the end screen says what beat this player")
+				var got: Dictionary = main.achievements.got
+				_ok(run.result != "won" or got.has("COOP_RUN") and got.has("WIN_RUN"), "a co-op run that is won earns its achievements, for everyone: %s" % [got.keys()])
+				_ok(mode != "real" or int(c.battles.won) == 0 or got.has("COOP_BATTLE") and got.has("FIRST_STEP"), "and so does a battle: %s" % [got.keys()])
 				_finish()
 				if lb: lb.pressed.emit()
 				return

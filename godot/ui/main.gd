@@ -23,6 +23,8 @@ const Pictures := preload("res://godot/ui/core/pictures.gd")
 const Hud := preload("res://godot/ui/core/hud.gd")
 const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const Progress := preload("res://godot/ui/core/progress.gd")
+const Achievements := preload("res://godot/ui/core/achievements.gd")
+const AchievementNote := preload("res://godot/ui/core/achievement_note.gd")
 const Guide := preload("res://godot/ui/core/guide.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const Journal := preload("res://godot/run/journal.gd")
@@ -81,6 +83,8 @@ var screen_name := ""
 var sel_node = null                # the map stop being scouted
 var chronicle := Chronicle.new()
 var progress := Progress.new()     # the difficulty tiers this player has opened with each commander, and their best Endless runs
+var achievements := Achievements.new()
+var achievement_note: AchievementNote
 var echo_store: EchoStore
 var instant := false               # no transitions (tests)
 var force_standin := false         # tests: battles go to the stand-in even though the battle screen exists
@@ -98,6 +102,7 @@ var _coop_sig := 0
 var _rolled := 0                  # co-op: the step of the last roll for the next stop seen (coop.gd roll)
 var _rolling := 0                 # the one playing on the map now: newer views wait until it is over
 var _coop_battle_info := {}
+var _coop_node = null             # the stop whose battle is on
 var coop_port := 24642            # Direct IP rooms listen here (-- --coop-port N changes it, for tests on one machine)
 
 func _ready() -> void:
@@ -144,6 +149,7 @@ func _ready() -> void:
 	toast_box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	toast_box.z_index = 200
 	root.add_child(toast_box)
+	achievement_note = AchievementNote.new(); achievement_note.main = self; achievement_note.z_index = 205; root.add_child(achievement_note)
 	guide = Guide.new(); guide.main = self; guide.name = "Guide"; guide.z_index = 210; root.add_child(guide)
 	curtain = ColorRect.new(); curtain.color = Color(0.03, 0.02, 0.02, 0); curtain.name = "Curtain"
 	Kit.full(curtain); curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -163,6 +169,7 @@ func _ready() -> void:
 	echo_store.wait = func(): return battle_node != null and battle_node.ctl != null and battle_node.ctl.st.get("phase") == "combat"
 	chronicle.load_store()
 	progress.load_from(SteamService, chronicle.store)
+	_earned(achievements.load_from(SteamService, chronicle.store), true)
 	get_viewport().gui_focus_changed.connect(func(_c): pass)
 	# the painted pointer, a gilded arrowhead (paint_rts.py), across the run screens and the battle
 	if DisplayServer.get_name() != "headless":
@@ -686,6 +693,15 @@ func go() -> void:
 			chronicle.end_run(run)
 			show_screen("end", {"opened": progress.beat(run)})
 		_: show_screen(PHASES.get(run.phase, "map"))
+	_earned(achievements.look(chronicle.store, run))
+
+# achievements that are new. before: they were earned before there were any
+func _earned(ids: Array, before := false) -> void:
+	achievement_note.add(ids.filter(func(id): return not SteamService.shows_achievement(id)), before)
+
+# co-op: each player's copy looks at their own part. b: the battle just fought (chronicle.gd battle_summary), or null
+func _earned_coop(b = null) -> void:
+	if not run.is_empty() and run.get("coop") != null: _earned(achievements.look_coop(run, b))
 
 # Echoes: the normal battle stops you can reach next may get an Echo instead of the AI, decided once
 # per stop; floor 1 is always the AI (owner's decision: "AI first floor")
@@ -1058,6 +1074,7 @@ func _coop_drop() -> void:
 # nothing of a co-op run stays behind for the next one
 func _coop_clear() -> void:
 	_catching = false
+	_coop_node = null
 	_coop_battle_info = {}   # left in the middle of a battle: the next room's run must not wait for it to end
 	run = {}
 	beaten = ""
@@ -1080,6 +1097,7 @@ func _coop_view(v: Dictionary) -> void:
 			if p < run.coop.n and c.uniques[p] != null and run.coop.uniques[p] == null and p != c.me: _team_says("%s found %s" % [c.names[p], GD.DEF[c.uniques[p]].name], p)
 	run = v
 	progress.reached(run)
+	if battle_node == null and _coop_battle_info.is_empty(): _earned_coop()   # a battle or its report is up: after it
 	if first:
 		_rejoin = {}
 		if not coop.is_host and (c.phase != "over" or Run.canGoOn(run)): GameSettings.coop.last = coop.joined.merged({"host": str(c.names[0])}); GameSettings.save()
@@ -1174,14 +1192,20 @@ func _coop_battle(setup: Dictionary, info: Dictionary) -> void:
 			_coop_battle_info = {}
 			go(); return
 	_open_battle()
+	_coop_node = Run.node(run, run.at)
 	battle_node.ctl.me = 2 * int(info.p)
 	battle_node.ctl.coop_names = coop.battle_names()   # before the first drawing, or your partner is "Player 2" until something changes
 	battle_node.start(setup, {"music": _battle_tune(), "state": state})
 	coop.attach(battle_node.ctl)
 
 func _coop_battle_done() -> void:
+	var b = null
+	if battle_node != null and _coop_node != null and not run.is_empty():
+		b = Chronicle.battle_summary(_coop_node, battle_node.ctl.won(), "", [], {"summary": battle_node.summary()})
+	_coop_node = null
 	_shut_battle()
 	_coop_battle_info = {}
+	_earned_coop(b)
 	if coop != null:
 		coop.battle_closed()
 	go()

@@ -68,6 +68,11 @@ class Client extends RefCounted:
 	var rich := {}
 	var unmet := []                # players whose names this copy has to ask Steam for
 	var asked := []                # and those it has asked for
+	var overlay := false           # whether the overlay is there
+	var defined := []              # the achievements set up on the Steamworks site; any other is refused
+	var earned := []               # the ones this player has
+	var stored := 0                # how often they were sent off
+	var files = null               # Steam Cloud: a Dictionary of file name -> bytes; null: it is off
 	var _queue := []
 	var _known := {}               # lobbies whose data this copy has
 	var _filters := {}
@@ -83,14 +88,24 @@ class Client extends RefCounted:
 
 	func getSteamID() -> int: return id
 	func getPersonaName() -> String: return name
-	func isOverlayEnabled() -> bool: return false
+	func isOverlayEnabled() -> bool: return overlay
+	func getAchievement(what: String) -> Dictionary: return {"ret": what in defined, "achieved": what in earned}
+	func setAchievement(what: String) -> bool:
+		if not what in defined: return false
+		if not what in earned: earned.append(what)
+		return true
+	func storeStats() -> bool: stored += 1; return true
 	func activateGameOverlay(_d: String) -> void: overlay_calls += 1
 	func activateGameOverlayInviteDialog(_l: int) -> void: overlay_calls += 1
 	func getLaunchCommandLine() -> String: return line
 	func setRichPresence(k: String, v: String) -> bool: rich[k] = v; return true
 	func clearRichPresence() -> void: rich.clear()
-	func isCloudEnabledForAccount() -> bool: return false
-	func isCloudEnabledForApp() -> bool: return false
+	func isCloudEnabledForAccount() -> bool: return files != null
+	func isCloudEnabledForApp() -> bool: return files != null
+	func fileExists(what: String) -> bool: return files.has(what)
+	func getFileSize(what: String) -> int: return files[what].size()
+	func fileRead(what: String, _size: int) -> Dictionary: return {"ret": files[what].size(), "buf": files[what]}
+	func fileWrite(what: String, bytes: PackedByteArray, _size: int) -> bool: files[what] = bytes; return true
 
 	func _mine() -> Array: return cloud.clients.keys().filter(func(o): return cloud.friends(id, o))
 	func getFriendCount(_flags: int) -> int: return _mine().size()

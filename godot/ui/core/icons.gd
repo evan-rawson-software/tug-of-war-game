@@ -251,6 +251,10 @@ static func relic(id: String, px := 40) -> Texture2D:
 # an Endless run's boon (RUN.BOONS): made as the relics' are, on a six-sided plate
 static func boon(id: String, px := 40) -> Texture2D: return relic("boon_" + id, px)
 
+# an achievement's picture, as Steam has it too; not earned yet: the same in grey (tools/achievement_icons.py)
+static func achievement(id: String, earned := true) -> Texture2D:
+	return load("res://godot/ui/achievements/%s%s.png" % [id, "" if earned else "_locked"])
+
 # the mark of a loop of an Endless run, and of Endless itself
 static func loop(px := 40) -> Texture2D: return _disc("loop", "#1f3f63", true, LOOP, "#fff6dc", px)
 

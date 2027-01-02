@@ -1,18 +1,21 @@
 # Run history (docs/chronicle.md): Runs (every run, newest first, the run in progress on top;
 # choose one for its numbers, battles, relics and Deck) and Totals (lifetime counts, wins by faction and element, your
-# most used buildings). Icons and pictures say what they can, the rest is in their tooltips (docs/screen-rules.md).
+# most used buildings) and Achievements (achievements.gd; what is earned stays when the history is cleared). Icons and pictures say what they can, the rest is in their tooltips (docs/screen-rules.md).
 # LB/RB switch the tabs; B or Menu goes back to the title.
 extends "res://godot/ui/core/screen.gd"
 
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
+const Achievements := preload("res://godot/ui/core/achievements.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
 const RES := {"won": ["Won", "#7fc98a"], "lost": ["Lost", "#e0705a"], "abandoned": ["Abandoned", "#a9a294"], "in_progress": ["In progress", "#f0cf85"]}
 const FAR := ["Endless", "#8fc4e8"]   # an Endless run that has ended is no loss: how far it got counts
 static func _result(r: Dictionary) -> Array: return FAR if r.get("endless", false) and r.result == "lost" else RES.get(r.result, RES.lost)
 
+const TABS := [["runs", "Runs"], ["totals", "Totals"], ["achievements", "Achievements"]]
 var tab := "runs"
 var _body: VBoxContainer
 var _detail: VBoxContainer
+var _right: Control        # the sheet beside the list; the achievements take its room
 var _tabs := {}
 var _back: Button
 
@@ -28,10 +31,10 @@ func enter(d := {}) -> void:
 	col.add_child(Kit.ribbon("Run history", "", "blue"))
 	var tr := Kit.hbox(12)
 	var g := ButtonGroup.new()
-	for t in [["runs", "Runs"], ["totals", "Totals"]]:
+	for t in TABS:
 		var b := Kit.btn(t[1], "tab", func(): _switch(t[0]))
 		b.toggle_mode = true; b.button_group = g; b.button_pressed = tab == t[0]
-		b.custom_minimum_size = Vector2(200, 58)
+		b.custom_minimum_size = Vector2(240, 58)
 		tr.add_child(b)
 		_tabs[t[0]] = b
 	col.add_child(centered(tr))
@@ -56,9 +59,10 @@ func enter(d := {}) -> void:
 	sc2.add_child(_detail)
 	right.add_child(sc2)
 	row.add_child(right)
+	_right = right
 	_back = Kit.btn("Back", "gold", func(): main.show_screen("title"), "main")
 	var clear := Kit.btn("Clear history", "red")
-	clear.pressed.connect(func(): main.ask(clear, {"title": "Clear history?", "text": "This will delete all runs and totals.", "yes": "Clear history", "do": func():
+	clear.pressed.connect(func(): main.ask(clear, {"title": "Clear history?", "text": "This will delete all runs and totals. Achievements stay.", "yes": "Clear history", "do": func():
 		main.chronicle.clear_all()
 		main.show_screen("history", {"tab": tab}, true)}))
 	action_bar([clear, _back])
@@ -68,11 +72,16 @@ func _switch(t: String) -> void:
 	tab = t
 	_fill()
 
-func on_tab(_dir: int) -> bool:
-	var t := "totals" if tab == "runs" else "runs"
+func on_tab(dir: int) -> bool:
+	var ids := TABS.map(func(x): return x[0])
+	var t: String = ids[posmod(ids.find(tab) + dir, ids.size())]
 	_tabs[t].button_pressed = true
 	_switch(t)
 	return true
+
+# the right stick scrolls the list
+func on_look(v: Vector2, dt: float) -> void:
+	(_body.get_parent() as ScrollContainer).scroll_vertical += int(v.y * 1400 * dt)
 
 func on_back() -> bool:
 	main.show_screen("title")
@@ -90,6 +99,9 @@ func _fill() -> void:
 	for c in _body.get_children(): c.queue_free()
 	for c in _detail.get_children(): c.queue_free()
 	var st: Dictionary = main.chronicle.store
+	_right.visible = tab != "achievements"
+	if tab == "achievements":
+		_achievements(); return
 	if tab == "totals":
 		_totals(st); return
 	var runs: Array = []
@@ -272,6 +284,34 @@ func _totals(st: Dictionary) -> void:
 			var n := Kit.label(_num(b[id].get(k, 0)), "InkBold"); n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			g.add_child(n)
 	_detail.add_child(g)
+
+# every achievement in its place, in grey until it is earned. A hidden one doesn't say what it is before that, as on Steam
+func _achievements() -> void:
+	var mine: Achievements = main.achievements
+	var head := Kit.label("%d / %d" % [mine.got.size(), Achievements.LIST().size()], "InkHeading")
+	head.name = "Earned"
+	_body.add_child(head)
+	var g := GridContainer.new()
+	g.columns = 3 if GameSettings.text_scale() < 1.2 else 2
+	g.name = "Achievements"
+	g.add_theme_constant_override("h_separation", 28); g.add_theme_constant_override("v_separation", 16)
+	for a in Achievements.LIST():
+		var has: bool = mine.got.has(a.id)
+		var secret: bool = a.get("hidden", false) and not has
+		var title := Kit.label("Hidden" if secret else a.name, "InkBold", true)
+		var text := Kit.vbox(0, [title])
+		if not secret: text.add_child(Kit.label(a.text, "Ink", true))
+		var far = mine.progress(a.id)
+		if far != null and not has: text.add_child(Kit.label("%d / %d" % far, "InkBold"))
+		text.alignment = BoxContainer.ALIGNMENT_CENTER
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not has: text.modulate.a = 0.8
+		var one := Kit.hbox(16, [Kit.icon(Icons.achievement("HIDDEN" if secret else a.id, has), 96), text])
+		one.name = a.id
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_child(one)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_child(g)
 
 # 12345 -> "12,345"
 static func _num(n) -> String:
