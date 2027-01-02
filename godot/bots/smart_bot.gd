@@ -14,6 +14,9 @@ const DEFAULTS := {
 	"strong": false,    # plays with better habits (STRONG) and newer ratings. The aim for win rates is set with it off
 	"carry_up": 1.6,    # an upgrade of the carry counts this much against any other
 	"up": 1.0,          # an upgrade's strength counts this much against a new building's
+	"good": false,      # plays as a careful person does (GOOD): goes for bonuses of 2, 4 and 6, and by damage and armor types
+	"types": 0.0,       # weighs a spawner by how its damage and armor type do against the units the enemy had last round; 1: as much as they tell
+	"bonus": 0.0,       # counts what a building's faction and element do for the bonuses it is on its way to; 1: as much as they are worth
 	"copy": 0.9,        # a second copy of a building counts this much
 	"aether": [1.2, 1.8, 1.6],  # an Aether building counts this much more as its first, second and third different one, for Starlight
 	"own": 1.5,         # the commander's own building counts this much, so that it is played
@@ -45,6 +48,9 @@ const DEFAULTS := {
 	"tower_fit": 0,     # goes past the first level only while picking a faction would switch on a bonus of this many buildings (2, 4 or 6) or more
 }
 const STRONG := {"carry_up": 1.0, "up": 0.45}
+const GOOD := {"types": 0.5, "bonus": 1.0, "tower": 1, "tower_from": 2, "tower_fit": 4}
+# what a bonus of 2, 4 and 6 adds to an army, as a share of it (critic pass 28's measurements, roughly)
+const BONUS := {2: 0.07, 4: 0.2, 6: 0.3}
 
 var o: Dictionary
 var rating: Dictionary
@@ -53,7 +59,7 @@ var me := 0                 # the side it builds for: 0, or 2, 4 and 6 for the o
 
 func _init(options := {}) -> void:
 	GD.ensure()
-	o = DEFAULTS.merged(STRONG if options.get("strong", false) else {}, true).merged(options, true)
+	o = DEFAULTS.merged(STRONG if options.get("strong", false) else {}, true).merged(GOOD if options.get("good", false) else {}, true).merged(options, true)
 	rating = o.ratings if o.has("ratings") else JSON.parse_string(FileAccess.get_file_as_string(RATINGS))["strong" if o.strong else "ordinary"]
 
 func rate(def: Dictionary) -> float:
@@ -226,7 +232,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 	var seen = EnemyAi.seenArmy(st, me) if o.elements else null
 	var ring := func(d: Dictionary) -> float:
 		var f := Sim.elementFit(d.element, seen)
-		return f.x * f.y
+		return f.x * f.y * type_fit(d, seen)
 	var spawners := Sim.ssort(defs.filter(func(d): return d.kind == "spawner"), func(a, b): return carry_val(b) - carry_val(a))
 	var cd = carry_def(ids, want)
 	if cd == null: return
@@ -286,6 +292,8 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			var w: float = power(d, 1) * (1.0 + rate(d)) * ring.call(d)
 			var army: float = 2.0 * float(o.army) * Sim.cmdV(side, "army") / (1 + Sim.cmdV(side, "army") * side.placed.size())
 			if Sim.cmdV(side, "pooled") and not here.has(Sim.base_id(d)): army += float(o.pooled)
+			if o.bonus and not here.has(Sim.base_id(d)):
+				w += float(o.bonus) * bonus_share(side, d, defs) * side.placed.reduce(func(a, b): return a + (power(b.def, b.level) if b.def.kind == "spawner" else 0.0), w)
 			if army: w += army * side.placed.reduce(func(a, b): return a + (power(b.def, b.level) if b.def.kind == "spawner" else 0.0), 0.0)
 			if st.cart != null: w *= 1.0 + float(o.crowd) * (float(d.unit.n) - 1)
 			if o.pick_up and not _room(side, d):
@@ -318,6 +326,31 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 				did = true
 				break
 		if not did: return
+
+# how a spawner's damage and armor type do against these units, from 1 for even
+func type_fit(d: Dictionary, seen) -> float:
+	if not o.types or seen == null or not seen.n > 0 or d.kind != "spawner": return 1.0
+	var off := 0.0
+	var de := 0.0
+	for a in Sim.ATYPES: off += seen.armor[a] / seen.n * float(GD.TYPE_TABLE[d.unit.dt][a])
+	for t in Sim.DTYPES: de += seen.dmg[t] / seen.n / float(GD.TYPE_TABLE[t][d.unit.at])
+	return pow(off * de, float(o.types))
+
+# what one more building of its faction and element brings its army, as a share: each bonus it is on its way to, split over the buildings
+# still missing, if the deck holds them
+func bonus_share(side: Sim.SideState, d: Dictionary, defs: Array) -> float:
+	var out := 0.0
+	for tag in [d.faction, d.element]:
+		if tag == GD.AETHER: continue
+		var have: int = side.counts.get(tag, 0)
+		var ids := {}
+		for x in defs: if x.faction == tag or x.element == tag: ids[Sim.base_id(x)] = true
+		for x in side.placed: if x.def.faction == tag or x.def.element == tag: ids.erase(Sim.base_id(x.def))
+		for n in BONUS:
+			if have < n and have + ids.size() >= n:
+				out += BONUS[n] / (n - have)
+				break
+	return out
 
 # Ysolt: a building's price, less what its units bring as they die over the next rounds
 func _net(st: Dictionary, side: Sim.SideState, d: Dictionary, c: float) -> float:

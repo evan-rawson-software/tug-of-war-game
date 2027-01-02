@@ -17,6 +17,8 @@ const Smart := preload("res://godot/bots/smart_bot.gd")
 const DEFAULTS := {
 	"roll": 0.25,       # what a stat roll is worth next to a building's rating
 	"aether": [0.08, 0.2, 0.2],  # what it is worth that a building comes as Aether: its first different one, its second, its third (more: 0.03)
+	"tries": [], "best": false,   # coop_bot.gd
+	"draft": 0.0,       # takes buildings by the bonuses they lead to as well (draft_worth); a careful person's is 1
 	"trait": 0.03,      # what it is worth that a building has a trait: about one roll colour
 	"aether_own": 0,    # this many of its different buildings are Aether, spawners first, from its first battle on, to measure runs with them
 	"aim": 12,          # with this many buildings it only buys good ones at markets
@@ -221,9 +223,9 @@ func free_slots() -> int:
 # can it take this building, maybe by selling a worse one? null: no; "": there is a place; else the key to sell for it
 func room_for(id: String, roll) -> Variant:
 	if not Run.deckFull(run) and not small_deck(): return ""
-	var v := rate(id) + worth(roll) - 0.02
+	var v := rate(id) + worth(roll) - 0.02 + draft_worth(id, null)
 	var spawners: int = run.pool.filter(func(e): return Run.isSpawner(e.id)).size()
-	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + (_aether_worth(_aethers() - 1) if e.element == GD.AETHER else 0.0) + (float(o.trait) if e.has("trait") else 0.0) + (0.02 if Run.isSpawner(e.id) else 0.0)
+	var val := func(e): return 99.0 if e.key == forced else draft_worth(e.id, e) + rate(e.id) + worth(e.get("roll")) + (_aether_worth(_aethers() - 1) if e.element == GD.AETHER else 0.0) + (float(o.trait) if e.has("trait") else 0.0) + (0.02 if Run.isSpawner(e.id) else 0.0)
 	var c: Array = run.pool.filter(func(e): return val.call(e) < v and not (Run.isSpawner(e.id) and spawners <= 2 and not Run.isSpawner(id)))
 	return Sim.ssort(c, func(a, b): return val.call(a) - val.call(b))[0].key if c.size() else null
 
@@ -233,6 +235,15 @@ static func hits_air(id: String) -> bool:
 	return u != null and (u.kind in ["ranged", "caster", "flying"] or Sim.truthy(u.traits.get("reach")))
 
 # the best of these buildings for the run: [score, its place in the list]
+func draft_worth(id: String, mine) -> float:   # mine: one it has already
+	if not o.draft: return 0.0
+	var d: Dictionary = GD.DEF[id]
+	var rest: Array = run.pool.filter(func(e): return e != mine)
+	if rest.any(func(e): return e.id == id): return -0.05
+	var c := Sim.tagCounts(rest.map(func(e): return Run.defFor(e)), Run.tagBonus(run))
+	var v := 0.0
+	for tag in [d.faction, d.element]: v += [0.0, 0.05, 0.04, 0.12, 0.05, 0.12, 0.0][mini(6, int(c.get(tag, 0)))]
+	return v * float(o.draft)
 func best_building(ids: Array, rolls: Array) -> Array:
 	if o.random_picks: return [1.0, r.pick(ids.size())]
 	var pool := pool_ids()
@@ -243,7 +254,7 @@ func best_building(ids: Array, rolls: Array) -> Array:
 	for i in ids.size():
 		var d: Dictionary = GD.DEF[ids[i]]
 		var aura: bool = d.kind == "aura"
-		var s := rate(ids[i]) + worth(rolls[i])
+		var s := rate(ids[i]) + worth(rolls[i]) + draft_worth(ids[i], null)
 		if aura:
 			if pool.has(ids[i]): s -= 0.3
 			if rules.get("lattice"): s += 0.12   # it reaches more spawners
