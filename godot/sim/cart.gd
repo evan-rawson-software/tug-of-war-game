@@ -48,7 +48,7 @@ static func step(st: Dictionary, dt: float) -> void:
 	for u in st.units:
 		if u.dead: continue
 		if u.flying:
-			u.leash = INF   # one that a net had on the ground would be held back for the rest of the round
+			u.leash = INF   # one that a Thunderdrake had on the ground would be held back for the rest of the round
 			continue
 		_round(u, c, dt)
 		var ahead: float = (u.pos - c.pos) * (1 if u.side == 0 else -1)

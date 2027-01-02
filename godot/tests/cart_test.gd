@@ -133,12 +133,12 @@ func _bring() -> void:
 	ticks(st, 200)
 	ok(st.cart.hits[0] == 1, "up to the enemy tower")
 	ok(crowd.all(func(u): return u.leash == INF), "and are free again")
-	st = battle()   # a flyer that a net had on the ground behind the cart flies on once it is up again
+	st = battle()   # a flyer that a Thunderdrake had on the ground behind the cart flies on once it is up again
 	still(st)
 	var f = man(st, 0, 30.0, 0.0, 9.0, true)
 	f.flying = false; f.downT = 1.0
 	ticks(st, 200)
-	ok(f.flying and f.pos > st.cart.pos + float(st.twists.cart.lead) + 5.0, "a flyer that was netted isn't held back: %.1f" % f.pos)
+	ok(f.flying and f.pos > st.cart.pos + float(st.twists.cart.lead) + 5.0, "a flyer that was brought down isn't held back: %.1f" % f.pos)
 
 func _team(n: int) -> void:
 	var make := func() -> Dictionary:
