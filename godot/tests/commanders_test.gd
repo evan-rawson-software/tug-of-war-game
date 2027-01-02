@@ -12,7 +12,7 @@ var st: Dictionary
 var you: Sim.SideState
 
 func run() -> bool:
-	return _data() and _bases() and _heroes_fit() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _ozrith() and _chimera() and _fenja() and _pen() and _veyra() and _team() and _runs() and _markets() and _counts()
+	return _data() and _bases() and _heroes_fit() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _ozrith() and _chimera() and _fenja() and _pen() and _veyra() and _oren() and _pier() and _team() and _runs() and _markets() and _counts()
 
 func battle(who, ids: Array, opts := {}) -> void:
 	st = Sim.newBattle(ids, Sim.rollEnemy(5), opts.merged({"player": {"rules": {"commander": who} if who != null else {}}}))
@@ -621,6 +621,62 @@ func _veyra() -> bool:
 	ok(Sim.sellValue(st, b, you) == floorf(b.spent * Sim.C("sellLater")), "she sells like everyone")
 	return true
 
+# [the blows of one unit who stands before another that can't fall, in the seconds from `from` to `to` of a round, and the unit]. more: traits; kill: it has just killed
+func _blows(who, id: String, from: float, to: float, more := {}, kill := false) -> Array:
+	battle(who, [id]); Sim.startRound(st)
+	st.units.clear(); Sim.indexUnits(st); st.t = from
+	for s in st.sides: s.towerCd = 1e9
+	var d: Dictionary = GD.DEF[id]; var spec: Dictionary = d.unit.duplicate(true); spec.traits = spec.traits.merged(more, true)
+	var u := Sim.makeUnit(st, 0, spec, 30.0, null, d.faction, d.element, false, 0.0); u.spd = 0.0; u.cd = 0.0
+	var e := dummy(1, 32.0, 1e9); e.at = "Heavy"
+	Sim.indexUnits(st)
+	if kill:
+		var fell := dummy(1, 31.0, 1.0); Sim.indexUnits(st); Sim.dealDamage(st, u, fell, 50.0, null, {"el": ""})
+		ok(fell.dead, "it fell")
+	while st.t < to: Sim.tick(st, 0.05)
+	return [u.atk, u]
+
+func _oren() -> bool:
+	var q := float(GD.commander("oren").v.quicken)
+	ok(q == 0.02, "2% a second")
+	var n := [_blows("oren", "h_earth", 0.0, 5.0)[0], _blows("oren", "h_earth", 20.0, 25.0)[0], _blows("magra", "h_earth", 20.0, 25.0)[0]]
+	ok(n[1] > n[0] and n[1] >= floori(n[2] * 1.35), "at 20 seconds 40%% faster than at first: %s" % [n])
+	battle("oren", ["h_earth", "o_earth"]); put("h_earth"); Sim.startRound(st)
+	var mine: Sim.Unit = st.bySide[0][0]; var foe := dummy(1, 90.0)
+	st.t = 10.0
+	ok(near(Sim.quickened(st, mine), 1 + 10 * q) and Sim.quickened(st, foe) == 1.0, "his own, no enemy")
+	fight()
+	Sim.startRound(st)
+	ok(st.t == 0.0 and Sim.quickened(st, mine) == 1.0, "each round begins anew")
+	var c := Sim.newBattle(["h_earth"], Sim.rollEnemy(5), {"player": {"rules": {"commander": "oren"}}, "coop": [{"ids": ["o_earth"], "enemy": Sim.rollEnemy(6), "player": {}, "foe": {}}]})
+	Sim.startRound(c); c.t = 10.0
+	var theirs := Sim.makeUnit(c, 2, GD.DEF.o_earth.unit, 20.0, null, "Orcs", "Earth", false)
+	ok(Sim.quickened(c, theirs) == 1.0, "nor his partner's")
+	return true
+
+# Surge: after a kill a Wavebreaker strikes twice as fast
+func _pier() -> bool:
+	var P: Dictionary = GD.DEF.c_pier.paths
+	var by := func(more: Dictionary, kill: bool, secs: float) -> int: return _blows("magra", "c_pier", 0.0, secs, more, kill)[0]
+	var usual: int = by.call({}, false, 5.0); var now: int = by.call({}, true, 5.0)
+	ok(usual >= 4 and absi(now - 2 * usual) <= 2, "twice as many blows for 5 seconds: %d, not %d" % [now, usual])
+	ok(absi(by.call({}, true, 12.0) - by.call({}, false, 12.0) - usual) <= 1, "and no longer than that")
+	ok(absi(by.call({"surge": P.A.v}, true, 12.0) - by.call({}, false, 12.0) - by.call({}, false, 8.0)) <= 2, "Long swell: 8 seconds")
+	var w: Sim.Unit = _blows("magra", "c_pier", 0.0, 0.0, {"surf": P.B.v}, true)[1]
+	ok(near(w.shield, 0.3 * w.maxHp) and _blows("magra", "c_pier", 0.0, 0.0, {}, true)[1].shield == 0.0, "Surf: a 30% shield")
+	# a Moonray beside them (Moonrise: 15% for 3 seconds) doesn't make the 5 seconds longer
+	w = dummy(0, 30.0)
+	DT.hasten(w, 1.0, 5.0)
+	for i in 80: w.countDown(0.05)
+	DT.hasten(w, 0.15, 3.0)
+	ok(near(w.quickP, 1.0) and absf(w.quickT - 1.0) < 1e-6, "4 seconds in there is one left: %s" % w.quickT)
+	for i in 21: w.countDown(0.05)
+	DT.hasten(w, 0.15, 3.0)
+	ok(near(w.quickP, 0.15) and near(w.quickT, 3.0), "the weaker one counts after that")
+	battle("oren", ["c_pier"]); put("c_pier"); Sim.startRound(st)
+	ok(st.bySide[0].size() == 3 and st.bySide[0].all(func(u): return u.traits.surge == 5), "his Pier sends three")
+	return true
+
 func _fenja() -> bool:
 	var v: Dictionary = GD.commander("fenja").v
 	battle("fenja", ["h_earth", "c_pen"])
@@ -686,9 +742,9 @@ func _fenja() -> bool:
 	_end_round()
 	ok(st.sides[0].cages.map(func(u): return u.name).slice(0, 2) == ["Shot", "Hers"] and st.sides[2].cages.map(func(u): return u.name).slice(0, 2) == ["Shot", "Theirs"], "in co-op each has their own kills and the tower's")
 	Sim.startRound(st)   # and what the waves and lightning of their own bonuses at 6 kill
-	_kill("Hers", 50, null, 3, {"count": st.sides[0].tagCount.Tidefolk}); _kill("Theirs", 60, null, 3, {"count": st.sides[2].tagCount.Storm})
+	_kill("Hers", 50, null, 3, {"count": st.sides[0].tagCount.Storm}); _kill("Theirs", 60, null, 3, {"count": st.sides[2].tagCount.Storm})
 	_end_round()
-	ok([0, 2].map(func(i): return st.sides[i].cages.map(func(u): return u.name)) == [["Hers"], ["Theirs"]], "High tide and Thunderhead kill for whose they are")
+	ok([0, 2].map(func(i): return st.sides[i].cages.map(func(u): return u.name)) == [["Hers"], ["Theirs"]], "Thunderhead kills for whose it is")
 	return true
 
 func _pen() -> bool:

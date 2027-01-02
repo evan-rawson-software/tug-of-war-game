@@ -37,7 +37,6 @@ PICKED={
  'charge':[(9,i.charge4,FULL,[0,1,2])],
  'grasp':[(6,h.gr1,FULL,[0,1,3])],
  'kraken':[(6,h.kr1,FULL,[0,1,2]), (8,h.kr3,FULL,[0,1,2]), (10,h.kr5,FULL,[0,1,2])],
- 'wave':[(6,h.wave1,FULL,[0,1,2]), (7,h.wave2,FULL,[0,1,2])],
  'capture':[(6,i.capt1,FULL,[0,1,2])],
  'blink':[(11,k.blink1,FULL,[0,1,2]), (12,k.blink2,FULL,[0,1,2])],
  'breath':[(12,k.breath2,FULL,[0,1,2]), (15,k.breath5,FULL,[0,1,2])],

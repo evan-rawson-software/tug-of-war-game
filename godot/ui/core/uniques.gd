@@ -46,7 +46,7 @@ static func line(run: Dictionary, def: Dictionary, offered := false, brings := {
 		"q_egg":
 			var kin: int = run.pool.filter(func(e): return e.id != "q_egg" and Run.defFor(e).faction == "Dragonkin").size()
 			return "Other Dragonkin buildings in your deck: [b]%d (+%s)[/b]" % [kin, CT.pct(float(def.unit.traits.brood) * mini(int(Sim.C("broodMax")), kin))]
-		"q_whirlpool":   # what the wave does, also before the bonus is on
+		"q_whirlpool":   # what it makes stronger, also before the bonus is on
 			return _bonus_of("Tidefolk", run, brings)
 	return ""
 

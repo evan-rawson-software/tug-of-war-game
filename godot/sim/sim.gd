@@ -110,6 +110,10 @@ static func C(key: String) -> float:
 static func cmdV(side: SideState, key: String, dflt: float = 0.0) -> float:
 	return dflt if side.cmd == null else num(side.cmd.v.get(key), dflt)
 
+# Oren: how many times as fast unit u attacks at this moment of the round, whoever it is he leads
+static func quickened(st: Dictionary, u: Unit) -> float:
+	return 1 + cmdV(st.sides[u.owner], "quicken") * st.t
+
 # a count bonus's number: four different buildings of the tag make it stronger ("evasion4" beside "evasion")
 static func bonusC(side: SideState, tag: String, key: String) -> float:
 	return GD.CFG[key + "4"] if side.lv(tag) >= 4 else GD.CFG[key]
@@ -2008,7 +2012,6 @@ static func startRound(st: Dictionary) -> bool:
 		triggerSide(st, si)
 		if cmdV(side, "tame"): comeTamed(st, side)
 		DragonTide.crowns(st, side)
-		side.tideT = 0.0
 		gleam(st, side)
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
 			var front: float = 2.0 if tm == 0 else st.laneLen - 2
@@ -2329,6 +2332,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	var m: float = float(GD.TYPE_TABLE[dtype][tgt.at]) if truthy(dtype) else 1.0
 	if not st.has("evenRing"): m *= matchup(fl.el if fl.has("el") else (elementOf(att) if att != null else null), elementOf(tgt))
 	if tgt.vulnT > 0: m *= 1.25
+	if tgt.depth > 0: m *= 1 + tgt.depth
 	if tgt.frozenT > 0: m *= 2
 	if has(ts, "Humans", tgt): m *= bonusC(ts, "Humans", "discipline")
 	if truthy(T.get("bark")) and phys: m *= 1 - float(T.bark)
@@ -2361,6 +2365,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		as_.raw += amount
 		if truthy(dtype) and float(GD.TYPE_TABLE[dtype][tgt.at]) < 1: as_.resisted[dtype] = as_.resisted.get(dtype, 0.0) + amount
 		credit(as_, att, total, over)
+		if truthy(dtype) and tgt.hp > 0 and not fl.get("tick", false) and has(as_, "Tidefolk", att): DragonTide.press(st, as_, tgt)
 	elif fl.has("count"):
 		fl.count.dmgDone += total
 		fl.count.over += over
@@ -2469,6 +2474,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				for a in st.bySide[att.side]:
 					if a != att and not a.dead and a.owner == att.owner and truthy(a.traits.get("growOnKill")): a.growth = minf(1.5, a.growth + float(T.frenzy))
 		if att.trHeroic: HeroAbilities.killed(st, att, b)
+		if truthy(T.get("surge")): DragonTide.surge(st, att)
 		if truthy(T.get("harvest")) and b != null:
 			b.harvest += 1
 			ab(st, "harvest", att, tgt, 0.6)
@@ -2567,7 +2573,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				stoneskin(st.sides[w.owner], w)
 				ab(st, "rise", w, w, 0.9, {"up": w.id})
 
-# whether a kill without a unit to its name is a partner's: of their Rising Tide or Thunderhead
+# whether a kill without a unit to its name is a partner's: of their Thunderhead
 static func _partners(st: Dictionary, s: SideState, fl) -> bool:
 	return fl != null and fl.has("count") and st.sides.any(func(o): return o != s and o.tagCount.values().any(func(c): return is_same(fl.count, c)))
 
@@ -3409,8 +3415,6 @@ static func step(st: Dictionary, dt: float) -> void:
 	var lord = st.get("lord")   # the last boss, once he is out of his tower
 	wearOff(st.rubble, dt)
 	# Stampede: which sides run at double speed now (6 Beastkin, the first seconds of every third round)
-	for s: SideState in st.sides:
-		if s.lv("Tidefolk") >= 2: DragonTide.tide(st, s, dt)
 	var stampede: Array[bool] = []
 	var drums: bool = st.round % int(C("stampedeEvery")) == 0 and st.t < C("stampedeTime")
 	for s: SideState in st.sides:
@@ -3446,7 +3450,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		if q > 0:
 			if q > 1:
 				attack(st, u, u.tg if q == 2 else null)
-				u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
+				u.cd = (u.ivl if not u.trPace else HeroAbilities.pace(u)) / quickened(st, u)
 			if u.pos < 0 or u.pos > L:   # flung or summoned past the end of the lane: back in, also when it only stands there
 				u.pos = clampf(u.pos, 0, L)
 				px.moved(u)
@@ -3520,7 +3524,7 @@ static func step(st: Dictionary, dt: float) -> void:
 			var hits: bool = dist(tgt, u) <= u.reachOf(tgt)
 			if u.cd <= 0 and (hits or there):   # at the tower's edge it strikes the tower while the small ones keep out of its reach
 				attack(st, u, tgt if hits else null)
-				u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
+				u.cd = (u.ivl if not u.trPace else HeroAbilities.pace(u)) / quickened(st, u)
 			if not there:
 				u.walks = true
 				u.pos += dir * u.spd * f * C("trampleSpd") * dt
@@ -3535,7 +3539,7 @@ static func step(st: Dictionary, dt: float) -> void:
 			if d <= u.reachOf(tgt):
 				if u.cd <= 0:
 					attack(st, u, tgt)
-					u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
+					u.cd = (u.ivl if not u.trPace else HeroAbilities.pace(u)) / quickened(st, u)
 			elif (u.flying or u.cloaked) and u.letsGo(tgt):
 				u.tg = null
 				u.onward(u.spd * f * dt)
@@ -3547,7 +3551,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		elif absf(tp - u.pos) <= u.rng:
 			if u.cd <= 0:
 				attack(st, u, null)
-				u.cd = u.ivl if not u.trPace else HeroAbilities.pace(u)
+				u.cd = (u.ivl if not u.trPace else HeroAbilities.pace(u)) / quickened(st, u)
 		else:
 			u.onward(u.spd * f * dt)
 		if u.pos < 0: u.pos = 0
@@ -3855,7 +3859,8 @@ static func towerFires(st: Dictionary, side: SideState, ivl: float) -> void:
 		side.towerCd = maxf(side.towerCd, -C("dt")) + ivl * (1 + C("gunWobble") * (2 * st.gunRng.next() - 1))
 		loose(st, null, side.team, tgt, "tower", side.idx, side.idx)
 		return
-	side.towerCd = ivl
+	# a team's enemy tower shoots once for every player too, at the nearest and evenly spaced (Evan, 2027-01-01: "Add the shots")
+	side.towerCd = ivl if st.players == 1 else maxf(side.towerCd, -C("dt")) + ivl / (1 + float(GD.COOP_CFG.foeTowerShots) * (st.players - 1))
 	loose(st, null, side.idx, tgt, "tower")
 	side.shotN += 1
 	if st.players == 1 and cmdV(side, "towerBreak") and side.shotN % int(cmdV(side, "towerBreak")) == 0:   # Oren: two more beside it

@@ -49,6 +49,8 @@ class Unit:
 	var stunT: float = 0.0
 	var markT: float = 0.0
 	var vulnT: float = 0.0
+	var depth: float = 0.0           # Crushing Depths (Tidefolk): how much more damage it takes for good, and whether the Abyss has had it
+	var drowned: bool = false
 	var weakT: float = 0.0
 	var burnT: float = 0.0
 	var burnDps: float = 0.0
@@ -533,7 +535,7 @@ class SideState:
 	var loadout: Array = []  # of definitions
 	var towerCount := Building.new()   # what its tower has done, counted as a building's is (its def is empty)
 	var restCount := Building.new()    # what no building of its has done: a Bone Colossus, a Greater Demon, whom a twist raised
-	var tagCount := {"Tidefolk": Building.new(), "Storm": Building.new()}   # and what a bonus did by itself: the waves of Rising Tide, Thunderhead's bolts
+	var tagCount := {"Storm": Building.new()}   # and what a bonus did by itself: Thunderhead's bolts
 	var sold: Array = []               # the buildings it sold that had fought: what their units did and still do is counted on them. For the lists the player is shown, no rule reads it
 	var champCount := Building.new()   # what the last boss himself, or the Headsman, has done
 	var giantCount := Building.new()   # what the giant has done since he joined it
@@ -559,8 +561,6 @@ class SideState:
 	var bounty: float = 0.0       # gold from bounties in the whole battle (pay)
 	var bountyRound: float = 0.0  # and since this round of combat began
 	var thunderT: float = 0.0
-	var tideT: float = 0.0        # Rising Tide: seconds since its last wave
-	var waveRound: int = 0        # Oren: the round he last sent his wave in
 	var shotN: int = 0            # Oren: how often his tower has shot
 	var thunderDmg: float = 0.0
 	# Only for the screen (battle_ui/bonus_signs.gd), nothing here reads it: what its big bonuses did since this round of combat began. A faction's

@@ -1,5 +1,5 @@
 # Dragonkin and Tidefolk (Evan, 2026-12-31): their bonuses at 2, 4 and 6, every building's ability and paths, both heroes, and Veyra. For either
-# side. Oren's wave has its own (wave_test.gd).
+# side.
 #   godot --headless --path . -s godot/tests/dragon_tide_test.gd
 extends "res://godot/tests/test.gd"
 
@@ -14,7 +14,7 @@ func run() -> bool:
 	C = GD.CFG
 	for side in 2:
 		S = side
-		_wrath(); _dragon(); _tide()
+		_wrath(); _dragon(); _depths()
 		_dragonkin(); _tidefolk()
 		_kaelith(); _nereza()
 	_whirlpool()
@@ -106,20 +106,33 @@ func _still_dragons(side: Sim.SideState) -> void:
 		ok(now.size() > 0 and now.all(func(x): return x.dragon) and now.all(func(x): return x.dragonK == Sim.C("dragonK")) and now.map(func(x): return [x.maxHp, x.dmg]) == was, "never twice: %s" % how)
 	for u in st.units: u.dead = true
 
-func _tide() -> void:
+# Crushing Depths: what each hit adds, for good, up to the maximum; whose hits; and at 6 the Abyss, once
+func _depths() -> void:
 	for lv in [2, 4, 6]:
 		battle()
 		var side: Sim.SideState = st.sides[S]
 		side.levels = {"Tidefolk": lv}
-		var own := put(true, 20, {}, {"sf": "Tidefolk"}); var other := put(true, 20, {}, {"lat": 2.0}); var e := put(false, 20)
-		for u in [own, other]: u.hp = 500
-		play(C.tideEvery - 0.1)
-		ok(own.hp == 500 and e.hp == e.maxHp, "Rising Tide: not before its time")
-		play(0.15)
-		var heals: float = 1000 * (C.tide if lv == 2 else C.tide4)
-		ok(near(own.hp, 500 + heals) and near(other.hp, 500 if lv == 2 else 500 + heals), "at %d it heals %s" % [lv, "its own" if lv == 2 else "all"])
-		ok(near(e.hp, 1000 * (1 - C.tideDmg)) if lv == 6 else e.hp == 1000, "it strikes only at 6")
-		ok(st.fx.any(func(f): return f.k == "tide" and f.s == S and f.high == (lv == 6)), "and is seen")
+		var own := put(true, 20, {}, {"sf": "Tidefolk", "dmg": 100.0}); var other := put(true, 20, {}, {"lat": 2.0, "dmg": 100.0}); var e := put(false, 20, {}, {"hp": 1e5})
+		var step: float = C.depth if lv == 2 else C.depth4; var most: float = C.depthMax if lv == 2 else C.depthMax4
+		var first := dealt(own, e); var second := dealt(own, e)
+		ok(near(second / first, 1 + step) and near(e.depth, 2 * step), "at %d each hit adds %.2f" % [lv, step])
+		e.depth = 0.0; dealt(other, e)
+		ok(near(e.depth, 0.0 if lv == 2 else step), "at %d %s" % [lv, "only its own units' hits" if lv == 2 else "every unit's"])
+		Sim.dealDamage(st, own, e, 5.0, null, {"tick": true}); hurt(e, 0.01)
+		ok(near(e.depth, 0.0 if lv == 2 else step), "burning and what no unit did add nothing")
+		e.depth = 0.0; e.drowned = false; e.stunT = 0.0; st.fx.clear()
+		for i in ceili(most / step) - 1: dealt(own, e)
+		ok(e.stunT == 0, "no stun before the maximum")
+		for i in 3: dealt(own, e)
+		ok(near(e.depth, most), "never past the maximum: %.2f" % e.depth)
+		ok((e.stunT > 0) == (lv == 6) and saw("abyss") == (lv == 6), "the Abyss only at 6")
+		if lv == 6:
+			ok(near(e.stunT, C.abyss) and side.big.get("Tidefolk", 0.0) == 1.0, "for its time, and counted")
+			e.stunT = 0.0; dealt(own, e)
+			ok(e.stunT == 0, "once for each enemy")
+			var boss := put(false, 20, {"unstoppable": true}); boss.trUnstoppable = true
+			for i in 6: dealt(own, boss)
+			ok(boss.stunT == 0 and near(boss.depth, most), "whoever can't be stunned only takes more damage")
 
 func _dragonkin() -> void:
 	# Hearth of Cinders
@@ -288,11 +301,12 @@ func _whirlpool() -> void:
 		side.levels = {"Tidefolk": 4}
 		var b := Sim.Building.new(); b.def = GD.DEF.q_whirlpool; b.level = 4; b.path = path if path != "" else null
 		side.uniq = {"q_whirlpool": b}
-		var full := put(true, 20); var low := put(true, 20, {}, {"lat": 2.0}); low.hp = 500; var e := put(false, 20)
-		play(C.tideFast + 0.05)
-		ok(near(low.hp, 600), "The Whirlpool: the wave comes every two seconds")
-		ok(near(e.hp, 1000 * (1 - (GD.DEF.q_whirlpool.paths.B.v if path == "B" else C.whirl))) and full.hp == 1000, "Riptide strikes")
-		ok((e.slowT > 0) == (path == "A"), "Flood slows")
+		var me := put(true, 20); var e := put(false, 20, {}, {"hp": 1e6}); var beside := [put(false, 20, {}, {"lat": 1.0}), put(false, 20, {}, {"lat": -1.0}), put(false, 20, {}, {"lat": 2.0})]
+		dealt(me, e)
+		ok(near(e.depth, C.depth4 * (3 if path == "B" else 2)), "The Whirlpool: each hit counts %s" % ("3 times" if path == "B" else "twice"))
+		ok(beside.filter(func(x): return near(x.depth, 2 * C.depth4)).size() == (2 if path == "A" else 0) and beside.all(func(x): return x.hp == x.maxHp), "Flood: for two nearby as well")
+		for i in 9: dealt(me, e)
+		ok(e.depth > 2 * C.depthMax4, "and there is no maximum: %.2f" % e.depth)
 
 # what counts the base: Coinwyrm Nest and The Golden Egg
 func _bases() -> void:

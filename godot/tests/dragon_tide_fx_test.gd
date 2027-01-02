@@ -1,5 +1,5 @@
 # What the Dragonkin and the Tidefolk do is seen and heard (docs/unit-abilities.md): every event their rules send is drawn from its start to its
-# end on a real battle view, leaves nothing behind and has a sound; the two waves roll from tower to tower; and what lasts on a unit is drawn while
+# end on a real battle view, leaves nothing behind and has a sound; what lasts on a unit is drawn while
 # it lasts: a flyer brought down sinks and climbs again, a Dragon is bigger and has wings, wrath and haste show.
 #   godot --headless --path . -s godot/tests/dragon_tide_fx_test.gd
 extends "res://godot/tests/test.gd"
@@ -13,7 +13,7 @@ const EVENTS := {
 	"kindle": ["dr_shadow", 0.5, "flame"], "dread": ["t_earth", 0.6, "joint"], "down": ["dr_storm", 0.5, ""], "boil": ["t_fire", 0.6, "drop"], "breath": ["n_kaelith", 0.7, "flame"],
 	"scales": ["n_kaelith", 0.4, "flame"], "wings": ["n_kaelith", 0.6, "flame"], "dragonform": ["n_kaelith", 1.0, "flame"], "dragon": ["dr_earth", 1.2, "flame"],
 	"sunthrow": ["dr_light", 0.35, "lance"], "hoard": ["dr_earth", 0.7, "coin"], "fury": ["dr_shadow", 0.5, ""], "moonmend": ["t_light", 0.6, "cut"],
-	"grasp": ["n_nereza", 0.9, "joint"], "kraken": ["n_nereza", 1.0, "joint"], "tentacle": ["n_nereza", 0.4, "joint"], "surge": ["c_pier", 0.6, "drop"],
+	"grasp": ["n_nereza", 0.9, "joint"], "kraken": ["n_nereza", 1.0, "joint"], "tentacle": ["n_nereza", 0.4, "joint"], "surge": ["c_pier", 0.6, "drop"], "abyss": ["t_earth", 1.0, "drop"],
 }
 var view
 var st: Dictionary
@@ -26,8 +26,6 @@ func run() -> bool:
 	for calm in [false, true]:
 		view.fx.calm = calm; view.power.set_calm(calm)
 		for a in EVENTS: _seen(a)
-		for k in ["tide", "high", "wave"]: for side in 2: _rolls(k, side)
-	_between()
 	_falls()
 	_leaps()
 	_dragon()
@@ -41,7 +39,6 @@ func run() -> bool:
 func _all_there() -> void:
 	var re := RegEx.create_from_string("Sim\\.ab\\(st, \"(\\w+)\"")
 	for m in re.search_all(FileAccess.get_file_as_string("res://godot/sim/dragon_tide.gd")): ok(EVENTS.has(m.get_string(1)), m.get_string(1) + " is tested here")
-	for k in ["tide", "hightide", "wave"]: ok(Sounds.EFFECT.has(k), k + " has a sound")
 
 func _lane() -> void:
 	st = Sim.newBattle(["h_earth"], Sim.rollEnemy(3))
@@ -97,49 +94,6 @@ func _seen(a: String) -> void:
 	ok(E[2] == "" or most > 0, a + " shows its " + E[2])
 	ok(_bits() == 0, "%s leaves nothing behind: %d" % [a, _bits()])
 	ok(heard[0] == 1 and Sounds.ABILITY.has(a), a + " is heard once")
-
-# a wave runs all the way from its side's tower to the other's, the big ones higher
-var _high := {}
-func _rolls(k: String, side: int) -> void:
-	_lane()
-	var mine := _put("t_earth", side, 50.0); var foe := _put("h_earth", 1 - side, 55.0)
-	st.sides[side].levels["Tidefolk"] = 4
-	view.draw(DT); view.draw(DT)
-	var from := foe.pos; var x0: float = view.units.recs[foe.id].x
-	if k == "wave": foe.pos += 8.0 * (1 if side == 0 else -1)
-	st.fx.append({"k": "wave" if k == "wave" else "tide", "s": side, "o": side, "t": 1.6 if k == "wave" else 1.2, "strip": -1, "high": k == "high"})
-	var xs := []; var top := 0.0; var held := 0.0
-	for i in 40:
-		_tick()
-		var b = view.fx.bits.swell
-		if b.n: xs.append(b.buf[3]); top = maxf(top, Vector3(b.buf[1], b.buf[5], b.buf[9]).length())
-		if i == 1:
-			held = absf(view.units.recs[foe.id].x - x0)
-			var c: Color = view.fx.abilities.sea._waves[0].col
-			ok(c.b > c.r if side == 0 else c.r > c.b, "%s is %s" % [k, "blue, yours" if side == 0 else "red, the enemy's"])
-	var who := "%s, side %d" % [k, side]
-	ok(xs.size() >= 20, "%s is seen for a second or more: %d frames" % [who, xs.size()])
-	var dir := 1.0 if side == 0 else -1.0
-	ok(range(1, xs.size()).all(func(i): return (xs[i] - xs[i - 1]) * dir > 0) and absf(xs[-1] - xs[0]) > 45.0, who + " rolls from tower to tower")
-	ok(view.fx.bits.swell.n == 0 and view.fx.abilities.sea._waves.is_empty(), who + " is gone after that")
-	if side == 0: _high[k] = top
-	elif k == "wave": ok(_high.tide < _high.high and _high.high < _high.wave, "each is higher than the one before: %s" % [_high])
-	if k == "wave":
-		ok(held < 0.5, "%s: nobody is thrown back before the water is there (%.2f)" % [who, held])
-		ok(by(view.units.recs[foe.id].x, x0 + 4.0 * dir, 0.2) and from != foe.pos, who + ": then it is where the rules have it")
-	ok(not mine.dead, who)
-
-# his button is pressed between two ticks: the picture gets the wave a frame before the units move
-func _between() -> void:
-	_lane()
-	st.sides[0].cmd = GD.RUN.COMMANDERS.filter(func(c): return c.id == "oren")[0]
-	var foe := _put("h_earth", 1, 60.0); view.draw(DT); view.draw(DT)
-	var r = view.units.recs[foe.id]; var x0: float = r.x
-	view.alpha = 0.3; Sim.DragonTide.wave(st, 0); view.draw(0.016); view.draw(0.016)
-	_tick(); _tick()
-	ok(absf(r.x - x0) < 0.3, "sent between two ticks, it still waits for the water: %.2f" % (r.x - x0))
-	for i in 40: _tick()
-	ok(by(r.x, x0 + 4.0, 0.2), "and is thrown as far: %.2f" % (r.x - x0))
 
 # brought down, it sinks without a jump, stays down, and climbs again
 func _falls() -> void:
@@ -226,3 +180,9 @@ func _lasts() -> void:
 	var before: int = view.fx.streaks.n
 	u.quickT = 2.0; _tick()
 	ok(view.fx.streaks.n > before, "whoever is hastened shows it")
+	# Crushing Depths: water under whoever was hit, more of it the deeper
+	u.quickT = 0.0
+	for i in 20: _tick()
+	var dry: int = view.fx.rings.n
+	u.depth = 0.5; _tick()
+	ok(view.fx.rings.n > dry, "a crushed enemy stands in water")

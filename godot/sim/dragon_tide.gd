@@ -1,4 +1,4 @@
-# What the Dragonkin and the Tidefolk do (Evan, 2026-12-31: "Dragonkin and tide folk", "Dragon's Wrath", "Rising Tide"): their bonuses,
+# What the Dragonkin and the Tidefolk do (Evan, 2026-12-31: "Dragonkin and tide folk", "Dragon's Wrath", "Crushing Depths", his pick of 2027-01-01 in place of Rising Tide's wave): their bonuses,
 # abilities, commanders and unique buildings. Like abilities.gd: the same rules on order and speed as in sim.gd.
 extends RefCounted
 
@@ -129,63 +129,34 @@ const STRUCK := ["kindle", "dread", "down", "coldBreath", "glare", "boil", "brea
 const CORNERED := ["hoardShield", "dragonForm"]
 const FURY := ["kingsWrath", "hotBlood"]
 
-# ---------- Rising Tide ----------
-# Every tideEvery seconds of a round (The Whirlpool: tideFast) a wave heals the side's units, at 6 it strikes every enemy as well
-static func tide(st: Dictionary, side: Sim.SideState, dt: float) -> void:
-	side.tideT += dt
+# ---------- Crushing Depths ----------
+# every hit of the side's units that lands makes its target take more damage for good, up to a maximum (The Whirlpool: each counts more than
+# once, and there is none). At 6, whoever reaches the maximum is stunned, once: the Abyss
+static func press(st: Dictionary, side: Sim.SideState, tgt: Sim.Unit) -> void:
 	var pool = side.uniq.get("q_whirlpool")
-	if side.tideT < Sim.C("tideFast" if pool != null else "tideEvery") - 1e-6: return
-	side.tideT = 0.0
-	st.fx.append({"k": "tide", "s": side.team, "o": side.idx, "t": 1.2, "strip": side.strip, "high": side.lv("Tidefolk") >= 6})
-	washed(st, side, Sim.bonusC(side, "Tidefolk", "tide"), false, side.tagCount.Tidefolk)
-	if pool != null and pool.path == "A":
-		for e: Sim.Unit in st.bySide[1 - side.team]:
-			if not e.dead and (side.strip < 0 or e.strip == side.strip): Sim.applySlow(e, 2.0, Sim.pathVal(pool))
-	var strike := (Sim.C("tideDmg") if side.lv("Tidefolk") >= 6 else 0.0) + (0.0 if pool == null else Sim.pathVal(pool) if pool.path == "B" else Sim.C("whirl"))   # High tide, The Whirlpool, Riptide
-	if strike:
-		for e: Sim.Unit in st.bySide[1 - side.team].duplicate():
-			if e.dead or (side.strip >= 0 and e.strip != side.strip): continue
-			var left := e.hp + e.shield
-			side.did("Tidefolk", minf(left, Sim.dealDamage(st, null, e, (minf(e.maxHp, Sim.C("tideLord") * side.grow) if e.lord or e.giant else e.maxHp) * strike, null, {"count": side.tagCount.Tidefolk})))
+	var n := 1.0
+	if pool != null:
+		n = Sim.pathVal(pool) if pool.path == "B" else Sim.C("whirl")
+		if pool.path == "A":
+			for e in Sim.nearestN(st, tgt.side, Sim.pt(tgt), Sim.C("whirlR"), int(Sim.pathVal(pool)), tgt): _deeper(st, side, e, n, true)
+	_deeper(st, side, tgt, n, pool != null)
 
-# a wave of the side's heals its units for this share of their health
-static func washed(st: Dictionary, side: Sim.SideState, pct: float, all: bool, count: Sim.Building) -> void:
-	for u: Sim.Unit in st.bySide[side.team]:
-		if u.dead or u.owner != side.idx or not (all or Sim.has(side, "Tidefolk", u)): continue
-		var x := u.maxHp * pct
-		var got := minf(x, u.maxHp - u.hp)
-		if got > 0:
-			u.hp += got
-			count.healed += got
+static func _deeper(st: Dictionary, side: Sim.SideState, e: Sim.Unit, n: float, endless: bool) -> void:
+	var most := Sim.bonusC(side, "Tidefolk", "depthMax")
+	var to := e.depth + n * Sim.bonusC(side, "Tidefolk", "depth")
+	e.depth = to if endless else maxf(e.depth, minf(to, most))   # a partner's may have gone deeper
+	if e.drowned or side.lv("Tidefolk") < 6 or e.depth < most - 1e-6 or e.trUnstoppable: return
+	e.drowned = true
+	Sim.stun(e, Sim.C("abyss"))
+	side.did("Tidefolk", 1)
+	Sim.ab(st, "abyss", e, e, 1.0)
 
 # ---------- Oren Highwater ----------
-# Once a round, in the middle of the fight, his wave throws every enemy back and heals his units
-static func canWave(st: Dictionary, si: int) -> bool:
-	var s: Sim.SideState = st.sides[si]
-	return st.phase == "combat" and Sim.cmdV(s, "wave") > 0 and s.waveRound != st.round
-
-static func wave(st: Dictionary, si: int) -> bool:
-	if not canWave(st, si): return false
-	var s: Sim.SideState = st.sides[si]
-	s.waveRound = st.round
-	var px = st.get("posIndex")
-	var dir := 1 if s.team == 0 else -1
-	for e: Sim.Unit in st.bySide[1 - s.team]:
-		if e.dead or e.lord or e.giant or e.trUnstoppable or e.dugT > 0 or (s.strip >= 0 and e.strip != s.strip): continue
-		e.pos = clampf(e.pos + dir * Sim.cmdV(s, "wave"), 0.0, st.laneLen)
-		e.tg = null; e.tt = 0.0; e.wait = null
-		if st.has("giant"): e.wall = Sim.walled(st, e)
-		if px != null: px.moved(e)
-		Sim.stun(e, Sim.cmdV(s, "waveStun"))
-	washed(st, s, Sim.cmdV(s, "waveHeal"), true, s.restCount)
-	for u: Sim.Unit in st.bySide[s.team]:
-		if u.dead or u.owner != si or not u.traits.has("surge"): continue
-		hasten(u, 1.0, float(u.traits.surge))
-		if u.traits.has("surf"): u.shield = maxf(u.shield, u.maxHp * float(u.traits.surf))
-		Sim.ab(st, "surge", u, u, 0.6)
-	st.fx.append({"k": "wave", "s": s.team, "o": si, "t": 1.6, "strip": s.strip})
-	Sim.logAct(st, si, ["wave", st.tickN])
-	return true
+# What a Wavebreaker's kill gives it
+static func surge(st: Dictionary, u: Sim.Unit) -> void:
+	hasten(u, 1.0, float(u.traits.surge))
+	if u.traits.has("surf"): u.shield = maxf(u.shield, u.maxHp * float(u.traits.surf))
+	Sim.ab(st, "surge", u, u, 0.6)
 
 # ---------- abilities on a timer (hero_abilities.gd timed) ----------
 static func timed(st: Dictionary, u: Sim.Unit) -> void:
