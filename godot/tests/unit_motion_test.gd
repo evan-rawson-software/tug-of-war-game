@@ -38,7 +38,7 @@ func battle(seed_value: int) -> Array:
 	return [Sim.newBattle(pool, Sim.rollEnemy(seed_value), sc.opts), sc, pool]
 
 # a Frostwing that nothing holds and that has nobody to fight, not at the enemy tower or the sleeping giant yet
-func free(st: Dictionary, u) -> bool:
+func loose(st: Dictionary, u) -> bool:
 	return not u.dead and u.flying and u.trBackline and u.tg == null and u.wait == null and maxf(maxf(u.frozenT, u.stunT), maxf(u.riseT, u.dragT)) <= 0 \
 		and absf((u.wall if u.wall >= 0 else Sim.enemyTowerPos(st, u.side)) - u.pos) > u.rng
 
@@ -54,7 +54,7 @@ func rules(seed_value: int) -> void:
 			var was := {}
 			for u in st.units:
 				u.rad = 1e-9   # bodies almost without width don't push, so what is left is the unit's own move
-				was[u.id] = [u.pos, u.lat, free(st, u), u.dugT > 0, u.dragT > 0]
+				was[u.id] = [u.pos, u.lat, loose(st, u), u.dugT > 0, u.dragT > 0]
 			var old: Array = st.fx.duplicate()
 			Sim.tick(st, dt)
 			count.ticks += 1
@@ -75,9 +75,9 @@ func rules(seed_value: int) -> void:
 				var own: float = u.spd * float(GD.CFG.stampedeMult) * dt + 1e-6
 				var dp: float = (u.pos - w[0]) * (1 if u.side == 0 else -1)
 				var dl: float = u.lat - w[1]
-				if w[2] and free(st, u):
+				if w[2] and loose(st, u):
 					count.onward += 1
-					if dp <= 0: fail("doesn't fly on", u.name, where, -dp)
+					if dp <= 0 and not (u.alone and dp < 0): fail("doesn't fly on", u.name, where, -dp)   # the last of its army turns back for who is past it
 				var d := sqrt(dp * dp + dl * dl)
 				if d <= own + 0.012: continue   # two on exactly the same spot (a goblin flung onto another) are set a centimetre apart
 				if steps.has(u.id): count.steps += 1; continue
