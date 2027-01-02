@@ -1,6 +1,6 @@
 # What the Dragonkin and the Tidefolk do, as it is seen (the rules and every event: godot/sim/dragon_tide.gd; the list: docs/unit-abilities.md).
 # battle_abilities.gd asks here first for each of its events: burst() as one starts, draw() every frame while it lives, state() for what lasts on
-# a unit. The two waves (Rising Tide's and Oren's) are no unit's and roll on their own here. It draws with battle_abilities.gd's brushes and the
+# a unit. Oren's wave is no unit's and rolls on its own here. It draws with battle_abilities.gd's brushes and the
 # small shapes of small_shots.gd: fire is the Dragonkin's, water the Tidefolk's.
 extends RefCounted
 
@@ -18,15 +18,13 @@ const INKY := Color("#3b2a5c")
 const MOON := Color("#9db8ff")
 const MIST := Color("#f4f1ea")
 const HOARD := Color("#ffd23e")
-# the waves: seconds from tower to tower, how high, how long, their colour. A Rising Tide comes every 5 seconds or 3, so it stays low
-const TIDE := [1.5, 0.42, 0.55, Color("#7fd6f0")]
-const HIGH := [1.5, 1.2, 1.1, Color("#45b8de")]
+# his wave: seconds from tower to tower, how high, how long, its colour
 const OREN := [1.1, 2.9, 2.0, Color("#2f9fd0")]
 const WET := 24                       # the most units one wave splashes about
 
 var ab                                # battle_abilities.gd
 var fx                                # battle_fx.gd
-var _waves: Array = []                # [{f, k (its row above), side, t, x: where it is, wet: units it has splashed}]
+var _waves: Array = []                # [{f, k (OREN), side, t, x: where it is, wet: units it has splashed}]
 var _bits: Array = []                 # small shapes in the air: [shape, place, speed, fall, age, life, size, colour, turn]
 var _wrath: Array = []                # by side: whether it has Dragon's Wrath
 
@@ -113,6 +111,8 @@ func burst(name: String, f: Dictionary, s: Dictionary, units) -> bool:
 		"tentacle": fx.puffs(low, INKY, 3, 0.4, 0.45, 0.5, 0.4, 0.6); _throw("drop", low, 3, 2.0, 3.5, 0.24, DEEP, 0.45)
 		# Wavebreakers, as Oren's wave carries them
 		"surge": _throw("drop", low, 4, 1.8, 4.2, 0.26, WATER, 0.5)
+		# Crushing Depths at 6: the Abyss closes over it
+		"abyss": fx.flash(A, Color("#9fe4ff"), 2.6, 0.2); fx.puffs(low, FOAM, 5, 0.7, 0.6, 1.0, 0.8, 0.7); _throw("drop", low, 9, 2.8, 6.0, 0.32, WATER, 0.7)
 		_: return false
 	return true
 
@@ -254,6 +254,14 @@ func draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt: 
 		"surge":
 			var r = _live(units, f.get("id"))
 			if r != null: var R: float = r.size * (0.6 + 0.9 * _ease(k)); ab._ring(r.x, r.z, R, R * 0.9, WATER, (1 - k) * 1.2)
+		"abyss":  # a whirl opens under it, and water stands round it and falls in on it
+			var r = _live(units, f.get("id"))
+			if r == null: return true
+			var top: float = units.top_of(r); var on := _ease(k * 4.0) * minf(1.0, (1 - k) * 3.0); var R: float = r.size * (1.9 - 0.9 * _ease(k))
+			fx.shadows.add(Vector3(r.x, 0.045, r.z), 4.2 * r.size * on, Color(1, 1, 1, 0.95)); ab._ring(r.x, r.z, R, R * 0.9, WATER, on * 1.2, 0.08); ab._ring(r.x, r.z, R * 0.6, R * 0.55, FOAM, on * 0.9, 0.085)
+			for i in 9:
+				var a := i * TAU / 9 + k * 6.0; var h := top * (0.75 + 0.35 * (i % 2)) * on; var foot := Vector3(r.x + cos(a) * R, 0.05, r.z + sin(a) * R * 0.9)
+				ab._stroke(foot + eye.z * 0.4, foot.lerp(Vector3(r.x, 0, r.z), 0.25) + Vector3(0, h, 0) + eye.z * 0.4, 0.17 * r.size, Color("#4fc0e6") if i % 3 else FOAM, on * 0.9)
 		_: return false
 	return true
 
@@ -273,6 +281,7 @@ func look(st: Dictionary) -> void:
 
 func state(r, u, top: float, size: float, sdt: float, t: float, units) -> void:
 	if r.turned or u.dragon: _dragon(r, top, size, sdt)
+	if u.depth > 0.0: _deep(r, u, top, size, sdt, t)
 	if u.quickT > 0.0: _quick(r, u, top, size, t)
 	if u.hp < u.maxHp * 0.95 and (u.trFury or u.owner < _wrath.size() and _wrath[u.owner] and Sim.has(units._st.sides[u.owner], "Dragonkin", u)):
 		# Dragon's Wrath: the more it has lost, the hotter it glows
@@ -288,6 +297,14 @@ func _quick(r, u, top: float, size: float, t: float) -> void:
 		var q := fmod(t * (1.3 if fx.calm else 3.0) + i * 0.37 + r.id * 0.13, 1.0); var p: Vector3 = Vector3(r.x, top * (0.22 + 0.27 * i), r.z) + back * size * (0.45 + 0.7 * q) + fx._eye().z * 0.3
 		ab._stroke(p, p + back * size * 0.75 * sin(PI * q), 0.08 * size, c, on * sin(PI * q))
 
+# Crushing Depths: dark water gathers under it, wider and deeper the more damage it takes, and drips off it
+func _deep(r, u, top: float, size: float, sdt: float, t: float) -> void:
+	var k: float = minf(1.0, u.depth / Sim.C("depthMax4")); var R: float = size * (0.75 + 0.75 * k)
+	fx.shadows.add(Vector3(r.x, 0.05, r.z), R * 2.6, Color(1, 1, 1, 0.5 + 0.4 * k)); ab._ring(r.x, r.z, R * 0.66, R * 0.58, Color("#2a86c8"), 0.5 + 0.5 * k, 0.062)
+	ab._ring(r.x, r.z, R, R * 0.88, WATER, 0.45 + 0.45 * k, 0.065)
+	var q := fmod(t * (0.5 if fx.calm else 0.9) + r.id * 0.37, 1.0); ab._ring(r.x, r.z, R * (1.0 - 0.75 * q), R * 0.88 * (1.0 - 0.75 * q), FOAM, 0.55 * k * sin(PI * q), 0.07)   # it draws in
+	if sdt > 0 and randf() < sdt * 5.0 * k: _throw("drop", Vector3(r.x, top * 0.7, r.z), 1, 0.5, 0.6, 0.2 * size, WATER, 0.5)
+
 # whoever became a Dragon stands in a hot light, and embers rise round it
 func _dragon(r, top: float, size: float, sdt: float) -> void:
 	ab._glow_ground(r.x, r.z, size * 1.6, size * 1.5, FIRE, 0.4 * r.form)
@@ -299,14 +316,13 @@ func turned(r, fighting: bool, units) -> void:
 	_throw("flame", p, 12, 4.2, 4.5, 0.6, FIRE, 0.7, -6.0, 0.8)
 	if fighting: fx.flash(p, Color("#ffb15a"), 4.6, 0.3); fx.sparks(p, EMBER, 14, 7, 0.7, 0.14, -4, 1.2); fx.shake(0.14)
 
-# ---------- the waves ----------
+# ---------- his wave ----------
 func start(f: Dictionary, units) -> void:
-	var W: Array = OREN if f.k == "wave" else HIGH if f.get("high", false) else TIDE
+	var W: Array = OREN
 	var w := {"f": f, "k": W, "side": int(f.s), "t": 0.0, "wet": 0}
 	w["col"] = W[3] if w.side == 0 else W[3].lerp(units.team_col(1).lightened(0.25), 0.85)   # the enemy's has their colour
 	w.x = _reach(w, 0.0); _waves.append(w)
-	fx.heard.emit("hightide" if W == HIGH else str(f.k), Vector3(w.x, 1.0, 0.0))
-	if f.k != "wave": return
+	fx.heard.emit("wave", Vector3(w.x, 1.0, 0.0))
 	var x0: float = _reach(w, 0.0); var x1: float = _reach(w, 1.0)
 	units.sweep(f, func(x: float) -> float: return clampf((x - x0) / (x1 - x0), 0.0, 1.0) * W[0])
 	fx.shake(0.2)
@@ -357,13 +373,12 @@ func _roll(w: Dictionary, k: float, dt: float) -> void:
 # whoever it has just gone over: those it heals shine, and the enemies it strikes are splashed
 func _wet(w: Dictionary, was: float, st: Dictionary, units) -> void:
 	if w.x == was or w.wet >= WET: return
-	var lo := minf(was, w.x); var hi := maxf(was, w.x); var big: bool = w.f.k == "wave"; var strip := int(w.f.get("strip", -1))
+	var lo := minf(was, w.x); var hi := maxf(was, w.x); var strip := int(w.f.get("strip", -1))
 	for r in units.recs.values():
 		if r.x < lo or r.x >= hi or r.dying >= 0 or strip >= 0 and r.u.strip != strip: continue
 		if r.side == w.side:
-			if r.u.owner != int(w.f.o) or not (big or Sim.has(st.sides[int(w.f.o)], "Tidefolk", r.u)): continue
-			fx.sparks(Vector3(r.x, 0.4, r.z), Color("#8ff0c8"), 2 if not big else 4, 1.6, 0.6, 0.1 * r.size, 2.4, 1.4); ab._glow(Vector3(r.x, units.top_of(r) * 0.5, r.z), 1.8 * r.size, ab._c("heal"), 0.5)
-		elif big or w.f.get("high", false): _throw("drop", Vector3(r.x, 0.5, r.z), 3 if big else 2, 1.8, 3.6, 0.28, w.col, 0.45); fx.puffs(Vector3(r.x, 0.3, r.z), FOAM, 1, 0.5, 0.45, 0.4, 0.8, 0.6)
-		else: continue
+			if r.u.owner != int(w.f.o): continue
+			fx.sparks(Vector3(r.x, 0.4, r.z), Color("#8ff0c8"), 4, 1.6, 0.6, 0.1 * r.size, 2.4, 1.4); ab._glow(Vector3(r.x, units.top_of(r) * 0.5, r.z), 1.8 * r.size, ab._c("heal"), 0.5)
+		else: _throw("drop", Vector3(r.x, 0.5, r.z), 3, 1.8, 3.6, 0.28, w.col, 0.45); fx.puffs(Vector3(r.x, 0.3, r.z), FOAM, 1, 0.5, 0.45, 0.4, 0.8, 0.6)
 		w.wet += 1
 		if w.wet >= WET: return

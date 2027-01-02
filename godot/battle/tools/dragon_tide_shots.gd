@@ -24,8 +24,8 @@ const PLAYS := {
 	"grasp": ["grasp", [0.1, 0.25, 0.45, 0.68], [["n_nereza", 0, -2, 0, 3, {"grasp": {"every": 8.0, "n": 3, "r": 32.0, "pull": 12.0}}], ["t_earth", 0, 3, 0, 9], ["h_fire", 1, 20, -2, 5], ["h_fire", 1, 21, 0, 5], ["h_fire", 1, 20, 3, 5]] + FOES],
 	"kraken": ["kraken", [0.08, 0.2, 0.4, 0.75], [["n_nereza", 0, -4, 0, 3, {"kraken": {"every": 10.0, "n": 5, "mult": 0.1, "t": 1.0}}], ["t_earth", 0, 3, 0, 9]] + FOES],
 	"tentacle": ["tentacle", [0.05, 0.14, 0.25, 0.34], [["n_nereza", 0, -4, 0, 3, {"splash": {"r": 3.0, "pct": 0.5}, "tentacle": true}], ["t_earth", 0, 3, 0, 9]] + FOES],
-	"tide": ["tide", [0.35, 0.6, 0.85], [["t_earth", 0, 3, 0, 5], ["c_pier", 0, 3, 2, 5], ["c_pier", 0, 3, -2, 5]] + FOES],
-	"high": ["tide", [0.35, 0.6, 0.85], [["t_earth", 0, 3, 0, 5], ["c_pier", 0, 3, 2, 5], ["c_pier", 0, 3, -2, 5]] + FOES],
+	"depths": ["", [0.3, 1.2, 2.2, 3.2], [["t_earth", 0, 3, 0, 9], ["c_pier", 0, 3, 2, 9], ["c_pier", 0, 3, -2, 9]] + FOES],
+	"abyss": ["abyss", [0.08, 0.25, 0.5, 0.8], [["t_earth", 0, 3, 0, 9], ["c_pier", 0, 3, 2, 9], ["c_pier", 0, 3, -2, 9]] + FOES],
 	"wave": ["wave", [0.25, 0.45, 0.6, 0.8, 1.2], [["t_earth", 0, 3, 0, 5], ["c_pier", 0, 3, 2, 5, {}], ["c_pier", 0, 3, -2, 5, {}]] + FOES],
 }
 
@@ -60,7 +60,7 @@ func _play(id: String) -> void:
 	var side = st.sides[0]
 	if id in ["dragon"]: side.levels["Dragonkin"] = 6
 	elif id == "wrath": side.levels["Dragonkin"] = 4
-	elif id in ["tide", "high"]: side.levels["Tidefolk"] = 6 if id == "high" else 2; side.tideT = 4.0
+	elif id in ["depths", "abyss"]: side.levels["Tidefolk"] = 6 if id == "abyss" else 4
 	elif id == "wave": side.cmd = GD.RUN.COMMANDERS.filter(func(c): return c.id == "oren")[0]
 	for c in row[2]:
 		var def: Dictionary = GD.DEF[c[0]]; var spec: Dictionary = def.unit.duplicate(true); spec.hp = float(spec.hp) * c[4]
