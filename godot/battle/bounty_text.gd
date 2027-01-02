@@ -27,6 +27,8 @@ const EDGE := Color(0.13, 0.07, 0.03, 0.95)
 const UP := 1.9         # metres over the ground it starts, and over a flyer's
 const UP_AIR := 3.4
 
+signal gate_gold(at: Vector3)   # yours for a mark of the enemy tower's: for the ears
+
 var view                # battle_view.gd
 var way := L.Way.new()        # where the lanes lie (battle_view.gd sets it; the unit stage has one straight lane)
 var on := false
@@ -72,7 +74,7 @@ func step(st: Dictionary, rdt: float) -> void:
 func _earn(g: Dictionary) -> void:
 	var gate: bool = g.get("gate", false)
 	var x := {"n": int(g.n), "gate": gate, "age": 0.0, "bump": POP, "off": Vector2.ZERO, "at": Vector3.ZERO}
-	if gate: x.at = view.field.towers[1].bar - Vector3(0, 0.6, 0)
+	if gate: x.at = view.field.towers[1].bar - Vector3(0, 0.6, 0); gate_gold.emit(x.at)
 	else: x.at = way.at(g.pos, g.lat, UP_AIR if g.get("air", false) else UP)
 	var p := place(x)
 	if p == Vector2.INF: live.append(x); return   # behind the camera
