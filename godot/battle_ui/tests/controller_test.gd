@@ -31,7 +31,7 @@ func as_spawned() -> int:
 		s.playerIds = [id]
 		s.opts.player = {"rules": {} if rule == "" else {rule: 3 if rule == "nest" else true}}
 		var c = Ctl.new(); c.start(s)
-		if rule == "egg": c.st.round = int(Run.GD.CFG.eggEvery)
+		if rule == "egg": c.st.round = int(Ctl.Sim.GD.CFG.eggEvery)
 		c.pick_card(id)
 		var card: String = c.info().stats
 		c.cell_tap(3, 3); c.select_building(c.side().placed[0].uid)
