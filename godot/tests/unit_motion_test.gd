@@ -1,7 +1,7 @@
 # Units never teleport, in the rules or on the screen (Evan, 2026-12-21: "I notice sometimes my units teleport
 # backwards"). First the rules, then the drawing:
 # 1. In every tick a unit moves no farther than its own speed allows, except by the displacements the rules intend (Set
-#    spears' knockback, an assassin's step to the back line, bodies pushing each other apart), a dive happens once, and a Frostwing with nobody
+#    spears' knockback, an assassin's step to the back line, bodies pushing each other apart), a dive happens once, and a flyer with nobody
 #    to fight flies on in every tick (2027-01-01: "I dont want them sitting still waiting for other units to move towards the enemy tower").
 # 2. battle_units.gd drawn at 60 frames a second, at 1x, 2x and 4x speed and with pauses: no unit's place ever pops (even
 #    those intended displacements are slid), none is drawn going back while the battle moves it forward, and a unit that
@@ -37,9 +37,9 @@ func battle(seed_value: int) -> Array:
 		if not id in pool and pool.size() < 6: pool.append(id)
 	return [Sim.newBattle(pool, Sim.rollEnemy(seed_value), sc.opts), sc, pool]
 
-# a Frostwing that nothing holds and that has nobody to fight, not at the enemy tower or the sleeping giant yet
+# a flyer that nothing holds and that has nobody to fight, not at the enemy tower or the sleeping giant yet
 func loose(st: Dictionary, u) -> bool:
-	return not u.dead and u.flying and u.trBackline and u.tg == null and u.wait == null and maxf(maxf(u.frozenT, u.stunT), maxf(u.riseT, u.dragT)) <= 0 \
+	return not u.dead and u.flying and u.tg == null and u.wait == null and maxf(maxf(u.frozenT, u.stunT), maxf(u.riseT, u.dragT)) <= 0 \
 		and absf((u.wall if u.wall >= 0 else Sim.enemyTowerPos(st, u.side)) - u.pos) > u.rng
 
 func rules(seed_value: int) -> void:
@@ -195,7 +195,7 @@ func _run() -> void:
 	for k in ["dives", "onward", "knocks", "steps"]:
 		if count[k] == 0 and n > 0: bad[k] = true; print("the battles never showed: ", k)
 	if bad.is_empty():
-		print("unit motion: %d battles, %d ticks, no teleports; %d dives; Frostwings flew on in all %d ticks with nobody to fight; %d knockbacks" % [n, count.ticks, count.dives, count.onward, count.knocks])
+		print("unit motion: %d battles, %d ticks, no teleports; %d dives; flyers flew on in all %d ticks with nobody to fight; %d knockbacks" % [n, count.ticks, count.dives, count.onward, count.knocks])
 		print("drawing: %d battles, %d frames, no pops (largest step past a unit's own speed %.2f m)" % [m, count.frames, worst])
 	else: print("unit motion: FAILED")
 	quit(0 if bad.is_empty() else 1)

@@ -3165,7 +3165,6 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	var hits = 2 if (as_.lv("Elves") >= 6 and (u.atk + 1) % int(C("doubleEvery")) == 0 and not u.lord) else 1
 	var tower: bool = tgt == null
 	var giant: bool = tower and u.wall >= 0   # who sleeps before it
-	if tower and not giant and not u.flying: st.sides[u.side].siegeT[u.strip] = st.time + C("siegeTime")
 	var T: Dictionary = u.traits
 	u.struck = Vector3(st.giant.pos, u.lat * 0.8, 3) if giant else Vector3(enemyTowerPos(st, u.side), u.lat, 2) if tower else Vector3(tgt.pos, tgt.lat, 1 if tgt.flying else 0)
 	var shot: Shot = loose(st, u, u.owner, tgt, u.kind) if u.rng > 4 and (tower or not truthy(T.get("spray"))) else null
@@ -3305,50 +3304,19 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	if seek == null: u.wait = hid
 	return seek
 
-# Where a flyer goes with nobody to fight. It fights with its army and doesn't go for the enemy tower alone (Evan, 2026-12-25: "The flyers in
-# particular just fly into the enemy tower and die. They should keep fighting the enemies that can't attack them"): up to its front unit on the
-# ground, or back to it when the front lines fight close by; home while its own tower is struck; else it waits where it is, out of the enemy
-# tower's reach. Once one on the ground strikes the tower, so does it. With only flyers left on the lane it goes after the enemies it can strike,
-# however far they have walked past it (Evan, 2026-12-26: "if only flyers are left, the enemy just marches towards the tower and the flyers
-# kind of slowly go with it"), and with none of those for the tower. It only waits while somebody of its army lives on the ground in its own lane
-# (Evan, 2026-12-27, in a split lane: "my frostwings spawned at the bottom lane [...] are just sitting at my tower", and 2026-12-28: "when my
-# opponents wave only had wyvern riders left they just stood still and didnt go towards my tower").
-# A Frostwing never waits: with nobody to fight it flies for the enemy tower, like units on foot (Evan, 2027-01-01: "Remove frostwings special
-# pathing logic. I dont want them sitting still waiting for other units to move towards the enemy tower").
-static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> void:
-	var tower := enemyTowerPos(st, u.side)
-	var s: SideState = st.sides[u.side]
+# Where a flyer goes with nobody to fight: to the enemy tower, like units on foot. It never waits for its army (Evan, 2027-01-01, on Frostwings: "I
+# dont want them sitting still waiting for other units to move towards the enemy tower", and then on the others: "Yes, stop them too"). With only
+# flyers left on the lane it turns back for the enemies it can strike, however far they have walked past it (Evan, 2026-12-26: "if only flyers are
+# left, the enemy just marches towards the tower and the flyers kind of slowly go with it").
+static func flyerGoal(st: Dictionary, u: Unit, front, lord: bool) -> void:
 	u.line = front if front != null else -1.0
 	# whoever it is after when the next of its army walk out of the base, it stays after till they are near
 	u.alone = front == null or (u.alone and u.tg != null and absf(front - u.pos) > C("flyBack"))
 	u.sight = C("sight") + (u.rng if u.alone else 0.0)   # it looks further than it strikes, or it would lose whoever walks out of its reach
-	u.goal = tower
-	if lord or u.wall >= 0: return   # with nobody to fight it strikes the sleeping giant (Unit.onward)
-	if u.alone and u.tg == null:
-		var past := pastIt(st, u)
-		if past != null:
-			u.goal = past.pos
-			return
-	if u.trBackline: return
-	if s.siegeT.max() > st.time or (front == null and not onFoot(st, u)): return   # the tower is the same one from every lane
-	var gap: float = absf(tower - u.pos)
-	var lead := C("towerRng") + 1.0   # how near the tower it may wait
-	if front != null:
-		var ahead: bool = u.pos > front if u.side == 0 else u.pos < front
-		if not ahead or (met and absf(front - u.pos) <= C("flyBack")):
-			u.goal = front
-			return
-		lead = minf(lead, absf(tower - front))
-	if st.sides[1 - u.side].siegeT[u.strip] > st.time:   # from another lane it couldn't reach whoever strikes it
-		u.goal = st.laneLen - tower
-		return
-	u.goal = u.pos if gap >= lead else absf(tower - lead)
-
-# whether somebody of its army lives on the ground in its lane, also in a tunnel or on a hook, where the front line doesn't count them
-static func onFoot(st: Dictionary, u: Unit) -> bool:
-	for a: Unit in st.bySide[u.side]:
-		if not a.dead and not a.flying and a.strip == u.strip: return true
-	return false
+	u.goal = enemyTowerPos(st, u.side)
+	if not u.alone or u.tg != null or lord or u.wall >= 0: return   # with nobody to fight it strikes the sleeping giant (Unit.onward)
+	var past := pastIt(st, u)
+	if past != null: u.goal = past.pos
 
 # the enemy it can strike that is nearest its own tower, when that one is already past it: an army of only flyers turns back for it, however far
 static func pastIt(st: Dictionary, u: Unit) -> Unit:
@@ -3429,7 +3397,7 @@ static func step(st: Dictionary, dt: float) -> void:
 		if st.strips:
 			var own: Array = fronts[u.strip]
 			front = own[0]; met = own[1]
-		if u.flying: flyerGoal(st, u, front[u.side], met, lord != null)
+		if u.flying: flyerGoal(st, u, front[u.side], lord != null)
 		var foe: int = 1 - u.side
 		var elf: int = elvesLv[u.owner]
 		var swift: float = px.swift[u.owner]
