@@ -190,3 +190,14 @@ In the `critic-pass-28` folder beside this report. They are drawn coarse without
 4. The win screen after tier 4.
 5. Round 14 of a fight where nothing moves.
 6. Counts that fall now say so, before and after.
+
+## What Evan answered (Jan 1 and 2)
+| Suggestion | Answer |
+|---|---|
+| 1. Ilvane changes her tower's element every round | "Not yet" |
+| 2. The Tidefolk wave hurts from four buildings on | "I don't like the tidefolk wave, let's change it", then "Crushing Depths" and "Put it in": in the game, rules version 91 |
+| 3. Split Lane shows which enemy buildings use each lane | "Not yet" |
+| 4. One of Fenja's tamed units stays after a win | "Not yet" |
+| 5. Pell's first shop always has a pair | "Not yet" |
+
+Don't ask again about a "Not yet" until Evan brings it up.
