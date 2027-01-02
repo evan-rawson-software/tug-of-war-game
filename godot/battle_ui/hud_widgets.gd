@@ -4,6 +4,8 @@ extends RefCounted
 
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+const CT := preload("res://godot/ui/core/card_text.gd")
 
 # a health or timer bar: a dark ink rim, a track, a cream strip for damage just taken, the fill with a highlight
 class Bar extends Control:
@@ -41,6 +43,28 @@ class Bar extends Control:
 		var rim := Overlay.pill(-2.5, -2.5, w + 5, h + 5); rim.append(rim[0])
 		draw_polyline(rim, Color("#d9a441"), 1.5, true)
 		if notch > 0: Overlay.flame(self, Vector2(w * notch, h * 1.1), h * 1.1)   # under the numbers
+
+# a hero's experience toward his next level, with the numbers in it
+class XpBar extends Control:
+	var _f := 0.0
+	var _text := ""
+	func show_for(side, def: Dictionary) -> void:
+		visible = Sim.isHero(def)
+		if not visible: return
+		var x: Array = Sim.HeroXp.toward(side, def)
+		_f = float(x[0]) / x[1]; _text = "%s/%s XP" % [CT.whole(x[0]), CT.whole(x[1])]
+		custom_minimum_size = Vector2(UI.px(150), UI.font("bold").get_height(UI.fs(14)) + UI.px(4))
+		size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; mouse_filter = Control.MOUSE_FILTER_IGNORE
+		queue_redraw()
+	func _draw() -> void:
+		var h := size.y - 4.0; var w := size.x - 4.0
+		draw_colored_polygon(Overlay.pill(0, 0, w + 4, h + 4), Color(0.08, 0.05, 0.06, 0.95))
+		draw_colored_polygon(Overlay.pill(2, 2, w, h), Color("#3a3040"))
+		if _f > 0: draw_colored_polygon(Overlay.pill(2, 2, maxf(h, w * _f), h), Overlay.XP.darkened(0.25))
+		var f: Font = UI.font("bold"); var fs := UI.fs(14)
+		var at := Vector2((size.x - f.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) / 2.0, (size.y + f.get_ascent(fs) - f.get_descent(fs)) / 2.0)
+		draw_string_outline(f, at, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.px(4), Color(0.08, 0.05, 0.06))
+		draw_string(f, at, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#fff6d8"))
 
 # one lane's: a small one with the numbers in it, a side without units has none
 class ArmyBar extends Control:

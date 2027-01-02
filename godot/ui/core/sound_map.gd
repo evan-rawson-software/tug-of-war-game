@@ -31,7 +31,7 @@ const ABILITY := {
 	"snap": ["snap", 1.0], "split": ["pop", 1.0], "charge": ["charge", 1.0], "hook": ["chain", 1.0], "cinder": ["blast", 0.9], "blaze": ["blast", 0.7], "meltdown": ["steam", 1.0],
 	"clap4": ["thunder", 0.6], "hammer": ["hammer", 1.0],
 	"riposte": ["parry", 1.0], "vanish": ["shadow", 0.6], "bark": ["bark", 0.8], "rebirth": ["bless", 0.9], "undying": ["roar", 0.6], "trophy": ["bones", 0.25], "blizzard": ["frost", 1.2], "inferno": ["glaive", 1.0], "harpoon": ["harpoon", 0.9],
-	"lance": ["lance", 1.0], "lance_hit": ["light", 1.2], "sunburst": ["heal", 1.0], "mend": ["heal", 0.3], "renew": ["heal", 0.4], "field": ["ward", 0.9], "rebuild": ["rebuild", 1.0], "wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5], "relight": ["bless", 0.6],
+	"lance": ["lance", 1.0], "lance_hit": ["light", 1.2], "sunburst": ["heal", 1.0], "mend": ["heal", 0.3], "renew": ["heal", 0.4], "levelup": ["ui_upgrade", 1.0], "field": ["ward", 0.9], "rebuild": ["rebuild", 1.0], "wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5], "relight": ["bless", 0.6],
 	"grave": ["bones", 0.9], "rise": ["bones", 0.9], "reassemble": ["rebuild", 0.8], "dive": ["dive", 1.0], "blink": ["blink", 0.9], "gdive": ["dive", 1.0],
 	# Dragonkin and Tidefolk (godot/battle/dragon_tide_fx.gd)
 	"kindle": ["fire", 0.9], "dread": ["shadow", 0.9], "down": ["zap", 0.9], "boil": ["steam", 0.8], "breath": ["breath", 1.0], "sunthrow": ["light", 0.7], "hoard": ["ward", 1.0],

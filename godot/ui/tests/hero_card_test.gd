@@ -136,6 +136,7 @@ func battle() -> void:
 		var u: Dictionary = ctl.unit_info()
 		var names: Array = def.abilities.slice(0, n).map(func(a): return a.name)
 		ok(u.name == def.unit.name and u.ability == "" and u.chips.filter(func(c): return c.tip in def.abilities.slice(0, n).map(func(a): return a.text)).size() == n, "%s's panel: a chip for each ability: %s" % [u.name, u.chips.map(func(c): return c.t)])
+		ok("XP" in u.chips[0].t and "nearby" in u.chips[0].tip, "%s's panel shows his experience: %s" % [u.name, u.chips[0]])
 		ok(u.chips.size() == n + 1, "%s's panel says none of them twice: %s" % [u.name, u.chips.map(func(c): return c.t)])
 		for k in h.traits: ok(not u.chips.any(func(c): return c.t == k), "%s's panel shows no raw %s" % [u.name, k])
 		ok(ctl.trait_words(h.traits).all(func(w): return w != "" and w[0] == w[0].to_upper()), "%s's traits read as names: %s" % [u.name, ctl.trait_words(h.traits)])
@@ -148,7 +149,7 @@ func battle() -> void:
 	main.battle_node.queue_free(); main.battle_node = null
 	main.to_title(); await frames(4)
 
-# one of them in hand, then placed and upgraded to level 7
+# one of them in hand, then placed, and with experience up to level 7
 func built(def: Dictionary) -> void:
 	var ctl = main.battle_node.ctl; var hud = main.battle_node.hud
 	ok(ctl.def_of_unit(def.unit.name).get("id") == def.id, "the console knows whose unit %s is" % def.unit.name)
@@ -162,14 +163,16 @@ func built(def: Dictionary) -> void:
 	ctl.cell_tap(spot[0].x, spot[0].y)
 	var b = ctl.side().placed[-1]
 	ctl.select_building(b.uid); await frames(3)
+	var HeroXp: GDScript = Sim.HeroXp
 	while b.level < 7:
 		var at := "%s, level %d" % [def.name, b.level]
 		var next: Dictionary = def.abilities[b.level] if b.level < 5 else {}
-		ok(not ctl.info().picking and hud.command("PathA") == null and hud.command("Upgrade") != null, at + ": no path to pick")
+		ok(not ctl.info().picking and hud.command("PathA") == null and hud.command("Upgrade") == null and not ctl.upgrade(), at + ": no path to pick and no upgrade to buy")
 		var knows: Array = def.abilities.slice(0, b.level).map(func(a): return [a.name, a.text]) if b.level > 1 else []
 		ok(says.call().filter(func(c): return c in knows).size() == knows.size() and not says.call().any(func(c): return next.size() and c[0] == next.name), "%s: a chip for each ability it knows: %s" % [at, says.call()])
 		ok(not says.call().any(func(c): return c[1] == "" and c[0] in ctl.TRAIT.values()), "%s: and none twice: %s" % [at, says.call()])
 		ok(hud.details_ability.visible == (b.level == 1), at + ": a line for one ability, chips for more")
-		var tip: String = hud._cmds.filter(func(c): return c != null and c.btn == hud.command("Upgrade"))[0].tip
-		ok(next.is_empty() or "[b]%s:[/b] %s" % [next.name, next.text] in tip and next.name in hud.box.gain_txt.text, at + ": the Upgrade button says what the next one teaches")
-		ctl.side().gold = 99990.0; ctl.upgrade(); await frames(3)
+		ok(next.is_empty() or next.name in hud.box.gain_txt.text, at + ": what the next level teaches")
+		var need: int = HeroXp.needs(b.level + 1) - HeroXp.needs(b.level)
+		ok(hud.box.gain_xp.is_visible_in_tree() and hud.box.gain_xp._text == "0/%d XP" % need, "%s: his experience: %s" % [at, hud.box.gain_xp._text])
+		b.level += 1; HeroXp.recorded(ctl.side(), b, 0); ctl.changed.emit(); await frames(3)

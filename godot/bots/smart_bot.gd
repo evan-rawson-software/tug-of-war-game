@@ -58,6 +58,7 @@ const BONUS := {2: 0.07, 4: 0.2, 6: 0.3}
 var o: Dictionary
 var rating: Dictionary
 var path_rand: Value.Rand   # for random_paths
+var heroes := {}            # id of a hero building -> the round its hero reached level 2, 3 and so on in, this battle
 var me := 0                 # the side it builds for: 0, or 2, 4 and 6 for the other players of a co-op battle
 
 func _init(options := {}) -> void:
@@ -264,10 +265,11 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			return
 		# Balanced Scales: a level for all of them at once or for none
 		if even and side.placed.size() >= int(GD.CFG.scalesMin):
-			var low: int = side.placed.reduce(func(m, b): return mini(m, b.level), 99)
-			var late: Array = side.placed.filter(func(b): return b.level == low)
+			var rest: Array = side.placed.filter(func(b): return not Sim.isHero(b.def))
+			var low: int = rest.reduce(func(m, b): return mini(m, b.level), 99)
+			var late: Array = rest.filter(func(b): return b.level == low)
 			var sum: float = late.reduce(func(m, b): return m + Sim.upgradeCost(side, b), 0.0)
-			if late.size() < side.placed.size() or sum <= side.gold and (side.placed.size() >= 4 or st.round > 4):
+			if late.size() < rest.size() or late.size() and sum <= side.gold and (side.placed.size() >= 4 or st.round > 4):
 				if sum > side.gold: return
 				for b in late: Sim.upgrade(st, me, b.uid, path_for(st, me, b))
 				continue
@@ -412,10 +414,14 @@ func aim(st: Dictionary) -> void:
 # plays a battle to its end (or max_rounds); true when side 0 won
 func fight(st: Dictionary, ids: Array, want := "", max_rounds := 60) -> bool:
 	var dt := float(GD.CFG.dt)
+	if st.round == 1: heroes = {}
 	while st.phase != "over" and st.round < max_rounds:
 		build(st, ids, want)
 		Sim.startRound(st)
 		while st.phase == "combat":
 			aim(st)
 			Sim.tick(st, dt)
+		for id in st.sides[me].heroXp:   # the round each hero reached each level in, from the 2nd on
+			var at: Array = heroes.get_or_add(id, [])
+			while at.size() + 1 < Sim.HeroXp.level(st.sides[me].heroXp[id]): at.append(st.round)
 	return Value.won(st)
