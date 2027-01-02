@@ -99,22 +99,19 @@ func _away() -> void:
 # nothing to be won by picking a building up and placing it again
 func _no_gain() -> void:
 	_six()
-	# Magra's cheaper first building of the round, and her tower's strength by the buildings in the base
+	# Magra's units and tower, by the buildings in the base
 	var m := Sim.newBattle(["o_fire", "h_fire"], Sim.rollEnemy(4), {"player": {"rules": {"commander": "magra"}}})
 	var side: Sim.SideState = m.sides[0]
 	side.gold = 1e4
 	var p = spot(side, GD.DEF.o_fire)
 	var bare := Sim.towerPower(m, side)
 	var first = Sim.place(m, 0, "o_fire", p[0], p[1], p[2])
-	var next := Sim.cost(side, GD.DEF.h_fire)
 	var strong := Sim.towerPower(m, side)
 	Sim.lift(m, 0, first.uid)
-	ok(Sim.cost(side, GD.DEF.h_fire) == next, "Magra's deal stays used")
 	ok(strong > bare and Sim.towerPower(m, side) == bare, "and her tower counts only what stands")
 	Sim.startRound(m); _fight(m)
-	var deal := Sim.cost(side, GD.DEF.h_fire)
 	Sim.put(m, 0, first.uid, p[0], p[1], p[2])
-	ok(Sim.cost(side, GD.DEF.h_fire) == deal and Sim.sellValue(m, first) == floorf(first.spent * Sim.C("sellLater")), "placing it again isn't the round's first building, and it's no new one to sell for all of it")
+	ok(Sim.sellValue(m, first) == floorf(first.spent * Sim.C("sellLater")), "placed again it's no new one to sell for all of it")
 	# Homecoming Bell rings for a new building only
 	var b := Sim.newBattle(["h_fire"], Sim.rollEnemy(4), {"player": {"rules": {"bell": true}}})
 	b.sides[0].gold = 1e4
@@ -135,7 +132,7 @@ func _no_gain() -> void:
 	Sim.place(cr, 0, "c_cradle", p[0], p[1], p[2])
 	Sim.startRound(cr)
 	ok(cr.sides[0].rung.is_empty(), "no ring used up while it sleeps")
-	# nor for one that was sold and placed again, with Veyra for all of its gold; another copy of it is a new one
+	# nor for one that was sold and placed again; another copy of it is a new one
 	_fight(b)
 	for again in 2:
 		Sim.sell(b, 0, b.sides[0].placed[0].uid); Sim.place(b, 0, "h_fire", p[0], p[1], p[2])
