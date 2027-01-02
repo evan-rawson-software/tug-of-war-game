@@ -489,6 +489,8 @@ func _bonus_lines() -> void:
 		var four: String = line.call(at[1])
 		ok(four == "[b]%s:[/b] %s." % [i[0], i[2]], "%s at 4: %s" % [tag, four])
 		ok(line.call(at[2]) == "[b]%s:[/b] %s." % [i[3].get_slice(": ", 0), i[3].trim_prefix(i[3].get_slice(": ", 0) + ": ")], tag + " at 6: " + line.call(at[2]))
+		var last: Array = load("res://godot/ui/core/bonus_tip.gd").rows(tag)[-1]
+		ok("%s: %s" % [last[1], last[2]] == i[3], "%s: the Bonuses window has the whole line at 6: %s" % [tag, last])
 		ok(T.bonus_line(tag, [at[0], at[0]]) == four.replace("[b]", "[b]At %d: " % at[1]) and T.bonus_line(tag, [0, 0]).begins_with("[b]At %d: " % at[0]) and line.call(at[2] + 1) == "" and T.bonus_now(tag, at[2] - 1) == four, tag + ": the step ahead, and none after 6")
 	for r in GD.RUN.RELICS:
 		if r.get("tag"): ok(not ("bonus" in load("res://godot/run/run.gd").describeRelic(r.id)), r.name + " leaves the bonus to that line")
