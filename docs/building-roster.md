@@ -122,7 +122,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Frostwing Aerie** (Frost, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 3 x Frostwing, flying, Slashing damage, Light armor. Health 22, damage 5.6 every 0.8s, range 3, speed 11. Bounty 14 gold.
-- Ability: Dive: Once the front lines meet, flies over them to attack the back line.
+- Ability: Dive: Flies over the front line to attack the back line.
 - Path A, Frostbite: First hit freezes for 1s. Grows 25% of 1 per level after 4.
 - Path B, Sky screen: Attacks flyers first, for ×2 damage. Grows 25% of 1 per level after 4.
 
@@ -458,9 +458,9 @@ Each comes with its commander and is never on offer.
 
 **Chimera Pit** (Demons Fire, Ozrith Manyskin, spawner, Silver, 4 tiles, 750 gold)
 - Unit: 1 x Chimera, melee, Slashing damage, Medium armor. Health 256, damage 17.6 every 1.2s, range 2.5. Bounty 70 gold.
-- Ability: Chimera: Has every trait in your base.
-- Path A, Many skins: +8% health and damage per trait it has. Grows 25% of 0.08 per level after 4.
-- Path B, Raw power: Its traits are twice as strong. Does not grow.
+- Ability: Chimera: +5% health and damage per different building in your base.
+- Path A, Many skins: +8% health and damage per different building. Grows 25% of 0.08 per level after 4.
+- Path B, Raw power: +4% attack speed per different building. Grows 25% of 0.04 per level after 4.
 
 **Whistler's Pen** (Beastkin Frost, Fenja Wildwhistle, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 2 x Trapper, ranged, Piercing damage, Light armor. Health 30, damage 4.8 every 1.1s, range 13. Bounty 18 gold.
@@ -471,7 +471,7 @@ Each comes with its commander and is never on offer.
 **Coinwyrm Nest** (Dragonkin Earth, Veyra Coinkeeper, spawner, Silver, 5 tiles, 750 gold)
 - Unit: 1 x Coinwyrm, flying, Slashing damage, Medium armor. Health 170, damage 20 every 1.1s, range 4, speed 8. Bounty 70 gold.
 - Ability: Hoard: +5% health and damage per 1,000 gold spent on your base (max +60%).
-- Path A, Greed: +8% health and damage per 1,000 gold (max +96%). Does not grow.
+- Path A, Greed: +8% health and damage per 1,000 gold (max +96%). Grows 25% of 0.08 per level after 4.
 - Path B, Plunder: +30 gold per kill. Does not grow.
 
 **Wavebreaker Pier** (Tidefolk Frost, Oren Highwater, spawner, Bronze, 4 tiles, 500 gold)

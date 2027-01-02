@@ -180,6 +180,8 @@ func _gained(o: Dictionary) -> Control:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	if g.get("crowns") != null and float(g.crowns) > 0:
 		h.add_child(Kit.chip(Icons.run_icon("crown", 96), "+%d" % int(g.crowns), "Value", 40, "Crowns"))
+	if float(Run.Sim.orf(g.get("gold"), 0.0)) > 0:
+		h.add_child(Kit.chip(load("res://godot/battle_ui/icons/coin.svg"), "+%d" % int(g.gold), "Value", 40, "More gold at the start of every battle"))
 	if g.get("relic") != null:
 		h.add_child(Kit.icon(Icons.relic(g.relic, 96), 40, Run.describeRelic(g.relic)))
 	return Kit.panel("Shade", h) if h.get_child_count() else null

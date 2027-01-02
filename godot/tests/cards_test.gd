@@ -151,7 +151,8 @@ func _numbers() -> void:
 	}
 	for id in HEROES: for i in 5: agree("%s ability %d" % [id, i + 1], GD.DEF[id].abilities[i].text, HEROES[id][i])
 	var led := func(id): return GD.commander(id).v
-	for x in [["veyra", [], [-led.call("veyra").towerDmg, led.call("veyra").towerWrath]], ["oren", [led.call("oren").waveStun, pc(led.call("oren").waveHeal)], [led.call("oren").towerBreak, cap - 1]]]:
+	for x in [["veyra", [pc(led.call("veyra").dragon)], [-led.call("veyra").towerDmg, led.call("veyra").towerWrath]], ["magra", [pc(led.call("magra").army), pc(led.call("magra").upgrades - 1)], [-led.call("magra").towerDmg, led.call("magra").towerEach]],
+			["hadrum", [pc(1 - led.call("hadrum").mineCost)], [led.call("hadrum").towerHp, -led.call("hadrum").towerDmg]], ["ozrith", [pc(led.call("ozrith").less)], [-led.call("ozrith").towerDmg, led.call("ozrith").towerKind]], ["oren", [led.call("oren").waveStun, pc(led.call("oren").waveHeal)], [led.call("oren").towerBreak, cap - 1]]]:
 		agree(x[0], GD.commander(x[0]).text, x[1]); agree(x[0] + "'s tower", GD.commander(x[0]).towerText, x[2])
 	# ---- the faction and element bonuses (at 2, at 4 and at 6), the relics and the boss rules ----
 	var BONUS := {
@@ -504,6 +505,15 @@ func _bonus_lines() -> void:
 		for t in [b.card.text, b.paths.A.text, b.paths.B.text]: say.call(b.id, t)
 	for k in GD.BONUS_INFO: say.call(k, " ".join(GD.BONUS_INFO[k]))
 	for x in GD.RUN.RELICS + GD.RUN.TWISTS + GD.RUN.TIERS + GD.RUN.BOSS_RULES + GD.RUN.EVENTS + GD.RUN.TRAITS: say.call(x.id, " ".join(["text", "short", "more", "gain", "cost"].map(func(f): return str(x.get(f, "")))))
+	# "What even is a stop?" (Evan, 2027-01-01): a place on the map goes by what it is
+	var stop := RegEx.create_from_string("(?i)\\bstops?\\b")
+	var strip = load("res://godot/ui/core/team_strip.gd"); var pause = load("res://godot/ui/screens/pause.gd")
+	var said: Array = pause.WHERE.values() + pause.PLACES.values() + strip.DOING.values()
+	for c in load("res://godot/ui/core/guide_steps.gd").CHAPTERS: for x in c.steps: said.append(" ".join(["title", "text", "doText"].map(func(k): return x.get(k, ""))))
+	for v in [null, 3]: said.append(strip.wait_line({"phase": "map", "map": {"floors": [[{}, {}]]}, "coop": {"phase": "vote", "me": 0, "votes": [v]}}))
+	for t in said: ok(stop.search(t) == null, "\"%s\" speaks of a stop" % t)
+	for what in strip.DOING:   # a teammate who isn't done here: what they are doing
+		ok(strip.state_of({"away": [false, false], "phase": "prep", "done": [true, false], "pact": [false, false], "votes": [null, null], "doing": ["map", what]}, 1) == strip.DOING[what], what + ": the team strip says it")
 
 func _sheets() -> void:
 	var Kit = load("res://godot/ui/core/kit.gd")   # loaded here: it needs the autoloads

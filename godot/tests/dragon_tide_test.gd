@@ -77,14 +77,14 @@ func _dragon() -> void:
 	var side: Sim.SideState = st.sides[S]
 	side.levels = {"Dragonkin": 6}
 	var weak := put(true, 50); var strong := put(true, 50, {}, {"dmg": 30.0, "lat": 2.0})
-	DT.crown(st, side)
+	DT.crowns(st, side)
 	ok(strong.dragon and not weak.dragon and near(strong.maxHp, 2000) and near(strong.hp, 2000) and near(strong.dmg, 60) and saw("dragon"), "Dragon form: the strongest, twice the health and damage")
-	DT.crown(st, side)
+	DT.crowns(st, side)
 	ok(weak.dragon and near(strong.maxHp, 2000), "the next round another one, and never the same twice")
 	_still_dragons(side)
 	side.levels = {"Dragonkin": 4}
 	var third := put(true, 50, {}, {"lat": -2.0})
-	DT.crown(st, side)
+	DT.crowns(st, side)
 	ok(not third.dragon, "not at 4")
 
 # one that comes back or leaves copies, and a tamed one: it is a Dragon already and has its health and damage, so it isn't made one again
@@ -93,7 +93,7 @@ func _still_dragons(side: Sim.SideState) -> void:
 	for how in ["lantern", "copy", "splitting", "tamed"]:
 		for u in st.units: u.dead = true
 		var u := put(true, 50, {how: 0.5} if how in ["copy", "splitting"] else {})
-		DT.crown(st, side)
+		DT.crowns(st, side)
 		u.dead = true
 		match how:
 			"lantern": Sim.comeBack(st, u, b)
@@ -102,8 +102,8 @@ func _still_dragons(side: Sim.SideState) -> void:
 			"tamed": Sim._sendTamed(st, side, u, 1.0, -1)
 		var now: Array = st.units.filter(func(x): return not x.dead)
 		var was := now.map(func(x): return [x.maxHp, x.dmg])
-		DT.crown(st, side)
-		ok(now.size() > 0 and now.all(func(x): return x.dragon) and now.map(func(x): return [x.maxHp, x.dmg]) == was, "never twice: %s" % how)
+		DT.crowns(st, side)
+		ok(now.size() > 0 and now.all(func(x): return x.dragon) and now.all(func(x): return x.dragonK == Sim.C("dragonK")) and now.map(func(x): return [x.maxHp, x.dmg]) == was, "never twice: %s" % how)
 	for u in st.units: u.dead = true
 
 func _tide() -> void:
@@ -340,10 +340,10 @@ func _veyra() -> void:
 		var b: Sim.Building = Sim.place(st, 0, "dr_shadow", 2, 2)
 		Sim.upgrade(st, 0, b.uid)
 		st.round += 1
-		ok(Sim.sellValue(st, b, s) == (b.spent if who != "" else floorf(b.spent * C.sellLater)), "sold a round later, by %s" % (who if who != "" else "nobody"))
+		ok(Sim.sellValue(st, b, s) == floorf(b.spent * C.sellLater), "sold a round later, by %s" % (who if who != "" else "nobody"))
 		var had := s.gold; var worth := b.spent
 		Sim.sell(st, 0, b.uid)
-		ok(s.gold == had + (worth if who != "" else floorf(worth * C.sellLater)), "and paid out")
+		ok(s.gold == had + floorf(worth * C.sellLater), "and paid out")
 		if who == "": continue
 		var full := Sim.towerPower(st, s)
 		ok(near(full, C.towerDmg - 15), "her tower shoots softer")

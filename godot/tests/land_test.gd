@@ -10,6 +10,7 @@ func run() -> bool:
 	_bases()
 	_market()
 	_battle()
+	_gold()
 	_team()
 	_old_save()
 	_builder()
@@ -150,6 +151,19 @@ func _battle() -> void:
 	st.acts = []
 	Sim.place(st, 0, Land.offered(st.sides[0]).id, w[1], w[2], w[3])
 	ok(st.acts.is_empty() or st.acts[0][0] == "place" or st.acts[0].has("place"), "an act like a building's")
+
+# 150 more gold at the start for every battle won, up to ten wins' worth, and none for the enemy
+func _gold() -> void:
+	var C: Dictionary = Run.CFG()
+	for won in [0, 1, 4, 30]:
+		var r := Run.newRun(3)
+		r.battles.won = won
+		var s: Dictionary = Run.battleSetup(_to_battle(r), r.pool.map(func(e): return e.key))
+		var st := Sim.newBattle(s.playerIds, s.enemy, s.opts)
+		ok(st.sides[0].gold == GD.CFG.startGold + minf(won * float(C.winGold), float(C.winGoldMost)), "%d wins: %s gold at the start" % [won, st.sides[0].gold])
+		ok(st.sides[1].gold <= GD.CFG.startGold, "the enemy has no more")
+		Run.finishBattle(r, true)
+		if r.offer != null: ok(r.offer.gained.gold == (float(C.winGold) if won < 10 else 0.0), "the reward says so (%s)" % r.offer.gained.gold)
 
 func _team() -> void:
 	var c := Coop.newCoop(5, ["A", "B"])

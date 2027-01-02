@@ -46,13 +46,14 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | rejoin | going back into a co-op run that is being played | reconnect |
 | disconnected, left | a player's connection is lost; a player went on purpose | timed out, dropped |
 | the AI plays for Sam | the game takes a missing player's part (Evan's word) | bot, stand-in, autopilot |
+| battle, market, event, Forge, reward | a place on the map, by what it is: "in the market", "before this event". For any of them: "the glowing icon", "where to go next" | stop, node, encounter |
 | deck, copy, reroll, relic, elite, boss, event, market | as in other games | pool, dare, shop (except the starting shop) |
 | challenge | an event with a harder battle and a prize | dare, bargain, oath |
-| Forge, Challenge | the map's upgrade stop and named challenge | Tempering Anvil, Proving Ground |
+| Forge, Challenge | the places on the map where you upgrade a building and where a named challenge waits | Tempering Anvil, Proving Ground |
 | Bad, Poor, Average, Good, Great, Superb, Perfect | a roll, worst to best | Cracked, Dull, Fair, Fine, Choice, Masterful, Flawless |
 | Unique | a building there is only one of in a run, without a roll | legendary, relic building |
 | Hero | a building that spawns one unit with an ability more at each level up to 5, and that unit | champion (the Dais's) |
-| Endless, Loop 2, Floor 17 | the run without an end: which of its maps, and the stop, counted over all of them | cycle, act, stage |
+| Endless, Loop 2, Floor 17 | the run without an end: which of its maps, and how far along, counted over all of them | cycle, act, stage |
 | Continue in Endless | the button that takes a won run on | Keep going, Infinite |
 | boon | an Endless run's prize that adds up: Vigor, Might, Haste, War Chest, Tribute. How many: `×3` on its picture | blessing, buff |
 | 12.3k, 1.23m | a unit's health and damage from 10,000 up; a total from 1,000,000 up | |

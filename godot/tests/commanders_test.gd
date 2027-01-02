@@ -2,6 +2,7 @@
 # twists, the dares, markets, co-op and the enemy, and that a run saved without one still plays.
 extends "res://godot/tests/test.gd"
 
+const DT := preload("res://godot/sim/dragon_tide.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 
 const Tower := preload("res://godot/battle/battle_tower.gd")
@@ -11,7 +12,7 @@ var st: Dictionary
 var you: Sim.SideState
 
 func run() -> bool:
-	return _data() and _bases() and _heroes_fit() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _ozrith() and _chimera() and _fenja() and _pen() and _team() and _runs() and _markets() and _counts()
+	return _data() and _bases() and _heroes_fit() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _ysolt() and _grave() and _pell() and _casting() and _offers() and _ozrith() and _chimera() and _fenja() and _pen() and _veyra() and _team() and _runs() and _markets() and _counts()
 
 func battle(who, ids: Array, opts := {}) -> void:
 	st = Sim.newBattle(ids, Sim.rollEnemy(5), opts.merged({"player": {"rules": {"commander": who} if who != null else {}}}))
@@ -86,24 +87,27 @@ func _heroes_fit() -> bool:
 	return true
 
 func _magra() -> bool:
-	battle("magra", ["h_fire", "d_frost"])
-	var full: float = GD.DEF.h_fire.cost
-	ok(Sim.cost(you, GD.DEF.h_fire) == Sim.priced(full * 0.75), "the first building costs a quarter less")
-	var gold: float = you.gold
-	var b := put("h_fire")
-	ok(gold - you.gold == Sim.priced(full * 0.75) and Sim.cost(you, GD.DEF.d_frost) == float(GD.DEF.d_frost.cost), "and only the first")
-	Sim.sell(st, 0, b.uid)
-	ok(you.gold == gold and Sim.cost(you, GD.DEF.h_fire) == Sim.priced(full * 0.75), "taken back, the price is back")
-	b = put("d_frost")
-	battle(null, ["d_frost"])
+	var v: Dictionary = GD.commander("magra").v
+	battle(null, ["h_fire", "d_frost", "de_fire"])
 	var usual := put("d_frost")
-	ok(absf(Sim.upgradeCost(you, usual) * float(GD.commander("magra").v.upgrades) - Sim.upgradeCost(_side("magra"), usual)) <= 1, "upgrades cost her more")
-	battle("magra", ["h_fire", "d_frost"])
+	ok(absf(Sim.upgradeCost(you, usual) * float(v.upgrades) - Sim.upgradeCost(_side("magra"), usual)) <= 1, "upgrades cost her more")
+	battle("magra", ["h_fire", "d_frost", "de_fire"])
+	ok(Sim.cost(you, GD.DEF.h_fire) == float(GD.DEF.h_fire.cost), "every building costs its price")
 	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "her tower starts weak")
-	put("h_fire"); put("d_frost")
-	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 15 + 6, "and gains 3 for each building")
-	to_round(2)
-	ok(Sim.dealOpen(you), "a new round, a new discount")
+	var b := put("h_fire")
+	var u: Dictionary = Sim.effectiveSpec(you, b)
+	ok(near(u.hp, GD.DEF.h_fire.unit.hp * (1 + v.army)) and near(u.dmg, GD.DEF.h_fire.unit.dmg * (1 + v.army)), "one building: 3%% more health and damage: %s" % u.hp)
+	open_all(you)
+	var far: Sim.Building = null   # apart, so that the aura only counts as a building
+	for y in int(Sim.C("gridH")): for x in int(Sim.C("gridW")):
+		if far != null or not Sim.canPlace(you, GD.DEF.de_fire, x, y, 0): continue
+		far = Sim.place(st, 0, "de_fire", x, y, 0)
+		if Sim.has_same(Sim.auraTouch(you, far), b): Sim.sell(st, 0, far.uid); far = null
+	put("d_frost")
+	ok(far != null and you.placed.size() == 3 and near(Sim.effectiveSpec(you, b).hp / GD.DEF.h_fire.unit.hp, 1 + 3 * v.army), "three, an aura too: 9%%: %s" % Sim.effectiveSpec(you, b).hp)
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 15 + 9, "and her tower gains 3 for each")
+	Sim.sell(st, 0, far.uid)
+	ok(near(Sim.effectiveSpec(you, b).hp / GD.DEF.h_fire.unit.hp, 1 + 2 * v.army), "sold, it no longer counts")
 	return true
 
 func _side(who: String) -> Sim.SideState:
@@ -230,8 +234,15 @@ func _tower_shots() -> int:
 func _hadrum() -> bool:
 	battle("hadrum", ["h_earth"])
 	ok(you.towerMaxHp == Sim.C("towerHp") + 1000 and Sim.towerPower(st, you) == Sim.C("towerDmg") - 15, "a tough, weak tower")
-	for n in [1, 4, 8]: ok(Sim.baseIncome(n, you) == Sim.baseIncome(n) - 150 + 50 * (n - 1), "income in round %d" % n)
-	ok(Sim.incomePreview(st.sides[1], 3) == Sim.baseIncome(3) + st.sides[1].bonusIncome + Sim.C("mineIncome") * st.sides[1].mine, "the enemy's is the usual")
+	for n in [1, 4, 8]: ok(Sim.baseIncome(n, you) == Sim.baseIncome(n), "the usual income in round %d" % n)
+	you.gold = 9000.0
+	for n in int(Sim.C("mineMax")):
+		you.mine = n; st.sides[1].mine = n
+		var gold := you.gold; var full: float = Sim.mineCost(st.sides[1])
+		ok(Sim.mineCost(you) == Sim.priced(full / 2), "gold mine level %d: half of %s" % [n + 1, full])
+		ok(Sim.upgradeMine(st, 0) and you.gold == gold - Sim.priced(full / 2), "and that is what he pays")
+		you.gold = 9000.0
+	ok(Sim.mineCost(you) == null, "then it is at its last level")
 	return true
 
 func _cradle() -> bool:
@@ -478,13 +489,14 @@ func _casting() -> bool:
 	ok(Sim.recast(you, bs[0]) == null, "picked up it copies nobody")
 	return true
 
-# Ozrith: a trait on every building he finds, auras too, whatever it rolled, and shared with the buildings beside it
+# a building found with this trait
 func _found(id: String, trait_id := "") -> Dictionary:
 	return Run.defFor({"id": id, "faction": Run.BASE(id).faction, "element": Run.BASE(id).element, "trait": trait_id}) if trait_id != "" else GD.DEF[id]
 
 # these buildings ([id, trait]) in his base, each beside the first, which stands in the middle
-func _patch(list: Array, who = "ozrith") -> Array:
+func _patch(list: Array, who = "ozrith", rules := {}) -> Array:
 	battle(who, list.map(func(x): return _found(x[0], x[1]).id))
+	you.rules = you.rules.merged(rules)
 	open_all(you)
 	var out := []
 	for x in list:
@@ -501,71 +513,77 @@ func _patch(list: Array, who = "ozrith") -> Array:
 		out.append(got)
 	return out
 
+# Ozrith: the units of every building can do what all the others' can
 func _ozrith() -> bool:
+	var v: Dictionary = GD.commander("ozrith").v
+	battle("ozrith", ["h_fire", "h_storm", "d_light", "de_fire", "o_frost", "c_chimera", "q_egg", "n_aurum"])
+	open_all(you)
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") + v.towerDmg, "his tower starts weak")
+	var archers := put("h_fire")
+	ok(near(Sim.effectiveSpec(you, archers).hp, GD.DEF.h_fire.unit.hp * (1 - v.less)) and near(Sim.effectiveSpec(you, archers).dmg, GD.DEF.h_fire.unit.dmg * (1 - v.less)), "his units are weaker")
+	ok(Sim.pool(you).size() == 1 and Sim.effectiveSpec(you, archers).traits == GD.DEF.h_fire.unit.traits, "alone it has only its own")
+	var riders := put("h_storm"); var cannon := put("d_light"); var aura := put("de_fire"); var pit := put("c_chimera"); var egg := put("q_egg")
+	var t: Dictionary = Sim.effectiveSpec(you, archers).traits
+	ok(t.mark and t.charge == 1 and t.breach == 3 and t.splash.pct == GD.DEF.d_light.unit.traits.splash.pct, "wherever the others stand: %s" % t)
+	ok(Sim.effectiveSpec(you, riders).traits.has("mark") and Sim.effectiveSpec(you, cannon).traits.has("charge"), "and both ways")
+	ok(not t.has("chimera") and not t.has("hatch") and not t.has("brood"), "not what is about the building itself")
+	ok(Sim.pool(you).map(func(x): return x[0].id) == ["h_fire", "h_storm", "d_light"], "three give something: %s" % [Sim.pool(you).map(func(x): return x[0].id)])
+	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") + v.towerDmg + 6 * v.towerKind, "his tower: +5 for each different building: %s" % Sim.towerPower(st, you))
+	to_level(riders, int(Sim.C("pathLevel")), "A")
+	ok(Sim.effectiveSpec(you, riders).traits.has("clap") and not Sim.effectiveSpec(you, archers).traits.has("clap"), "what a path adds stays with its own building")
+	var hero := put("n_aurum")
+	ok(hero != null and Sim.effectiveSpec(you, hero).traits.has("charge") and Sim.pool(you).size() == 3, "a hero gets them too and gives none")
+	# its own stays as it is there
+	battle("ozrith", ["u_earth", "d_light"]); open_all(you)
+	var bones := put("u_earth"); put("d_light")
+	ok(Sim.effectiveSpec(you, bones).traits.splash.pct == GD.DEF.u_earth.unit.traits.splash.pct, "a splash of its own isn't replaced")
+	# sold, it is gone; a second of the same gives no more
+	Sim.sell(st, 0, you.placed[1].uid)
+	ok(not Sim.effectiveSpec(you, bones).traits.has("breach"), "sold, the others lose it")
+	# howls and packs: for everyone who has it, whatever its name
+	battle("ozrith", ["o_frost", "dr_shadow", "h_fire"]); open_all(you)
+	for id in ["o_frost", "dr_shadow", "h_fire"]: put(id)
+	Sim.startRound(st)
+	var mine: Array = st.units.filter(func(u): return u.side == 0)
+	ok(mine.all(func(u): return u.traits.has("howl") and u.traits.has("packFury")), "all of them come out with it")
+	Sim.indexUnits(st); DT.packFury(st, mine[0])
+	ok(mine.slice(1).any(func(u): return u.quickT > 0 and u.name != mine[0].name), "a fallen one drives on others than its own kind")
+	battle("magra", ["h_fire", "h_storm"]); open_all(you)
+	var plain := put("h_fire"); put("h_storm")
+	ok(Sim.pool(you).is_empty() and not Sim.effectiveSpec(you, plain).traits.has("charge"), "nobody else's are shared")
+	# what he finds is like everyone's: a trait now and then, and the Weaver's Spindle, which shares those with the buildings beside
 	var r := Run.newRun(11, 0, "ozrith")
-	var top := 0
-	for i in 400:
-		for id in ["o_fire", "de_fire", "u_fire"]:
-			var roll = Run.rollFor(r, id)
-			Run.ri(r, 7)
-			ok(Run.traitOf(roll) != "" and Run.canCarry(id, Run.traitOf(roll)), "%s has a trait: %s" % [id, roll])
-			top = maxi(top, Run.rollRank(roll))
-	ok(top > int(GD.RUN.RUN_CFG.traitRank), "a high roll keeps it: %d" % top)
-	ok(Run.rollFor(r, "q_stag") == null, "a unique has none")
-	var usual: float = GD.RUN.RUN_CFG.aetherChance
-	GD.RUN.RUN_CFG.aetherChance = 1.0
-	for id in ["o_fire", "de_fire"]:
-		var roll = Run.rollFor(r, id)
-		var d: Dictionary = Run.offerDef(id, roll)
-		ok(d.element == GD.AETHER and d.get("trait", "") != "" and Run.addToPool(r, id, roll).get("trait") == d.trait and r.pool[-1].element == GD.AETHER, "Aether, and a trait too: %s" % [roll])
-	ok(Run.rollFor(r, "q_stag") == null, "a unique has none then either")
-	var other := Run.newRun(11, 0, "magra")
-	ok(range(60).all(func(_i): return Run.isAether(Run.rollFor(other, "o_fire")) and Run.traitOf(Run.rollFor(other, "o_fire")) == ""), "nobody else's Aether building has one")
-	GD.RUN.RUN_CFG.aetherChance = usual
-	var aura := _found("de_fire", "thorns")
-	ok(aura.trait == "thorns" and Run.defForId(aura.id) == aura, "an aura with one is a building like any other: " + aura.id)
-	ok(Run.defForId("o_light##Orcs#Light###thorns") == null, "but not one it may never have")
-	for i in 40: ok(Run.freeRelics(r).all(func(x): return x.id != "r_thread"), "the Weaver's Spindle would do nothing for him")
-	ok(Run.freeRelics(Run.newRun(11, 0, "magra")).any(func(x): return x.id == "r_thread"), "others can find it")
-	# shared: with each building beside it, both ways, and through an aura
-	var bs := _patch([["o_earth", "thorns"], ["d_fire", "freezing"], ["de_fire", "vampiric"], ["h_fire", ""]])
-	ok(Sim.traitsOn(you, bs[0]) == ["thorns", "freezing", "vampiric"], "the middle one has all three: %s" % [Sim.traitsOn(you, bs[0])])
-	var t: Dictionary = Sim.effectiveSpec(you, bs[0]).traits
-	ok(t.thorns == 0.5 and t.freezing == 3 and t.vampiric == 0.45, "and so do its units")
-	ok(Sim.traitsOn(you, bs[1]).has("thorns") and Sim.traitsOn(you, bs[3]).has("thorns"), "the ones round it have its")
-	ok(Sim.traitsOn(you, bs[2]) == ["vampiric"], "an aura only passes its own on")
-	ok(Sim.traitsIn(you) == ["thorns", "freezing", "vampiric"], "three in the base")
-	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 35 + 15, "his tower: -35 damage, +5 for each: %s" % Sim.towerPower(st, you))
-	bs = _patch([["o_light", ""], ["o_earth", "thorns"]])
+	var traited := 0
+	for i in 200:
+		if Run.traitOf(Run.rollFor(r, "o_fire")) != "": traited += 1
+		Run.ri(r, 7)
+	ok(traited > 10 and traited < 80, "a trait now and then: %d of 200" % traited)
+	ok(Run.freeRelics(r).any(func(x): return x.id == "r_thread"), "he can find the Spindle")
+	var bs := _patch([["o_earth", "thorns"], ["d_fire", "freezing"], ["h_fire", ""]], "magra", {"thread": true})
+	ok(Sim.traitsOn(you, bs[0]) == ["thorns", "freezing"] and Sim.traitsOn(you, bs[2]).has("thorns"), "the Spindle: both ways: %s" % [Sim.traitsOn(you, bs[0])])
+	var got: Dictionary = Sim.effectiveSpec(you, bs[0]).traits
+	ok(got.thorns == 0.5 and got.freezing == 3, "and so do its units")
+	bs = _patch([["o_light", ""], ["o_earth", "thorns"]], "magra", {"thread": true})
 	ok(Sim.traitsOn(you, bs[0]).is_empty() and not Sim.effectiveSpec(you, bs[0]).traits.has("thorns"), "never one a building may not have")
 	bs = _patch([["o_earth", "thorns"], ["d_fire", "freezing"]], "magra")
-	ok(Sim.traitsOn(you, bs[0]) == ["thorns"], "nobody else's are shared")
+	ok(Sim.traitsOn(you, bs[0]) == ["thorns"], "without it nothing is shared")
 	return true
 
 func _chimera() -> bool:
-	var bs := _patch([["o_earth", "thorns"], ["d_fire", "freezing"], ["c_chimera", "shielded"]])
-	for y in 8: for x in 8: you.unlocked[Vector2i(x, y)] = true
-	var far: Sim.Building = null
-	var d := _found("e_light", "volatile")
-	you.loadout.append(d)
-	var at = null
-	for y in int(Sim.C("gridH")):
-		for x in int(Sim.C("gridW")):
-			if at != null or not Sim.canPlace(you, d, x, y, 0): continue
-			var g: Sim.Building = Sim.place(st, 0, d.id, x, y, 0)
-			if g != null and not Sim.has_same(Sim.neighbors(you, bs[2]), g): at = [x, y]; far = g
-			elif g != null: Sim.sell(st, 0, g.uid)
-	ok(far != null, "one stands away from the pit")
-	ok(Sim.traitsOn(you, bs[2]) == ["thorns", "shielded", "volatile", "freezing"], "the Chimera has every trait in the base: %s" % [Sim.traitsOn(you, bs[2])])
+	battle("ozrith", ["c_chimera", "h_fire", "de_fire"]); open_all(you)
+	var pit := put("c_chimera")
+	var base: float = GD.DEF.c_chimera.unit.hp * (1 - float(GD.commander("ozrith").v.less))
+	ok(near(Sim.effectiveSpec(you, pit).hp / base, 1.05), "alone: 5%")
+	put("h_fire"); put("de_fire")
+	var one: Dictionary = Sim.effectiveSpec(you, pit)
+	ok(near(one.hp / base, 1.15) and near(one.dmg / one.hp, GD.DEF.c_chimera.unit.dmg / GD.DEF.c_chimera.unit.hp), "three different buildings: 15%%: %s" % (one.hp / base))
 	var L := int(Sim.C("pathLevel"))
-	var plain: Dictionary = Sim.effectiveSpec(you, bs[2], L)
-	to_level(bs[2], L, "A")
-	var a: Dictionary = Sim.effectiveSpec(you, bs[2])
-	ok(near(a.hp / plain.hp, 1.32) and near(a.dmg / plain.dmg, 1.32), "Many skins: +8%% for each of the four: %s" % (a.hp / plain.hp))
-	bs[2].path = "B"
-	var b: Dictionary = Sim.effectiveSpec(you, bs[2])
-	ok(b.traits.thorns == 1.0 and b.traits.freezing == 6.0 and near(b.traits.shielded, 2 * plain.traits.shielded) and near(b.traits.volatile.dmg, 2 * plain.traits.volatile.dmg) and near(b.hp, plain.hp), "Raw power: twice as strong: %s" % b.traits)
-	ok(GD.RUN.TRAITS.all(func(x): return not x.gives[x.id] is Dictionary or x.gives[x.id].dmg == 18), "and only there")
+	var plain: Dictionary = Sim.effectiveSpec(you, pit, L)
+	to_level(pit, L, "A")
+	ok(near(Sim.effectiveSpec(you, pit).hp / plain.hp, 1.24 / 1.15), "Many skins: 8% for each")
+	pit.path = "B"
+	var b: Dictionary = Sim.effectiveSpec(you, pit)
+	ok(near(plain.ivl / b.ivl, 1.12) and near(b.hp, plain.hp), "Raw power: 4% faster for each")
 	return true
 
 # Fenja: an enemy unit worth this much, killed by one of hers, or by blow
@@ -579,6 +597,28 @@ func _end_round() -> void:
 	while st.phase == "combat":
 		Sim.tick(st, 0.05)
 		for s in st.sides: s.towerHp = s.towerMaxHp
+
+# Veyra: each round her strongest unit becomes a Dragon, besides the one that 6 Dragonkin make
+func _veyra() -> bool:
+	var k := 1 + float(GD.commander("veyra").v.dragon)
+	for six in [false, true]:
+		battle("veyra", ["h_earth", "h_storm", "o_earth"]); open_all(you)
+		for id in ["h_earth", "h_storm", "o_earth"]: put(id)
+		if six: you.levels = {"Dragonkin": 6}
+		Sim.startRound(st)
+		var mine: Array = st.units.filter(func(u): return u.side == 0)
+		var now: Array = mine.filter(func(u): return u.dragon)
+		ok(now.size() == (2 if six else 1), "one a round, two with 6 Dragonkin: %d" % now.size())
+		ok(now.map(func(u): return u.dragonK).max() == (Sim.C("dragonK") if six else k) and now.map(func(u): return u.dragonK).min() == k, "hers gains 30%")
+		var was: Dictionary = Sim.effectiveSpec(you, Sim.byUid(you, now[-1].src))
+		for u in now: ok(near(u.maxHp, Sim.effectiveSpec(you, Sim.byUid(you, u.src)).hp * u.dragonK) and near(u.hp, u.maxHp), "health %s" % u.maxHp)
+		ok(st.units.filter(func(u): return u.side == 1 and u.dragon).is_empty(), "the enemy has none")
+	battle("magra", ["h_earth"]); put("h_earth"); Sim.startRound(st)
+	ok(st.units.all(func(u): return not u.dragon), "nor has anyone else")
+	battle("veyra", ["h_fire"])
+	var b := put("h_fire"); to_round(2)
+	ok(Sim.sellValue(st, b, you) == floorf(b.spent * Sim.C("sellLater")), "she sells like everyone")
+	return true
 
 func _fenja() -> bool:
 	var v: Dictionary = GD.commander("fenja").v
@@ -709,7 +749,7 @@ func _team() -> bool:
 	var alone := Sim.towerPower(st, you)
 	st = Sim.newBattle(["h_fire"], Sim.rollEnemy(5), {"player": {"rules": {"commander": "hadrum"}}, "coop": [{"ids": ["d_frost"], "enemy": Sim.rollEnemy(6)}]})
 	ok(Sim.towerPower(st, st.sides[0]) == alone and st.sides[0].towerEl == "" and not Sim.canRetune(st, st.sides[0]), "the shared tower is the usual one")
-	ok(Sim.baseIncome(1, st.sides[0]) == Sim.baseIncome(1) - 150 and Sim.baseIncome(1, st.sides[2]) == Sim.baseIncome(1), "but the income is each player's own")
+	ok(Sim.mineCost(st.sides[0]) * 2 == Sim.mineCost(st.sides[2]), "but the price of a gold mine is each player's own")
 	return true
 
 func _runs() -> bool:

@@ -111,7 +111,7 @@ func update(st: Dictionary, rdt: float) -> void:
 	if _node == null:
 		if st.has("giant") and st.giant.asleep: show_battle(st)   # he fell, and is back to be won again
 		if _node == null: return
-	if not _g.asleep: _gone(); return
+	if not _g.asleep: _gone(); fx.heard.emit("giant_up", Vector3(L.wx(_g.pos), 0, 0)); return
 	_t += rdt; _calm -= rdt
 	var now: float = _g.dealt[0] + _g.dealt[1]
 	if now > _had + _g.max * 0.004 and _calm <= 0.0:

@@ -8,6 +8,7 @@
 # Every check runs from both ends of the lane, and with the lane full enough for the position index too.
 # - once only flyers are left on the lane they catch whoever walks past them (2026-12-26: "Lets make flyers have slightly higher movement
 #   speed so they can catch up with fleeing units").
+# - a Frostwing never waits for its army (2027-01-01: "I dont want them sitting still waiting for other units to move towards the enemy tower").
 #   godot --headless --path . -s godot/tests/targets_test.gd
 extends "res://godot/tests/test.gd"
 
@@ -32,6 +33,7 @@ func run() -> bool:
 			_wide_lane()
 			_front_first()
 			_flyer_and_army()
+			_frostwing_goes()
 			_flyers_alone()
 			_last_ones()
 			_keeps_up()
@@ -117,20 +119,20 @@ func _harmless() -> void:
 	play(4)
 	ok(d.tg == a, said("and turns to the archer that shoots it"))
 
-const FLYERS := ["e_frost", "b_storm", "u_shadow", "a_storm", "o_storm", "de_earth"]
+const WAITS := ["b_storm", "u_shadow", "a_storm", "o_storm", "de_earth"]   # with nobody to fight they stay with their army on foot
+const FLYERS := ["e_frost"] + WAITS
 func _flyer_pushes_on() -> void:
 	for id in FLYERS:   # its army is far behind: it strikes who passes below, never goes after them and doesn't go on to the tower alone
 		battle()
 		mine("o_earth", 3, 0, {"spd": 0.0})
 		var f := mine(id, 40)
-		f.dived = true
 		var g := foe("o_earth", 46)
 		var z := [far(f), 0.0]
 		play(6, func():
 			z[1] = maxf(z[1], z[0] - far(f))
 			z[0] = maxf(z[0], far(f)))
 		ok(z[1] < 0.2, said("%s never goes back after a Grunt that walked past (%.1f m)" % [f.name, z[1]]))
-		ok(far(f) < 50 and g.hp < 1e5, said("%s strikes it in passing and waits for its army (%.0f)" % [f.name, far(f)]))
+		ok(far(f) < 50 == (id in WAITS) and g.hp < 1e5, said("%s strikes it in passing and %s (%.0f)" % [f.name, "waits for its army" if id in WAITS else "flies on", far(f)]))
 	battle()   # cloaked, on foot
 	var n := mine("e_shadow", 40, 0, {"traits": {"cloak": true}, "spd": 6.0})
 	foe("o_earth", 36, 0, {"spd": 0.0})
@@ -172,7 +174,7 @@ func _front_first() -> void:
 	ok(g.atk > 0 and level.hp < 1e5 and ahead.hp == 1e5, said("and fights it"))
 
 func _flyer_and_army() -> void:
-	for id in FLYERS:
+	for id in WAITS:
 		battle()   # up to its front line and no further
 		st.sides[1 - S].towerHp = 1e7
 		var f := mine(id, 30)
@@ -181,7 +183,6 @@ func _flyer_and_army() -> void:
 		ok(absf(far(f) - 50) < 1.5, said("%s waits at its front line (%.0f)" % [f.name, far(f)]))
 		battle()   # back to it when it fights close by
 		f = mine(id, 53)
-		f.dived = true
 		g = mine("o_earth", 40, 0, {"dmg": 0.0})
 		var e := foe("o_earth", 42, 0, {"dmg": 0.0})
 		play(4)
@@ -189,7 +190,6 @@ func _flyer_and_army() -> void:
 		battle()   # not within the tower's reach alone
 		st.sides[1 - S].towerHp = 1e7
 		f = mine(id, st.laneLen - 12.0)
-		f.dived = true
 		mine("o_earth", 3, 0, {"spd": 0.0})
 		play(5)
 		ok(far(f) < st.laneLen - float(C.towerRng), said("%s leaves the tower's reach (%.0f)" % [f.name, far(f)]))
@@ -203,6 +203,36 @@ func _flyer_and_army() -> void:
 	var t := foe("o_earth", 2, -7)
 	play(9)
 	ok(t.hp < 1e5, said("a flyer comes home when its tower is struck (%.0f)" % far(w)))
+
+# Frostwings fly for the enemy from the moment they come out, past their own army or a tower away from it, and strike who they meet
+func _frostwing_goes() -> void:
+	if crowd: return   # (it stands among enemies that can't be aimed at)
+	for players in [1, 2]:
+		battle(players)
+		st.sides[1 - S].towerHp = 1e7
+		st.sides[S].towerHp = 1e7
+		mine("o_earth", 25, 0, {"spd": 0.0})
+		var f := mine("e_frost", 6)
+		foe("o_earth", 2, 4, {"spd": 0.0, "dmg": 0.0})   # at its own tower, which calls the other flyers home
+		var slow := [INF, far(f)]
+		play((st.laneLen - 10.0) / f.spd, func():
+			slow[0] = minf(slow[0], far(f) - slow[1])
+			slow[1] = far(f))
+		ok(slow[0] > f.spd * C.dt * 0.99, said("a Frostwing flies on at its own speed in every tick, %d players (%.2f of %.2f m, at %.0f)" % [players, slow[0], f.spd * C.dt, far(f)]))
+		play(3)
+		ok(f.struck is Vector3 and f.struck.z == 2, said("and strikes the tower, %d players (%.0f)" % [players, far(f)]))
+	battle()   # Dive: over whoever stands in front, to the archer behind, with its own army far back
+	mine("o_earth", 3, 0, {"spd": 0.0})
+	var d := mine("e_frost", 30)
+	var front := foe("o_earth", 50, 0, {"spd": 0.0, "dmg": 0.0})
+	var back := foe("e_storm", 58, 0, {"spd": 0.0, "dmg": 0.0})
+	var dives := [0, null]
+	play(5, func():
+		for x in st.fx:
+			if x.k == "ab" and x.a == "dive" and not is_same(x, dives[1]): 
+				dives[0] += 1
+				dives[1] = x)
+	ok(d.tg == back and back.hp < 1e5 and front.hp == 1e5 and dives[0] == 1, said("it dives over the front line for the back line, once (%.0f, %d dives)" % [far(d), dives[0]]))
 
 func _flyers_alone() -> void:
 	if crowd: return   # (the crowd is on foot)
@@ -229,7 +259,6 @@ func _army_fell() -> void:
 			battle()
 			mine("o_earth", 60).dead = true
 			var f := mine(id, 80)
-			f.dived = true
 			var e := foe("o_earth", 70, 0, {"spd": 7.5 if quick else 6.5, "dmg": 0.0})
 			play(4.5 if not quick else 5.5)
 			ok(e.hp < 1e5 and Sim.dist(f, e) <= f.reachOf(e) + 1.0, said("%s catches a unit 10 m past it at %.1f m a second (%.0f, %.0f)" % [f.name, e.spd, far(f), far(e)]))
@@ -259,7 +288,7 @@ func _last_ones() -> void:
 				st.sides[1 - S].towerHp = 1e7
 				var f := mine(id, 50)
 				var g := mine("o_earth", x, 0, {"spd": 0.0})
-				play(2)
+				if id in WAITS: play(2)   # (a Frostwing would be on its way)
 				var was := far(f)
 				ok(st.round == 1 and was < 63.5, said("%s waits for its army while that lives (%.0f)" % [f.name, was]))
 				g.dead = true

@@ -556,28 +556,23 @@ func _show_traits(s, picked, gdef, at: Vector2i) -> void:
 	for c in _shared.get_children(): c.free()
 	_ghost_row = false
 	if gdef == null and picked == null: return
-	var pits: bool = s.placed.any(func(x): return _skins(x.def)) or (gdef != null and _skins(gdef))
-	if not Sim.shares(s) and not pits: return
+	if not Sim.shares(s): return
 	if gdef == null:
-		for b in [picked] + (Sim.neighbors(s, picked) if Sim.shares(s) else []): _trait_row(b.def, heart(b.def, b.rot, b.x, b.y, 0.0), Sim.traitsOn(s, b), [])
+		for b in [picked] + Sim.neighbors(s, picked): _trait_row(b.def, heart(b.def, b.rot, b.x, b.y, 0.0), Sim.traitsOn(s, b), [])
 		return
 	var g = null   # the one being placed, as if it stood there
 	var near := []
-	var all := Sim.traitsIn(s)
 	if ghost_at.x > -99 and ghost_fits:
 		g = Sim.Building.new(); g.def = gdef; g.x = at.x; g.y = at.y; g.rot = ctl.rot
 		near = Sim.neighbors(s, g)
-		if gdef.has("trait") and not all.has(gdef.trait): all.append(gdef.trait)
 		var own: Array = [gdef.trait] if gdef.has("trait") else []
-		var will := Sim.traitsWith(s, gdef, near, all)
+		var will := Sim.traitsWith(s, gdef, near)
 		_ghost_row = will.size() > 0
 		_trait_row(gdef, heart(gdef, ctl.rot, at.x, at.y, 0.32), will, will.filter(func(t): return not own.has(t)))
 	for b in s.placed:
 		var now := Sim.traitsOn(s, b)
-		var then := now if g == null else Sim.traitsWith(s, b.def, Sim.neighbors(s, b) + ([g] if Sim.has_same(near, b) else []), all)
+		var then := now if g == null else Sim.traitsWith(s, b.def, Sim.neighbors(s, b) + ([g] if Sim.has_same(near, b) else []))
 		_trait_row(b.def, heart(b.def, b.rot, b.x, b.y, 0.0), then, then.filter(func(t): return not now.has(t)))
-
-static func _skins(def: Dictionary) -> bool: return def.get("unit") != null and def.unit.traits.has("chimera")
 
 # a row of badges over a building, facing the camera; news: those that are new to it
 func _trait_row(def: Dictionary, at: Vector3, ids: Array, news: Array) -> void:

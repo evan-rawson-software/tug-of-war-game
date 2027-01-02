@@ -66,14 +66,14 @@ Repo: https://github.com/evan-rawson-software/tug-of-war-game. The README lists 
 
 A whole run plays, and all of this is on `main`:
 
-- Eight commanders (Magra, Ser Odrane, Ilvane, Hadrum, Ysolt, Pell, Ozrith, Fenja), each with their own building, tower, base shape and climb through the difficulty tiers. Fenja, the eighth and last, is being built.
+- Ten commanders (Magra, Ser Odrane, Ilvane, Hadrum, Ysolt, Pell, Ozrith, Fenja, Veyra, Oren), each with their own building, tower, base shape and climb through the difficulty tiers.
 - Ink Legend models, and battlefields put together from sections, another one every battle.
 - Every copy you own can be placed once per battle, the whole deck comes along, and each copy has its own rolled health and damage with a colour for how good the roll is.
 - Your deck is a plain set of buildings with a size limit; all of it comes to every battle, and a full one means selling or skipping (`docs/deck.md`).
 - Upgrade paths, unit abilities, upgrades between battles that reroll a building's stats at a better colour, two acts, 14 tag relics and 26 rule relics, dares, battle twists, bounties and tower targets (`docs/design-decisions.md` has them all).
 - Co-op by Steam lobby or local network, with runs that can be saved and resumed, and the AI in a missing player's place when the others agree. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
 
-The ordinary test bot won 24% of 660 solo runs on Normal (`godot/bots/sims.gd` with `tower=1 tower_from=2`, nobody and all ten commanders evenly, 2026-12-31; about 27% since it learned to play Ysolt and Ilvane the same day). Teams on 2026-12-30: 28% of 260 with two players, 26% of 210 with three and 24% of 140 with four, and on 2026-12-31, with the ten factions, 26% of 100 with two; the aim is 25% (Evan: "Target 25% but don't give lives back"). Since 2027-01-01, with everybody on foot at one speed, it is about 17% alone and with two players. That pass and what came after it are in `docs/design-decisions.md`.
+The ordinary test bot won 24% of 660 solo runs on Normal (`godot/bots/sims.gd` with `tower=1 tower_from=2`, nobody and all ten commanders evenly, 2026-12-31; about 27% since it learned to play Ysolt and Ilvane the same day). Teams on 2026-12-30: 28% of 260 with two players, 26% of 210 with three and 24% of 140 with four, and on 2026-12-31, with the ten factions, 26% of 100 with two; the aim is 25% (Evan: "Target 25% but don't give lives back"). Since 2027-01-01, with everybody on foot at one speed, it is about 17% alone and with two players; with random leaders, a Superb building in the starting shop and the enemy's tower as many times as tough as there are players, teams of two, three and four win 19% of 140, 24% of 102 and 22% of 68. That pass and what came after it are in `docs/design-decisions.md`.
 
 What Evan has picked and isn't built yet is near the top of `docs/design-decisions.md`.
 

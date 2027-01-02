@@ -34,7 +34,7 @@ static func abilities(st: Dictionary, u: Sim.Unit) -> void:
 		var hv = float(T.howl)
 		var all = Sim.truthy(T.get("packAll"))
 		Sim.near(st, u.side, u, Sim.C("packR"), func(a):
-			if all or a.name == u.name:
+			if all or a.traits.has("howl"):
 				a.howlP = maxf(a.howlP if a.howlT > 0 else 0.0, hv)
 				a.howlT = Sim.C("howlTime"))
 		u.howlCd = Sim.C("howlEvery")

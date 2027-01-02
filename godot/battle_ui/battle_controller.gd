@@ -1045,7 +1045,7 @@ func strip() -> Dictionary:
 		var pending := Sim.needsPath(b, b.level)
 		var at_pick := not pending and Sim.needsPath(b, b.level + 1)
 		return {"mode": "building", "text": "", "pending": pending, "at_pick": at_pick, "cost": uc, "can_upgrade": s.gold >= uc,
-			"sell": Sim.sellValue(st, b, s), "full_refund": b.placedRound == st.round and not Sim.cmdV(s, "fullSale"), "uid": b.uid}
+			"sell": Sim.sellValue(st, b, s), "full_refund": b.placedRound == st.round, "uid": b.uid}
 	if sel_card != "":
 		var d: Dictionary = GD.DEF[sel_card]
 		var turnable: bool = Sim.turns(d) > 1
@@ -1056,7 +1056,7 @@ func strip() -> Dictionary:
 			elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
 			else: t = "[b]No room for %s.[/b]%s" % [d.name, " Buy land." if Sim.Land.sells(side()) else ""]
 			return {"mode": "picked", "text": t, "turnable": turnable, "foot": foot(d), "uid": mv.uid,
-				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round and not Sim.cmdV(s, "fullSale")}
+				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round}
 		if Sim.Land.is_one(d): pass
 		elif fits_anywhere(d, rot): t = big_room_line(d)
 		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
@@ -1221,6 +1221,7 @@ func info() -> Dictionary:
 			if hero and times > 1: chip.call("+%d%% health and damage" % roundi(100 * (pow(1 + Sim.C("heroMore"), times - 1) - 1)), "\n".join(why))   # he comes once, and stronger (Sim.hearten)
 			elif times > 1: chip.call("Spawns ×%d" % times, "\n".join(why))
 			var own_words := _told(def, L, b)
+			own_words += _pool_chips(s, def, spec.traits, out.chips)
 			for w in trait_words(spec.get("traits", {}).keys().filter(func(k): return k not in found_traits(spec.traits))):   # (the traits it was found with, and its neighbours', have a line of their own)
 				if not (w in own_words): chip.call(w)
 		for id in relic_marks(s).by.get(b.uid, []):
@@ -1240,6 +1241,15 @@ func _hero_does(def: Dictionary, level: int, chips: Array) -> String:
 	if knows.size() < 2: return "[b]%s:[/b] %s" % [knows[0].name, knows[0].text]
 	for a in knows: chips.append({"t": "[b][color=%s]%s[/color][/b]" % [GOLD_T, a.name], "tip": a.text, "warn": false})
 	return ""
+
+# Ozrith: a chip for each ability its units have from the other buildings in the base, with what it does; returns the words those stand for
+func _pool_chips(s, def: Dictionary, has: Dictionary, chips: Array) -> Array:
+	var words := []
+	for x in Sim.pool(s):
+		if Sim.base_id(x[0]) == Sim.base_id(def) or not x[1].keys().all(func(k): return has.has(k)): continue
+		chips.append({"t": "[b]%s[/b]" % x[0].card.name, "tip": x[0].card.text, "warn": false})
+		words += trait_words(x[1])
+	return words
 
 # why a building sends its units more than once this round, one reason for each time more
 func _again(s, b) -> Array:
@@ -1290,6 +1300,10 @@ func card_unit(def: Dictionary) -> Dictionary:
 	var k: float = UpgradeView.relics(s.rules, def) + (Sim.C("keystone") * s.towerLvl if s.rules.get("keystone") else 0.0)
 	if s.rules.get("scales") and s.placed.size() + 1 >= int(Sim.C("scalesMin")) and s.placed.all(func(b): return b.level == 1 + head_start(def.id)): k += Sim.C("scales")   # as Sim.evenLevels once it stands
 	if k != 1.0: u = u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
+	# and what its commander makes of the base it would stand in (Sim.effectiveSpec)
+	var army: float = 1 + Sim.cmdV(s, "army") * (s.placed.size() + 1) - Sim.cmdV(s, "less")
+	if u.traits.has("chimera"): army *= 1 + float(u.traits.chimera) * (Sim.kinds(s) + int(not s.placed.any(func(b): return Sim.base_id(b.def) == Sim.base_id(def))))
+	if army != 1.0: u = u.merged({"hp": u.hp * army, "dmg": u.dmg * army}, true)
 	# an Endless run's boons
 	if s.hpUp != 1.0 or s.dmgUp != 1.0 or s.haste != 1.0: u = u.merged({"hp": u.hp * s.hpUp, "dmg": u.dmg * s.dmgUp, "ivl": u.ivl / s.haste}, true)
 	return _hatch(s, def, _grown(u))
@@ -1499,30 +1513,34 @@ func seen_lines(k := me + 1) -> Array:
 	for n in names:
 		var i = log.get(n, alive.get(n))
 		var boss: bool = st.get("lord") != null and st.lord.name == n   # he came once and stays
-		out.append({"name": n, "kind": cap(str(i.kind)), "last": 1 if boss else (int(log[n].n) if log.has(n) else 0), "lane": int(alive[n].n) if alive.has(n) else 0,
+		out.append({"name": n, "kind": cap(str(i.kind)), "last": 1 if boss else (int(log[n].n) if log.has(n) else 0), "lane": int(alive[n].n) if alive.has(n) else 0, "boss": boss,
 			"hint": counter_hint(i.dt, i.at), "dt": i.dt, "at": i.at, "el": null if boss else i.el,
 			"air": [log, alive].any(func(x): return x.has(n) and x[n].get("air", false))})   # whether those you have seen can hit flyers
 	return out
 
-# co-op: the sides of the enemy bases your partners face, whose units come down your lane too (Evan, 2026-12-28: "Build it", to showing each
-# player both enemy bases). None where each fights alone
-func far_foes() -> Array:
-	if players() < 2 or sundered(): return []
-	return range(players()).filter(func(p): return 2 * p != me).map(func(p): return 2 * p + 1)
+# the sides of the enemy bases whose units come down your lane: in co-op all of them (Evan, 2027-01-01: "All units spawn in a single lane so
+# they are effectively all our enemies"), on The Sundered Field, where each player has a lane, only the one you face
+func lane_foes() -> Array:
+	return [me + 1] if players() < 2 or sundered() else range(1, 2 * players(), 2)
 
-# everyone met in your lane, or only those of some bases: a line for each unit, whichever sent it (sides). Your cards' tags are about them
-func met_lines(from := [me + 1] + far_foes()) -> Array:
+# everyone met in your lane, whichever base sent them: the enemy list and your cards' tags are about them. A line for each unit; one that
+# differs in what it hits with, its armor or its element has a line for each kind, since your units fare otherwise against it
+func met_lines() -> Array:
 	var by := {}
-	for k in from:
+	for k in lane_foes():
 		for l in seen_lines(k):
-			if not by.has(l.name): by[l.name] = l.merged({"sides": [k]}); continue
-			var x: Dictionary = by[l.name]
-			x.last += l.last; x.lane += l.lane; x.air = x.air or l.air; x.sides.append(k)
+			var id := [l.name, l.dt, l.at, l.el]
+			if not by.has(id): by[id] = l; continue
+			var x: Dictionary = by[id]
+			x.last = maxi(x.last, l.last) if l.boss else x.last + l.last
+			x.lane += l.lane; x.air = x.air or l.air
 	return by.values()
 
 func enemy_info() -> Dictionary:
 	var e: Dictionary = st.enemy
-	return {"mine": int(foe().mine), "mine_income": int(foe().mine) * roundi(Sim.C("mineIncome")), "name": e.get("name", "Enemy"), "factions": e.get("factions", []), "elements": e.get("elements", []), "kinds": (e.get("pool", []) as Array).size(),
+	var mines := lane_foes().map(func(k): return int(st.sides[k].mine))
+	mines.sort(); mines.reverse()
+	return {"mines": mines, "mine_income": mines.reduce(func(t, m): return t + m, 0) * roundi(Sim.C("mineIncome")), "name": e.get("name", "Enemy"), "factions": e.get("factions", []), "elements": e.get("elements", []), "kinds": (e.get("pool", []) as Array).size(),
 		"echo": st.echo.name if st.echo != null else ""}
 
 func dmg_hint(dt) -> String:
@@ -1678,6 +1696,7 @@ func unit_info() -> Dictionary:
 	var does: String = ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d)
 	if u.hero and not def.is_empty(): does = _hero_does(def, level, chips)
 	var found := found_traits(u.traits)   # each has its own line, so it is no chip
+	if not def.is_empty() and not u.summon and u.owner < st.sides.size(): own = own + _pool_chips(st.sides[u.owner], def, u.traits, chips)
 	for w in trait_words(u.traits.keys().filter(func(k): return not (k in found))):
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
 	# its building's path, once the unit came out with it
@@ -1746,7 +1765,7 @@ func statuses(u) -> Array:
 		if t > 0: out.append({"name": x[1], "t": t, "col": x[2], "text": x[3]})
 	if u.quickT > 0: out.append({"name": "Haste +%d%%" % roundi(u.quickP * 100), "t": u.quickT, "col": "#ffd76a", "text": "Bonus attack speed."})
 	if u.riteT > 0: out.append({"name": "Might +%d%%" % roundi(u.riteP * 100), "t": u.riteT, "col": "#ff9a7a", "text": "Bonus damage."})
-	if u.dragon: out.append({"name": "Dragon", "t": 0.0, "col": "#ffcf3f", "text": "×%s health and damage." % _n(Sim.C("dragonK"))})
+	if u.dragon: out.append({"name": "Dragon", "t": 0.0, "col": "#ffcf3f", "text": "×%s health and damage." % _n(u.dragonK)})
 	if u.formRound == st.round and u.formRound: out.append({"name": TRAIT.dragonForm, "t": 0.0, "col": "#ffcf3f", "text": "×%s damage until the round ends." % _n(u.traits.dragonForm.mult)})
 	var fury: float = Sim.DragonTide.fury(st, st.sides[u.owner], u) if u.owner < st.sides.size() else 1.0
 	if u.formRound == st.round and u.formRound: fury /= float(u.traits.dragonForm.mult)

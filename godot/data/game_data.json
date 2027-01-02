@@ -486,7 +486,7 @@
    "bounty": 14, "role": "Assassin",
    "shape": ["#..", "##.", ".##"],
    "unit": {"name": "Frostwing", "n": 3, "hp": 22, "dmg": 5.6, "ivl": 0.8, "rng": 3, "spd": 11, "kind": "flying", "dt": "Slashing", "at": "Light", "traits": {"backline": true}},
-   "card": {"name": "Dive", "text": "Once the front lines meet, flies over them to attack the back line."},
+   "card": {"name": "Dive", "text": "Flies over the front line to attack the back line."},
    "paths": {
     "A": {"name": "Frostbite", "text": "First hit freezes for 1s.", "v": 1, "fit": {"base": 1, "ranged": 0.6}, "grow": true},
     "B": {"name": "Sky screen", "text": "Attacks flyers first, for ×2 damage.", "v": 1, "fit": {"base": 0.3, "fly": 3}, "grow": true}
@@ -1260,11 +1260,11 @@
   {
    "id": "c_chimera", "name": "Chimera Pit", "faction": "Demons", "element": "Fire", "kind": "spawner", "rarity": "Silver", "cost": 750, "bounty": 70, "role": "Fighter", "commander": "ozrith", "look": "b_shadow",
    "shape": ["##.", ".##"],
-   "unit": {"name": "Chimera", "look": "b_shadow", "n": 1, "hp": 256, "dmg": 17.6, "ivl": 1.2, "rng": 2.5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"chimera": true}},
-   "card": {"name": "Chimera", "text": "Has every trait in your base."},
+   "unit": {"name": "Chimera", "look": "b_shadow", "n": 1, "hp": 256, "dmg": 17.6, "ivl": 1.2, "rng": 2.5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"chimera": 0.05}},
+   "card": {"name": "Chimera", "text": "+5% health and damage per different building in your base."},
    "paths": {
-    "A": {"name": "Many skins", "text": "+8% health and damage per trait it has.", "v": 0.08, "fit": {"base": 1.1}, "grow": true},
-    "B": {"name": "Raw power", "text": "Its traits are twice as strong.", "v": 2, "fit": {"base": 1.1}, "grow": false}
+    "A": {"name": "Many skins", "text": "+8% health and damage per different building.", "card": [["+5%", "+8%"]], "v": 0.08, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Raw power", "text": "+4% attack speed per different building.", "v": 0.04, "fit": {"base": 1.1}, "grow": true}
    }
   },
   {
@@ -1283,7 +1283,7 @@
    "unit": {"name": "Coinwyrm", "look": "de_earth", "n": 1, "hp": 170, "dmg": 20, "ivl": 1.1, "rng": 4, "spd": 8, "kind": "flying", "dt": "Slashing", "at": "Medium", "traits": {"hoard": 0.05}},
    "card": {"name": "Hoard", "text": "+5% health and damage per 1,000 gold spent on your base (max +60%)."},
    "paths": {
-    "A": {"name": "Greed", "text": "+8% health and damage per 1,000 gold (max +96%).", "card": [["+5%", "+8%"], ["+60%", "+96%"]], "v": 0.08, "fit": {"base": 1.1}, "grow": false},
+    "A": {"name": "Greed", "text": "+8% health and damage per 1,000 gold (max +96%).", "card": [["+5%", "+8%"], ["+60%", "+96%"]], "v": 0.08, "fit": {"base": 1.1}, "grow": true},
     "B": {"name": "Plunder", "text": "+30 gold per kill.", "v": 30, "fit": {"base": 1}, "grow": false}
    }
   },
@@ -1436,6 +1436,8 @@
    "startRoll": 5,
    "startRerolls": 1,
    "winCrowns": 25,
+   "winGold": 150,
+   "winGoldMost": 1500,
    "eliteCrowns": 30,
    "lossCrowns": 10,
    "skipValue": 15,
@@ -1606,11 +1608,11 @@
   "LAND": {"gold": 100, "goldStep": 50, "crowns": 30, "crownStep": 5, "choices": 3, "stakes": 2,
    "base": ["........", "........", ".00000..", ".00000..", ".00000..", ".00000..", "........", "........"]},
   "COMMANDERS": [
-   {"id": "magra", "name": "Magra Thousand-Tents", "motto": "A new building every round", "building": "c_muster", "crowns": 180,
-    "text": "Your first building each round costs 25% less. Building upgrades cost 20% more.",
+   {"id": "magra", "name": "Magra Thousand-Tents", "motto": "Every tent makes us stronger", "building": "c_muster", "crowns": 180,
+    "text": "All your units get +3% health and damage per building in your base. Building upgrades cost 20% more.",
     "towerText": "−15 damage, but +3 for each building in your base.",
     "baseText": "Wide. 26 tiles.",
-    "v": {"first": 0.75, "upgrades": 1.2, "towerDmg": -15, "towerEach": 3}, "per": 0,
+    "v": {"army": 0.03, "upgrades": 1.2, "towerDmg": -15, "towerEach": 3}, "per": 0,
     "base": ["........", "........", ".000000.", "00000000", "00000000", "..0000..", "........", "........"]},
    {"id": "odrane", "name": "Ser Odrane", "motto": "Few, but mighty", "building": "c_dais", "crowns": 200,
     "text": "Your buildings start 1 level higher.",
@@ -1624,11 +1626,11 @@
     "baseText": "A star. 24 tiles.",
     "v": {"retune": 40, "towerHp": -500, "towerEl": 1}, "per": 0,
     "base": ["........", "...00...", "..0000..", ".000000.", ".000000.", "..0000..", "...00...", "........"]},
-   {"id": "hadrum", "name": "Hadrum the Patient", "motto": "Poor early, rich late", "building": "c_cradle", "crowns": 160,
-    "text": "−150 income at the start, but it grows by 100 each round instead of 50.",
+   {"id": "hadrum", "name": "Hadrum the Patient", "motto": "Dig deep, wake the giants", "building": "c_cradle", "crowns": 160,
+    "text": "Gold mine upgrades cost 50% less.",
     "towerText": "+1,000 health. −15 damage.",
     "baseText": "Two halves. 22 tiles.",
-    "v": {"income": -150, "growth": 50, "towerHp": 1000, "towerDmg": -15}, "per": 0,
+    "v": {"mineCost": 0.5, "towerHp": 1000, "towerDmg": -15}, "per": 0,
     "base": [".000....", "00000...", ".000....", "........", "........", "....000.", "...00000", "....000."]},
    {"id": "ysolt", "name": "Ysolt Gravetithe", "motto": "Every death pays", "building": "c_grave", "crowns": 160,
     "text": "+30 gold when one of your units dies. −200 income.",
@@ -1642,11 +1644,11 @@
     "baseText": "A long hall. 21 tiles.",
     "v": {"copies": 6, "offerCopy": 1, "mend": 200}, "per": 0,
     "base": ["..000...", "..000...", "..000...", "..000...", "..000...", "..000...", "..000...", "........"]},
-   {"id": "ozrith", "name": "Ozrith Manyskin", "motto": "Every trait at once", "building": "c_chimera", "crowns": 160,
-    "text": "Buildings on offer always have a trait and share it with adjacent ones. −200 income.",
-    "towerText": "−35 damage, but +5 for each different trait in your base.",
+   {"id": "ozrith", "name": "Ozrith Manyskin", "motto": "What one can do, all can do", "building": "c_chimera", "crowns": 160,
+    "text": "All your units share their abilities, but have 25% less health and damage.",
+    "towerText": "−15 damage, but +5 for each different building in your base.",
     "baseText": "A cross. 20 tiles.",
-    "v": {"traited": 1, "share": 1, "income": -200, "towerDmg": -35, "towerTrait": 5}, "per": 0,
+    "v": {"pooled": 1, "less": 0.25, "towerDmg": -15, "towerKind": 5}, "per": 0,
     "base": ["........", "..000...", "..000...", "00000000", "..000...", "..000...", "........", "........"]},
    {"id": "fenja", "name": "Fenja Wildwhistle", "motto": "Your monsters, my pets", "building": "c_pen", "crowns": 160,
     "text": "Each round, tame an enemy you killed last round, for gold. Two of it fight for you until they die.",
@@ -1654,7 +1656,7 @@
     "baseText": "A paw. 20 tiles.",
     "v": {"tame": 3, "tameN": 2, "tamePrice": 8, "tameAgain": 0.25, "tameSmall": 0.25, "towerDmg": -15, "towerTame": 5}, "per": 0,
     "base": ["........", "........", ".00..00.", ".000000.", ".000000.", "..0000..", "........", "........"]},
-   {"id": "veyra", "name": "Veyra Coinkeeper", "motto": "Everything has a price", "building": "c_nest", "crowns": 160, "text": "Buildings and their upgrades always sell for their full price.", "towerText": "−15 damage, but up to +45 as its health drops.", "baseText": "A coin. 20 tiles.", "v": {"fullSale": 1, "towerDmg": -15, "towerWrath": 45}, "per": 0, "base": ["........", "........", "..0000..", ".000000.", ".000000.", "..0000..", "........", "........"]},
+   {"id": "veyra", "name": "Veyra Coinkeeper", "motto": "Gold wakes the dragons", "building": "c_nest", "crowns": 160, "text": "Each round, your strongest unit becomes a Dragon with +30% health and damage.", "towerText": "−15 damage, but up to +45 as its health drops.", "baseText": "A coin. 20 tiles.", "v": {"dragon": 0.3, "towerDmg": -15, "towerWrath": 45}, "per": 0, "base": ["........", "........", "..0000..", ".000000.", ".000000.", "..0000..", "........", "........"]},
    {"id": "oren", "name": "Oren Highwater", "motto": "Wait for the wave", "building": "c_pier", "crowns": 160, "text": "Once per combat, send a wave that pushes every enemy back, stuns them for 1s and heals your units for 20% health.", "towerText": "Every 4th shot also hits 2 more enemies.", "baseText": "A harbor. 20 tiles.", "v": {"wave": 8, "waveStun": 1, "waveHeal": 0.2, "towerBreak": 4}, "per": 0, "base": ["........", "........", ".000....", ".000.00.", ".000000.", ".000000.", "........", "........"]}
   ],
   "NAMES": {

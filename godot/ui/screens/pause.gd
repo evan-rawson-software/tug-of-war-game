@@ -8,8 +8,9 @@ extends Control
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Run := preload("res://godot/run/run.gd")
 
-const WHERE := {"battle": "You'll resume at the start of this battle.", "stop": "You'll resume on the map, before this stop.",
-	"rewards": "You'll resume at your last rewards.", "earlier": "You'll resume on the map, before the last stop."}
+const WHERE := {"battle": "You'll resume at the start of this battle.", "stop": "You'll resume on the map, before this %s.",
+	"rewards": "You'll resume at your last rewards.", "earlier": "You'll resume earlier on the map."}
+const PLACES := {"shop": "market", "event": "event", "upgrade": "Forge"}
 
 var main: Node
 var _first: Button
@@ -79,7 +80,7 @@ func _ask_leave(by: Button) -> void:
 	var says := ""
 	if host: says = "You're the host, so this ends the run for everyone. Nothing is saved yet." if at == "" else "You're the host, so everyone leaves. The run is saved."
 	else: says = "You can rejoin at any time."
-	if host and WHERE.has(at): says += " " + WHERE[at]
+	if host and WHERE.has(at): says += " " + (WHERE[at] % PLACES.get(Run.node(main.run, main.run.at).type, "battle") if at == "stop" else WHERE[at])
 	main.ask(by, {"title": "Leave the run?", "text": says, "yes": "End the run" if host and at == "" else "Leave", "no": "Stay", "do": func(): close(); main.coop_leave()})
 
 func default_focus() -> Control:
