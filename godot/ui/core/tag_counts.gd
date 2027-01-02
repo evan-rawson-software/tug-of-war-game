@@ -5,6 +5,7 @@ extends HFlowContainer
 
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
+const BonusTip := preload("res://godot/ui/core/bonus_tip.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
@@ -24,7 +25,7 @@ static func _defs(run: Dictionary) -> Array:
 	return run.pool.map(func(p): return Run.defFor(p))
 
 # extra: a building definition that isn't yours yet
-static func _tags(run: Dictionary, extra = null) -> Dictionary:
+static func tags(run: Dictionary, extra = null) -> Dictionary:
 	var defs := _defs(run)
 	if extra != null: defs.append(extra)
 	return _sum(defs, _bonus(run))
@@ -38,15 +39,15 @@ static func _sum(defs: Array, bonus: Dictionary) -> Dictionary:
 
 static func count(run: Dictionary, extra = null) -> Dictionary:
 	var n := {}
-	var c := _tags(run, extra)
+	var c := tags(run, extra)
 	for tag in c: n[("f" if tag in GD.FACTIONS else "e") + tag] = int(c[tag])
 	return n
 
 # what an offered building brings its faction and element to: {tag: [now, with it]} (Kit.badges shows it);
 # a count that moves because the highest element changed, and the Singing Spire with it, is told too
 static func brings(run: Dictionary, def: Dictionary) -> Dictionary:
-	var now := _tags(run)
-	var then := _tags(run, def)
+	var now := tags(run)
+	var then := tags(run, def)
 	return _moved(now, then, [def.faction, def.element])
 
 static func _moved(now: Dictionary, then: Dictionary, always: Array) -> Dictionary:
@@ -63,7 +64,7 @@ static func relic_brings(run: Dictionary, id: String) -> Dictionary:
 	if up.is_empty(): return {}
 	var more := _bonus(run)
 	for tag in up: more[tag] = more.get(tag, 0) + 1
-	return _moved(_tags(run), _sum(_defs(run), more), up)
+	return _moved(tags(run), _sum(_defs(run), more), up)
 
 # what giving the building with this key a new faction or element (axis) brings that tag to: [now, then]. For the tag it has now: what it
 # falls to once it becomes `to` instead
@@ -73,12 +74,12 @@ static func retag_brings(run: Dictionary, key, axis: String, tag: String, to = n
 		if run.pool[i].key == key:
 			defs[i] = defs[i].duplicate()
 			if to != null: defs[i][axis] = to
-	return [int(_tags(run).get(tag, 0)), int(_sum(defs, _bonus(run)).get(tag, 0))]
+	return [int(tags(run).get(tag, 0)), int(_sum(defs, _bonus(run)).get(tag, 0))]
 
 # what your element counts move to once the building with this key is Aether (the Hollow Star): Aether's, and every other that moves
 static func star_brings(run: Dictionary, key) -> Dictionary:
 	var then := _sum(run.pool.map(func(p): return Run.defFor(p if p.key != key else Run.starTurned(p))), _bonus(run))
-	return _moved(_tags(run), then, [GD.AETHER])
+	return _moved(tags(run), then, [GD.AETHER])
 
 # ---------- what a bonus does, in one line (Evan, 2026-12-23: "When choosing relics, if they affect a bonus, say what the bonus does") ----------
 # All of it comes from GD.BONUS_INFO: [name, what it does at its first step, at the second, and "its name at the third: what it does"]; each
@@ -118,8 +119,8 @@ func refresh(run: Dictionary, extra = null) -> void:
 	keys.sort_custom(func(a, b): return a[0] > b[0] if a[0] != b[0] else (n[a] > n[b] if n[a] != n[b] else a < b))
 	for k in keys:
 		var tex: Texture2D = Icons.faction(k.substr(1), 64) if k[0] == "f" else Icons.element(k.substr(1), 64)
-		var ch := Kit.chip(tex, str(n[k]), "Subhead", 30, "%s: %d" % [k.substr(1), n[k]])
-		if k[0] == "e": Kit.ElementTip.put(ch, k.substr(1), "%s: %d" % [k.substr(1), n[k]])
+		var ch := Kit.chip(tex, str(n[k]), "Subhead", 30, " ")
+		BonusTip.put(ch, k.substr(1), n[k], k[0] == "e")
 		var pips := Kit.rich("", "")
 		pips.fit_content = true; pips.autowrap_mode = TextServer.AUTOWRAP_OFF; pips.custom_minimum_size.x = 80
 		for f in ["normal_font_size", "bold_font_size"]: pips.add_theme_font_size_override(f, Kit.Theme_.least(20))

@@ -60,6 +60,7 @@ const Modal := preload("res://godot/ui/core/modal.gd")
 const HoldPanel := preload("res://godot/ui/core/hold_panel.gd")
 const DeckWindow := preload("res://godot/ui/core/deck_window.gd")
 const TeamDeck := preload("res://godot/ui/core/team_deck.gd")
+const BonusWindow := preload("res://godot/ui/core/bonus_window.gd")
 const UpgradeView := preload("res://godot/ui/core/upgrade_view.gd")
 const RerollWindow := preload("res://godot/ui/core/reroll_window.gd")
 const LoopBanner := preload("res://godot/ui/core/loop_banner.gd")
@@ -469,6 +470,15 @@ func show_team(p: int) -> void:
 	var v := TeamDeck.new(); v.main = self
 	overlays.add_child(v)
 	v.show_player(p)
+	focus_default()
+
+# what every faction and element bonus does (bonus_window.gd)
+func show_bonuses() -> void:
+	for c in overlays.get_children():
+		if c is BonusWindow and not c.is_queued_for_deletion(): return
+	var v := BonusWindow.new(); v.main = self
+	overlays.add_child(v)
+	v.build()
 	focus_default()
 
 func deck_window() -> Control:
