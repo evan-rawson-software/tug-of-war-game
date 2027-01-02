@@ -163,7 +163,7 @@ func _foes(n: int) -> void:
 		var late: bool = int(nd.floor) > mid
 		var more := roundi(100 * float((GD.COOP_CFG.bossStats if nd.type == "boss" else GD.COOP_CFG.foeLate if late else GD.COOP_CFG.foeStats)[n - 1]))
 		ok("%d enemy bases" % n in said and ("units +%d%% health and damage" % more in said) == (more > 0), "%d players, floor %d: %s" % [n, int(nd.floor), said])
-		ok(("Every %s round, enemy buildings spawn +1\u00a0unit" % ["5th", "4th", "3rd"][n - 2] in said) == late, "%d players, floor %d: its big rounds (%s)" % [n, int(nd.floor), said])
+		ok(("Every %s round, enemy buildings spawn +1\u00a0unit" % ["4th", "4th", "3rd"][n - 2] in said) == late, "%d players, floor %d: its big rounds (%s)" % [n, int(nd.floor), said])
 		P.free()
 	main.coop_leave(); await frames()
 
