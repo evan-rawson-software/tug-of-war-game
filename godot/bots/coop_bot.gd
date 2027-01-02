@@ -38,6 +38,7 @@ func play(seed_value: int, n: int, options := {}) -> Dictionary:
 		recs.append(RunBot.new_record(seed_value))
 	for t in options.get("tries", []): tries.append(t)
 	best = int(options.get("best", 0))
+	if best and tries.is_empty(): tries = WAYS.duplicate(true)
 	for p in range(n - int(options.get("missing", 0)), n): coop.away[p] = true
 	var far: bool = options.get("endless", false) or options.get("go_on", false)
 	for step in 5000 if not far else 200000:
@@ -79,6 +80,12 @@ static func _stand_in(st: Dictionary, si: int) -> void:
 const Smart := preload("res://godot/bots/smart_bot.gd")
 var tries: Array = []     # other ways to play each battle: [{name, options}], to compare on the same battles; best: the team wins if any of them does
 var best := 0
+# what a good team tries when the usual plan doesn't win (best=2): many kinds and some mines, a rush, and wide without a thought for types
+const WAYS := [
+	{"name": "goodwide", "types": 0.5, "bonus": 1.0, "mine_to": 3, "carry_up": 1.0, "up": 0.45},
+	{"name": "goodrush", "types": 0.5, "bonus": 1.0, "mine_to": 0},
+	{"name": "wide", "types": 0, "bonus": 0, "carry_up": 1.0, "up": 0.45},
+]
 
 func _battle() -> void:
 	var node: Dictionary = Run.node(coop.runs[0], coop.at)
