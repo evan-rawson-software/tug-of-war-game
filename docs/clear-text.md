@@ -47,7 +47,7 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | Dawnfire Battery, Siege shells | Breach shot comes every 2nd shell. | Every 2nd tower shot deals ×3 damage. |
 | Sunfire Circle, Wildfire | Burn spreads to one enemy beside the target. | Also burns 1 enemy beside the target. |
 | Sunfire Circle, Phoenix | The first Adept to die each round rises again at full health. | The first Adept to die each round revives at full health. |
-| Frostwing Aerie | Dive: Waits for the front lines to meet, then dives on ranged, casters and siege. | Dive: Once the front lines meet, flies over them to attack the back line. |
+| Frostwing Aerie | Dive: Waits for the front lines to meet, then dives on ranged, casters and siege. | Dive: Flies over the front line to attack the back line. (Until 2027-01-01: Once the front lines meet, flies over them to attack the back line.) |
 | Frostwing Aerie, Frostbite | The dive (its first hit) freezes the target for 1 second. | First hit freezes for 1s. |
 | Frostwing Aerie, Sky screen | Frostwings go for enemy flyers first and deal double damage to them. | Attacks flyers first, for ×2 damage. |
 | Stormbow Lodge | Piercing shot: Each arrow also hits the enemy behind for 60%. | Pierce: Arrows also hit the enemy behind the target for 60% damage. |
