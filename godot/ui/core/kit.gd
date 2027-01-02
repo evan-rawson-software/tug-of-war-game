@@ -219,7 +219,7 @@ static func ribbon(title: String, sub := "", colour := "red", beside: Control = 
 # a picture of one of your buildings with its roll's colour round it (roll_mark.gd)
 static func deck_pic(def: Dictionary, tex: Texture2D, px := 48) -> TextureRect:
 	var t := icon(tex, px, RollMark.title(def))
-	if def.element == GD.AETHER: AetherSky.behind(t, {"radius": minf(8.0, px * 0.12), "zoom": clampf(px / 150.0, 0.45, 1.0)})
+	load("res://godot/ui/core/card_paint.gd").ground(t, def.element, {"radius": minf(8.0, px * 0.12), "zoom": clampf(px / 150.0, 0.45, 1.0)})
 	t.add_child(RollMark.new().setup(def, {"pip": clampf(px / 13.0, 4.0, 8.0), "line": clampf(px / 18.0, 2.0, 4.0)}))
 	TraitMark.on(t, def, int(clampf(px * 0.32, 24, 56)))
 	return t
