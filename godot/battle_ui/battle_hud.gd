@@ -847,7 +847,7 @@ func _build_commands() -> Array:
 		part = Sim.cmdV(s, "towerPart", 1.0)
 		head += "%s [b]%s[/b] damage a shot%s\n" % [UI.img("s_dmg", 16), ctl._r1(Sim.towerPower(st, s)), ", two at once" if Sim.cmdV(s, "towerShots") > 1 else ""]
 	var tower := {"at": "tower", "btn": tower_btn, "key": "T", "glyph": "upgrade" if tc != null else "", "cap": "Max" if tc == null else UI.coin(tc, 15), "kind": "gold" if tc != null and s.gold >= tc else "cmd", "enabled": tc != null and s.gold >= tc,
-		"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else ("+%d max health for the team's tower (doesn't heal), +%s damage for your shots. Upgrade for %s." if ctl.players() > 1 else "+%d max health (doesn't heal), +%s damage. Upgrade for %s.") % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
+		"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else ("+%d health for the team's tower, +%s damage for your shots. Upgrade for %s." if ctl.players() > 1 else "+%d health, +%s damage. Upgrade for %s.") % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
 	if tl < int(Sim.C("towerElementAt")): tower.tip += "\n[color=#b8ad99]%s[/color]" % ("Then pick its element." if el == "" else "Then it counts as one %s building." % el)
 	elif tl < int(Sim.C("towerFactionAt")): tower.tip += "\n[color=#b8ad99]%s[/color]" % ("Lv %d: pick a faction, +1 to its bonus." % int(Sim.C("towerFactionAt")))
 	if ctl.needs_element() and ctl.picking_element() or ctl.needs_faction() and ctl.picking_faction(): tower.merge({"cap": "Pick", "glyph": "", "kind": "cmd", "enabled": false}, true)   # the choices are up already

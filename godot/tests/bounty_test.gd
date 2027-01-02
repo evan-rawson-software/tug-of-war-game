@@ -140,16 +140,19 @@ func _marks() -> void:
 	Sim.startRound(h)
 	Sim.gateBounty(h)
 	ok(h.sides[1].bounty == 0.0, "nobody earns what the Hourglass burned")
-	# a level bought raises its most and not its health: 76% of the old is 66% of the new
+	# a level's health can lift it over a mark again: that mark has paid and won't a second time
 	var t := _battle(["h_storm"])
-	t.sides[0].towerHp = t.sides[0].towerMaxHp * 0.76
-	ok(Sim.upgradeTower(t, 0) and Sim.gatesPassed(t.sides[0]) == 1, "an upgrade takes it past a mark")
-	Sim.startRound(t)
+	t.sides[0].gold = 1e6
+	t.sides[0].towerHp = t.sides[0].towerMaxHp * 0.74
 	Sim.gateBounty(t)
-	ok(t.sides[1].bounty == 0.0, "nobody earns that either")
+	ok(t.sides[1].bounty == g and Sim.upgradeTower(t, 0) and Sim.gatesPassed(t.sides[0]) == 0, "an upgrade lifts it back over a mark")
+	Sim.startRound(t)
+	t.sides[0].towerHp = t.sides[0].towerMaxHp * 0.74
+	Sim.gateBounty(t)
+	ok(t.sides[1].bounty == g, "which pays nobody twice")
 	t.sides[0].towerHp = t.sides[0].towerMaxHp * 0.5
 	Sim.gateBounty(t)
-	ok(t.sides[1].bounty == g, "the next mark pays as ever")
+	ok(t.sides[1].bounty == 2 * g, "the next mark pays as ever")
 
 # a team shares every bounty evenly, and all of the tower's go to each
 func _team() -> void:
