@@ -171,15 +171,15 @@ func _coop() -> void:
 	var mate: Sim.SideState = st.sides[2]
 	mate.gold = 1e6
 	var life: float = you.towerMaxHp
+	you.towerHp = 1000.0
 	var shot := Sim.towerPower(st, mate)
 	ok(shot == float(C.towerDmg) and Sim.towerPower(st, you) == shot, "both players' shots begin alike")
 	to_element()
 	ok(Sim.needsElement(you) and not Sim.needsElement(mate) and not Sim.chooseElement(st, 2, "Frost"), "your upgrade gives a teammate no pick")
 	ok(Sim.towerPower(st, you) == shot + C.towerUpDmg and Sim.towerPower(st, mate) == shot, "and makes only your shots stronger")
-	ok(you.towerMaxHp == life + C.towerUpHp and mate.towerLvl == 0 and Sim.towerCost(mate) == C.towerUpCost, "the tower's life is everyone's, the price their own")
+	ok(you.towerMaxHp == life + C.towerUpHp and you.towerHp == 1000 + C.towerUpHp and mate.towerLvl == 0 and Sim.towerCost(mate) == C.towerUpCost, "the tower's life is everyone's, the price their own")
 	ok(Sim.upgradeTower(st, 2) and mate.towerLvl == 1 and you.towerLvl == 1, "a teammate upgrades for themselves")
-	ok(you.towerMaxHp == life + 2 * C.towerUpHp and mate.towerMaxHp == mate.towerHp, "their level adds as much life, to the same tower")
-	ok(is_equal_approx(Sim.towerShare(you), 1.0), "and a level never counts as lost life")
+	ok(you.towerMaxHp == life + 2 * C.towerUpHp and you.towerHp == 1000 + 2 * C.towerUpHp and mate.towerMaxHp == mate.towerHp, "their level adds as much life, to the same tower, and to what it has left")
 	var was := Coop.battle_hash(st)
 	ok(Sim.chooseElement(st, 2, "Frost"), "the other player picks")
 	ok(you.towerEl == "" and not you.counts.has("Frost") and mate.towerEl == "Frost" and mate.counts.get("Frost") == 1, "it counts for them alone")

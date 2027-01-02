@@ -47,7 +47,7 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | Dawnfire Battery, Siege shells | Breach shot comes every 2nd shell. | Every 2nd tower shot deals ×3 damage. |
 | Sunfire Circle, Wildfire | Burn spreads to one enemy beside the target. | Also burns 1 enemy beside the target. |
 | Sunfire Circle, Phoenix | The first Adept to die each round rises again at full health. | The first Adept to die each round revives at full health. |
-| Frostwing Aerie | Dive: Waits for the front lines to meet, then dives on ranged, casters and siege. | Dive: Once the front lines meet, flies over them to attack the back line. |
+| Frostwing Aerie | Dive: Waits for the front lines to meet, then dives on ranged, casters and siege. | Dive: Flies over the front line to attack the back line. (Until 2027-01-01: Once the front lines meet, flies over them to attack the back line.) |
 | Frostwing Aerie, Frostbite | The dive (its first hit) freezes the target for 1 second. | First hit freezes for 1s. |
 | Frostwing Aerie, Sky screen | Frostwings go for enemy flyers first and deal double damage to them. | Attacks flyers first, for ×2 damage. |
 | Stormbow Lodge | Piercing shot: Each arrow also hits the enemy behind for 60%. | Pierce: Arrows also hit the enemy behind the target for 60% damage. |
@@ -310,7 +310,7 @@ The words to use are in `docs/word-list.md`. `godot/tests/cards_test.gd` checks 
 | 3 | Each level makes a building's units stronger. At level 4 you pick one of two upgrade paths. | At Lv 4, you pick 1 of 2 paths for a building. The path gets stronger every level. |
 | 4 | A camp or anvil upgrade makes a building start every battle a level higher. | Upgrades from camps and anvils last for the whole run. |
 | 5 | From round {ot}, overtime makes every unit on both sides hit harder each round. | From round {ot}, all units deal more damage every round. |
-| 6 | A tower upgrade raises its maximum life and damage, but does not heal it. | Upgrading your tower doesn't heal it. |
+| 6 | A tower upgrade raises its maximum life and damage, but does not heal it. | Upgrading your tower adds health right away. (Since 2027-01-01; "doesn't heal it" before.) |
 | 7 | The tower's first upgrade gives it an element: it counts toward that bonus, and its shots carry it. | Your tower's first upgrade lets you pick its element. It counts as 1 building of that element. |
 | 8 | Click a stop on the map to see who you would fight there. | At Lv 3 your tower also gives +1 to a faction you pick. |
 | 9 | The starting shop has one free reroll. | Click any battle on the map to see the enemy. |

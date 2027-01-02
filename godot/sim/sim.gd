@@ -428,7 +428,6 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 	side.towerFa = str(snap.get("towerFa", ""))
 	recount(side)
 	while side.towerLvl < int(orf(snap.get("towerLvl"), 0.0)): raiseTower(side, side)
-	st.gates[side.team] = maxi(st.gates[side.team], gatesPassed(side))   # as upgradeTower
 	side.mine = int(orf(snap.get("mine"), 0.0))
 	side.pet = mini(int(snap.get("pet", -1)), side.cages.size() - 1)   # Fenja's Echo tames one of your units, of those it killed
 
@@ -994,12 +993,12 @@ static func upgradeTower(st: Dictionary, si: int) -> bool:
 		return false
 	s.gold -= c
 	raiseTower(T, s)
-	st.gates[T.idx] = maxi(st.gates[T.idx], gatesPassed(T))   # a level raises the most it can have: a mark passed that way is nobody's bounty
 	if s.towerEl != "": recount(s)   # Ilvane's counts for its element from level towerElementAt on
 	logAct(st, si, ["tower"])
 	return true
 
-# one more level for side s on the tower of side T, its team's first
+# one more level for side s on the tower of side T, its team's first. Its life is real: what the tower has left grows by as much as the most it can have
+# (Evan, 2027-01-01: "Upgrading your tower mid battle gives max health but no actual health. This is useless"), so the share it has left never drops
 static func raiseTower(T: SideState, s: SideState) -> void:
 	var g = towerGain(s)
 	s.towerLvl += 1
@@ -1007,6 +1006,7 @@ static func raiseTower(T: SideState, s: SideState) -> void:
 	T.built += 1
 	T.raised += g.hp
 	T.towerMaxHp += g.hp
+	T.towerHp += g.hp
 
 # From level towerElementAt on the tower takes an element (Evan, 2026-12-22, with the first upgrade since 2026-12-23): it counts toward that element's bonus and its shots
 # carry the element's effect (towerShot). Picked once a battle, for good. In co-op each player picks their own, for their own bonuses and shots.
@@ -1628,7 +1628,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trBlink = truthy(t.get("blink"))
 	u.trSneak = truthy(t.get("sneak"))
 	u.trBeast = u.trTrample or truthy(t.get("tunnel")) or truthy(t.get("trail")) or truthy(t.get("leap")) or truthy(t.get("meltdown"))
-	u.trSlow = u.trUnstoppable or (u.trBackline and u.kind == "flying") or u.trBeast
+	u.trSlow = u.trUnstoppable or u.trBeast
 	u.trExt = u.trBackline or u.trRideThrough
 
 static func summon(st: Dictionary, si: int, key: String, pos: float, parent = null, lat = null):
@@ -1940,14 +1940,13 @@ static func supportTotal(sup) -> float:
 			a += x[1]
 	return minf(C("supportCap"), a)
 
-# The last round (Evan, 2026-12-24): a battle still going when it ends goes to the tower with the larger share of its health left,
-# counted against what it began the battle with: a level raises the most a tower can have without healing it, so an unhurt tower is at 100%
-# whatever its level. A tie is yours, as when both towers fall at once
+# The last round (Evan, 2026-12-24): a battle still going when it ends goes to the tower with the larger share of its health left, as its bar
+# shows it. A tie is yours, as when both towers fall at once
 static func roundsLeft(st: Dictionary) -> int:   # the round under way counts
 	return maxi(0, int(C("lastRound")) - st.round + 1)
 
 static func towerShare(side: SideState) -> float:
-	return clampf(side.towerHp / (side.towerMaxHp - side.raised), 0.0, 1.0)
+	return clampf(side.towerHp / side.towerMaxHp, 0.0, 1.0)
 
 static func timeIsUp(st: Dictionary) -> bool:
 	if st.round < int(C("lastRound")): return false
@@ -3217,7 +3216,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var past: bool = u.dug or u.behind   # a Burrowback or a Nightblade behind the enemy front line
 	var backPref = backline or (rideThrough and not u.first) or past
 	var air = canHitAir(u)
-	var ext = 10.0 if (backline and u.flying and (met or u.dived)) or (met and ((rideThrough and not u.first) or past)) else 0.0
+	var ext = 10.0 if (backline and u.flying) or (met and ((rideThrough and not u.first) or past)) else 0.0
 	var acq: float = maxf(u.rng + ext, u.sight)
 	var px = st.get("posIndex")
 	var foe := foeOf(u) if u.foeT > 0 else null
@@ -3283,7 +3282,11 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		return lure
 	if guard != null: return guard
 	if fly != null: return fly
-	if back != null: return back
+	if back != null:
+		if backline and u.flying and not u.dived:   # Dive: the first time it goes for somebody in the back line
+			u.dived = true
+			ab(st, "dive", u, u, 0.5)
+		return back
 	if foe != null:
 		# whoever shoots it, before one in reach that can't hurt it, or one it still has to walk to that is no nearer or can't either
 		if best != null: return foe if picky and u.safeFrom(best) and not u.safeFrom(foe) else best
@@ -3300,6 +3303,8 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 # kind of slowly go with it"), and with none of those for the tower. It only waits while somebody of its army lives on the ground in its own lane
 # (Evan, 2026-12-27, in a split lane: "my frostwings spawned at the bottom lane [...] are just sitting at my tower", and 2026-12-28: "when my
 # opponents wave only had wyvern riders left they just stood still and didnt go towards my tower").
+# A Frostwing never waits: with nobody to fight it flies for the enemy tower, like units on foot (Evan, 2027-01-01: "Remove frostwings special
+# pathing logic. I dont want them sitting still waiting for other units to move towards the enemy tower").
 static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> void:
 	var tower := enemyTowerPos(st, u.side)
 	var s: SideState = st.sides[u.side]
@@ -3314,6 +3319,7 @@ static func flyerGoal(st: Dictionary, u: Unit, front, met: bool, lord: bool) -> 
 		if past != null:
 			u.goal = past.pos
 			return
+	if u.trBackline: return
 	if s.siegeT.max() > st.time or (front == null and not onFoot(st, u)): return   # the tower is the same one from every lane
 	var gap: float = absf(tower - u.pos)
 	var lead := C("towerRng") + 1.0   # how near the tower it may wait
@@ -3494,17 +3500,6 @@ static func step(st: Dictionary, dt: float) -> void:
 				tgt = lord
 			u.tg = tgt
 			u.tt = 0.15
-		# a dive (or a flight ahead, with no army to wait behind) that has begun is never undone
-		var hold: bool = u.flying and not u.dived and front[u.side] != null and u.trBackline and not met
-		if u.trBackline and u.flying:
-			if hold:
-				u.holding = true
-			else:
-				u.dived = true
-				if u.holding:
-					u.holding = false
-					ab(st, "dive", u, u, 0.5)
-		var holdAt: float = front[u.side] if front[u.side] != null else (6.0 if u.side == 0 else L - 6)
 		var pos0: float = u.pos
 		var lat0: float = u.lat
 		if u.trTrample and tgt != null and small(u, tgt):
@@ -3555,15 +3550,6 @@ static func step(st: Dictionary, dt: float) -> void:
 					if foeNear(st, u, C("abNear")):
 						var at = {"pos": pos0, "lat": lat0}
 						emberAt(st, u, at, C("trailTime") + num(u.traits.get("embers")), C("trailR"))
-		if hold:
-			# a waiting flyer stays behind its front line; when that line falls back it flies straight back at its own speed
-			var s = u.spd * f * dt
-			if u.side == 0 and u.pos > holdAt:
-				if pos0 > holdAt: u.lat = lat0
-				u.pos = maxf(holdAt, pos0 - s)
-			elif u.side == 1 and u.pos < holdAt:
-				if pos0 < holdAt: u.lat = lat0
-				u.pos = minf(holdAt, pos0 + s)
 		px.moved(u)
 	px.active = false
 	var living := pushApart(st, px, units)
@@ -4040,7 +4026,7 @@ static func endRound(st: Dictionary) -> void:
 	# the event The Burning Hourglass: your tower burns down, and can fall to it
 	var hot: SideState = st.sides[0]
 	if truthy(hot.rules.get("hourglass")):
-		hot.towerHp = maxf(0.0, hot.towerHp - (hot.towerMaxHp - hot.raised) * float(hot.rules.hourglass))   # of the life it began with: a level bought later never makes it burn faster
+		hot.towerHp = maxf(0.0, hot.towerHp - (hot.towerMaxHp - hot.raised) * float(hot.rules.hourglass))   # of the life it began with, so a level's life lasts it longer
 		if hot.towerHp < 1.0:   # the last share, whatever the sums before it rounded to
 			hot.towerHp = 0.0
 			st.burned = true
@@ -4063,7 +4049,7 @@ static func endRound(st: Dictionary) -> void:
 		if side.tollRound: lines.append(["Fallen units", side.tollRound])   # and these (kill)
 		side.deathsLast = side.deathsRound
 		if cmdV(side, "mend") and st.players == 1:   # Pell. What the Burning Hourglass has burned stays burned, or it would never burn down
-			var whole: float = side.towerMaxHp if not truthy(side.rules.get("hourglass")) else (side.towerMaxHp - side.raised) * (1 - float(side.rules.hourglass) * st.round)
+			var whole: float = side.towerMaxHp if not truthy(side.rules.get("hourglass")) else side.towerMaxHp - (side.towerMaxHp - side.raised) * float(side.rules.hourglass) * st.round
 			side.towerHp = maxf(side.towerHp, minf(whole, side.towerHp + cmdV(side, "mend") * side.grow))
 		if side.rules.has("satchel"):   # Surgeon's Satchel
 			for u in st.units:

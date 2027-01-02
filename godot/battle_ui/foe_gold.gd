@@ -1,5 +1,6 @@
 # The enemy's gold and income, on a small plate under its tower's (Evan, 2026-12-27: "Show my opponents and allies gold and income").
-# In co-op every enemy base has its own, two side by side and yours (the one on your scouting list) first; the tooltip says whom it faces.
+# In co-op every enemy base has its own, two side by side. Whom it faces is only said on The Sundered Field, where each player has a lane; yours
+# is first.
 # No player's colour stands beside them: they read as that player's own gold then.
 # The enemy builds as the round before ends, so while you build this is what it has left. An Echo pays for nothing (its base is replayed),
 # so only its income is shown.
@@ -52,5 +53,5 @@ func update(ctl) -> void:
 	for i in _lines: _lines[i].put(ctl, ctl.st.sides[i])
 
 func _tip(ctl, p: int) -> String:
-	var who := "Enemy" if ctl.players() < 2 else "Enemy facing you" if 2 * p == ctl.me else "Enemy facing " + str(ctl.partner_name(p)).replace("[", "[lb]")
+	var who := "Enemy" if not ctl.sundered() else "Enemy facing you" if 2 * p == ctl.me else "Enemy facing " + str(ctl.partner_name(p)).replace("[", "[lb]")
 	return "[b][color=#f0cf85]%s[/color][/b]\n%s" % [who, GoldLine.tip(ctl, ctl.st.sides[2 * p + 1])] + ("\nHas already built this round" if ctl.is_build() and ctl.st.get("echo") == null else "")

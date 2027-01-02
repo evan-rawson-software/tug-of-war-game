@@ -1,7 +1,8 @@
 # Units never teleport, in the rules or on the screen (Evan, 2026-12-21: "I notice sometimes my units teleport
 # backwards"). First the rules, then the drawing:
 # 1. In every tick a unit moves no farther than its own speed allows, except by the displacements the rules intend (Set
-#    spears' knockback, an assassin's step to the back line, bodies pushing each other apart), and a dive is never undone.
+#    spears' knockback, an assassin's step to the back line, bodies pushing each other apart), a dive happens once, and a Frostwing with nobody
+#    to fight flies on in every tick (2027-01-01: "I dont want them sitting still waiting for other units to move towards the enemy tower").
 # 2. battle_units.gd drawn at 60 frames a second, at 1x, 2x and 4x speed and with pauses: no unit's place ever pops (even
 #    those intended displacements are slid), none is drawn going back while the battle moves it forward, and a unit that
 #    stands still in the rules ends up drawn where the rules have it.
@@ -21,7 +22,7 @@ const DIVERS := ["e_frost", "b_storm"]   # and a flyer that doesn't dive
 const POP := 0.3
 
 var bad := {}
-var count := {"drags": 0, "dives": 0, "back": 0, "knocks": 0, "steps": 0, "ticks": 0, "frames": 0}
+var count := {"drags": 0, "dives": 0, "onward": 0, "knocks": 0, "steps": 0, "ticks": 0, "frames": 0}
 var worst := 0.0
 
 func fail(what: String, name: String, where: String, by: float) -> void:
@@ -36,6 +37,11 @@ func battle(seed_value: int) -> Array:
 		if not id in pool and pool.size() < 6: pool.append(id)
 	return [Sim.newBattle(pool, Sim.rollEnemy(seed_value), sc.opts), sc, pool]
 
+# a Frostwing that nothing holds and that has nobody to fight, not at the enemy tower or the sleeping giant yet
+func loose(st: Dictionary, u) -> bool:
+	return not u.dead and u.flying and u.trBackline and u.tg == null and u.wait == null and maxf(maxf(u.frozenT, u.stunT), maxf(u.riseT, u.dragT)) <= 0 \
+		and absf((u.wall if u.wall >= 0 else Sim.enemyTowerPos(st, u.side)) - u.pos) > u.rng
+
 func rules(seed_value: int) -> void:
 	var b := battle(seed_value)
 	var st: Dictionary = b[0]
@@ -48,7 +54,7 @@ func rules(seed_value: int) -> void:
 			var was := {}
 			for u in st.units:
 				u.rad = 1e-9   # bodies almost without width don't push, so what is left is the unit's own move
-				was[u.id] = [u.pos, u.lat, u.holding, u.dugT > 0, u.dragT > 0]
+				was[u.id] = [u.pos, u.lat, loose(st, u), u.dugT > 0, u.dragT > 0]
 			var old: Array = st.fx.duplicate()
 			Sim.tick(st, dt)
 			count.ticks += 1
@@ -69,8 +75,9 @@ func rules(seed_value: int) -> void:
 				var own: float = u.spd * float(GD.CFG.stampedeMult) * dt + 1e-6
 				var dp: float = (u.pos - w[0]) * (1 if u.side == 0 else -1)
 				var dl: float = u.lat - w[1]
-				if w[2] and dp < -1e-6: count.back += 1
-				if u.holding and dived.has(u.id): fail("waits again after its dive began", u.name, where, 0)
+				if w[2] and loose(st, u):
+					count.onward += 1
+					if dp <= 0 and not (u.alone and dp < 0): fail("doesn't fly on", u.name, where, -dp)   # the last of its army turns back for who is past it
 				var d := sqrt(dp * dp + dl * dl)
 				if d <= own + 0.012: continue   # two on exactly the same spot (a goblin flung onto another) are set a centimetre apart
 				if steps.has(u.id): count.steps += 1; continue
@@ -185,10 +192,10 @@ func _run() -> void:
 	var left := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) - orphans
 	if left > 0 or pooled == 0: fail("left behind after a battle", "nodes", "%d models were pooled" % pooled, left)
 	for k in bad: print("%s: %d times, up to %.1f m (first: %s)" % [k, bad[k].n, bad[k].max, bad[k].first])
-	for k in ["dives", "back", "knocks", "steps"]:
+	for k in ["dives", "onward", "knocks", "steps"]:
 		if count[k] == 0 and n > 0: bad[k] = true; print("the battles never showed: ", k)
 	if bad.is_empty():
-		print("unit motion: %d battles, %d ticks, no teleports; %d dives, none undone; %d ticks of falling back, %d knockbacks" % [n, count.ticks, count.dives, count.back, count.knocks])
+		print("unit motion: %d battles, %d ticks, no teleports; %d dives; Frostwings flew on in all %d ticks with nobody to fight; %d knockbacks" % [n, count.ticks, count.dives, count.onward, count.knocks])
 		print("drawing: %d battles, %d frames, no pops (largest step past a unit's own speed %.2f m)" % [m, count.frames, worst])
 	else: print("unit motion: FAILED")
 	quit(0 if bad.is_empty() else 1)

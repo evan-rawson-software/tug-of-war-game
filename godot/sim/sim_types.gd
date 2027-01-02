@@ -117,10 +117,9 @@ class Unit:
 	var spearT: float = 0.0
 	var harpN: int = 0
 	var breachN: int = 0
-	var holding: bool = false
 	var snared: int = 0          # the round it last laid a snare in
 	var towerHit: bool = false
-	var dived: bool = false
+	var dived: bool = false      # Dive: it has gone for somebody in the back line
 	# Beastkin and Automata: patches of fire, tunnelling, enemies already pounced on or trampled,
 	# Trample's and Lure's timers, Lock on's target and count, Meltdown, risen from two (Reassemble)
 	var trailD: float = 0.0

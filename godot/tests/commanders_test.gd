@@ -390,6 +390,15 @@ func _pell() -> bool:
 		Sim.endRound(st)
 		ok(absf(you.towerHp - life * (12 - k) / 12.0) < 0.01, "round %d of the Hourglass leaves %s" % [k, you.towerHp])
 	ok(st.phase == "over" and st.winner == 1 and st.round == 12, "and the twelfth is the last")
+	st = Sim.newBattle(["o_fire"], Sim.rollEnemy(5), {"player": {"rules": {"commander": "pell", "hourglass": 1.0 / 12}}})
+	you = st.sides[0]
+	you.gold = 1e6
+	you.towerHp -= 150
+	Sim.upgradeTower(st, 0)
+	for k in range(1, 4):
+		st.phase = "combat"
+		Sim.endRound(st)
+	ok(absf(you.towerHp - (life * 9 / 12.0 + GD.CFG.towerUpHp)) < 0.01, "a tower level's health isn't burned, and a blow is repaired: %s" % you.towerHp)
 	return true
 
 # a Casting Floor and these round it, wherever they fit beside it

@@ -45,7 +45,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
   - The Oath of Three: you choose three of your buildings, one of them a spawner, and only they fight; win and each rolls its health and damage again at a better colour, as an upgrade does. If they were all sold on the way, or no spawner is left, the oath is void.
   - The Glass Duel: the enemy has your own deck as you bring it, with your copies, rolls and relics, behind its usual tower and with its usual wits; win and take a true copy of one of your buildings (not a unique).
   - The Headsman's Purse: a giant champion joins the enemy in round 3; win and take one of three Gold buildings.
-  - The Burning Hourglass: your tower loses a twelfth of its full life at the end of every round, so the twelfth is the last; win and earn 120 crowns.
+  - The Burning Hourglass: your tower loses a twelfth of the life it began with at the end of every round, so the twelfth is the last, unless a tower upgrade adds life; win and earn 120 crowns.
   - A dare's prize comes on top of the battle's usual reward (after an elite's relic, before the building). It can lie on an elite or under a battle twist; both count. A run has one dare at a time and meets each at most once, never when the next battle is a boss. A loss costs what any loss does, and the dare is over.
   - `run.dare` is the one taken: `id`, `stops` (where that battle can be: the next one on every way from here), `keys` (the Oath) and `was` (what the Gauntlet's stops were, so the ones you don't take go back). Its red badge is on those stops and in their pop-up, and its chip stands under the round in battle.
   - The Sundered Field (co-op only, `"team": true`; Evan, 2026-12-24: "I like the sundered field"): the next battle's lane is split into one per player, with drops between them, against enemies 8% stronger; win and each player takes a relic. It is the whole team's, see "Team dares" under Co-op.
@@ -436,7 +436,7 @@ Co-op battles last about as long as solo ones (2026-12-23). Test runs without a 
 
 - The team's tower alone (the old lane) only drew out the lost battles: 10.4 rounds with two, 9.3 with four. Most of the length comes from the longer lane: units meet after about 7 seconds instead of 5.
 - With four players a lane 75% longer was too much: 15 rounds, every fifth battle 20 or more.
-- The enemy's one tower kept solo's life, so bigger teams won more, until `foeStats` evened that out (below). Raising it with the team too (`foeTowerGrow` 1) was tried and is not in the game: with four 69% of 48 runs won and 15.6 rounds, with two 50% of 54 and 13.9; half as much with four (0.5), 75% of 36 and 14.0.
+- The enemy's one tower kept solo's life, so bigger teams won more, until `foeStats` evened that out (below). Raising it with the team too (`foeTowerGrow` 1; in the game since 2027-01-01, measured again in `docs/design-decisions.md`, "The enemy's tower grows with the team too") was tried that day and left out: with four 69% of 48 runs won and 15.6 rounds, with two 50% of 54 and 13.9; half as much with four (0.5), 75% of 36 and 14.0.
 
 Stronger enemies for teams of three and four (2026-12-24), measured again on the version with the reach fix, tougher enemies after the mid-run boss, the Hook, the snares and towers at 40 gold a level:
 
