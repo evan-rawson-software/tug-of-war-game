@@ -3,8 +3,8 @@
 #
 #   level 0..6   the upgrades bought in this battle, plus one for every 400 life it began with above the plain one's, 4000 or a co-op team's more (a tower
 #                bought life for in markets, a tougher enemy's): see level_of(). What each level looks like: docs/tower.md.
-#   stage 0..5   whole; its life down to 80, 60, 40 and 20%; fallen. An upgrade raises the most it can have without healing it, so
-#                by itself it never breaks anything: the stage gets worse only when the tower loses life (stage_of()).
+#   stage 0..5   whole; its life down to 80, 60, 40 and 20%; fallen. An upgrade adds as much to its life as to the most it can
+#                have, so it never breaks anything and can mend a step; the stage gets worse only when the tower loses life (stage_of()).
 #
 # Warband: assets/buildings/v2/tower_<level>.glb holds a mesh for each stage (d0..d5), tower_<level>.jpg their painting, meta/tower_<level>.json where its
 # torches, fires, smoke and crystal go. Classic: classic_tower.gd draws the same looks. A file that fails is drawn the Classic way.
@@ -180,13 +180,12 @@ static func stage_at(f: float) -> int:
 	for s in STEPS: if f <= s + 1e-9: n += 1
 	return n
 
-# the stage now. was: the stage before, -1 for none (a battle just shown: a tower nobody has touched is whole, whatever was added
-# to the most it can have); life_was: its life then. empty: the last boss stands before it, and its life is his
+# the stage now. was: the stage before, -1 for none (a battle just shown); life_was: its life then. empty: the last boss stands before it, and its life is his
 static func stage_of(sd, was: int, life_was: float, empty := false) -> int:
 	var life: float = sd.towerHp
 	if empty: return FALLEN if life <= 0.0 else maxi(3, was)
 	var by_life := stage_at(life / maxf(1.0, float(sd.towerMaxHp)))
-	if was < 0: return 0 if life >= began(sd) - 0.01 else by_life
+	if was < 0: return by_life
 	if life < life_was - 1e-6: return maxi(was, by_life)
 	if life > life_was + 1e-6: return mini(was, by_life)
 	return was
