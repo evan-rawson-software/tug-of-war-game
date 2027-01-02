@@ -15,6 +15,7 @@ func run() -> bool:
 	_song()
 	for n in [2, 3, 4]: _team(n)
 	_whole_shots()
+	_foe_shots()
 	_bounty()
 	_starts()
 	_recorded()
@@ -154,6 +155,28 @@ func _whole_shots() -> void:
 				if e.hp < had and shots - st.shots.size() <= 1: got[roundi(had - e.hp)] = true
 			hits.append(got.keys().min())
 		ok(hits.all(func(h): return h == hits[0]) and hits[0] > 60, "%s: a shot with upgrades hits as hard in every team: %s" % [el if el else "no element", hits])
+
+# the enemy's tower: one whole shot for every player too, all at the nearest (Evan, 2027-01-01: "Add the shots")
+func _foe_shots() -> void:
+	for n in [1, 2, 3, 4]:
+		var st := ready(n)
+		for s in st.sides: s.towerCd = 0.0 if s.idx == 1 else 1e9
+		var spec: Dictionary = GD.DEF.h_earth.unit.duplicate(true)
+		var near := Sim.makeUnit(st, 0, spec, st.laneLen - 8.0, null, null, null, false, 0.0)
+		var far := Sim.makeUnit(st, 0, spec, st.laneLen - 14.0, null, null, null, false, 0.0)
+		for u in [near, far]: u.spd = 0.0; u.cd = 1e9; u.hp = 1e7; u.maxHp = 1e7
+		var shots := 0
+		var hits := {}
+		for i in 1200:
+			var had: Array = st.shots.duplicate()
+			var hp: float = near.hp
+			tick(st); st.t = 1.0
+			var now: Array = st.shots.filter(func(s): return not s in had)
+			ok(now.all(func(s): return s.by == null and s.owner == 1 and s.tgt == near), "%d players: the enemy's tower shoots at the nearest" % n)
+			shots += now.size()
+			if near.hp < hp: hits[roundi(hp - near.hp)] = true
+		ok(absf(shots - n * 1200 * 0.05 / Sim.C("towerIvl")) < 3, "%d players: the enemy's tower shoots once for each (%d)" % [n, shots])
+		ok(hits.size() == 1 and far.hp == far.maxHp, "%d players: each a whole shot: %s" % [n, hits.keys()])
 
 # a kill by any player's shot is the tower's: half the bounty, shared by the team
 func _bounty() -> void:

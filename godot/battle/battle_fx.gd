@@ -566,7 +566,7 @@ func _beam(a: Vector3, b: Vector3, thick: float, c: Color, into := beam) -> void
 
 # ---------- reading the battle's effects ----------
 func _on_fx(f: Dictionary, units, towers: Array) -> void:
-	if f.k in ["tide", "wave"]: abilities.sea.start(f, units); return
+	if f.k == "wave": abilities.sea.start(f, units); return
 	if f.k in ["zap", "bolt", "horn", "ram"]: heard.emit(f.k, way.at(f.pos if f.has("pos") else f.b.pos, f.lat if f.has("lat") else f.b.lat, 1.0))
 	match f.k:
 		"ab":

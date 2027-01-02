@@ -123,8 +123,8 @@ func rows() -> void:
 	var again_b = Sim.Building.new(); again_b.def = mine[0].def; again_b.dmgDone = 300.0; ctl.side().sold.append(again_b); again()
 	ok(row(0, ember).n == before, "sold and placed again, it is one copy still (%d, %d)" % [before, row(0, ember).n])
 	ctl.side().sold.erase(again_b)
-	ctl.side().tagCount.Tidefolk.dmgDone += 9000.0; again(); ok(names(0)[0] == "Rising Tide" and list.rows[0][0].icon != null, "Rising Tide's own damage has a row (%s)" % str(names(0)))
-	ctl.side().tagCount.Tidefolk.dmgDone = 0.0
+	ctl.side().tagCount.Storm.dmgDone += 9000.0; again(); ok(names(0)[0] == "Thunderhead" and list.rows[0][0].icon != null, "Thunderhead's own damage has a row (%s)" % str(names(0)))
+	ctl.side().tagCount.Storm.dmgDone = 0.0
 	# three a side, the best of them
 	for id in ["u_earth", "h_earth"]:
 		var b = Sim.Building.new(); b.uid = 700 + ctl.side().placed.size(); b.def = GD.DEF[id]; b.dmgDone = 5000.0 if id == "u_earth" else 1.0; ctl.side().placed.append(b)
