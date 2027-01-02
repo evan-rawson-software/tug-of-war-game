@@ -266,11 +266,13 @@ func _numbers(box: VBoxContainer, rows: Array, w: float, px: int) -> Control:
 		var words := h.get_children().slice(1)
 		var long: float = words.reduce(func(s, l): return s + f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, 0.0)
 		var free := w - 26.0 - int(px * 1.05) - 12
-		if long > free:   # large writing in a small window: set narrower, never smaller
+		if long > free:   # large writing in a small window: set closer and narrower, never smaller
+			h.add_theme_constant_override("separation", 1)
+			free += 9
 			var v: FontVariation = f.duplicate() if f is FontVariation else FontVariation.new()
 			if not f is FontVariation: v.base_font = f
-			v.variation_transform = Transform2D(Vector2(free / long, 0), Vector2(0, 1), Vector2.ZERO)
-			for k in 4:   # as in _small_name()
+			v.variation_transform = Transform2D(Vector2(minf(1.0, free / long), 0), Vector2(0, 1), Vector2.ZERO)
+			for k in 2:   # narrower letters can keep the room they had (_small_name()). No closer than this, or 13.6 loses its point
 				if words.reduce(func(s, l): return s + v.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, 0.0) <= free: break
 				v.spacing_glyph = -k - 1
 			for l in words: l.add_theme_font_override("font", v)
