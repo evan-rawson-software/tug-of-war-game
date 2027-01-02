@@ -1233,7 +1233,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		s.traits.reach = true
 	if truthy(side.rules.get("pennant")):
 		s.dmg *= 1 + C("pennantStep") * pennantKinds(side)
-	var army := 1 + cmdV(side, "army") * side.placed.size()   # Magra: every building in the base makes all her units stronger
+	var army := 1 + cmdV(side, "army") * side.placed.size() - cmdV(side, "less")   # Magra: every building in the base makes all her units stronger. Ozrith: all of his are weaker
 	s.hp *= army
 	s.dmg *= army
 	relicStats(side, b, s)

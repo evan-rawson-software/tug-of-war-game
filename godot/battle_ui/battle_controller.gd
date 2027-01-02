@@ -1284,6 +1284,10 @@ func card_unit(def: Dictionary) -> Dictionary:
 	var k: float = UpgradeView.relics(s.rules, def) + (Sim.C("keystone") * s.towerLvl if s.rules.get("keystone") else 0.0)
 	if s.rules.get("scales") and s.placed.size() + 1 >= int(Sim.C("scalesMin")) and s.placed.all(func(b): return b.level == 1 + head_start(def.id)): k += Sim.C("scales")   # as Sim.evenLevels once it stands
 	if k != 1.0: u = u.merged({"hp": u.hp * k, "dmg": u.dmg * k}, true)
+	# and what its commander makes of the base it would stand in (Sim.effectiveSpec)
+	var army: float = 1 + Sim.cmdV(s, "army") * (s.placed.size() + 1) - Sim.cmdV(s, "less")
+	if u.traits.has("chimera"): army *= 1 + float(u.traits.chimera) * (Sim.kinds(s) + int(not s.placed.any(func(b): return Sim.base_id(b.def) == Sim.base_id(def))))
+	if army != 1.0: u = u.merged({"hp": u.hp * army, "dmg": u.dmg * army}, true)
 	# an Endless run's boons
 	if s.hpUp != 1.0 or s.dmgUp != 1.0 or s.haste != 1.0: u = u.merged({"hp": u.hp * s.hpUp, "dmg": u.dmg * s.dmgUp, "ivl": u.ivl / s.haste}, true)
 	return _hatch(s, def, _grown(u))

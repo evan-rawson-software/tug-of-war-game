@@ -521,6 +521,7 @@ func _ozrith() -> bool:
 	open_all(you)
 	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") + v.towerDmg, "his tower starts weak")
 	var archers := put("h_fire")
+	ok(near(Sim.effectiveSpec(you, archers).hp, GD.DEF.h_fire.unit.hp * (1 - v.less)) and near(Sim.effectiveSpec(you, archers).dmg, GD.DEF.h_fire.unit.dmg * (1 - v.less)), "his units are weaker")
 	ok(Sim.pool(you).size() == 1 and Sim.effectiveSpec(you, archers).traits == GD.DEF.h_fire.unit.traits, "alone it has only its own")
 	var riders := put("h_storm"); var cannon := put("d_light"); var aura := put("de_fire"); var pit := put("c_chimera"); var egg := put("q_egg")
 	var t: Dictionary = Sim.effectiveSpec(you, archers).traits
@@ -572,11 +573,11 @@ func _ozrith() -> bool:
 func _chimera() -> bool:
 	battle("ozrith", ["c_chimera", "h_fire", "de_fire"]); open_all(you)
 	var pit := put("c_chimera")
-	var base: Dictionary = GD.DEF.c_chimera.unit
-	ok(near(Sim.effectiveSpec(you, pit).hp / base.hp, 1.05), "alone: 5%")
+	var base: float = GD.DEF.c_chimera.unit.hp * (1 - float(GD.commander("ozrith").v.less))
+	ok(near(Sim.effectiveSpec(you, pit).hp / base, 1.05), "alone: 5%")
 	put("h_fire"); put("de_fire")
 	var one: Dictionary = Sim.effectiveSpec(you, pit)
-	ok(near(one.hp / base.hp, 1.15) and near(one.dmg / (base.dmg * 1.15), Sim.effectiveSpec(you, pit).dmg / (base.dmg * 1.15)), "three different buildings: 15%%: %s" % (one.hp / base.hp))
+	ok(near(one.hp / base, 1.15) and near(one.dmg / one.hp, GD.DEF.c_chimera.unit.dmg / GD.DEF.c_chimera.unit.hp), "three different buildings: 15%%: %s" % (one.hp / base))
 	var L := int(Sim.C("pathLevel"))
 	var plain: Dictionary = Sim.effectiveSpec(you, pit, L)
 	to_level(pit, L, "A")
