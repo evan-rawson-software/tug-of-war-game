@@ -1292,7 +1292,7 @@ func card_unit(def: Dictionary) -> Dictionary:
 	# the relics that work wherever it stands (Sim.relicStats)
 	var k: float = UpgradeView.relics(s.rules, def) + (Sim.C("keystone") * s.towerLvl if s.rules.get("keystone") else 0.0)
 	if s.rules.get("lone") and def.kind == "spawner" and owned_in(s, def) > 0: k += Sim.C("lone")   # it will have a copy there
-	u = u.merged({"hp": u.hp * k * (1 + (Sim.C("motley") * Sim.activeBonuses(s) if s.rules.get("motley") else 0.0)), "dmg": u.dmg * k * (1 + Sim.hoarded(s.rules)) * Sim.levelled(s.rules, def)}, true)
+	u = u.merged({"hp": u.hp * k * (1 + (Sim.patched(s) if s.rules.get("motley") else 0.0)), "dmg": u.dmg * k * (1 + Sim.hoarded(s.rules)) * Sim.levelled(s.rules, def)}, true)
 	# and what its commander makes of the base it would stand in (Sim.effectiveSpec)
 	var army: float = 1 + Sim.cmdV(s, "army") * (s.placed.size() + 1) - Sim.cmdV(s, "less")
 	if u.traits.has("chimera"): army *= 1 + float(u.traits.chimera) * (Sim.kinds(s) + int(not s.placed.any(func(b): return Sim.base_id(b.def) == Sim.base_id(def))))
@@ -1417,7 +1417,7 @@ func relic_marks(s) -> Dictionary:
 	if r.get("keystone"): pct.call("r_keystone", Sim.C("keystone") * s.towerLvl)
 	if r.get("drill"): pct.call("r_drill", Sim.C("drill") if Sim.pennantKinds(s) == 1 else 0.0)
 	if r.get("scales"): pct.call("r_scales", Sim.C("scales") if Sim.behind(st, s) else 0.0)
-	if r.get("motley"): pct.call("r_motley", Sim.C("motley") * Sim.activeBonuses(s))
+	if r.get("motley"): pct.call("r_motley", Sim.patched(s))
 	if r.get("nest"): pct.call("r_nest", Sim.hoarded(r))
 	return {"by": by, "pennant": pen, "rows": rows}
 

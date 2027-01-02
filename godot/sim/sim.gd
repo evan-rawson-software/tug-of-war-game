@@ -1231,7 +1231,7 @@ static func relicStats(side: SideState, b: Building, s: Dictionary) -> void:
 	if truthy(r.get("acorn")): k += rooted(side.now, b)
 	s.hp *= k
 	s.dmg *= k
-	if truthy(r.get("motley")): s.hp *= 1 + C("motley") * activeBonuses(side)
+	if truthy(r.get("motley")): s.hp *= 1 + patched(side)
 	s.dmg *= (1 + hoarded(r)) * levelled(r, b.def)
 	if truthy(r.get("drill")) and pennantKinds(side) == 1: s.ivl /= 1 + C("drill")
 
@@ -1246,7 +1246,11 @@ static func levelled(rules: Dictionary, def: Dictionary) -> float:
 static func hoarded(rules: Dictionary) -> float:
 	return C("nest") * floorf(num(rules.get("nest")) / C("nestPer"))
 
-# Patchwork Cloak: how many factions and elements have a bonus on
+# Patchwork Cloak: what every motleyPer active bonuses give
+static func patched(side: SideState) -> float:
+	return C("motley") * floorf(activeBonuses(side) / C("motleyPer"))
+
+# how many factions and elements have a bonus on
 static func activeBonuses(side: SideState) -> int:
 	return side.levels.values().filter(func(v): return v > 0).size()
 

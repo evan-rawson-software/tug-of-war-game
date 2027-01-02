@@ -249,7 +249,7 @@ func _second() -> void:
 	put("h_storm", 3, 0); put("d_fire", 3, 3)
 	ok(Sim.activeBonuses(s) == 2, "Humans and Fire")
 	var got: Array = with.call(s, b, "motley")
-	ok(near(got[0], 1 + 2 * C.motley) and near(got[1], 1.0), "two bonuses: health alone: %s" % [got])
+	ok(near(got[0], 1 + C.motley) and near(got[1], 1.0), "two bonuses: health alone: %s" % [got])
 
 	# Rough Diamond
 	for x in [[[0, 0], true], [[-25, -25], true], [[25, 25], false], [null, true]]:
