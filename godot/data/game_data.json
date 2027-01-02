@@ -225,7 +225,7 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 1, "foeTowerShots": 1, "foeStats": [0, 0.15, 0.08, 0.03], "bossStats": [0, 0, -0.05, -0.16], "chasmHalf": 1.2, "sunderFoe": 0.08},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.08, 0.15, 0.22], "towerGrow": 1, "foeTowerGrow": 1, "foeTowerShots": 1, "foeStats": [0, 0.15, 0.08, 0.03], "foeLate": [0, 0.15, 0.08, 0.03], "foeSurge": [0, 4, 4, 3], "bossStats": [0, 0.08, 0.05, -0.05], "chasmHalf": 1.2, "sunderFoe": 0.08},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
