@@ -4,6 +4,7 @@
 # LB/RB switch the tabs; B or Menu goes back to the title.
 extends "res://godot/ui/core/screen.gd"
 
+const RelicFrame := preload("res://godot/ui/core/relic_frame.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Achievements := preload("res://godot/ui/core/achievements.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
@@ -201,7 +202,7 @@ func _show_run(r: Dictionary) -> void:
 		_detail.add_child(Kit.label("Relics", "InkHeading"))
 		var rr := HFlowContainer.new()
 		for id in r.relics:
-			if Run.RELIC(id) != null: rr.add_child(Kit.icon(Icons.relic(id, 96), 52, Run.describeRelic(id)))
+			if Run.RELIC(id) != null: rr.add_child(RelicFrame.token(id, 56, Run.describeRelic(id)))
 		_detail.add_child(rr)
 	if not r.pool.is_empty():
 		_detail.add_child(Kit.label("Deck", "InkHeading"))

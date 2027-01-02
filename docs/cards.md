@@ -42,7 +42,7 @@ its bonus beside them. It opens on the one you have most of. On the run's screen
 base, with the words as Widow's Lantern, The Whirlpool or The Parley Stone change them. Test: `bonus_window_test.gd`. Pictures: `godot/ui/tools/bonus_shots.gd`.
 
 A relic for a faction or element shows the same count: `3 → 4` under its name on the tile, `Storm 3 → 4` under its rule on the sheet
-(Evan, 2026-12-22: "Yes, show it there too"). Relics with a rule of their own show none. Where an event changes a building's faction or
+(Evan, 2026-12-22: "Yes, show it there too"). Relics with a rule of their own show none. What a relic's card looks like: `docs/relic-icons.md`, Round the picture. Where an event changes a building's faction or
 element, each choice shows what that building would bring it to, and the tag it has now shows its count, then what it falls to (`4 → 3`)
 once another is chosen. `TagCounts.relic_brings` and `retag_brings` work them out.
 
@@ -65,7 +65,7 @@ pick of three looks: "Painted cards"). Every card of a building says both by its
 
 - **Faction:** the card is the faction's colour (`Pal.FCOL`, as dark as light writing needs) with its crest large behind the name, so colour is never the only sign.
 - **Element:** the picture stands on a ground in the element's colour (`CardPaint.GROUND`) with its glyph on both sides. Aether's is its night sky.
-- **What stays:** the top edge is the rarity, the frame round the picture the roll, the badges carry the counts and the tooltips. Relics, land and wares stay parchment.
+- **What stays:** the top edge is the rarity, the frame round the picture the roll, the badges carry the counts and the tooltips. Relics have their shrine (`docs/relic-icons.md`), land and wares stay parchment.
 - **Writing** is light with a dark edge (`CardPaint.ink`). What was red or green on parchment stands on the tags' dark: a price you can't pay, the numbers of an
   upgrade (`UpgradeView.bright`), a count that falls.
 - **Battle:** the cards of your hand are painted the same way (`CardPaint.hand`): the ground behind the picture, the faction round it and behind the name and the price,
