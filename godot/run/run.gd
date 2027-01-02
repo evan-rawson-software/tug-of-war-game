@@ -257,12 +257,10 @@ static func rollFor(run: Dictionary, id = null):
 	var aether: bool = Sim.Rng.new(to_i32(int(run.rng)) ^ 0x41E7).next() < aetherChance(run)
 	# the same way, so a seed's run is otherwise the one it was before traits
 	var can := traitsFor(id) if id != null else []
-	var traited: bool = commander(run) != null and Sim.truthy(commander(run).v.get("traited"))   # Ozrith: always one, whatever it rolled, also as Aether, and on auras too
-	if traited and id != null: can = TRAITS().filter(func(t): return canCarry(id, t.id))
 	var g := Sim.Rng.new(to_i32(int(run.rng)) ^ 0x7A17)
-	if can.size() and (not aether and g.next() < float(C.traitChance) or traited):
+	if can.size() and not aether and g.next() < float(C.traitChance):
 		var t: Dictionary = can[int(g.next() * can.size())]
-		out = (out if traited else capRoll(out, int(C.traitRank))) + [int(aether), t.id]
+		out = capRoll(out, int(C.traitRank)) + [0, t.id]
 	elif aether: out.append(1)
 	return null if isUnique(id) else out
 
@@ -865,8 +863,7 @@ static func hampers(d: Dictionary) -> bool:
 
 # the relics a run can still be offered
 static func freeRelics(run: Dictionary) -> Array:
-	var sharing: bool = commander(run) != null and Sim.truthy(commander(run).v.get("share"))   # Ozrith's buildings share their traits already
-	return RELICS().filter(func(r): return not run.relics.has(r.id) and (not r.get("team", false) or int(run.get("team", 0)) > 1) and not (sharing and r.get("rule", "") == "thread"))
+	return RELICS().filter(func(r): return not run.relics.has(r.id) and (not r.get("team", false) or int(run.get("team", 0)) > 1))
 
 # n relics you don't have, `lean` of them drawn by relicWeight, in no telling order; never the one called `but`
 static func drawRelics(run: Dictionary, n: int, lean: int, but = null) -> Array:

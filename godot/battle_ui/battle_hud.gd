@@ -780,8 +780,6 @@ func _build_commands() -> Array:
 		if def.get("unit") != null: # its damage and armor by name; what they are good and bad against shows beside the enemies met
 			var u: Dictionary = ctl.card_unit(def)
 			tipt += "\n%s %s   %s %s" % [UI.img("k_" + str(u.dt), 17), u.dt, UI.img("k_" + str(u.at), 17), CT.arm_name(u.at)]
-		var less: bool = Sim.dealOpen(s)   # Magra's first of the round
-		if less: tipt += "\n[color=#9fe0a0]−%d%%: first building this round[/color]" % roundi(100 - 100 * Sim.cmdV(s, "first"))
 		if ctl.wakes(def): tipt += "\n[color=#cfe0ff]Spawns in round %d[/color]" % ctl.wakes(def)
 		if id in picked:   # picked up: placed again for free, at its level
 			out[n] = {"btn": c.button, "key": "" if picking else key, "cap": "[color=#ffe08a]Lv %d[/color]" % ctl.card_level(id), "at": "hand", "sel": ctl.sel_card == id, "enabled": true, "tip": tipt + "\n[color=#9fe0a0]Free, at Lv %d[/color]" % ctl.card_level(id)}
@@ -789,7 +787,7 @@ func _build_commands() -> Array:
 			continue
 		if own: tipt += "\n[color=#d8cbb0]%d built[/color]" % own
 		if hs > 0: tipt += "\n[color=#9fe0a0]Starts at Lv %d[/color]" % (1 + hs)
-		out[n] = {"btn": c.button, "key": "" if picking else key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else ("[color=#9fe0a0]%s[/color]" if less else "%s")) % UI.coin(pr, 16), "enabled": true,
+		out[n] = {"btn": c.button, "key": "" if picking else key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else "%s") % UI.coin(pr, 16), "enabled": true,
 			"at": "hand", "sel": ctl.sel_card == id, "poor": s.gold < pr, "badge": ("Lv%d" % (1 + hs)) if hs > 0 else "", "tip": tipt}
 		n += 1
 	if ctl.pages() > 1:

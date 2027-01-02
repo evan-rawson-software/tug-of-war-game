@@ -651,7 +651,6 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	var wh = foot(def, rot)
 	var rt = turnOf(def, rot)
 	side.gold -= price
-	var deal := dealOpen(side)
 	var b = Building.new()
 	b.uid = side.nextUid; side.nextUid += 1
 	b.def = def; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = rt
@@ -662,8 +661,6 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	for c in tiles(def, rt):
 		side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed.append(b)
-	b.deal = deal
-	side.dealUsed = true
 	recount(side)
 	if side.startLevel > b.level:
 		b.level = side.startLevel
@@ -735,11 +732,7 @@ static func priced(gold: float) -> float:
 
 static func cost(side: SideState, def: Dictionary) -> float:
 	var twin := C("twinCost") if truthy(side.rules.get("twin")) and owned(side).any(func(b): return base_id(b.def) == base_id(def)) else 1.0   # the relic Twin Seal
-	return priced(float(def.cost) * beggar(side, def) * twin * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
-
-# Magra: whether the next building is the round's first, which costs less
-static func dealOpen(side: SideState) -> bool:
-	return cmdV(side, "first") > 0 and not side.dealUsed
+	return priced(float(def.cost) * beggar(side, def) * twin)
 
 static func byUid(side: SideState, uid) -> Building:
 	for b in side.placed:
@@ -754,7 +747,6 @@ static func sellValue(st: Dictionary, b: Building, _side = null) -> float:
 	var twin = cheapTwin(st, b)
 	var less: float = 0.0 if twin == null else b.price - twin.price
 	var paid: float = b.spent - less
-	if _side != null and cmdV(_side, "fullSale"): return paid   # Veyra
 	if b.placedRound != st.round: return floorf(paid * C("sellLater"))
 	var old := maxf(0.0, b.aged - less)
 	return paid - old + floorf(old * C("sellLater"))
@@ -780,7 +772,6 @@ static func sell(st: Dictionary, si: int, uid: int) -> bool:
 		var less: float = b.price - twin.price
 		twin.aged += less if b.placedRound != st.round else minf(b.aged, less)
 		twin.spent += less; twin.price = b.price
-	if b.deal and b.placedRound == st.round: side.dealUsed = false   # taken back: the next one is the first again
 	for k in side.cells.keys():
 		if side.cells[k] == uid:
 			side.cells.erase(k)
@@ -969,7 +960,7 @@ static func pathVal(b, L: int = 0) -> float:
 	return float(p.v) * pathK(L if L else b.level) if truthy(p.get("grow")) else float(p.v)
 
 static func mineCost(side: SideState):
-	return null if side.mine >= int(C("mineMax")) or side.twists.has("veins") else C("mineBaseCost") + C("mineStepCost") * side.mine
+	return null if side.mine >= int(C("mineMax")) or side.twists.has("veins") else priced((C("mineBaseCost") + C("mineStepCost") * side.mine) * cmdV(side, "mineCost", 1.0))   # Hadrum: half of it
 
 static func towerCost(side: SideState):
 	return null if side.towerLvl >= int(C("towerMax")) else C("towerUpCost") + C("towerUpStep") * side.towerLvl
@@ -1154,7 +1145,8 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "rad": u.get("rad", 0), "traits": u.traits.duplicate(), "sup": []}
 	if isHero(b.def):
 		for a in known(b.def, L): s.traits.merge(a.gives, true)
-	if shares(side) or truthy(s.traits.get("chimera")) or not is_same(made, b.def): _spread(side, b, s.traits)   # a Casting Floor's own trait too
+	if shares(side) or not is_same(made, b.def): _spread(side, b, s.traits)   # a Casting Floor's own trait too
+	if cmdV(side, "pooled"): _pool(side, b, s.traits)   # Ozrith
 	if truthy(s.traits.get("volatile")): s.traits.volatile = s.traits.volatile.merged({"dmg": float(s.traits.volatile.dmg) * lvl}, true)   # it grows with the level, as health and damage do
 	if truthy(s.traits.get("shielded")): s.traits.shielded = float(s.traits.shielded) * lvl   # so does this
 	for n in auraTouch(side, b):
@@ -1232,14 +1224,18 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	if truthy(s.traits.get("muster")): s.n += clampi(ceili(side.placed.size() / 2.0), 1, int(s.traits.muster)) - 1
 	# Mass grave: one more for every few of its side's units that died in the last round
 	if truthy(s.traits.get("graves")): s.n += mini(int(s.traits.graves.max), side.deathsLast / int(s.traits.graves.per))
-	if truthy(s.traits.get("warSong")):
-		var other = {}
-		for x in side.placed: other[base_id(x.def)] = true
-		s.dmg *= 1 + float(s.traits.warSong) * other.size()
+	if truthy(s.traits.get("warSong")): s.dmg *= 1 + float(s.traits.warSong) * kinds(side)
+	if truthy(s.traits.get("chimera")):   # Ozrith's own: stronger for each different building, and quicker with Raw power
+		s.hp *= 1 + float(s.traits.chimera) * kinds(side)
+		s.dmg *= 1 + float(s.traits.chimera) * kinds(side)
+		s.ivl /= 1 + num(s.traits.get("rawPower")) * kinds(side)
 	if truthy(side.rules.get("skyhook")) and s.kind == "melee":
 		s.traits.reach = true
 	if truthy(side.rules.get("pennant")):
 		s.dmg *= 1 + C("pennantStep") * pennantKinds(side)
+	var army := 1 + cmdV(side, "army") * side.placed.size()   # Magra: every building in the base makes all her units stronger
+	s.hp *= army
+	s.dmg *= army
 	relicStats(side, b, s)
 	if onLey(side, b):
 		s.dmg *= 1 + float(side.twists.ley.dmg)
@@ -1283,29 +1279,50 @@ static func rough(def: Dictionary) -> bool:
 static func rooted(round_n: int, b: Building) -> float:
 	return minf(C("acornMax"), C("acorn") * maxi(0, round_n - b.stood))
 
-# Weaver's Spindle and Ozrith: whether buildings share the trait they were found with. An aura has nothing of its own to use one for: it only passes it on
+# how many different buildings stand in a base
+static func kinds(side: SideState) -> int:
+	var has := {}
+	for b in side.placed: has[base_id(b.def)] = true
+	return has.size()
+
+# Ozrith: what the units of every building in the base can do, all his others can too. Not what is about the building itself (how many it
+# sends, when they come, what they are), a hero's abilities, or what a path adds. An ability it has itself stays as it is there
+const OWN_ONLY := ["titan", "muster", "recast", "song", "graves", "tamer", "chimera", "hoard", "brood", "hatch", "lonely", "surge"]
+static func pool(side: SideState) -> Array:
+	var out := []   # [the building, the traits its units give the others], one for each different building
+	if not cmdV(side, "pooled"): return out
+	var has := {}
+	for b in side.placed:
+		if b.def.kind != "spawner" or has.has(base_id(b.def)) or isHero(b.def): continue
+		has[base_id(b.def)] = true
+		var gives := {}
+		for k in b.def.unit.traits:
+			if not OWN_ONLY.has(k): gives[k] = b.def.unit.traits[k]
+		if gives.size(): out.append([b.def, gives])
+	return out
+
+static func _pool(side: SideState, b: Building, t: Dictionary) -> void:
+	if b.def.kind != "spawner" or b.held: return
+	for x in pool(side): t.merge(x[1])
+
+# Weaver's Spindle: whether buildings share the trait they were found with. An aura has nothing of its own to use one for: it only passes it on
 static func shares(side: SideState) -> bool:
-	return truthy(side.rules.get("thread")) or cmdV(side, "share") != 0
+	return truthy(side.rules.get("thread"))
 
 # the ids of the traits a building has with these beside it, in the order of RUN.TRAITS: its own, theirs if buildings share
-# them, and every one in the base (all) for the Chimera Pit; none that this building may never have
-static func traitsWith(side: SideState, def: Dictionary, near: Array, all: Array) -> Array:
+# them; none that this building may never have
+static func traitsWith(side: SideState, def: Dictionary, near: Array) -> Array:
 	var has := {str(def.get("trait", "")): true}
 	if def.kind == "spawner":
 		if shares(side): for n in near: has[str(n.def.get("trait", ""))] = true
-		if truthy(def.unit.traits.get("chimera")): for id in all: has[id] = true
 	return GD.RUN.TRAITS.filter(func(x): return has.has(x.id) and (x.id == str(def.get("trait", "")) or not x.never.has(base_id(def)))).map(func(x): return x.id)
 
 static func traitsOn(side: SideState, b: Building) -> Array:
-	var on := traitsWith(side, b.def, neighbors(side, b), traitsIn(side))
+	var on := traitsWith(side, b.def, neighbors(side, b))
 	var made := madeAs(side, b)
 	if is_same(made, b.def): return on
 	# a Casting Floor's units: with the trait of the building they are copied from, and none that one may never have
 	return GD.RUN.TRAITS.filter(func(x): return x.id == made.get("trait", "") or on.has(x.id) and not x.never.has(base_id(made))).map(func(x): return x.id)
-
-# the different traits in a base, in the order of RUN.TRAITS
-static func traitsIn(side: SideState) -> Array:
-	return GD.RUN.TRAITS.map(func(x): return x.id).filter(func(id): return side.placed.any(func(b): return b.def.get("trait", "") == id))
 
 static func _spread(side: SideState, b: Building, t: Dictionary) -> void:
 	if b.def.kind != "spawner": return
@@ -1464,14 +1481,8 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"c_graveB": t.coins = v
 		"c_castingA":
 			s.hp *= 1 + v; s.dmg *= 1 + v
-		"c_chimeraA":   # Many skins
-			var skins: float = 1 + v * GD.RUN.TRAITS.filter(func(x): return truthy(t.get(x.id))).size()
-			s.hp *= skins; s.dmg *= skins
-		"c_chimeraB":   # Raw power
-			for x in GD.RUN.TRAITS:
-				var has = t.get(x.id)
-				if has is Dictionary: t[x.id] = has.merged({"dmg": float(has.dmg) * v}, true)
-				elif truthy(has): t[x.id] = float(has) * v
+		"c_chimeraA": t.chimera = v
+		"c_chimeraB": t.rawPower = v
 		"c_castingB": t.plated = v
 		"c_cradleB": t.titan = v
 		"dr_frostA": t.coldBreath = minf(0.6, v)
@@ -1890,7 +1901,7 @@ static func _sendTamed(st: Dictionary, side: SideState, was: Unit, k: float, str
 		"rng": was.rng, "spd": was.spd, "dt": was.dt, "at": was.at, "rad": was.rad, "traits": was.traits.duplicate()}, arrivesAt(st, side, was.tank), 0, was.sf, was.se, false, null, strip)
 	u.tamed = true
 	u.tank = was.tank
-	u.dragon = was.dragon
+	u.dragon = was.dragon; u.dragonK = was.dragonK
 	u.star = was.star   # what Starlight gave it over there (the Glass Duel) is in its health and damage already
 	shine(side, u)
 	u.kin = was.kin
@@ -1997,7 +2008,7 @@ static func startRound(st: Dictionary) -> bool:
 					u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
 		triggerSide(st, si)
 		if cmdV(side, "tame"): comeTamed(st, side)
-		DragonTide.crown(st, side)
+		DragonTide.crowns(st, side)
 		side.tideT = 0.0
 		gleam(st, side)
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
@@ -2585,7 +2596,7 @@ static func comeBack(st: Dictionary, u: Unit, lamp: Building):
 	r.shield = 0.0
 	r.hp = r.maxHp * (pathVal(lamp) if lamp.path == "A" else C("lanternHp"))
 	if lamp.path == "B": r.invT = pathVal(lamp)
-	r.star = u.star; r.dragon = u.dragon
+	r.star = u.star; r.dragon = u.dragon; r.dragonK = u.dragonK
 	r.champion = u.champion
 	r.nth = u.nth
 	r.tamed = u.tamed; r.kin = u.kin
@@ -2611,7 +2622,7 @@ static func copyOf(st: Dictionary, u: Unit) -> void:   # Mirror image: a copy wi
 	for x in ["copy", "splitting", "cloak", "coins", "summonOnDeath"]: tr.erase(x)
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * float(u.traits.copy), "dmg": u.dmg, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
 		u.pos, u.src, u.sf, u.se, true, u.lat, u.strip)
-	r.star = u.star; r.dragon = u.dragon
+	r.star = u.star; r.dragon = u.dragon; r.dragonK = u.dragonK
 	r.champion = u.champion
 	r.nth = u.nth
 	r.growth = u.growth
@@ -2630,7 +2641,7 @@ static func split(st: Dictionary, u: Unit) -> void:
 	for i in SPLIT_N:
 		var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * part, "dmg": u.dmg * part, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad * SPLIT_SIZE, "traits": tr, "sup": u.sup},
 			u.pos, u.src, u.sf, u.se, true, u.lat + u.rad * (i * 2 - 1) * 0.8, u.strip)
-		r.star = u.star; r.dragon = u.dragon
+		r.star = u.star; r.dragon = u.dragon; r.dragonK = u.dragonK
 		r.piece = true
 		r.champion = u.champion
 		r.nth = u.nth
@@ -2664,7 +2675,7 @@ static func reassemble(st: Dictionary, u: Unit) -> void:
 	tr.erase("splitting")   # both have split already
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * k, "dmg": u.dmg * k, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
 		(u.pos + b.pos) / 2, u.src, u.sf, u.se, true, (u.lat + b.lat) / 2, u.strip)
-	r.star = u.star; r.dragon = u.dragon
+	r.star = u.star; r.dragon = u.dragon; r.dragonK = u.dragonK
 	r.reborn = true
 	r.tamed = u.tamed; r.kin = u.kin
 	ab(st, "reassemble", r, r, 0.6)
@@ -3874,7 +3885,7 @@ static func towerPower(st: Dictionary, side: SideState) -> float:
 	return dmg if st.players > 1 else (dmg + side.grow * (cmdV(side, "towerEach") * side.placed.size() + minf(cmdV(side, "towerDeadMax"), floorf(side.deathsAll / cmdV(side, "towerDead", 1.0)))
 		+ cmdV(side, "towerWrath") * (1 - clampf(side.towerHp / side.towerMaxHp, 0.0, 1.0))   # Veyra
 		+ (cmdV(side, "towerTame") * tamedOf(st, side).size() if cmdV(side, "towerTame") else 0.0)
-		+ (cmdV(side, "towerTrait") * traitsIn(side).size() if cmdV(side, "towerTrait") else 0.0))) * cmdV(side, "towerPart", 1.0)
+		+ (cmdV(side, "towerKind") * kinds(side) if cmdV(side, "towerKind") else 0.0))) * cmdV(side, "towerPart", 1.0)
 
 # the last boss's tower is empty once he has come out (st.lord)
 static func towerGone(st: Dictionary, team: int) -> bool:
@@ -4099,7 +4110,6 @@ static func endRound(st: Dictionary) -> void:
 	for s in st.sides:
 		s.cages = cagesOf(s)
 		s.catches = []
-		s.dealUsed = false
 		setUnlocked(s, st.round)
 	if st.echo != null:
 		st.sides[1].gold = 0.0

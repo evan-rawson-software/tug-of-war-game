@@ -33,6 +33,8 @@ const DEFAULTS := {
 	"toll": 0.8,        # Ysolt: how much of the gold that a building's units will bring as they die it takes off the price in its head
 	"one": 0.6,         # Ilvane: a new building of her tower's element counts this much more
 	"wave": true,       # Oren: sends his wave (Sim.DragonTide.wave) as soon as it does much, looked at twice a second
+	"army": 1.0,        # Magra: one more building counts this much of what it adds to all the others
+	"pooled": 0.15,     # Ozrith: what one more different building is worth for what its units can do, as a share of the whole army
 	"tower": 0,         # upgrades the tower to this level (0: never, as the aim for win rates is set)
 	"tower_from": 1,    # from this round on
 	"tower_per": 1,     # at most this many levels a round
@@ -110,7 +112,7 @@ static func spot(side: Sim.SideState, def: Dictionary, carry, paid := false) -> 
 					# Hermit's Lantern: away from the others, and never beside one that stands alone
 					v -= 1.5 * real.filter(func(n): return n.def.kind != "aura").size()
 				if Sim.shares(side):   # Weaver's Spindle, Ozrith: beside buildings with other traits, the carry first
-					var on := Sim.traitsWith(side, def, real, [])
+					var on := Sim.traitsWith(side, def, real)
 					v += 1.2 * (on.size() - int(def.has("trait")))
 					if def.has("trait"):
 						for n in real:
@@ -280,6 +282,9 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			if Sim.truthy(side.rules.get("bell")): k *= 1.4    # it comes twice this round
 			if Sim.truthy(side.rules.get("drill")) and d.unit.kind != cd.unit.kind and Sim.pennantKinds(side) == 1: k *= 0.35   # it would end the bonus
 			var w: float = power(d, 1) * (1.0 + rate(d)) * ring.call(d)
+			var army: float = 2.0 * float(o.army) * Sim.cmdV(side, "army") / (1 + Sim.cmdV(side, "army") * side.placed.size())
+			if Sim.cmdV(side, "pooled") and not here.has(Sim.base_id(d)): army += float(o.pooled)
+			if army: w += army * side.placed.reduce(func(a, b): return a + (power(b.def, b.level) if b.def.kind == "spawner" else 0.0), 0.0)
 			if st.cart != null: w *= 1.0 + float(o.crowd) * (float(d.unit.n) - 1)
 			if o.pick_up and not _room(side, d):
 				var way = way_for(side, d, carry, worth)
