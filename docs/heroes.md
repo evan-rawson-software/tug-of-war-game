@@ -11,7 +11,9 @@ His: Gold, one unit, an ability at each level up to 5, one a faction. The heroes
   The shields he would arrive with (Beacon Relay's, Unbroken's, Shielded) come back too, never on top of what is left of them.
 - **There is only one.** Whatever would send one more unit (War Drums, Moonwell, a relic) gives him 50% more health and damage instead, also as the champion of the
   Champion's Dais, and never makes him weaker (Last Horn's half health isn't his). His building sold and placed again, he is the same hero. A run is offered each hero
-  once, and nothing copies one (Pell, the Glass Duel's prize, the Casting Floor, Splitting). Enemies never have one, but for your own in the Glass Duel.
+  once, and nothing copies one (Pell, the Glass Duel's prize, the Casting Floor, Splitting, Fenja's taming).
+  Every text of an effect that spawns more units says so, in the same words: "(Heroes: +50% health and damage)" (Evan, 2027-01-02: "it isn't really mentioned as an exception on the
+  effects that can cause multiple units to spawn"). `heroes_test.gd` plays each one out and reads its text. Enemies never have one, but for your own in the Glass Duel.
 - **Widow's Lantern** brings him back as the hero he was, at once. What he can do once a round (Rebuild, Rebirth, Too angry to die, Kaelith's Wings) stays used up, and Kaelith's Dragon form goes on.
 - **No upgrade paths.** The ability of level 4 takes that place.
 - **He grows less with a level than others** (`CFG.heroGrow`), because each level brings an ability. With the full growth, runs that started with a hero won about 80%.

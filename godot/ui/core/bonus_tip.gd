@@ -13,7 +13,7 @@ static func rows(tag: String, info = null) -> Array:
 	GD.ensure()
 	var i: Array = info if info != null else GD.BONUS_INFO[tag]
 	var at: Array = GD.steps(tag)
-	return [[at[0], "", i[1]], [at[1], "", i[2]], [at[2], i[3].get_slice(": ", 0), i[3].get_slice(": ", 1)]]
+	return [[at[0], "", i[1]], [at[1], "", i[2]], [at[2], i[3].get_slice(": ", 0), i[3].substr(i[3].find(": ") + 2)]]
 
 # the tooltip as plain text, for screen readers; view() draws it
 static func plain(tag: String, n := -1) -> String:

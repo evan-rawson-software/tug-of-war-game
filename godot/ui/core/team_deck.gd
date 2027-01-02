@@ -6,7 +6,7 @@
 # What it shows comes with every view of the run (coop.gd seen); main.gd refreshes it when one comes in, and it changes only if theirs did.
 extends "res://godot/ui/core/deck_window.gd"
 
-const Hud := preload("res://godot/ui/core/hud.gd")
+const RelicFrame := preload("res://godot/ui/core/relic_frame.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Players := preload("res://godot/run/player_colors.gd")
@@ -145,8 +145,19 @@ func _row_of_relics(their: Dictionary) -> void:
 	_relics.add_theme_constant_override("h_separation", 4 if many else 8); _relics.add_theme_constant_override("v_separation", 4)
 	for id: String in _ids:
 		var boon := id.trim_prefix("boon ") if id.begins_with("boon ") else ""
-		var b := Hud.slot(id, Icons.boon(boon, 96) if boon != "" else Icons.relic(id, 96), px)
-		if boon != "": BoonUI.count(b.get_node("Icon"), BoonUI.have(their, boon))
+		var b := Kit.btn("", "clear")
+		b.custom_minimum_size = Vector2(px, px)
+		b.name = id
+		var back := Panel.new()
+		back.name = "Slot"
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(Kit.full(back))
+		if boon == "": b.add_child(Kit.full(RelicFrame.token(id, px)))
+		else:
+			var ic := Kit.icon(Icons.boon(boon, 96), px - 8)
+			b.add_child(Kit.full(ic))
+			ic.offset_left = 4; ic.offset_top = 4; ic.offset_right = -4; ic.offset_bottom = -4
+			BoonUI.count(ic, BoonUI.have(their, boon))
 		b.mouse_entered.connect(_peek.bind(id))
 		b.mouse_exited.connect(func(): deck._show(deck.sel))
 		b.focus_entered.connect(func(): if GameSettings.pad_mode or main.kbd_mode: _choose(id))
@@ -156,7 +167,7 @@ func _row_of_relics(their: Dictionary) -> void:
 		var none := Panel.new()
 		none.name = "None"
 		none.custom_minimum_size = Vector2(SLOT, SLOT)
-		none.add_theme_stylebox_override("panel", Hud._slot())
+		none.add_theme_stylebox_override("panel", _slot())
 		none.modulate.a = 0.35
 		none.tooltip_text = "No relics"
 		_relics.add_child(none)
@@ -199,9 +210,22 @@ func _marks() -> void:
 		var s: Control = b.get_node_or_null("Slot")
 		if s == null: continue
 		var on: bool = str(b.name) == _on.validate_node_name()
-		var box := Hud._slot()
-		if on: box.border_color = Color("#ffe9a8"); box.set_border_width_all(4); box.shadow_color = Color(1.0, 0.8, 0.35, 0.6); box.shadow_size = 8; box.shadow_offset = Vector2.ZERO
+		var box := _slot()
+		if not str(b.name).begins_with("boon "): box.draw_center = false; box.border_color.a = 0.0; box.shadow_color.a = 0.0   # a relic has its own niche
+		if on:
+			box.border_color = Color("#ffe9a8"); box.set_border_width_all(4); box.shadow_color = Color(1.0, 0.8, 0.35, 0.6); box.shadow_size = 8; box.shadow_offset = Vector2.ZERO
+			box.set_expand_margin_all(3)
 		s.add_theme_stylebox_override("panel", box)
+
+# a boon's dark slot with a gold edge, and the place of a first relic
+static func _slot() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.09, 0.07, 0.1, 0.88)
+	s.border_color = Color("#b8913f")
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(10)
+	s.shadow_color = Color(0, 0, 0, 0.45); s.shadow_size = 4; s.shadow_offset = Vector2(0, 2)
+	return s
 
 # ---------- keeping up ----------
 func _go_to(p: int) -> void:

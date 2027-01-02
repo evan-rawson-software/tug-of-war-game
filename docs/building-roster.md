@@ -21,11 +21,11 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Humans, Discipline. At 2: Human units take 25% less damage. At 4: All your units take 35% less damage. At 6, Veterans: your units get +30% health and damage for each round they survive.
 - Elves, Swiftness. At 2: Elf units attack 55% faster. At 4: All your units attack 55% faster. At 6, Double Strike: every 2nd attack hits twice.
 - Dwarves, Master Craft. At 2: Dwarf buildings cost 20% less to upgrade. At 4: All your buildings cost 25% less to upgrade. At 6, Masterwork: your first upgrade each round is free, up to Lv 3.
-- Orcs, Warband. At 2: Orc units get +30% health and damage. At 4: All your units get +40% health and damage. At 6, War Drums: every 3rd round, your buildings spawn 1 more unit.
+- Orcs, Warband. At 2: Orc units get +30% health and damage. At 4: All your units get +40% health and damage. At 6, War Drums: every 3rd round, your buildings spawn 1 more unit (Heroes: +50% health and damage).
 - Undead, Reanimation. At 2: Undead units have a 50% chance to revive as a Skeleton with 70% of their health and damage. At 4: All your units have an 85% chance to revive as a Skeleton with 70% of their health and damage. At 6, Bone Colossus: every 30 deaths on either side, a giant joins your army.
 - Demons, Terror. At 2: Enemies near your Demon units deal 35% less damage. At 4: Enemies near any of your units deal 55% less damage. At 6, Hellgate: every 3rd round, a Greater Demon joins your army.
 - Beastkin, Open Range. At 2: Beastkin units deal +6% damage per empty tile adjacent to their building (max +36%). At 4: All your units deal +12% damage per empty tile adjacent to their building (max +72%). At 6, Stampede: every 3rd round, your units move and attack twice as fast for the first 12s.
-- Automata, Assembly Line. At 2: Copies count. Automata units get +12% health and damage per copy. At 4: All your units get +18% health and damage per copy of their building. At 6, Overclock: every 2nd round, your best building spawns twice.
+- Automata, Assembly Line. At 2: Copies count. Automata units get +12% health and damage per copy. At 4: All your units get +18% health and damage per copy of their building. At 6, Overclock: every 2nd round, your best building spawns twice (Heroes: +50% health and damage).
 - Dragonkin, Dragon's Wrath. At 2: Dragonkin units deal more damage as their health drops (max +50%). At 4: All your units deal more damage as their health drops (max +75%). At 6, Dragon form: each round, your strongest unit becomes a Dragon with ×2 health and damage.
 - Tidefolk, Crushing Depths. At 2: Each hit by Tidefolk units makes the enemy take +15% damage (max +45%). At 4: Each hit by any of your units makes the enemy take +25% damage (max +75%). At 6, Abyss: enemies at the max are stunned for 3s.
 - Fire, Wildfire. At 2: Fire units also hit 2 enemies beside the target for 50% damage. At 4: All your units also hit 2 enemies beside the target for 90% damage. At 6, Conflagration: enemies killed by those side hits explode.
@@ -145,7 +145,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Bleed: Hits deal another 20% damage over 3s. Grows 25% of 0.2 per level after 4.
 
 **Moonwell** (Light, aura, Gold, 7 tiles, 1600 gold)
-- Ability: Moonrise: The strongest adjacent building spawns twice each round.
+- Ability: Moonrise: The strongest adjacent building spawns twice each round (Heroes: +50% health and damage).
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Path A, Full moon: The extra units have +20% health. Grows 25% of 0.2 per level after 4.
 - Path B, Twin wells: The 2nd strongest adjacent building spawns twice too. Does not grow.
@@ -452,7 +452,7 @@ Each comes with its commander and is never on offer.
 
 **Casting Floor** (Automata Storm, Pell Patternmaker, spawner, Silver, 3 tiles, 750 gold)
 - Unit: 2 x Blank, melee, Slashing damage, Medium armor. Health 76, damage 8 every 1.2s, range 2.5. Bounty 14 gold.
-- Ability: Recast: Spawns the same units as the strongest adjacent building.
+- Ability: Recast: Spawns the same units as the strongest adjacent building (no Heroes).
 - Path A, Finer mold: +15% health and damage. Grows 25% of 0.15 per level after 4.
 - Path B, Plating: Its units spawn with a 30% health shield. Grows 25% of 0.3 per level after 4.
 

@@ -4,6 +4,7 @@
 # In an Endless run the bar also holds its boons, each with how many you have, and the floor you are on.
 extends Control
 
+const RelicFrame := preload("res://godot/ui/core/relic_frame.gd")
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
@@ -202,7 +203,10 @@ func _show_relics(ids: Array) -> void:
 	var step := minf(RELIC + 6, 1180.0 / maxf(1.0, ids.size()))
 	_row.add_theme_constant_override("separation", int(step) - RELIC)
 	for id in ids:
-		var b := slot(str(id), Icons.relic(id, 96), RELIC)
+		var b := Kit.btn("", "clear")
+		b.custom_minimum_size = Vector2(RELIC, RELIC)
+		b.name = str(id)
+		b.add_child(Kit.full(RelicFrame.token(id, RELIC)))
 		b.mouse_entered.connect(_show_tip.bind(id, b))
 		b.focus_entered.connect(_show_tip.bind(id, b))
 		b.pressed.connect(_show_tip.bind(id, b))
@@ -219,31 +223,6 @@ func _show_relics(ids: Array) -> void:
 		for b in [_bonuses, _deck]: b.focus_neighbor_bottom = _row.get_child(0).get_path()
 	else:
 		for b in [_bonuses, _deck]: b.focus_neighbor_bottom = NodePath("")
-
-# one of them: a button in a dark slot with a gold edge. A teammate's relics look the same (team_deck.gd)
-static func slot(named: String, tex: Texture2D, px: int) -> Button:
-	var b := Kit.btn("", "clear")
-	b.custom_minimum_size = Vector2(px, px)
-	b.name = named
-	var back := Panel.new()
-	back.name = "Slot"
-	back.add_theme_stylebox_override("panel", _slot())
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(Kit.full(back))
-	var ic := Kit.icon(tex, px - 8)
-	ic.name = "Icon"
-	b.add_child(Kit.full(ic))
-	ic.offset_left = 4; ic.offset_top = 4; ic.offset_right = -4; ic.offset_bottom = -4
-	return b
-
-static func _slot() -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.09, 0.07, 0.1, 0.88)
-	s.border_color = Color("#b8913f")
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(10)
-	s.shadow_color = Color(0, 0, 0, 0.45); s.shadow_size = 4; s.shadow_offset = Vector2(0, 2)
-	return s
 
 # the relic's name and what it does, on a parchment slip under its icon
 func _show_tip(id: String, at: Control) -> void:
