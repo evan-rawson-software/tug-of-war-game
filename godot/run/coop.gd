@@ -21,7 +21,7 @@ const Players := preload("res://godot/run/player_colors.gd")
 
 const MAX := 4
 # actions a player may take on their own part of the run (rewards, markets, events and the Forge)
-const OWN := ["pick", "skip", "shopBuy", "shopSell", "shopReroll", "shopRetune", "eventChoose", "upgradeNode", "leave"]
+const OWN := ["pick", "skip", "shopBuy", "shopSell", "shopReroll", "shopRetune", "shopLand", "eventChoose", "upgradeNode", "leave"]
 
 # a player's colour (player_colors.gd): of rings, frames and marks, and of their name
 static func hex(i: int) -> String: return Players.hex(i) if i >= 0 and i < MAX else ""
@@ -372,6 +372,8 @@ static func _own(r: Dictionary, name: String, args: Array) -> bool:
 			return Run.shopReroll(r)
 		"shopRetune":
 			return _isint(a0) and typeof(a1) == TYPE_STRING and typeof(_arg(args, 2)) == TYPE_STRING and Run.shopRetune(r, int(a0), a1, args[2])
+		"shopLand":   # the ware, the piece, x, y, turn
+			return args.size() == 5 and args.all(_isint) and args[4] >= 0 and args[4] <= 3 and Run.shopLand(r, int(a0), int(a1), int(args[2]), int(args[3]), int(args[4]))
 		"eventChoose":
 			if typeof(a0) != TYPE_DICTIONARY or typeof(a0.get("key")) != TYPE_STRING or not _str_or_null(a0.get("tag")) or a0.has("keys") and not (typeof(a0.keys) == TYPE_ARRAY and a0.keys.all(func(k): return typeof(k) == TYPE_STRING)):
 				return false

@@ -530,6 +530,9 @@ class SideState:
 	var siegeT: Array[float] = [-1.0, -1.0, -1.0, -1.0]   # for each lane it can have units in (strip k of a split lane, 0 a whole one), until when (st.time) a unit of its on the ground there has just struck the enemy tower
 	var cells = {}       # Vector2i -> uid
 	var unlocked = {}    # Vector2i -> true
+	var land = null      # the tiles it added to its base (Vector2i), the run's and this battle's; null: there is no land for this side (land.gd)
+	var landN: int = 0       # the pieces of land it bought in this battle
+	var landSeed: int = 0    # which pieces it is offered
 	var placed: Array = []   # of Building
 	var loadout: Array = []  # of definitions
 	var towerCount := Building.new()   # what its tower has done, counted as a building's is (its def is empty)

@@ -7,6 +7,7 @@ const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
+const Land := preload("res://godot/sim/land.gd")
 const RATINGS := "res://godot/data/building_ratings.json"
 
 # how the bot weighs things; sims.gd can change any of them
@@ -21,6 +22,7 @@ const DEFAULTS := {
 	"pen_k": 1.8,       # how much more the Pen is worth than its Trappers alone
 	"elements": true,   # weighs a spawner by how its element does against the units the enemy had last round
 	"pick_up": true,    # back into the inventory with a building to make room for a stronger one, and into the base again when there is room
+	"land": true,       # buys land in a build phase when a building worth it then fits
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
 	"giant": "race",    # the Sleeping Giant: "race" buys units instead of digging while he sleeps, "save" digs as ever
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
@@ -178,6 +180,32 @@ func bring_back(st: Dictionary, carry, worth: Callable) -> void:
 			if did: break
 		if not did: return
 
+# where the land on offer makes a place for one of these buildings: [x, y, turn], or []. Of several, the one that leaves it the most
+# places, and then the one that lies closest to the base
+static func land_for(side: Sim.SideState, defs: Array) -> Array:
+	var open := Land.mask(side.unlocked)
+	var free := open & ~Land.mask(side.cells)
+	var best := []
+	var most := 0.0
+	for w in Land.spots(open, Land.offered(side)):
+		var now: int = free | w[0]
+		var n := 0.0
+		for d in defs:
+			for q in Land.ways(d): if q[0] & now == q[0] and q[0] & w[0] != 0: n += 1.0
+		if n > 0: n += snug(open, w[0])
+		if n > most: most = n; best = [w[1], w[2], w[3]]
+	return best
+
+# how closely a piece lies to a base: the sides they share, by 10
+static func snug(base: int, piece: int) -> float:
+	var n := 0
+	for c in 64:
+		if piece & (1 << c): n += Land.count(Land.halo(1 << c) & base)
+	return n * 0.1
+
+func buy_land(st: Dictionary, at: Array) -> bool:
+	return Sim.place(st, me, Land.offered(st.sides[me]).id, at[0], at[1], at[2]) != null
+
 func put(st: Dictionary, def: Dictionary, carry) -> bool:
 	var at = spot(st.sides[me], def, carry)
 	return at != null and Value.put(st, def.id, at, path_for, me) != null
@@ -284,6 +312,10 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			if o.pick_up and not _room(side, d):
 				var way = way_for(side, d, carry, worth)
 				if way != null and w > way[0] * 1.05: opts.append([(w - way[0]) / _net(st, side, d, c) * k, func(): return swap_in(st, way, d, null)])
+				var more := Land.price(side) if o.land and Land.sells(side) else INF
+				if c + more <= side.gold:
+					var at := land_for(side, [d])
+					if at.size(): opts.append([w / (_net(st, side, d, c) + more) * k, func(): return buy_land(st, at) and put(st, d, placed_of(side, cd))])
 				continue
 			opts.append([w / _net(st, side, d, c) * k, func(): return put(st, d, placed_of(side, cd))])
 		var up := func(b: Sim.Building): return func(): return Sim.upgrade(st, me, b.uid, path_for(st, me, b))

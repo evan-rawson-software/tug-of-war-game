@@ -12,6 +12,7 @@ const Journal := preload("res://godot/run/journal.gd")
 const Echo := preload("res://godot/steam/echo_store.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const Smart := preload("res://godot/bots/smart_bot.gd")
+const Land := preload("res://godot/sim/land.gd")
 
 # what the smart player may be told to do; sims.gd can change any of them
 const DEFAULTS := {
@@ -24,6 +25,8 @@ const DEFAULTS := {
 	"per": 0.15,        # the starting shop: what one more building is worth
 	"keep": 0.0,        # the starting shop: what 100 crowns kept for the run are worth
 	"spare": 1,         # it buys a place in the deck at a market while fewer than this are free
+	"market_land": true,  # buys land at markets, with the crowns left over, while its base has less than land_fill of the tiles that its deck has
+	"land_fill": 0.9,
 	"slots": true,      # buys places at markets at all
 	"force": "",        # a building it starts with, never sells and builds around
 	"ban": "",          # a building it never takes
@@ -537,6 +540,7 @@ func market(rec: Dictionary) -> void:
 		var i := _find(it, func(x): return x.kind == "relic" and not x.sold and x.price <= run.crowns and tags.get(Run.RELIC(x.id).get("tag"), 0) in [1, 3, 5])
 		if i < 0 and o.any_relic: i = _find(it, func(x): return x.kind == "relic" and not x.sold and x.price <= run.crowns)
 		if i >= 0: act(run, "shopBuy", [i])
+	buy_land(rec)
 	while true:   # an Endless run's boons, with what is left
 		var on := it.filter(func(x): return x.kind == "boon" and not x.sold and x.price <= run.crowns)
 		if on.is_empty(): break
@@ -547,6 +551,27 @@ func market(rec: Dictionary) -> void:
 	for x in it:
 		if x.sold: rec.spent[x.kind] = rec.spent.get(x.kind, 0.0) + float(x.price)
 	act(run, "leave")
+# land, while the base has less room than the deck wants, with the crowns left over: the piece and the spot that lie closest to the base and its middle
+func buy_land(rec: Dictionary, most_pieces := 9) -> void:
+	for guard in most_pieces if o.market_land else 0:
+		var i := _find(run.shop.items, func(x): return x.kind == "land" and not x.sold and x.price <= run.crowns)
+		if i < 0: return
+		var has := Run.baseOf(run)
+		var tiles: int = run.pool.reduce(func(n, e): return n + Sim.tiles(Run.BASE(e.id)).size(), 0)
+		if has.size() >= tiles * float(o.land_fill): return
+		var base := Land.mask(has)
+		var best := []
+		var most := -INF
+		for k in run.shop.items[i].pieces.size():
+			var p := int(run.shop.items[i].pieces[k])
+			if p < 0: continue
+			for w in Land.spots(base, Land.defs()[p]):
+				var v := Smart.snug(base, w[0]) * 10.0
+				for c in Sim.tilesAt(Land.defs()[p], w[1], w[2], w[3]): v -= 0.1 * (absf(c.x - 3.5) + absf(c.y - 3.5))
+				if v > most: most = v; best = [i, k, w[1], w[2], w[3]]
+		if best.is_empty() or not act(run, "shopLand", best): return
+		rec.land = rec.get("land", 0) + 1
+
 static func _find(list: Array, ok: Callable) -> int:
 	for i in list.size():
 		if ok.call(list[i]): return i
@@ -739,5 +764,5 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 	var level := func(s: Sim.SideState): return s.placed.reduce(func(m, b): return maxi(m, b.level), 0)
 	return {"floor": int(node.floor), "loop": Run.loopOf(run), "grow": snappedf(float(node.enemy.adv.get("grow", 1.0)), 0.01), "type": node.type, "echo": node.get("echo") != null, "twist": Run.twist(node).id if Run.twist(node) != null else null, "twists": Run.twists(run, node).map(func(t): return t.id), "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
 		"towers": [roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)], "tower_max": [st.sides[0].towerMaxHp, st.sides[1].towerMaxHp], "gold_left": p.gold, "bounty": [p.bounty, e.bounty], "mine": [p.mine, e.mine], "tower_lvl": st.sides[0].towerLvl, "tower_el": p.towerEl, "tower_fa": p.towerFa,
-		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
+		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()], "land": [p.landN, run.get("landN", 0), p.land.size() if p.land != null else 0],
 		"brought": brought, "ranks": run.pool.map(func(x): return Run.rollRank(x.get("roll"))), "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el, "deaths": p.deathsAll, "tamed": p.tameCount.dmgDone, "giant": st.giant.joined if st.has("giant") else []}

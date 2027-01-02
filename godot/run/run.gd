@@ -5,6 +5,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const Land := preload("res://godot/sim/land.gd")
 const MakeMap := preload("res://godot/run/make_map.gd")
 const M32 := 0xFFFFFFFF
 
@@ -1116,6 +1117,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 		},
 	}
 	if commander(run) != null: s.opts.player.rules.commander = run.commander
+	s.opts.player.land = run.get("land", []).duplicate()
 	if not run.get("boons", {}).is_empty(): s.opts.player.up = boonSum(run)
 	if enemyOpts.has("grow"): s.opts.player.grow = enemyOpts.grow   # both towers grow
 	if entries.any(func(e): return e.id == "q_stag"): s.opts.player.rules.empty = maxi(0, deckSize(run) - run.pool.size())
@@ -1305,6 +1307,8 @@ static func makeShop(run: Dictionary) -> Dictionary:
 			items.append({"kind": "boon", "id": id, "price": boonPrice(run), "sold": false})
 	if int(run.slots) < int(DECK().most):
 		items.append({"kind": "slot", "id": "slot", "price": slotPrice(run), "sold": false})
+	if landLeft(run):
+		items.append({"kind": "land", "id": "land", "pieces": _landPieces(run), "price": landPrice(run), "sold": false})
 	var c = commander(run)
 	if c != null and c.v.get("retune"):
 		items.append({"kind": "retune", "id": "retune", "price": float(c.v.retune), "sold": false})
@@ -1386,10 +1390,49 @@ static func buyBlock(run: Dictionary, i: int) -> String:
 		return "spawner"
 	if it.kind == "building" and deckFull(run):
 		return "full"
+	if it.kind == "land": return "place"   # where it goes comes with it (shopLand)
 	return ""
 
 static func canStart(run: Dictionary) -> bool:
 	return run.phase == "start-shop" and hasSpawner(run)
+
+# ---- land (land.gd): a market has a few pieces to pick from, and a piece bought there is part of your base for the rest of the run ----
+# the base you bring to every battle, without what you buy there
+static func baseOf(run: Dictionary) -> Array:
+	var c = commander(run)
+	return GD.base_of(c if c != null else {"id": "", "base": GD.RUN.LAND.base})[0] + run.get("land", []).map(func(k): return Vector2i(int(k) % 8, int(k) / 8))
+
+static func landPrice(run: Dictionary) -> float:
+	return float(Land.CFG().crowns) + float(Land.CFG().crownStep) * int(run.get("landN", 0))
+
+static func landLeft(run: Dictionary) -> bool:
+	var base := Land.mask(baseOf(run))
+	return Land.defs().any(func(d): return Land.spots(base, d).size() > 0)
+
+# different ones, each with a place. Drawn without moving the run's own numbers on
+static func _landPieces(run: Dictionary) -> Array:
+	var g := Sim.Rng.new(to_i32(int(run.rng)) ^ 0x1A4D)
+	var base := Land.mask(baseOf(run))
+	var left := range(Land.SHAPES.size()).filter(func(i): return Land.spots(base, Land.defs()[i]).size() > 0)
+	var out := []
+	while left.size() and out.size() < int(Land.CFG().choices): out.append(left.pop_at(int(g.next() * left.size())))
+	return out
+
+# buys piece k of ware i and puts it down. Each piece there can be bought once, and the next costs more
+static func shopLand(run: Dictionary, i: int, k: int, x: int, y: int, rot: int) -> bool:
+	if run.phase != "shop" or run.shop == null or i < 0 or i >= run.shop.items.size(): return false
+	var it: Dictionary = run.shop.items[i]
+	if it.kind != "land" or it.sold or k < 0 or k >= it.pieces.size() or int(it.pieces[k]) < 0 or run.crowns < it.price: return false
+	var d: Dictionary = Land.defs()[int(it.pieces[k])]
+	if not Land.joins(Land.mask(baseOf(run)), d, x, y, rot): return false
+	run.crowns -= it.price
+	for c in Sim.tilesAt(d, x, y, rot): run.land.append(c.x + 8 * c.y)
+	run.landN = int(run.landN) + 1
+	it.pieces[k] = -1
+	it.price = landPrice(run)
+	it.sold = not it.pieces.any(func(p): return int(p) >= 0)
+	log_(run, "Added land.")
+	return true
 
 # the starting shop's reroll is free, once; a market's costs crowns, more each time, and starts over at the next one
 # (Evan, 2026-12-23: "the market should have rerolls but the enemy rewards shouldnt")
@@ -1794,7 +1837,7 @@ static func newRun(seed_value = null, tier := 0, leader = null, without_end := f
 	var C = CFG()
 	var run = {
 		"v": 1, "seed": s, "rollMax": CFG().rollMax, "rng": to_i32(s ^ 0x5bd1e995), "phase": "start-shop", "lives": int(C.lives), "crowns": float(C.startCrowns),
-		"pool": [], "slots": 0, "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
+		"pool": [], "land": [], "landN": 0, "slots": 0, "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
 		"map": null, "at": null, "visited": [], "offer": null, "shop": null, "event": null,
 		"battles": {"won": 0, "lost": 0}, "result": null, "log": [], "stats": {"crownsEarned": 0.0}, "inBattle": null,
 	}

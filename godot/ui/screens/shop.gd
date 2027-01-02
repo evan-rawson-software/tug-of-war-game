@@ -9,6 +9,8 @@ const DeckView := preload("res://godot/ui/core/deck_view.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 const BoonUI := preload("res://godot/ui/core/boon_ui.gd")
 const TeamCounts := preload("res://godot/ui/core/team_counts.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+const Land := preload("res://godot/sim/land.gd")
 
 const WARE_W := 178   # the widest a card gets
 
@@ -88,7 +90,7 @@ func _deck_row(sell: bool, box: Container) -> Control:
 # the shelf of wares, buildings first; it opens on o.sel, else on the first ware you can buy
 func _stock(items: Array, o: Dictionary) -> void:
 	_order = []
-	for k in ["building", "relic", "boon", "retune", "slot"]:
+	for k in ["building", "relic", "boon", "retune", "land", "slot"]:
 		for i in items.size():
 			if items[i].kind == k: _order.append(i)
 	var first_buy := -1
@@ -121,6 +123,11 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		w.detail = func(): return _relic_detail(it)
 	elif it.kind == "boon":
 		w.merge(BoonUI.card(main.run, it.id))
+	elif it.kind == "land":
+		var pic := Icons.plot(Sim.tilesAt(Land.defs()[2], 0, 0, 0), 48)
+		w.name = "Land"
+		w.icon = pic; w.rarity_col = Color("#5f9a3c")
+		w.detail = func(): return Kit.vbox(12, [Kit.hbox(14, [Kit.icon(pic, 100), Kit.label("Land", "InkHeading")])] + ([] if it.sold else [Kit.rich("Adds 4 tiles to your base for the whole run.", "InkRich")]))
 	elif it.kind == "retune":
 		w.name = "New element"
 		w.icon = Icons.elements_ring(160); w.rarity_col = Pal.BRASS
@@ -162,6 +169,10 @@ func _buy_btn(i: int) -> Button:
 		b.disabled = not main.run.pool.any(func(e): return Run.canRetune(main.run, i, e.key))
 		b.custom_minimum_size = Vector2(360, 70)
 		return b
+	if it.kind == "land" and not it.sold:   # which piece and where come next, and there the crowns are paid
+		var b := Kit.btn("Choose: %d crowns" % int(it.price), "gold", _buy.bind(i), "accept", "page")
+		b.custom_minimum_size = Vector2(360, 70)
+		return b
 	return _buy_as(i, "Sold" if it.sold else "Buy: %d crowns" % int(it.price), it.sold or float(main.run.crowns) < float(it.price), "accept")
 
 # a Buy button; for a building it says Swap one out while the deck is full
@@ -177,6 +188,9 @@ func _buy(i: int) -> void:
 	var it: Dictionary = main.run.shop.items[i]
 	if it.kind == "retune":
 		if main.run.pool.any(func(e): return Run.canRetune(main.run, i, e.key)): main.show_screen("retune", {"ware": i})
+		return
+	if it.kind == "land":
+		if not it.sold: main.show_screen("land", {"ware": i})
 		return
 	if Run.buyBlock(main.run, i) == "full" and main.run.phase == "shop":
 		var id: String = it.id
