@@ -48,6 +48,7 @@ class Wire extends Room:
 var l := []
 var ids := IDS        # what everyone builds, and by which rules
 var rules := {}
+var more := {}   # more of each player's battle options
 var rnd := RandomNumberGenerator.new()
 var stops := []       # guest: frames of a running fight in which nothing moved
 var ran := []         # and all of them
@@ -59,7 +60,7 @@ func _team(n: int, way := [0.05, 0.05], foe := 7) -> void:
 	rnd.seed = n * 101 + int(way[1] * 1000)
 	var names := ["A", "B", "C", "D"].slice(0, n)
 	var nobody := names.map(func(_i): return false)
-	var setup := {"playerIds": ids, "enemy": Sim.rollEnemy(foe), "opts": {"player": {"gold": 15000, "rules": rules}, "coop": range(n - 1).map(func(i): return {"ids": ids, "enemy": Sim.rollEnemy(31 + i), "player": {"gold": 15000, "rules": rules}, "foe": {}})}}
+	var setup := {"playerIds": ids, "enemy": Sim.rollEnemy(foe), "opts": {"player": {"gold": 15000, "rules": rules}.merged(more), "coop": range(n - 1).map(func(i): return {"ids": ids, "enemy": Sim.rollEnemy(31 + i), "player": {"gold": 15000, "rules": rules}.merged(more), "foe": {}})}}
 	for p in n:
 		var x = _copy(p, names, way)
 		x.battle = x._new_battle(1, nobody)
