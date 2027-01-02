@@ -93,7 +93,7 @@ static func round_over(st: Dictionary) -> void:
 # ---------- whose unit brings it ----------
 # a building whose first unit could, this round
 static func fits(st: Dictionary, side: Sim.SideState, b: Sim.Building) -> bool:
-	return not b.held and b.def.kind == "spawner" and b.def.unit.kind != "flying" and not Sim.sleeps(st, b) and not Sim.ebb(st, side, b)
+	return not b.held and b.def.kind == "spawner" and b.def.unit.kind != "flying" and not Sim.sleeps(st, b)
 
 # the building whose first unit brings the sword as the round starts, or null
 static func bringer(st: Dictionary) -> Sim.Building:
