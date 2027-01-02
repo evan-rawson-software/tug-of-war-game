@@ -71,7 +71,9 @@ after this for Drogath and Kaelith (up), Nereza and Ixara (down).
 - He matters: with hardly any health and damage of his own (60 and 1) Aurum wins 2 of 40.
 - Tried: `heroGrow` 0.35 with 0.75 of the old numbers 55% of 400, and 0.25 with the old numbers 62% of 100.
 - Drogath and Kaelith have less than `tankHp` health now, so they no longer come onto the lane ahead of the others. Aurum and Brunna do.
-@@MORE@@
+- Two and three players, everyone with the same hero, usual test players, the same maps: two players won 36% of 361 battles before and 37% of 358 now (5 and 7 of 80 runs),
+  three 30% of 122 and 31% of 123 (3 and 3 of 30 runs). Such players win few co-op runs since 2026-12-31; see `docs/run-layer.md`. Not measured with four.
+@@ORD@@
 
 Older: solo Normal runs won when a run started with the building and had it upgraded between battles, 80 runs each, seeds 7500 to 7680 (2026-12-30; within 11 points
 either way). Ordinary runs on maps of the same kind: 32% of 120. Other Gold buildings forced the same way: Wraithspire 42%, Winterguard Keep 25%, Stonebreaker Gate 12%, Furnace Works 5%.

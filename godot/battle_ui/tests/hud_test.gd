@@ -127,6 +127,7 @@ func _run() -> void:
 			var spot: Vector2i = ctl.ok_cells().keys()[0]
 			ctl.cell_tap(spot.x, spot.y); ctl.select_building(ctl.side().placed[0].uid)
 			var b = ctl.side().placed[0]
+			if Sim.isHero(b.def): b.level = 9; Sim.HeroXp.recorded(ctl.side(), b, 0); ctl.select_building(b.uid)   # he earns his levels
 			while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 99990.0; ctl.upgrade()
 			await frames()
 			fits(hud, "%s: the path pick in a small window, text %s" % [id, tx])
