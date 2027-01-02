@@ -521,6 +521,9 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
 - Difficulty tiers waited for the Steam version too, so tier progress lives with the Steam account (Evan, 2026-12-18, after the ninth playtest: "Wait for Steam"). **Replaced on 2026-12-22**, when he asked for them now. They are in the game, five of them (see Meta progression).
 - Building unlocks (new buildings open up as your account levels up from every run) wait for the Steam version too, with the tiers, so all account progress lives in one place (Evan, 2026-12-18, after the ninth playtest: "Wait for Steam"). Steam-era features so far: the daily run and building unlocks.
 
+## Steam version: achievements
+Evan, 2027-01-01: "Steam achievements". 30 of them, in `docs/achievements.md`. Claude's choices, and he can have any changed: the list, the names and the pictures; one is hidden (Big Friend, the Sleeping Giant on your side); runs from before count as far as Run history tells; in co-op each player earns their own; a note in the game only where Steam shows none; a page in Run history. They go live on Steam once he has his own app there and the table is entered.
+
 ## Steam version: art
 - Art style: Ink Legend, flat colour with solid ink shadows and pen lines (Evan, 2026-12-23: "Let's use ink legend for the art style. Go ahead and change all of the units and buildings over. Give them the same quality as the sample"). `docs/ink-legend.md`. It replaces hand-painted textures, the Warcraft 3 look, of 2026-12-18 ("I prefer hand painted"). The two painted sets, Warband and Classic, are still there behind a debug setting (`docs/art-sets.md`).
 - Who makes the art: Claude makes the final models, and Evan reviews them (Evan, 2026-12-18: "You make the art", chosen over hiring a freelance artist).

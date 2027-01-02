@@ -11,7 +11,7 @@
 	{"id": "HERO_5", "name": "Living Legend", "text": "Win a battle with a level 5 Hero."},
 	{"id": "MINE_5", "name": "Gold Rush", "text": "Win a battle with a level 5 gold mine."},
 	{"id": "THREE_BUILDINGS", "name": "Less Is More", "text": "Beat an elite or a boss with only 3 buildings."},
-	{"id": "WIDE_BASE", "name": "Urban Sprawl", "text": "Win a battle with 8 buildings in your base."},
+	{"id": "WIDE_BASE", "name": "Urban Sprawl", "text": "Win a battle with 7 buildings in your base."},
 	{"id": "ONLY_FLYERS", "name": "Air Superiority", "text": "Win a battle with only flyers."},
 	{"id": "FULL_HEALTH", "name": "Not a Scratch", "text": "Beat a boss with your tower at full health."},
 	{"id": "COMEBACK", "name": "By a Thread", "text": "Win a battle with your tower at 10% health or less."},

@@ -14,7 +14,7 @@ const FILE := "res://godot/data/achievements.json"
 const SLOT := "achievements"
 const BOSSES := ["midboss", "boss"]
 const TALL := 3           # THREE_BUILDINGS
-const WIDE := 8           # WIDE_BASE
+const WIDE := 7           # WIDE_BASE
 const MOTLEY := 8         # MANY_FACTIONS
 # the ones that take more than one run: what `met` counts for them, and how many it takes
 const SETS := {"COMMANDERS_3": "commanders", "COMMANDERS_ALL": "commanders", "FACTIONS_5": "factions"}

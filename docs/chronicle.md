@@ -48,7 +48,7 @@ Plain JSON with `snake_case` keys, read with `JSON.parse_string()`. Every number
 | `tower_upgrades` | int | In-battle tower upgrades bought, summed over battles. |
 | `overtime_battles` | int | Battles that reached overtime (`CFG.overtimeFrom`). |
 | `build` | `{faction, element}` | The faction and element with the most buildings in the pool. "Build used". Aether counts for itself (until 2026-12-30 it was left out). |
-| `pool` | [`{building, head_start, faction, element}`] | The pool at the last battle or the end (`head_start`: how many levels higher it starts battles, 0 for none; a commander's levels, like Ser Odrane's, are not in it; tags after tag changes). Records made before 2026-12-19 have `version` (`""`, `A` or `B`, the removed run upgrades) instead. |
+| `pool` | [`{building, head_start, faction, element, rank}`] | The pool at the last battle or the end (`head_start`: how many levels higher it starts battles, 0 for none; a commander's levels, like Ser Odrane's, are not in it; tags after tag changes; `rank`: its roll, 0 Bad to 6 Perfect, added 2027-01-02). Records made before 2026-12-19 have `version` (`""`, `A` or `B`, the removed run upgrades) instead. |
 | `buildings` | `{id: {brought, kills, damage, best_level}}` | Per building over the run. |
 | `battles` | [BattleRecord] | In order. |
 
@@ -68,12 +68,14 @@ Plain JSON with `snake_case` keys, read with `JSON.parse_string()`. Every number
 | `loadout` | [string] | Building ids brought. |
 | `best_building` | string | The building that dealt the most damage, or `""`. |
 | `per_building` | `{id: {kills, damage, best_level}}` | |
+| `base`, `used` | int | Buildings in your base at the end, and all that fought, sold ones too. This row and the next are what achievements go by (`Chronicle.facts()`), added 2027-01-02. |
+| `bonus`, `mine`, `air`, `unique`, `full`, `giant`, `dare`, `twists` | | Your highest faction or element bonus (0, 2, 4, 6), the gold mine's level, only flyers, a Unique in the base, tower at full health, the Sleeping Giant on your side, the challenge's id or `""`, the battle twists' ids. |
 
 ### Totals
 
 Run counts: `runs_started`, `runs_won`, `runs_lost`, `runs_abandoned`. Battles: `battles_won`, `battles_lost`, `battles_quit`, `elites_won`, `bosses_beaten` (last bosses; the mid-run boss is only among the battles, by its `type`). Sums: `kills`, `damage`, `crowns_earned`, `relics_found`, `tower_upgrades`, `play_seconds`. Battle counts, `kills`, `damage` and `tower_upgrades` go in after each battle; `crowns_earned`, `relics_found`, `play_seconds` and `best_floor` go in when a run ends, so add `active` on top to show a live figure (the Run history screen does). Bests: `best_floor`, `fastest_win_seconds` (0 = no win yet), `win_streak` (current), `best_win_streak`, `max_building_level`. Feats: `flawless_wins` (won with all 3 lives), `top_tier_won` (the highest difficulty tier won on, 0 for none), `overtime_wins` (battles won in overtime), `comeback_wins` (battles won with your tower at 10% life or less). Breakdowns: `commanders` (`{id: {won, top_tier}}`; `godot/ui/core/progress.gd` reads it), `wins_by_faction` and `wins_by_element` (`{tag: runs won}`, by the run's `build`), `endless` (`{id: {runs, floor, won, seed}}`: for each commander the Endless runs that ended and the best one's floor, battles won and seed; `progress.gd` reads it), and `buildings` (`{id: {brought, wins_with, kills, damage, runs}}`).
 
-These counts are what likely Steam achievements need: first win, wins with each faction, beat an elite, flawless win, win streaks, kill milestones, reach floor N, use every building, comeback and overtime wins. Which achievements exist is undecided.
+The achievements (`achievements.md`) go by these records and totals.
 
 ## Endless runs
 
@@ -84,5 +86,5 @@ A run that was won and then went on in Endless is one record. It is counted as w
 ## Known limits
 
 - Kills count only kills by units of buildings still standing when the battle ends; a sold building's kills are lost, and tower shots credit no kills (that is how `sim.gd` counts them).
-- Records live on one device: in `user://chronicle.json`. The Clear history button on the screen (two presses) deletes them.
+- Records live on one device: in `user://chronicle.json`. The Clear history button on the screen deletes them (it asks first), but not the achievements.
 - A run started before this was added is recorded from its next battle, marked `partial`.

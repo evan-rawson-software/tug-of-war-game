@@ -43,6 +43,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `docs/cards.md` | Building cards and the shelf used by the starting shop, rewards, market and deck. |
 | `docs/controls.md` | Controller, Steam Deck, keyboard and mouse controls. |
 | `docs/accessibility.md` | The Accessibility options in Settings. |
+| `docs/achievements.md` | The Steam achievements: the table to enter on Steamworks, when each is earned, how to add one. |
 | `docs/chronicle.md` | Run history (first called the Chronicle): past runs and lifetime stats, and its save format. |
 | `docs/splash-and-loading.md` | The splash, the logo and the Muster loading screen. |
 | `docs/unit-abilities.md` | Each unit's ability as the battle code shows it to whatever draws it. |
