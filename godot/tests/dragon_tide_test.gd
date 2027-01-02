@@ -1,5 +1,5 @@
 # Dragonkin and Tidefolk (Evan, 2026-12-31): their bonuses at 2, 4 and 6, every building's ability and paths, both heroes, and Veyra. For either
-# side. Oren's wave has its own (wave_test.gd).
+# side.
 #   godot --headless --path . -s godot/tests/dragon_tide_test.gd
 extends "res://godot/tests/test.gd"
 

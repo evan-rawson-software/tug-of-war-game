@@ -151,44 +151,12 @@ static func _deeper(st: Dictionary, side: Sim.SideState, e: Sim.Unit, n: float, 
 	side.did("Tidefolk", 1)
 	Sim.ab(st, "abyss", e, e, 1.0)
 
-# a wave of the side's heals its units for this share of their health
-static func washed(st: Dictionary, side: Sim.SideState, pct: float, all: bool, count: Sim.Building) -> void:
-	for u: Sim.Unit in st.bySide[side.team]:
-		if u.dead or u.owner != side.idx or not (all or Sim.has(side, "Tidefolk", u)): continue
-		var x := u.maxHp * pct
-		var got := minf(x, u.maxHp - u.hp)
-		if got > 0:
-			u.hp += got
-			count.healed += got
-
 # ---------- Oren Highwater ----------
-# Once a round, in the middle of the fight, his wave throws every enemy back and heals his units
-static func canWave(st: Dictionary, si: int) -> bool:
-	var s: Sim.SideState = st.sides[si]
-	return st.phase == "combat" and Sim.cmdV(s, "wave") > 0 and s.waveRound != st.round
-
-static func wave(st: Dictionary, si: int) -> bool:
-	if not canWave(st, si): return false
-	var s: Sim.SideState = st.sides[si]
-	s.waveRound = st.round
-	var px = st.get("posIndex")
-	var dir := 1 if s.team == 0 else -1
-	for e: Sim.Unit in st.bySide[1 - s.team]:
-		if e.dead or e.lord or e.giant or e.trUnstoppable or e.dugT > 0 or (s.strip >= 0 and e.strip != s.strip): continue
-		e.pos = clampf(e.pos + dir * Sim.cmdV(s, "wave"), 0.0, st.laneLen)
-		e.tg = null; e.tt = 0.0; e.wait = null
-		if st.has("giant"): e.wall = Sim.walled(st, e)
-		if px != null: px.moved(e)
-		Sim.stun(e, Sim.cmdV(s, "waveStun"))
-	washed(st, s, Sim.cmdV(s, "waveHeal"), true, s.restCount)
-	for u: Sim.Unit in st.bySide[s.team]:
-		if u.dead or u.owner != si or not u.traits.has("surge"): continue
-		hasten(u, 1.0, float(u.traits.surge))
-		if u.traits.has("surf"): u.shield = maxf(u.shield, u.maxHp * float(u.traits.surf))
-		Sim.ab(st, "surge", u, u, 0.6)
-	st.fx.append({"k": "wave", "s": s.team, "o": si, "t": 1.6, "strip": s.strip})
-	Sim.logAct(st, si, ["wave", st.tickN])
-	return true
+# What a Wavebreaker's kill gives it
+static func surge(st: Dictionary, u: Sim.Unit) -> void:
+	hasten(u, 1.0, float(u.traits.surge))
+	if u.traits.has("surf"): u.shield = maxf(u.shield, u.maxHp * float(u.traits.surf))
+	Sim.ab(st, "surge", u, u, 0.6)
 
 # ---------- abilities on a timer (hero_abilities.gd timed) ----------
 static func timed(st: Dictionary, u: Sim.Unit) -> void:
