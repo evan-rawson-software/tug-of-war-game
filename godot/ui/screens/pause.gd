@@ -1,6 +1,6 @@
 # The pause menu (Escape, B with nothing to close, the HUD's Menu, or the battle screen's Quit): the run is saved after
 # every step, so leaving a run screen is always safe. Resume, Settings, Main menu, Save and quit (the top bar has the
-# Deck). In a battle, where there is no top bar, it also has the Deck, and it is the one pause and quit flow: the battle
+# Deck and the Bonuses). In a battle, where there is no top bar, it also has those, and it is the one pause and quit flow: the battle
 # waits while it is open, and Quit battle asks first (ask.gd), then ends the battle as a quit, which counts as a loss (the
 # rules) and still shows the battle report.
 extends Control
@@ -48,6 +48,7 @@ func _menu() -> void:
 	var buttons := [_first, Kit.btn("Settings", "title", func(): close(); main.open_settings())]
 	if in_battle():
 		buttons.append(Kit.btn("Deck", "title", func(): close(); main.show_pool()))
+		buttons.append(Kit.btn("Bonuses", "title", func(): close(); main.show_bonuses()))
 	if coop:   # leaving leaves the room
 		var lv := Kit.btn("Leave run", "title")
 		lv.name = "LeaveCoop"
