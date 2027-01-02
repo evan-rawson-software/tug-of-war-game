@@ -2435,7 +2435,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	if HeroAbilities.upAgain(st, tgt): return
 	tgt.dead = true
 	if tgt.bounty:
-		for s in st.sides:
+		for s in [] if tgt.hero else st.sides:   # there is only one of a hero, so nobody tames one (your own, in the Glass Duel)
 			if s.team != ts.team and cmdV(s, "tame") and (not _partners(st, s, fl) if att == null else att.owner == s.idx):
 				var b = byUid(ts, tgt.src)
 				if b != null: tgt.kin = {"def": madeAs(ts, b), "level": tgt.level if tgt.level else b.level, "path": b.path}
