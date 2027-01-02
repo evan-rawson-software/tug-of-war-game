@@ -15,9 +15,9 @@ Evan, 2027-01-01: "Steam achievements". The list, names and pictures are Claude'
 - No API name begins with `ACH_`: Valve's test app has some of those, and would take ours for its own.
 
 Each of 120 runs of the usual test player (2027-01-01, rules version 89, 23% of them won) was looked at by itself: First Step in 83% of them, Punching Up 54, Halfway There 32, Not Another Step 23, Stronger Together 22, Less Is More 22, Big Friend 18, Picture Perfect 16, Not a Scratch 12, Challenge Accepted 10, Living Legend 6, By a Thread 6, One of a Kind 4, All In 3, Short Work 3, Flawless 2.
+It never tried for Gold Rush (its mine stops at level 4), Air Superiority or Bare Walls. A deck of three flyers' buildings won 17 of 24 first battles, and nobody has tried the other two. Loop 2 came in 4 of 24 Endless runs, Loop 4 in none.
 
 Since runs start with a small base that grows (rules version 94), 48 more runs, a third of them won: Urban Sprawl in 17% of them, Less Is More 31, Big Friend 31, Living Legend 17, Not a Scratch 17. The numbers were left as they are.
-It never tried for Gold Rush (its mine stops at level 4), Air Superiority or Bare Walls. A deck of three flyers' buildings won 17 of 24 first battles, and nobody has tried the other two. Loop 2 came in 4 of 24 Endless runs, Loop 4 in none.
 
 ## Where they are kept
 
