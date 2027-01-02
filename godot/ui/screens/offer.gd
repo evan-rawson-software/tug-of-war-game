@@ -3,6 +3,7 @@
 # have every relic. The 3D scene puts what is offered on stone pedestals.
 extends "res://godot/ui/core/screen.gd"
 
+const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const Sim := preload("res://godot/sim/sim.gd")
@@ -176,12 +177,16 @@ func _pick(what: String, i: int) -> void:
 # what the stop paid: crowns, and an elite's relic, as icons
 func _gained(o: Dictionary) -> Control:
 	var g: Dictionary = o.get("gained") if o.get("gained") != null else {}
-	var h := Kit.hbox(26)
+	var h := Kit.vbox(0)   # one under the other: between the ribbon and the side panel there is only so much room
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	if g.get("crowns") != null and float(g.crowns) > 0:
 		h.add_child(Kit.chip(Icons.run_icon("crown", 96), "+%d" % int(g.crowns), "Value", 40, "Crowns"))
 	if float(Run.Sim.orf(g.get("gold"), 0.0)) > 0:
 		h.add_child(Kit.chip(load("res://godot/battle_ui/icons/coin.svg"), "+%d" % int(g.gold), "Value", 40, "More gold at the start of every battle"))
+	if h.get_child_count() > 1:   # two lines as high as the ribbon
+		for c in h.get_children():
+			(c.get_child(0) as Control).custom_minimum_size = Vector2(34, 34)
+			(c.get_child(1) as Label).add_theme_font_size_override("font_size", UITheme.least(28))
 	if g.get("relic") != null:
 		h.add_child(Kit.icon(Icons.relic(g.relic, 96), 40, Run.describeRelic(g.relic)))
 	return Kit.panel("Shade", h) if h.get_child_count() else null

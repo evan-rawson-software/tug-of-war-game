@@ -1036,6 +1036,8 @@ func _cmd_refresh() -> void:
 		if style != "slot": box.dress(b, style, inset)
 		elif b.get_meta("style", "slot") != "slot": _slot_dress(b)
 		if e.get("big", false): _big_dress(b)
+	var last: Button = _named.get("Land")   # kept from battle to battle, so the new cards come in after it: a controller starts on the first child
+	if build and is_instance_valid(last) and used.has(last) and last.get_index() < last.get_parent().get_child_count() - 1: last.get_parent().move_child(last, -1)
 	if build: box.arrange(cmds)
 	# buttons no longer on the card leave it (kept for later)
 	for id in cards:
