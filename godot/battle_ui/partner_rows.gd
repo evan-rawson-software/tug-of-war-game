@@ -230,7 +230,7 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String, wid
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if l.left: left.add_child(Mark.new("house", 15)); left.add_child(UI.label(str(l.left), 16, P.TEXT, "bold", 3))
 	low.add_child(left)
-	var t := Mark.new("tick", 21)
+	var t := Mark.new("ready", 21)
 	t.name = "Ready"
 	t.modulate.a = 1.0 if l.ready else 0.0
 	face.add_child(t)   # on the corner of their face: the line under it has no room to spare
@@ -320,8 +320,9 @@ class Mark extends Control:
 				draw_polyline(o, INK, 3.0, true)
 				draw_colored_polygon(pts, Color("#f4ead2"))
 			"sel": draw_rect(Rect2(Vector2.ZERO, size).grow(2.5), Color(P.GOLD_LIGHT), false, 3.0)
-			"tick":
-				_line(PackedVector2Array([c + Vector2(-8, 0) * u, c + Vector2(-2.5, 6.5) * u, c + Vector2(8.5, -7) * u]), 3.6 * u, P.GOOD)
+			"ready":   # the tick on a dark disc, clear on a frame of any colour
+				draw_circle(c, 12 * u, INK)
+				draw_polyline(PackedVector2Array([c + Vector2(-6, 0) * u, c + Vector2(-1.5, 5) * u, c + Vector2(6.5, -5) * u]), P.GOOD, 3.6 * u, true)
 			"gone":
 				var at := c + Vector2(0, 6) * u
 				for i in 3:

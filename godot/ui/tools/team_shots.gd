@@ -80,6 +80,7 @@ func battle(c: Dictionary) -> void:
 	fight(main, c)
 	await settle(2.5)
 	main.battle_node.hud.hide_banner()
+	main.battle_node.ctl.net.ready[1] = true; main.battle_node.ctl.changed.emit()   # the tick on the first one's face
 	await shot("fight_build")
 	main.battle_node.hud.partners.find_child("Deck1", true, false).get_parent().get_child(0).mouse_entered.emit()
 	await shot("fight_tip")
