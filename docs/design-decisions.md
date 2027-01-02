@@ -916,7 +916,8 @@ Evan: "Consider what each sound effect is trying to represent", study similar re
   - Settled and in the game: new clips beside the old ones for arrows landing, the giant bow, spear, sword, bow, crossbow, thunderbolt, trap and tower spell; new ones in place of the old for the maul, blessing, chain hook, dive, splitting and skeletons; and sounds of their own for the harpoon, fire glaive, water, riposte, steam, burrowing, hammer throw, living armor, sun lance and rebuilding. Healing and magic shields keep the sound they had, split off from blessings and shields. What he left at today's stays as it was.
   - Silent by his choice: "No sound for thorns", and a Pounce.
   - A second set of five for the 19 he picked none for: settled and in the game are "Rear up" for a charge, "Undertow" for Nereza's Grasp, three for her Kraken (its clips start 0.21 seconds in, so that the slam falls as the arms strike), two for Oren's wave, and "Horn and flag" as the Outpost changes hands, new, and quieter when the enemy takes it. A big landing stays at today's.
-  - 13 wait for a third set. Until then they keep the sound they had, borrowed or none.
+  - A third set for 13 of them: settled and in the game are "Zwit" and "Gone" for a Shadowstep, "Forge" and "Blaze" for fire breath, "Hell bursts" for the Greater Demon's arrival (his fire bursts as he stands there), and "Pure gold" for the gold each quarter of the enemy tower's health brings you, new. A wave's arrival stays at today's.
+  - 8 wait for a fourth set: a stone landing, aether, execute, howl, taunt, rage, Dragon form and a Giant waking. Until then they keep the sound they had, borrowed or none; rage and the Dragons had the Greater Demon's old one, now `roar`.
   - The old sounds he kept stay as they are, not even made crisper: "No, keep the old ones".
 
 ## Wireframes
