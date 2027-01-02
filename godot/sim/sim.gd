@@ -251,7 +251,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"round": 1, "phase": "build", "t": 0.0, "units": [], "sides": sides,
 		"winner": null, "fx": [], "shots": [], "zones": [], "rubble": [], "snares": [], "history": {}, "history1": {},
 		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
-		"ai": ai, "time": 0.0, "players": n,
+		"ai": ai, "time": 0.0, "players": n, "late": n > 1 and truthy(opts.get("late")),
 		# co-op's lane: wider and longer with every extra player
 		"strips": n if n > 1 and truthy(opts.get("sunder")) else (int(Twists.info("riven").v.lanes) if opts.get("twists", []).has("riven") else int(orf(opts.get("strips"), 0.0))),   # a split lane (see stripAt)
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)), "laneLen": C("laneLen") * (1 + float(GD.COOP_CFG.laneLengthen[n - 1])),
@@ -312,7 +312,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 			s.grow = sides[0].grow
 			s.towerDmgBonus = sides[0].towerDmgBonus
 		s.twists = st.twists
-		if s.idx % 2: s.edge += teamFoe(n, truthy(sides[1].rules.get("warlord")))   # stronger enemies for bigger teams (Evan, 2026-12-23)
+		if s.idx % 2: s.edge += teamFoe(n, truthy(sides[1].rules.get("warlord")), st.late)   # stronger enemies for bigger teams (Evan, 2026-12-23)
 		if n > 1 and truthy(opts.get("sunder")):
 			s.strip = s.idx >> 1
 			if s.idx % 2: s.edge += float(GD.COOP_CFG.sunderFoe)
@@ -1108,7 +1108,12 @@ static func levelMult(L: int) -> float:
 static func heroMult(L: int) -> float: return 1 + (levelMult(L) - 1) * C("heroGrow")
 
 # how much more health and damage the enemy's units have against a team of n, as a share; the last boss has his own
-static func teamFoe(n: int, boss := false) -> float: return float((GD.COOP_CFG.bossStats if boss else GD.COOP_CFG.foeStats)[n - 1])
+# co-op after the mid-run boss: every so many rounds each of the enemy's buildings spawns one unit more, the more often the bigger the team
+static func surging(st: Dictionary) -> bool:
+	var every := int(GD.COOP_CFG.foeSurge[st.players - 1]) if st.late else 0
+	return every > 0 and st.round % every == 0
+# how much stronger the enemy's units are for a team of n: before the mid-run boss and at him, after him (late), and at the last boss
+static func teamFoe(n: int, boss := false, late := false) -> float: return float((GD.COOP_CFG.bossStats if boss else GD.COOP_CFG.foeLate if late else GD.COOP_CFG.foeStats)[n - 1])
 
 # a unit's numbers as its building arrives at level L, before anything in the base changes them (for cards)
 static func arrivalUnit(def: Dictionary, L: int) -> Dictionary:
@@ -1725,6 +1730,9 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		spec.n += C("warDrumsN")
 		side.did("Orcs", C("warDrumsN"))
 		b.drumRound = st.round
+	if side.team == 1 and surging(st) and b.surgeRound != st.round:
+		spec.n += 1
+		b.surgeRound = st.round
 	if truthy(side.rules.get("swarm")) and b.def.kind == "spawner":
 		spec.n += C("swarmN")
 		spec.hp *= C("swarmHp")

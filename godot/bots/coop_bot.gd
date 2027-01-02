@@ -37,7 +37,7 @@ func play(seed_value: int, n: int, options := {}) -> Dictionary:
 		team.append(b)
 		recs.append(RunBot.new_record(seed_value))
 	for t in options.get("tries", []): tries.append(t)
-	best = options.get("best", false)
+	best = int(options.get("best", 0))
 	for p in range(n - int(options.get("missing", 0)), n): coop.away[p] = true
 	var far: bool = options.get("endless", false) or options.get("go_on", false)
 	for step in 5000 if not far else 200000:
@@ -78,7 +78,7 @@ static func _stand_in(st: Dictionary, si: int) -> void:
 
 const Smart := preload("res://godot/bots/smart_bot.gd")
 var tries: Array = []     # other ways to play each battle: [{name, options}], to compare on the same battles; best: the team wins if any of them does
-var best := false
+var best := 0
 
 func _battle() -> void:
 	var node: Dictionary = Run.node(coop.runs[0], coop.at)
@@ -87,13 +87,17 @@ func _battle() -> void:
 	var all := {}
 	var fin = null
 	for k in range(-1, tries.size()):
+		if best == 2 and k >= 0 and fin[0] and not tries[k].has("coop"): continue
 		var hands: Array = main if k < 0 else range(team.size()).map(func(p):
 			var b := Smart.new(team[p].o.merged(tries[k], true))
 			b.me = 2 * p; b.path_rand = Value.Rand.new(1000 * k + p)
 			return b)
+		var was: Dictionary = GD.COOP_CFG.duplicate(true)
+		if k >= 0: GD.COOP_CFG.merge(tries[k].get("coop", {}), true)   # against another enemy
 		var got := _fight(setup.duplicate(true), hands)
+		GD.COOP_CFG.merge(was, true)
 		all["main" if k < 0 else tries[k].name] = [got[0], got[1].round, snappedf(got[1].sides[0].towerHp / got[1].sides[0].towerMaxHp, 0.01), snappedf(got[1].sides[1].towerHp / got[1].sides[1].towerMaxHp, 0.01)]
-		if fin == null or best and got[0]: fin = got
+		if fin == null or best and got[0] and not tries[k].has("coop"): fin = got
 	_settle(fin, node, setup, all)
 
 func _fight(setup: Dictionary, hands: Array) -> Array:

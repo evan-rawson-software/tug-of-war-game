@@ -17,7 +17,7 @@ const Smart := preload("res://godot/bots/smart_bot.gd")
 const DEFAULTS := {
 	"roll": 0.25,       # what a stat roll is worth next to a building's rating
 	"aether": [0.08, 0.2, 0.2],  # what it is worth that a building comes as Aether: its first different one, its second, its third (more: 0.03)
-	"tries": [], "best": false,   # coop_bot.gd
+	"tries": [], "best": 0,   # coop_bot.gd
 	"draft": 0.0,       # takes buildings by the bonuses they lead to as well (draft_worth); a careful person's is 1
 	"trait": 0.03,      # what it is worth that a building has a trait: about one roll colour
 	"aether_own": 0,    # this many of its different buildings are Aether, spawners first, from its first battle on, to measure runs with them

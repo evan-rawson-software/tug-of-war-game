@@ -673,6 +673,10 @@ static func planOf(run: Dictionary) -> Array:
 		if i + 1 < F.size() and F[i + 1].size() == 1 and F[i + 1][0].type in ["midboss", "boss"] and not F[i].any(isFight): return "supply"
 		return F[i][0].type if F[i].size() == 1 else "other")
 
+# the second half of a run, where its enemies get tougher: past its mid-run boss, or anywhere in a later loop of an Endless run
+static func pastMid(run: Dictionary, n: Dictionary) -> bool:
+	return loopOf(run) > 1 or int(n.floor) > planOf(run).find("midboss")
+
 # whether its map is a single path, with nothing to choose or vote on; a run saved on a branching map keeps that
 static func onePath(run: Dictionary) -> bool:
 	return MakeMap.isPath(run.map.floors)
