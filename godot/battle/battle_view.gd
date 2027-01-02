@@ -71,6 +71,7 @@ func _ready() -> void:
 	cl.add_child(vg)
 	overlay = Overlay.new(); overlay.view = self; cl.add_child(overlay)
 	bounty = Bounty.new(); bounty.name = "Bounty"; bounty.view = self; cl.add_child(bounty)
+	bounty.gate_gold.connect(func(at: Vector3): fx.heard.emit("gate_gold", at))
 
 # the battle's light, sky and colours, in any node: the unit stage has them too (godot/ui/core/unit_stage_rig.gd). Returns [Environment, sun]
 static func world(home: Node) -> Array:
