@@ -108,6 +108,8 @@ func setup(o: Dictionary) -> Button:
 	nm.max_lines_visible = 2
 	var px_name := Theme_.least(int(clampf(w / 9.2, 14, 22)), "display")
 	var too_wide := func(px: int) -> bool: return Array(nm.text.split(" ")).any(func(t): return Theme_.font("display").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room)
+	if o.has("relic") and Theme_.shrink == 0.0:   # BROODMOTHER'S, a hair too wide
+		for i in 2: if too_wide.call(px_name): px_name -= 1
 	var small: bool = w < 130.0 or Theme_.shrink > 0.0 and w < 180.0 or def == null and too_wide.call(px_name)
 	if small: _small_name(nm, w)
 	else:
