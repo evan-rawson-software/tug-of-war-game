@@ -4,7 +4,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 ## Numbers for every battle
 - Round length 26 seconds. Starting gold 1500. Base income 400 in round 1, growing by 50 every round.
-- Gold mine: +150 gold a round per level, up to level 8; upgrade costs 600 then +300 per level.
+- Gold mine, up to level 8: +150 gold a round for the first level, each later one brings 50 more than the one before; the first costs 600, each later one 300 more. The enemy's levels all bring 150 and cost 300 more each.
 - Tower: 4000 life, 45 damage every 0.7 seconds, range 28. Upgrade: +600 life and +15 damage for the first level, each later level giving 70% of the one before; costs 400 a level, up to level 6.
 - The tower's element, picked at level 1: it counts as one building of that element, and its shots carry the effect. Fire: Shots also hit up to 2 enemies beside the target for 30% damage. Frost: Shots slow the target by 30%. Storm: Shots have a 25% chance to hit 2 more enemies for 50% damage. Earth: Shots shield the ally nearest the target. Shadow: Shots make the target miss 50% of its attacks. Light: Shots heal the most hurt ally near the tower.
 - The tower's faction, picked at level 3 out of those you brought: it counts as one building of that faction.

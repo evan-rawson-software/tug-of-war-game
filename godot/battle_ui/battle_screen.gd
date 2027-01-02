@@ -614,7 +614,7 @@ func _on_acted(what: String, uid: int) -> void:
 		"sell":
 			hud.float_text(hud.gold_pos() + Vector2(UI.px(60), 0), "Sold", Color("#ffe08a"))
 		"mine":
-			hud.float_text(board.mine_screen(cam), "+%d income" % roundi(Sim.C("mineIncome")), Color("#ffe08a"))
+			hud.float_text(board.mine_screen(cam), "+%d income" % roundi(Sim.mineIncome(ctl.side()) - Sim.mineIncome(ctl.side(), ctl.side().mine - 1)), Color("#ffe08a"))
 		"tower":
 			hud.float_text(hud.under_tower(), "Tower Lv %d" % ctl.side().towerLvl, Color("#ffe08a"))
 		"element":

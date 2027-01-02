@@ -27,6 +27,8 @@ const DEFAULTS := {
 	"pick_up": true,    # back into the inventory with a building to make room for a stronger one, and into the base again when there is room
 	"land": true,       # buys land in a build phase when a building worth it then fits
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
+	"mine_max": 4,      # and no deeper than this level
+	"mine_safe": 0.0,   # only while what lives of its army is worth at least this much of the enemy's (0: whatever lives)
 	"giant": "race",    # the Sleeping Giant: "race" buys units instead of digging while he sleeps, "save" digs as ever
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
 	"random_paths": false,
@@ -223,7 +225,7 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 	var cd = carry_def(ids, want)
 	if cd == null: return
 	var race: bool = o.giant == "race" and st.has("giant") and st.giant.asleep
-	if st.round >= 2 and st.round <= o.mine_to and not race and side.mine < mini(4, st.round - 1): Sim.upgradeMine(st, me)
+	if st.round >= 2 and st.round <= o.mine_to and not race and side.mine < mini(int(o.mine_max), st.round - 1) and (st.round == 2 or not o.mine_safe or Sim.armyValue(st, side.team) >= float(o.mine_safe) * Sim.armyValue(st, side.team ^ 1)): Sim.upgradeMine(st, me)
 	if side.placed.size(): tower(st)
 	var worth := func(b: Sim.Building) -> float:
 		return (power(b.def, b.level) * (1.0 + rate(b.def)) * ring.call(b.def) if not Sim.sleeps(st, b) else 1.0) if b.def.kind == "spawner" else 40.0

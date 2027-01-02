@@ -1533,7 +1533,7 @@ func enemy_info() -> Dictionary:
 	var e: Dictionary = st.enemy
 	var mines := lane_foes().map(func(k): return int(st.sides[k].mine))
 	mines.sort(); mines.reverse()
-	return {"mines": mines, "mine_income": mines.reduce(func(t, m): return t + m, 0) * roundi(Sim.C("mineIncome")), "name": e.get("name", "Enemy"), "factions": e.get("factions", []), "elements": e.get("elements", []), "kinds": (e.get("pool", []) as Array).size(),
+	return {"mines": mines, "mine_income": roundi(lane_foes().reduce(func(t, k): return t + Sim.mineIncome(st.sides[k]), 0.0)), "name": e.get("name", "Enemy"), "factions": e.get("factions", []), "elements": e.get("elements", []), "kinds": (e.get("pool", []) as Array).size(),
 		"echo": st.echo.name if st.echo != null else ""}
 
 func dmg_hint(dt) -> String:
