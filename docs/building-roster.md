@@ -122,7 +122,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Frostwing Aerie** (Frost, spawner, Bronze, 5 tiles, 500 gold)
 - Unit: 3 x Frostwing, flying, Slashing damage, Light armor. Health 22, damage 5.6 every 0.8s, range 3, speed 11. Bounty 14 gold.
-- Ability: Dive: Once the front lines meet, flies over them to attack the back line.
+- Ability: Dive: Flies over the front line to attack the back line.
 - Path A, Frostbite: First hit freezes for 1s. Grows 25% of 1 per level after 4.
 - Path B, Sky screen: Attacks flyers first, for ×2 damage. Grows 25% of 1 per level after 4.
 
