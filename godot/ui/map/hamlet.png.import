@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsyqew6kf7ger"
-path="res://.godot/imported/midboss.png-563bc05b2d6ba7d63c4ab23f3241e2ca.ctex"
+uid="uid://c8nmuoi5sxpc6"
+path="res://.godot/imported/hamlet.png-a71dbc86f7d373b64b5f551341d7fe71.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://godot/ui/map/midboss.png"
-dest_files=["res://.godot/imported/midboss.png-563bc05b2d6ba7d63c4ab23f3241e2ca.ctex"]
+source_file="res://godot/ui/map/hamlet.png"
+dest_files=["res://.godot/imported/hamlet.png-a71dbc86f7d373b64b5f551341d7fe71.ctex"]
 
 [params]
 
