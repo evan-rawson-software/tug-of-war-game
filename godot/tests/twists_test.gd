@@ -178,7 +178,7 @@ func _ley_line() -> void:
 		var at = EnemyAi.aiSpot(st, GD.DEF.h_earth)
 		ok(Sim.onLey(st.sides[1], Smart.ghost(GD.DEF.h_earth, [at.x, at.y, at.z])), "Ley Line: the enemy builds on row %d" % row)
 	ok(seen.size() == nums("ley").rows.size(), "Ley Line: every one of its rows comes up")
-	ok(nums("ley").rows.all(func(y): return absf(float(y) - 3.5) >= 2), "Ley Line: never the middle three, where the bonus comes for free")
+	ok(nums("ley").rows.all(func(y): return ([null] + GD.RUN.COMMANDERS).all(func(c): return GD.base_of(c if c != null else {"id": "", "base": GD.RUN.LAND.base})[0].any(func(t): return t.y == int(y)))), "Ley Line: every base has tiles on its rows before any land")
 	ok(not nums("ley").has("row"), "Ley Line: a battle leaves the game's numbers alone")
 
 func _whole(all: Array) -> void:

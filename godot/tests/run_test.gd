@@ -460,7 +460,7 @@ func _old_tower() -> void:
 	r.tower = {"hp": 800.0, "dmg": 8.0, "bought": 3}
 	r.phase = "shop"
 	r.shop = Run.makeShop(r)
-	ok(r.shop.items.all(func(x): return x.kind in ["building", "relic", "slot", "retune"]), "nothing for the tower at a market")
+	ok(r.shop.items.all(func(x): return x.kind in ["building", "relic", "slot", "land", "retune"]), "nothing for the tower at a market")
 	var wares := JSON.stringify(r.shop.items)
 	r.shop.items.append_array([{"kind": "tower", "id": "hp", "amount": 400.0, "price": 125.0, "sold": false}, {"kind": "tower", "id": "dmg", "amount": 8.0, "price": 125.0, "sold": true}])
 	r = saved(r)

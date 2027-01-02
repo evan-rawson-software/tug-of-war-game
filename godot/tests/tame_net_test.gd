@@ -6,6 +6,7 @@ extends "res://godot/tests/tower_aim_net_test.gd"
 
 func run() -> bool:
 	ids = ["c_pen", "h_fire", "o_earth", "e_earth"]; rules = {"commander": "fenja"}
+	more = {"land": range(64)}   # room for all four, so that they kill somebody in the first round
 	for n in [2, 4]: _rounds(n)
 	_refused()
 	await _back_again()

@@ -58,9 +58,7 @@ func run() -> bool:
 	s = battle(["de_frost"]).sides[0]
 	var lg: Dictionary = GD.DEF.de_frost
 	ok(Sim.canPlace(s, lg, 1, 1) and Sim.canPlace(s, lg, 2, 1) and not Sim.canPlace(s, lg, 3, 1) and not Sim.canPlace(s, lg, 0, 1) and Sim.canPlace(s, lg, 1, 1, 1), "the long gallery fits the opening board, both ways, and may not hang over it")
-	# Surveyor's Stakes: 6 more tiles from the first round, and never past the whole board
-	var open := func(rules): return Sim.newBattle(["h_fire"], Sim.rollEnemy(3), {"player": {"rules": rules}}).sides[0].unlocked.size()
-	ok(open.call({"stakes": 1}) == open.call({}) + int(GD.CFG.stakesTiles) and open.call({}) == 36, "Surveyor's Stakes opens more tiles")
+	ok(s.unlocked.size() == 36, "the whole base without land has 36 tiles")
 	var each := {}
 	for c in GD.START_CELLS + GD.UNLOCK_ORDER: each[c] = true
 	ok(each.size() == GD.START_CELLS.size() + GD.UNLOCK_ORDER.size() and each.size() <= W * H, "no tile opens twice")

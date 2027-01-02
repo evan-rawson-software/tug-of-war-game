@@ -86,8 +86,8 @@ static func _measure(b: Dictionary) -> void:
 		for x in b.w:
 			if b.shape[y][x] == "#": b.cells.append([x, y])
 
-# The base. It never grows (Evan, 2026-12-30: "Yes, 36 tiles", for space to be "A real choice"): CFG.base says which tiles are open, as a
-# commander's does (base_of), and which Surveyor's Stakes adds. Tight Quarters is the centred square of grid_for.
+# The base. CFG.base says which tiles are open: the enemy's (Evan, 2026-12-30: "Yes, 36 tiles"). Yours starts smaller, in your commander's
+# shape (base_of) or as RUN.LAND.base, and grows by land (land.gd). Tight Quarters is the centred square of grid_for.
 static func _grid() -> void:
 	_grids.clear()
 	var g := rows_of(CFG.base) if CFG.has("base") else grid_for(int(CFG.gridStart))

@@ -21,6 +21,7 @@ const EnemyAi := preload("res://godot/sim/enemy_ai.gd")
 const Twists := preload("res://godot/sim/twists.gd")
 const Cart := preload("res://godot/sim/cart.gd")
 const Outpost := preload("res://godot/sim/outpost.gd")
+const Land := preload("res://godot/sim/land.gd")
 const DragonTide := preload("res://godot/sim/dragon_tide.gd")
 
 const DTYPES := ["Slashing", "Piercing", "Magic", "Siege"]
@@ -304,6 +305,10 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		s.rules = (x.get("rules") if x.get("rules") != null else {}).duplicate()
 		s.dare = x.get("dare")
 		if truthy(s.rules.get("loan")): s.gold += C("loanGold")
+		if x.has("land"):   # a run's battle: its base is small and grows with land
+			s.land = x.land.map(func(k): return Vector2i(int(k) % 8, int(k) / 8))
+			s.landSeed = int(orf(enemy.get("seed"), 1.0))
+			Land.defs()
 		s.cmd = GD.commander(s.rules.get("commander"))
 		if s.cmd != null and n == 1:   # a team's shared tower stays the usual one
 			s.towerHp += cmdV(s, "towerHp")
@@ -425,6 +430,7 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 		next.append(b)
 		for c in tiles(def, rt):
 			side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
+			side.unlocked[Vector2i(x + c.x, y + c.y)] = true   # an Echo's land, which its record doesn't name
 	side.placed = next
 	side.stored = old.filter(func(o): return snap.get("out", []).has(o.def.id) and not has_same(next, o))
 	for b in side.stored: b.held = true
@@ -447,35 +453,18 @@ static func setUnlocked(side: SideState, round_n: int) -> void:
 	var grid = gridOf(side)
 	for c in grid[0]:
 		side.unlocked[c] = true
-	# Surveyor's Stakes: the base is stakesTiles ahead from the first round on
+	if side.land != null:
+		for c in side.land: side.unlocked[c] = true
+		return
 	for i in openedBy(side, round_n):
 		side.unlocked[grid[1][i]] = true
 
 # [the tiles open at the start, the others in the order they open]
 static func gridOf(side: SideState) -> Array:
-	if side.cmd != null: return _cmdGrid(side)
-	var grid: Array = GD.grid_for(int(side.twists.tight.start)) if side.twists.has("tight") else [GD.START_CELLS, GD.UNLOCK_ORDER]
-	# Ley Line: the base grows on the glowing side first, or the front row would open too late to matter
-	var last := int(C("gridH")) - 1
-	if side.twists.has("ley") and int(side.twists.ley.row) * 2 > last:
-		return [grid[0], grid[1].map(func(c): return Vector2i(c.x, last - c.y))]
-	return grid
-
-# a commander's base. Tight Quarters is the same few tiles for everybody. Ley Line: the tiles on the
-# glowing side open first, and a base that never reaches the glowing row (Odrane's) moves a row toward it
-static func _cmdGrid(side: SideState) -> Array:
-	var g: Array = GD.base_of(side.cmd)
-	if side.twists.has("tight"):
-		var first: Array = GD.grid_for(int(side.twists.tight.start))[0]
-		return [first, (g[0] + g[1]).filter(func(c): return not first.has(c))]
-	if side.twists.has("ley"):
-		var row := int(side.twists.ley.row)
-		var up := -1 if row * 2 < int(C("gridH")) - 1 else 1
-		if not (g[0] + (g[1] if perRound(side) else [])).any(func(c): return c.y == row):
-			g = [g[0].map(func(c): return c + Vector2i(0, up)), g[1].map(func(c): return c + Vector2i(0, up))]
-		var near_row := func(c): return (c.y * 2 - int(C("gridH")) + 1) * up > 0
-		return [g[0], g[1].filter(near_row) + g[1].filter(func(c): return not near_row.call(c))]
-	return g
+	if side.twists.has("tight") and side.land == null: return [GD.grid_for(int(side.twists.tight.start))[0], []]   # a side with land can't buy any (land.gd)
+	if side.cmd != null: return GD.base_of(side.cmd)
+	if side.land != null: return GD.base_of({"id": "", "base": GD.RUN.LAND.base})
+	return [GD.START_CELLS, GD.UNLOCK_ORDER]
 
 # how many tiles open each round
 static func perRound(side: SideState) -> int:
@@ -483,7 +472,7 @@ static func perRound(side: SideState) -> int:
 
 # how many of the others are open in this round
 static func openedBy(side: SideState, round_n: int) -> int:
-	return mini(gridOf(side)[1].size(), (round_n - 1) * perRound(side) + (int(C("stakesTiles")) if truthy(side.rules.get("stakes")) else 0))
+	return mini(gridOf(side)[1].size(), (round_n - 1) * perRound(side))
 
 # Ley Line: whether a building (or a ghost of one) stands on the glowing row
 static func onLey(side: SideState, b) -> bool:
@@ -561,6 +550,7 @@ static func foot(def: Dictionary, rot = 0) -> Vector2i:
 
 # side.unlocked holds only tiles of the board, so the board's edge needs no check of its own
 static func canPlace(side: SideState, def: Dictionary, x: int, y: int, rot = 0) -> bool:
+	if def.kind == "land": return Land.fits(side, def, x, y, rot)
 	var at = Vector2i(x, y)
 	for c in tiles(def, rot):
 		var k: Vector2i = at + c
@@ -644,6 +634,7 @@ static func beggar(side: SideState, def: Dictionary) -> float:
 static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 0, lane := -1):
 	var side: SideState = st.sides[si]
 	var def = GD.DEF.get(defId)
+	if Land.is_one(def): return true if Land.place(st, si, def, x, y, rot) else null
 	if st.phase != "build" or def == null or not has_same(side.loadout, def) or usedUp(side, def):
 		return null
 	if not canPlace(side, def, x, y, rot):
@@ -734,6 +725,7 @@ static func priced(gold: float) -> float:
 	return jround(gold / C("priceStep")) * C("priceStep")
 
 static func cost(side: SideState, def: Dictionary) -> float:
+	if def.kind == "land": return Land.price(side)
 	var twin := C("twinCost") if truthy(side.rules.get("twin")) and owned(side).any(func(b): return base_id(b.def) == base_id(def)) else 1.0   # the relic Twin Seal
 	return priced(float(def.cost) * beggar(side, def) * twin)
 
