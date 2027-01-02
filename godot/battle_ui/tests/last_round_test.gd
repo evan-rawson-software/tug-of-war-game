@@ -17,6 +17,7 @@ func run() -> bool:
 	await process_frame
 	ctl = scr.ctl; hud = scr.hud
 	for n in [1, 2, 4]: await _warnings(n)
+	for n in [2, 3, 4]: await _big_rounds(n)
 	for n in [1, 2]:
 		await _end(n, 0.75, 0.6, "%s 75%%, enemy 60%%" % ("you" if n == 1 else "your team"))
 		await _end(n, 0.6, 0.75, "%s 60%%, enemy 75%%" % ("you" if n == 1 else "your team"))
@@ -54,8 +55,9 @@ func _reasons() -> void:
 func frames(n := 3) -> void:
 	for i in n: await process_frame
 
-func open(n: int) -> void:
+func open(n: int, late := false) -> void:
 	var s := Ctl.sample_setup(7)
+	s.opts.late = late
 	s.opts.coop = range(1, n).map(func(k): return {"ids": ["o_fire", "u_earth"], "enemy": Sim.rollEnemy(30 + k), "player": {}, "foe": {}})
 	scr.start(s, {"record": {}})
 	await frames()
@@ -97,6 +99,15 @@ func _warnings(n: int) -> void:
 	ok("Enemy leads, 75% to 60%" in hud.last_label.text, hud.last_label.text)
 	begin(28, 1.0, 1.0); hud.refresh()
 	ok("Tied at 100%: you win ties" in hud.last_label.text, hud.last_label.text)
+
+# co-op after the mid-run boss: a round in which the enemy spawns more says so as its build phase begins, and no other does
+func _big_rounds(n: int) -> void:
+	for late in [true, false]:
+		await open(n, late)
+		for r in range(2, 13):
+			begin(r, 1.0, 1.0)
+			var big: bool = late and r % int(GD.COOP_CFG.foeSurge[n - 1]) == 0
+			ok(hud.banner_lbl.text == "Round %d" % r and hud.banner_sub.text == ("Enemy buildings spawn +1 unit this round" if big else "Build phase"), "%d players, round %d, %s: %s" % [n, r, "late" if late else "early", hud.banner_sub.text])
 
 func _end(n: int, you: float, foe: float, said: String) -> void:
 	await open(n)
