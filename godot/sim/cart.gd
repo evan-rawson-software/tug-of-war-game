@@ -46,7 +46,10 @@ static func step(st: Dictionary, dt: float) -> void:
 		_ram(st, c)
 		return
 	for u in st.units:
-		if u.dead or u.flying: continue
+		if u.dead: continue
+		if u.flying:
+			u.leash = INF   # one that a Thunderdrake had on the ground would be held back for the rest of the round
+			continue
 		_round(u, c, dt)
 		var ahead: float = (u.pos - c.pos) * (1 if u.side == 0 else -1)
 		u.leash = c.pos + float(v.lead) * (1 if u.side == 0 else -1) if ahead <= float(v.lead) else INF
