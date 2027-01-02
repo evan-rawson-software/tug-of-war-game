@@ -452,12 +452,12 @@ static func setUnlocked(side: SideState, round_n: int) -> void:
 	if side.land != null:
 		for c in side.land: side.unlocked[c] = true
 		return
-	# Surveyor's Stakes: the base is stakesTiles ahead from the first round on
 	for i in openedBy(side, round_n):
 		side.unlocked[grid[1][i]] = true
 
 # [the tiles open at the start, the others in the order they open]
 static func gridOf(side: SideState) -> Array:
+	if side.twists.has("tight") and side.land == null: return [GD.grid_for(int(side.twists.tight.start))[0], []]   # a side with land can't buy any (land.gd)
 	if side.cmd != null: return GD.base_of(side.cmd)
 	if side.land != null: return GD.base_of({"id": "", "base": GD.RUN.LAND.base})
 	return [GD.START_CELLS, GD.UNLOCK_ORDER]
@@ -468,7 +468,7 @@ static func perRound(side: SideState) -> int:
 
 # how many of the others are open in this round
 static func openedBy(side: SideState, round_n: int) -> int:
-	return mini(gridOf(side)[1].size(), (round_n - 1) * perRound(side) + (int(C("stakesTiles")) if truthy(side.rules.get("stakes")) else 0))
+	return mini(gridOf(side)[1].size(), (round_n - 1) * perRound(side))
 
 # Ley Line: whether a building (or a ghost of one) stands on the glowing row
 static func onLey(side: SideState, b) -> bool:

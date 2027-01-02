@@ -62,7 +62,6 @@ func _bases() -> bool:
 		Sim.setUnlocked(you, 99)
 		ok(you.unlocked.size() == g[0].size(), c.id + ": it never grows")
 		ok(c.baseText.ends_with(" %d tiles." % g[0].size()), c.id + ": the card says how many tiles")
-		ok(g[1].size() >= int(Sim.C("stakesTiles")), c.id + ": Surveyor's Stakes has tiles to open")
 		ok(st.sides[1].cmd == null and st.sides[1].unlocked.size() != 0, "the enemy has the usual base")
 		battle(c.id, ["h_fire"], {"twists": ["tight"]})
 		ok(you.unlocked.size() == int(st.twists.tight.start) or you.unlocked.size() == GD.grid_for(int(st.twists.tight.start))[0].size(), c.id + ": Tight Quarters is as tight as ever")
@@ -343,7 +342,7 @@ func _pell() -> bool:
 	r.pool = r.pool.slice(0, 5); r.slots = 0
 	var ids := Run.battleDefs(r.pool).map(func(d): return d.id)
 	battle("pell", ids)
-	Sim.setUnlocked(you, 99)
+	open_all(you)
 	var n := 0
 	for d in you.loadout:
 		if Sim.base_id(d) != "o_fire": continue
@@ -356,7 +355,7 @@ func _pell() -> bool:
 	st = Sim.newBattle(four, Sim.rollEnemy(5), {"player": {"rules": {"commander": "pell", "twin": 1}}, "coop": [{"ids": four, "enemy": Sim.rollEnemy(6), "player": {"rules": {"commander": "odrane", "twin": 1}}}]})
 	for si in [0, 2]:
 		var s = st.sides[si]
-		Sim.setUnlocked(s, 99)
+		open_all(s)
 		s.gold = 1e6
 		for i in 3:
 			ok(Sim.cost(s, GD.DEF[four[i]]) == Sim.priced(GD.DEF.o_fire.cost * (0.5 if i else 1.0)), "side %d, copy %d with Twin Seal: %s" % [si, i + 1, Sim.cost(s, GD.DEF[four[i]])])
@@ -477,7 +476,7 @@ func _found(id: String, trait_id := "") -> Dictionary:
 # these buildings ([id, trait]) in his base, each beside the first, which stands in the middle
 func _patch(list: Array, who = "ozrith") -> Array:
 	battle(who, list.map(func(x): return _found(x[0], x[1]).id))
-	Sim.setUnlocked(you, 99)
+	open_all(you)
 	var out := []
 	for x in list:
 		var d := _found(x[0], x[1])

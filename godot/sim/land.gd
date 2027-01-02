@@ -100,3 +100,27 @@ static func place(st: Dictionary, si: int, def: Dictionary, x: int, y: int, rot:
 		side.unlocked[c] = true
 	Sim.logAct(st, si, ["place", def.id, x, y, Sim.turnOf(def, rot)])
 	return true
+
+# ---------- who plays for somebody: the test players and, for a co-op player who left, enemy_ai.gd standIn ----------
+# where the land on offer makes a place for one of these buildings: [x, y, turn], or []. Of several, the one that leaves it the most
+# places, and then the one that lies closest to the base
+static func best_for(side, defs: Array) -> Array:
+	var open := mask(side.unlocked)
+	var free := open & ~mask(side.cells)
+	var best := []
+	var most := 0.0
+	for w in spots(open, offered(side)):
+		var now: int = free | w[0]
+		var n := 0.0
+		for d in defs:
+			for q in ways(d): if q[0] & now == q[0] and q[0] & w[0] != 0: n += 1.0
+		if n > 0: n += snug(open, w[0])
+		if n > most: most = n; best = [w[1], w[2], w[3]]
+	return best
+
+# how closely a piece lies to a base: the sides they share, by 10
+static func snug(base: int, piece: int) -> float:
+	var n := 0
+	for c in 64:
+		if piece & (1 << c): n += count(halo(1 << c) & base)
+	return n * 0.1

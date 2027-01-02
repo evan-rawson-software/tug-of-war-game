@@ -180,28 +180,8 @@ func bring_back(st: Dictionary, carry, worth: Callable) -> void:
 			if did: break
 		if not did: return
 
-# where the land on offer makes a place for one of these buildings: [x, y, turn], or []. Of several, the one that leaves it the most
-# places, and then the one that lies closest to the base
-static func land_for(side: Sim.SideState, defs: Array) -> Array:
-	var open := Land.mask(side.unlocked)
-	var free := open & ~Land.mask(side.cells)
-	var best := []
-	var most := 0.0
-	for w in Land.spots(open, Land.offered(side)):
-		var now: int = free | w[0]
-		var n := 0.0
-		for d in defs:
-			for q in Land.ways(d): if q[0] & now == q[0] and q[0] & w[0] != 0: n += 1.0
-		if n > 0: n += snug(open, w[0])
-		if n > most: most = n; best = [w[1], w[2], w[3]]
-	return best
-
-# how closely a piece lies to a base: the sides they share, by 10
-static func snug(base: int, piece: int) -> float:
-	var n := 0
-	for c in 64:
-		if piece & (1 << c): n += Land.count(Land.halo(1 << c) & base)
-	return n * 0.1
+static func land_for(side: Sim.SideState, defs: Array) -> Array: return Land.best_for(side, defs)
+static func snug(base: int, piece: int) -> float: return Land.snug(base, piece)
 
 func buy_land(st: Dictionary, at: Array) -> bool:
 	return Sim.place(st, me, Land.offered(st.sides[me]).id, at[0], at[1], at[2]) != null

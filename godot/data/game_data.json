@@ -128,7 +128,6 @@
   "overtimeFrom": 8,
   "overtimePush": 0.1,
   "lastRound": 30,
-  "stakesTiles": 6,
   "latticeReach": 2,
   "loneN": 1,
   "loneEvery": 5,
@@ -1582,7 +1581,7 @@
    {"id": "laststand", "name": "Last Stand", "text": "when its tower is below 40% health, its units deal ×1.9 damage."}
   ],
   "TWISTS": [
-   {"id": "tight", "name": "Tight Quarters", "text": "you can't buy land.", "on": true, "v": {"start": 5}},
+   {"id": "tight", "name": "Tight Quarters", "text": "you can't buy land. The enemy has only 5 by 5 tiles.", "on": true, "v": {"start": 5}},
    {"id": "ley", "name": "Ley Line", "text": "units from buildings on the glowing row deal +40% damage.", "on": true, "v": {"rows": [2, 5], "dmg": 0.4}},
    {"id": "fog", "name": "Thick Fog", "text": "max range is 7.", "on": true, "v": {"range": 7}},
    {"id": "scorch", "name": "Scorched Ground", "text": "ground units in the middle of the lane lose 3% health per second.", "on": true, "v": {"half": 10, "hp": 0.03}},

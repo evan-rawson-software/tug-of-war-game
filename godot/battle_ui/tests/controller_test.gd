@@ -393,9 +393,15 @@ func shapes() -> int:
 	ok.call(not s.cells.has(Vector2i(4, 4)) and Sim.canPlace(s, GD.DEF.h_storm, 4, 4, 2), "selling frees its tiles")
 	setup.opts = setup.get("opts", {}).duplicate(true)
 	var p: Dictionary = setup.opts.get("player", {}) if setup.opts.get("player") != null else {}
-	p.rules = {"stakes": 1}; setup.opts.player = p
+	p.rules = {"stakes": 1}; p.land = []; setup.opts.player = p
 	var c3 = Ctl.new()
 	c3.start(setup, {})
-	ok.call(c3.side().unlocked.size() == GD.START_CELLS.size() + int(GD.CFG.stakesTiles), "Surveyor's Stakes opens more tiles")
+	var had: int = c3.side().unlocked.size()
+	var at = Sim.Land.spots(Sim.Land.mask(c3.side().unlocked), Sim.Land.offered(c3.side()))[0]
+	ok.call(c3.loadout_ids().has(c3.land_id()) or c3.land_id() != "", "a run's battle sells land")
+	c3.select_card(c3.land_id())
+	while c3.rot != at[3]: c3.turn()
+	ok.call(c3.ok_cells().size() > 0 and c3.place_at(Vector2i(at[1], at[2])) and c3.side().unlocked.size() == had + 4, "a piece of land goes down like a building")
+	ok.call(c3.side().gold == GD.CFG.startGold, "and with Surveyor's Stakes it is free")
 	print("shapes: ", "OK" if bad.is_empty() else "%d wrong" % bad.size())
 	return bad.size()
