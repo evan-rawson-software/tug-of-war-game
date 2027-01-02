@@ -518,6 +518,9 @@ func _on_phase(from: String, to: String) -> void:
 			if l[0] != "Bounties": got += l[1]   # those came during the fight
 		if ctl.st.get("lord") != null and not _gate_shown: _show_gate()
 		elif ctl.warns(): _warn()
+		elif Sim.surging(ctl.st):   # co-op, past the mid-run boss
+			_audio("ui", "chime")
+			hud.show_banner("Round %d" % ctl.st.round, "Enemy buildings spawn +1 unit this round", Color("#ffb27a"), 2, 2.5)
 		else: hud.show_banner("Round %d" % ctl.st.round, "Build phase")
 		if got > 0: hud.float_text(hud.gold_pos() + Vector2(UI.px(60), 0), "+%d" % roundi(got), Color("#ffe08a"))
 	elif to == "over":
