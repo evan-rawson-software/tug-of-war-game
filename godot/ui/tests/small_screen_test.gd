@@ -312,6 +312,7 @@ func battle() -> void:
 func menus() -> void:
 	main.run.phase = "map"; main.go(); await frames()
 	main.open_pause(); await look("the pause menu"); overlay().close(); await frames()
+	main.show_bonuses(); await look("the Bonuses window"); overlay().close(); await frames()
 	main.open_settings(); await frames()
 	var st := overlay()
 	for t in ["sound", "access", "controls", "display", "credits", "debug"]:
