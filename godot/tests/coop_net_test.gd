@@ -313,7 +313,7 @@ var tries := 0
 func _new_session() -> void:
 	session = Session.new()
 	root.add_child(session)
-	session.room_silent = 4.0
+	session.room_silent = 8.0   # a battle opens with about 2 s without a word, and twice that on a busy computer
 	session.identity = {"key": "player %d" % p, "steam": 0}
 	session.view_changed.connect(_on_view)
 	session.view_changed.connect(func(_v): begun = true)
