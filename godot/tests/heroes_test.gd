@@ -91,8 +91,8 @@ func _building() -> void:
 		ok(mine.call().size() == 1, "one hero: %s %s" % [ids, rules])
 		return mine.call()[0]
 	var plain: Sim.Unit = war.call(["n_brunna", "c_dais"], {})
-	var twice: Sim.Unit = war.call(["n_brunna", "c_dais"], {"conch": 1})
-	ok(plain.champion and near(twice.maxHp, plain.maxHp * 1.5) and near(twice.dmg, plain.dmg * 1.5) and twice.bounty == plain.bounty, "the Dais's champion with the Conch: ×%.2f" % (twice.maxHp / plain.maxHp))
+	var twice: Sim.Unit = war.call(["n_brunna", "c_dais"], {"bell": 1})
+	ok(plain.champion and near(twice.maxHp, plain.maxHp * 1.5) and near(twice.dmg, plain.dmg * 1.5) and twice.bounty == plain.bounty, "the Dais's champion with Homecoming Bell: ×%.2f" % (twice.maxHp / plain.maxHp))
 
 	# the shields one who arrives has come back each round for one who still stands, and don't pile up
 	for x in [[["n_brunna", "a_light"], 0.4], [["n_brunna#-#Dwarves#Storm###shielded"], -1.0]]:

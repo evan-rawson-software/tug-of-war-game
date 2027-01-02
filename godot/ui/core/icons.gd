@@ -162,6 +162,22 @@ static func footprint(cells: Array, cell := 16) -> Texture2D:
 	var svg := "<svg viewBox=\"0 0 %d %d\"><g fill=\"#2a1806\">%s</g><g fill=\"#e2b45a\">%s</g><g fill=\"none\" stroke=\"#fff0c0\" stroke-width=\"1.1\" stroke-linecap=\"round\">%s</g></svg>" % [sz.x, sz.y, edge, face, grid]
 	return from_svg("foot/" + str(cells), svg, int(maxf(sz.x, sz.y) * cell / 10.0 * 2.0))
 
+# an aura's reach before Lattice Compass and with it: the building in the middle and the tiles it reaches, in green
+static func reach(n: int, cell := 24) -> Texture2D:
+	var side := (2 * n + 1) * 10
+	var svg := ""
+	for far in [false, true]:
+		var left := side + 14 if far else 0
+		svg += "<rect x=\"%d\" width=\"%d\" height=\"%d\" rx=\"3\" fill=\"#2a1806\"/>" % [left, side + 4, side + 4]
+		for y in 2 * n + 1:
+			for x in 2 * n + 1:
+				var away := absi(x - n) + absi(y - n)
+				svg += "<rect x=\"%s\" y=\"%s\" width=\"9\" height=\"9\" rx=\"1.4\" fill=\"%s\"/>" % [left + x * 10 + 2.5, y * 10 + 2.5, "#f2c14e" if away == 0 else "#7fc24a" if far or away == 1 else "#8b7a5e"]
+	var m := side / 2 + 2
+	svg += "<path d=\"M%d %dh3.5v-3l5 5-5 5v-3h-3.5z\" fill=\"#2a1806\"/>" % [side + 5, m - 2]
+	var w := side * 2 + 18
+	return from_svg("reach/%d" % n, "<svg viewBox=\"0 0 %d %d\">%s</svg>" % [w, side + 4, svg], int(w * cell / 10.0 * 2.0))
+
 # a piece of land: the same tiles as green turf
 static func plot(cells: Array, cell := 16) -> Texture2D:
 	var sz := footprint_size(cells, 10)

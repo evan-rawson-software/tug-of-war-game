@@ -382,8 +382,7 @@ class Building:
 		for i in 4: c[i] -= was[i]
 		return c
 	var path = null    # null, "A" or "B"
-	var both: bool = false   # the relic Master's Blueprint: no pick, it gets both paths at level pathLevel
-	var loneRound: int = -1
+	var both: bool = false   # the relic Master's Blueprint: it gets its other path too at level bothLevel
 	var drumRound: int = -1
 	var hallRound: int = -1
 	var phoenixRound: int = -1

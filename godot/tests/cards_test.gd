@@ -172,18 +172,18 @@ func _numbers() -> void:
 		agree(k + " bonus", GD.BONUS_INFO[k][1], BONUS[k][0])
 		agree(k + " bonus at 4", GD.BONUS_INFO[k][2], BONUS[k][1])
 		agree(k + " bonus at 6", GD.BONUS_INFO[k][3], BONUS[k][2])
-	var RELICS := {"r_lattice": [G.latticeReach], "r_pennant": [pc(G.pennantStep)], "r_lone": [G.loneN, G.loneEvery], "r_stakes": [GD.RUN.LAND.stakes],
-		"r_both": [G.pathLevel], "r_hermit": [pc(G.hermit)], "r_mason": [pc(G.mason), G.rowMin], "r_twin": [pc(1 - G.twinCost)], "r_loan": [G.loanGold, G.loanBack], "r_satchel": [pc(G.satchel)],
-		"r_vulture": [pc(G.vulture)], "r_keystone": [pc(G.keystone)], "r_horn": [pc(G.hornAt), pc(G.hornHp)],
+	var RELICS := {"r_lattice": [G.latticeReach], "r_pennant": [pc(G.pennantStep)], "r_lone": [pc(G.lone)], "r_stakes": [GD.RUN.LAND.stakes],
+		"r_both": [G.bothLevel], "r_hermit": [pc(G.hermit)], "r_mason": [G.masonMin, pc(G.mason)], "r_twin": [pc(1 - G.twinCost)], "r_satchel": [pc(G.satchel)],
+		"r_vulture": [pc(G.vulture), pc(G.vultureAt)], "r_keystone": [pc(G.keystone)], "r_horn": [pc(G.hornAt), pc(G.hornHp)],
 		"r_drill": [pc(G.drill)], "r_hammer": [G.hammerFrom, pc(1 - G.hammerCost)],
-		"r_scales": [G.scalesMin, pc(G.scales)], "r_motley": [pc(G.motley)], "r_gem": [pc(G.gem)], "r_nest": [pc(G.nest)], "r_acorn": [pc(G.acorn), pc(G.acornMax)],
-		"r_egg": [G.eggN, pc(1 - G.egg)], "r_conch": [2], "r_allied": [G.allied]}
+		"r_scales": [pc(G.scales)], "r_motley": [pc(G.motley)], "r_gem": [pc(G.gem)], "r_nest": [pc(G.nest), G.nestPer], "r_acorn": [pc(G.acorn), pc(G.acornMax)],
+		"r_egg": [G.eggMin, G.eggN]}
 	for r in GD.RUN.RELICS.filter(func(x): return x.has("rule")):
 		agree(r.name, r.text, RELICS.get(r.id, []))
 	for r in GD.RUN.RELICS:   # its rule, in large writing beside its card (docs/ui-wording.md)
 		var line: String = load("res://godot/run/run.gd").relicRule(r.id)
 		ok(line != "" and line.length() <= 110 and line.ends_with(".") and not line.begins_with(r.name), "%s: a sentence of 110 characters at most: \"%s\"" % [r.name, line])
-	var BOSS := {"swarm": [G.swarmN, pc(G.swarmHp)], "laststand": [pc(G.lastStandAt), G.lastStandDmg]}
+	var BOSS := {"swarm": [G.swarmN, pc(1 - G.swarmHp)], "laststand": [pc(G.lastStandAt), G.lastStandDmg]}
 	for r in GD.RUN.BOSS_RULES: agree(r.name, r.text, BOSS.get(r.id, []))
 	var TWISTS := {"tight": func(v): return [v.start, v.start], "ley": func(v): return [pc(v.dmg)], "fog": func(v): return [v.range], "scorch": func(v): return [pc(v.hp)],
 		"strike": func(v): return [v.cost], "veins": func(v): return [v.gold], "banners": func(v): return [v.n], "crumble": func(v): return [pc(v.life)], "riven": func(v): return [v.lanes], "outpost": func(v): return [v.n], "cart": func(v): return [pc(v.hit)]}

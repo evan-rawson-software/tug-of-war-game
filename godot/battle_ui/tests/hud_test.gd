@@ -275,26 +275,6 @@ func _run() -> void:
 	ok(s.board._links.mesh != null, "and a line joins the two")
 	ctl.deselect(); hud.refresh()
 	ok(ctl.price(GD.DEF[second]) == float(GD.DEF.h_fire.cost) and not tip_of.call("Card_" + second).contains("costs more"), "a copy costs no more")
-	var found := func(id: String, t: String) -> String: return load("res://godot/run/run.gd").defFor({"id": id, "faction": GD.DEF[id].faction, "element": GD.DEF[id].element, "trait": t}).id
-	var four: Array = [found.call("h_earth", "thorns"), found.call("de_fire", "vampiric"), found.call("h_earth", "freezing"), found.call("h_earth", "splitting")]
-	led.call("nobody", four); ctl.side().rules = {"thread": true}; ctl.side().gold = 9000.0; await frames()
-	for y in 8: for x in 8: ctl.side().unlocked[Vector2i(x, y)] = true   # room for all four in a row
-	Sim.place(ctl.st, 0, four[0], 1, 2, 0); Sim.place(ctl.st, 0, four[1], 2, 6, 0); ctl.deselect(); s.board.sync()
-	var over := func(fresh: bool) -> Array: return s.board._shared.get_children().filter(func(m): return m.get_meta("new") == fresh).map(func(m): return m.get_meta("trait"))
-	ok(s.board._shared.get_child_count() == 0, "Weaver's Spindle: no traits over the base while nothing is picked")
-	ctl.select_card(four[2]); s.board.set_cursor(Vector2i(2, 3))
-	ok(s.board.ghost_fits and over.call(true) == ["thorns", "freezing"] and over.call(false) == ["freezing", "thorns", "vampiric"], "placing one shows whose traits are whose, and what it and those beside it get: %s, %s" % [over.call(true), over.call(false)])
-	s.board.set_cursor(Vector2i(5, 4))
-	ok(over.call(true).is_empty(), "apart from the others it shares nothing: %s" % [over.call(true)])
-	s.board.set_cursor(Vector2i(-1, -1))
-	Sim.place(ctl.st, 0, four[2], 1, 3, 0); ctl.deselect(); ctl.select_building(ctl.side().placed[0].uid); await frames(1)
-	ok(over.call(false).size() == 4 and hud.details_ability.text.contains("Thorns") and hud.details_ability.text.contains("Freezing"), "the picked one's panel has its neighbour's trait too: %s" % hud.details_ability.text)
-	for l in [hud.details_ability, hud.details_stats, hud.details_head]: ok(not l.get_parsed_text().contains("[") and not l.get_parsed_text().contains("hint"), "in words, not in code: %s" % l.get_parsed_text())
-	ok(not hud.details_chips.get_children().any(func(c): return all_text(c).contains("Freezing")), "and no chip says it again")
-	ctl.side().placed[0].def = GD.DEF[found.call("h_earth", "splitting")]; ctl.deselect(); ctl.select_building(ctl.side().placed[2].uid); await frames(1)
-	ok(hud.details_ability.text.contains("Freezing") and hud.details_ability.text.contains("Splitting"), "Splitting is shared like the others: %s" % hud.details_ability.text)
-	ok(Sim.effectiveSpec(ctl.side(), ctl.side().placed[2]).traits.has("splitting"), "and its units have it")
-
 	led.call("ozrith", ["h_earth", "h_storm", "o_frost"]); ctl.side().gold = 9000.0; await frames()
 	for y in 8: for x in 8: ctl.side().unlocked[Vector2i(x, y)] = true
 	var pikes = put.call("h_earth")

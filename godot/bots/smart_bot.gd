@@ -113,31 +113,10 @@ static func spot(side: Sim.SideState, def: Dictionary, carry, paid := false) -> 
 				if Sim.truthy(side.rules.get("hermit")) and not aura and (carry == null or not is_same(carry.def, def)):
 					# Hermit's Lantern: away from the others, and never beside one that stands alone
 					v -= 1.5 * real.filter(func(n): return n.def.kind != "aura").size()
-				if Sim.shares(side):   # Weaver's Spindle, Ozrith: beside buildings with other traits, the carry first
-					var on := Sim.traitsWith(side, def, real)
-					v += 1.2 * (on.size() - int(def.has("trait")))
-					if def.has("trait"):
-						for n in real:
-							if n.def.kind == "spawner" and not Sim.traitsOn(side, n).has(def.trait): v += 1.2 + (2.5 if carry != null and is_same(n, carry) else 0.0)
-				if Sim.truthy(side.rules.get("mason")): v += 1.6 * _rows(side, g)
 				v -= 0.05 * (absf(x + (g.w - 1) / 2.0 - mx) + absf(y + (g.h - 1) / 2.0 - my))
 				if v > bs:
 					bs = v; best = [x, y, rot]
 	return best
-
-# Mason's Level: how much nearer a building here brings the rows it stands on to being full: 2 for each it fills, else the share it covers
-static func _rows(side: Sim.SideState, g: Dictionary) -> float:
-	var open := {}
-	var full := {}
-	for c in side.unlocked:
-		open[c.y] = open.get(c.y, 0) + 1
-		if side.cells.has(c): full[c.y] = full.get(c.y, 0) + 1
-	var mine := {}
-	for c in Sim.tilesAt(g.def, g.x, g.y, g.rot): mine[c.y] = mine.get(c.y, 0) + 1
-	var v := 0.0
-	for y in mine:
-		if open.get(y, 0) >= int(GD.CFG.rowMin): v += 2.0 if full.get(y, 0) + mine[y] == open[y] else float(full.get(y, 0) + mine[y]) / open[y]
-	return v
 
 # the buildings to pick up so that this one has a place, those worth least together: [what they are worth, their uids, x, y, turn], or null.
 # The carry and the auras beside it stay. worth: (building) -> number
@@ -239,7 +218,6 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 	if cd == null: return
 	var race: bool = o.giant == "race" and st.has("giant") and st.giant.asleep
 	if st.round >= 2 and st.round <= o.mine_to and not race and side.mine < mini(4, st.round - 1): Sim.upgradeMine(st, me)
-	var even: bool = Sim.truthy(side.rules.get("scales"))
 	if side.placed.size(): tower(st)
 	var worth := func(b: Sim.Building) -> float:
 		return (power(b.def, b.level) * (1.0 + rate(b.def)) * ring.call(b.def) if not Sim.sleeps(st, b) else 1.0) if b.def.kind == "spawner" else 40.0
@@ -254,15 +232,6 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 					func(a, b): return Sim.cost(side, a) - Sim.cost(side, b))
 				if cheap.size() and put(st, cheap[0], null): continue
 			return
-		# Balanced Scales: a level for all of them at once or for none
-		if even and side.placed.size() >= int(GD.CFG.scalesMin):
-			var low: int = side.placed.reduce(func(m, b): return mini(m, b.level), 99)
-			var late: Array = side.placed.filter(func(b): return b.level == low)
-			var sum: float = late.reduce(func(m, b): return m + Sim.upgradeCost(side, b), 0.0)
-			if late.size() < side.placed.size() or sum <= side.gold and (side.placed.size() >= 4 or st.round > 4):
-				if sum > side.gold: return
-				for b in late: Sim.upgrade(st, me, b.uid, path_for(st, me, b))
-				continue
 		# everything it could buy: [worth for its gold, what to do]
 		var opts := []
 		var here := {}
@@ -281,12 +250,11 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 		for d in spawners:
 			var c := Sim.cost(side, d)
 			if c > side.gold or Sim.usedUp(side, d): continue
-			var k: float = (0.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else (1.15 if lone else 1.0)
+			var k: float = (1.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else 1.0
 			if Sim.cmdV(side, "copies"): k = 1.0 + 0.3 * mini(4, Sim.copiesPlaced(side, d))   # Pell
 			if d.has("commander"): k *= o.own
 			if Sim.cmdV(side, "towerEl") and side.towerEl != "" and not here.has(Sim.base_id(d)) and Sim.elementIn(side, d) == side.towerEl and side.counts.get(side.towerEl, 0) < 6: k *= 1.0 + float(o.one)
 			if d.element == GD.AETHER and not here.has(Sim.base_id(d)) and side.counts.get(GD.AETHER, 0) < o.aether.size(): k *= float(o.aether[side.counts.get(GD.AETHER, 0)])
-			if even: k *= 1.5 if side.placed.size() < 4 else 1.0 if carry.level == 1 else 0.3
 			if Sim.truthy(side.rules.get("motley")) and _brings(side, d) == 2: k *= 1.3   # Patchwork Cloak: one more bonus
 			if Sim.truthy(side.rules.get("bell")): k *= 1.4    # it comes twice this round
 			if Sim.truthy(side.rules.get("drill")) and d.unit.kind != cd.unit.kind and Sim.pennantKinds(side) == 1: k *= 0.35   # it would end the bonus
@@ -306,14 +274,14 @@ func _buy(st: Dictionary, ids: Array, want: String) -> void:
 			opts.append([w / _net(st, side, d, c) * k, func(): return put(st, d, placed_of(side, cd))])
 		var up := func(b: Sim.Building): return func(): return Sim.upgrade(st, me, b.uid, path_for(st, me, b))
 		for b: Sim.Building in side.placed:
-			if b.def.kind != "spawner" or even: continue
+			if b.def.kind != "spawner": continue
 			var c := Sim.upgradeCost(side, b)
 			if c > side.gold: continue
 			var gain: float = (power(b.def, b.level + 1) - power(b.def, b.level)) * o.up * Sim.leyWorth(side, b)
-			if Sim.truthy(side.rules.get("both")) and is_same(b, carry) and b.level < int(GD.CFG.pathLevel): gain *= 1.25   # both paths are near
+			if Sim.truthy(side.rules.get("both")) and is_same(b, carry) and b.level < int(GD.CFG.bothLevel): gain *= 1.25   # both paths are near
 			opts.append([gain * (o.carry_up if is_same(b, carry) else 1.0) * (1.0 + rate(b.def)) / maxf(GD.CFG.priceStep, c) * ring.call(b.def), up.call(b)])
 		for b: Sim.Building in side.placed:
-			if b.def.kind != "aura" or even: continue
+			if b.def.kind != "aura": continue
 			var touch := Sim.auraTouch(side, b)
 			if not Sim.has_same(touch, carry): continue
 			var c := Sim.upgradeCost(side, b)

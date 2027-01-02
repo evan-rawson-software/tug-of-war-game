@@ -214,7 +214,7 @@ func banner() -> void:
 func stops() -> void:
 	var r := Shots.a_run(3, 4)
 	var boss: Dictionary = r.map.floors.back()[0]
-	var own: Array = GD.RUN.RELICS.filter(func(q): return not q.has("team"))   # alone there are no co-op relics
+	var own: Array = GD.RUN.RELICS
 	for x in [[4, "pick 1 of 3 boons and 1 of 3 relics"], [own.size() - 1, "pick 1 of 3 boons and a relic"], [99, "pick 1 of 3 boons"]]:
 		r.relics = own.slice(0, x[0]).map(func(q): return q.id)
 		ok(StopCard.win_line(r, boss) == x[1], "%d relics: %s" % [x[0], StopCard.win_line(r, boss)])
