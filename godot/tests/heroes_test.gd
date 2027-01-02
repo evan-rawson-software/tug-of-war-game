@@ -78,7 +78,7 @@ func _building() -> void:
 	Sim.startRound(st)
 	ok(mine.call() == [u] and u.src == b.uid and Sim.heroOf(st, 0, b) == u, "his building sold and placed again sends no second one")
 
-	# nor as the champion of the Champion's Dais: whatever would send one more of him makes him half as strong again, no more
+	# whatever would send one more of him makes him half as strong again, no more
 	var war := func(ids: Array, rules: Dictionary, round_n := 1, levels := {}) -> Sim.Unit:
 		for id in ids: Run.defForId(id)
 		st = Sim.newBattle(ids, Sim.rollEnemy(3), {"player": {"rules": rules}})
@@ -92,9 +92,24 @@ func _building() -> void:
 		Sim.startRound(st)
 		ok(mine.call().size() == 1, "one hero: %s %s" % [ids, rules])
 		return mine.call()[0]
-	var plain: Sim.Unit = war.call(["n_brunna", "c_dais"], {})
-	var twice: Sim.Unit = war.call(["n_brunna", "c_dais"], {"bell": 1})
-	ok(plain.champion and near(twice.maxHp, plain.maxHp * 1.5) and near(twice.dmg, plain.dmg * 1.5) and twice.bounty == plain.bounty, "the Dais's champion with Homecoming Bell: ×%.2f" % (twice.maxHp / plain.maxHp))
+	# and the Champion's Dais passes him by, for the strongest other building beside it, if there is one
+	var alone: Sim.Unit = war.call(["n_brunna", "c_dais"], {})
+	ok(not alone.champion and Sim.auraTouch(st.sides[0], st.sides[0].placed[1]).size() == 1 and Sim.champions(st.sides[0]).is_empty(), "a hero is no champion")
+	st = Sim.newBattle(["n_brunna", "c_dais", "h_earth"], Sim.rollEnemy(3), {})
+	st.sides[0].gold = 1e6
+	var met := 0
+	for x in int(C.gridW): for y in int(C.gridH): for t in 4:   # both beside one Dais
+		if met or not Sim.canPlace(st.sides[0], GD.DEF.c_dais, x, y, t): continue
+		var dais: Sim.Building = Sim.place(st, 0, "c_dais", x, y, t)
+		for id in ["n_brunna", "h_earth"]: for p in int(C.gridW): for q in int(C.gridH): for r in 4:
+			if st.sides[0].placed.any(func(o): return o.def.id == id) or not Sim.canPlace(st.sides[0], GD.DEF[id], p, q, r): continue
+			var beside: Sim.Building = Sim.place(st, 0, id, p, q, r)
+			if not beside in Sim.auraTouch(st.sides[0], dais): Sim.sell(st, 0, beside.uid)
+		if st.sides[0].placed.size() == 3:
+			met += 1
+			ok(Sim.champions(st.sides[0]).keys().map(func(o): return o.def.id) == ["h_earth"], "the Dais takes the cheaper building beside the hero")
+		else: for o in st.sides[0].placed.duplicate(): Sim.sell(st, 0, o.uid)
+	ok(met == 1 and "(no Heroes)" in GD.DEF.c_dais.card.text, "a Dais beside both, and its text says so")
 
 	# what the texts say of Heroes where an effect sends more units or copies some, played out: War Drums, Overclock, a Moonwell and the relics
 	var half := "Heroes: +%d%% health and damage" % roundi(C.heroMore * 100)

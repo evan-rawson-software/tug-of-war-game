@@ -1618,12 +1618,13 @@ static func summon(st: Dictionary, si: int, key: String, pos: float, parent = nu
 	shine(st.sides[si], u)
 	return u
 
-# Champion's Dais: the strongest spawners it touches (Second champion: two), each sending one champion -> the shield it comes with
+# Champion's Dais: the strongest spawners it touches (Second champion: two), each sending one champion -> the shield it comes with. Never a
+# hero's, who is one already (Evan, 2027-01-02: "Yes, skip heroes")
 static func champions(side: SideState) -> Dictionary:
 	var out = {}
 	for a in side.placed:
 		if a.def.get("aura") == null or not truthy(a.def.aura.get("champion")): continue
-		var sp = ssort(auraTouch(side, a).filter(func(n): return n.def.kind == "spawner"), func(p, q): return float(q.def.cost) * q.level - float(p.def.cost) * p.level)
+		var sp = ssort(auraTouch(side, a).filter(func(n): return n.def.kind == "spawner" and not isHero(n.def)), func(p, q): return float(q.def.cost) * q.level - float(p.def.cost) * p.level)
 		for b in sp.slice(0, 2 if a.path == "A" else 1): out[b] = maxf(out.get(b, 0.0), pathVal(a) if a.path == "B" else 0.0)
 	return out
 
@@ -1698,7 +1699,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	var made := madeAs(side, b)
 	var worth := bountyOf(b, made)
 	var more := 0.0
-	if isHero(b.def):   # never a second one: what more would come makes him stronger, also as the Dais's champion
+	if isHero(b.def):   # never a second one: what more would come makes him stronger
 		more = spec.n - 1
 		spec.n = 1.0
 		paid = minf(paid, 1.0)
@@ -1714,7 +1715,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 				hero.summon = false
 				hero.bounty = worth if paid else 0
 			hero.hero = true; hero.src = b.uid
-			renew(st, hero, spec, b.level, (float(spec.traits.charged) if shells else 0.0) + champ.get(b, 0.0))
+			renew(st, hero, spec, b.level, float(spec.traits.charged) if shells else 0.0)
 			if shells: ab(st, "charged", hero, hero, 0.5)
 			if more > 0: hearten(hero, more)
 			return
