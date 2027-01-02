@@ -20,6 +20,13 @@ func _round_over() -> void:
 	ok(_until(func(st): return st.phase == "build", 40.0), "and ends")
 	_go(0.5)
 
+# the same, until everyone has somebody to tame
+func _round_with_cages() -> void:
+	for i in 4:
+		_round_over()
+		if range(l.size()).all(func(p): return ctl(p).can_tame()): return
+	ok(false, "nobody to tame after four rounds")
+
 func _cages(at: String) -> void:
 	for p in l.size():
 		var is_: Array = l.map(func(x): var s = side_of(x, p); return [s.gold, s.pet, s.cages.map(func(u): return [u.id, u.name, u.bounty, u.maxHp, u.kin.def.id if u.kin != null else ""])])
@@ -89,7 +96,7 @@ func _back_again() -> void:
 	for when in ["build", "combat"]:
 		_team(2)
 		for r in 2:
-			_round_over()
+			_round_with_cages()
 			for p in 2: ctl(p).tame(0)
 			_go(0.6)
 			ok(ctl(0).side().pet == 0 and ctl(1).side().pet == 0, "both tame")

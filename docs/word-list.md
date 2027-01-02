@@ -49,6 +49,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | battle, market, event, Forge, reward | a place on the map, by what it is: "in the market", "before this event". For any of them: "the glowing icon", "where to go next" | stop, node, encounter |
 | deck, copy, reroll, relic, elite, boss, event, market | as in other games | pool, dare, shop (except the starting shop) |
 | challenge | an event with a harder battle and a prize | dare, bargain, oath |
+| Random | the pick that gives you any commander as the run starts | surprise, mystery |
 | Forge, Challenge | the places on the map where you upgrade a building and where a named challenge waits | Tempering Anvil, Proving Ground |
 | Bad, Poor, Average, Good, Great, Superb, Perfect | a roll, worst to best | Cracked, Dull, Fair, Fine, Choice, Masterful, Flawless |
 | Unique | a building there is only one of in a run, without a roll | legendary, relic building |

@@ -24,6 +24,8 @@ const Saves := preload("res://godot/net/coop_saves.gd")
 const NO_RESUME := {Saves.DAMAGED: "This save is damaged.", Saves.NEWER: "Saved by a newer version of the game. Update to resume it.",
 	Saves.OLDER: "Saved by an older version of the game. It can't be resumed."}
 
+const HoverCard := preload("res://godot/ui/core/hover_card.gd")
+const WIDE := 1100   # the boxes of a room
 const FACE := 88     # a commander's face to choose from
 
 var _first: Control
@@ -34,6 +36,7 @@ var _error := ""
 var _box: Control
 var _my_ready := false
 var _bar: Control = null
+var _tips: HoverCard                # what a commander or a starting building does, beside it
 var _friends: Friends = null
 var _rooms_box: HFlowContainer      # outside a room: the rooms friends are in
 var _invites: VBoxContainer         # the open invite list
@@ -50,6 +53,8 @@ func enter(d := {}) -> void:
 	Kit.full(shade)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
+	_tips = HoverCard.new(); _tips.main = main
+	add_child(_tips)
 	if SteamT.available(SteamService):
 		_friends = Friends.new(SteamService)
 		_friends.changed.connect(func(): _fill_rooms(); _fill_invites())
@@ -76,6 +81,7 @@ func _player_name() -> String:
 func _build() -> void:
 	var held := get_viewport().gui_get_focus_owner() if is_inside_tree() else null   # someone else's news must not take a controller's focus
 	var was: String = held.name if held != null and _box != null and is_ancestor_of(held) else ""
+	_tips.hold()
 	for old in [_box, _bar]:
 		if old != null and is_instance_valid(old):
 			remove_child(old)
@@ -103,6 +109,7 @@ func _build() -> void:
 		var f := find_child(was, true, false) as Control
 		if f == null or f.focus_mode == Control.FOCUS_NONE or (f is BaseButton and f.disabled): f = _first
 		if f: f.grab_focus()
+	_tips.again(_box)
 
 # ---------- not in a room: host or join ----------
 func _menu(col: VBoxContainer) -> void:
@@ -365,7 +372,7 @@ func _room(col: VBoxContainer, s) -> void:
 		cv.add_child(Kit.label("Waiting for %s to start" % str(names[0]), "Subhead", false, HORIZONTAL_ALIGNMENT_CENTER))
 	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var cp := Kit.panel("Shade", Kit.hbox(24, [cv, _mode(s, opening)] if saved.is_empty() else [cv]))
-	cp.custom_minimum_size = Vector2(1100, 0)
+	cp.custom_minimum_size = Vector2(WIDE, 0)
 	col.add_child(centered(cp))
 	# the players, in their colours
 	var pv := Kit.vbox(10)
@@ -380,11 +387,7 @@ func _room(col: VBoxContainer, s) -> void:
 			if i == 0: tags.append("host")
 			if not tags.is_empty(): row.add_child(Kit.label("(" + ", ".join(tags) + ")", "InkSmall"))
 			row.add_child(Kit.spacer(0, 0, true))
-			var led: Dictionary = GD.commander(s.leader_id(s.lobby_leaders[i] if i < s.lobby_leaders.size() else ""))
-			row.add_child(CUI.face(led, 44))
-			var ln := Kit.label(CUI.short(led), "Ink")
-			ln.custom_minimum_size.x = 150
-			row.add_child(ln)
+			row.add_child(_who(i, CUI.of(s.leader_id(s.lobby_leaders[i] if i < s.lobby_leaders.size() else ""))))
 			if i in away:
 				nm.modulate.a = 0.6
 				var wl := Kit.label("Waiting", "InkSmall", false, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -404,7 +407,7 @@ func _room(col: VBoxContainer, s) -> void:
 			row.add_child(Kit.label("Open", "InkSmall"))
 		pv.add_child(row)
 	var pp := Kit.panel("Parchment", pv)
-	pp.custom_minimum_size = Vector2(1100, 0)
+	pp.custom_minimum_size = Vector2(WIDE, 0)
 	pp.name = "Players"
 	col.add_child(centered(pp))
 	if not saved.is_empty():
@@ -412,7 +415,7 @@ func _room(col: VBoxContainer, s) -> void:
 		if away.size() and not opening: line = Kit.hbox(44, [line, Kit.label(HoldPanel.ai_line(away.map(func(i): return names[i])), "Ink")])
 		var far := Kit.panel("Parchment", centered(line))
 		far.name = "Progress"
-		far.custom_minimum_size = Vector2(1100, 0)
+		far.custom_minimum_size = Vector2(WIDE, 0)
 		col.add_child(centered(far))
 	elif not opening: col.add_child(centered(_leaders(s)))
 	if _error != "":
@@ -476,18 +479,36 @@ func _mode(s, opening: bool) -> Control:
 		v.add_child(b)
 	return v
 
-# your own commander: the faces in two rows, and what the chosen one changes (the shared tower stays the usual one)
+# a commander's card beside something (beside: next to the whole of this)
+func _tell(b: Control, c: Dictionary, beside: Control = null) -> void:
+	var pic: Texture2D = null if CUI.is_random(c) else main.pictures.picture(CUI.building(c))
+	_tips.give(b, c.id, CUI.whole.bind(c, pic), beside)
+
+# whom player i leads with: a face and a name, and what that commander does on hover
+func _who(i: int, c: Dictionary) -> Control:
+	var h := Kit.hbox(16, [CUI.face(c, 44), Kit.label(CUI.short(c), "Ink")])
+	for n in h.find_children("*", "Control", true, false): n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b := Kit.btn("", "clear")
+	b.name = "Mate%d" % i
+	b.custom_minimum_size = Vector2(200, 44)
+	b.add_child(Kit.full(h))
+	_tell(b, c)
+	return b
+
+# your own commander: the faces in two rows, and what the chosen one changes (the shared tower stays the usual one).
+# Pointing at a face tells all about that commander without picking them (Evan, 2027-01-01: "need a way to see what each person does without having to select them")
 func _leaders(s) -> Control:
 	if s.my_leader == "": s.lead.call_deferred(main.progress.leader)
 	var mine: String = s.leader_id(s.my_leader if s.my_leader != "" else main.progress.leader)
 	var row := GridContainer.new()
-	row.columns = ceili(Run.COMMANDERS().size() / 2.0)
+	row.columns = ceili((Run.COMMANDERS().size() + 1) / 2.0)
 	for k in ["h_separation", "v_separation"]: row.add_theme_constant_override(k, 12)
-	for c in Run.COMMANDERS():
+	for c in Run.COMMANDERS() + [CUI.RANDOM]:
 		var b := Kit.btn("", "clear", s.lead.bind(c.id), "", "page")
 		b.name = "Lead" + c.id.capitalize()
 		b.custom_minimum_size = Vector2(FACE, FACE)
-		b.tooltip_text = c.name
+		_tell(b, c, row)
 		if c.id == mine:
 			var glow := NinePatchRect.new()
 			glow.texture = Theme_.tex("select.png")
@@ -499,17 +520,47 @@ func _leaders(s) -> Control:
 		if c.id != mine: pic.modulate = Color(0.66, 0.64, 0.68)
 		b.add_child(Kit.full(pic))
 		row.add_child(b)
-	var c: Dictionary = GD.commander(mine)
-	var v := Kit.vbox(4, [Kit.label(c.name, "InkHeading", true), Kit.label(c.text, "Ink", true),
-		Kit.hbox(10, [Kit.icon(main.pictures.picture(CUI.building(c)), 44), Kit.label(CUI.building(c).name, "InkBold")])])
+	# the stick's way over them, whatever is a little larger for being pointed at
+	var all := row.get_children()
+	for i in all.size():
+		for x in [["left", i - 1, i % row.columns > 0], ["right", i + 1, i % row.columns < row.columns - 1], ["top", i - row.columns, true], ["bottom", i + row.columns, true]]:
+			if x[2] and x[1] >= 0 and x[1] < all.size(): all[i].set("focus_neighbor_" + x[0], all[i].get_path_to(all[x[1]]))
+	var c: Dictionary = CUI.of(mine)
+	var v := Kit.vbox(4, [Kit.label(c.name, "InkHeading", true), Kit.label(c.text, "Ink", true)])
+	if not CUI.is_random(c): v.add_child(_starter(CUI.building(c)))
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.custom_minimum_size.y = 132 * GameSettings.text_scale()
+	v.custom_minimum_size.y = _tallest(WIDE - 56 - 28 - row.columns * (FACE + 12) + 12)
 	var p := Kit.panel("Parchment", Kit.hbox(28, [row, v]))
 	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	p.custom_minimum_size = Vector2(1100, 0)
+	p.custom_minimum_size = Vector2(WIDE, 0)
 	p.name = "Leaders"
 	return p
+
+# room for any of them, so that the box stays as it is when you pick another
+func _tallest(w: float) -> float:
+	var t: Theme = main.root.theme
+	var high := func(text: String, kind: String) -> float:
+		var f := t.get_font("font", kind)
+		var px := t.get_font_size("font_size", kind)
+		var y := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, px).y
+		return y + roundf(y / f.get_height(px)) * maxi(0, t.get_constant("line_spacing", "Label"))
+	return Run.COMMANDERS().map(func(c): return high.call(c.name, "InkHeading") + high.call(c.text, "Ink")).max() + 8 + 52
+
+# the building you start with: its whole sheet on hover, and in a window when pressed
+func _starter(d: Dictionary) -> Control:
+	var pic: Texture2D = main.pictures.picture(d)
+	var h := Kit.hbox(10, [Kit.icon(pic, 52), Kit.label(d.name, "InkBold")])
+	for n in h.get_children(): n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b := Kit.btn("", "clear", func(): main.modal("", CUI.sheet(d, pic), 760, 640), "info", "page")
+	b.name = "Starter"
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.custom_minimum_size = h.get_combined_minimum_size()
+	b.add_child(Kit.full(h))
+	h.minimum_size_changed.connect(func(): b.custom_minimum_size = h.get_combined_minimum_size())
+	_tips.give(b, d.id, CUI.sheet_card.bind(d, pic))
+	return b
 
 # the friends who have the game open, each with an Invite button. Steam would start its own test game for the others
 func _invite() -> void:

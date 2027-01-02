@@ -5,12 +5,15 @@ extends "res://godot/ui/tools/shot_tool.gd"
 
 const Run := preload("res://godot/run/run.gd")
 
+const CUI := preload("res://godot/ui/core/commander_ui.gd")
+
 func shot(name: String) -> void:
 	await settle()
 	await super(name)
 
 func take() -> void:
 	least = 15; rest = 0.8
+	if "--plain" in args: load("res://godot/ui/stage/stage.gd").menu_battle = false   # without the battle behind it, which is slow to draw here
 	await open("user://commander_shots", true)
 	await wait(0.4)
 	var P = main.progress
@@ -24,6 +27,19 @@ func take() -> void:
 	if want("sheet"):
 		main.screen.find_child("Brings", true, false).pressed.emit(); await shot("choice_sheet")
 		main.overlays_close_all()
+	if want("random"):   # on Normal, on a tier that only some have, and who it becomes
+		P.leader = "random"
+		main.show_screen("commander", {}, true); main.screen.choose(0); await shot("choice_random")
+		main.screen.choose(2); await shot("choice_random_tier")
+		main.screen.choose(0)
+		main.instant = false
+		main.begin("random", 0); await wait(1.9); await super.shot("random_drawn")
+		main.instant = true; main.overlays_close_all()
+	if want("hover"):
+		P.leader = "ilvane"
+		main.show_screen("commander", {}, true); await settle()
+		var c: Dictionary = CUI.GD.commander("ilvane")
+		main.screen._tips._show(main.screen.find_child("Brings", true, false), "x", CUI.sheet_card.bind(CUI.building(c), main.pictures.picture(CUI.building(c))), null); await shot("choice_hover")
 	if want("locked"):
 		P.leader = "ilvane"
 		main.show_screen("commander", {}, true); main.screen.choose(4); await shot("choice_locked")

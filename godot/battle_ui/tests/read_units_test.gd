@@ -334,7 +334,8 @@ func _coop() -> void:
 			await see(u); ctl.deselect(); s._picked_at = Vector2.INF
 			await click(at_unit(u.id))
 			ok(ctl.sel_unit >= 0 and hud.unit_card.is_visible_in_tree(), at + ": a unit is read")
-			ok(ctl.unit_info().whose in (["Yours", "Ally"] if ctl.unit_info().side == 0 else ["Enemy"]), at + ": and whose it is")
+			var by = ctl.st.units.filter(func(x): return x.id == ctl.sel_unit)[0]
+			ok(ctl.unit_info().whose == ("Enemy" if by.side else "Yours" if by.owner == ctl.me else ctl.partner_name(by.owner >> 1)), at + ": and whose it is (%s)" % ctl.unit_info().whose)
 		await key(KEY_ESCAPE); ok(ctl.sel_unit < 0 and hud.dialog == null, at + ": Esc closes it first")
 		await key(KEY_X); ok(ctl.sel_unit >= 0, at + ": X, the next unit")
 		ctl.deselect(); await act("tow_alt"); ok(ctl.sel_unit >= 0, at + ": Y, the next unit")
