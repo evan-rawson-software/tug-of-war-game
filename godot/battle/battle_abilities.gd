@@ -19,7 +19,7 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.9, "rise": 0.9, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "blaze": 0.6, "feast": 0.5, "stomp": 0.5,
-	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "mirror": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35, "clap4": 0.6, "hammer": 0.5, "renew": 0.6,
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "mirror": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7, "relight": 0.9, "split": 0.5, "blink": 0.35, "clap4": 0.6, "hammer": 0.5, "renew": 0.6, "levelup": 1.0,
 	"riposte": 0.3, "bark": 0.6, "rebirth": 0.8, "trophy": 0.6, "inferno": 0.6, "lance": 0.3, "sunburst": 0.7, "field": 0.8, "rebuild": 0.8, "starlight": 0.9}   # (what lasts as long as its card says has the event's own t: vanish, undying, blizzard)
 # moves whose key moment (the throw, the stamp) must come this soon after the event, in seconds, because what they do is seen at once: they skip the rest of their wind-up
 const SOON := {"harpoon": 0.04, "breach": 0.04, "pounce": 0.2, "blink": 0.2, "spears": 0.25, "consecrate": 0.3, "stomp": 0.3, "trample": 0.3, "challenge": 0.4, "clap4": 0.06, "hammer": 0.04,
@@ -27,7 +27,7 @@ const SOON := {"harpoon": 0.04, "breach": 0.04, "pounce": 0.2, "blink": 0.2, "sp
 const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap", "blizzard", "kindle", "dread", "down", "boil", "tentacle", "scales"]
 const TO_ALLY := ["bark", "rebirth"]      # it happens to the ally `on`; b is where the hero stands
 const STAR := Color("#45f0b4")           # Aether's own
-const QUIET := ["snap", "trophy", "starlight", "kindle", "dread", "scales", "tentacle", "surge", "dragon"]         # the HUD's portrait doesn't stir for these
+const QUIET := ["snap", "trophy", "starlight", "kindle", "dread", "scales", "tentacle", "surge", "dragon", "levelup"]         # the HUD's portrait doesn't stir for these
 
 var fx                     # battle_fx.gd
 var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
@@ -349,6 +349,12 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.puffs(Vector3(A.x, 0.3, A.z), Color("#e6d9b8"), 7, 0.8, 0.7, 1.2, 0.5, 0.6); fx.sparks(A, Color("#ffd76a"), 14, 6, 0.5, 0.12, -9, 1.2)
 			_again(units, f, "build")
 		"starlight": pass   # Aether's bonus as a round begins: drawn as it lives
+		"levelup":
+			fx.flash(A, Color("#fff1b0"), 3.4, 0.3)
+			for c in [Color("#ffe08a"), Color("#c9a8ff")]: fx.sparks(Vector3(A.x, 0.4, A.z), c, 14, 4.5, 0.8, 0.12, -2, 1.6)
+			var u = _live(units, f.get("id"))
+			if u != null: units.relook(u)
+			fx.levelled.emit(int(f.id), A)
 		"renew":
 			fx.sparks(Vector3(A.x, 0.3, A.z), _c("gold"), 7, 1.4, 0.7, 0.08, 2.5, 1.4)
 		_:
@@ -554,6 +560,15 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 				for i in 3:      # out of the sky, with a kink on the way
 					var to := Vector3(A.x + (i - 1) * 0.5, A.y * (1.6 if i == 1 else 0.2), A.z + (0.0 if i == 1 else 0.5)); var mid := to + Vector3((i - 1) * 1.6 + 0.7 * sin(sd + i * 2.0), 4.2, -0.6); var w := 0.11 if i == 1 else 0.075
 					fx._lightning(Vector3(A.x + (i - 1) * 1.2, 13, A.z - 1.5), mid, BOLT, w, 1 - k / 0.55, sd + i * 31, true); fx._lightning(mid, to, BOLT, w, 1 - k / 0.55, sd + i * 17, true)
+		"levelup":  # a gold pillar shoots up round him, and two rings roll out
+			var r = _live(units, f.get("id")); var x: float = r.x if r != null else A.x; var z: float = r.z if r != null else A.z
+			for i in 2:
+				var q := clampf(k * 1.5 - i * 0.25, 0.0, 1.0); var R := 0.8 + 2.0 * _ease(q)
+				if q > 0.0 and q < 1.0: _ring(x, z, R, R * 0.9, [Color("#ffb928"), Color("#b48cff")][i], (1 - q) * 1.2)
+			for i in 10:
+				var q := clampf(k * 1.6 - (i * 3 % 10) * 0.06, 0.0, 1.0); var p := Vector3(x + cos(i * TAU / 10) * 1.15, 0.2 + A.y * 2.6 * q, z + sin(i * TAU / 10) * 1.0)
+				if q > 0.0 and q < 1.0: fx._beam(p, p + Vector3(0, 1.1 * sin(PI * q), 0), 0.1, Color("#ffd76a", 0.95), fx.streaks)
+			_glow_ground(x, z, 1.9, 1.9, _c("gold"), (1 - k) * 0.9); _glow(Vector3(x, A.y * (0.6 + k), z), 2.6, Color("#ffe9a8"), sin(PI * k) * 0.7)
 		"renew":
 			var r = _live(units, f.get("id")); var x: float = r.x if r != null else A.x; var z: float = r.z if r != null else A.z
 			var R := 0.8 + 0.9 * _ease(k); _ring(x, z, R, R, Color("#ffb928"), 1 - k)

@@ -42,7 +42,7 @@ func _initialize() -> void:
 		for b in GD.BUILDINGS.filter(func(x): return x.faction == f): o.append_array(entry(b, C))
 	o.append_array(["## Commander buildings", "", "Each comes with its commander and is never on offer.", ""])
 	for b in GD.COMMANDER_BUILDINGS: o.append_array(entry(b, C))
-	o.append_array(["## Hero buildings", "", "Gold, one a faction, one of each a run. Each sends one hero, who learns an ability a level up to level 5 (docs/heroes.md).", ""])
+	o.append_array(["## Hero buildings", "", "Gold, one a faction, one of each a run. Each sends one hero, who levels up as enemies die near him and learns an ability a level up to level 5 (docs/heroes.md).", ""])
 	for b in GD.HERO_BUILDINGS: o.append_array(entry(b, C))
 	o.append_array(["## Unique buildings", "", "A run finds one at most (an Endless run one in each loop). They have no roll.", ""])
 	for b in GD.UNIQUE_BUILDINGS: o.append_array(entry(b, C))

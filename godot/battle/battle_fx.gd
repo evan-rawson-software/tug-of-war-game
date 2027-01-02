@@ -113,6 +113,7 @@ signal heard(kind: String, at: Vector3)   # an effect with a sound started: an a
 var scars             # battle_scars.gd: the marks big attacks leave on the ground
 var snares            # battle_snares.gd: the Shade Imps' snares on the road
 var cart              # siege_cart.gd: the Siege Cart
+signal levelled(id: int, at: Vector3)   # a hero reached his next level
 signal ability_used(id: int)   # a unit's ability event started (the HUD's portrait replays its move)
 var fx_usec := 0      # time spent in update() last frame
 var abilities         # battle_abilities.gd: the units' ability effects and status markers

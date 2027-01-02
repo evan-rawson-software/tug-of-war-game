@@ -7,7 +7,9 @@ const INK := Color(0.137, 0.11, 0.149, 0.9)
 const TRACK := Color("#4a3f4e")
 const CREAM := Color("#f1e6cf")
 const GOLD := Color("#d9a441")
+const XP := Color("#b48cff")      # a hero's experience: no side's colour
 const GD := preload("res://godot/sim/game_data.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
@@ -105,6 +107,23 @@ static func race(on: CanvasItem, r: Rect2, g: Dictionary) -> void:
 	on.draw_rect(Rect2(roundf(r.get_center().x) - 1, r.position.y - 2, 3, r.size.y + 4), CREAM)
 
 var badges := true              # the traits' badges (the building sheets' little stage has its own words)
+# a hero's: his level on a disc at the left end of his health bar, and a thin bar under that, filling up to his next level
+var _xp := {}                   # unit's id -> [how full it is drawn, his level, seconds since he reached it]
+func _hero_bar(st: Dictionary, u, cx: float, by: float, w: float, h: float, k: float) -> void:
+	var f := Sim.HeroXp.share(st, u); var x: Array = _xp.get_or_add(u.id, [f, u.level, 9.0])
+	if x[1] != u.level: x[1] = u.level; x[2] = 0.0; x[0] = 0.0
+	x[2] += view.real_dt
+	x[0] = move_toward(x[0], f, view.real_dt * maxf(0.5, absf(f - x[0]) * 5.0))
+	var x0 := roundf(cx - w / 2); var y0 := roundf(by + 2.0); var t := maxf(2.0, roundf(h * 0.6))
+	draw_rect(Rect2(x0 - 1, y0 - 1, w + 2, t + 2), INK)
+	draw_rect(Rect2(x0, y0, w, t), TRACK)
+	draw_rect(Rect2(x0, y0, w * x[0], t), XP.lerp(Color.WHITE, 0.15))
+	var font: Font = UI.font("bold"); var r := maxf(7.0, 5.2 * minf(1.9, k) * bar_scale); var fs := int(r * 1.5); var no := str(u.level)
+	if x[2] < 0.5 and not view.fx.calm: r *= 1.0 + 0.5 * sin(PI * x[2] / 0.5)
+	var at := Vector2(x0 - r * 0.7, by - h / 2 + 1.0)
+	draw_circle(at, r + 1.5, INK); draw_circle(at, r, GOLD); draw_circle(at, r - 1.5, Color("#2a1f33"))
+	draw_string(font, at + Vector2(-font.get_string_size(no, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0, (font.get_ascent(fs) - font.get_descent(fs)) / 2.0), no, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#ffe9b0"))
+
 var _marks: Array = []          # this frame's: [unit's id, place, trait, building]
 var _tops: Array = []           # the badges drawn last: [trait, where]
 var _had := {}                  # the units whose badge showed last frame, and how far each was lifted: they keep it, so it doesn't hop about in a squad
@@ -296,13 +315,15 @@ func _draw() -> void:
 			else: r.chip = maxf(fr, r.chip - rdt * 0.9)
 			if u.lord: continue   # his bar is the tower's, drawn below
 			if r.special != "" and badges: _want_badge(r, cam, units, sz, pxu)
-			if fr >= 1.0 and r.chip <= fr: continue
+			if fr >= 1.0 and r.chip <= fr and not u.hero: continue
 			var top: float = units.top_of(r) + 0.25
 			var p3 := Vector3(r.x, top, r.z)
 			if cam.is_position_behind(p3): continue
 			var p := cam.unproject_position(p3)
 			if p.x < -40 or p.x > sz.x + 40 or p.y < -40 or p.y > sz.y + 40: continue
-			bar(p.x, p.y, 15.0 * k * bar_scale * (1.5 if r.big > 1.0 else 1.0) * r.part, maxf(3.0, roundf(3.2 * minf(1.5, k) * bar_scale)), fr, r.chip, u.side, false)
+			var wide: float = 15.0 * k * bar_scale * (1.5 if r.big > 1.0 or u.hero else 1.0) * r.part; var high: float = maxf(3.0, roundf(3.2 * minf(1.5, k) * bar_scale))
+			bar(p.x, p.y, wide, high, fr, r.chip, u.side, false)
+			if u.hero: _hero_bar(st, u, p.x, p.y, wide, high, k)
 	_draw_cart(cam, st, sz, k)
 	_draw_aims(cam, units, pxu)
 	_draw_badges(k, pxu)

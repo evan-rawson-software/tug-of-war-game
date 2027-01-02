@@ -54,6 +54,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | Bad, Poor, Average, Good, Great, Superb, Perfect | a roll, worst to best | Cracked, Dull, Fair, Fine, Choice, Masterful, Flawless |
 | Unique | a building there is only one of in a run, without a roll | legendary, relic building |
 | Hero | a building that spawns one unit with an ability more at each level up to 5, and that unit | champion (the Dais's) |
+| XP | what a Hero gains as enemies die nearby: "70/180 XP". He "levels up" by himself; buildings are upgraded | experience, EXP, renown |
 | Endless, Loop 2, Floor 17 | the run without an end: which of its maps, and how far along, counted over all of them | cycle, act, stage |
 | Continue in Endless | the button that takes a won run on | Keep going, Infinite |
 | achievement | what Steam calls one. "Unlocked" on its note, and a hidden one is "Hidden" until then | trophy, feat |

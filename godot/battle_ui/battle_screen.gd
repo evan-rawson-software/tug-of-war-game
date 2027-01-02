@@ -47,6 +47,7 @@ const ViewScene := preload("res://godot/battle/battle_view.tscn")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Heroes := preload("res://godot/ui/core/heroes.gd")
 const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const REPORT_DELAY := 1.8
 const LORD_DELAY := 3.4           # the last boss takes longer to fall
@@ -99,6 +100,7 @@ func _ready() -> void:
 	view.units.arrived.connect(func(how, at): if Sounds.ARRIVAL.has(how): _sound_at(Sounds.ARRIVAL[how][0], at, Sounds.ARRIVAL[how][1]))
 	view.units.home_of = func(u): return boards[u.owner >> 1].door(u.src) if u.side == 0 and u.owner >> 1 < boards.size() else null
 	view.fx.heard.connect(_on_heard)
+	view.fx.levelled.connect(_on_levelled)
 	view.fx.ability_used.connect(func(id): hud.unit_ability(id))
 	shots = Shots.new(); shots.name = "ModelShots"; shots.units = view.units; add_child(shots)
 	hud = Hud.new(); hud.name = "BattleHUD"; hud.ctl = ctl; hud.shots = shots; hud.view = view; hud.board = board
@@ -243,6 +245,14 @@ func _on_heard(kind: String, at: Vector3) -> void:
 	var s = Sounds.ABILITY.get(kind, Sounds.EFFECT.get(kind))
 	if s != null: _sound_at(s[0], at, s[1], s[2] if s.size() > 2 else 0.0)
 	elif kind == "tower_hit": _sound_at(kind, at)
+
+# a hero of your team levelled up: over him his new level and what it taught him, and his building grows with it
+func _on_levelled(id: int, at: Vector3) -> void:
+	for b in boards: b.sync()
+	var r = view.units.recs.get(id)
+	if r == null or r.side != 0 or ctl.st.phase != "combat" or view.camera.is_position_behind(at): return
+	var learns: Dictionary = Heroes.at(ctl.def_of_unit(r.u.name), r.u.level)
+	hud.float_text(view.camera.unproject_position(Vector3(r.x, view.units.top_of(r) + 0.5, r.z)) - Vector2(0, UI.px(34)), "Level %d" % r.u.level + ("\n" + learns.name if learns.size() else ""), Color("#ffe08a"), 24, 1.8)
 
 func _on_attack(type: String, element, from: Vector3, to: Vector3, name: String) -> void:
 	if ctl.st.is_empty() or ctl.st.phase != "combat": return

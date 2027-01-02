@@ -187,12 +187,9 @@ func take() -> void:
 		ctl.side().gold = 9000.0
 		var b = ctl.side().placed.filter(func(x): return x.def.id == one)[0]
 		ctl.select_building(b.uid)
-		for i in 2: ctl.upgrade()
+		b.level = 3; Run.Sim.HeroXp.recorded(ctl.side(), b, Run.Sim.HeroXp.needs(3) + 70); ctl.changed.emit()
 		await settle(1.0)
-		var up: Dictionary = scr.hud._cmds.filter(func(c): return c != null and c.btn.name == "Upgrade")[0]
-		scr.hud._show_tip_for(up.btn, up.tip); await settle(0.3)   # as with the mouse on it
 		await shot("hero-battle")
-		scr.hud._hide_tip_for(up.btn)
 		ctl.deselect(); ctl.start_round(); scr.hud.hide_banner()
 		await wait(2.0)
 		ctl.sel_unit = ctl.st.units.filter(func(u): return u.hero)[0].id; ctl.changed.emit()

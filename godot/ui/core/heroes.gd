@@ -45,7 +45,7 @@ static func tag(px := 20) -> PanelContainer:
 	p.name = "HeroWord"
 	p.tooltip_text = WHAT; p.mouse_filter = Control.MOUSE_FILTER_PASS
 	return p
-const WHAT := "One unit. If it dies, it comes back next round."      # what a hero is, on its sheet where there is room
+const WHAT := "Levels up as enemies die nearby. If it dies, it comes back next round."      # what a hero is, on its sheet where there is room
 
 static func _pill(text: String, px: int, back: Color, ink: Color) -> PanelContainer:
 	var l := Label.new()

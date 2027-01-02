@@ -790,10 +790,9 @@ func _build_commands() -> Array:
 					"enabled": sp.pending or sp.can_upgrade, "kind": "gold" if sp.pending or sp.can_upgrade else "cmd",
 					"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s" % [x.name, Keys.label("Path" + p), x.text, "" if sp.pending else "\n" + ctl.next_level()],
 					"act": func(): ctl.path_button(p)})
-		else:
-			var learns: Dictionary = ctl.next_ability()   # a hero's
+		elif not Heroes.is_one(def):   # a hero's level is his own to earn
 			out.append({"btn": _named_cmd("Upgrade"), "at": "box", "key": "U", "glyph": "upgrade", "cap": "Upgrade\n" + _price(sp.cost), "enabled": sp.can_upgrade, "kind": "gold" if sp.can_upgrade else "cmd",
-				"tip": "[b][color=#f0cf85]Upgrade to Lv %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s%s" % [b.level + 1, ctl.next_level(), "" if learns.is_empty() else "\n[b]%s:[/b] %s" % [learns.name, learns.text]], "act": func(): ctl.upgrade()})
+				"tip": "[b][color=#f0cf85]Upgrade to Lv %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s" % [b.level + 1, ctl.next_level()], "act": func(): ctl.upgrade()})
 		if ctl.can_road(): out.append(_road_cmd())
 		if ctl.can_ahead(): out.append(_ahead_cmd())
 		out.append({"btn": _named_cmd("PickUp"), "at": "box", "key": Keys.label("PickUp"), "glyph": "move", "cap": "Pick up", "enabled": true,
