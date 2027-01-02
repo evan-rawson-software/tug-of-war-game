@@ -76,7 +76,7 @@ func _numbers() -> void:
 		"e_storm": [[S.pierce], [S.pierceN], [pc(v.call("e_storm", "B"))]],
 		"e_earth": [[S.regen], [pc(v.call("e_earth", "A"))], [pc(v.call("e_earth", "B"))]],
 		"e_shadow": [[tr.call("e_shadow").blink], [S.fin, S.finAt], [pc(v.call("e_shadow", "B")), S.dotT]],
-		"e_light": [[], [pc(v.call("e_light", "A"))], [2]],
+		"e_light": [[pc(G.heroMore)], [pc(v.call("e_light", "A"))], [2]],
 		"o_fire": [[share.call("o_fire"), cap - 1, S.fling], [], [v.call("o_fire", "B")]],
 		"o_frost": [[G.howlEvery, pc(tr.call("o_frost").howl), G.howlTime], [], [pc(v.call("o_frost", "B"))]],
 		"o_storm": [[G.harpoonEvery, tr.call("o_storm").harpoon], [1 + v.call("o_storm", "A")], [3, v.call("o_storm", "B")]],
@@ -157,12 +157,12 @@ func _numbers() -> void:
 	# ---- the faction and element bonuses (at 2, at 4 and at 6), the relics and the boss rules ----
 	var BONUS := {
 		"Humans": [[pc(1 - G.discipline)], [pc(1 - G.discipline4)], [pc(G.veteran)]], "Elves": [[pc(G.swiftness - 1)], [pc(G.swiftness4 - 1)], [S.twiceEvery, S.twice]],
-		"Dwarves": [[pc(1 - G.masterCraft)], [pc(1 - G.masterCraft4)], [G.masterworkTo]], "Orcs": [[S.warband], [S.warband4], [G.warDrumsEvery, G.warDrumsN]],
+		"Dwarves": [[pc(1 - G.masterCraft)], [pc(1 - G.masterCraft4)], [G.masterworkTo]], "Orcs": [[S.warband], [S.warband4], [G.warDrumsEvery, G.warDrumsN, pc(G.heroMore)]],
 		"Undead": [[pc(G.reanimChance), pc(G.skeletonPct)], [pc(G.reanimChance4), pc(G.skeletonPct)], [G.colossusDeaths]], "Demons": [[pc(1 - G.terror)], [pc(1 - G.terror4)], [G.hellgateEvery]],
 		"Fire": [[pc(G.wildfirePct), cap - 1], [pc(G.wildfirePct4), cap - 1], []], "Frost": [[pc(1 - G.frostSlow)], [pc(1 - G.frostSlow4)], [G.shatterStacks, S.frozen]],
 		"Storm": [[pc(G.chainChance), S.stormArcs, pc(G.chainPct)], [pc(G.chainChance4), S.stormArcs, pc(G.chainPct)], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], [pc(G.stoneskin4)], []],
 		"Shadow": [[pc(G.evasion)], [pc(G.evasion4)], [S.ambush]], "Light": [[G.divineTime], [G.divineTime4], []],
-		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [pc(G.openStep4), pc(G.openCap4)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], [pc(G.assembly4)], [G.overclockEvery]],
+		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [pc(G.openStep4), pc(G.openCap4)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], [pc(G.assembly4)], [G.overclockEvery, pc(G.heroMore)]],
 		"Dragonkin": [[pc(G.wrath)], [pc(G.wrath4)], [G.dragonK]], "Tidefolk": [[pc(G.depth), pc(G.depthMax)], [pc(G.depth4), pc(G.depthMax4)], [G.abyss]],
 		"Aether": [[pc(G.starStep), pc(G.starMax)], [pc(G.starStep), pc(G.starMax)], [pc(2 * G.starStep), pc(2 * G.starMax)]],
 	}
@@ -172,12 +172,12 @@ func _numbers() -> void:
 		agree(k + " bonus", GD.BONUS_INFO[k][1], BONUS[k][0])
 		agree(k + " bonus at 4", GD.BONUS_INFO[k][2], BONUS[k][1])
 		agree(k + " bonus at 6", GD.BONUS_INFO[k][3], BONUS[k][2])
-	var RELICS := {"r_lattice": [G.latticeReach], "r_pennant": [pc(G.pennantStep)], "r_lone": [G.loneN, G.loneEvery], "r_stakes": [GD.RUN.LAND.stakes],
+	var RELICS := {"r_lattice": [G.latticeReach], "r_pennant": [pc(G.pennantStep)], "r_lone": [G.loneN, G.loneEvery, pc(G.heroMore)], "r_bell": [pc(G.heroMore)], "r_stakes": [GD.RUN.LAND.stakes],
 		"r_both": [G.pathLevel], "r_hermit": [pc(G.hermit)], "r_mason": [pc(G.mason), G.rowMin], "r_twin": [pc(1 - G.twinCost)], "r_loan": [G.loanGold, G.loanBack], "r_satchel": [pc(G.satchel)],
-		"r_vulture": [pc(G.vulture)], "r_keystone": [pc(G.keystone)], "r_horn": [pc(G.hornAt), pc(G.hornHp)],
+		"r_vulture": [pc(G.vulture)], "r_keystone": [pc(G.keystone)], "r_horn": [pc(G.hornAt), pc(G.hornHp), pc(G.heroMore)],
 		"r_drill": [pc(G.drill)], "r_hammer": [G.hammerFrom, pc(1 - G.hammerCost)],
 		"r_scales": [G.scalesMin, pc(G.scales)], "r_motley": [pc(G.motley)], "r_gem": [pc(G.gem)], "r_nest": [pc(G.nest)], "r_acorn": [pc(G.acorn), pc(G.acornMax)],
-		"r_egg": [G.eggN, pc(1 - G.egg)], "r_conch": [2], "r_allied": [G.allied]}
+		"r_egg": [G.eggN, pc(1 - G.egg), snappedf(100 * (1 - G.egg * (1 + G.heroMore * G.eggN)), 0.1)], "r_conch": [2, pc(G.heroMore)], "r_allied": [G.allied]}
 	for r in GD.RUN.RELICS.filter(func(x): return x.has("rule")):
 		agree(r.name, r.text, RELICS.get(r.id, []))
 	for r in GD.RUN.RELICS:   # its rule, in large writing beside its card (docs/ui-wording.md)
@@ -488,7 +488,7 @@ func _bonus_lines() -> void:
 		ok(line.call(at[0]) == "[b]%s:[/b] %s." % [i[0], i[1]], tag + " at 2: " + line.call(at[0]))
 		var four: String = line.call(at[1])
 		ok(four == "[b]%s:[/b] %s." % [i[0], i[2]], "%s at 4: %s" % [tag, four])
-		ok(line.call(at[2]) == "[b]%s:[/b] %s." % [i[3].get_slice(": ", 0), i[3].get_slice(": ", 1)], tag + " at 6: " + line.call(at[2]))
+		ok(line.call(at[2]) == "[b]%s:[/b] %s." % [i[3].get_slice(": ", 0), i[3].trim_prefix(i[3].get_slice(": ", 0) + ": ")], tag + " at 6: " + line.call(at[2]))
 		ok(T.bonus_line(tag, [at[0], at[0]]) == four.replace("[b]", "[b]At %d: " % at[1]) and T.bonus_line(tag, [0, 0]).begins_with("[b]At %d: " % at[0]) and line.call(at[2] + 1) == "" and T.bonus_now(tag, at[2] - 1) == four, tag + ": the step ahead, and none after 6")
 	for r in GD.RUN.RELICS:
 		if r.get("tag"): ok(not ("bonus" in load("res://godot/run/run.gd").describeRelic(r.id)), r.name + " leaves the bonus to that line")
